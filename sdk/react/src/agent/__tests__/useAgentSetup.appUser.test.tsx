@@ -21,9 +21,18 @@
  * server without the read (UNIMPLEMENTED, as every other arm here answers)
  * leaves the offer to this client's own reading; any other failure of the
  * read is the resolution's error.
+ *
+ * A host's own tool servers (`AgentChat`'s `toolTokens`, read through
+ * react-core's `ToolTokensContext`) are filled from the host's page before
+ * every send: an app user is offered no sign-in at such an address, a person
+ * still is (the page writes nothing for them), and so is an app user whose
+ * run never reads My vault (left out, or another organization's agent),
+ * where the page's token is never read; and where the embedding
+ * settings fill that address too the console says once that the host's
+ * function is not used there.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
@@ -46,7 +55,7 @@ import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/id
 import { ApiResourceMetadataSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
 
 import { StigmerContext } from "@stigmer/react-core";
-import { FetchCacheContext } from "@stigmer/react-core/internal";
+import { FetchCacheContext, ToolTokensContext, type ToolTokensValue } from "@stigmer/react-core/internal";
 import { useAgentSetup } from "../useAgentSetup";
 import { useMyVault } from "../../vault/useMyVault";
 
@@ -72,6 +81,8 @@ interface World {
   readonly coverage?: { readonly keys?: string[]; readonly signInAddresses?: string[] } | ConnectError;
   /** Each coverage read's input, as the server received it. */
   readonly asked?: { agentId: string; org: string }[];
+  /** The organization the agent belongs to; the chat's own by default. */
+  readonly agentOrg?: string;
 }
 
 function accountOf(mode: IdentityAccountProvisioningMode): IdentityAccount {
@@ -122,7 +133,7 @@ function client(world: World) {
             }),
         getByReference: () =>
           create(AgentSchema, {
-            metadata: create(ApiResourceMetadataSchema, { id: "agt_1", org: ORG, slug: REF.slug, name: "Reviewer" }),
+            metadata: create(ApiResourceMetadataSchema, { id: "agt_1", org: world.agentOrg ?? ORG, slug: REF.slug, name: "Reviewer" }),
             spec: create(AgentSpecSchema, {
               env: { API_TOKEN: create(EnvVarDeclarationSchema, { isSecret: true }) },
               plugins: world.signsIn === true ? [{ org: ORG, slug: "linear" }] : [],
@@ -154,20 +165,24 @@ function client(world: World) {
   });
 }
 
-function wrapper(stigmer: Stigmer) {
+function wrapper(stigmer: Stigmer, toolTokens: ToolTokensValue | null) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <FetchCacheContext.Provider value={null}>
-        <StigmerContext.Provider value={stigmer}>{children}</StigmerContext.Provider>
+        <StigmerContext.Provider value={stigmer}>
+          <ToolTokensContext.Provider value={toolTokens}>{children}</ToolTokensContext.Provider>
+        </StigmerContext.Provider>
       </FetchCacheContext.Provider>
     );
   };
 }
 
 /** The setup hook beside a My vault reader, settled once My vault's first read lands, as a composer mounts them. */
-async function renderSettled(world: World) {
-  const rendered = renderHook(() => ({ setup: useAgentSetup(ORG), mine: useMyVault(ORG) }), {
-    wrapper: wrapper(client(world)),
+async function renderSettled(world: World, hostAddresses?: readonly string[], includeMyVault = true) {
+  const toolTokens = hostAddresses === undefined ? null : { addresses: new Set(hostAddresses), refresh: async () => {} };
+  const choice = { includeMyVault, vaults: [] };
+  const rendered = renderHook(() => ({ setup: useAgentSetup(ORG, undefined, choice), mine: useMyVault(ORG) }), {
+    wrapper: wrapper(client(world), toolTokens),
   });
   await waitFor(() => expect(rendered.result.current.mine.isLoading).toBe(false));
   return rendered;
@@ -311,5 +326,59 @@ describe("useAgentSetup for an app user", () => {
       await resolving;
     });
     expect(result.current.setup.state).toMatchObject({ status: "ready", resolution: { mode: "direct" } });
+  });
+});
+
+describe("useAgentSetup beside a host's own tool servers", () => {
+  /** The addresses a resolution offers a sign-in at, or none when it resolved ready. */
+  async function offeredSignIns(world: World, hostAddresses: readonly string[], includeMyVault = true): Promise<string[]> {
+    const { result, unmount } = await renderSettled(world, hostAddresses, includeMyVault);
+    await act(async () => {
+      await result.current.setup.resolveAgent(REF);
+    });
+    const state = result.current.setup.state;
+    unmount();
+    return state.status === "needsEnvVars" ? state.pendingSignIns.map((signIn) => signIn.address) : [];
+  }
+
+  it("offers an app user no sign-in at an address the host's page fills, and resolves the agent ready", async () => {
+    const { result, unmount } = await renderSettled({ account: APP_USER, secrets: [], logins: [], signsIn: true }, [LINEAR]);
+    await act(async () => {
+      await result.current.setup.resolveAgent(REF);
+    });
+    expect(result.current.setup.state).toMatchObject({ status: "ready", resolution: { mode: "direct" } });
+    unmount();
+  });
+
+  it("still offers the sign-in at another address, and to a person, for whom the page writes nothing", async () => {
+    expect(await offeredSignIns({ account: APP_USER, secrets: [], logins: [], signsIn: true }, ["https://other.example/mcp"])).toEqual([LINEAR]);
+    expect(await offeredSignIns({ account: PERSON, secrets: [], logins: [], signsIn: true }, [LINEAR])).toEqual([LINEAR]);
+  });
+
+  it("still offers an app user the sign-in where their run never reads My vault: left out, or another organization's agent", async () => {
+    const world = { account: APP_USER, secrets: [], logins: [], signsIn: true } as const;
+    expect(await offeredSignIns(world, [LINEAR], false), "My vault left out").toEqual([LINEAR]);
+    expect(await offeredSignIns({ ...world, agentOrg: "other" }, [LINEAR]), "another organization's agent").toEqual([LINEAR]);
+  });
+
+  it("says once, as no failure, that the host's function is unused where the embedding settings fill its address", async () => {
+    // Filled by a login at the address, or by a secret of its login key's name.
+    for (const coverage of [{ signInAddresses: [LINEAR] }, { keys: ["LINEAR_ACCESS_TOKEN"] }]) {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const { result, unmount } = await renderSettled({ account: APP_USER, secrets: [], logins: [], signsIn: true, coverage }, [LINEAR]);
+        for (let resolution = 0; resolution < 2; resolution++) {
+          await act(async () => {
+            await result.current.setup.resolveAgent(REF);
+          });
+        }
+        expect(result.current.setup.state).toMatchObject({ status: "ready" });
+        const lines = warn.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("toolTokens"));
+        expect(lines, JSON.stringify(coverage)).toEqual([expect.stringContaining(`already fill ${LINEAR}, so the toolTokens function for it is not used`)]);
+        unmount();
+      } finally {
+        warn.mockRestore();
+      }
+    }
   });
 });

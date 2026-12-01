@@ -6,8 +6,15 @@
 // approval default asks on), and an unknown name is refused rather than served
 // as a guess; and the name a model calls a server's tool by
 // (`mcpToolName`); and a fixture served at a public origin (a tunnel), on a
-// port given ahead, naming that origin in its URL and its document. Driven over loopback with the real MCP client; no runner, no
-// target. Domain: conformance harness (execution engine).
+// port given ahead, naming that origin in its URL and its document; and
+// the host posture (`serveHostTokens`): its issuer gives a user a token,
+// its surface serves the echoes to that token alone, naming its user and
+// id, and refuses no token, an expired one and another key's with 401;
+// its check refuses a token of another shape, claims that are not JSON or
+// lack a field, and its issuer refuses a body that is not JSON.
+// Driven over loopback with the real MCP client; no runner, no target.
+// Domain: conformance harness (execution engine).
+import { createHmac } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -16,11 +23,15 @@ import {
   ECHO_TOOL_NAME,
   FAIL_TOOL_NAME,
   FIXTURE_ORDERS,
+  HOST_MCP_PATH,
+  HOST_TOKEN_PATH,
   LOOKUP_ORDER_TOOL_NAME,
   MODEL_TOOL_NAME_MAX,
   McpToolFixture,
   mcpToolName,
+  signHostToken,
   toolsForPath,
+  verifyHostToken,
 } from "../mcp-server";
 
 const fixture = new McpToolFixture();
@@ -33,9 +44,10 @@ afterAll(async () => {
   await fixture.close();
 });
 
-async function connect(url: string): Promise<Client> {
+async function connect(url: string, token?: string): Promise<Client> {
   const client = new Client({ name: "conformance-unit", version: "0.0.0" });
-  await client.connect(new StreamableHTTPClientTransport(new URL(url)));
+  const requestInit = token === undefined ? undefined : { headers: { Authorization: `Bearer ${token}` } };
+  await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit }));
   return client;
 }
 
@@ -179,6 +191,115 @@ describe("a fixture served at a public origin", () => {
       });
     } finally {
       await tunnelled.close();
+    }
+  });
+});
+
+describe("a host's own tool server", () => {
+  const host = new McpToolFixture();
+  // Every token it issues is already expired: the same key, past its time.
+  const expiring = new McpToolFixture();
+
+  beforeAll(async () => {
+    await Promise.all([host.start(), expiring.start()]);
+    host.serveHostTokens();
+    expiring.serveHostTokens({ ttlSeconds: -1 });
+  });
+
+  afterAll(async () => {
+    await Promise.all([host.close(), expiring.close()]);
+  });
+
+  const originOf = (fixture: McpToolFixture): string => new URL(fixture.url()).origin;
+
+  /** A token from the host's issuer over HTTP, as the host's backend asks for one. */
+  async function issued(user: string): Promise<string> {
+    const response = await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`, { method: "POST", body: JSON.stringify({ user }) });
+    expect(response.status).toBe(200);
+    return ((await response.json()) as { token: string }).token;
+  }
+
+  /** What a bare JSON-RPC initialize gets at a fixture's host surface with `authorization`. */
+  async function answerTo(fixture: McpToolFixture, authorization?: string): Promise<{ status: number; challenge: string | null }> {
+    const response = await fetch(`${originOf(fixture)}${HOST_MCP_PATH}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...(authorization === undefined ? {} : { authorization }),
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+    });
+    await response.body?.cancel();
+    return { status: response.status, challenge: response.headers.get("www-authenticate") };
+  }
+
+  /** The text `echo` answers at the host surface on `token`. */
+  async function echoOn(token: string, text: string): Promise<unknown> {
+    const client = await connect(`${originOf(host)}${HOST_MCP_PATH}`, token);
+    try {
+      const { tools } = await client.listTools();
+      expect(tools.map((tool) => tool.name).sort()).toEqual([DESTRUCTIVE_ECHO_TOOL_NAME, ECHO_TOOL_NAME].sort());
+      return (await client.callTool({ name: ECHO_TOOL_NAME, arguments: { text } })).content;
+    } finally {
+      await client.close();
+    }
+  }
+
+  it("serves the echoes to a token its issuer gave, naming the token's user and its id, a new id per token", async () => {
+    const first = await echoOn(await issued("user_123"), "hi");
+    const second = await echoOn(await issued("user_456"), "hi");
+    const shape = (user: string) => [{ type: "text", text: expect.stringMatching(new RegExp(`^hi \\(as ${user}, token [0-9a-f-]{36}\\)$`)) }];
+    expect(first).toEqual(shape("user_123"));
+    expect(second).toEqual(shape("user_456"));
+    const idOf = (content: unknown) => /token ([0-9a-f-]{36})/.exec(JSON.stringify(content))?.[1];
+    expect(idOf(first)).not.toBe(idOf(second));
+  });
+
+  it("refuses no token, a malformed one, another issuer's and an expired one with 401", async () => {
+    expect(await answerTo(host)).toEqual({ status: 401, challenge: "Bearer" });
+    expect((await answerTo(host, "Bearer not.a.token")).status).toBe(401);
+    expect((await answerTo(host, `Bearer ${expiring.issueHostToken("user_123")}`)).status, "another issuer's").toBe(401);
+    expect((await answerTo(expiring, `Bearer ${expiring.issueHostToken("user_123")}`)).status, "its own, expired").toBe(401);
+    expect((await answerTo(host, `Bearer ${await issued("user_123")}`)).status, "its own, current").toBe(200);
+  });
+
+  it("issues only for a named user, over POST", async () => {
+    expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`, { method: "POST", body: "{}" })).status).toBe(400);
+    expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`)).status).toBe(405);
+  });
+
+  it("checks a token's shape, signature, claims and expiry", () => {
+    const key = Buffer.alloc(32, 7);
+    const claims = { sub: "user_123", jti: "4b8f", exp: Math.floor(Date.now() / 1000) + 60 };
+    expect(verifyHostToken(signHostToken(claims, key), key)).toEqual(claims);
+    expect(verifyHostToken(signHostToken(claims, key), Buffer.alloc(32, 8)), "another key").toBeUndefined();
+    expect(verifyHostToken("a.b", key), "two parts").toBeUndefined();
+    expect(verifyHostToken(`${signHostToken(claims, key)}.extra`, key), "four parts").toBeUndefined();
+    const signedRaw = (raw: string): string => {
+      const unsigned = `${Buffer.from("{}").toString("base64url")}.${Buffer.from(raw).toString("base64url")}`;
+      return `${unsigned}.${createHmac("sha256", key).update(unsigned).digest("base64url")}`;
+    };
+    expect(verifyHostToken(signedRaw("not json"), key), "claims that are not JSON").toBeUndefined();
+    expect(verifyHostToken(signedRaw(JSON.stringify({ sub: "user_123", exp: claims.exp })), key), "no jti").toBeUndefined();
+    expect(verifyHostToken(signHostToken(claims, key), key, (claims.exp + 1) * 1000), "past its time").toBeUndefined();
+  });
+
+  it("refuses to issue before the posture is on, and refuses a body that is not JSON", async () => {
+    expect(() => new McpToolFixture().issueHostToken("user_123")).toThrow(/serveHostTokens\(\) must be called/);
+    expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`, { method: "POST", body: "user=user_123" })).status).toBe(400);
+  });
+
+  it("names its own resource document in the challenge when the fixture takes the OAuth posture", async () => {
+    const origin = originOf(host);
+    host.requireOAuth({ resourceMetadataUrl: `${origin}/.well-known/oauth-protected-resource` });
+    try {
+      expect(await answerTo(host)).toEqual({
+        status: 401,
+        challenge: `Bearer realm="OAuth", resource_metadata="${origin}/.well-known/oauth-protected-resource${HOST_MCP_PATH}"`,
+      });
+    } finally {
+      host.requireOAuth(undefined);
     }
   });
 });

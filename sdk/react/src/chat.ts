@@ -11,6 +11,10 @@ export { AgentChatSetupError } from "./agent-chat/setup-error.js";
 export type { AgentChatSetupReason } from "./agent-chat/setup-error.js";
 export { StigmerProvider, type StigmerProviderProps } from "./provider.js";
 export { useStigmer } from "@stigmer/react-core";
+// The host's own tool servers' tokens (`toolTokens` on the chat) and the
+// error a send fails with when one of its functions fails.
+export { ToolTokenUnavailableError } from "@stigmer/react-core";
+export type { ToolTokenGetter, ToolTokens } from "@stigmer/react-core";
 export type { SessionAudience } from "./session/audience.js";
 export type { SessionRunConfig } from "./session/run-config.js";
 export type { OnCustomToolUse } from "./session/useCustomToolUseCallback.js";

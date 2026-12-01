@@ -17,6 +17,8 @@ export type {
 } from "./useLiveRun.js";
 
 export { useRunActions } from "@stigmer/react-core";
+export { ToolTokensProvider, ToolTokenUnavailableError } from "@stigmer/react-core";
+export type { ToolTokenGetter, ToolTokens, ToolTokensProviderProps } from "@stigmer/react-core";
 export type { UseRunActionsOptions, UseRunActionsReturn } from "@stigmer/react-core";
 
 export { useResolveRunSession } from "./useResolveRunSession.js";

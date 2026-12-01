@@ -3132,6 +3132,42 @@ describe("an app user's own sign-ins", () => {
     expect(failure.rawMessage).toContain("sign in to app-tools");
   });
 
+  it("fill an agent's own server from the token the integrator's page saved as the app user's login, as saved, never renewed", async () => {
+    // The embedded chat's `toolTokens` saves the user's current token from
+    // the host's page before each send, with `setConnection`: a pasted login
+    // at the address, replaced by the next send.
+    const ACME = "https://api.acme.example/mcp";
+    await embedding();
+    const caller = testCallerIdentity({ identityId: PRIYA });
+    const mine = (await rig.vaults.ensureMine(ORG, caller)).metadata!.id;
+    const save = (token: string) =>
+      rig.vaults.setConnection(mine, ACME, { token, source: VaultConnectionSource.pasted }, caller);
+    const agentSpec = create(AgentSpecSchema, {
+      mcpServers: [{ name: "acme-tools", url: ACME, headers: { Authorization: "Bearer ${ACME_USER_TOKEN}" } }],
+    });
+    const agentVersion = "c".repeat(64);
+    await rig.store.saveResource(
+      ApiResourceKind.agent,
+      "agt_helper",
+      AgentSchema,
+      create(AgentSchema, { metadata: { id: "agt_helper", name: "Helper", slug: "helper", org: ORG }, spec: agentSpec, status: { versionHash: agentVersion } }),
+    );
+    const init = { run: appRun(PRIYA), session: appSession(PRIYA), agentSpec, agentVersion };
+
+    await save("priya-token-1");
+    expect((await plan(init)).map((entry) => [entry.key, entry.origin, entry.vaultId, entry.entry, entry.login])).toEqual([
+      ["ACME_USER_TOKEN", RunValueOrigin.MY_VAULT, mine, ACME, true],
+    ]);
+    expect(await resolve(init)).toEqual({ ACME_USER_TOKEN: "priya-token-1" });
+
+    await save("priya-token-2");
+    expect(await resolve(init)).toEqual({ ACME_USER_TOKEN: "priya-token-2" });
+    expect(renewedAs).toEqual([]);
+
+    const failure = await refusal(resolve({ run: appRun(OMAR), session: appSession(OMAR), agentSpec, agentVersion }));
+    expect(failure.code).toBe(Code.FailedPrecondition);
+  });
+
   it("never reach another app user's run in the same organization, whose refusal offers their own sign-in", async () => {
     await embedding();
     await ownVault(PRIYA, { address: LINEAR });

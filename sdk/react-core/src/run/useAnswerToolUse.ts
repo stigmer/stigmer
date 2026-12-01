@@ -10,6 +10,7 @@ import { useStigmer } from "../hooks.js";
 import { toError } from "../internal/toError.js";
 import { useKeyedState } from "../internal/useKeyedState.js";
 import { useKeyedSubmission } from "../internal/useKeyedSubmission.js";
+import { useToolTokens, withToolTokens } from "../tool-tokens/tool-tokens.js";
 
 /**
  * A person's answer to a tool use that waits for one:
@@ -70,6 +71,9 @@ export interface UseAnswerToolUseReturn {
  *
  * Platform builders who render their own approval UI use this hook
  * directly; {@link ApprovalCard} takes the answer callback it produces.
+ * An answer resumes the turn: under a `ToolTokensProvider`, the host's tool
+ * tokens are written first, and a token function that fails sends no
+ * answer (`ToolTokenUnavailableError`, kept for that tool use).
  *
  * @param sessionId - The conversation on screen, whose failures
  *   {@link UseAnswerToolUseReturn.error} shows. Pass it when the hook stays
@@ -95,6 +99,7 @@ export interface UseAnswerToolUseReturn {
  */
 export function useAnswerToolUse(sessionId?: string | null): UseAnswerToolUseReturn {
   const stigmer = useStigmer();
+  const toolTokens = useToolTokens();
   const keyed = useKeyedSubmission<void>();
   // The scalar belongs to the bound session, visit by visit; an answer
   // writes it only when it names that session (stigmer/stigmer#3226).
@@ -116,7 +121,9 @@ export function useAnswerToolUse(sessionId?: string | null): UseAnswerToolUseRet
       const shown = boundId === "" || sessionId === boundId;
       if (shown) setError(null);
       try {
-        await keyed.run(toolUseId, async () => {
+        // An answer resumes the turn, whose next piece of work reads its
+        // values afresh: the host's tool tokens are written first.
+        await keyed.run(toolUseId, () => withToolTokens(toolTokens, async () => {
           if (answer === "grant") {
             await stigmer.session.grantPermission(
               create(GrantPermissionInputSchema, { sessionId, toolUseId }),
@@ -131,13 +138,13 @@ export function useAnswerToolUse(sessionId?: string | null): UseAnswerToolUseRet
               denyMessage: answer === "deny" ? (denyMessage ?? "") : "",
             }),
           );
-        });
+        }));
       } catch (err) {
         if (shown) setError(toError(err));
         throw err;
       }
     },
-    [stigmer, keyed.run, boundId, setError],
+    [stigmer, toolTokens, keyed.run, boundId, setError],
   );
 
   return useMemo(

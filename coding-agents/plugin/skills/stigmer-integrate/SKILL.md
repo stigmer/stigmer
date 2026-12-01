@@ -154,6 +154,27 @@ https://stigmer.ai/docs/getting-started/embed-agent, https://stigmer.ai/docs/gui
 - Allowed origins in the embedding settings restrict which pages may use
   the tokens.
 
+Ask how the app's own tool server authenticates. When it takes the app's
+users' own tokens (it acts as whoever calls it), the agent calls it as the
+signed-in user with no second sign-in. Page: https://stigmer.ai/docs/guides/authentication/product-users
+("Your tool server takes your users' own tokens").
+
+- Add the server to the agent with the token's slot in its headers:
+  `Authorization: Bearer ${ACME_USER_TOKEN}`, the URL exactly as the agent
+  dials it.
+- Pass the chat `toolTokens`, keyed by that URL, with a function returning
+  the user's current token from the app's own session: their SPA's
+  `getAccessToken()`, or a fetch of a route you add on their backend beside
+  the token route (for example `/api/tool-token`) when only the backend
+  holds it. The chat calls it before every message and approval; nothing
+  else is wired.
+- At sign-out, before the app's `tokens.invalidate()`, remove the tokens:
+  `stigmer.vault.removeConnections({ vault: { org, vault: { case: "mine", value: true } }, addresses: Object.keys(toolTokens) })`.
+- Keep that server's address out of the embedding settings' vaults: a
+  login there is used first, and the users' own tokens never are.
+- A server that can't take the users' tokens gets a key of the app's own in
+  the embedding settings' vaults instead, with the caller identity headers.
+
 ### Make the chat their own
 
 Climb only as far as the ask needs; each level keeps everything below it

@@ -12,11 +12,11 @@ import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import type { EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import { useStigmer } from "@stigmer/react-core";
-import { toError } from "@stigmer/react-core/internal";
+import { isAppUser, toError, useToolTokens } from "@stigmer/react-core/internal";
 import { useMyVault } from "../vault/useMyVault.js";
 import { isMyVault } from "../vault/useVaultList.js";
 import { valuesOf } from "../vault/types.js";
-import { toolLoginKeyOf, vaultLoginServes } from "../vault/address.js";
+import { toolAddressOf, toolLoginKeyOf, vaultLoginServes } from "../vault/address.js";
 import { MY_VAULT_ONLY, conversationVaultsKey, type ConversationVaults } from "../vault/conversationVaults.js";
 import {
   readAgentServers,
@@ -28,7 +28,6 @@ import {
   type ServerHome,
 } from "./runServers.js";
 import { organizationIdOf } from "./usePersonalKeys.js";
-import { isAppUser } from "./appUser.js";
 import { embeddingCoverageOf, NO_EMBEDDING_COVERAGE } from "./embeddingCoverage.js";
 import { useKnownOrgs } from "../organization/OrgProvider.js";
 import { diffEnv } from "../vault/diffEnv.js";
@@ -43,6 +42,9 @@ import {
   type SignInVault,
   type SignInVaults,
 } from "./agentSetupReducer.js";
+
+/** No address filled by the host's page. */
+const NO_HOST_ADDRESSES: ReadonlySet<string> = new Set();
 
 /** What the servers a run of the agent dials say about its readiness. */
 interface ServerReadings {
@@ -360,6 +362,15 @@ export function useAgentSetup(
 
   const [state, dispatch] = useReducer(agentSetupReducer, INITIAL_STATE);
 
+  // The addresses the host's page fills with its signed-in user's own token
+  // before every send (`AgentChat`'s `toolTokens`): an app user is never
+  // offered a sign-in there. The set keeps its identity while the host's
+  // keys do.
+  const hostAddresses = useToolTokens()?.addresses ?? NO_HOST_ADDRESSES;
+  // The addresses whose host function the console has said is unused,
+  // each said once.
+  const toldUnusedRef = useRef(new Set<string>());
+
   // My vault as last known: the read's answer, or, right after a save here,
   // the vault the write returned, which is newer than the read until the
   // reload the write starts lands. A resolution reads it when it runs, so
@@ -443,11 +454,33 @@ export function useAgentSetup(
           appUser ? embeddingCoverageOf(stigmer, agent, orgId) : NO_EMBEDDING_COVERAGE,
         ]);
         const { servers, declarations, signInVariables } = reading;
+        // What the host's page fills, for an app user whose run reads My
+        // vault alone: only their own turns read the token it writes, and
+        // a run that never reads My vault (left out, or carrying another
+        // organization's agent) never reads it.
+        const hostFills = appUser && readsMyVault ? hostAddresses : NO_HOST_ADDRESSES;
         const pendingSignIns = reading.pendingSignIns.filter(
           ({ server, address }) =>
-            !embedded.signInAddresses.has(address) && !embedded.keys.has(toolLoginKeyOf(server) ?? ""),
+            !embedded.signInAddresses.has(address) &&
+            !embedded.keys.has(toolLoginKeyOf(server) ?? "") &&
+            !hostFills.has(address),
         );
         for (const key of embedded.keys) coveredKeys.add(key);
+        // The organization's own login stands before the user's own, so the
+        // host's token is never read where the embedding settings fill its
+        // address: said once, as no failure.
+        for (const address of hostFills) {
+          if (toldUnusedRef.current.has(address)) continue;
+          const organizationFills =
+            embedded.signInAddresses.has(address) ||
+            servers.some((server) => toolAddressOf(server) === address && embedded.keys.has(toolLoginKeyOf(server) ?? ""));
+          if (!organizationFills) continue;
+          toldUnusedRef.current.add(address);
+          console.warn(
+            `Stigmer: your organization's embedding settings already fill ${address}, so the toolTokens function for it is not used: ` +
+              "a login the organization set is read before a user's own. Remove that login from the embedding settings' vaults to use your users' tokens.",
+          );
+        }
         const envDeclarations =
           Object.keys(declarations).length > 0 ? typedDeclarations(declarations, signInVariables) : undefined;
         if (pendingSignIns.length > 0) {
@@ -551,7 +584,7 @@ export function useAgentSetup(
         throw err;
       }
     },
-    [org, knownOrgs, stigmer, poolKeys, choice],
+    [org, knownOrgs, stigmer, poolKeys, choice, hostAddresses],
   );
 
   // -------------------------------------------------------------------------

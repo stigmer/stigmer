@@ -17,7 +17,9 @@ twin of `useAnswerToolUse`, which answers approvals: an answer here is
 content the agent reads, never a verdict.
 
 Hosts drawing their own screen use it directly; the session viewer binds
-it for its tool cards and its `onCustomToolUse` callback.
+it for its tool cards and its `onCustomToolUse` callback. Under a
+`ToolTokensProvider`, the host's tool tokens are written before the
+answer, which resumes the turn.
 
 **Signature**
 
@@ -62,6 +64,9 @@ per-tool-use loading and error state.
 
 Platform builders who render their own approval UI use this hook
 directly; [`ApprovalCard`](#approvalcard) takes the answer callback it produces.
+An answer resumes the turn: under a `ToolTokensProvider`, the host's tool
+tokens are written first, and a token function that fails sends no
+answer (`ToolTokenUnavailableError`, kept for that tool use).
 
 **Signature**
 
@@ -434,7 +439,9 @@ never from the run request: the sender's My vault when the conversation
 includes it (`sessionSpec.includeMyVault`), then the vaults it lists
 (`sessionSpec.vaults`), in order. On an existing conversation, change
 them with a session update (see `useSessionConversation`'s
-`sendFollowUp`).
+`sendFollowUp`). Under a `ToolTokensProvider`, the host's tool tokens
+are written as the sender's own logins first, and a token function that
+fails sends nothing (`ToolTokenUnavailableError`).
 
 **Signature**
 
@@ -773,7 +780,7 @@ function useRunActions(executionId: string | null, options?: UseRunActionsOption
     isSubmitting: { type: "boolean", description: "`true` while an action on this run is in flight." },
     pause: { type: "(reason?: string) => Promise<Run | null>", description: "Pause a running run (PENDING or IN_PROGRESS only)." },
     recover: { type: "() => Promise<Run | null>", description: "Pick a FAILED run up where it stopped: the same turn runs again, steps that worked are not run again, and its values (a key fixed meanwhile) are read again. Needs `can_edit` on the run; refused for a run that was stopped (TERMINATED or CANCELLED) or while another turn of its session is unfinished." },
-    resume: { type: "() => Promise<Run | null>", description: "Resume a paused run." },
+    resume: { type: "() => Promise<Run | null>", description: "Resume a paused run. Under a `ToolTokensProvider`, the host's tool tokens are written first (as for recover)." },
     terminate: { type: "(reason?: string) => Promise<Run | null>", description: "Terminate a running run immediately (PENDING or IN_PROGRESS only)." },
   }}
 />

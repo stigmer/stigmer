@@ -141,7 +141,7 @@ import {
   sourcesFor,
 } from "../support/run-values";
 import { pollUntil } from "../support/run-poll";
-import { FIXTURE_SERVER, oneServerPlugin, pushPlugin } from "../support/plugins";
+import { FIXTURE_SERVER, modelToolName, oneServerPlugin, pushPlugin } from "../support/plugins";
 import {
   enableMyMemory,
   enableOrganizationMemory,
@@ -1099,6 +1099,33 @@ describe.skipIf(!runnerActsAsRunCreator)(
         [login?.origin, login?.vaultId, login?.login],
         "the tool's login comes from the app user's own My vault",
       ).toEqual([RunValueOrigin.MY_VAULT, priyas.metadata!.id, true]);
+
+      // A host's page writes her current token the same way before each
+      // send (the embedded chat's `toolTokens`): a second write replaces the
+      // first, and her next turn's tool call carries the second on the wire.
+      mock.releaseHolds();
+      await awaitTerminal(priya, created.metadata!.id);
+      await priya.vaultCommand.setConnection(
+        setConnectionInput(myVaultTarget(people.org), address, "priya-login-2"),
+      );
+      mcpTools.resetCaptured();
+      mock.enqueue(anthropicToolUse("toolu_own_login", modelToolName(plugin, ECHO_TOOL_NAME), { text: "as priya" }));
+      mock.enqueue(anthropicText("Called it."));
+      const next = await priya.agentExecutionCommand.create(
+        makeAgentExecution({
+          org: people.org,
+          name: uniqueName("ras-own-next"),
+          agentRef: agentRefOf(toolAgent),
+          sessionSpec: makeSessionSpec({ subject: "app user, refreshed login", includeMyVault: true }),
+        }),
+      );
+      fixtures.defer(() => priya.agentExecutionCommand.delete({ value: next.metadata!.id }));
+      await awaitTerminal(priya, next.metadata!.id);
+      const presented = mcpTools
+        .capturedRequests()
+        .filter((request) => request.method === "tools/call")
+        .map((request) => request.headers.authorization);
+      expect(presented, "the tool call carries the login written last").toEqual(["Bearer priya-login-2"]);
 
       // Another app user of the same organization never reads it: their run
       // lacks the login. (This fixture's server records no sign-in, so the

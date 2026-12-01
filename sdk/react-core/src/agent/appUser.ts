@@ -11,8 +11,10 @@ import type { Stigmer } from "@stigmer/client";
  * this client cannot read. A caller `whoAmI` does not answer (a guest, an
  * account not made yet) is not one.
  *
- * Read by `useAgentSetup` and `usePersonalKeys`, so the composer and the
- * key line count what the server reads.
+ * Read by the React kit's `useAgentSetup` and `usePersonalKeys`, so the
+ * composer and the key line count what the server reads, and by
+ * `ToolTokensProvider`, which writes a host's tool tokens only for an app
+ * user, whose own turns are the only ones that read them.
  */
 export async function isAppUser(stigmer: Pick<Stigmer, "identityAccount">): Promise<boolean> {
   try {

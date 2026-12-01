@@ -29,6 +29,12 @@
 // listening, then serves until SIGTERM/SIGINT. A Bearer-carrying tool call
 // reaches the fixture's `echo` surface, so a session on an agent that lists
 // the server can call one tool once the sign-in has landed.
+//
+// The same MCP server also plays a host's own tool server and its users'
+// identity provider (`McpToolFixture.serveHostTokens`): `POST /host/token`
+// on the MCP server's origin gives a user a short-lived token, and
+// `/host/mcp` serves the echoes to those tokens alone. A deployed target
+// reaches it through the same tunnel, so nothing more is handed over.
 import { McpToolFixture } from "./mcp-server";
 import { MockOAuthAuthorizationServer } from "@stigmer/test-support/oauth-authorization-server";
 
@@ -51,6 +57,8 @@ async function main(): Promise<void> {
     resourceMetadataUrl: `${new URL(mcp.url()).origin}/.well-known/oauth-protected-resource`,
     authorizationServerOrigin: authorizationServer.origin(),
   });
+  /* v8 ignore next -- @preserve: a process entry the e2e stacks spawn (test/e2e/fixtures/oauth-mcp.ts); no vitest config runs it, and the host posture it turns on is tested in the harness's mcp-server.test.ts */
+  mcp.serveHostTokens();
 
   process.stdout.write(JSON.stringify({ mcpUrl: mcp.url(), authorizationServer: authorizationServer.origin() }) + "\n");
 

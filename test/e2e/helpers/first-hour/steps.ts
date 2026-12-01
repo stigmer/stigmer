@@ -152,6 +152,27 @@ export async function listPluginInAgentFile(journey: Journey, toolServer: Journe
   expectCliSucceeded(await journey.cli.line(`stigmer apply -f ${AGENT}.yaml`));
 }
 
+/**
+ * The journey's tool server also plays an app's own tool server and its
+ * users' identity provider, on the same origin (the OAuth MCP fixture's
+ * host posture, test/conformance/src/harness/mcp-server.ts
+ * `serveHostTokens`): its issuer gives a user a short-lived token, and its
+ * MCP surface serves the echoes to those tokens alone, each result naming
+ * the token's user and id ("<text> (as <user>, token <id>)").
+ */
+export interface HostToolServer {
+  /** The MCP server's URL, as an agent's file names it. */
+  readonly mcpUrl: string;
+  /** `POST` `{ "user": id }` here answers `{ token }`. */
+  readonly tokenUrl: string;
+}
+
+/** The host surface beside the journey's tool server, on its origin. */
+export function hostToolServerOf(toolServer: JourneyToolServer): HostToolServer {
+  const origin = new URL(toolServer.mcpUrl).origin;
+  return { mcpUrl: `${origin}/host/mcp`, tokenUrl: `${origin}/host/token` };
+}
+
 /** A tool-call row of the kit's conversation timeline. */
 export function toolCallRows(scope: Page | Locator): Locator {
   return scope.locator('[data-cursor-target="tool-call-row"]');
