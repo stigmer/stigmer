@@ -25,12 +25,16 @@
 //                                never captured: it is not a model call, and
 //                                a suite that saves a key must still read an
 //                                empty log. It answers by the key it is sent
-//                                (`x-api-key`, or a bearer token): 401 for
-//                                FAKE_REJECTED_KEY, 503 for
+//                                (`x-api-key`, `x-goog-api-key`, or a bearer
+//                                token): 401 for FAKE_REJECTED_KEY, 503 for
 //                                FAKE_UNANSWERED_KEY, and an empty model list
 //                                (200) for any other key, so a stack on the
 //                                fake can show a check's three answers
 //                                (accepted, rejected, not answered)
+//   GET  /v1beta/models        → Google's key check, the same three answers
+//                                in Google's shape: a refused key is 400
+//                                with the ErrorInfo reason API_KEY_INVALID,
+//                                as Google answers it, not a 401
 // Anything else answers 404 with a loud body — a lane the suite did not mean
 // to exercise must fail legibly, never consume a queued turn.
 //
@@ -75,7 +79,7 @@ import {
   type OpenAiChatCompletionBody,
 } from "./llm-wire.ts";
 
-/** The key the fake's key check refuses (401), as a provider refuses a wrong key. */
+/** The key the fake's key check refuses (401, or Google's 400 API_KEY_INVALID), as a provider refuses a wrong key. */
 export const FAKE_REJECTED_KEY = "sk-ant-fake-rejected";
 
 /** The key the fake's key check does not answer (503), as a provider that is down. */
@@ -247,6 +251,17 @@ export class FakeLlmUpstream {
       }
       return;
     }
+    if (req.method === "GET" && path === "/v1beta/models") {
+      const key = presentedKey(req);
+      if (key === FAKE_REJECTED_KEY) {
+        writeJson(res, 400, geminiError(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key.", "API_KEY_INVALID"));
+      } else if (key === FAKE_UNANSWERED_KEY) {
+        writeJson(res, 503, geminiError(503, "UNAVAILABLE", "the fake is not answering key checks for this key"));
+      } else {
+        writeJson(res, 200, { models: [] });
+      }
+      return;
+    }
     const provider = providerOfPath(path);
     this.captured.push({
       provider,
@@ -394,10 +409,12 @@ function flattenHeaders(req: IncomingMessage): Record<string, string> {
   return headers;
 }
 
-/** The key a request presents: Anthropic's `x-api-key`, else an OpenAI-style bearer token. */
+/** The key a request presents: Anthropic's `x-api-key`, Google's `x-goog-api-key`, else an OpenAI-style bearer token. */
 function presentedKey(req: IncomingMessage): string | undefined {
-  const header = req.headers["x-api-key"];
-  if (typeof header === "string" && header !== "") return header;
+  for (const name of ["x-api-key", "x-goog-api-key"] as const) {
+    const header = req.headers[name];
+    if (typeof header === "string" && header !== "") return header;
+  }
   const auth = req.headers.authorization;
   return auth?.startsWith("Bearer ") === true ? auth.slice("Bearer ".length) : undefined;
 }

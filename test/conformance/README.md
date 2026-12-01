@@ -500,9 +500,9 @@ readouts.
 **Provider keys.** Stigmer Cloud serves every run on the organization's own
 provider keys and refuses a run whose organization holds no key for its
 provider at create, so the targets key a tenancy as an admin would
-(`keyTenancy`, `src/targets/cloud.ts`): the fixture Anthropic and OpenAI keys
-(`CONFORMANCE_PROVIDER_KEYS`, whose save check the fake LLM provider
-answers). The local targets ask for no provider key.
+(`keyTenancy`, `src/targets/cloud.ts`): a fixture key for every provider the
+key contract lists (`CONFORMANCE_PROVIDER_KEYS`, whose save check the fake LLM
+provider answers). The local targets ask for no provider key.
 
 **The direct-login arms** (`direct-login.conformance.test.ts`)
 drive the lane a console, desktop, CLI or MCP client actually rides: the raw

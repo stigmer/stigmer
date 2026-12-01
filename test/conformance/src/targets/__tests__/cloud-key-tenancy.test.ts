@@ -1,12 +1,19 @@
-// Pins CloudTarget.keyTenancy's saves: the target's own caller saves the
-// fixture Anthropic and OpenAI keys on the organization, as an admin pastes
-// them; and the execution target keys every tenancy it provisions, through
-// the same call, and none it hands out keyless. The client accessors are
-// stubbed; nothing here starts a server.
+// Pins CloudTarget.keyTenancy's saves: the target's own caller saves a
+// fixture key for every provider the key contract lists, on the
+// organization, as an admin pastes them; that list is the contract's own,
+// read from its generated descriptor; and the execution target keys every
+// tenancy it provisions, through the same call, and none it hands out
+// keyless. The client accessors are stubbed; nothing here starts a server.
+import { type DescMessage, getOption } from "@bufbuild/protobuf";
+import {
+  DeleteProviderKeyInputSchema,
+  SetProviderKeyInputSchema,
+} from "@stigmer/apis/ai/stigmer/billing/providerkey/v1/io_pb";
+import { field } from "@stigmer/apis/buf/validate/validate_pb";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ConformanceClients } from "../../harness/clients";
-import { CloudTarget, CONFORMANCE_PROVIDER_KEYS } from "../cloud";
+import { CloudTarget, CONFORMANCE_PROVIDER_KEYS, CONFORMANCE_PROVIDERS } from "../cloud";
 import { CloudExecutionTarget } from "../cloud-execution";
 
 function recordingTarget(saved: unknown[]): CloudTarget {
@@ -16,6 +23,22 @@ function recordingTarget(saved: unknown[]): CloudTarget {
   } as unknown as ConformanceClients);
   return target;
 }
+
+/** The providers a key contract input's `provider` field accepts, in its order. */
+function contractProviders(schema: DescMessage): readonly string[] {
+  const provider = schema.fields.find((f) => f.name === "provider");
+  if (provider === undefined) throw new Error(`${schema.typeName} has no provider field`);
+  const rules = getOption(provider, field);
+  if (rules.type.case !== "string") throw new Error(`${schema.typeName}.provider has no string rules`);
+  return rules.type.value.in;
+}
+
+describe("the providers a tenancy is keyed for", () => {
+  it("are the key contract's, in its order, on set and on delete", () => {
+    expect(contractProviders(SetProviderKeyInputSchema)).toEqual([...CONFORMANCE_PROVIDERS]);
+    expect(contractProviders(DeleteProviderKeyInputSchema)).toEqual([...CONFORMANCE_PROVIDERS]);
+  });
+});
 
 describe("CloudTarget.keyTenancy", () => {
   it("saves the fixture key for each provider on the organization", async () => {
@@ -27,6 +50,7 @@ describe("CloudTarget.keyTenancy", () => {
     expect(saved).toEqual([
       { org: "acme", provider: "anthropic", apiKey: CONFORMANCE_PROVIDER_KEYS.anthropic },
       { org: "acme", provider: "openai", apiKey: CONFORMANCE_PROVIDER_KEYS.openai },
+      { org: "acme", provider: "google", apiKey: CONFORMANCE_PROVIDER_KEYS.google },
     ]);
   });
 });
