@@ -3,11 +3,15 @@
 // never asks them to sign in a second time.
 //
 // What it proves: the developer gives a third agent the app's own tool
-// server, written into the agent's file with `Authorization: Bearer
-// ${ACME_USER_TOKEN}`; the server takes only the tokens the app's own
-// identity provider gave its users, and answers anything else with an OAuth
-// challenge, as a server fronted by its own login does (so `stigmer apply`
-// says it signs in, and the chat would offer "Sign in"). The tutorial's app
+// server, written into the agent's file by its address alone; the server
+// takes only the tokens the app's own identity provider gave its users, and
+// answers anything else with an OAuth challenge, as a server fronted by its
+// own login does, so `stigmer apply` says it signs in and, without the
+// app's tokens, the chat offers "Sign in" (a login Stigmer cannot finish
+// for this app). A server written with `Authorization: Bearer ${VAR}` is
+// never asked and never offers one; its login at the address fills the
+// variable the same way, which the server's resolver tests and the
+// runner-as-subject conformance arm hold. The tutorial's app
 // passes `AgentChat` a `toolTokens` function for that server, which fetches
 // the signed-in user's token from the app's own backend. Then:
 //   - the chat offers its user no sign-in;
@@ -59,8 +63,8 @@ import {
 const HOST_AGENT = "ledger-concierge";
 /** The server's name in that agent's file: a turn calls its tools mcp__<name>__<tool>. */
 const HOST_SERVER = "acme-tools";
-/** The variable its Authorization header names: the user's own login. */
-const LOGIN_KEY = "ACME_USER_TOKEN";
+/** The login the server's sign-in slot asks for, as a run names it when it is missing. */
+const LOGIN_KEY = "ACME_TOOLS_ACCESS_TOKEN";
 /** The tool the approval default asks before (the fixture marks it destructive). */
 const GATED_TOOL = "echo_destructive";
 /** The app's two users, as its own sign-in names them. */
@@ -256,8 +260,6 @@ test.describe("an app's signed-in users reach its own tool server with their own
         "  mcp_servers:",
         `    - name: ${HOST_SERVER}`,
         `      url: ${host.mcpUrl}`,
-        "      headers:",
-        `        Authorization: "Bearer \${${LOGIN_KEY}}"`,
         ...(toolServer!.reach === "loopback" ? ["  computer: COMPUTER_REQUIRED"] : []),
       ];
       writeFileSync(join(cli.workDir, `${HOST_AGENT}.yaml`), `${lines.join("\n")}\n`);
