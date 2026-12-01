@@ -9,9 +9,12 @@
 // port given ahead, naming that origin in its URL and its document; and
 // the host posture (`serveHostTokens`): its issuer gives a user a token,
 // its surface serves the echoes to that token alone, naming its user and
-// id, and refuses no token, an expired one and another key's with 401.
+// id, and refuses no token, an expired one and another key's with 401;
+// its check refuses a token of another shape, claims that are not JSON or
+// lack a field, and its issuer refuses a body that is not JSON.
 // Driven over loopback with the real MCP client; no runner, no target.
 // Domain: conformance harness (execution engine).
+import { createHmac } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -26,7 +29,9 @@ import {
   MODEL_TOOL_NAME_MAX,
   McpToolFixture,
   mcpToolName,
+  signHostToken,
   toolsForPath,
+  verifyHostToken,
 } from "../mcp-server";
 
 const fixture = new McpToolFixture();
@@ -262,6 +267,27 @@ describe("a host's own tool server", () => {
   it("issues only for a named user, over POST", async () => {
     expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`, { method: "POST", body: "{}" })).status).toBe(400);
     expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`)).status).toBe(405);
+  });
+
+  it("checks a token's shape, signature, claims and expiry", () => {
+    const key = Buffer.alloc(32, 7);
+    const claims = { sub: "user_123", jti: "4b8f", exp: Math.floor(Date.now() / 1000) + 60 };
+    expect(verifyHostToken(signHostToken(claims, key), key)).toEqual(claims);
+    expect(verifyHostToken(signHostToken(claims, key), Buffer.alloc(32, 8)), "another key").toBeUndefined();
+    expect(verifyHostToken("a.b", key), "two parts").toBeUndefined();
+    expect(verifyHostToken(`${signHostToken(claims, key)}.extra`, key), "four parts").toBeUndefined();
+    const signedRaw = (raw: string): string => {
+      const unsigned = `${Buffer.from("{}").toString("base64url")}.${Buffer.from(raw).toString("base64url")}`;
+      return `${unsigned}.${createHmac("sha256", key).update(unsigned).digest("base64url")}`;
+    };
+    expect(verifyHostToken(signedRaw("not json"), key), "claims that are not JSON").toBeUndefined();
+    expect(verifyHostToken(signedRaw(JSON.stringify({ sub: "user_123", exp: claims.exp })), key), "no jti").toBeUndefined();
+    expect(verifyHostToken(signHostToken(claims, key), key, (claims.exp + 1) * 1000), "past its time").toBeUndefined();
+  });
+
+  it("refuses to issue before the posture is on, and refuses a body that is not JSON", async () => {
+    expect(() => new McpToolFixture().issueHostToken("user_123")).toThrow(/serveHostTokens\(\) must be called/);
+    expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`, { method: "POST", body: "user=user_123" })).status).toBe(400);
   });
 
   it("names its own resource document in the challenge when the fixture takes the OAuth posture", async () => {

@@ -267,8 +267,8 @@ function base64url(value: Buffer | string): string {
 }
 
 // A compact token, `<header>.<claims>.<signature>` (an HS256 JWT's shape):
-// nothing reads it but this fixture.
-function signHostToken(claims: HostTokenClaims, key: Buffer): string {
+// nothing reads it but this fixture. Exported for the fixture's own tests.
+export function signHostToken(claims: HostTokenClaims, key: Buffer): string {
   const unsigned = `${base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${base64url(JSON.stringify(claims))}`;
   return `${unsigned}.${createHmac("sha256", key).update(unsigned).digest("base64url")}`;
 }

@@ -57,6 +57,7 @@ async function main(): Promise<void> {
     resourceMetadataUrl: `${new URL(mcp.url()).origin}/.well-known/oauth-protected-resource`,
     authorizationServerOrigin: authorizationServer.origin(),
   });
+  /* v8 ignore next -- @preserve: a process entry the e2e stacks spawn (test/e2e/fixtures/oauth-mcp.ts); no vitest config runs it, and the host posture it turns on is tested in the harness's mcp-server.test.ts */
   mcp.serveHostTokens();
 
   process.stdout.write(JSON.stringify({ mcpUrl: mcp.url(), authorizationServer: authorizationServer.origin() }) + "\n");
