@@ -45,6 +45,7 @@ async function main(): Promise<void> {
   console.error(`  STIGMER_STRIPE_API_BASE=${a.stripeApiUrl}`);
   console.error(`  STIGMER_PROXY_LLM_OPENAI_BASEURL=${a.llmUpstreamUrl}`);
   console.error(`  STIGMER_PROXY_LLM_ANTHROPIC_BASEURL=${a.llmUpstreamUrl}`);
+  console.error(`  STIGMER_PROXY_LLM_GOOGLE_BASEURL=${a.llmUpstreamUrl}`);
   console.error(`  STIGMER_LEADS_DISCORD_WEBHOOK_URL=${a.discordWebhookUrl}`);
   if (llmDefaultReply) console.error("the fake LLM answers every unscripted request with its default reply (--default-reply)");
   console.error("and export these into the conformance shell:");

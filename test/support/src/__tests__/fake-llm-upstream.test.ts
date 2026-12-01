@@ -129,6 +129,32 @@ describe("FakeLlmUpstream in the install journeys' modes", () => {
     expect(upstream.requests()).toEqual([]);
   });
 
+  it("answers Google's key check in Google's shape: 400 API_KEY_INVALID for the rejected key, 503 unanswered, a model list otherwise", async () => {
+    const upstream = await started({ defaultReply: true });
+    const rejected = await fetch(`${upstream.url()}/v1beta/models`, { headers: { "x-goog-api-key": FAKE_REJECTED_KEY } });
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toMatchObject({
+      error: { code: 400, status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] },
+    });
+    const unanswered = await fetch(`${upstream.url()}/v1beta/models`, { headers: { "x-goog-api-key": FAKE_UNANSWERED_KEY } });
+    expect(unanswered.status).toBe(503);
+    const accepted = await fetch(`${upstream.url()}/v1beta/models`, { headers: { "x-goog-api-key": "AQ.fake-accepted" } });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toEqual({ models: [] });
+    expect(upstream.requests()).toEqual([]);
+  });
+
+  it("captures the key a Google call presents in x-goog-api-key", async () => {
+    const upstream = await started({ defaultReply: true });
+    const response = await fetch(`${upstream.url()}/v1beta/models/gemini-3.8-flash:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": "AQ.org-key" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "hi" }] }] }),
+    });
+    expect(response.status).toBe(200);
+    expect(upstream.requests()[0]?.headers["x-goog-api-key"]).toBe("AQ.org-key");
+  });
+
   it("answers an OpenAI call in error mode with OpenAI's error shape", async () => {
     const upstream = await started({ defaultError: { message: ERROR_MESSAGE } });
     const response = await post(upstream, "/v1/chat/completions", { model: "gpt-5", messages: [] });
