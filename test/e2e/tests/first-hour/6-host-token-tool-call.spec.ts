@@ -171,7 +171,9 @@ async function resultOfCall(app: Page, tool: string, value: string): Promise<str
   const howItGotThere = turnSummary(app);
   await expect(howItGotThere, "the turn finishes having used a tool").toBeVisible({ timeout: 120_000 });
   if ((await howItGotThere.getAttribute("aria-expanded")) !== "true") await howItGotThere.click({ timeout: 30_000 });
-  const row = toolCallRows(app).filter({ hasText: tool }).filter({ hasText: value }).last();
+  // The row names the tool as people read it ("Echo destructive"); the
+  // step's nonce, in its input, is what tells this call from every other.
+  const row = toolCallRows(app).filter({ hasText: value }).last();
   await expect(row, `the call of ${tool} with ${value} shows in the conversation`).toBeVisible({ timeout: 30_000 });
   await row.click({ timeout: 30_000 });
   const result = row.getByRole("term").filter({ hasText: /^result$/ }).locator("xpath=following-sibling::*[1]");
