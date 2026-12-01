@@ -71,7 +71,6 @@ interface ToolTokenEntry {
  * @example
  * ```tsx
  * import type { ReactNode } from "react";
- * import { ToolTokensProvider } from "@stigmer/react-core";
  *
  * declare const auth: { getAccessToken(): Promise<string> };
  *
