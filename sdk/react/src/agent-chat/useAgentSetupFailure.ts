@@ -16,7 +16,7 @@
 
 import { useContext, useEffect, useRef, useState } from "react";
 import { StigmerContext } from "@stigmer/react-core";
-import { isAppUser } from "../agent/appUser.js";
+import { isAppUser } from "@stigmer/react-core/internal";
 import { lookUpOrganization } from "../agent/usePersonalKeys.js";
 import { useKnownOrgs, useOptionalOrg } from "../organization/OrgProvider.js";
 import { classifyAgentSetupFailure, type AgentChatSetupError } from "./setup-error.js";

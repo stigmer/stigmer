@@ -28,6 +28,7 @@
     "memory",
     "---Vaults & Config---",
     "vault",
+    "tool-tokens",
     "environment",
     "connect-link",
     "workspace",

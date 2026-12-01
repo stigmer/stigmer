@@ -414,6 +414,13 @@
       "components": 4
     },
     {
+      "slug": "tool-tokens",
+      "title": "tool-tokens",
+      "description": "",
+      "hooks": 0,
+      "components": 1
+    },
+    {
       "slug": "upload",
       "title": "Upload",
       "description": "Hooks and components for the chat box's uploads as Files and chip display.",

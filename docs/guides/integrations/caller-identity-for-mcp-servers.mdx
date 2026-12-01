@@ -156,6 +156,12 @@ Always pair the identity headers with a shared secret, as in the preceding
 example, and reject requests that fail the secret check before reading anything
 else. Use this pattern only for MCP servers you operate yourself.
 
+When your server can take the user's own token instead (your app signs its users
+in, and your server accepts their tokens), prefer that: the server then checks
+the token itself rather than trusting a header. An embedded chat hands it over
+with `toolTokens`: see
+[Your tool server takes your users' own tokens](/docs/guides/authentication/product-users#your-tool-server-takes-your-users-own-tokens).
+
 ## Who asserts the email
 
 For a `stigmer_user`, the value is the email the person's sign-in asserted, and

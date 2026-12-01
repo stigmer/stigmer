@@ -5,6 +5,7 @@ import type { JsonObject } from "@bufbuild/protobuf";
 import { mergeSessionContext, type CustomToolInput, type ResourceRef, type RunConfigInput, type SessionResourceInput } from "@stigmer/client";
 import { useStigmer } from "../hooks.js";
 import { toError } from "../internal/toError.js";
+import { useToolTokens, withToolTokens } from "../tool-tokens/tool-tokens.js";
 import { toProtoInteractionMode } from "../composer/interaction-mode.js";
 import { toProtoServiceTier, type ServiceTierOption } from "../models/service-tier.js";
 import { toProtoThinkingMode, type ThinkingModeOption } from "../models/thinking-mode.js";
@@ -341,7 +342,9 @@ function runConfigOf(input: SharedRunFields): RunConfigInput | undefined {
  * includes it (`sessionSpec.includeMyVault`), then the vaults it lists
  * (`sessionSpec.vaults`), in order. On an existing conversation, change
  * them with a session update (see `useSessionConversation`'s
- * `sendFollowUp`).
+ * `sendFollowUp`). Under a `ToolTokensProvider`, the host's tool tokens
+ * are written as the sender's own logins first, and a token function that
+ * fails sends nothing (`ToolTokenUnavailableError`).
  *
  * @example
  * ```tsx
@@ -382,6 +385,7 @@ function runConfigOf(input: SharedRunFields): RunConfigInput | undefined {
  */
 export function useCreateRun(): UseCreateRunReturn {
   const stigmer = useStigmer();
+  const toolTokens = useToolTokens();
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -422,7 +426,7 @@ export function useCreateRun(): UseCreateRunReturn {
             }
           : undefined;
 
-        const execution = await stigmer.run.create({
+        const execution = await withToolTokens(toolTokens, () => stigmer.run.create({
           name: `run-${Date.now()}`,
           org: input.org,
           sessionId: input.sessionId,
@@ -438,7 +442,7 @@ export function useCreateRun(): UseCreateRunReturn {
           fileIds: input.fileIds?.length ? input.fileIds : undefined,
           workspaceFileRefs: input.workspaceFileRefs,
           supersedesRunId: input.supersedesRunId,
-        });
+        }));
 
         // On the bootstrap path the server assigns the session and points
         // the execution's target at it; trust the response first so both
@@ -456,7 +460,7 @@ export function useCreateRun(): UseCreateRunReturn {
         setIsCreating(false);
       }
     },
-    [stigmer],
+    [stigmer, toolTokens],
   );
 
   const send = useCallback(
@@ -464,7 +468,7 @@ export function useCreateRun(): UseCreateRunReturn {
       setIsCreating(true);
       setError(null);
       try {
-        const response = await stigmer.run.sendMessage({
+        const response = await withToolTokens(toolTokens, () => stigmer.run.sendMessage({
           name: `run-${Date.now()}`,
           org: input.org,
           sessionId: input.sessionId,
@@ -479,7 +483,7 @@ export function useCreateRun(): UseCreateRunReturn {
           fileIds: input.fileIds?.length ? input.fileIds : undefined,
           workspaceFileRefs: input.workspaceFileRefs,
           supersedesRunId: input.supersedesRunId,
-        });
+        }));
         const event = response.message?.event;
         return {
           messageId: event?.case === "userMessage" ? event.value.id : "",
@@ -492,7 +496,7 @@ export function useCreateRun(): UseCreateRunReturn {
         setIsCreating(false);
       }
     },
-    [stigmer],
+    [stigmer, toolTokens],
   );
 
   return { create, send, isCreating, error, clearError };

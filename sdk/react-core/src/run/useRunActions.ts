@@ -12,6 +12,7 @@ import {
 import { useStigmer } from "../hooks.js";
 import { toError } from "../internal/toError.js";
 import { useKeyedState } from "../internal/useKeyedState.js";
+import { useToolTokens, withToolTokens } from "../tool-tokens/tool-tokens.js";
 
 /** Options for {@link useRunActions}. */
 export interface UseRunActionsOptions {
@@ -29,7 +30,10 @@ export interface UseRunActionsReturn {
   readonly terminate: (reason?: string) => Promise<Run | null>;
   /** Pause a running run (PENDING or IN_PROGRESS only). */
   readonly pause: (reason?: string) => Promise<Run | null>;
-  /** Resume a paused run. */
+  /**
+   * Resume a paused run. Under a `ToolTokensProvider`, the host's tool
+   * tokens are written first (as for {@link recover}).
+   */
   readonly resume: () => Promise<Run | null>;
   /**
    * Pick a FAILED run up where it stopped: the same turn runs again, steps
@@ -95,6 +99,9 @@ export function useRunActions(
   stigmerRef.current = stigmer;
   const onSuccessRef = useRef(options?.onSuccess);
   onSuccessRef.current = options?.onSuccess;
+  const toolTokens = useToolTokens();
+  const toolTokensRef = useRef(toolTokens);
+  toolTokensRef.current = toolTokens;
 
   const clearError = useCallback(() => setError(null), [setError]);
 
@@ -145,13 +152,18 @@ export function useRunActions(
     [wrap],
   );
 
+  // Resume and recover start work on the turn again, which reads its
+  // values afresh: the host's tool tokens are written first. Terminate and
+  // pause start nothing.
   const resume = useCallback(
     () =>
       wrap(() =>
-        stigmerRef.current.run.resume(
-          create(ResumeRunInputSchema, {
-            id: executionIdRef.current!,
-          }),
+        withToolTokens(toolTokensRef.current, () =>
+          stigmerRef.current.run.resume(
+            create(ResumeRunInputSchema, {
+              id: executionIdRef.current!,
+            }),
+          ),
         ),
       ),
     [wrap],
@@ -160,10 +172,12 @@ export function useRunActions(
   const recover = useCallback(
     () =>
       wrap(() =>
-        stigmerRef.current.run.recover(
-          create(RecoverRunInputSchema, {
-            id: executionIdRef.current!,
-          }),
+        withToolTokens(toolTokensRef.current, () =>
+          stigmerRef.current.run.recover(
+            create(RecoverRunInputSchema, {
+              id: executionIdRef.current!,
+            }),
+          ),
         ),
       ),
     [wrap],

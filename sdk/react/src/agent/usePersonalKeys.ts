@@ -45,9 +45,8 @@ import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_p
 import type { Organization } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/api_pb";
 import type { Stigmer } from "@stigmer/client";
 import { useStigmer } from "@stigmer/react-core";
-import { useFetch } from "@stigmer/react-core/internal";
+import { isAppUser, useFetch } from "@stigmer/react-core/internal";
 import { readAgentServers, runDeclarations, signInKeys, subagentOrgs } from "./runServers.js";
-import { isAppUser } from "./appUser.js";
 import { findOrgByRef, useKnownOrgs } from "../organization/OrgProvider.js";
 
 /**
