@@ -454,9 +454,11 @@ export function useAgentSetup(
           appUser ? embeddingCoverageOf(stigmer, agent, orgId) : NO_EMBEDDING_COVERAGE,
         ]);
         const { servers, declarations, signInVariables } = reading;
-        // What the host's page fills, for an app user alone: only their own
-        // turns read the token it writes.
-        const hostFills = appUser ? hostAddresses : NO_HOST_ADDRESSES;
+        // What the host's page fills, for an app user whose run reads My
+        // vault alone: only their own turns read the token it writes, and
+        // a run that never reads My vault (left out, or carrying another
+        // organization's agent) never reads it.
+        const hostFills = appUser && readsMyVault ? hostAddresses : NO_HOST_ADDRESSES;
         const pendingSignIns = reading.pendingSignIns.filter(
           ({ server, address }) =>
             !embedded.signInAddresses.has(address) &&

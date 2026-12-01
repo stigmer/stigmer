@@ -187,8 +187,8 @@ export interface AgentChatProps {
    * be sent, with a `ToolTokenUnavailableError` naming the address.
    *
    * At sign-out, remove the tokens before dropping the user's Stigmer
-   * token: `stigmer.vault.removeConnections({ vault: { org, mine: true },
-   * addresses: Object.keys(toolTokens) })`.
+   * token: `stigmer.vault.removeConnections({ vault: { org, vault: { case:
+   * "mine", value: true } }, addresses: Object.keys(toolTokens) })`.
    */
   readonly toolTokens?: ToolTokens;
   /**

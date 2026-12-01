@@ -10,10 +10,12 @@
 // - which keys are addresses: each key is normalized by the server's rule
 //   when the keys change; a key the server would refuse is named in the
 //   console and never written;
-// - whether the signed-in account is an app user, read once per client:
-//   only an app user's own turns read these logins, so for anyone else
-//   (a person signed in to Stigmer itself, testing the page) the console
-//   says so once and nothing is written to their own vault.
+// - whether the signed-in account is an app user, kept once it is: only an
+//   app user's own turns read these logins, so for anyone else (a person
+//   signed in to Stigmer itself, testing the page) the console says so once
+//   and nothing is written to their own vault. A "no" is asked again at the
+//   next send, since a failed read answers "no" too, and one failure must
+//   never stop the writes for the rest of the page's life.
 //
 // What it does on every send: calls every function (the latest the host
 // rendered), then writes every token. Nothing is cached in the page: a
@@ -98,15 +100,16 @@ export function ToolTokensProvider({ org, tokens, children }: ToolTokensProvider
   const entries = useMemo(() => entriesOf(keysKey === "" ? [] : keysKey.split("\n")), [keysKey]);
   const addresses = useMemo(() => new Set(entries.map((entry) => entry.address)), [entries]);
 
-  const appUserRef = useRef<{ readonly client: Stigmer; readonly appUser: Promise<boolean> } | null>(null);
+  // The client that answered "app user"; anything else is asked again.
+  const appUserRef = useRef<Stigmer | null>(null);
   const toldNotAppUserRef = useRef(false);
 
   const refresh = useCallback(async (): Promise<void> => {
     if (entries.length === 0 || stigmer === null) return;
-    if (appUserRef.current?.client !== stigmer) {
-      appUserRef.current = { client: stigmer, appUser: isAppUser(stigmer) };
+    if (appUserRef.current !== stigmer) {
+      if (await isAppUser(stigmer)) appUserRef.current = stigmer;
     }
-    if (!(await appUserRef.current.appUser)) {
+    if (appUserRef.current !== stigmer) {
       if (!toldNotAppUserRef.current) {
         toldNotAppUserRef.current = true;
         console.warn(

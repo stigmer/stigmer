@@ -9,8 +9,9 @@
  * written, not even the other servers' tokens; the console names the key.
  * A key the server's address rule refuses, or a second key for one address,
  * is named in the console and never written. For an account that is not an
- * app user nothing is written and the console says so once, `whoAmI` being
- * asked once per client. Without a client, or without keys, refresh does
+ * app user nothing is written and the console says so once; an app user's
+ * answer is kept for the client, and a "no" (which a failed read gives too)
+ * is asked again at the next refresh. Without a client, or without keys, refresh does
  * nothing. The addresses keep their identity while the keys stay the same.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -160,6 +161,20 @@ describe("ToolTokensProvider", () => {
     expect(getter).not.toHaveBeenCalled();
     expect(warnings).toHaveBeenCalledTimes(1);
     expect(String(warnings.mock.calls[0]![0])).toContain("not an app user");
+  });
+
+  it("asks again after a failed read, so one failure never stops the writes", async () => {
+    whoAmI.mockRejectedValueOnce(new Error("unavailable"));
+    const { result } = render({ [ACME]: () => "token" });
+    await act(() => result.current!.refresh());
+    expect(setConnection).not.toHaveBeenCalled();
+    await act(() => result.current!.refresh());
+    await act(() => result.current!.refresh());
+    expect(written()).toEqual([
+      [ACME, "token"],
+      [ACME, "token"],
+    ]);
+    expect(whoAmI).toHaveBeenCalledTimes(2);
   });
 
   it("does nothing without keys or without a client", async () => {

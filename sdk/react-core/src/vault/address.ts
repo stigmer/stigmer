@@ -12,7 +12,7 @@
  * refuse, and the kit's setup matches a tool against the logins that fill
  * it. The kit's `vault/address.ts` builds its tool and Git-host rules on it.
  *
- * Pinned by the kit's `vault/__tests__/address.test.ts`.
+ * Pinned by __tests__/address.test.ts.
  */
 
 const DEFAULT_PORTS: Readonly<Record<string, string>> = {
