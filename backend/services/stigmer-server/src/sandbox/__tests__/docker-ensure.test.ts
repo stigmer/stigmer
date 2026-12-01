@@ -75,6 +75,10 @@ if [ "$1" = "cp" ] && [ "$2" != "-" ] && [ -f "$FAKE_DOCKER_DIR/absent-path" ] &
   echo "Error response from daemon: Could not find the file \${2#*:} in container x" >&2
   exit 1
 fi
+if [ "$1" = "cp" ] && [ "$2" = "-" ] && [ -f "$FAKE_DOCKER_DIR/probe-refused" ] && [ "\${3#*:}" = "$(cat "$FAKE_DOCKER_DIR/probe-refused")" ]; then
+  echo "Error response from daemon: permission denied" >&2
+  exit 1
+fi
 if [ "$1" = "cp" ] && [ "$2" = "-" ] && [ -f "$FAKE_DOCKER_DIR/fresh-missing" ] && grep -qx "\${3#*:}" "$FAKE_DOCKER_DIR/fresh-missing"; then
   # Missing until made: the first copy into it fails, as the probe's does.
   : > "$FAKE_DOCKER_DIR/fresh-missing"
@@ -316,6 +320,22 @@ describe("docker driver ensure", () => {
       expect(calls().at(-1)).toBe(`start ${name}`);
     } finally {
       rmSync(path.join(dir, "fresh-missing"), { force: true });
+    }
+  });
+
+  it("fails the recreate when a folder above the agent's home cannot be probed for another reason, the old container kept", async () => {
+    setState("stopped", jwtExpiringIn(-60));
+    writeFileSync(path.join(dir, "probe-refused"), "/home");
+    try {
+      const { logger } = capturingLogger();
+      await expect(
+        newDockerSandboxProvisioner({ config: CONFIG, logger }).ensureSessionSandbox("ses_ensure", ENV),
+      ).rejects.toThrow(/permission denied/);
+      const made = calls();
+      expect(made.at(-1)).toBe(`rm --force ${name}-fresh`);
+      expect(made).not.toContain(`rm --force ${name}`);
+    } finally {
+      rmSync(path.join(dir, "probe-refused"), { force: true });
     }
   });
 
@@ -685,6 +705,15 @@ describe("directoriesTar", () => {
       expect(line.startsWith("drwxr-xr-x"), line).toBe(true);
       expect(line.trimEnd().endsWith(name), line).toBe(true);
     }
+  });
+});
+
+describe("directoriesTar beyond ustar's 100-byte name", () => {
+  it("splits a longer path at a folder into the prefix field, and refuses one no split fits", () => {
+    const long = `${"a".repeat(60)}/${"b".repeat(60)}/`;
+    const listing = execFileSync("tar", ["-tf", "-"], { input: directoriesTar([long]) }).toString().trim();
+    expect(listing).toBe(long);
+    expect(() => directoriesTar([`${"c".repeat(120)}/`])).toThrow(/too long for a ustar archive/);
   });
 });
 
