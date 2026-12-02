@@ -2,7 +2,8 @@
 title: Let your coding agent set it up
 description:
   Paste one prompt into Claude Code, Cursor or Codex, in your app's folder, and
-  it sets Stigmer up with you, from signing in to your agent's chat in your app.
+  it sets Stigmer up with you, ending with an agent in your app that has called
+  one of your app's own tools.
 ---
 
 ## The prompt
@@ -32,37 +33,49 @@ the command line you installed, so it names only the commands that version has.
 ## What happens
 
 Your coding agent asks before each choice that is yours, and tells you what to
-look at after each step.
+look at after each step. It ends when the agent in your app has called one of
+your app's own tools, and it shows you that call.
 
-1. **It installs the command line** if it's missing.
+1. **It installs the command line** if it's missing, then asks once to add
+   Stigmer's plugin to your coding agent (below), so it can help with Stigmer
+   next time too.
 2. **It asks where Stigmer runs**: Stigmer Cloud, your own server, or this
    computer (`stigmer up`). Then it signs you in: your browser opens, or, where
    no browser can open (an SSH session, a remote sandbox), it shows an address
    and a short code to enter on any device.
-3. **It reads your app** and suggests the agent that fits your users: one of the
-   [example agents](/docs/getting-started/quickstart), or one it drafts from
-   what your app does. You choose. The agent's manifest is written into your
-   repository, under `stigmer/`, and made.
-4. **It checks your model key without seeing it.** The key goes from your
-   environment (`ANTHROPIC_API_KEY`) or from a hidden prompt you type into,
-   straight to the command line, never through the chat.
-5. **It runs the agent once** on a sample file and opens the file the agent
-   made.
-6. **It offers one change** (sharper instructions, your own file, or a
-   ready-made skill) and runs it again.
-7. **It puts the agent in your app**: an admin service account's key saved to
+3. **It reads your app before asking anything**: how your users sign in, and the
+   tools your app already has (an MCP server, API routes, things only the page
+   can do). In an empty folder, it offers a small sample shop with its own
+   sign-in and its own tool server (`stigmer example get order-desk`).
+4. **It proposes an agent for your product**, naming the tools it will call. You
+   choose. The agent's manifest is written into your repository, under
+   `stigmer/`, and made.
+5. **It puts the agent in your app**: an admin service account's key saved to
    your app's env file (never printed), accounts made on your users' first
    sign-in, then the token route and the chat component, fitted to your app's
-   own sign-in, and opens the page.
+   own sign-in.
+6. **It connects your tools the simplest way for them.** A tool server that
+   already accepts your users' tokens gets them from your app's session, with no
+   second sign-in; one with its own sign-in is signed in to once; actions only
+   your page can do are answered by the page. Stigmer Cloud cannot reach
+   `localhost`, so a tool server on your laptop needs a public address there.
+7. **It asks for your model key only now**, just before the first run, typed
+   into a terminal of your own at a hidden prompt (or on the console's Models &
+   providers page), never into the chat.
+8. **It proves the agent calls your tool**: one run, as you, that only your tool
+   can answer, read from the run's own events, not from what the model says.
+   Then it starts your app and gives you the page and one message to send as one
+   of your users.
 
-Bringing your team in stays in the console, under **Settings → Members**. Last,
-it offers to keep Stigmer in your coding agent for next time (below).
+Bringing your team in stays in the console, under **Settings → Members**.
 
 ## Keep it in your coding agent
 
-You don't need anything installed to start: the prompt above is the way in. Once
-Stigmer is set up, Stigmer's plugin keeps it in your coding agent for next time.
-It answers any question about Stigmer from these docs and cites the page,
+The prompt above installs Stigmer's plugin with your yes, but you don't need it
+to start: everything the plugin does in that first session comes from the
+command line you installed (`stigmer coding-agent <skill>` prints any of its
+skills). From the next session on, the plugin keeps Stigmer in your coding
+agent. It answers any question about Stigmer from these docs and cites the page,
 carries the same guide as a skill, designs, runs and fixes your agents, puts
 them in your product, and runs your own server and organization, through
 Stigmer's MCP server (`stigmer mcp-server`). It asks you before anything that
@@ -71,7 +84,8 @@ can't be undone. It needs the command line.
 With the plugin installed, you only say "Set up Stigmer for this project" in
 another app, or ask for what you want ("add an agent that drafts replies to our
 tickets"). [Use Stigmer from your AI tools](/docs/guides/editors/connect-mcp)
-says which way in fits each tool, Claude Desktop included.
+says which way in fits each tool, Claude Desktop included. To install it
+yourself:
 
 <Tabs items={["Claude Code", "Codex", "Cursor"]}>
 <Tab value="Claude Code">
@@ -112,8 +126,11 @@ Stigmer address; that is the sandbox's own network setting.
 
 ## Next
 
-- [Make it yours](/docs/getting-started/make-it-yours): the same changes, by
-  hand.
+- [Make it yours](/docs/getting-started/make-it-yours): sharper instructions,
+  your own files and a ready-made skill, by hand.
 - [Embed an agent](/docs/getting-started/embed-agent): what the token route and
   the chat do, in detail.
-- [`stigmer coding-agent`](/docs/cli/commands/coding-agent): the guide itself.
+- [Connect an MCP server](/docs/guides/integrations/connect-an-mcp-server): an
+  agent's own tool server, and how to check what it offers.
+- [`stigmer coding-agent`](/docs/cli/commands/coding-agent): the guide itself,
+  and the skills it hands off to.
