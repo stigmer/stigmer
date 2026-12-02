@@ -59,8 +59,9 @@ Run `stigmer version`. If it is missing, ask the person, then install it with
 `npm install -g @stigmer/cli` (or `brew install stigmer/tap/stigmer` on a Mac
 with Homebrew).
 
-Then the plugin, before step 1, whether or not the command line was already
-there. Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
+Then the plugin, whether or not the command line was already there. This is
+your first question to the person: ask it now, before step 1, and wait for
+their answer. Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
 can help with Stigmer next time too. It goes in your own settings for this
 tool, not this repository. Install it?" On a yes, run the line for the tool you
 are in:
@@ -277,7 +278,8 @@ conversation is private to that user.
    - **Page actions only**: there is no terminal proof, because a run from here
      declares no page tools. Say so plainly, skip to 4, and say the person's
      message in the app is the proof.
-3. **One run that only their tool can answer**:
+3. **One run that only their tool can answer**. Step 6 comes right before it:
+   run `stigmer provider-key list` now, and go on as step 6 says. Then
    `stigmer run <slug> -o ndjson -m "<a request about data only the tool has>"`.
    Never add `--workspace`: the run then runs where the app's users' runs run,
    and meets the same reach. Read its events: an `agent.mcp_tool_use` event
