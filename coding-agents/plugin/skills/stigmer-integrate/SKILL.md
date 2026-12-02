@@ -167,10 +167,15 @@ this order. The stigmer-setup skill's step 5 cites this table.
 | Actions only the page can do (open a screen, fill a form) | Tools the page answers | `customTools` on the chat |
 | A server that takes no per-user token | A key of the app's own | the key in the embedding settings' vaults, with the caller identity headers |
 
-Stigmer Cloud's runners cannot reach `localhost`. On Cloud, a tool server on
-the developer's own computer needs a public address: its deployment, or a
-quick tunnel started only with their yes. Say so before wiring a `localhost`
-address; what the page can do itself goes through `customTools` instead.
+Where the server is decides who reaches it. A server on the internet is
+reached from anywhere. One on this computer or a private network (`localhost`,
+`127.0.0.1`, a private address) is reached only by an agent with a computer
+(`computer: COMPUTER_REQUIRED`; an agent saved without one is refused that
+server, naming it), and only by runners on that network: `stigmer up`, or the
+team's own runners. Stigmer Cloud's runners never reach it: on Cloud it needs
+a public address, its deployment or a quick tunnel started only with their
+yes. Say so before wiring a local address; what the page can do itself goes
+through `customTools` instead. Page: https://stigmer.ai/docs/agents.
 
 **A server that takes the users' own tokens** (it acts as whoever calls it).
 Page: https://stigmer.ai/docs/guides/authentication/product-users ("Your tool

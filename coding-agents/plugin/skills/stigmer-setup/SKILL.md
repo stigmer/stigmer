@@ -198,10 +198,16 @@ the manifest has a `tools` list, it is the whole list the agent may use: add
 the ones it should call (`mcp__<server>__<tool>`), keeping every other tool it
 needs. Apply it again.
 
-Stigmer Cloud's runners cannot reach `localhost`. On Cloud, a tool server on the
-person's own computer needs a public address: its deployment, or a quick tunnel
-started only with their yes. Say this before wiring a `localhost` address, or
-use `customTools` for what the page can do itself.
+Where the tool server is decides who can reach it. A server on the internet is
+reached from anywhere. A server on this computer or a private network
+(`localhost`, `127.0.0.1`, a `10.x` or `192.168.x` address) is reached only by
+an agent with a computer, and only by runners on that same network: set
+`computer: COMPUTER_REQUIRED` under `spec:` in the manifest, and say in one line
+that the agent now has a computer to run in, which is free on this computer and
+counts as agent time on Stigmer Cloud. Stigmer Cloud's runners never reach the
+person's own computer: on Cloud such a server needs a public address (its
+deployment, or a quick tunnel started only with their yes), or the page's own
+actions go through `customTools`. Say this before wiring a local address.
 
 ## 6. The model key
 
