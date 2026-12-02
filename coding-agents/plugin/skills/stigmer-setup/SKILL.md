@@ -39,7 +39,10 @@ commands that version has.
   `stigmer/`, `.gitignore`, the stack's env file and the files step 4 and step
   5 hand over.
 - Never print, echo or ask for a key, and never put one on a command line. A
-  key travels only through stdin or a file the CLI writes itself.
+  key travels only through stdin or a file the CLI writes itself. A token is
+  the same: when you check a route that hands one out (the token route, a
+  tool-token route), read its status code alone
+  (`curl -s -o /dev/null -w '%{http_code}' …`), never its body.
 - Never make a second service account or overwrite an existing agent without
   asking.
 - Ask nothing the code answers. Read first; ask only what is the person's to

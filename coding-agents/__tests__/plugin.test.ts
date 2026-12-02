@@ -227,6 +227,8 @@ describe("the guide", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     expect(guide).not.toMatch(/sk-ant-|stk_[A-Za-z0-9]{8}/);
     expect(guide).toContain("Never print, echo or ask for a key");
+    // A route that hands out tokens is checked by its status alone, so no user's token lands in the transcript.
+    expect(guide).toContain("read its status code alone");
   });
 
   it("passes on the help line the command line prints, in the words it prints it", () => {
