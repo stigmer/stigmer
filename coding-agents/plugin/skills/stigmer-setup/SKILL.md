@@ -127,11 +127,13 @@ person what you found in three lines:
   change the user's data, or actions only the page can do (open a screen, fill
   a form).
 
-**With no app** (an empty folder, or a repository with no product in it),
-offer the sample product, a small shop with its own sign-in and its own tool
-server: `stigmer example get order-desk`. It writes the shop into the current
-folder and prints how to start it. Then read it as above: it is their app for
-the rest of this guide.
+**With no app** (an empty folder, or a repository with no product in it), use
+the sample product, a small shop with its own sign-in and its own tool server.
+Say so in one line and fetch it, without waiting for a yes: an empty folder has
+nothing to overwrite. `stigmer example get order-desk` writes the shop into the
+current folder and prints how to start it. Then read it as above: it is their
+app for the rest of this guide. A model key is never a reason to stop before
+step 7; step 6 says when it is needed.
 
 ## 3. An agent for their product
 
