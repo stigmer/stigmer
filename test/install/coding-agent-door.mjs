@@ -102,7 +102,7 @@
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -437,10 +437,12 @@ async function main() {
         ? shopStart(existsSync(envLocal) ? readFileSync(envLocal, "utf8") : "", env.ORDER_DESK_TOOLS_URL, appPort)
         : { port: appPort, toolsUrl: undefined };
     if (args.repo === "empty") log(`the shop starts on port ${shop.port}, its tools at ${shop.toolsUrl}`);
+    const appLog = openSync(join(scratch, "app.log"), "w");
     app = spawn("npx", ["next", "dev", "-p", String(shop.port)], {
       cwd: appDir,
       env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(shop.port), ...(shop.toolsUrl !== undefined ? { ORDER_DESK_TOOLS_URL: shop.toolsUrl } : {}) },
-      stdio: "ignore",
+      // Its output is kept beside the stream, read when the browser half fails.
+      stdio: ["ignore", appLog, appLog],
       detached: true,
     });
     const appUrl = `http://localhost:${shop.port}`;
@@ -450,8 +452,8 @@ async function main() {
     }
     const { chromium } = createRequire(join(repoRoot, "package.json"))("playwright");
     const browser = await chromium.launch();
+    const page = await browser.newPage();
     try {
-      const page = await browser.newPage();
       await page.goto(`${appUrl}${repo.signIn}`);
       await page.goto(`${appUrl}/${chatPage.replace(/(^|\/)page\.tsx$/, "").replace(/\([^)]*\)\/?/g, "")}`);
       const box = page.getByRole("textbox").first();
@@ -463,6 +465,13 @@ async function main() {
       const asDana = toolResultsSeen(seenRequests(fake)).slice(resultsBefore).filter(repo.asDana);
       check(asDana.length > 0, `the chat's run never called the app's tool as Dana (the tool results after the message: ${JSON.stringify(toolResultsSeen(seenRequests(fake)).slice(resultsBefore))})`);
       log(`the app signed Dana in through its own sign-in; her chat's run called the app's tool as her: ${asDana[0]}`);
+    } catch (error) {
+      // What the browser saw, for the reader of a red walk: the page's address, its words and a picture.
+      const shot = join(scratch, "browser-failure.png");
+      await page.screenshot({ path: shot, fullPage: true }).catch(() => undefined);
+      const words = await page.locator("body").innerText().catch(() => "");
+      log(`the browser was at ${page.url()} (picture: ${shot}; the app's output: ${join(scratch, "app.log")}); it read: ${words.replace(/\s+/g, " ").slice(0, 400)}`);
+      throw error;
     } finally {
       await browser.close();
     }
