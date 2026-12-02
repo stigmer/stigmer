@@ -629,50 +629,6 @@ describe("credential binding — a credential that names an organization works t
     expect(listing.rawMessage).toBe(BOUND_ELSEWHERE_MESSAGE);
   });
 
-  it("[rpc:AgentCommandController.listServerTools] a key limited to A lists no tools of A's own agent's server in B", async (ctx) => {
-    if (lane === undefined) return ctx.skip(laneReason);
-    const on = lane;
-    const a = await tenancy(on);
-    const b = await tenancy(on);
-    const person = await on.provisionMember(a);
-    await on.clients.grantCommand.create(
-      organizationRole(await on.accountIdOf(person), "member", b.org),
-    );
-    const key = await keyOf(on, person, a.org);
-
-    // A server whose header names its key is never probed at the save.
-    const agentInput = makeAgent({
-      org: a.org,
-      name: uniqueName("binding-tools-agent"),
-      mcpServers: [
-        {
-          name: BINDING_SERVER,
-          url: "https://mcp.vendor.test/mcp",
-          headers: { Authorization: "Bearer ${VENDOR_TOKEN}" },
-        },
-      ],
-    });
-    const agent = await on.clients.agentCommand.create({
-      ...agentInput,
-      metadata: { ...agentInput.metadata, visibility: ApiResourceVisibility.visibility_org },
-    });
-    fixtures.defer(() =>
-      on.clients.agentCommand.delete({ value: agent.metadata?.id ?? "" }),
-    );
-
-    const listing = await expectGrpcCode(
-      () =>
-        key.clients.agentCommand.listServerTools({
-          agentId: agent.metadata?.id ?? "",
-          server: BINDING_SERVER,
-          org: b.org,
-        }),
-      Code.PermissionDenied,
-      "list an agent's server tools in B through a key limited to A",
-    );
-    expect(listing.rawMessage).toBe(BOUND_ELSEWHERE_MESSAGE);
-  });
-
   it("[rpc:PluginCommandController.listTools] a key limited to A lists, in A, the tools of a plugin A's parent B shares with its children exactly as its person does", async (ctx) => {
     if (lane === undefined) return ctx.skip(laneReason);
     const on = lane;
@@ -811,5 +767,49 @@ describe("credential binding — a credential that names an organization works t
       Code.PermissionDenied,
       "limit a key to an organization its owner holds no role in",
     );
+  });
+
+  it("[rpc:AgentCommandController.listServerTools] a key limited to A lists no tools of A's own agent's server in B", async (ctx) => {
+    if (lane === undefined) return ctx.skip(laneReason);
+    const on = lane;
+    const a = await tenancy(on);
+    const b = await tenancy(on);
+    const person = await on.provisionMember(a);
+    await on.clients.grantCommand.create(
+      organizationRole(await on.accountIdOf(person), "member", b.org),
+    );
+    const key = await keyOf(on, person, a.org);
+
+    // A server whose header names its key is never probed at the save.
+    const agentInput = makeAgent({
+      org: a.org,
+      name: uniqueName("binding-tools-agent"),
+      mcpServers: [
+        {
+          name: BINDING_SERVER,
+          url: "https://mcp.vendor.test/mcp",
+          headers: { Authorization: "Bearer ${VENDOR_TOKEN}" },
+        },
+      ],
+    });
+    const agent = await on.clients.agentCommand.create({
+      ...agentInput,
+      metadata: { ...agentInput.metadata, visibility: ApiResourceVisibility.visibility_org },
+    });
+    fixtures.defer(() =>
+      on.clients.agentCommand.delete({ value: agent.metadata?.id ?? "" }),
+    );
+
+    const listing = await expectGrpcCode(
+      () =>
+        key.clients.agentCommand.listServerTools({
+          agentId: agent.metadata?.id ?? "",
+          server: BINDING_SERVER,
+          org: b.org,
+        }),
+      Code.PermissionDenied,
+      "list an agent's server tools in B through a key limited to A",
+    );
+    expect(listing.rawMessage).toBe(BOUND_ELSEWHERE_MESSAGE);
   });
 });
