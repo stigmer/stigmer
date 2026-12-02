@@ -52,16 +52,22 @@ or only slowed you down.
 
 ## The bar for lifting Beta
 
-Beta comes off when all of these hold:
+Beta ends when developers outside the team have tried Stigmer and it held, not
+on a date. Four kinds of developer each have a task:
 
-- three developers outside the team set Stigmer up from the
-  [coding-agent setup](/docs/getting-started/coding-agent) without the team's
-  help, each ending with an Agent in their own app that has called one of their
-  app's own tools;
-- that path has no open problem;
-- every way to manage a plugin works from both the console and the command line;
-- the whole journey, from signing up to the Agent calling a tool, is tested on
-  every change and every night against Stigmer Cloud.
+- a developer with an app sets up an Agent for it, from the
+  [coding-agent setup](/docs/getting-started/coding-agent);
+- a developer without an app builds an Agent in an evening;
+- a DevOps engineer runs Stigmer on their own servers, with
+  [Docker Compose or Kubernetes](/docs/guides/self-hosting/overview);
+- a tester tries to break it on purpose.
 
-Lifting Beta ships in a release whose notes say so, and this page then says so
-too.
+It comes off when all of these hold:
+
+- about twenty developers have finished one of these tasks;
+- each of the four tasks has been finished by someone outside the team, without
+  the team's help;
+- two weeks have passed with no bug that stops a task.
+
+The team may lift it before twenty, once the last two hold. Lifting Beta ships
+in a release whose notes say so, and this page then says so too.
