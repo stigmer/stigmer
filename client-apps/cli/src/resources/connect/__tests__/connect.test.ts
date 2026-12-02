@@ -125,7 +125,7 @@ function options(overrides: Partial<ConnectOptions> = {}): ConnectOptions {
     dryRun: false,
     consoleURL: "https://app.stigmer.ai",
     probeLocalConsole: false,
-    browserCanOpen: false,
+    canSignIn: false,
     ...overrides,
   };
 }
@@ -196,11 +196,11 @@ describe("connectPlugin: a server that takes a sign-in", () => {
     expect(listCalls).toHaveLength(1);
   });
 
-  it("stops where no browser can open with the browser way only, for a sign-in-only server", async () => {
+  it("stops where no sign-in can finish, with the browser way only, for a sign-in-only server", async () => {
     served = signInOnly();
     const err = await connectPlugin(client, options()).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UsageError);
-    expect(String((err as Error).message)).toContain("needs a sign-in, which needs a browser on this computer");
+    expect(String((err as Error).message)).toContain("needs a sign-in, which needs a browser here or a terminal");
     expect(String((err as Error).message)).not.toContain("set-secret");
     expect(listCalls).toHaveLength(0);
   });
@@ -222,7 +222,7 @@ describe("connectPlugin: a sign-in on a terminal", () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     const err = await connectPlugin(
       client,
-      options({ browserCanOpen: true, probeLocalConsole: true, consoleURL: "http://127.0.0.1:1" }),
+      options({ canSignIn: true, probeLocalConsole: true, consoleURL: "http://127.0.0.1:1" }),
     ).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UsageError);
     expect(String((err as Error).message)).toContain(
@@ -249,7 +249,7 @@ describe("connectPlugin --sign-in-again", () => {
     const browser = process.env.BROWSER;
     process.env.BROWSER = "true";
     try {
-      await connectPlugin(client, options({ signInAgain: true, browserCanOpen: true }));
+      await connectPlugin(client, options({ signInAgain: true, canSignIn: true }));
     } finally {
       if (browser === undefined) delete process.env.BROWSER;
       else process.env.BROWSER = browser;
@@ -260,11 +260,11 @@ describe("connectPlugin --sign-in-again", () => {
     expect(listCalls).toHaveLength(1);
   }, 10_000);
 
-  it("where no browser can open, stops with the browser way before any sign-in or listing", async () => {
+  it("where no sign-in can finish, stops with the browser way before any sign-in or listing", async () => {
     signedIn();
     const err = await connectPlugin(client, options({ signInAgain: true })).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UsageError);
-    expect(String((err as Error).message)).toContain("needs a sign-in, which needs a browser on this computer");
+    expect(String((err as Error).message)).toContain("needs a sign-in, which needs a browser here or a terminal");
     expect(signInStarts).toHaveLength(0);
     expect(listCalls).toHaveLength(0);
   });

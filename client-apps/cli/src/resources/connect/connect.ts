@@ -14,10 +14,12 @@
 // Signing in: a server that takes a sign-in and finds no login at its
 // address in My vault (nor, when it accepts a pasted key, its login key
 // saved there) runs the browser sign-in (sign-in.ts) before listing,
-// wherever a browser can open, as `stigmer auth login` does: a person's
-// terminal, or a coding agent's shell on their computer, which has no
-// terminal of its own. Where none can (CI, an SSH session) it stops with the
-// commands instead of waiting for a browser that never opens. A server that accepts only a sign-in cannot be
+// wherever it can finish: a browser that opens on this machine, as
+// `stigmer auth login` decides (a coding agent's shell on the person's
+// computer, which has no terminal of its own), or a person at a terminal who
+// opens the printed address on any device (an SSH session). Where neither
+// holds (CI, a pipe) it stops with the commands instead of waiting for a
+// sign-in nobody can make. A server that accepts only a sign-in cannot be
 // listed by --dry-run: its token lives in the caller's vault on the server,
 // never on this machine.
 //
@@ -61,12 +63,14 @@ export interface ConnectOptions {
   /** Probe the console before opening the browser (local daemon only). */
   readonly probeLocalConsole: boolean;
   /**
-   * Whether a browser can open here to run a sign-in (`canOpenBrowser`:
-   * `BROWSER`, or a desktop session not over SSH), as `stigmer auth login`
-   * decides. A coding agent's shell on the person's own computer has no
-   * terminal but opens their browser, so it signs in; CI and SSH do not.
+   * Whether a sign-in can finish from here: a browser can open on this
+   * machine (`canOpenBrowser`: `BROWSER`, or a desktop session not over
+   * SSH, as `stigmer auth login` decides), or a person is at a terminal and
+   * can open the printed address on any device (an SSH session). A coding
+   * agent's shell on the person's own computer has no terminal but opens
+   * their browser, so it signs in; CI has neither, and stops.
    */
-  readonly browserCanOpen: boolean;
+  readonly canSignIn: boolean;
   /** `--sign-in-again`: sign in even when My vault holds a login, replacing it. */
   readonly signInAgain?: boolean;
 }
@@ -74,7 +78,7 @@ export interface ConnectOptions {
 /** What a sign-in before a listing reads of the command's options. */
 export type SignInOptions = Pick<
   ConnectOptions,
-  "org" | "consoleURL" | "probeLocalConsole" | "browserCanOpen" | "signInAgain"
+  "org" | "consoleURL" | "probeLocalConsole" | "canSignIn" | "signInAgain"
 >;
 
 export interface ConnectResult {
@@ -219,7 +223,7 @@ export async function ensureSignedIn(
   // its login key; one that accepts only a sign-in refuses static keys.
   if (!again && serverLogin(await readMyVault(client, opts.org), server).signedIn) return;
 
-  if (!opts.browserCanOpen) throw signInGuidanceError(holder, server, again ? `${rerun} --sign-in-again` : rerun, loginKey);
+  if (!opts.canSignIn) throw signInGuidanceError(holder, server, again ? `${rerun} --sign-in-again` : rerun, loginKey);
 
   await runSignIn({
     client,
@@ -239,14 +243,14 @@ function signInGuidanceError(
   rerun: string,
   loginKey: string | undefined,
 ): UsageError {
-  const choices = ["  - Run this command again on a computer where a browser can open (not over SSH or in CI) to sign in with it"];
+  const choices = ["  - Run this command again in a terminal, or where a browser can open, to sign in with your browser"];
   // Only offer the pasted key to a server that accepts one: suggesting it for
   // a sign-in-only server would send the user down a dead end.
   if (loginKey !== undefined) {
     choices.push(`  - Save a key in your vault: stigmer vault set-secret ${loginKey} --mine, then run ${rerun}`);
   }
   return new UsageError(
-    `MCP server '${server.name}' of ${holder} needs a sign-in, which needs a browser on this computer.\n\n` +
+    `MCP server '${server.name}' of ${holder} needs a sign-in, which needs a browser here or a terminal.\n\n` +
       `To connect it${loginKey === undefined ? "" : ", choose one of"}:\n` +
       choices.join("\n"),
   );

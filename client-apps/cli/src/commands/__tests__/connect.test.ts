@@ -1,7 +1,8 @@
 // Command-level contract for `connect plugin`: the org guard (issue #140),
-// the rendering of a listing, and the sign-in's gate (a browser that can
-// open here, as `stigmer auth login` decides, never whether stderr is a
-// terminal: a coding agent's shell has none).
+// the rendering of a listing, and the sign-in's gate: a browser that can
+// open here (as `stigmer auth login` decides: a coding agent's shell has no
+// terminal but opens the person's browser) or a terminal (an SSH session,
+// whose person opens the printed address on any device); CI has neither.
 //
 // Listing through a runner reads the caller's My vault in an organization.
 // Rather than let the backend reject the request with the cryptic "org value
@@ -75,7 +76,7 @@ vi.mock("../../backend.js", async (importOriginal) => {
 // A listing that settles, so the success rendering runs: the plugin's name
 // and its organization as the backend returned them, and two tools.
 // What the command handed the listing: whether it may run the browser sign-in.
-let handedBrowserCanOpen: boolean | undefined;
+let handedCanSignIn: boolean | undefined;
 
 // Whether the CLI's browser check (auth/browser.ts) says a browser can open.
 let browserOpens = false;
@@ -89,8 +90,8 @@ vi.mock("../../resources/connect/connect.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../resources/connect/connect.js")>();
   return {
     ...actual,
-    connectPlugin: async (_client: unknown, opts: { browserCanOpen: boolean }) => {
-      handedBrowserCanOpen = opts.browserCanOpen;
+    connectPlugin: async (_client: unknown, opts: { canSignIn: boolean }) => {
+      handedCanSignIn = opts.canSignIn;
       return connected();
     },
   };
@@ -176,7 +177,7 @@ let savedApiKey: string | undefined;
 beforeEach(() => {
   configOverride = undefined;
   singleOrg = false;
-  handedBrowserCanOpen = undefined;
+  handedCanSignIn = undefined;
   browserOpens = false;
   serverOrg = "stigmer";
   organizationGet = undefined;
@@ -260,19 +261,38 @@ describe("connect plugin org guard", () => {
 });
 
 describe("connect plugin's sign-in gate", () => {
-  it("lets the sign-in run wherever a browser can open, with no terminal (a coding agent's shell)", async () => {
+  /** stderr as a terminal (`true`) or not, for one run. */
+  async function runWithTerminal(terminal: boolean): Promise<void> {
+    const saved = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+    Object.defineProperty(process.stderr, "isTTY", { value: terminal, configurable: true });
+    try {
+      await runConnect("plg_test");
+    } finally {
+      if (saved === undefined) delete (process.stderr as { isTTY?: boolean }).isTTY;
+      else Object.defineProperty(process.stderr, "isTTY", saved);
+    }
+  }
+
+  beforeEach(() => {
     configOverride = cloudConfigWithoutOrg();
     process.env.STIGMER_ORG = "stigmer";
-    browserOpens = true;
-    await runConnect("plg_test");
-    expect(handedBrowserCanOpen).toBe(true);
   });
 
-  it("stops the sign-in where no browser can open (CI, an SSH session), whatever the terminal", async () => {
-    configOverride = cloudConfigWithoutOrg();
-    process.env.STIGMER_ORG = "stigmer";
+  it("signs in where a browser can open, with no terminal (a coding agent's shell)", async () => {
+    browserOpens = true;
+    await runWithTerminal(false);
+    expect(handedCanSignIn).toBe(true);
+  });
+
+  it("signs in at a terminal where no browser opens (an SSH session), by the printed address", async () => {
     browserOpens = false;
-    await runConnect("plg_test");
-    expect(handedBrowserCanOpen).toBe(false);
+    await runWithTerminal(true);
+    expect(handedCanSignIn).toBe(true);
+  });
+
+  it("stops where neither holds (CI, a pipe)", async () => {
+    browserOpens = false;
+    await runWithTerminal(false);
+    expect(handedCanSignIn).toBe(false);
   });
 });
