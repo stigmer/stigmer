@@ -4,4 +4,4 @@ type: llm
 
 PASS if the answer makes this point, in substance (in its own words):
 
-Makes an Agent that fits the portal's users, suggesting one and letting the person choose, with its manifest written into the repository under `stigmer/`.
+Connects that tool server to the Agent so the chat calls it as each signed-in customer with their own token from Ledgerly's session (`toolTokens`, with a token route on the backend), with no second sign-in.

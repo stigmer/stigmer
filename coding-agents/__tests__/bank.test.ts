@@ -174,7 +174,10 @@ describe("the question bank", () => {
       const script = c.context.scaffoldScript;
       expect(script, `${c.dir} has no scaffold_script`).toBeDefined();
       const text = files.get(join(c.dir, script ?? "")) ?? "";
-      expect(text, c.dir).toContain(`command -v ${RESTORE_COMMAND} >/dev/null 2>&1; then ${RESTORE_COMMAND}; fi`);
+      // A setup case names the project it starts from (test/install/lib/bank-fixture.mjs, SETUP_PROJECTS).
+      const restore = new RegExp(`command -v ${RESTORE_COMMAND} >/dev/null 2>&1; then ${RESTORE_COMMAND}( --project=(ledgerly|empty))?; fi`);
+      expect(text, c.dir).toMatch(restore);
+      if (c.dir.startsWith("setup/")) expect(text, `${c.dir} starts from a project of its own`).toMatch(/ --project=(ledgerly|empty); fi/);
     }
   });
 

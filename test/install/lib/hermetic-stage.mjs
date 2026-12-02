@@ -23,6 +23,11 @@
  *     `/mcp` asks for an OAuth sign-in, `/host/token` gives one of the app's
  *     users a token and `/host/mcp` serves the app's users' tokens and a
  *     token its own login gave; its URLs are `toolServer` on the stage;
+ *   - with `orderDesk`, a copy of the sample shop's tool server on this
+ *     machine (examples/apps/order-desk/server.ts), as Stigmer runs its
+ *     public copy: `/mcp` serves the shop's customers' tokens and
+ *     `/host/token` hands a customer one; its address is `orderDesk.mcpUrl`,
+ *     the value of the shop's one tool-server setting (ORDER_DESK_TOOLS_URL);
  *   - a `stigmer` on PATH (the shim, in `binDir`) that runs `cliCommand`
  *     with the stage's own HOME (`cliHome`: the CLI's config lives under
  *     HOME, with no other override) and a stand-in `BROWSER` that follows
@@ -59,6 +64,7 @@
 import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -140,6 +146,50 @@ async function startSignInCallback(serverUrl) {
     url: `http://127.0.0.1:${server.address().port}${SIGN_IN_CALLBACK_PATH}`,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
+}
+
+/** A free loopback port: bound once on port 0 to learn the number, then closed. */
+function freeLoopbackPort() {
+  return new Promise((resolve, reject) => {
+    const probe = createNetServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+/** The sample shop's tool server on Node (the order desk's own entry). */
+const ORDER_DESK_MAIN = join(repoRoot, "examples", "apps", "order-desk", "server.ts");
+
+/** Spawn a copy of the sample shop's tool server on `port`; resolves with its address and its stop once it answers. */
+async function startOrderDesk(port, logFile) {
+  const child = spawn(tsxBin, [ORDER_DESK_MAIN], { cwd: repoRoot, env: { ...process.env, PORT: String(port), ORDER_DESK_TOKEN: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  let output = "";
+  const keep = (chunk) => {
+    output += chunk.toString("utf8");
+    writeFileSync(logFile, output);
+  };
+  child.stdout.on("data", keep);
+  child.stderr.on("data", keep);
+  const stop = () =>
+    new Promise((done) => {
+      if (child.exitCode !== null) return done();
+      child.once("exit", () => done());
+      child.kill("SIGTERM");
+    });
+  const origin = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 60; i++) {
+    if (child.exitCode !== null) throw new Error(`the order desk's tool server exited (code ${String(child.exitCode)}): ${output}`);
+    const answered = await fetch(`${origin}/host/token`, { method: "POST", body: JSON.stringify({ user: "dana@example.com" }) })
+      .then((response) => response.ok)
+      .catch(() => false);
+    if (answered) return { mcpUrl: `${origin}/mcp`, stop };
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  await stop();
+  throw new Error(`the order desk's tool server did not answer within 30s: ${output}`);
 }
 
 /** Spawn the app's tool server; resolves with its URLs and its stop once it has printed its ready line. */
@@ -242,6 +292,7 @@ export function stageShim({ cliHome, follower, preload, node, cliCommand }) {
  *   binDir?: string,
  *   cliHome?: string,
  *   toolServer?: boolean,
+ *   orderDesk?: boolean,
  * }} opts
  * `cliCommand` is a shell word list the shim execs (this checkout's CLI by
  * default; the door's `--published` walk and the bank pass an installed
@@ -257,6 +308,7 @@ export async function startHermeticStage({
   binDir = join(scratch, "bin"),
   cliHome = join(scratch, "cli-home"),
   toolServer = false,
+  orderDesk = false,
 }) {
   for (const dir of [cliHome, binDir]) mkdirSync(dir, { recursive: true });
 
@@ -271,6 +323,8 @@ export async function startHermeticStage({
     started.push(() => issuer.close());
     const tools = toolServer ? await startToolServer(join(scratch, "tool-server.log")) : undefined;
     if (tools !== undefined) started.push(() => tools.stop());
+    const shopTools = orderDesk ? await startOrderDesk(await freeLoopbackPort(), join(scratch, "order-desk.log")) : undefined;
+    if (shopTools !== undefined) started.push(() => shopTools.stop());
     let serverUrl = "";
     const callback = local ? undefined : await startSignInCallback(() => serverUrl);
     if (callback !== undefined) started.push(() => callback.close());
@@ -316,6 +370,8 @@ export async function startHermeticStage({
       server,
       /** The app's tool server's URLs, with `toolServer`; undefined otherwise. */
       toolServer: tools,
+      /** The sample shop's tool server copy, with `orderDesk`; undefined otherwise. */
+      orderDesk: shopTools,
       runner,
       cliHome,
       binDir,

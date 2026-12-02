@@ -24,9 +24,15 @@
  *
  * `writeProjectManifests` then gives the try's folder what a person who set
  * up holds: each fixture agent's manifest at `stigmer/<agent>.yaml`, as the
- * setup guide's step 2 leaves it. Without it a prompt that never says
+ * setup guide leaves it. Without it a prompt that never says
  * "Stigmer" ("run invoice-checker on samples/march.csv") meets a folder
  * holding only the sample, and an agent cannot tell it is a Stigmer project.
+ *
+ * A setup case's folder is instead the project the person starts from
+ * (`--project`, writeSetupProject): `ledgerly`, the door walk's invoicing app
+ * with its own tool server, whose addresses the runner hands the restore
+ * command (STIGMER_BANK_LEDGERLY_TOOLS, STIGMER_BANK_LEDGERLY_TOKENS); or
+ * `empty`, an empty git folder.
  *
  * Every call goes through the stage's `stigmer` shim, asynchronously: in the
  * runner, the issuer and the fake model live in the same process.
@@ -38,7 +44,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import { FIXTURE } from "./coding-agent-bank.mjs";
+import { writeLedgerly } from "./scratch-apps.mjs";
 
 /** The fixture's folder in this checkout. */
 export const FIXTURE_DIR = fileURLToPath(new URL("../../../coding-agents/evals/_fixture", import.meta.url));
@@ -176,13 +184,40 @@ export function writeProjectManifests(projectDir) {
     });
 }
 
+/** The projects a setup case starts from (see the module comment). */
+export const SETUP_PROJECTS = ["ledgerly", "empty"];
+
+/**
+ * Lays out a setup case's starting project in `projectDir`: Ledgerly with its
+ * own tool server at the addresses `env` names, or an empty git folder.
+ * Throws for another name, or for Ledgerly without its addresses.
+ */
+export function writeSetupProject(projectDir, project, env) {
+  if (project === "empty") {
+    execFileSync("git", ["init", "-q"], { cwd: projectDir });
+    return;
+  }
+  if (project !== "ledgerly") throw new Error(`--project is ${SETUP_PROJECTS.join(" or ")}, not ${JSON.stringify(project)}`);
+  const mcpUrl = env.STIGMER_BANK_LEDGERLY_TOOLS ?? "";
+  const tokenUrl = env.STIGMER_BANK_LEDGERLY_TOKENS ?? "";
+  if (mcpUrl === "" || tokenUrl === "") throw new Error("Ledgerly's tool server is not named (STIGMER_BANK_LEDGERLY_TOOLS, STIGMER_BANK_LEDGERLY_TOKENS)");
+  writeLedgerly(projectDir, undefined, { mcpUrl, tokenUrl });
+}
+
+/** The `--project=<name>` a scaffold passes, or undefined for a set-up project. */
+export function projectArg(argv) {
+  return argv.find((arg) => arg.startsWith("--project="))?.slice("--project=".length);
+}
+
 /* v8 ignore start -- @preserve: the scaffold's entry (`stigmer-bank-fixture`), run by claude plugin eval before each acting try */
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1] && process.argv.includes("--restore")) {
   restoreFixture({ stigmer: "stigmer", env: process.env })
     .then((restored) => {
       if (restored.length > 0) process.stdout.write(`${RESTORE_COMMAND}: put back ${restored.join("; ")}\n`);
-      // The scaffold runs in the try's own folder: lay out the set-up project there.
-      writeProjectManifests(process.cwd());
+      // The scaffold runs in the try's own folder: lay out its project there.
+      const project = projectArg(process.argv);
+      if (project === undefined) writeProjectManifests(process.cwd());
+      else writeSetupProject(process.cwd(), project, process.env);
     })
     .catch((error) => {
       process.stderr.write(`${RESTORE_COMMAND}: ${error instanceof Error ? error.message : String(error)}\n`);

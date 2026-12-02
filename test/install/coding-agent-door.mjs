@@ -13,7 +13,10 @@
  *     own tokens, and to which its team signs in with OAuth;
  *   - empty: an empty git folder, where the guide fetches the sample shop
  *     (`stigmer example get order-desk`) and wires it the same way; the
- *     shop serves its own tools, here at the port the walk gives it.
+ *     shop's tools are the stage's copy of its tool server, named by the
+ *     shop's one setting (ORDER_DESK_TOOLS_URL), as Stigmer's public copy
+ *     is named on Cloud. Both tool servers are on this machine, so the
+ *     guide's rule gives the agent a computer.
  *
  * It needs a coding agent on a real model, so it is in no gate lane: by hand
  * against this checkout (`make door-coding-agent`), and in the live lane
@@ -304,6 +307,7 @@ async function main() {
       replyText: DOOR_REPLY,
       cliCommand,
       toolServer: args.repo === "app-with-tools",
+      orderDesk: args.repo === "empty",
     });
     const { fake, server, stigmer } = stage;
     log(`a server that signs its callers in is serving on ${server.baseUrl}, its runner on the fake model`);
@@ -329,8 +333,8 @@ async function main() {
     }
 
     const env = { ...stage.env(process.env, [join(npmPrefix, "bin")]), npm_config_prefix: npmPrefix };
-    // The shop serves its own tools; on this machine the walk names its own copy and its port.
-    if (args.repo === "empty") Object.assign(env, { PORT: String(appPort), ORDER_DESK_TOOLS_URL: `http://localhost:${appPort}/mcp` });
+    // The shop's one tool-server setting names the stage's copy, as it names Stigmer's public copy on Cloud.
+    if (args.repo === "empty") Object.assign(env, { PORT: String(appPort), ORDER_DESK_TOOLS_URL: stage.orderDesk.mcpUrl });
     const claudeKey = process.env.DOOR_ANTHROPIC_API_KEY ?? "";
     delete env.DOOR_ANTHROPIC_API_KEY;
     if (claudeKey !== "") env.ANTHROPIC_API_KEY = claudeKey;

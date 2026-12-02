@@ -32,7 +32,16 @@
  *     (lib/coding-agent-bank.mjs, fixtureScript), so the fixture costs
  *     nothing; and every acting case's scaffold puts back, before each try,
  *     whatever an earlier try deleted or changed (`stigmer-bank-fixture`,
- *     on the stage's PATH).
+ *     on the stage's PATH);
+ *   - for the setup cases, which start from a project rather than a set-up
+ *     one: the stage's app tool server, behind Ledgerly (the door walk's
+ *     app, which a setup case's scaffold lays out with
+ *     `stigmer-bank-fixture --project=ledgerly`), and a copy of the sample
+ *     shop's tool server, which the shop's one setting
+ *     (ORDER_DESK_TOOLS_URL, in every try's environment) names, as it names
+ *     Stigmer's public copy on Cloud; the agent each setup case makes calls
+ *     its app's tool on the fake model (lib/coding-agent-bank.mjs,
+ *     setupAgentScript).
  * The plugin is the tree a release publishes: the CLI's pack carries
  * @stigmer/coding-agent-plugin beside it (the CLI depends on it, and
  * publish-libs --only packs the closure), stamped with the pack's version,
@@ -73,6 +82,7 @@ import {
   evalArgs,
   fixtureScript,
   parseBankArgs,
+  setupAgentScript,
   readBankCases,
   renderSpread,
   renderSummary,
@@ -219,17 +229,31 @@ async function main() {
       cliCommand,
       binDir,
       cliHome: join(binDir, "home"),
+      toolServer: true,
+      orderDesk: true,
     });
+    // The setup cases' agents call their app's own tool; queued first, as the fixture's answers never offer one.
+    stage.fake.enqueue(setupAgentScript({ isTitleCall, anthropicText, anthropicToolUse }));
     for (const script of fixtureScript({ isTitleCall, anthropicText, anthropicToolUse })) stage.fake.enqueue(script);
     log(`a server that signs its callers in is serving on ${stage.server.baseUrl}, its runner on the fake model`);
     await seedFixture({ stigmer: stage.stigmer, env: stage.env(), serverUrl: stage.server.baseUrl, log });
     // Each acting case's scaffold calls it before every try, outside the sandbox, to put back what an earlier try changed.
     const restore = join(binDir, RESTORE_COMMAND);
-    writeFileSync(restore, `#!/bin/sh\nexec '${process.execPath}' '${fixtureLib}' --restore "$@"\n`);
+    writeFileSync(
+      restore,
+      [
+        "#!/bin/sh",
+        `STIGMER_BANK_LEDGERLY_TOOLS='${stage.toolServer.hostMcpUrl}' STIGMER_BANK_LEDGERLY_TOKENS='${stage.toolServer.hostTokenUrl}' \\`,
+        `  exec '${process.execPath}' '${fixtureLib}' --restore "$@"`,
+        "",
+      ].join("\n"),
+    );
     chmodSync(restore, 0o755);
 
     // The shim first, then this Node, which the sandbox must be able to read to run the CLI.
     const env = stage.env(process.env, [dirname(process.execPath)]);
+    // The sample shop's one tool-server setting names the stage's copy, as it names Stigmer's public copy on Cloud.
+    env.ORDER_DESK_TOOLS_URL = stage.orderDesk.mcpUrl;
     // Claude Code's own key, when it signs in by one, is its alone: the shim drops it before the CLI.
     if (process.env.ANTHROPIC_API_KEY !== undefined) env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
     const resultPath = join(out, "result.json");
