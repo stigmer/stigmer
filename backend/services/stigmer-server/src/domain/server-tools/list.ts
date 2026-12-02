@@ -30,8 +30,9 @@
  * server each get their own run, read with their own vault.
  *
  * Proven by domain/plugin/__tests__/list-tools.test.ts,
- * domain/agent/__tests__/list-server-tools.test.ts and
- * server-tools.conformance.test.ts (CONFORMANCE_TARGET=local-execution).
+ * domain/agent/__tests__/list-server-tools.test.ts, and the execution
+ * conformance suites plugin-tools.conformance.test.ts and
+ * agent-server-tools.conformance.test.ts (CONFORMANCE_TARGET=local-execution).
  */
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";

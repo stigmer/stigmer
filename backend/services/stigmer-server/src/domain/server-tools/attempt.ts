@@ -13,7 +13,8 @@
  * leaves a row behind; its expiry bounds it, past the listing's budget,
  * and each new listing sweeps the expired rows first.
  *
- * Proven by __tests__/list-tools.test.ts and the store contract suites.
+ * Proven by __tests__/attempt.test.ts, domain/plugin/__tests__/list-tools.test.ts,
+ * domain/agent/__tests__/list-server-tools.test.ts and the store contract suites.
  */
 import type { Logger } from "../../boot/logger.js";
 import type { ConnectAttemptHolder, Store } from "../../store/interface.js";

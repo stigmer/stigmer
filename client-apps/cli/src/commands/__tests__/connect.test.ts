@@ -1,4 +1,4 @@
-// Command-level contract for `connect plugin`: the org guard (issue #140),
+// Command-level contract for `connect plugin` and `connect agent`: the org guard (issue #140),
 // the rendering of a listing, and the sign-in's gate: a browser that can
 // open here (as `stigmer auth login` decides: a coding agent's shell has no
 // terminal but opens the person's browser) or a terminal (an SSH session,
@@ -97,6 +97,24 @@ vi.mock("../../resources/connect/connect.js", async (importOriginal) => {
   };
 });
 
+// What the command handed the agent's listing, and what the listing answers.
+let handedAgent: { reference: string; server?: string; org: string; canSignIn: boolean; signInAgain: boolean } | undefined;
+
+vi.mock("../../resources/connect/connect-agent.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../resources/connect/connect-agent.js")>();
+  return {
+    ...actual,
+    connectAgent: async (_client: unknown, opts: NonNullable<typeof handedAgent>) => {
+      handedAgent = opts;
+      return {
+        agent: { metadata: { slug: "support", org: serverOrg, id: "agt_1" } },
+        server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
+        tools: [{ name: "look_up_order", description: "Look up an order", destructive: false }],
+      };
+    },
+  };
+});
+
 function connected() {
   return {
     plugin: { metadata: { slug: "orders", org: serverOrg } },
@@ -140,6 +158,14 @@ async function runConnect(
   ref: string,
   ...flags: string[]
 ): Promise<RunOutcome> {
+  return runConnectAs("plugin", ref, ...flags);
+}
+
+async function runConnectAs(
+  holder: "plugin" | "agent",
+  ref: string,
+  ...flags: string[]
+): Promise<RunOutcome> {
   const program = buildProgram();
   program.exitOverride();
   const written: string[] = [];
@@ -154,7 +180,7 @@ async function runConnect(
       "stigmer",
       "--standalone",
       "connect",
-      "plugin",
+      holder,
       ref,
       ...flags,
     ]);
@@ -178,6 +204,7 @@ beforeEach(() => {
   configOverride = undefined;
   singleOrg = false;
   handedCanSignIn = undefined;
+  handedAgent = undefined;
   browserOpens = false;
   serverOrg = "stigmer";
   organizationGet = undefined;
@@ -273,9 +300,19 @@ describe("connect plugin's sign-in gate", () => {
     }
   }
 
+  let savedCi: string | undefined;
+
   beforeEach(() => {
     configOverride = cloudConfigWithoutOrg();
     process.env.STIGMER_ORG = "stigmer";
+    // The Gate sets CI, which keeps the sign-in off; these cases read the browser and the terminal.
+    savedCi = process.env.CI;
+    delete process.env.CI;
+  });
+
+  afterEach(() => {
+    if (savedCi === undefined) delete process.env.CI;
+    else process.env.CI = savedCi;
   });
 
   it("signs in where a browser can open, with no terminal (a coding agent's shell)", async () => {
@@ -298,9 +335,66 @@ describe("connect plugin's sign-in gate", () => {
     expect(signInCanFinishHere()).toBe(true);
   });
 
+  it("in CI, signs in only at a terminal, never by the browser check alone (a Mac or Windows runner reads as a desktop)", async () => {
+    const { signInCanFinishHere } = await import("../connect.js");
+    const saved = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+    try {
+      browserOpens = true;
+      Object.defineProperty(process.stderr, "isTTY", { value: false, configurable: true });
+      expect(signInCanFinishHere({ CI: "true" }), "CI, no terminal").toBe(false);
+      expect(signInCanFinishHere({ CI: "false" })).toBe(true);
+      expect(signInCanFinishHere({})).toBe(true);
+      Object.defineProperty(process.stderr, "isTTY", { value: true, configurable: true });
+      expect(signInCanFinishHere({ CI: "true" }), "CI at a terminal, as a journey drives it").toBe(true);
+    } finally {
+      if (saved === undefined) delete (process.stderr as { isTTY?: boolean }).isTTY;
+      else Object.defineProperty(process.stderr, "isTTY", saved);
+    }
+  });
+
   it("stops where neither holds (CI, a pipe)", async () => {
     browserOpens = false;
     await runWithTerminal(false);
     expect(handedCanSignIn).toBe(false);
+  });
+});
+
+describe("connect agent", () => {
+  it("fails fast with actionable guidance when cloud mode has no org", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    const outcome = await runConnectAs("agent", "support");
+    expect(outcome.message).toContain("organization not set");
+    expect(outcome.message).toContain("stigmer connect agent <agent> --org <org>");
+    expect(handedAgent).toBeUndefined();
+  });
+
+  it("hands the listing the agent, its --server and --sign-in-again, and prints the agent, its server and its tools", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    const outcome = await runConnectAs("agent", "support", "--server", "orders", "--sign-in-again");
+    expect(handedAgent).toMatchObject({ reference: "support", server: "orders", org: "stigmer", signInAgain: true });
+    expect(outcome.stdout).toContain("Agent:      stigmer/support");
+    expect(outcome.stdout).toContain("MCP server: orders (http: https://orders.example.com/mcp)");
+    expect(outcome.stdout).toMatch(/look_up_order\s+Look up an order/);
+  });
+
+  it("names no organization on a server that holds one, and leaves --server unset when not given", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    singleOrg = true;
+    const outcome = await runConnectAs("agent", "support");
+    expect(handedAgent?.server).toBeUndefined();
+    expect(handedAgent?.signInAgain).toBe(false);
+    expect(outcome.stdout).toContain("Agent:      support");
+  });
+
+  it("CLI-02 prints the agent, its server and its tools as JSON with -o json", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    const outcome = await runConnectAs("agent", "support", "-o", "json");
+    expect(JSON.parse(outcome.stdout)).toEqual({
+      agent: { org: "stigmer", slug: "support", id: "agt_1" },
+      server: "orders",
+      tools: [{ name: "look_up_order", description: "Look up an order", destructive: false }],
+    });
   });
 });

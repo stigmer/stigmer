@@ -487,6 +487,17 @@ describe("listing one server an agent writes itself", () => {
     await expect(runAgent(client, { executionContextId: "att-1" })).rejects.toThrow(/ACME_KEY/);
   });
 
+  it("reads a key the agent declares by its own declaration, and sends its delivered value", async () => {
+    const declared = create(EnvVarDeclarationSchema, { isSecret: true });
+    const client = agentClient(agentWith([{ name: "acme-tools", url, headers: { "X-Key": "${ACME_KEY}" } }], { ACME_KEY: declared }), { ACME_KEY: "k-1" });
+    serverListing([{ name: "list_invoices", annotations: { destructiveHint: false } }]);
+
+    const listed = await runAgent(client, { executionContextId: "att-1" });
+
+    expect(listed.tools.map((tool) => tool.name)).toEqual(["list_invoices"]);
+    expect(headersOf(connectionOf("acme-tools"))?.["X-Key"]).toBe("k-1");
+  });
+
   it("refuses a server the agent does not write, naming the agent and the server", async () => {
     const client = agentClient(agentWith([{ name: "acme-tools", url }]));
     await expect(runAgent(client, { server: "billing" })).rejects.toThrow("agent 'Support' has no MCP server named 'billing'");

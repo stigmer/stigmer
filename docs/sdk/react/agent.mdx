@@ -222,7 +222,7 @@ Behaviour hook for listing the tools of one of an agent's own MCP servers.
 **Signature**
 
 ```tsx
-function useAgentServerTools(agentId: string | null, server: string, org: string): UseServerToolsReturn
+function useAgentServerTools(agentId: string | null, server: string, org: string): UseAgentServerToolsReturn
 ```
 
 <TypeTable
@@ -230,6 +230,17 @@ function useAgentServerTools(agentId: string | null, server: string, org: string
     agentId: { type: "string | null", description: "The agent's id; `null` holds the hook idle.", required: true },
     server: { type: "string", description: "The server's name in the agent.", required: true },
     org: { type: "string", description: "The organization whose runner reaches the server.", required: true },
+  }}
+/>
+
+**Returns** — `UseAgentServerToolsReturn`
+
+<TypeTable
+  type={{
+    check: { type: "() => Promise<void>", description: "Ask the server for its tools now." },
+    error: { type: "Error | null", description: "The last check's failure, or `null`." },
+    isChecking: { type: "boolean", description: "`true` while a check is in flight." },
+    tools: { type: "readonly PluginTool[] | null", description: "The tools the last check listed, or `null` before the first one lands." },
   }}
 />
 
@@ -773,9 +784,7 @@ admins, adds, changes and removes them.
 
 ```tsx
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import type { AgentServerSignIn } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { AgentMcpServerInput } from "@stigmer/client";
-import { Button } from "../button/Button.js";
 
 type Props = { agent: Agent; onSave: (servers: AgentMcpServerInput[]) => Promise<boolean> };
 
@@ -1189,9 +1198,4 @@ Options for [`useAgentSearch`](#useagentsearch). Delegates to the shared resourc
 ### UseAgentSearchReturn
 
 Return value of [`useAgentSearch`](#useagentsearch). Delegates to the shared resource search return type.
-
-
-### UseAgentServerToolsReturn
-
-Return value of [`useAgentServerTools`](#useagentservertools).
 

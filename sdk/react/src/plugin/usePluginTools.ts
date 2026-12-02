@@ -17,10 +17,20 @@ import { useMemo } from "react";
 import { create } from "@bufbuild/protobuf";
 import { ListPluginToolsInputSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
 import { useStigmer } from "@stigmer/react-core";
-import { type UseServerToolsReturn, useToolsCheck } from "./useToolsCheck.js";
+import type { PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
+import { useToolsCheck } from "./useToolsCheck.js";
 
 /** Return value of {@link usePluginTools}. */
-export type UsePluginToolsReturn = UseServerToolsReturn;
+export interface UsePluginToolsReturn {
+  /** The tools the last check listed, or `null` before the first one lands. */
+  readonly tools: readonly PluginTool[] | null;
+  /** `true` while a check is in flight. */
+  readonly isChecking: boolean;
+  /** The last check's failure, or `null`. */
+  readonly error: Error | null;
+  /** Ask the server for its tools now. */
+  readonly check: () => Promise<void>;
+}
 
 /**
  * Behaviour hook for listing one plugin server's tools.

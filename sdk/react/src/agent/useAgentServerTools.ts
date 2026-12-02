@@ -17,10 +17,20 @@ import { useMemo } from "react";
 import { create } from "@bufbuild/protobuf";
 import { ListAgentServerToolsInputSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
 import { useStigmer } from "@stigmer/react-core";
-import { type UseServerToolsReturn, useToolsCheck } from "../plugin/useToolsCheck.js";
+import type { PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
+import { useToolsCheck } from "../plugin/useToolsCheck.js";
 
 /** Return value of {@link useAgentServerTools}. */
-export type UseAgentServerToolsReturn = UseServerToolsReturn;
+export interface UseAgentServerToolsReturn {
+  /** The tools the last check listed, or `null` before the first one lands. */
+  readonly tools: readonly PluginTool[] | null;
+  /** `true` while a check is in flight. */
+  readonly isChecking: boolean;
+  /** The last check's failure, or `null`. */
+  readonly error: Error | null;
+  /** Ask the server for its tools now. */
+  readonly check: () => Promise<void>;
+}
 
 /**
  * Behaviour hook for listing the tools of one of an agent's own MCP servers.

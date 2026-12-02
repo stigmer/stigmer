@@ -526,6 +526,28 @@ describe("a tools listing of an agent's own server", () => {
     expect(dropped.code).toBe(Code.FailedPrecondition);
     expect(dropped.rawMessage).toBe("agent Support no longer has a server named jira: its tools cannot be listed");
   });
+
+  it("answers a store fault reading the listing's agent as INTERNAL, never as a gone agent", async () => {
+    const connectId = newConnectExecutionId(AGENT_ID);
+    await seedAgentAttempt(connectId);
+    const faulting = new Proxy(rig.store, {
+      get(target, prop, receiver) {
+        if (prop === "getResource") {
+          return (kind: ApiResourceKind, ...rest: unknown[]) =>
+            kind === ApiResourceKind.agent
+              ? Promise.reject(new Error("disk gone"))
+              : (target.getResource as (...args: unknown[]) => Promise<unknown>).call(target, kind, ...rest);
+        }
+        const value = Reflect.get(target, prop, receiver) as unknown;
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const failure = await refusal(
+      fetch(connectId, "edition-token", deps({ store: faulting, runnerAuth: { ...credentials, authorizeExecutionValuesRead: async () => true } })),
+    );
+    expect(failure.code).toBe(Code.Internal);
+    expect(failure.rawMessage).not.toContain("disk gone");
+  });
 });
 
 describe("the open-source gate's own faults", () => {

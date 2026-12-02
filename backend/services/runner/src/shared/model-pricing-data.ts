@@ -25,6 +25,8 @@ export interface ModelPricing {
   readonly model: string;
   readonly displayName: string;
   readonly costTier: string;
+  /** The row's provider, which a prefixed name is matched by (`catalog-name.ts`); absent on {@link DEFAULT_PRICING}. */
+  readonly provider?: string;
   readonly inputPricePerMillion: number;
   readonly outputPricePerMillion: number;
   readonly cacheWritePricePerMillion: number;
@@ -121,6 +123,7 @@ function parsePricingTable(json: unknown): ModelPricing[] {
         model: m.id,
         displayName: m.displayName,
         costTier: m.costTier ?? "standard",
+        provider: m.provider,
         inputPricePerMillion: pricing.inputPricePerMillion,
         outputPricePerMillion: pricing.outputPricePerMillion,
         cacheWritePricePerMillion: pricing.cacheWritePricePerMillion,

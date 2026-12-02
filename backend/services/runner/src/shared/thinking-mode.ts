@@ -50,7 +50,14 @@ export interface ThinkingRequest {
  */
 export type GoogleThinking = Required<Pick<ChatGoogleParams, "thinkingBudget">>;
 
-/** Google's budget for "the model picks its own depth" (dynamic thinking). */
+/**
+ * The budget an adaptive row's thinking is sent as: Google's "dynamic"
+ * budget. Only Gemini 2.5 takes it as a budget, the model picking its own
+ * depth. On Gemini 3 and later LangChain's Google client (0.2) sends a level
+ * in its place: `thinkingLevel: HIGH`, the level Google's model pages call
+ * the default, or `MINIMAL` on a Flash-Lite model
+ * (`@langchain/google`, `converters/shared/params.js`).
+ */
 export const GOOGLE_DYNAMIC_THINKING_BUDGET = -1;
 
 /**
@@ -133,12 +140,14 @@ export function toAnthropicThinking(
  * {@link toAnthropicThinking}:
  *
  * - A row that requires thinking, or ENABLED, gets the row's form: adaptive
- *   is the model picking its own depth ({@link GOOGLE_DYNAMIC_THINKING_BUDGET}),
- *   the fixed budget is {@link BUDGET_THINKING_TOKENS}. Either way the
- *   model's reasoning streams back with its answer.
+ *   is {@link GOOGLE_DYNAMIC_THINKING_BUDGET} (on Gemini 3 and later, the
+ *   client's `HIGH` level), the fixed budget is {@link BUDGET_THINKING_TOKENS}.
+ *   Either way the model's reasoning streams back with its answer.
  * - DISABLED gets a zero budget only where the row declares a form and
  *   states `thinkingRequired: false`; a Gemini model that cannot stop
- *   thinking is a row that says it requires it.
+ *   thinking is a row that says it requires it. On Gemini 3 and later the
+ *   client sends a zero budget as `MINIMAL`, raised to `LOW` on a model its
+ *   list does not take `MINIMAL` for: no Gemini 3 level is "none".
  * - No row sends nothing, and the model thinks by its own default.
  */
 export function toGoogleThinking(
