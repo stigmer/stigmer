@@ -12,6 +12,17 @@
  *     client (so `stigmer auth login` finds it); with `local`, a server that
  *     trusts every caller instead, as `stigmer up` does;
  *   - Temporal, and a runner whose model is the fake;
+ *   - on a server that signs callers in, a stand-in for the console's
+ *     sign-in callback page: the server sends a tool's login page back to
+ *     it (STIGMER_OAUTH_REDIRECT_URI), and it hands the login page's answer
+ *     to the server (`VaultCommandController.handBackSignIn`, public) as the
+ *     console's page does, so `stigmer connect` finishes a sign-in here
+ *     with no console;
+ *   - with `toolServer`, an app's own tool server and its login server
+ *     (the conformance harness's oauth-mcp-fixture-main.ts, one process):
+ *     `/mcp` asks for an OAuth sign-in, `/host/token` gives one of the app's
+ *     users a token and `/host/mcp` serves the app's users' tokens and a
+ *     token its own login gave; its URLs are `toolServer` on the stage;
  *   - a `stigmer` on PATH (the shim, in `binDir`) that runs `cliCommand`
  *     with the stage's own HOME (`cliHome`: the CLI's config lives under
  *     HOME, with no other override) and a stand-in `BROWSER` that follows
@@ -45,7 +56,9 @@
  * started before it rethrows).
  */
 
+import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,9 +88,108 @@ export function stageBuildPaths() {
   ];
 }
 
+/** The conformance harness's app tool server and login server, one process. */
+const TOOL_SERVER_MAIN = join(repoRoot, "test", "conformance", "src", "harness", "oauth-mcp-fixture-main.ts");
+
+/** The console callback's path, as a served console has it. */
+export const SIGN_IN_CALLBACK_PATH = "/auth/oauth/callback";
+
+/** What the console's callback page sends the server for one login page's answer, from the answer's query. */
+export function handBackOf(query) {
+  const state = query.get("state") ?? "";
+  const code = query.get("code") ?? "";
+  if (state === "") return undefined;
+  if (code !== "") return { state, code };
+  const error = query.get("error") ?? "";
+  if (error === "") return undefined;
+  return { state, error, errorDescription: query.get("error_description") ?? "" };
+}
+
+/**
+ * The stand-in for the console's sign-in callback page: answers the login
+ * page's redirect by handing its answer to the server at `serverUrl()`.
+ */
+async function startSignInCallback(serverUrl) {
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? "/", "http://callback");
+    const answer = url.pathname === SIGN_IN_CALLBACK_PATH ? handBackOf(url.searchParams) : undefined;
+    if (answer === undefined) {
+      res.writeHead(404, { "content-type": "text/plain" });
+      res.end("not a sign-in answer");
+      return;
+    }
+    fetch(`${serverUrl()}/ai.stigmer.agentic.vault.v1.VaultCommandController/handBackSignIn`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "connect-protocol-version": "1" },
+      body: JSON.stringify(answer),
+    })
+      .then(async (handed) => {
+        res.writeHead(handed.ok ? 200 : 502, { "content-type": "text/plain" });
+        res.end(handed.ok ? "You're signed in. You can close this page." : `the server refused the answer: ${await handed.text()}`);
+      })
+      .catch((error) => {
+        res.writeHead(502, { "content-type": "text/plain" });
+        res.end(`the server could not be reached: ${error instanceof Error ? error.message : String(error)}`);
+      });
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  return {
+    url: `http://127.0.0.1:${server.address().port}${SIGN_IN_CALLBACK_PATH}`,
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
+}
+
+/** Spawn the app's tool server; resolves with its URLs and its stop once it has printed its ready line. */
+function startToolServer(logFile) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(tsxBin, [TOOL_SERVER_MAIN], { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"], detached: false });
+    let buffered = "";
+    let errors = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`the app's tool server did not report ready within 30s: ${errors}`));
+    }, 30_000);
+    child.stderr.on("data", (chunk) => {
+      errors += chunk.toString("utf8");
+      writeFileSync(logFile, errors);
+    });
+    child.stdout.on("data", (chunk) => {
+      buffered += chunk.toString("utf8");
+      const newline = buffered.indexOf("\n");
+      if (newline === -1) return;
+      clearTimeout(timer);
+      const ready = JSON.parse(buffered.slice(0, newline));
+      const origin = new URL(ready.mcpUrl).origin;
+      resolve({
+        /** Asks for an OAuth sign-in (the login server consents by redirect). */
+        mcpUrl: ready.mcpUrl,
+        /** The app's users' tokens, and a token its own login gave. */
+        hostMcpUrl: `${origin}/host/mcp`,
+        /** POST `{ "user": id }` answers `{ token }`: the app's identity provider. */
+        hostTokenUrl: `${origin}/host/token`,
+        stop: () =>
+          new Promise((done) => {
+            if (child.exitCode !== null) return done();
+            child.once("exit", () => done());
+            child.kill("SIGTERM");
+          }),
+      });
+    });
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      reject(new Error(`the app's tool server exited before it was ready (code ${String(code)}): ${errors}`));
+    });
+  });
+}
+
 /**
  * The stand-in browser: it opens the authorize address and follows its one
- * redirect, which is all the hermetic issuer's auto-consent needs.
+ * redirect, which is all the hermetic issuer's auto-consent needs, and all a
+ * tool's login server that consents by redirect needs too (the redirect is
+ * the stage's callback stand-in).
  */
 const FOLLOWER = `
 const [url] = process.argv.slice(2);
@@ -129,6 +241,7 @@ export function stageShim({ cliHome, follower, preload, node, cliCommand }) {
  *   cliCommand?: string,
  *   binDir?: string,
  *   cliHome?: string,
+ *   toolServer?: boolean,
  * }} opts
  * `cliCommand` is a shell word list the shim execs (this checkout's CLI by
  * default; the door's `--published` walk and the bank pass an installed
@@ -143,6 +256,7 @@ export async function startHermeticStage({
   cliCommand = SOURCE_CLI_COMMAND,
   binDir = join(scratch, "bin"),
   cliHome = join(scratch, "cli-home"),
+  toolServer = false,
 }) {
   for (const dir of [cliHome, binDir]) mkdirSync(dir, { recursive: true });
 
@@ -155,6 +269,11 @@ export async function startHermeticStage({
     started.push(() => fake.close());
     const issuer = await startLocalOidcIssuer({ audience });
     started.push(() => issuer.close());
+    const tools = toolServer ? await startToolServer(join(scratch, "tool-server.log")) : undefined;
+    if (tools !== undefined) started.push(() => tools.stop());
+    let serverUrl = "";
+    const callback = local ? undefined : await startSignInCallback(() => serverUrl);
+    if (callback !== undefined) started.push(() => callback.close());
     const temporal = await spawnTemporal();
     started.push(() => temporal.stop());
     const server = await spawnServer(process.execPath, {
@@ -166,10 +285,12 @@ export async function startHermeticStage({
             STIGMER_OIDC_ISSUER: issuer.issuer,
             STIGMER_OIDC_AUDIENCE: audience,
             STIGMER_OIDC_NATIVE_CLIENT_ID: nativeClientId,
+            STIGMER_OAUTH_REDIRECT_URI: callback.url,
           },
       logFile: join(scratch, "server.log"),
     });
     started.push(() => server.stop());
+    serverUrl = server.baseUrl;
     const runner = await spawnRunner({
       entryPath: runnerEntryPath(),
       temporalHostPort: temporal.hostPort,
@@ -193,6 +314,8 @@ export async function startHermeticStage({
       fake,
       issuer,
       server,
+      /** The app's tool server's URLs, with `toolServer`; undefined otherwise. */
+      toolServer: tools,
       runner,
       cliHome,
       binDir,

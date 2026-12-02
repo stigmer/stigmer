@@ -25,6 +25,7 @@ import {
   FIXTURE_ORDERS,
   HOST_MCP_PATH,
   SIGNED_IN_CALLER,
+  loginTokenId,
   HOST_TOKEN_PATH,
   LOOKUP_ORDER_TOOL_NAME,
   MODEL_TOOL_NAME_MAX,
@@ -299,11 +300,12 @@ describe("a host's own tool server", () => {
       const client = await connect(`${originOf(fronted)}${HOST_MCP_PATH}`, "login-token-1");
       try {
         expect((await client.callTool({ name: ECHO_TOOL_NAME, arguments: { text: "hi" } })).content).toEqual([
-          { type: "text", text: `hi (as ${SIGNED_IN_CALLER}, token login-token-1)` },
+          { type: "text", text: `hi (as ${SIGNED_IN_CALLER}, token ${loginTokenId("login-token-1")})` },
         ]);
       } finally {
         await client.close();
       }
+      expect(loginTokenId("login-token-1")).toMatch(/^[0-9a-f]{12}$/);
       expect((await answerTo(fronted, "Bearer login-token-2")).status, "a token the login never gave").toBe(401);
       expect((await answerTo(host, "Bearer login-token-1")).status, "a host that was not asked").toBe(401);
     } finally {

@@ -246,21 +246,29 @@ own events, never from the model's words. You run it as the person, the
 developer: you cannot sign in to their app as one of its users, and a user's
 conversation is private to that user.
 
-1. **The person's own login at the tool**, by its route from step 5:
+1. **The app's tools running**: when the app serves its own tool server (its
+   address is the app's own), start the app now, in the background, so the
+   run can reach it (Next.js 16.4 stops `next dev` when it sees a coding agent
+   and asks for an upgrade; never upgrade on that, ask the person to start it
+   in a terminal of their own).
+2. **The person's own login at the tool**, by its route from step 5:
    - **A server with its own sign-in**: run `stigmer connect agent <slug>` in
      the background. It opens their browser at the server's sign-in; they allow
      it there, and it lists the tools once the login is saved.
    - **A server that takes their users' tokens**: if it also offers a sign-in,
-     as above. Otherwise the person saves a token their app gives them while
-     signed in (for example from the `/api/tool-token` route step 5 added):
-     they run `stigmer vault set-connection <the server's URL> --mine` in a
-     terminal window of their own and paste it at its hidden prompt.
+     as above. If the app has its own command that prints a user's token for
+     trying its tools (its README says so), pipe it straight in, never
+     showing it: `<that command> | stigmer vault set-connection <the server's URL> --mine`.
+     Otherwise the person saves a token their app gives them while signed in
+     (for example from the `/api/tool-token` route step 5 added): they run
+     `stigmer vault set-connection <the server's URL> --mine` in a terminal
+     window of their own and paste it at its hidden prompt.
    - **A key of the app's own**: nothing to do; the run below names that vault
      with `--vault <vault>`.
    - **Page actions only**: there is no terminal proof, because a run from here
-     declares no page tools. Say so plainly, skip to 3, and say the person's
+     declares no page tools. Say so plainly, skip to 4, and say the person's
      message in the app is the proof.
-2. **One run that only their tool can answer**:
+3. **One run that only their tool can answer**:
    `stigmer run <slug> -o ndjson -m "<a request about data only the tool has>"`.
    Never add `--workspace`: the run then runs where the app's users' runs run,
    and meets the same reach. Read its events: an `agent.mcp_tool_use` event
@@ -271,11 +279,9 @@ conversation is private to that user.
    invoices"). No such event means the agent did not call the tool: say what
    the run did instead, quote its failure if it failed, and fix the manifest's
    instructions or `tools`, or the login, before trying again.
-3. **Hand them the app**: start it (Next.js 16.4 stops `next dev` when it sees a
-   coding agent and asks for an upgrade; never upgrade on that, ask the person
-   to start it in a terminal of their own), give them the page's address and
-   one message to send as one of their users, and say what they will see: the
-   agent calling the same tool, as that user.
+4. **Hand them the app**: start it if it is not running yet, give them the
+   page's address and one message to send as one of their users, and say what
+   they will see: the agent calling the same tool, as that user.
 
 ## 8. Bring others in
 

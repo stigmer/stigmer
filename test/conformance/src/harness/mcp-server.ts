@@ -26,7 +26,7 @@
 // leaks between executions — the right default for a stateless `echo` tool. The
 // fixture is booted once per file and must OUTLIVE every execution (the runner
 // connects at each execution's setup), so it is closed only in afterAll.
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -251,6 +251,12 @@ export interface OAuthChallengePosture {
 export const HOST_TOKEN_PATH = "/host/token";
 // The caller the host's tool server names for a token from its own OAuth login.
 export const SIGNED_IN_CALLER = "signed-in";
+
+// How the echo names a token from the host's own login: a short hash of it,
+// never the token, since an echo lands in a run's events and logs.
+export function loginTokenId(token: string): string {
+  return createHash("sha256").update(token).digest("hex").slice(0, 12);
+}
 export const HOST_MCP_PATH = "/host/mcp";
 
 // The tools the host surface lists: the plain echo, and the destructive one
@@ -356,7 +362,7 @@ export class McpToolFixture {
   // users' tokens and whose sign-in come from one identity provider does:
   // the developer who signs in once from the CLI calls the same tools the
   // app's users call with the app's tokens. Such a caller's echo names
-  // SIGNED_IN_CALLER and the token.
+  // SIGNED_IN_CALLER and the token's short hash (loginTokenId).
   serveHostTokens(options: { readonly ttlSeconds?: number; readonly signedIn?: (token: string) => boolean } = {}): void {
     this.hostTokens = { key: randomBytes(32), ttlSeconds: options.ttlSeconds ?? 300, signedIn: options.signedIn };
   }
@@ -552,7 +558,7 @@ export class McpToolFixture {
       bearer === undefined
         ? undefined
         : (verifyHostToken(bearer, key) ??
-          (signedIn?.(bearer) === true ? { sub: SIGNED_IN_CALLER, jti: bearer, exp: Number.MAX_SAFE_INTEGER } : undefined));
+          (signedIn?.(bearer) === true ? { sub: SIGNED_IN_CALLER, jti: loginTokenId(bearer), exp: Number.MAX_SAFE_INTEGER } : undefined));
     if (caller === undefined) {
       const challenge =
         this.oauthChallenge === undefined

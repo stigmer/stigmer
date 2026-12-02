@@ -313,9 +313,11 @@ jobs:
           REGISTRY: ${{ needs.release.outputs.registry }}
           DOOR_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Haiku, at most 9 prompts of 40 turns and \$1 each" >> "$GITHUB_STEP_SUMMARY"
-          node test/install/coding-agent-door.mjs --published --version="$VERSION" --registry="$REGISTRY" \
-            --model=haiku --max-turns=8 --claude-max-turns=40 --max-budget-usd=1
+          echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Haiku, in an app with its own tools and in an empty folder, at most 9 prompts of 40 turns and \$1 each" >> "$GITHUB_STEP_SUMMARY"
+          for repo in app-with-tools empty; do
+            node test/install/coding-agent-door.mjs --published --version="$VERSION" --registry="$REGISTRY" --repo="$repo" \
+              --model=haiku --max-turns=8 --claude-max-turns=40 --max-budget-usd=1
+          done
 
   # An unattended run's red announces itself (#477); a dispatch is watched by
   # whoever dispatched it. A skipped release job (the release itself failed,

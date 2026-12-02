@@ -39,6 +39,16 @@ test("Ledgerly takes the walk's registry in its own .npmrc only when given one",
   assert.equal(ledgerlyFiles("@stigmer:registry=https://r.example/\n")[".npmrc"], "@stigmer:registry=https://r.example/\n");
 });
 
+test("Ledgerly with its tool server names it in its README and gets a user's token from its identity provider", () => {
+  const files = ledgerlyFiles(undefined, { mcpUrl: "http://127.0.0.1:9/host/mcp", tokenUrl: "http://127.0.0.1:9/host/token" });
+  assert.match(files["README.md"], /## Our tool server/);
+  assert.match(files["README.md"], /MCP server at http:\/\/127\.0\.0\.1:9\/host\/mcp\. It acts as whoever calls it/);
+  assert.match(files["lib/tools.ts"], /export const TOOLS_MCP_URL = "http:\/\/127\.0\.0\.1:9\/host\/mcp";/);
+  assert.match(files["lib/tools.ts"], /export async function toolTokenFor\(session: Session\)/);
+  assert.match(files["lib/tools.ts"], /body: JSON\.stringify\(\{ user: session\.userId \}\)/);
+  assert.equal(ledgerlyFiles()["lib/tools.ts"], undefined, "without a tool server, Ledgerly has none");
+});
+
 test("Statements signs a customer in, names them user-<name>, takes an upload, and ignores .env", () => {
   const files = statementsFiles();
   assert.match(files["app/main.py"], /@app\.get\("\/login"\)/);

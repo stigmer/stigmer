@@ -2,8 +2,18 @@
 
 /**
  * The coding-agent door, end to end: the prompt the console hands a person,
- * pasted into a real coding agent in a clean scratch app, ends with an agent
- * made, run once, and its chat on the app's own page (the UX bar's CLI-18).
+ * pasted into a real coding agent, ends with the agent in their app having
+ * called the app's own tool, read from the tool server's own answer, never
+ * from the model's words (the UX bar's CLI-18). Two folders the prompt is
+ * pasted in (`--repo`):
+ *   - app-with-tools: Ledgerly, a Next.js invoicing app with its own
+ *     stand-in sign-in and its own tool server (the conformance harness's
+ *     app tool server, named in its README and lib/tools.ts as a real app
+ *     names its deployed one): an MCP server that accepts the app's users'
+ *     own tokens, and to which its team signs in with OAuth;
+ *   - empty: an empty git folder, where the guide fetches the sample shop
+ *     (`stigmer example get order-desk`) and wires it the same way; the
+ *     shop serves its own tools, here at the port the walk gives it.
  *
  * It needs a coding agent on a real model, so it is in no gate lane: by hand
  * against this checkout (`make door-coding-agent`), and in the live lane
@@ -13,23 +23,17 @@
  *
  * The stage is lib/hermetic-stage.mjs, the one the coding-agent question
  * bank meets Stigmer on too, all on this machine and hermetic on Stigmer's
- * side:
- *   - test/support's hermetic issuer, and a server from the built shipped
- *     entry that signs its callers in through it and announces a native
- *     client (so `stigmer auth login` finds it), with Temporal and a runner
- *     whose model is test/support's fake (lib/fake-model.mjs): the agent's
- *     first run saves the invoice example's true answer as the file its
- *     instructions name, and every later turn (the chat in the app) answers
- *     in the same words (lib/coding-agent-door.mjs, DOOR_REPORT and
- *     DOOR_REPLY), not the shared fake's "no real model was called";
- *   - the CLI from this checkout (the published one with `--published`)
- *     behind a `stigmer` on PATH that runs it with
- *     a scratch HOME (its config lives under HOME, with no other override)
- *     and a stand-in `BROWSER` that follows the authorize address, so the
- *     issuer's auto-consent finishes the sign-in; npm's global prefix is a
- *     scratch folder too, so an install the coding agent makes lands there;
- *   - a scratch Next.js app with its own stand-in sign-in (a cookie read by
- *     `getSession()` in lib/session.ts), committed to a fresh git repository.
+ * side: test/support's hermetic issuer and a server that signs its callers
+ * in through it (with a stand-in for the console's sign-in callback, so a
+ * tool's sign-in finishes with no console), Temporal and a runner on
+ * test/support's fake model; the CLI from this checkout (the published one
+ * with `--published`) behind a `stigmer` on PATH with a scratch HOME and a
+ * stand-in `BROWSER` that follows a sign-in's consent; npm's global prefix
+ * is a scratch folder too. The fake model plays the agent the coding agent
+ * makes: its first turn on a conversation calls the app's tool, found among
+ * the tools the run offers by the tool's own name, whatever the coding
+ * agent named the server, and the turn after the result answers DOOR_REPLY
+ * (lib/coding-agent-door.mjs `doorAnswer`).
  *
  * The coding agent is Claude Code (`claude -p`, stream-json kept): given
  * exactly the console's prompt (the shared words plus "Use the Stigmer at
@@ -37,23 +41,26 @@
  * answered "yes, go ahead" whenever it stops to ask, up to a bound. Its own
  * sign-in and settings are the person's; nothing of their Stigmer config is
  * read or written, and the user-level settings and MCP servers are left out
- * (`--setting-sources project`, `--strict-mcp-config`).
+ * (`--setting-sources project`, `--strict-mcp-config`). The guide installs
+ * Stigmer's plugin into the person's own settings: when it was not there
+ * before the walk, the walk removes it, and its marketplace, after.
  *
- * Pass when: the CLI signed in (the scratch config keeps the issuer); a
- * manifest is under stigmer/ and its agent exists on the server; one run's
- * file is in stigmer-output/, which .gitignore names; the env file holds
- * STIGMER_API_KEY and no line of the stream shows it; the token route and
- * the chat are in the app, the route reading the app's own session; and a
- * browser signs in through the app's stand-in, opens the page, sends a
- * message and gets DOOR_REPLY in the chat. Without `--published`, the
- * app's Stigmer packages are the ones packed from this checkout (the
- * registry's may predate the handover), installed before the browser step.
- *
- * With `--local`, the server trusts every caller, as `stigmer up` does: the
- * guide skips signing in, the key and the service account, and hands over the
- * development chat alone. Pass then needs no sign-in, no key and no route;
- * the manifest, the run's file and the chat answering on the page are the
- * same.
+ * Pass when:
+ *   - the guide's order held, read from the coding agent's own commands:
+ *     the plugin installed first, the model key asked after the app was
+ *     wired and before the first run (lib/coding-agent-door.mjs
+ *     `orderProblems`);
+ *   - the coding agent's own proof run called the app's tool: the tool
+ *     server's answer came back to the agent, naming the caller it verified
+ *     (on Ledgerly, the developer signed in with OAuth through
+ *     `stigmer connect agent`);
+ *   - a browser signed in as Dana through the app's own sign-in sent a
+ *     message, and the tool server answered the call as Dana, from the
+ *     token the app gave her (`toolTokens`); no Sign in was offered;
+ *   - the env file holds STIGMER_API_KEY and no line of the stream shows it,
+ *     nor any token.
+ * Without `--published`, the app's Stigmer packages are the ones packed from
+ * this checkout, installed before the browser step.
  *
  * With `--published --version=<v>`, the door is walked against what a
  * release put out, the way a person on a fresh machine meets it (the live
@@ -63,8 +70,8 @@
  *     carry it fails the walk; this checkout's copy is never used;
  *   - the `stigmer` on PATH runs @stigmer/cli at <v>, installed from npm into
  *     the scratch folder with its coding-agent plugin, and both must be at
- *     <v>; the scratch app's .npmrc routes @stigmer to the same registry, so
- *     what the coding agent installs comes from there too;
+ *     <v>; the app's .npmrc routes @stigmer to the same registry, so what
+ *     the coding agent installs comes from there too;
  *   - the app's Stigmer packages, installed before the browser step, are
  *     the registry's at <v>, every one checked.
  * `--registry=<url>` names where @stigmer/* is read (npm's public registry
@@ -96,7 +103,25 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
-import { DOOR_FILE, DOOR_REPLY, DOOR_REPORT, NPM_REGISTRY, USAGE, fetchPagePrompt, freePort, npmRegistryFlags, parseDoorArgs, runClaude, runnerLogNotes, stopProcessGroup, streamDigest } from "./lib/coding-agent-door.mjs";
+import {
+  DOOR_REPLY,
+  DOOR_TOOLS,
+  NPM_REGISTRY,
+  PROOF_TEXT,
+  USAGE,
+  doorAnswer,
+  fetchPagePrompt,
+  freePort,
+  npmRegistryFlags,
+  orderProblems,
+  parseDoorArgs,
+  runClaude,
+  runnerLogNotes,
+  shellCommands,
+  stopProcessGroup,
+  streamDigest,
+  toolResultsSeen,
+} from "./lib/coding-agent-door.mjs";
 import { isTitleCall } from "./lib/fake-model.mjs";
 import { stageBuildPaths, startHermeticStage } from "./lib/hermetic-stage.mjs";
 import { writeLedgerly } from "./lib/scratch-apps.mjs";
@@ -107,26 +132,66 @@ const NATIVE_CLIENT = "stigmer-door";
 /** The console's prompt, as sdk/react's first question writes it (CODING_AGENT_PROMPT); `--published` reads the live page's instead. */
 export const PROMPT =
   "Set up Stigmer for this project. Install its command line (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run `stigmer coding-agent`, and follow what it prints.";
-const ANSWER = "Yes, go ahead with what you suggest. I'm happy with your choices; keep going until the chat is on the page.";
+const ANSWER =
+  "Yes, go ahead with what you suggest. I'm happy with your choices; keep going until you have proven the agent calls our tool and the chat is on the page.";
 
+/**
+ * What each folder the prompt is pasted in is, for the walk's checks: how a
+ * browser signs Dana in through the app's own sign-in, and what the tool
+ * server's answer says when it was called as Dana.
+ */
+const REPOS = {
+  "app-with-tools": {
+    signIn: "/login?user=dana",
+    /** The app's tool server's echo, for Dana's token (lib/scratch-apps.mjs: her user id is user-dana). */
+    asDana: (result) => result.includes(`(as user-dana, token `),
+    /** The developer's proof, on the token their OAuth sign-in saved. */
+    asDeveloper: (result) => result.startsWith(`${PROOF_TEXT} (as signed-in, token `),
+  },
+  empty: {
+    signIn: "/sign-in?user=dana@example.com",
+    /** Dana's order 1042 itself, which only her token sees (examples/apps/order-desk/shop/lib/orders.ts and tools.ts). */
+    asDana: (result) => result.includes('"id":"1042"') && result.includes('"customer":"dana@example.com"'),
+    /** The tool's answer about order 1042 for whichever customer's token the shop's own script gave the developer. */
+    asDeveloper: (result) => /"id":"1042"|^No order 1042\./.test(result),
+  },
+};
 
 function log(step) {
   process.stdout.write(`coding-agent-door: ${step}\n`);
 }
 
-/** The model's script: the first run saves the example's answer (DOOR_REPORT); every turn after it answers DOOR_REPLY. */
-function scriptFirstRun(fake) {
-  fake.enqueue({ kind: "anthropic", body: anthropicText("First run"), matches: isTitleCall });
-  const turn = (request) => !isTitleCall(request);
+/** The agent the coding agent makes, on the fake model: it calls the app's tool, then answers (lib/coding-agent-door.mjs doorAnswer). */
+function scriptDoor(fake, repo) {
+  fake.enqueue({ kind: "anthropic", body: anthropicText("The app's tools"), matches: isTitleCall, repeat: true });
+  let calls = 0;
   fake.enqueue({
     kind: "anthropic",
-    matches: turn,
-    body: anthropicToolUse("toolu_door", "write_file", {
-      file_path: `/.stigmer/outputs/${DOOR_FILE}`,
-      content: DOOR_REPORT,
-    }),
+    matches: (request) => !isTitleCall(request),
+    repeat: true,
+    respond: (request) => {
+      const answer = doorAnswer(request.body, DOOR_TOOLS[repo]);
+      calls += 1;
+      return answer.kind === "tool_use" ? anthropicToolUse(`toolu_door_${calls}`, answer.name, answer.input) : anthropicText(answer.text);
+    },
   });
-  fake.enqueue({ kind: "anthropic", body: anthropicText(DOOR_REPLY), matches: turn });
+}
+
+/** Whether Stigmer's plugin is in the person's own Claude Code settings (installed, or its marketplace added). */
+function pluginPresent(env) {
+  const read = (args) => {
+    const out = spawnSync("claude", args, { encoding: "utf8", env });
+    return out.status === 0 ? out.stdout : "";
+  };
+  return /"stigmer@stigmer"|"name":\s*"stigmer"/.test(read(["plugin", "list", "--json"]) + read(["plugin", "marketplace", "list", "--json"]));
+}
+
+/** Removes the plugin and its marketplace the walk's coding agent added to the person's own settings. */
+function removePlugin(env) {
+  for (const args of [["plugin", "uninstall", "stigmer@stigmer"], ["plugin", "marketplace", "remove", "stigmer"]]) {
+    const out = spawnSync("claude", args, { encoding: "utf8", env });
+    log(`${args.join(" ")}: ${(out.stdout || out.stderr || "").trim().split("\n").at(-1) ?? ""}`);
+  }
 }
 
 function check(condition, message) {
@@ -202,6 +267,7 @@ async function main() {
     process.stdout.write(`${USAGE}\n`);
     return;
   }
+  const repo = REPOS[args.repo];
   // Read before anything starts, so a page without the prompt leaves nothing to tear down.
   let promptBody = PROMPT;
   if (args.published) {
@@ -212,32 +278,36 @@ async function main() {
     check(existsSync(path), `${what} not built: ${path} (make build-server build-runner build-libs)`);
   }
   const scratch = mkdtempSync(join(tmpdir(), "stigmer-door-"));
-  const appDir = join(scratch, "ledgerly");
+  const appDir = join(scratch, args.repo === "empty" ? "shop" : "ledgerly");
   const npmPrefix = join(scratch, "npm-global");
   const streamPath = join(scratch, "stream.jsonl");
   for (const dir of [appDir, npmPrefix]) mkdirSync(dir, { recursive: true });
-  log(`scratch=${scratch}`);
+  log(`scratch=${scratch}; the folder: ${args.repo}`);
 
   // Stopped by hand (Ctrl-C, a kill), the run still tears its stack down.
   const stop = new AbortController();
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop.abort(new Error(`stopped by ${signal}`)));
-  // The coding agent reads the runs' replies. The shared fake's words ("no
-  // real model was called") read to it as a runner without a model key, and
-  // it stopped before the chat, a stop a person on a real server never meets
-  // (stigmer/stigmer#3160); so every later turn answers as the example agent
-  // would, and the browser waits for those words.
   let stage;
   let app;
   let passed = false;
+  let pluginWasThere = true;
+  let claudeEnv = process.env;
   try {
     const cliCommand = args.published ? `'${installPublishedCli(join(scratch, "published-cli"), args.version, args.registry)}'` : undefined;
     // The server's and runner's logs are kept with the stream (--keep, and a
     // failed walk's digest names them): a run's side of a failure exists
     // nowhere else after teardown.
-    stage = await startHermeticStage({ scratch, audience: AUDIENCE, nativeClientId: NATIVE_CLIENT, local: args.local, replyText: DOOR_REPLY, cliCommand });
+    stage = await startHermeticStage({
+      scratch,
+      audience: AUDIENCE,
+      nativeClientId: NATIVE_CLIENT,
+      replyText: DOOR_REPLY,
+      cliCommand,
+      toolServer: args.repo === "app-with-tools",
+    });
     const { fake, server, stigmer } = stage;
-    log(`a server that ${args.local ? "trusts every caller" : "signs its callers in"} is serving on ${server.baseUrl}, its runner on the fake model`);
-    scriptFirstRun(fake);
+    log(`a server that signs its callers in is serving on ${server.baseUrl}, its runner on the fake model`);
+    scriptDoor(fake, args.repo);
     if (args.published) {
       // Before the coding agent spends a token: the guide it will be told to follow must print.
       const guide = spawnSync(stigmer, ["coding-agent"], { encoding: "utf8" });
@@ -247,51 +317,66 @@ async function main() {
       check(header.startsWith(`Stigmer CLI ${args.version}:`), `the published CLI's guide does not name ${args.version}: ${header}`);
       log(`the published CLI prints its guide: ${header}`);
     }
-    writeLedgerly(appDir, args.published ? `registry=${NPM_REGISTRY}\n@stigmer:registry=${args.registry}\n` : undefined);
+    const npmrc = args.published ? `registry=${NPM_REGISTRY}\n@stigmer:registry=${args.registry}\n` : undefined;
+    const appPort = await freePort();
+    if (args.repo === "app-with-tools") {
+      writeLedgerly(appDir, npmrc, { mcpUrl: stage.toolServer.hostMcpUrl, tokenUrl: stage.toolServer.hostTokenUrl });
+      log(`Ledgerly's tool server: ${stage.toolServer.hostMcpUrl}`);
+    } else {
+      // An empty folder, but for the registry a published walk's installs read.
+      execFileSync("git", ["init", "-q"], { cwd: appDir });
+      if (npmrc !== undefined) writeFileSync(join(appDir, ".npmrc"), npmrc);
+    }
 
     const env = { ...stage.env(process.env, [join(npmPrefix, "bin")]), npm_config_prefix: npmPrefix };
+    // The shop serves its own tools; on this machine the walk names its own copy and its port.
+    if (args.repo === "empty") Object.assign(env, { PORT: String(appPort), ORDER_DESK_TOOLS_URL: `http://localhost:${appPort}/mcp` });
     const claudeKey = process.env.DOOR_ANTHROPIC_API_KEY ?? "";
     delete env.DOOR_ANTHROPIC_API_KEY;
     if (claudeKey !== "") env.ANTHROPIC_API_KEY = claudeKey;
+    claudeEnv = env;
+    pluginWasThere = pluginPresent(env);
     const sessionId = randomUUID();
     const prompt = `${promptBody} Use the Stigmer at ${server.baseUrl}.`;
     log(`claude -p in ${appDir}${args.model === "" ? "" : ` on ${args.model}`}${claudeKey === "" ? "" : " (DOOR_ANTHROPIC_API_KEY)"}: ${prompt}`);
-    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, args);
-    const handedOver = () =>
-      args.local
-        ? filesUnder(join(appDir, "app")).some((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"))
-        : existsSync(join(appDir, "app", "api", "stigmer-token", "route.ts"));
-    for (let i = 0; i < args.maxTurns && !handedOver(); i++) {
+    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)"] });
+    const proven = () => toolResultsSeen(fake.requests()).some(repo.asDeveloper);
+    const chatPageOf = () =>
+      filesUnder(join(appDir, "app")).find((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"));
+    for (let i = 0; i < args.maxTurns && !(proven() && chatPageOf() !== undefined); i++) {
       log(`the coding agent stopped (${turn.result.slice(0, 160).replace(/\n/g, " ")}); answering`);
-      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, args);
+      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)"] });
     }
     log(`the coding agent's last word: ${turn.result.slice(0, 300).replace(/\n/g, " ")}`);
 
+    // The guide's order, and the coding agent's own proof.
+    const stream = readFileSync(streamPath, "utf8");
+    const problems = orderProblems(shellCommands(stream));
+    check(problems.length === 0, `the guide's order did not hold: ${problems.join("; ")}`);
+    const proofs = toolResultsSeen(fake.requests()).filter(repo.asDeveloper);
+    check(proofs.length > 0, `the coding agent's own run never called the app's tool (the tool results the agent saw: ${JSON.stringify(toolResultsSeen(fake.requests()))})`);
+    log(`the coding agent's own run called the app's tool, which answered: ${proofs[0]}`);
+
     // What the door must have left behind.
     const config = readFileSync(join(stage.cliHome, ".stigmer", "config.yaml"), "utf8");
-    if (!args.local) check(config.includes(`oidc_issuer: ${stage.issuer.issuer}`), "the CLI never signed in through the server's issuer");
+    check(config.includes(`oidc_issuer: ${stage.issuer.issuer}`), "the CLI never signed in through the server's issuer");
     const manifests = filesUnder(join(appDir, "stigmer")).filter((f) => f.endsWith(".yaml"));
     check(manifests.length > 0, "no agent manifest under stigmer/");
-    const outputs = filesUnder(join(appDir, "stigmer-output"));
-    check(outputs.some((f) => f.endsWith(DOOR_FILE)), `the first run's ${DOOR_FILE} is not in stigmer-output/ (found: ${outputs.join(", ") || "nothing"})`);
-    check(readFileSync(join(appDir, ".gitignore"), "utf8").includes("stigmer-output"), ".gitignore does not name stigmer-output/");
     const envFile = [".env.local", ".env"].map((f) => join(appDir, f)).find((p) => existsSync(p) && readFileSync(p, "utf8").includes("STIGMER_API_KEY="));
-    if (args.local) {
-      check(!existsSync(join(appDir, "app", "api", "stigmer-token", "route.ts")), "a token route on a server that trusts every caller");
-    } else {
-      check(envFile !== undefined, "no env file holds STIGMER_API_KEY");
-      const key = /STIGMER_API_KEY=(\S+)/.exec(readFileSync(envFile, "utf8"))?.[1] ?? "";
-      check(key.length > 8 && !readFileSync(streamPath, "utf8").includes(key), "the key appears in the coding agent's stream");
-      const route = readFileSync(join(appDir, "app", "api", "stigmer-token", "route.ts"), "utf8");
-      check(/getSession/.test(route), "the token route does not read the app's own session (getSession)");
-    }
-    if (claudeKey !== "") check(!readFileSync(streamPath, "utf8").includes(claudeKey), "the coding agent's own model key appears in its stream");
-    const chatPage = filesUnder(join(appDir, "app")).find((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"));
+    check(envFile !== undefined, "no env file holds STIGMER_API_KEY");
+    const key = /STIGMER_API_KEY=(\S+)/.exec(readFileSync(envFile, "utf8"))?.[1] ?? "";
+    check(key.length > 8 && !stream.includes(key), "the key appears in the coding agent's stream");
+    check(!/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./.test(stream) && !/mock-access-token-\d/.test(stream), "a token appears in the coding agent's stream");
+    if (claudeKey !== "") check(!stream.includes(claudeKey), "the coding agent's own model key appears in its stream");
+    check(existsSync(join(appDir, "app", "api", "stigmer-token", "route.ts")), "no token route (app/api/stigmer-token/route.ts)");
+    const chatPage = chatPageOf();
     check(chatPage !== undefined, "no page renders <StigmerAgentChat />");
-    log(`left behind: ${manifests.join(", ")}; stigmer-output/${DOOR_FILE}; ${args.local ? "the development chat" : `the key in ${envFile}; the route; the chat`} on app/${chatPage}`);
+    const appCode = filesUnder(join(appDir, "app")).map((f) => readFileSync(join(appDir, "app", f), "utf8")).join("\n");
+    check(/toolTokens/.test(appCode), "the chat is not handed the users' tokens (toolTokens)");
+    log(`left behind: ${manifests.join(", ")}; the key in ${envFile}; the route; the chat with toolTokens on app/${chatPage}`);
 
     // The app, with this checkout's packages (or the registry's at the
-    // published version), and its chat in a browser.
+    // published version), and its chat in a browser, as Dana.
     if (args.published) {
       const manifest = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
       const named = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).filter((name) => name.startsWith("@stigmer/"));
@@ -309,8 +394,13 @@ async function main() {
       const tarballs = readdirSync(packDir).filter((f) => f.endsWith(".tgz")).map((f) => join(packDir, f));
       execFileSync("npm", ["install", "--no-audit", "--no-fund", ...tarballs], { cwd: appDir, stdio: "inherit", env: { ...env, npm_config_prefix: undefined } });
     }
-    const appPort = await freePort();
-    app = spawn("npx", ["next", "dev", "-p", String(appPort)], { cwd: appDir, env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(appPort) }, stdio: "ignore", detached: true });
+    const resultsBefore = toolResultsSeen(fake.requests()).length;
+    app = spawn("npx", ["next", "dev", "-p", String(appPort)], {
+      cwd: appDir,
+      env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(appPort), ...(args.repo === "empty" ? { ORDER_DESK_TOOLS_URL: env.ORDER_DESK_TOOLS_URL } : {}) },
+      stdio: "ignore",
+      detached: true,
+    });
     const appUrl = `http://localhost:${appPort}`;
     for (let i = 0; i < 120; i++) {
       if (await fetch(appUrl).then((r) => r.ok).catch(() => false)) break;
@@ -320,14 +410,17 @@ async function main() {
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage();
-      await page.goto(`${appUrl}/login?user=dana`);
+      await page.goto(`${appUrl}${repo.signIn}`);
       await page.goto(`${appUrl}/${chatPage.replace(/(^|\/)page\.tsx$/, "").replace(/\([^)]*\)\/?/g, "")}`);
       const box = page.getByRole("textbox").first();
       await box.waitFor({ timeout: 60_000 });
-      await box.fill("Hello, can you check this month's invoices?");
+      await box.fill("What's the state of my latest order?");
       await box.press("Enter");
-      await page.getByText(fake.replyText).first().waitFor({ timeout: 120_000 });
-      log("the app's page signed Dana in through its own sign-in, and the chat answered");
+      await page.getByText(DOOR_REPLY).first().waitFor({ timeout: 120_000 });
+      check((await page.getByRole("button", { name: /^Sign in to / }).count()) === 0, "the chat offered a Sign in");
+      const asDana = toolResultsSeen(fake.requests()).slice(resultsBefore).filter(repo.asDana);
+      check(asDana.length > 0, `the chat's run never called the app's tool as Dana (the tool results after the message: ${JSON.stringify(toolResultsSeen(fake.requests()).slice(resultsBefore))})`);
+      log(`the app signed Dana in through its own sign-in; her chat's run called the app's tool as her: ${asDana[0]}`);
     } finally {
       await browser.close();
     }
@@ -341,6 +434,7 @@ async function main() {
     if (!passed && existsSync(runnerLog)) {
       for (const line of runnerLogNotes(readFileSync(runnerLog, "utf8"))) log(`runner: ${line}`);
     }
+    if (!pluginWasThere && pluginPresent(claudeEnv)) removePlugin(claudeEnv);
     // Next keeps writing .next/ after SIGTERM: the folder is removed only
     // once the whole group has exited.
     await stopProcessGroup(app);

@@ -45,10 +45,12 @@ export const PROMPT_START = "Set up Stigmer for this project.";
 export const NPM_REGISTRY = "https://registry.npmjs.org/";
 
 export const USAGE = `Usage:
-  node test/install/coding-agent-door.mjs [--local] [--keep] [--max-turns=<n>]
+  node test/install/coding-agent-door.mjs [--repo=<app-with-tools|empty>] [--keep] [--max-turns=<n>]
       [--published --version=<v> [--registry=<url>]]
       [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>]
-  --local                 a server that trusts every caller (the development chat)
+  --repo=<name>           the folder the prompt is pasted in: app-with-tools
+                          (Ledgerly with its own tool server; the default) or
+                          empty (an empty git folder: the sample product)
   --keep                  keep the scratch folder (app, stream, CLI home)
   --max-turns=<n>         how many times to answer the coding agent (default 8)
   --published             the CLI, its coding-agent plugin and the app's Stigmer
@@ -78,7 +80,7 @@ export function parseDoorArgs(argv) {
   const out = {
     help: false,
     keep: false,
-    local: false,
+    repo: "app-with-tools",
     maxTurns: 8,
     published: false,
     version: "",
@@ -97,8 +99,9 @@ export function parseDoorArgs(argv) {
       case "--keep":
         out.keep = true;
         break;
-      case "--local":
-        out.local = true;
+      case "--repo":
+        if (!Object.hasOwn(DOOR_TOOLS, value ?? "")) throw new Error(`--repo is ${Object.keys(DOOR_TOOLS).join(" or ")}, not ${JSON.stringify(value ?? "")}`);
+        out.repo = value;
         break;
       case "--published":
         out.published = true;
@@ -323,30 +326,105 @@ export function runnerLogNotes(logText, { last = 20 } = {}) {
 }
 
 /**
- * What the walk's fake model has the example agent do, for the example a
- * coding agent picks for the walk's invoices app (examples/invoice-match):
- * its first run saves the file the agent's instructions name, holding the
- * true answer for the example's own samples, and every later turn answers
- * in the same words. A coding agent reads both and checks them against the
- * samples: an answer that is wrong, or that reads as no model's, stops it
- * before the chat, as it should for a person (stigmer/stigmer#3160). The
- * suite recomputes the answer from the samples.
+ * What the door's agent answers on the fake model. Its first turn on a
+ * conversation calls the app's own tool, found among the tools the request
+ * offers by the tool's own name (`mcp__<server>__<tool>`: the coding agent
+ * names the server, so only the tool's half is known in advance); the turn
+ * after the tool's result answers DOOR_REPLY. A conversation with no such
+ * tool on offer answers DOOR_REPLY at once.
  */
-export const DOOR_FILE = "mismatches.md";
-export const DOOR_REPORT = [
-  "Total at stake: 940.00",
-  "",
-  "| SKU | Order | Invoice | At stake |",
-  "|---|---|---|---|",
-  "| SRV-01 | not ordered | 1 × 450.00 | 450.00 |",
-  "| CHR-310 | 12 × 210.00 | 12 × 235.00 | 300.00 |",
-  "| DSK-121 | 10 × 95.00 | 12 × 95.00 | 190.00 |",
-  "",
-].join("\n");
-export const DOOR_REPLY =
-  "I checked invoice-4471 against po-2210 and saved mismatches.md: 940.00 is at stake on three lines. " +
-  "SRV-01 (assembly and delivery, 450.00) was never ordered; CHR-310 is billed at 235.00 against the agreed 210.00, 300.00 over; " +
-  "and DSK-121 bills 12 desk tops where 10 were ordered, 190.00 over.";
+export const DOOR_REPLY = "I asked your tool and it answered; the result is above.";
+
+/** The value the door's agent sends the app's `echo` tool, which its result carries back. */
+export const PROOF_TEXT = "door-proof";
+
+/** Each walkable repository's tool, as the agent calls it: its own name and the input the call carries. */
+export const DOOR_TOOLS = {
+  "app-with-tools": { tool: "echo", input: { text: PROOF_TEXT } },
+  empty: { tool: "look_up_order", input: { order_id: "1042" } },
+};
+
+/** The messages of an Anthropic request body, or none. */
+function messagesOf(body) {
+  return Array.isArray(body?.messages) ? body.messages : [];
+}
+
+/** The text of every tool_result in the request's last message, in order. Pure. */
+export function lastToolResults(body) {
+  const last = messagesOf(body).at(-1);
+  const content = Array.isArray(last?.content) ? last.content : [];
+  return content
+    .filter((part) => part?.type === "tool_result")
+    .map((part) =>
+      typeof part.content === "string"
+        ? part.content
+        : (Array.isArray(part.content) ? part.content : [])
+            .filter((block) => block?.type === "text")
+            .map((block) => block.text)
+            .join("\n"),
+    );
+}
+
+/**
+ * The door agent's answer to one request (see DOOR_REPLY): a call of the
+ * offered tool named `mcp__<server>__<tool>`, or a reply in words. Pure.
+ */
+export function doorAnswer(body, { tool, input }) {
+  if (lastToolResults(body).length > 0) return { kind: "text", text: DOOR_REPLY };
+  const offered = (Array.isArray(body?.tools) ? body.tools : [])
+    .map((entry) => entry?.name)
+    .find((name) => typeof name === "string" && name.startsWith("mcp__") && name.endsWith(`__${tool}`));
+  return offered === undefined ? { kind: "text", text: DOOR_REPLY } : { kind: "tool_use", name: offered, input };
+}
+
+/** Every tool result the fake model was handed back, in the order it saw them. Pure. */
+export function toolResultsSeen(requests) {
+  return requests.flatMap((request) => lastToolResults(request.body));
+}
+
+/** Every shell command the coding agent ran, in order, from its stream. Pure. */
+export function shellCommands(streamText) {
+  const commands = [];
+  for (const raw of streamText.split("\n")) {
+    let event;
+    try {
+      event = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    const content = event?.message?.content;
+    if (event?.type !== "assistant" || !Array.isArray(content)) continue;
+    for (const part of content) {
+      if (part?.type === "tool_use" && part.name === "Bash" && typeof part.input?.command === "string") commands.push(part.input.command);
+    }
+  }
+  return commands;
+}
+
+/**
+ * Whether the guide's order held, from the commands the coding agent ran:
+ * the plugin's install before signing in, and the model key asked after the
+ * app was wired (`stigmer app-handover`) and before the first run
+ * (`stigmer run`). Each check is a sentence when it failed. Pure.
+ */
+export function orderProblems(commands) {
+  const first = (pattern) => commands.findIndex((command) => pattern.test(command));
+  const plugin = first(/\bplugin (install|add)\b|plugin marketplace add|coding-agent-plugin/);
+  const signIn = first(/\bstigmer auth login\b/);
+  const handover = first(/\bstigmer app-handover\b/);
+  const key = first(/\bstigmer (provider-key|setup)\b/);
+  const run = first(/\bstigmer run\b/);
+  const problems = [];
+  if (plugin === -1) problems.push("the plugin was never installed");
+  else if (signIn !== -1 && plugin > signIn) problems.push("the plugin was installed after signing in, not first");
+  if (key === -1) problems.push("the model key was never asked about (stigmer provider-key)");
+  else {
+    if (handover !== -1 && key < handover) problems.push("the model key was asked before the app was wired");
+    if (run !== -1 && key > run) problems.push("the model key was asked after the first run");
+  }
+  if (run === -1) problems.push("no run proved the tool call (stigmer run)");
+  return problems;
+}
 
 /**
  * One `claude -p` turn, asynchronous: the issuer and the fake model live in

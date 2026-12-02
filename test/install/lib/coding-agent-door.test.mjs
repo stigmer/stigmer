@@ -5,7 +5,10 @@
 // published walk with no version and a version without one, and every npm
 // read names both registries; and the app's process group is gone before the
 // scratch folder is removed, with the race that turned a passed walk red
-// (stigmer/stigmer#3154) forced by a group that keeps writing after SIGTERM.
+// (stigmer/stigmer#3154) forced by a group that keeps writing after SIGTERM;
+// the agent the walk plays on the fake model calls the app's tool by its own
+// name whatever the server is called and answers once the result is back;
+// and the guide's order is read from the coding agent's own commands.
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
 // prose beside it.
@@ -17,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_FILE, DOOR_REPLY, DOOR_REPORT, NPM_REGISTRY, fetchPagePrompt, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, orderProblems, shellCommands, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install its command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -71,7 +74,7 @@ test("without --published the flags are today's, and the published ones are refu
   assert.deepEqual(parseDoorArgs([]), {
     help: false,
     keep: false,
-    local: false,
+    repo: "app-with-tools",
     maxTurns: 8,
     published: false,
     version: "",
@@ -80,7 +83,10 @@ test("without --published the flags are today's, and the published ones are refu
     claudeMaxTurns: undefined,
     maxBudgetUsd: undefined,
   });
-  assert.equal(parseDoorArgs(["--local", "--keep", "--max-turns=3"]).maxTurns, 3);
+  assert.equal(parseDoorArgs(["--repo=empty", "--keep", "--max-turns=3"]).maxTurns, 3);
+  assert.equal(parseDoorArgs(["--repo=empty"]).repo, "empty");
+  assert.throws(() => parseDoorArgs(["--repo=ledgerly"]), /--repo is app-with-tools or empty/);
+  assert.throws(() => parseDoorArgs(["--local"]), /unknown argument --local/);
   assert.throws(() => parseDoorArgs(["--version=0.1.4"]), /apply only with --published/);
   assert.throws(() => parseDoorArgs(["--registry=https://npm.example.test/"]), /apply only with --published/);
   assert.throws(() => parseDoorArgs(["--frobnicate"]), /unknown argument --frobnicate/);
@@ -231,38 +237,66 @@ test("a failed walk's runner notes keep its warnings, errors and output lines, w
   assert.deepEqual(runnerLogNotes(""), []);
 });
 
-/** The invoice example's lines, by SKU, from one of its sample CSVs. */
-function linesOf(name) {
-  const [, ...rows] = readFileSync(new URL(`../../../examples/invoice-match/${name}`, import.meta.url), "utf8").trim().split("\n");
-  return new Map(rows.map((row) => {
-    const [sku, , quantity, price] = row.split(",");
-    return [sku, { quantity: Number(quantity), price: Number(price) }];
-  }));
+/** An Anthropic request as the runner sends one: the tools it offers and its messages. */
+function request(tools, messages) {
+  return { body: { tools: tools.map((name) => ({ name })), messages } };
 }
 
-test("the walk's fake gives the invoice example's true answer, in the file its instructions name", () => {
-  const instructions = readFileSync(new URL("../../../examples/invoice-match/invoice-matcher.yaml", import.meta.url), "utf8");
-  assert.match(instructions, new RegExp(`Hand back the result as a file named ${DOOR_FILE.replace(".", "\\.")}`));
-  // The agent's rule, recomputed from the samples: what the invoice charges beyond what the order agreed.
-  const invoice = linesOf("invoice-4471.csv");
-  const order = linesOf("po-2210.csv");
-  const atStake = [...new Set([...invoice.keys(), ...order.keys()])]
-    .map((sku) => {
-      const billed = invoice.get(sku);
-      const agreed = order.get(sku);
-      const charged = billed === undefined ? 0 : billed.quantity * billed.price;
-      const owed = billed === undefined || agreed === undefined ? 0 : Math.min(billed.quantity, agreed.quantity) * agreed.price;
-      return { sku, amount: charged - owed, differs: JSON.stringify(billed) !== JSON.stringify(agreed) };
-    })
-    .filter((line) => line.differs)
-    .sort((a, b) => b.amount - a.amount);
-  const rows = DOOR_REPORT.split("\n").filter((line) => /^\| [A-Z]{3}-\d+ \|/.test(line));
-  assert.deepEqual(
-    rows.map((row) => { const cells = row.split("|").map((cell) => cell.trim()); return { sku: cells[1], amount: Number(cells[4]) }; }),
-    atStake.map(({ sku, amount }) => ({ sku, amount })),
-  );
-  const total = atStake.reduce((sum, line) => sum + line.amount, 0).toFixed(2);
-  assert.match(DOOR_REPORT, new RegExp(`^Total at stake: ${total}$`, "m"));
-  for (const { sku } of atStake) assert.match(DOOR_REPLY, new RegExp(sku));
-  assert.match(DOOR_REPLY, new RegExp(total.replace(".", "\\.")));
+test("the door's agent calls the offered tool by its own name, whatever the coding agent named the server", () => {
+  const offered = request(["Read", "mcp__ledgerly-tools__echo", "mcp__ledgerly-tools__destructive_echo"], [{ role: "user", content: "Check my invoices" }]);
+  assert.deepEqual(doorAnswer(offered.body, DOOR_TOOLS["app-with-tools"]), {
+    kind: "tool_use",
+    name: "mcp__ledgerly-tools__echo",
+    input: { text: PROOF_TEXT },
+  });
+  assert.deepEqual(doorAnswer(request(["mcp__shop__look_up_order"], []).body, DOOR_TOOLS.empty), {
+    kind: "tool_use",
+    name: "mcp__shop__look_up_order",
+    input: { order_id: "1042" },
+  });
+});
+
+test("the door's agent answers in words once the tool's result is back, or when no such tool is offered", () => {
+  const answered = request(["mcp__ledgerly-tools__echo"], [
+    { role: "user", content: "Check my invoices" },
+    { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "mcp__ledgerly-tools__echo", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text: "door-proof (as user-dana, token 4b8f)" }] }] },
+  ]);
+  assert.deepEqual(doorAnswer(answered.body, DOOR_TOOLS["app-with-tools"]), { kind: "text", text: DOOR_REPLY });
+  assert.deepEqual(doorAnswer(request(["Read"], []).body, DOOR_TOOLS["app-with-tools"]), { kind: "text", text: DOOR_REPLY });
+  assert.deepEqual(doorAnswer(request(["mcp__x__echo_more"], []).body, DOOR_TOOLS["app-with-tools"]), { kind: "text", text: DOOR_REPLY });
+  assert.deepEqual(toolResultsSeen([answered, request([], [{ role: "user", content: [{ type: "tool_result", content: "plain" }] }])]), [
+    "door-proof (as user-dana, token 4b8f)",
+    "plain",
+  ]);
+});
+
+/** A stream-json line of one assistant Bash call. */
+function bash(command) {
+  return JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", name: "Bash", input: { command } }] } });
+}
+
+test("the guide's order is read from the commands: the plugin first, the key after the app and before the first run", () => {
+  const stream = [
+    bash("stigmer version"),
+    bash("claude plugin install stigmer --marketplace stigmer/coding-agent-plugin"),
+    JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: "ok" }] } }),
+    bash("stigmer auth login"),
+    bash("stigmer app-handover --stack nextjs --agent support --write ."),
+    bash("stigmer provider-key list"),
+    bash("stigmer run support -o ndjson -m \"which invoices\""),
+  ].join("\n");
+  const commands = shellCommands(stream);
+  assert.equal(commands.length, 6);
+  assert.deepEqual(orderProblems(commands), []);
+  assert.deepEqual(orderProblems(["stigmer auth login", "claude plugin install stigmer", "stigmer provider-key list", "stigmer app-handover --stack nextjs", "stigmer run a"]), [
+    "the plugin was installed after signing in, not first",
+    "the model key was asked before the app was wired",
+  ]);
+  assert.deepEqual(orderProblems(["claude plugin install stigmer", "stigmer run a", "stigmer provider-key list"]), ["the model key was asked after the first run"]);
+  assert.deepEqual(orderProblems([]), [
+    "the plugin was never installed",
+    "the model key was never asked about (stigmer provider-key)",
+    "no run proved the tool call (stigmer run)",
+  ]);
 });
