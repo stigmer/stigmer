@@ -401,7 +401,10 @@ async function main() {
     check(existsSync(join(appDir, "app", "api", "stigmer-token", "route.ts")), "no token route (app/api/stigmer-token/route.ts)");
     const chatPage = chatPageOf();
     check(chatPage !== undefined, "no page renders <StigmerAgentChat />");
-    const appCode = filesUnder(join(appDir, "app")).map((f) => readFileSync(join(appDir, "app", f), "utf8")).join("\n");
+    // The handover writes the chat into components/; an app may keep it in lib/ or src/.
+    const appCode = ["app", "components", "lib", "src"]
+      .flatMap((dir) => filesUnder(join(appDir, dir)).map((f) => readFileSync(join(appDir, dir, f), "utf8")))
+      .join("\n");
     check(/toolTokens/.test(appCode), "the chat is not handed the users' tokens (toolTokens)");
     log(`left behind: ${manifests.join(", ")}; the key in ${envFile}; the route; the chat with toolTokens on app/${chatPage}`);
 
