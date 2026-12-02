@@ -120,6 +120,7 @@ Values are write-only: every response passes through `redactVault`, and no RPC r
 | AgentCommandController.rename | config: can_delete on agent (field resource_id), error_msg yes | chain-with-Authorize (whoever may delete it may rename it: LoadForRename, ValidateNewSlug, RenameName, PersistRenamed in `src/pipeline/steps/rename.ts`) |
 | AgentCommandController.delete | config: can_delete on agent (field value), error_msg yes | chain-with-Authorize |
 | AgentCommandController.tagVersion | config: can_edit on agent (field agent_id), error_msg yes | chain-with-Authorize |
+| AgentCommandController.listServerTools | config: can_view on agent (field agent_id), error_msg yes | direct: the plugin listing's lane for a server the agent writes itself (`src/domain/server-tools/list.ts`: the connect attempt naming the agent, the runner credential's mint, runner workflow start; nothing stored); authorizeDirect AFTER the agent's load (#224); guard: refuseBoundElsewhere, as listTools |
 | AgentQueryController.get | config: can_view on agent (field value), error_msg yes | chain-with-Authorize |
 | AgentQueryController.getByReference | is_skip_authorization | chain-with-Authorize (guard: AuthorizeResolvedTarget — the loaded row authorized exactly as `get` is: can_view with the get annotation's copy; the ladder is LoadAgentByReference, the shared version ladder, and an archived version shares the head's id) |
 | AgentQueryController.list | is_skip_authorization | chain-with-Authorize (driver: ListReadScope — a composed scope narrows to the caller's authorized rows) |
@@ -345,7 +346,7 @@ The conversation surface is a cloud capability; OSS serves edition stubs, all di
 | PluginCommandController.createArtifactUploadUrl | config: can_create_plugin on organization (field org), error_msg yes | chain-with-Authorize |
 | PluginCommandController.updateVisibility | config: can_manage_audience on plugin (field resource_id), error_msg yes | chain-with-Authorize |
 | PluginCommandController.delete | config: can_delete on plugin (field value), error_msg yes | chain-with-Authorize (refused while an agent of the organization lists the plugin) |
-| PluginCommandController.listTools | config: can_view on plugin (field plugin_id), error_msg yes | direct: a tools listing over the engine seam (the connect attempt, the runner credential's mint, runner workflow start; nothing stored); authorizeDirect AFTER the plugin's load (#224). The attempt records the caller, and the listing's token, under the built-in posture, admits the runner as that caller for the values fetch (`src/domain/plugin/tools/attempt.ts`; `src/runnerauth/bound-execution.ts` `mcp-connect`); guard: refuseBoundElsewhere — a credential bound to one organization lists in no other (its vault and attempt are that organization's; `src/pipeline/steps/refuse-bound-elsewhere.ts`). |
+| PluginCommandController.listTools | config: can_view on plugin (field plugin_id), error_msg yes | direct: a tools listing over the engine seam (the connect attempt, the runner credential's mint, runner workflow start; nothing stored); authorizeDirect AFTER the plugin's load (#224). The attempt records the caller, and the listing's token, under the built-in posture, admits the runner as that caller for the values fetch (`src/domain/server-tools/attempt.ts`; `src/runnerauth/bound-execution.ts` `mcp-connect`); guard: refuseBoundElsewhere — a credential bound to one organization lists in no other (its vault and attempt are that organization's; `src/pipeline/steps/refuse-bound-elsewhere.ts`). |
 | PluginQueryController.get | config: can_view on plugin (field value), error_msg yes | chain-with-Authorize |
 | PluginQueryController.getByReference | is_skip_authorization | chain-with-Authorize (guard: AuthorizeResolvedPlugin — the loaded row authorized exactly as `get` is: can_view with the get annotation's copy) |
 | PluginQueryController.list | is_skip_authorization | chain-with-Authorize (driver: ListReadScope — a composed scope narrows to the caller's authorized rows) |
@@ -472,11 +473,11 @@ Served by open source in every edition. `mintUserToken` refuses FAILED_PRECONDIT
 
 ## Config-annotated methods served by direct handlers
 
-These 28 methods declare a `(ai.stigmer.commons.rpc.config)` annotation and run no pipeline. Each is dispositioned below, by enforcement state:
+These 29 methods declare a `(ai.stigmer.commons.rpc.config)` annotation and run no pipeline. Each is dispositioned below, by enforcement state:
 
-**Evaluated via `authorizeDirect` (18)** — the exported Authorize evaluation, called by the handler itself at its own position (each table row notes load-first `#224` order where it applies):
+**Evaluated via `authorizeDirect` (19)** — the exported Authorize evaluation, called by the handler itself at its own position (each table row notes load-first `#224` order where it applies):
 
-- Agent: getVersion
+- Agent: getVersion, listServerTools
 - Session: updateSubject, streamEvents, streamAttention
 - Channel: initiateInstall, completeInstall (the OSS lane enforces after its load, so every composed runtime receives a pre-authorized caller)
 - Run: getArtifactDownloadUrl, getArtifactContent

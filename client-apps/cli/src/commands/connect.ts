@@ -1,8 +1,10 @@
 // `stigmer connect plugin <plugin> [--server <name>]`: list the tools one of
 // a plugin's MCP servers offers now, as the caller, after the sign-in it
 // takes when My vault holds none; or, with --dry-run, list them from this
-// machine without a runner. Nothing is stored either way, except the login
-// a sign-in saves in My vault; --sign-in-again replaces a saved one.
+// machine without a runner. `stigmer connect agent <agent> [--server <name>]`
+// does the same for an MCP server an agent writes itself, through a runner
+// only. Nothing is stored either way, except the login a sign-in saves in My
+// vault; --sign-in-again replaces a saved one.
 //
 // Thin handler: resolve the client/org, delegate to resources/connect, render.
 // Heavy modules (backend client, MCP SDK) are lazy-imported so `--help` stays
@@ -57,6 +59,77 @@ export function registerConnect(program: Command): void {
       runConnect(reference, options, command),
     );
   addValueFlags(plugin);
+
+  const agent = connect
+    .command("agent <agent>")
+    .description("list the tools one of an agent's own MCP servers offers, signing in first when it asked for one")
+    .option("--server <name>", "the MCP server, by its name in the agent (needed when the agent writes several)")
+    .option(
+      "--sign-in-again",
+      "sign in even when My vault holds a login for the server, replacing it (for a login that expired or was revoked)",
+    )
+    .action((reference: string, options: ConnectFlags, command: Command) =>
+      runConnectAgent(reference, options, command),
+    );
+  addValueFlags(agent);
+}
+
+async function runConnectAgent(
+  reference: string,
+  options: ConnectFlags,
+  command: Command,
+): Promise<void> {
+  const format = resultFormat(options);
+  const [{ connectBackend }, { connectAgent }, { renderAgentConnectResult }] =
+    await Promise.all([
+      import("../backend.js"),
+      import("../resources/connect/connect-agent.js"),
+      import("../resources/connect/display.js"),
+    ]);
+
+  const client = connectBackend();
+  ensureAuthenticated(client.config);
+  const org = resolveOrganization(client.config, globalOrg(command));
+  await requireOrganization(client.stigmer, org, [
+    "stigmer config context set --org <org>",
+    "stigmer connect agent <agent> --org <org>",
+  ]);
+
+  const result = await connectAgent(client.stigmer, {
+    reference,
+    ...(options.server !== undefined && { server: options.server }),
+    org,
+    consoleURL: resolveConsoleURL(client.config),
+    probeLocalConsole: activeBackend(client.config).entry === undefined,
+    interactive: process.stderr.isTTY === true,
+    signInAgain: options.signInAgain === true,
+  });
+
+  if (format === "json") {
+    renderValue(
+      "",
+      {
+        agent: {
+          org: result.agent.metadata?.org ?? "",
+          slug: result.agent.metadata?.slug ?? "",
+          id: result.agent.metadata?.id ?? "",
+        },
+        server: result.server.name,
+        tools: result.tools.map((tool) => ({ name: tool.name, description: tool.description, destructive: tool.destructive })),
+      },
+      format,
+    );
+    return;
+  }
+  const { organizationLabel } = await import("../client/organizations.js");
+  renderAgentConnectResult(
+    result,
+    (line) => process.stdout.write(`${line}\n`),
+    shouldColorize(process.stdout),
+    (await omitsOrganization(client.stigmer))
+      ? undefined
+      : await organizationLabel(client.stigmer, result.agent.metadata?.org ?? ""),
+  );
 }
 
 async function runConnect(

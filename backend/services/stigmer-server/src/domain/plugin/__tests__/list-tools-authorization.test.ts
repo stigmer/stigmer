@@ -35,8 +35,9 @@ import { createLogger } from "../../../boot/logger.js";
 import type { Authorizer, AuthzCheck } from "../../../extensions/authorizer.js";
 import { testCallerIdentity } from "../../../pipeline/__tests__/support.js";
 import { SqliteStore } from "../../../store/sqlite/store.js";
-import { LIST_TOOLS_ORG_DENIED, listTools } from "../list-tools.js";
-import type { PluginToolsDeps } from "../list-tools.js";
+import { listTools } from "../list-tools.js";
+import { LIST_TOOLS_ORG_DENIED } from "../../server-tools/list.js";
+import type { ServerToolsDeps } from "../../server-tools/list.js";
 import { admittingBinding } from "../../../authorization/__tests__/unbound-credential-binding.js";
 
 const silentLogger = createLogger({ level: "error", pretty: false, write: () => {} });
@@ -86,7 +87,7 @@ async function seedPlugin(id: string): Promise<void> {
   );
 }
 
-function deps(authorizer: Authorizer): PluginToolsDeps {
+function deps(authorizer: Authorizer): ServerToolsDeps {
   // Only the members the handler touches BEFORE its authorize call are real;
   // everything after the denial is unreachable and throws if touched.
   const unreachable = <T extends object>(name: string): T =>

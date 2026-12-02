@@ -35,6 +35,7 @@
 import { create } from "@bufbuild/protobuf";
 import { PLATFORM_VARIABLES, toolServerSegment } from "@stigmer/plugin-package";
 
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { AgentServerSignIn } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
@@ -116,6 +117,25 @@ export function agentServersOf(agent: RunAgentHome): RunServer[] {
       env: agentServerDeclarations(entry, agent.spec.env),
     };
   });
+}
+
+/**
+ * The one server `agent` writes itself under `name`, read as a run of the
+ * agent at its head would read it (its login from the recorded sign-in
+ * answers, its keys from the agent's own declarations); undefined when the
+ * agent writes no server of that name. A tools listing's server.
+ */
+export function agentServerNamed(agent: Agent, name: string): RunServer | undefined {
+  if (agent.spec === undefined) {
+    return undefined;
+  }
+  return agentServersOf({
+    id: agent.metadata?.id ?? "",
+    name: agent.metadata?.name ?? "",
+    version: agent.status?.versionHash ?? "",
+    spec: agent.spec,
+    serverSignIns: agent.status?.serverSignIns ?? [],
+  }).find((server) => server.entry.name === name);
 }
 
 /** The name a turn gives a server. */

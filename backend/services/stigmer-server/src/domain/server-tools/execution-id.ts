@@ -21,9 +21,9 @@ import { randomUUID } from "node:crypto";
 /** The prefix every listing's execution id carries — no resource kind's id starts with it. */
 const CONNECT_EXECUTION_ID_PREFIX = "connect-";
 
-/** One listing's execution id: the plugin it lists plus eight hex of entropy per attempt. */
-export function newConnectExecutionId(pluginId: string): string {
-  return `${CONNECT_EXECUTION_ID_PREFIX}${pluginId}-${randomUUID().slice(0, 8)}`;
+/** One listing's execution id: the id of the server's holder (a plugin or an agent) plus eight hex of entropy per attempt. */
+export function newConnectExecutionId(holderId: string): string {
+  return `${CONNECT_EXECUTION_ID_PREFIX}${holderId}-${randomUUID().slice(0, 8)}`;
 }
 
 /** Whether `executionId` is a listing's — the runner-credential lane's recognition of the connect binding. */

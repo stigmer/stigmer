@@ -65,6 +65,7 @@ import { ApiResourceAuditActorSchema, ApiResourceAuditSchema } from "@stigmer/ap
 
 import { AuditNotFoundError, ResourceNotFoundError } from "../interface.js";
 import type {
+  ConnectAttemptRecord,
   PendingOAuthState,
   PendingOAuthStateStore,
   ResourceNameRename,
@@ -2345,12 +2346,12 @@ export function describeStoreContract(
 
   describe("connect attempts", () => {
     const NOW = 1_800_000_000;
-    const attempt = {
+    const attempt: ConnectAttemptRecord = {
       id: "connect-plg_1-a",
       org: "org_a",
       createdBy: "ida_1",
       person: "ida_1",
-      pluginId: "plg_1",
+      holder: { kind: "plugin", pluginId: "plg_1" },
       server: "tickets",
       createdAt: NOW,
       expiresAt: NOW + 600,
@@ -2369,15 +2370,27 @@ export function describeStoreContract(
 
     it("keeps the plugin, the server and a caller who is no person as written", async () => {
       const attempts = fx.store.connectAttempts;
-      const machine = {
+      const machine: ConnectAttemptRecord = {
         ...attempt,
         id: "connect-plg_1-b",
         person: "",
-        pluginId: "plg_2",
+        holder: { kind: "plugin", pluginId: "plg_2" },
         server: "docs-search",
       };
       await attempts.create(machine);
       expect(await attempts.findLive(machine.id, NOW)).toEqual(machine);
+    });
+
+    it("keeps an agent as the holder of the server it writes itself", async () => {
+      const attempts = fx.store.connectAttempts;
+      const agents: ConnectAttemptRecord = {
+        ...attempt,
+        id: "connect-agt_1-a",
+        holder: { kind: "agent", agentId: "agt_1" },
+        server: "acme-tools",
+      };
+      await attempts.create(agents);
+      expect(await attempts.findLive(agents.id, NOW)).toEqual(agents);
     });
 
     it("removes expired attempts and an organization's attempts", async () => {

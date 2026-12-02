@@ -192,6 +192,8 @@ import {
 } from "./versions.js";
 import type { ModelCatalogProvider } from "../../modelcatalog/model-catalog-provider.js";
 import { newValidateAgentRunConfigStep } from "./validate-run-config.js";
+import type { ServerToolsDeps } from "../server-tools/list.js";
+import { listAgentServerTools } from "./list-server-tools.js";
 import { newRefuseUnofferedHarnessStep, type NamedHarness } from "../session/harness.js";
 import {
   newPinSubagentsStep,
@@ -246,6 +248,8 @@ export interface AgentControllerDeps {
    * organization's embedding settings fill for an app user's run.
    */
   readonly vaultResolver: Pick<VaultResolver, "planEmbeddingCoverage">;
+  /** The tools listing's lane: listServerTools lists one of the agent's own servers through it. */
+  readonly tools: ServerToolsDeps;
 }
 
 /** Registers both agent services on the router (routes stage). */
@@ -261,6 +265,7 @@ export function registerAgentServices(
     rename: (input, ctx) => rename(deps, input, ctx),
     delete: (id, ctx) => deleteAgent(deps, id, ctx),
     tagVersion: (input, ctx) => tagVersion(deps, input, ctx),
+    listServerTools: (input, ctx) => listAgentServerTools(deps.tools, input, callerIdentityOf(ctx)),
   });
   router.service(AgentQueryController, {
     get: (id, ctx) => get(deps, id, ctx),

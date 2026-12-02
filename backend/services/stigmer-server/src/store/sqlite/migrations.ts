@@ -294,6 +294,17 @@ export const SQLITE_MIGRATIONS: ReadonlyArray<SqliteSchemaMigration> = [
       `ALTER TABLE pending_oauth_state ADD COLUMN answered_at INTEGER`,
     ],
   },
+  {
+    version: 3,
+    statements: [
+      // The agent whose own MCP server a tools listing lists
+      // (AgentCommandController.listServerTools), beside plugin_id for a
+      // plugin's: a row names one of the two, the other ''. Defaulted, so a
+      // row the previous release writes reads as a plugin's, and that
+      // release never reads the column (an agent's listing it cannot start).
+      `ALTER TABLE connect_attempt ADD COLUMN agent_id TEXT NOT NULL DEFAULT ''`,
+    ],
+  },
 ];
 
 /** The newest version this build knows. */

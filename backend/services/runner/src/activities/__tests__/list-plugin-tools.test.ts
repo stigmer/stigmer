@@ -16,6 +16,7 @@ import { create } from "@bufbuild/protobuf";
 import { ApplicationFailure } from "@temporalio/common";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Connection } from "@langchain/mcp-adapters";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { PluginSchema, type Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { McpServerEntrySchema, type McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { EnvVarDeclarationSchema, type EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
@@ -420,5 +421,74 @@ describe("the platform's STIGMER_SERVER_ADDRESS fill", () => {
     const promise = run(fakeClient(plugin, { values: {} }), { executionContextId: "att-10" });
     await expect(promise).rejects.toThrow(CredentialResolutionError);
     await expect(promise).rejects.toThrow(/STIGMER_SERVER_ADDRESS/);
+  });
+});
+
+describe("listing one server an agent writes itself", () => {
+  const AGENT_ID = "agt-support";
+  const url = "https://tools.acme.test/mcp";
+
+  function agentWith(servers: { name: string; url: string; headers?: Record<string, string> }[], env: Record<string, EnvVarDeclaration> = {}): Agent {
+    return create(AgentSchema, {
+      metadata: { id: AGENT_ID, name: "Support", slug: "support" },
+      spec: { mcpServers: servers.map((server) => ({ headers: {}, ...server })), env },
+    });
+  }
+
+  /** A client that reads the agent, never a plugin, and answers `values` as the agent server's own group. */
+  function agentClient(agent: Agent, values?: Record<string, string>) {
+    return {
+      getAgent: vi.fn<(agentId: string) => Promise<Agent>>().mockResolvedValue(agent),
+      getPlugin: vi.fn<(pluginId: string) => Promise<Plugin>>().mockRejectedValue(new Error("a plugin was read for an agent's server")),
+      fetchExecutionValues: vi
+        .fn<(executionId: string, token?: string) => Promise<ExecutionValues>>()
+        .mockResolvedValue(
+          create(ExecutionValuesSchema, {
+            tools: values === undefined ? [] : [{ agentId: AGENT_ID, server: "acme-tools", url, values }],
+          }),
+        ),
+    };
+  }
+
+  function runAgent(client: ReturnType<typeof agentClient>, input: Partial<ListPluginToolsInput> = {}) {
+    return listPluginTools(
+      { pluginId: "", agentId: AGENT_ID, server: "acme-tools", ...input },
+      { stigmerClient: client as unknown as StigmerClient, transportPosture: "stdio-allowed", platformEndpoints: testConfig() },
+    );
+  }
+
+  it("reads the agent, names the server by its own name, and sends the caller's login once it arrives", async () => {
+    const client = agentClient(agentWith([{ name: "acme-tools", url }]), { ACME_TOOLS_ACCESS_TOKEN: "tok-dana" });
+    serverListing([{ name: "list_invoices", annotations: { destructiveHint: false } }]);
+
+    const listed = await runAgent(client, { executionContextId: "att-1", executionContextToken: "scoped-token" });
+
+    expect(client.getAgent).toHaveBeenCalledWith(AGENT_ID);
+    expect(client.getPlugin).not.toHaveBeenCalled();
+    expect(listed.tools.map((tool) => tool.name)).toEqual(["list_invoices"]);
+    expect(headersOf(connectionOf("acme-tools"))).toEqual({ Authorization: "Bearer tok-dana" });
+  });
+
+  it("calls a server with no login and no keys bare, fetching nothing", async () => {
+    const client = agentClient(agentWith([{ name: "acme-tools", url }]));
+    serverListing([]);
+
+    await runAgent(client);
+
+    expect(client.fetchExecutionValues).not.toHaveBeenCalled();
+    expect(headersOf(connectionOf("acme-tools"))).toEqual({});
+  });
+
+  it("fails closed for a key the server's headers read that no value delivered, as a required secret", async () => {
+    const client = agentClient(agentWith([{ name: "acme-tools", url, headers: { "X-Key": "${ACME_KEY}" } }]), {});
+    serverListing([]);
+
+    await expect(runAgent(client, { executionContextId: "att-1" })).rejects.toThrow(CredentialResolutionError);
+    await expect(runAgent(client, { executionContextId: "att-1" })).rejects.toThrow(/ACME_KEY/);
+  });
+
+  it("refuses a server the agent does not write, naming the agent and the server", async () => {
+    const client = agentClient(agentWith([{ name: "acme-tools", url }]));
+    await expect(runAgent(client, { server: "billing" })).rejects.toThrow("agent 'Support' has no MCP server named 'billing'");
   });
 });

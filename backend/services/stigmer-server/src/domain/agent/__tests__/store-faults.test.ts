@@ -27,6 +27,7 @@ import { errorOf, failingStore } from "../../../pipeline/__tests__/support.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
 import { ResourceNotFoundError } from "../../../store/interface.js";
 import type { ModelCatalogProvider } from "../../../modelcatalog/model-catalog-provider.js";
+import type { ServerToolsDeps } from "../../server-tools/list.js";
 import type { Store } from "../../../store/interface.js";
 
 import type { ArchiveFileReads } from "../../../archive/file-reads.js";
@@ -75,6 +76,7 @@ function agentCommand(store: Store): Client<typeof AgentCommandController> {
         archiveFileReads: { skill: UNREAD_FILES, plugin: UNREAD_FILES },
         outboundFetch: () => Promise.reject(new TypeError("no network in this test")),
         vaultResolver: { planEmbeddingCoverage: () => Promise.reject(new Error("not used")) },
+        tools: {} as ServerToolsDeps,
       });
     },
     {

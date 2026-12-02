@@ -15,7 +15,8 @@ CREATE TABLE connect_attempt (
   plugin_id TEXT NOT NULL,
   server TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  agent_id TEXT NOT NULL DEFAULT ''
 ) WITHOUT ROWID;
 CREATE INDEX idx_connect_attempt_expires ON connect_attempt (expires_at);
 CREATE INDEX idx_connect_attempt_org ON connect_attempt (org);

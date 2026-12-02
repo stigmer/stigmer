@@ -64,6 +64,12 @@ export interface ConnectOptions {
   readonly signInAgain?: boolean;
 }
 
+/** What a sign-in before a listing reads of the command's options. */
+export type SignInOptions = Pick<
+  ConnectOptions,
+  "org" | "consoleURL" | "probeLocalConsole" | "interactive" | "signInAgain"
+>;
+
 export interface ConnectResult {
   readonly plugin: Plugin;
   readonly server: McpServerEntry;
@@ -95,7 +101,7 @@ export async function connectPlugin(client: Stigmer, opts: ConnectOptions): Prom
   }
 
   const rerun = connectCommand(name, server, plugin.status?.mcpServers.length ?? 1);
-  await ensureSignedIn(client, name, server, rerun, opts);
+  await ensureSignedIn(client, `plugin '${name}'`, server, rerun, opts);
   try {
     const listed = await client.plugin.listTools(
       create(ListPluginToolsInputSchema, {
@@ -113,9 +119,9 @@ export async function connectPlugin(client: Stigmer, opts: ConnectOptions): Prom
 
 // The listing's own sentences for a login the server refused: the server's
 // ask to check the sign-in or key, and the runner's sign-in challenge.
-const LOGIN_REFUSALS = ["your sign-in or key is valid", "requires OAuth"];
+export const LOGIN_REFUSALS = ["your sign-in or key is valid", "requires OAuth"];
 
-function isLoginRefusal(err: unknown): err is Error {
+export function isLoginRefusal(err: unknown): err is Error {
   return err instanceof Error && LOGIN_REFUSALS.some((words) => err.message.includes(words));
 }
 
@@ -128,7 +134,7 @@ export function signInAgainHint(command: string): string {
 // exit code, its hints), with the way to a fresh login after it. A refusal
 // sent as Internal keeps the server's own sentence, which the generic
 // "Internal server error" would hide (stigmer#3511).
-function loginRefusedError(err: Error, command: string): CliExitError {
+export function loginRefusedError(err: Error, command: string): CliExitError {
   const classified = classify(err);
   const own = classified !== null && classified.code !== Code.Internal ? classified : null;
   return new CliExitError(
@@ -180,21 +186,23 @@ function pickServer(plugin: Plugin, name: string, wanted: string | undefined): M
 
 // Make sure a server that takes a sign-in has a login in My vault before
 // listing: run the browser sign-in on a terminal, or stop with guidance.
-async function ensureSignedIn(
+// `holder` names the server's home in the messages ("plugin 'linear'",
+// "agent 'support'").
+export async function ensureSignedIn(
   client: Stigmer,
-  plugin: string,
+  holder: string,
   server: McpServerEntry,
   rerun: string,
-  opts: ConnectOptions,
+  opts: SignInOptions,
 ): Promise<void> {
   const again = opts.signInAgain === true;
   if (server.signIn === undefined || server.transport.case !== "http") {
-    if (again) throw new UsageError(`MCP server '${server.name}' of plugin '${plugin}' does not sign in, so there is no login to replace`);
+    if (again) throw new UsageError(`MCP server '${server.name}' of ${holder} does not sign in, so there is no login to replace`);
     return;
   }
   const address = toolAddress(server.transport.value.url);
   if (address === undefined) {
-    if (again) throw new UsageError(`MCP server '${server.name}' of plugin '${plugin}' names no address a login is saved at`);
+    if (again) throw new UsageError(`MCP server '${server.name}' of ${holder} names no address a login is saved at`);
     return;
   }
 
@@ -204,7 +212,7 @@ async function ensureSignedIn(
   // its login key; one that accepts only a sign-in refuses static keys.
   if (!again && serverLogin(await readMyVault(client, opts.org), server).signedIn) return;
 
-  if (!opts.interactive) throw signInGuidanceError(plugin, server, again ? `${rerun} --sign-in-again` : rerun, loginKey);
+  if (!opts.interactive) throw signInGuidanceError(holder, server, again ? `${rerun} --sign-in-again` : rerun, loginKey);
 
   await runSignIn({
     client,
@@ -219,7 +227,7 @@ async function ensureSignedIn(
 }
 
 function signInGuidanceError(
-  plugin: string,
+  holder: string,
   server: McpServerEntry,
   rerun: string,
   loginKey: string | undefined,
@@ -231,7 +239,7 @@ function signInGuidanceError(
     choices.push(`  - Save a key in your vault: stigmer vault set-secret ${loginKey} --mine, then run ${rerun}`);
   }
   return new UsageError(
-    `MCP server '${server.name}' of plugin '${plugin}' needs a sign-in, which needs an interactive terminal.\n\n` +
+    `MCP server '${server.name}' of ${holder} needs a sign-in, which needs an interactive terminal.\n\n` +
       `To connect it${loginKey === undefined ? "" : ", choose one of"}:\n` +
       choices.join("\n"),
   );

@@ -76,6 +76,12 @@ class AgentClient:
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
+    def list_server_tools(self, input: io_pb2.ListAgentServerToolsInput) -> io_pb2.ListAgentServerToolsOutput:
+        try:
+            return self._command.listServerTools(input)
+        except grpc.RpcError as e:
+            raise wrap_error(e) from e
+
     def get(self, id: str) -> api_pb2.Agent:
         try:
             return self._query.get(io_pb2.AgentId(value=id))

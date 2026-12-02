@@ -1,6 +1,6 @@
 /**
  * PluginToolsEngine over the Temporal client — the temporal-side
- * implementation of the domain seam (src/domain/plugin/tools/engine.ts):
+ * implementation of the domain seam (src/domain/server-tools/engine.ts):
  * starting a listing run and awaiting it, with the run's failures
  * classified here (gRPC copy in the domain).
  *
@@ -31,8 +31,8 @@ import type {
   ToolsTaskQueue,
   ToolsWorkflowInput,
   ToolsWorkflowOutput,
-} from "../../domain/plugin/tools/engine.js";
-import { PLUGIN_TOOLS_ENGINE_DISCONNECTED } from "../../domain/plugin/tools/engine.js";
+} from "../../domain/server-tools/engine.js";
+import { PLUGIN_TOOLS_ENGINE_DISCONNECTED } from "../../domain/server-tools/engine.js";
 import type { TemporalManager } from "../manager.js";
 import { CONNECT_WORKFLOW_NAME, listingWorkflowIdFor } from "./names.js";
 import type { ListingPlacement } from "./workflows/list-plugin-tools.js";

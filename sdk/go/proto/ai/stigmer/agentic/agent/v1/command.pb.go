@@ -26,7 +26,7 @@ var File_ai_stigmer_agentic_agent_v1_command_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_agent_v1_command_proto_rawDesc = "" +
 	"\n" +
-	")ai/stigmer/agentic/agent/v1/command.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a%ai/stigmer/agentic/agent/v1/api.proto\x1a$ai/stigmer/agentic/agent/v1/io.proto\x1a)ai/stigmer/agentic/agent/v1/version.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\x8b\b\n" +
+	")ai/stigmer/agentic/agent/v1/command.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a%ai/stigmer/agentic/agent/v1/api.proto\x1a$ai/stigmer/agentic/agent/v1/io.proto\x1a)ai/stigmer/agentic/agent/v1/version.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\xcd\t\n" +
 	"\x16AgentCommandController\x12O\n" +
 	"\x05apply\x12\".ai.stigmer.agentic.agent.v1.Agent\x1a\".ai.stigmer.agentic.agent.v1.Agent\x12\x9b\x01\n" +
 	"\x06create\x12\".ai.stigmer.agentic.agent.v1.Agent\x1a\".ai.stigmer.agentic.agent.v1.Agent\"I¸\x18E\b\x06\x10\x1e\"\fmetadata.org*1unauthorized to create agent in this organization\x12\x99\x01\n" +
@@ -35,7 +35,8 @@ const file_ai_stigmer_agentic_agent_v1_command_proto_rawDesc = "" +
 	"\x06rename\x12+.ai.stigmer.commons.apiresource.RenameInput\x1a\".ai.stigmer.agentic.agent.v1.Agent\"3¸\x18/\b\x03\x10(\"\vresource_id*\x1cunauthorized to rename agent\x12\x81\x01\n" +
 	"\x06delete\x12$.ai.stigmer.agentic.agent.v1.AgentId\x1a\".ai.stigmer.agentic.agent.v1.Agent\"-¸\x18)\b\x03\x10(\"\x05value*\x1cunauthorized to delete agent\x12\x9a\x01\n" +
 	"\n" +
-	"tagVersion\x121.ai.stigmer.agentic.agent.v1.TagAgentVersionInput\x1a\".ai.stigmer.agentic.agent.v1.Agent\"5¸\x181\b\x02\x10(\"\bagent_id*!unauthorized to tag agent version\x1a\x04\xa0\xff+(B\xfd\x01\n" +
+	"tagVersion\x121.ai.stigmer.agentic.agent.v1.TagAgentVersionInput\x1a\".ai.stigmer.agentic.agent.v1.Agent\"5¸\x181\b\x02\x10(\"\bagent_id*!unauthorized to tag agent version\x12\xbf\x01\n" +
+	"\x0flistServerTools\x126.ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput\x1a7.ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput\";¸\x187\b\x01\x10(\"\bagent_id*'unauthorized to list agent server tools\x1a\x04\xa0\xff+(B\xfd\x01\n" +
 	"\x1fcom.ai.stigmer.agentic.agent.v1B\fCommandProtoP\x01Z;go.stigmer.ai/sdk/proto/ai/stigmer/agentic/agent/v1;agentv1\xa2\x02\x04ASAA\xaa\x02\x1bAi.Stigmer.Agentic.Agent.V1\xca\x02\x1bAi\\Stigmer\\Agentic\\Agent\\V1\xe2\x02'Ai\\Stigmer\\Agentic\\Agent\\V1\\GPBMetadata\xea\x02\x1fAi::Stigmer::Agentic::Agent::V1b\x06proto3"
 
 var file_ai_stigmer_agentic_agent_v1_command_proto_goTypes = []any{
@@ -45,6 +46,8 @@ var file_ai_stigmer_agentic_agent_v1_command_proto_goTypes = []any{
 	(*apiresource.RenameInput)(nil),           // 3: ai.stigmer.commons.apiresource.RenameInput
 	(*AgentId)(nil),                           // 4: ai.stigmer.agentic.agent.v1.AgentId
 	(*TagAgentVersionInput)(nil),              // 5: ai.stigmer.agentic.agent.v1.TagAgentVersionInput
+	(*ListAgentServerToolsInput)(nil),         // 6: ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput
+	(*ListAgentServerToolsOutput)(nil),        // 7: ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput
 }
 var file_ai_stigmer_agentic_agent_v1_command_proto_depIdxs = []int32{
 	0, // 0: ai.stigmer.agentic.agent.v1.AgentCommandController.apply:input_type -> ai.stigmer.agentic.agent.v1.Agent
@@ -54,15 +57,17 @@ var file_ai_stigmer_agentic_agent_v1_command_proto_depIdxs = []int32{
 	3, // 4: ai.stigmer.agentic.agent.v1.AgentCommandController.rename:input_type -> ai.stigmer.commons.apiresource.RenameInput
 	4, // 5: ai.stigmer.agentic.agent.v1.AgentCommandController.delete:input_type -> ai.stigmer.agentic.agent.v1.AgentId
 	5, // 6: ai.stigmer.agentic.agent.v1.AgentCommandController.tagVersion:input_type -> ai.stigmer.agentic.agent.v1.TagAgentVersionInput
-	0, // 7: ai.stigmer.agentic.agent.v1.AgentCommandController.apply:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	0, // 8: ai.stigmer.agentic.agent.v1.AgentCommandController.create:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	0, // 9: ai.stigmer.agentic.agent.v1.AgentCommandController.update:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	0, // 10: ai.stigmer.agentic.agent.v1.AgentCommandController.updateVisibility:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	0, // 11: ai.stigmer.agentic.agent.v1.AgentCommandController.rename:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	0, // 12: ai.stigmer.agentic.agent.v1.AgentCommandController.delete:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	0, // 13: ai.stigmer.agentic.agent.v1.AgentCommandController.tagVersion:output_type -> ai.stigmer.agentic.agent.v1.Agent
-	7, // [7:14] is the sub-list for method output_type
-	0, // [0:7] is the sub-list for method input_type
+	6, // 7: ai.stigmer.agentic.agent.v1.AgentCommandController.listServerTools:input_type -> ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput
+	0, // 8: ai.stigmer.agentic.agent.v1.AgentCommandController.apply:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	0, // 9: ai.stigmer.agentic.agent.v1.AgentCommandController.create:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	0, // 10: ai.stigmer.agentic.agent.v1.AgentCommandController.update:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	0, // 11: ai.stigmer.agentic.agent.v1.AgentCommandController.updateVisibility:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	0, // 12: ai.stigmer.agentic.agent.v1.AgentCommandController.rename:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	0, // 13: ai.stigmer.agentic.agent.v1.AgentCommandController.delete:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	0, // 14: ai.stigmer.agentic.agent.v1.AgentCommandController.tagVersion:output_type -> ai.stigmer.agentic.agent.v1.Agent
+	7, // 15: ai.stigmer.agentic.agent.v1.AgentCommandController.listServerTools:output_type -> ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput
+	8, // [8:16] is the sub-list for method output_type
+	0, // [0:8] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

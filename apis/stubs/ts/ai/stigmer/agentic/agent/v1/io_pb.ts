@@ -6,6 +6,8 @@ import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv1";
 import type { Agent } from "./api_pb.js";
 import { file_ai_stigmer_agentic_agent_v1_api } from "./api_pb.js";
+import type { PluginTool } from "../../plugin/v1/io_pb.js";
+import { file_ai_stigmer_agentic_plugin_v1_io } from "../../plugin/v1/io_pb.js";
 import { file_ai_stigmer_commons_apiresource_field_options } from "../../../commons/apiresource/field_options_pb.js";
 import type { ApiResourceReference } from "../../../commons/apiresource/io_pb.js";
 import { file_ai_stigmer_commons_apiresource_io } from "../../../commons/apiresource/io_pb.js";
@@ -18,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/agent/v1/io.proto.
  */
 export const file_ai_stigmer_agentic_agent_v1_io: GenFile = /*@__PURE__*/
-  fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvaW8ucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MSIgCgdBZ2VudElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEiyQIKEFVwZGF0ZUFnZW50SW5wdXQSPAoIcmVzb3VyY2UYASABKAsyIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATq9AbpIuQEatgEKF3VwZGF0ZV9uYW1lc19pdHNfdGFyZ2V0EkVyZXNvdXJjZS5tZXRhZGF0YS5pZCBpcyByZXF1aXJlZDogYW4gdXBkYXRlIG5hbWVzIHRoZSBhZ2VudCBieSBpdHMgaWQaVGhhcyh0aGlzLnJlc291cmNlKSAmJiBoYXModGhpcy5yZXNvdXJjZS5tZXRhZGF0YSkgJiYgdGhpcy5yZXNvdXJjZS5tZXRhZGF0YS5pZCAhPSAnJyLeAQoRTGlzdEFnZW50c1JlcXVlc3QSFAoDb3JnGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJKCgZsYWJlbHMYBCADKAsyOi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50c1JlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJZCglBZ2VudExpc3QSMwoHZW50cmllcxgBIAMoCzIiLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5BZ2VudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkihAEKG0NoZWNrRW1iZWRkaW5nQ292ZXJhZ2VJbnB1dBJPCgVhZ2VudBgBIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIKukgDyAEB4IUsKBIUCgNvcmcYAiABKAlCB7pIBHICEAEiPAoRRW1iZWRkaW5nQ292ZXJhZ2USDAoEa2V5cxgBIAMoCRIZChFzaWduX2luX2FkZHJlc3NlcxgCIAMoCWIGcHJvdG8z", [file_ai_stigmer_agentic_agent_v1_api, file_ai_stigmer_commons_apiresource_field_options, file_ai_stigmer_commons_apiresource_io, file_buf_validate_validate, file_google_protobuf_field_mask]);
+  fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvaW8ucHJvdG8SG2FpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MSIgCgdBZ2VudElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEiyQIKEFVwZGF0ZUFnZW50SW5wdXQSPAoIcmVzb3VyY2UYASABKAsyIi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuQWdlbnRCBrpIA9gBAxI3Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCBrpIA8gBATq9AbpIuQEatgEKF3VwZGF0ZV9uYW1lc19pdHNfdGFyZ2V0EkVyZXNvdXJjZS5tZXRhZGF0YS5pZCBpcyByZXF1aXJlZDogYW4gdXBkYXRlIG5hbWVzIHRoZSBhZ2VudCBieSBpdHMgaWQaVGhhcyh0aGlzLnJlc291cmNlKSAmJiBoYXModGhpcy5yZXNvdXJjZS5tZXRhZGF0YSkgJiYgdGhpcy5yZXNvdXJjZS5tZXRhZGF0YS5pZCAhPSAnJyLeAQoRTGlzdEFnZW50c1JlcXVlc3QSFAoDb3JnGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJKCgZsYWJlbHMYBCADKAsyOi5haS5zdGlnbWVyLmFnZW50aWMuYWdlbnQudjEuTGlzdEFnZW50c1JlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJZCglBZ2VudExpc3QSMwoHZW50cmllcxgBIAMoCzIiLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5BZ2VudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkihAEKG0NoZWNrRW1iZWRkaW5nQ292ZXJhZ2VJbnB1dBJPCgVhZ2VudBgBIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIKukgDyAEB4IUsKBIUCgNvcmcYAiABKAlCB7pIBHICEAEiPAoRRW1iZWRkaW5nQ292ZXJhZ2USDAoEa2V5cxgBIAMoCRIZChFzaWduX2luX2FkZHJlc3NlcxgCIAMoCSJjChlMaXN0QWdlbnRTZXJ2ZXJUb29sc0lucHV0EhgKCGFnZW50X2lkGAEgASgJQga6SAPIAQESFgoGc2VydmVyGAIgASgJQga6SAPIAQESFAoDb3JnGAMgASgJQge6SARyAhABIlUKGkxpc3RBZ2VudFNlcnZlclRvb2xzT3V0cHV0EjcKBXRvb2xzGAEgAygLMiguYWkuc3RpZ21lci5hZ2VudGljLnBsdWdpbi52MS5QbHVnaW5Ub29sYgZwcm90bzM", [file_ai_stigmer_agentic_agent_v1_api, file_ai_stigmer_agentic_plugin_v1_io, file_ai_stigmer_commons_apiresource_field_options, file_ai_stigmer_commons_apiresource_io, file_buf_validate_validate, file_google_protobuf_field_mask]);
 
 /**
  * AgentId wraps an agent identifier.
@@ -207,4 +209,63 @@ export type EmbeddingCoverage = Message<"ai.stigmer.agentic.agent.v1.EmbeddingCo
  */
 export const EmbeddingCoverageSchema: GenMessage<EmbeddingCoverage> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_agent_v1_io, 5);
+
+/**
+ * ListAgentServerToolsInput names one MCP server an agent writes itself
+ * (an entry of its spec.mcp_servers) whose tools to list.
+ *
+ * @generated from message ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput
+ */
+export type ListAgentServerToolsInput = Message<"ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput"> & {
+  /**
+   * System-generated ID of the agent.
+   *
+   * @generated from field: string agent_id = 1;
+   */
+  agentId: string;
+
+  /**
+   * The server's name in the agent (an AgentMcpServer name).
+   *
+   * @generated from field: string server = 2;
+   */
+  server: string;
+
+  /**
+   * Organization whose runner reaches the server; the caller's My vault in
+   * it supplies the server's keys and sign-in.
+   *
+   * @generated from field: string org = 3;
+   */
+  org: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput.
+ * Use `create(ListAgentServerToolsInputSchema)` to create a new message.
+ */
+export const ListAgentServerToolsInputSchema: GenMessage<ListAgentServerToolsInput> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 6);
+
+/**
+ * ListAgentServerToolsOutput lists the tools one of an agent's own MCP
+ * servers offers now.
+ *
+ * @generated from message ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput
+ */
+export type ListAgentServerToolsOutput = Message<"ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput"> & {
+  /**
+   * The tools, in the order the server listed them.
+   *
+   * @generated from field: repeated ai.stigmer.agentic.plugin.v1.PluginTool tools = 1;
+   */
+  tools: PluginTool[];
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput.
+ * Use `create(ListAgentServerToolsOutputSchema)` to create a new message.
+ */
+export const ListAgentServerToolsOutputSchema: GenMessage<ListAgentServerToolsOutput> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_agent_v1_io, 7);
 

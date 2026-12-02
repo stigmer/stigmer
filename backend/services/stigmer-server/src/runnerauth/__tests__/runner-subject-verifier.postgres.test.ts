@@ -57,7 +57,7 @@ import {
 import type { OpenedStore } from "../../authorization/__tests__/drivers.js";
 import { accountIdFor } from "../../domain/identityaccount/constants.js";
 import { newResourceIdentityAccountStore } from "../../domain/identityaccount/resource-store.js";
-import { newConnectExecutionId } from "../../domain/plugin/tools/execution-id.js";
+import { newConnectExecutionId } from "../../domain/server-tools/execution-id.js";
 import type { IdentityAccountStore } from "../../domain/identityaccount/store.js";
 import { newOrganizationOnlyGrantScope } from "../../domain/grant/grant-scope.js";
 import {
@@ -170,7 +170,7 @@ describe.each(
         org: "acme",
         createdBy,
         person: createdBy,
-        pluginId: "plg_carols",
+        holder: { kind: "plugin", pluginId: "plg_carols" },
         server: "tickets",
         createdAt: now,
         expiresAt: now + 600,

@@ -48,15 +48,16 @@ import type { ConnectAttemptRecord, Store } from "../../../store/interface.js";
 import { ResourceNotFoundError } from "../../../store/interface.js";
 import { newVaultResolver } from "../../vault/resolve.js";
 import type { VaultResolver, VaultResolverDeps } from "../../vault/resolve.js";
-import { LIST_TOOLS_TIMEOUT, listTools } from "../list-tools.js";
-import type { PluginToolsDeps } from "../list-tools.js";
+import { listTools } from "../list-tools.js";
+import { LIST_TOOLS_TIMEOUT } from "../../server-tools/list.js";
+import type { ServerToolsDeps } from "../../server-tools/list.js";
 import type {
   PluginToolsEngine,
   ToolsRun,
   ToolsRunOutcome,
   ToolsTaskQueue,
   ToolsWorkflowInput,
-} from "../tools/engine.js";
+} from "../../server-tools/engine.js";
 import { UNBOUND_CREDENTIAL_BINDING } from "../../../authorization/__tests__/unbound-credential-binding.js";
 
 const silentLogger = createLogger({
@@ -247,8 +248,8 @@ function runnerAuth(
 }
 
 function deps(
-  overrides: Partial<PluginToolsDeps> & { readonly attempts: AttemptTable },
-): PluginToolsDeps {
+  overrides: Partial<ServerToolsDeps> & { readonly attempts: AttemptTable },
+): ServerToolsDeps {
   const { attempts, ...rest } = overrides;
   return {
     store: fakeStore(attempts),

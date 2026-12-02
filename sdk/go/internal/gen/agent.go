@@ -77,6 +77,11 @@ func (a *AgentClient) TagVersion(ctx context.Context, input *agentv1.TagAgentVer
 	return resp, wrapErr(err)
 }
 
+func (a *AgentClient) ListServerTools(ctx context.Context, input *agentv1.ListAgentServerToolsInput) (*agentv1.ListAgentServerToolsOutput, error) {
+	resp, err := a.command.ListServerTools(ctx, input)
+	return resp, wrapErr(err)
+}
+
 func (a *AgentClient) Get(ctx context.Context, id string) (*agentv1.Agent, error) {
 	resp, err := a.query.Get(ctx, &agentv1.AgentId{Value: id})
 	return resp, wrapErr(err)

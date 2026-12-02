@@ -1,5 +1,5 @@
 /**
- * The plugin tools listing's workflow, "stigmer/mcp-server/connect": one
+ * The tools listing's workflow, "stigmer/mcp-server/connect": one
  * activity, `DiscoverMcpServerCapabilities`, scheduled on the queue the
  * listing is served on (the shared runner queue, or its own connect
  * sandbox's), and the tools it lists as the result.
@@ -12,14 +12,14 @@
  * only through the Stigmer server cannot be given.
  *
  * Wire facts, pinned: the type name (names.ts `CONNECT_WORKFLOW_NAME`), the
- * input and output (domain/plugin/tools/engine.ts `ToolsWorkflowInput`,
+ * input and output (domain/server-tools/engine.ts `ToolsWorkflowInput`,
  * `ToolsWorkflowOutput`), and the activity's name and input, which the
  * runner's activity reads (runner src/activities/list-plugin-tools.ts).
  * The queue rides as a second argument, so the input stays the runner's.
  *
  * A listing is never served on a session's queue: another person's session
  * sandbox must not start a program a stranger's plugin names. The server
- * never places one there (domain/plugin/tools/sandbox.ts); the workflow
+ * never places one there (domain/server-tools/sandbox.ts); the workflow
  * refuses it before the activity is scheduled, and the runner's activity
  * refuses it again.
  *
@@ -32,7 +32,7 @@ import type {
   ListedToolResult,
   ToolsWorkflowInput,
   ToolsWorkflowOutput,
-} from "../../../domain/plugin/tools/engine.js";
+} from "../../../domain/server-tools/engine.js";
 
 /** Where the listing's activity runs: the second workflow argument. */
 export interface ListingPlacement {
@@ -48,6 +48,8 @@ export const LISTING_ON_SESSION_QUEUE_FAILURE_TYPE = "ListingOnSessionQueue";
 /** What the runner's activity takes: camelCase, as its signature names it. */
 interface DiscoverInput {
   readonly pluginId: string;
+  /** Set when an agent holds the server; pluginId is then "". */
+  readonly agentId: string | null;
   readonly server: string;
   readonly executionContextId: string | null;
   readonly executionContextToken: string | null;
@@ -89,6 +91,7 @@ export async function listPluginTools(
   });
   const listing = await DiscoverMcpServerCapabilities({
     pluginId: input.plugin_id,
+    agentId: input.agent_id ?? null,
     server: input.server,
     executionContextId: input.execution_context_id ?? null,
     executionContextToken: input.execution_context_token ?? null,

@@ -17,6 +17,7 @@ CREATE TABLE public.connect_attempt (
   server text NOT NULL,
   created_at bigint NOT NULL,
   expires_at bigint NOT NULL,
+  agent_id text DEFAULT ''::text NOT NULL,
   CONSTRAINT connect_attempt_pkey PRIMARY KEY (id)
 );
 CREATE INDEX idx_connect_attempt_expires ON public.connect_attempt USING btree (expires_at);

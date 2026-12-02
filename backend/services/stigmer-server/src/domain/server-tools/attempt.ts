@@ -3,7 +3,8 @@
  * runner credential a listing mints, from the moment the listing starts
  * until it settles. It records who asked (whom the credential acts as,
  * runnerauth/bound-execution.ts), in which organization, for which
- * plugin's server, and the person whose My vault the listing reads. It
+ * server of which holder (a plugin, or an agent that writes the server
+ * itself), and the person whose My vault the listing reads. It
  * holds no value: the runner fetches the listing's values when it starts
  * (domain/vault/values.ts).
  *
@@ -14,8 +15,8 @@
  *
  * Proven by __tests__/list-tools.test.ts and the store contract suites.
  */
-import type { Logger } from "../../../boot/logger.js";
-import type { Store } from "../../../store/interface.js";
+import type { Logger } from "../../boot/logger.js";
+import type { ConnectAttemptHolder, Store } from "../../store/interface.js";
 
 /** What a listing records when it starts. */
 export interface ConnectAttemptStart {
@@ -23,7 +24,8 @@ export interface ConnectAttemptStart {
   readonly org: string;
   readonly createdBy: string;
   readonly person: string | undefined;
-  readonly pluginId: string;
+  readonly holder: ConnectAttemptHolder;
+  /** The server's name in its holder. */
   readonly server: string;
   /** How long the attempt binds its credential: past its listing's budget and settle buffer. */
   readonly ttlMs: number;
@@ -46,7 +48,7 @@ export async function recordConnectAttempt(
     org: start.org,
     createdBy: start.createdBy,
     person: start.person ?? "",
-    pluginId: start.pluginId,
+    holder: start.holder,
     server: start.server,
     createdAt: nowSeconds,
     expiresAt: nowSeconds + Math.ceil(start.ttlMs / 1000),

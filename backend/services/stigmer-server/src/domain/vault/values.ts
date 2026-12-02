@@ -20,7 +20,8 @@
  *
  * What it opens. A run's manifest, every entry (VaultResolver.openRun). A
  * tools listing's attempt: a plan made now over the listing person's My
- * vault, for the one server listed (VaultResolver.openConnect). A refusal at
+ * vault, for the one server listed, a plugin's or an agent's own
+ * (VaultResolver.openConnect). A refusal at
  * opening (an entry gone, a vault no longer usable, a tool moved, a
  * renewal refused) is FAILED_PRECONDITION with the resolver's message,
  * which the runner shows the person as the turn's failure.
@@ -32,6 +33,8 @@
  */
 import type { HandlerContext } from "@connectrpc/connect";
 
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -63,6 +66,8 @@ import {
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 
+import { agentServerNamed } from "../run/run-servers.js";
+import type { RunServer } from "../run/run-servers.js";
 import type { VaultResolver } from "./resolve.js";
 
 export interface ExecutionValuesDeps {
@@ -190,35 +195,62 @@ async function openConnectValues(
   if (attempt === undefined) {
     throw failedPreconditionError("this tools listing is over: list the tools again");
   }
-  let plugin: Plugin;
-  try {
-    plugin = await deps.store.getResource(ApiResourceKind.plugin, attempt.pluginId, PluginSchema);
-  } catch (error) {
-    if (error instanceof ResourceNotFoundError) {
-      throw failedPreconditionError(
-        `plugin ${attempt.pluginId} no longer exists: its tools cannot be listed`,
-      );
-    }
-    throw internalError(error, "failed to load the listing's plugin");
-  }
-  const entry = plugin.status?.mcpServers.find((server) => server.name === attempt.server);
-  if (entry === undefined) {
-    throw failedPreconditionError(
-      `plugin ${plugin.metadata?.name ?? attempt.pluginId} no longer has a server named ${attempt.server}: its tools cannot be listed`,
-    );
-  }
+  const server =
+    attempt.holder.kind === "plugin"
+      ? await pluginServerOf(deps, attempt.holder.pluginId, attempt.server)
+      : await agentServerOf(deps, attempt.holder.agentId, attempt.server);
   return deps.vaultResolver.openConnect({
     orgId: attempt.org,
     person: attempt.person === "" ? undefined : attempt.person,
-    server: {
-      home: {
-        kind: "plugin",
-        pluginId: attempt.pluginId,
-        pluginName: plugin.metadata?.name ?? "",
-        pluginDigest: plugin.status?.digest ?? "",
-      },
-      entry,
-      env: plugin.status?.env ?? {},
-    },
+    server,
   });
+}
+
+/** A plugin's server as it is now, refused in words when the plugin or the server is gone. */
+async function pluginServerOf(deps: ExecutionValuesDeps, pluginId: string, name: string): Promise<RunServer> {
+  let plugin: Plugin;
+  try {
+    plugin = await deps.store.getResource(ApiResourceKind.plugin, pluginId, PluginSchema);
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) {
+      throw failedPreconditionError(`plugin ${pluginId} no longer exists: its tools cannot be listed`);
+    }
+    throw internalError(error, "failed to load the listing's plugin");
+  }
+  const entry = plugin.status?.mcpServers.find((server) => server.name === name);
+  if (entry === undefined) {
+    throw failedPreconditionError(
+      `plugin ${plugin.metadata?.name ?? pluginId} no longer has a server named ${name}: its tools cannot be listed`,
+    );
+  }
+  return {
+    home: {
+      kind: "plugin",
+      pluginId,
+      pluginName: plugin.metadata?.name ?? "",
+      pluginDigest: plugin.status?.digest ?? "",
+    },
+    entry,
+    env: plugin.status?.env ?? {},
+  };
+}
+
+/** An agent's own server as it is now, refused in words when the agent or the server is gone. */
+async function agentServerOf(deps: ExecutionValuesDeps, agentId: string, name: string): Promise<RunServer> {
+  let agent: Agent;
+  try {
+    agent = await deps.store.getResource(ApiResourceKind.agent, agentId, AgentSchema);
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) {
+      throw failedPreconditionError(`agent ${agentId} no longer exists: its server's tools cannot be listed`);
+    }
+    throw internalError(error, "failed to load the listing's agent");
+  }
+  const server = agentServerNamed(agent, name);
+  if (server === undefined) {
+    throw failedPreconditionError(
+      `agent ${agent.metadata?.name ?? agentId} no longer has a server named ${name}: its tools cannot be listed`,
+    );
+  }
+  return server;
 }

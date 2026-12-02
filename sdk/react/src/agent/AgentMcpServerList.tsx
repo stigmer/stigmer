@@ -32,12 +32,14 @@ export interface AgentMcpServerListProps {
   readonly onChange: (servers: AgentMcpServerValue[]) => Promise<boolean> | boolean;
   /** What the host shows beside a row's name (the agent page: the viewer's login at its address). */
   readonly renderStatus?: (server: AgentMcpServerValue) => ReactNode;
+  /** What the host shows below a row's address and headers (the agent page: Check tools and what it listed). */
+  readonly renderBelow?: (server: AgentMcpServerValue) => ReactNode;
   /** The words shown when there is no server. */
   readonly emptyText: string;
 }
 
 /** Lists an agent's own MCP servers and, while editing, adds, changes and removes them. */
-export function AgentMcpServerList({ servers, editing, isSaving, onChange, renderStatus, emptyText }: AgentMcpServerListProps) {
+export function AgentMcpServerList({ servers, editing, isSaving, onChange, renderStatus, renderBelow, emptyText }: AgentMcpServerListProps) {
   // The form open: a new server, or the row at an index being changed.
   const [open, setOpen] = useState<"new" | number | null>(null);
   const isOpen = editing ? open : null;
@@ -70,6 +72,7 @@ export function AgentMcpServerList({ servers, editing, isSaving, onChange, rende
                 key={server.name}
                 server={server}
                 status={renderStatus?.(server)}
+                below={renderBelow?.(server)}
                 canEdit={editing && isOpen === null}
                 isSaving={isSaving}
                 onEdit={() => setOpen(index)}
@@ -118,6 +121,7 @@ export function AgentMcpServerList({ servers, editing, isSaving, onChange, rende
 function ServerRow({
   server,
   status,
+  below,
   canEdit,
   isSaving,
   onEdit,
@@ -125,6 +129,7 @@ function ServerRow({
 }: {
   readonly server: AgentMcpServerValue;
   readonly status: ReactNode;
+  readonly below: ReactNode;
   readonly canEdit: boolean;
   readonly isSaving?: boolean;
   readonly onEdit: () => void;
@@ -168,6 +173,7 @@ function ServerRow({
           ))}
         </dl>
       )}
+      {below}
     </li>
   );
 }

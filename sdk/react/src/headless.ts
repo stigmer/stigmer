@@ -695,6 +695,7 @@ export {
   agentHarnessOf,
   agentRunDefaultsFor,
   useRunAgentSpec,
+  useAgentServerTools,
 } from "./agent/index.js";
 export type {
   AgentVersionCount,
@@ -722,6 +723,7 @@ export type {
   UseCanCreateAgentReturn,
   AgentCreationResult,
   AgentWizardData,
+  UseAgentServerToolsReturn,
 } from "./agent/index.js";
 
 // Routine — the disabled-vs-paused state derivation, the direct-query

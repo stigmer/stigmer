@@ -80,6 +80,8 @@ export type { AgentCreationDeniedProps } from "./AgentCreationDenied.js";
 export { useCanCreateAgent } from "./useCanCreateAgent.js";
 export type { UseCanCreateAgentReturn } from "./useCanCreateAgent.js";
 export { AgentMcpServersSection } from "./AgentMcpServersSection.js";
+export { useAgentServerTools } from "./useAgentServerTools.js";
+export type { UseAgentServerToolsReturn } from "./useAgentServerTools.js";
 export type { AgentMcpServersSectionProps } from "./AgentMcpServersSection.js";
 export type {
   AgentCreationWizardProps,
