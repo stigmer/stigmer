@@ -290,6 +290,14 @@ describe("connect plugin's sign-in gate", () => {
     expect(handedCanSignIn).toBe(true);
   });
 
+  it("is one gate for connect plugin and connect agent", async () => {
+    const { signInCanFinishHere } = await import("../connect.js");
+    const source = (await import("node:fs")).readFileSync(new URL("../connect.ts", import.meta.url), "utf8");
+    expect(source.match(/canSignIn: signInCanFinishHere\(\)/g)?.length, "both commands hand the listing the one gate").toBe(2);
+    browserOpens = true;
+    expect(signInCanFinishHere()).toBe(true);
+  });
+
   it("stops where neither holds (CI, a pipe)", async () => {
     browserOpens = false;
     await runWithTerminal(false);

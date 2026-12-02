@@ -454,7 +454,7 @@ describe("listTools — a listing", () => {
       org: ORG,
       createdBy: PERSON,
       person: PERSON,
-      pluginId: PLUGIN_ID,
+      holder: { kind: "plugin", pluginId: PLUGIN_ID },
       server: "docs",
     });
     expect(recorded!.expiresAt).toBeGreaterThan(recorded!.createdAt);

@@ -64,6 +64,7 @@ describe("the stigmer/mcp-server/connect workflow", () => {
     expect(temporal.activity).toHaveBeenCalledTimes(1);
     expect(temporal.activity).toHaveBeenCalledWith({
       pluginId: "plg-1",
+      agentId: null,
       server: "github",
       executionContextId: "att-1",
       executionContextToken: "tok",
@@ -85,6 +86,7 @@ describe("the stigmer/mcp-server/connect workflow", () => {
     await listPluginTools({ plugin_id: "plg-1", server: "github" }, { activity_task_queue: "stigmer_runner" });
     expect(temporal.activity).toHaveBeenCalledWith({
       pluginId: "plg-1",
+      agentId: null,
       server: "github",
       executionContextId: null,
       executionContextToken: null,
