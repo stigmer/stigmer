@@ -181,14 +181,14 @@ through `customTools` instead. Page: https://stigmer.ai/docs/agents.
 Page: https://stigmer.ai/docs/guides/authentication/product-users ("Your tool
 server takes your users' own tokens").
 
-- Add the server to the agent by its address alone, with no `Authorization`
-  header, the URL exactly as the agent dials it. A run then uses each user's
-  token saved at that address, and when the server also asks for an OAuth
-  sign-in, the agent's save records it: the developer signs in with
-  `stigmer connect agent`, and the chat offers no Sign in to a user whose
-  token the chat already saved. (A header naming a key,
-  `Authorization: Bearer ${ACME_USER_TOKEN}`, works too, but every run then
-  needs that key, and no sign-in is ever offered for the server.)
+- Add the server to the agent with the token's slot in its headers:
+  `Authorization: Bearer ${ACME_USER_TOKEN}`, the URL exactly as the agent
+  dials it. A token saved at that address, the user's from the chat or the
+  developer's own, fills the slot. Only when the server also answers with an
+  OAuth sign-in may it go on the agent by its address alone: the agent's save
+  records the sign-in, the developer can sign in with `stigmer connect agent`,
+  and the chat's token fills it, so no user is offered that sign-in. A server
+  written by its address alone that asks no sign-in is sent no login at all.
 - Pass the chat `toolTokens`, keyed by that URL, with a function returning
   the user's current token from the app's own session: their SPA's
   `getAccessToken()`, or a fetch of a route you add on their backend beside

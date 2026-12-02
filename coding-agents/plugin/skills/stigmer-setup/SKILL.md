@@ -198,7 +198,9 @@ simplest route") says how to wire each one:
   embedding settings' vaults.
 
 Then list the tools the agent will see, as the person, with
-`stigmer connect agent <slug>` (add `--server <name>` when it has several). When
+`stigmer connect agent <slug>` (add `--server <name>` when it has several). It
+signs them in where the server asks for a sign-in; a server that takes their
+users' tokens needs the person's own login first, saved as step 7 says (2). When
 the manifest has a `tools` list, it is the whole list the agent may use: add
 the ones it should call (`mcp__<server>__<tool>`), keeping every other tool it
 needs. Apply it again.
@@ -268,8 +270,8 @@ conversation is private to that user.
    - **A server with its own sign-in**: run `stigmer connect agent <slug>` in
      the background. It opens their browser at the server's sign-in; they allow
      it there, and it lists the tools once the login is saved.
-   - **A server that takes their users' tokens**: if it also offers a sign-in,
-     as above. If the app has its own command that prints a user's token for
+   - **A server that takes their users' tokens**: if it is on the agent by
+     its address alone because it also offers a sign-in, as above. If the app has its own command that prints a user's token for
      trying its tools (its README says so), pipe it straight in, never
      showing it: `<that command> | stigmer vault set-connection <the server's URL> --mine`.
      Otherwise the person saves a token their app gives them while signed in
