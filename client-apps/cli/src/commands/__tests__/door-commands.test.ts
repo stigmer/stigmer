@@ -109,6 +109,12 @@ describe("stigmer example", () => {
     expect((await run("example", "get", "spreadsheet-export")).out).toContain("Wrote the Spreadsheet export skill into stigmer/skills/spreadsheet-export");
   });
 
+  it("writes an app's whole tree into the folder it is run in", async () => {
+    expect((await run("example", "get", "order-desk")).out).toContain("Wrote Order desk into .");
+    expect(readFileSync(join(cwd, "package.json"), "utf8")).toContain('"next"');
+    expect(readFileSync(join(cwd, "lib", "tools.ts"), "utf8")).toContain("look_up_order");
+  });
+
   it("refuses a name that is neither, listing both", async () => {
     const { error } = await run("example", "get", "nope");
     expect((error as Error).message).toBe('no example, skill or app named "nope"');
