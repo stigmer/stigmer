@@ -139,6 +139,9 @@ test("an app whose folder is missing or outside apps/, or whose id an example ha
 test("the order desk's tool handler is the package's order-desk-tools entry, built from the shop's own source, its imports optional peers", () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const config = JSON.parse(readFileSync(join(ROOT, "tsconfig.order-desk-tools.json"), "utf8"));
+  // Its sources live outside the published dist/, so a map naming them would be refused by the release (publish-libs).
+  assert.equal(config.compilerOptions.sourceMap, false);
+  assert.equal(config.compilerOptions.declarationMap, false);
   for (const exports of [pkg.exports, pkg.publishConfig.exports]) {
     assert.equal(exports["./order-desk-tools"].import, "./dist/order-desk-tools/tools.js");
     assert.equal(exports["./order-desk-tools"].types, "./dist/order-desk-tools/tools.d.ts");

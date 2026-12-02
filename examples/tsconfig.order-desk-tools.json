@@ -3,6 +3,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    "sourceMap": false,
+    "declarationMap": false,
     "rootDir": "apps/order-desk/shop/lib",
     "outDir": "dist/order-desk-tools"
   },
