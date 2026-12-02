@@ -102,7 +102,7 @@
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -286,6 +286,30 @@ function filesUnder(dir) {
   );
 }
 
+/**
+ * Stops the copy of the app the coding agent left running on `port` (the
+ * guide hands the person the app running), so the walk's own copy can take
+ * the port: each process listening there whose working folder is the app's,
+ * by its exact pid; anything else on the port is left alone.
+ */
+function stopLeftoverApp(port, appDir) {
+  const listening = spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout.split("\n").filter(Boolean);
+  for (const pid of listening) {
+    const cwd = /^n(.*)$/m.exec(spawnSync("lsof", ["-a", "-p", pid, "-d", "cwd", "-Fn"], { encoding: "utf8" }).stdout)?.[1] ?? "";
+    if (cwd !== "" && realpathSync(cwd).startsWith(realpathSync(appDir))) {
+      log(`stopping the app the coding agent left on port ${port} (pid ${pid})`);
+      try {
+        process.kill(Number(pid), "SIGTERM");
+      } catch {
+        // Already gone.
+      }
+    }
+  }
+  for (let i = 0; i < 20 && spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout.trim() !== ""; i++) {
+    spawnSync("sleep", ["0.5"]);
+  }
+}
+
 async function main() {
   const args = parseDoorArgs(process.argv.slice(2));
   if (args.help) {
@@ -437,6 +461,7 @@ async function main() {
         ? shopStart(existsSync(envLocal) ? readFileSync(envLocal, "utf8") : "", env.ORDER_DESK_TOOLS_URL, appPort)
         : { port: appPort, toolsUrl: undefined };
     if (args.repo === "empty") log(`the shop starts on port ${shop.port}, its tools at ${shop.toolsUrl}`);
+    stopLeftoverApp(shop.port, appDir);
     const appLog = openSync(join(scratch, "app.log"), "w");
     app = spawn("npx", ["next", "dev", "-p", String(shop.port)], {
       cwd: appDir,
