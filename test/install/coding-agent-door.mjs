@@ -296,6 +296,7 @@ function stopLeftoverApp(port, appDir) {
   const listening = spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout.split("\n").filter(Boolean);
   for (const pid of listening) {
     const cwd = /^n(.*)$/m.exec(spawnSync("lsof", ["-a", "-p", pid, "-d", "cwd", "-Fn"], { encoding: "utf8" }).stdout)?.[1] ?? "";
+    log(`port ${port} is held by pid ${pid}, working in ${cwd || "(unknown)"}`);
     if (cwd !== "" && realpathSync(cwd).startsWith(realpathSync(appDir))) {
       log(`stopping the app the coding agent left on port ${port} (pid ${pid})`);
       try {
@@ -464,18 +465,28 @@ async function main() {
         ? shopStart(existsSync(envLocal) ? readFileSync(envLocal, "utf8") : "", env.ORDER_DESK_TOOLS_URL, appPort)
         : { port: appPort, toolsUrl: undefined };
     if (args.repo === "empty") log(`the shop starts on port ${shop.port}, its tools at ${shop.toolsUrl}`);
-    stopLeftoverApp(shop.port, appDir);
-    const appLog = openSync(join(scratch, "app.log"), "w");
-    app = spawn("npx", ["next", "dev", "-p", String(shop.port)], {
-      cwd: appDir,
-      env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(shop.port), ...(shop.toolsUrl !== undefined ? { ORDER_DESK_TOOLS_URL: shop.toolsUrl } : {}) },
-      // Its output is kept beside the stream, read when the browser half fails.
-      stdio: ["ignore", appLog, appLog],
-      detached: true,
-    });
+    const appLogPath = join(scratch, "app.log");
+    const startApp = () => {
+      stopLeftoverApp(shop.port, appDir);
+      const appLog = openSync(appLogPath, "w");
+      return spawn("npx", ["next", "dev", "-p", String(shop.port)], {
+        cwd: appDir,
+        env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(shop.port), ...(shop.toolsUrl !== undefined ? { ORDER_DESK_TOOLS_URL: shop.toolsUrl } : {}) },
+        // Its output is kept beside the stream, read when the browser half fails.
+        stdio: ["ignore", appLog, appLog],
+        detached: true,
+      });
+    };
+    app = startApp();
     const appUrl = `http://localhost:${shop.port}`;
-    for (let i = 0; i < 120; i++) {
-      if (await fetch(appUrl).then((r) => r.ok).catch(() => false)) break;
+    for (let i = 0, restarted = false; i < 120; i++) {
+      // A copy the coding agent left may take the port after the check above; stop it and start once more.
+      if (!restarted && existsSync(appLogPath) && readFileSync(appLogPath, "utf8").includes("EADDRINUSE")) {
+        restarted = true;
+        log(`port ${shop.port} was taken as the app started; stopping what holds it and starting the app again`);
+        app = startApp();
+      }
+      if (!readFileSync(appLogPath, "utf8").includes("EADDRINUSE") && (await fetch(appUrl).then((r) => r.ok).catch(() => false))) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
     const { chromium } = createRequire(join(repoRoot, "package.json"))("playwright");
