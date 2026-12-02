@@ -243,7 +243,7 @@ async function main() {
       restore,
       [
         "#!/bin/sh",
-        `STIGMER_BANK_LEDGERLY_TOOLS='${stage.toolServer.hostMcpUrl}' STIGMER_BANK_LEDGERLY_TOKENS='${stage.toolServer.hostTokenUrl}' \\`,
+        `STIGMER_BANK_LEDGERLY_TOOLS='${stage.toolServer.hostMcpUrl}' STIGMER_BANK_LEDGERLY_TOKENS='${stage.toolServer.hostTokenUrl}' STIGMER_BANK_ORDER_DESK_TOOLS='${stage.orderDesk.mcpUrl}' \\`,
         `  exec '${process.execPath}' '${fixtureLib}' --restore "$@"`,
         "",
       ].join("\n"),

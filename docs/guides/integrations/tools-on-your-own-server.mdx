@@ -48,10 +48,13 @@ runs it on Node, and the order desk's shop serves it from its own routes:
 
 The server refuses every request whose `Authorization` header is neither
 `Bearer <ORDER_DESK_TOKEN>`, the shop's key, nor a token the shop gave one of
-its customers. That matters: the next step puts it on the internet, where anyone
-who finds its address can call it. This guide's Agent sends the key, so set
-`ORDER_DESK_TOKEN` when you start the server; unset, the server serves
-customers' tokens only.
+its customers. This guide's Agent sends the key, so set `ORDER_DESK_TOKEN` when
+you start the server; unset, the server serves customers' tokens only. The key
+does not keep strangers out here: the server's stand-in sign-in,
+`POST /host/token`, hands anyone a customer's token, which is safe only because
+every order is made up. When the next step puts it on the internet, anyone who
+finds its address can call it. In your own server, tokens come only from your
+own sign-in, and then the key and the tokens are what keep callers out.
 
 Mark a tool that only reads with the `readOnlyHint` annotation. A tool marked
 `destructiveHint` asks the person before it runs

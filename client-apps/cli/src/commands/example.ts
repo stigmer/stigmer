@@ -69,7 +69,7 @@ export function registerExample(program: Command): void {
       else if (skill !== undefined) result = writeSkill(skill, dir ?? join("stigmer", "skills", skill.id), force);
       else if (app !== undefined) result = writeApp(app, dir ?? ".", force);
       else {
-        throw new CliExitError(`no example or skill named "${id}"`, ExitCode.Usage, [
+        throw new CliExitError(`no example, skill or app named "${id}"`, ExitCode.Usage, [
           `Examples: ${EXAMPLES.map((e) => e.id).join(", ")}`,
           `Skills: ${SKILLS.map((s) => s.id).join(", ")}`,
           `Apps: ${APPS.map((a) => a.id).join(", ")}`,

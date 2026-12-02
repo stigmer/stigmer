@@ -100,7 +100,8 @@ function tools(caller: Caller, log: (line: string) => void): McpServer {
     },
     ({ order_id }) => {
       log(`look_up_order ${order_id} for ${who}`);
-      const order = ORDERS[order_id];
+      // Own keys only: an inherited name (`__proto__`, `constructor`) is no order.
+      const order = Object.hasOwn(ORDERS, order_id) ? ORDERS[order_id] : undefined;
       // Another customer's order reads as no order at all: its number says
       // nothing about whether it exists.
       return order === undefined || (caller.kind === "customer" && order.customer !== caller.email)

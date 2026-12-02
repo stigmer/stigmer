@@ -72,6 +72,13 @@ describe("the tool server", () => {
       assert.equal(unknown.isError, true);
       assert.equal(textOf(unknown), "No order 9999. Order numbers are four digits, like 1042.");
 
+      // An inherited name is no order either, never the object's own machinery.
+      for (const inherited of ["__proto__", "constructor"]) {
+        const none = await client.callTool({ name: "look_up_order", arguments: { order_id: inherited } });
+        assert.equal(none.isError, true);
+        assert.equal(textOf(none), `No order ${inherited}. Order numbers are four digits, like 1042.`);
+      }
+
       const policy = await client.callTool({ name: "refund_policy", arguments: {} });
       assert.equal(textOf(policy), REFUND_POLICY);
     } finally {

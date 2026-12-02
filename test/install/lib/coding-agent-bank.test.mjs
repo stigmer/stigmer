@@ -7,8 +7,8 @@
 // (`make bank-coding-agent`). Run via `npm run test:scripts`.
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http2 from "node:http2";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -153,6 +153,15 @@ test("a setup case's scaffold lays out Ledgerly with its tool server, or an empt
     assert.throws(() => writeSetupProject(empty, "ledgerly", {}), /Ledgerly's tool server is not named/);
     writeSetupProject(empty, "empty", {});
     assert.ok(statSync(join(empty, ".git")).isDirectory());
+    assert.equal(existsSync(join(empty, ".env.local")), false, "no setting unless the stage names its copy");
+    const named = mkdtempSync(join(tmpdir(), "bank-setup-"));
+    try {
+      writeSetupProject(named, "empty", { STIGMER_BANK_ORDER_DESK_TOOLS: "http://127.0.0.1:9/mcp" });
+      assert.equal(readFileSync(join(named, ".env.local"), "utf8"), "ORDER_DESK_TOOLS_URL=http://127.0.0.1:9/mcp\n");
+      assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: named, encoding: "utf8" }), "", "the setting is git-ignored, so the folder still reads as empty");
+    } finally {
+      rmSync(named, { recursive: true, force: true });
+    }
     assert.throws(() => writeSetupProject(empty, "portal", {}), /--project is ledgerly or empty/);
   } finally {
     rmSync(ledgerly, { recursive: true, force: true });

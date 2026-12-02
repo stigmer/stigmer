@@ -34,8 +34,11 @@ An agent without a computer reaches only the internet, wherever Stigmer runs,
 `stigmer up` on your own laptop included. Stigmer refuses
 to save such an agent with a server on `localhost` or a private network, and
 `spec.ts` refuses it first. On your laptop, a tunnel gives your server a public
-`https` address. Anyone who finds that address can call it, so the server
-refuses every call without its key.
+`https` address. Anyone who finds that address can call it. The server refuses
+a call with neither its key nor a customer's token, but its stand-in sign-in
+(`/host/token`) hands anyone a customer's token, so here the key keeps no one
+out: that is safe only because every order is made up. Your own server gives
+tokens only to the people your sign-in proved.
 
 The tool server's code lives in the shop, [`shop/`](shop/), a small Next.js app
 whose customers sign in and see their orders; its own routes serve the same

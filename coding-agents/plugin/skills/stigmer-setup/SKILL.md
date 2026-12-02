@@ -278,7 +278,8 @@ conversation is private to that user.
      the background. It opens their browser at the server's sign-in; they allow
      it there, and it lists the tools once the login is saved.
    - **A server that takes their users' tokens**: if it is on the agent by
-     its address alone because it also offers a sign-in, as above. If the app has its own command that prints a user's token for
+     its address alone because it also offers a sign-in, run
+     `stigmer connect agent <slug>` in the background, as above. If the app has its own command that prints a user's token for
      trying its tools (its README says so), pipe it straight in, never
      showing it: `<that command> | stigmer vault set-connection <the server's URL> --mine`.
      Otherwise the person saves a token their app gives them while signed in

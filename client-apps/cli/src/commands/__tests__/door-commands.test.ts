@@ -111,7 +111,7 @@ describe("stigmer example", () => {
 
   it("refuses a name that is neither, listing both", async () => {
     const { error } = await run("example", "get", "nope");
-    expect((error as Error).message).toBe('no example or skill named "nope"');
+    expect((error as Error).message).toBe('no example, skill or app named "nope"');
   });
 });
 

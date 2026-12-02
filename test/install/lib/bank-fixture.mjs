@@ -32,14 +32,18 @@
  * (`--project`, writeSetupProject): `ledgerly`, the door walk's invoicing app
  * with its own tool server, whose addresses the runner hands the restore
  * command (STIGMER_BANK_LEDGERLY_TOOLS, STIGMER_BANK_LEDGERLY_TOKENS); or
- * `empty`, an empty git folder.
+ * `empty`, an empty git folder whose git-ignored `.env.local` names the
+ * stage's copy of the order desk's tool server (STIGMER_BANK_ORDER_DESK_TOOLS)
+ * as the sample shop's one setting, `ORDER_DESK_TOOLS_URL`: the eval's
+ * sandbox hands a try no environment of the runner's, and the shop reads
+ * that file next.
  *
  * Every call goes through the stage's `stigmer` shim, asynchronously: in the
  * runner, the issuer and the fake model live in the same process.
  */
 
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -189,12 +193,18 @@ export const SETUP_PROJECTS = ["ledgerly", "empty"];
 
 /**
  * Lays out a setup case's starting project in `projectDir`: Ledgerly with its
- * own tool server at the addresses `env` names, or an empty git folder.
- * Throws for another name, or for Ledgerly without its addresses.
+ * own tool server at the addresses `env` names, or an empty git folder with
+ * the order desk's setting when `env` names its copy. Throws for another
+ * name, or for Ledgerly without its addresses.
  */
 export function writeSetupProject(projectDir, project, env) {
   if (project === "empty") {
     execFileSync("git", ["init", "-q"], { cwd: projectDir });
+    const orderDesk = env.STIGMER_BANK_ORDER_DESK_TOOLS ?? "";
+    if (orderDesk !== "") {
+      writeFileSync(join(projectDir, ".git", "info", "exclude"), ".env.local\n", { flag: "a" });
+      writeFileSync(join(projectDir, ".env.local"), `ORDER_DESK_TOOLS_URL=${orderDesk}\n`);
+    }
     return;
   }
   if (project !== "ledgerly") throw new Error(`--project is ${SETUP_PROJECTS.join(" or ")}, not ${JSON.stringify(project)}`);
