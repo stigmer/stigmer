@@ -22,19 +22,20 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Command, Option } from "commander";
-import { GUIDE } from "@stigmer/coding-agent-plugin";
+import { GUIDE, SKILLS } from "@stigmer/coding-agent-plugin";
 import { describe, expect, it } from "vitest";
 import { buildProgram } from "../../program.js";
 import { commandPath, runnableCommands } from "../../command-tree.js";
-import { codingAgentGuide } from "../coding-agent.js";
+import { UsageError } from "../../errors/index.js";
+import { codingAgentGuide, codingAgentSkill, skillText } from "../coding-agent.js";
 
 /** Every `stigmer …` command line the guide names, from code spans and code blocks. */
 function commandLines(guide: string): string[] {
   const spans = [...guide.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].flatMap((m) => m[1]?.split("\n") ?? []);
   const inline = [...guide.replace(/```[\s\S]*?```/g, "").matchAll(/`([^`\n]+)`/g)].map((m) => m[1] ?? "");
   return [...spans, ...inline]
-    // A pipe or && between commands separates them; one inside a `<a|b>` placeholder does not.
-    .flatMap((text) => text.split(/\s*(?:\|(?![^<]*>)|&&)\s*/))
+    // A pipe, && or ; between commands separates them; one inside a `<a|b>` placeholder or a quoted message does not.
+    .flatMap((text) => text.split(/\s*(?:\|(?![^<]*>)|&&|;(?=\s*stigmer\b))\s*/))
     .map((text) => text.trim().replace(/^!\s*/, ""))
     .filter((text) => /^stigmer\s+\S/.test(text));
 }
@@ -77,6 +78,28 @@ describe("CLI-18 the guide stigmer coding-agent prints names only commands and f
   });
 
   it.each(commandLines(GUIDE))("%s is a command this CLI has, with flags it declares", (line) => checkLine(program, line));
+});
+
+describe("codingAgentSkill and skillText", () => {
+  it("says which skill and which CLI wrote it, then the skill", () => {
+    expect(codingAgentSkill("integrate", "# Putting a Stigmer agent in the product\n\n", "0.2.0")).toBe(
+      "Stigmer CLI 0.2.0: the integrate skill for a coding agent. Follow it for what the person asked, then go back to where you were.\n\n" +
+        "# Putting a Stigmer agent in the product\n",
+    );
+  });
+
+  it("finds a skill by its short name, and refuses another name listing the names there are", () => {
+    const skills = { integrate: "# I", run: "# R" };
+    expect(skillText(skills, "integrate")).toBe("# I");
+    expect(() => skillText(skills, "setup")).toThrow(UsageError);
+    expect(() => skillText(skills, "setup")).toThrow("no skill named 'setup'. The skills are: integrate, run");
+    expect(() => skillText(skills, "toString"), "no inherited name is a skill").toThrow(UsageError);
+  });
+
+  it("the plugin's skills are exactly the names the command's help offers", () => {
+    const help = buildProgram().commands.find((command) => command.name() === "coding-agent")?.description() ?? "";
+    for (const name of Object.keys(SKILLS)) expect(help).toContain(name);
+  });
 });
 
 describe("codingAgentGuide", () => {

@@ -7,8 +7,8 @@
 // (`make bank-coding-agent`). Run via `npm run test:scripts`.
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http2 from "node:http2";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -35,12 +35,14 @@ import {
   renderSpread,
   renderSummary,
   selectCases,
+  setupAgentScript,
   spreadBetween,
   summarizeResult,
   tracePlan,
   tryReading,
 } from "./coding-agent-bank.mjs";
-import { FIXTURE_DIR, listedSlugs, PROJECT_MANIFESTS, writeProjectManifests } from "./bank-fixture.mjs";
+import { FIXTURE_DIR, listedSlugs, PROJECT_MANIFESTS, projectArg, writeProjectManifests, writeSetupProject } from "./bank-fixture.mjs";
+import { DOOR_REPLY, PROOF_TEXT } from "./coding-agent-door.mjs";
 import { SANDBOX_HOME, stageShim } from "./hermetic-stage.mjs";
 import { connectRequest, isLoopback, proxyFromEnv } from "./loopback-through-proxy.mjs";
 
@@ -123,6 +125,48 @@ test("cases are read from <job>/<case>/prompt.md with their tags, the fixture le
   assert.ok(globMatches("{who-pays,why-*-failed}", "why-reconciler-run-failed"));
   assert.ok(globMatches("{who-pays,why-*-failed}", "who-pays"));
   assert.ok(!globMatches("{who-pays,why-*-failed}", "who-pays-more"));
+});
+
+test("a setup case's agent calls its app's own tool by its own name, then answers in words", () => {
+  const isTitleCall = (request) => JSON.stringify(request.body?.system ?? "").includes("session title generator");
+  const script = setupAgentScript({ isTitleCall, anthropicText: (text) => ({ text }), anthropicToolUse: (id, name, input) => ({ id, name, input }) });
+  assert.equal(script.repeat, true);
+  const ledgerly = { body: { tools: [{ name: "mcp__ledgerly-tools__echo" }], messages: [{ role: "user", content: "Check my invoices" }] } };
+  const shop = { body: { tools: [{ name: "mcp__shop__look_up_order" }], messages: [{ role: "user", content: "Where is 1042?" }] } };
+  assert.ok(script.matches(ledgerly) && script.matches(shop));
+  assert.deepEqual(script.respond(ledgerly), { id: "toolu_bank_setup_1", name: "mcp__ledgerly-tools__echo", input: { text: PROOF_TEXT } });
+  assert.deepEqual(script.respond(shop), { id: "toolu_bank_setup_2", name: "mcp__shop__look_up_order", input: { order_id: "1042" } });
+  const answered = { body: { ...ledgerly.body, messages: [...ledgerly.body.messages, { role: "user", content: [{ type: "tool_result", content: "door-proof" }] }] } };
+  assert.deepEqual(script.respond(answered), { text: DOOR_REPLY });
+  assert.equal(script.matches({ body: { tools: [{ name: "Read" }], messages: [] } }), false, "the fixture's agents never offer an app tool");
+  assert.equal(script.matches({ body: { system: "You are a session title generator.", tools: [{ name: "mcp__x__echo" }] } }), false);
+});
+
+test("a setup case's scaffold lays out Ledgerly with its tool server, or an empty git folder", () => {
+  assert.equal(projectArg(["--restore", "--project=ledgerly"]), "ledgerly");
+  assert.equal(projectArg(["--restore"]), undefined);
+  const ledgerly = mkdtempSync(join(tmpdir(), "bank-setup-"));
+  const empty = mkdtempSync(join(tmpdir(), "bank-setup-"));
+  try {
+    writeSetupProject(ledgerly, "ledgerly", { STIGMER_BANK_LEDGERLY_TOOLS: "http://127.0.0.1:9/host/mcp", STIGMER_BANK_LEDGERLY_TOKENS: "http://127.0.0.1:9/host/token" });
+    assert.match(readFileSync(join(ledgerly, "lib", "tools.ts"), "utf8"), /TOOLS_MCP_URL = "http:\/\/127\.0\.0\.1:9\/host\/mcp"/);
+    assert.throws(() => writeSetupProject(empty, "ledgerly", {}), /Ledgerly's tool server is not named/);
+    writeSetupProject(empty, "empty", {});
+    assert.ok(statSync(join(empty, ".git")).isDirectory());
+    assert.equal(existsSync(join(empty, ".env.local")), false, "no setting unless the stage names its copy");
+    const named = mkdtempSync(join(tmpdir(), "bank-setup-"));
+    try {
+      writeSetupProject(named, "empty", { STIGMER_BANK_ORDER_DESK_TOOLS: "http://127.0.0.1:9/mcp" });
+      assert.equal(readFileSync(join(named, ".env.local"), "utf8"), "ORDER_DESK_TOOLS_URL=http://127.0.0.1:9/mcp\n");
+      assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: named, encoding: "utf8" }), "", "the setting is git-ignored, so the folder still reads as empty");
+    } finally {
+      rmSync(named, { recursive: true, force: true });
+    }
+    assert.throws(() => writeSetupProject(empty, "portal", {}), /--project is ledgerly or empty/);
+  } finally {
+    rmSync(ledgerly, { recursive: true, force: true });
+    rmSync(empty, { recursive: true, force: true });
+  }
 });
 
 test("the fixture's script answers every try alike: the invoice agent saves its report then ends, the reconciler is refused for credit", () => {

@@ -1,20 +1,22 @@
-Stigmer's example agents and ready-made skills, written into your repository as
-files.
+Stigmer's example agents, ready-made skills and apps, written into your
+repository as files.
 
 Each example is a job an agent does for your product's users, with a sample file
 in and a file out: the same list the console's first question offers. `get`
 writes an example's manifest and its sample files into a folder (by default
 `stigmer/<id>`), or a skill's `SKILL.md` (by default `stigmer/skills/<id>`), and
-says the commands that make the agent and run it once on the samples. It never
-overwrites a file unless you pass `--force`, so a manifest you edited stays
-yours.
+says the commands that make the agent and run it once on the samples. An app is
+a whole program to start from when you have no app of your own: `get` writes
+every file of it (by default into the current folder) and says the commands to
+run in it. It never overwrites a file unless you pass `--force`, so a file you
+edited stays yours.
 
 {/* AUTO_USAGE */}
 
 ### Common patterns
 
 ```bash
-# See the examples and the skills
+# See the examples, the skills and the apps
 stigmer example list
 
 # Write one into this repository, then make it and run it on its samples
@@ -24,6 +26,9 @@ stigmer apply -f stigmer/invoice-match/invoice-matcher.yaml
 # A ready-made skill to push and add to an agent
 stigmer example get spreadsheet-export
 stigmer push skill stigmer/skills/spreadsheet-export
+
+# A small shop to start from, written into this folder
+stigmer example get order-desk
 ```
 
 {/* AUTO_FLAGS */}

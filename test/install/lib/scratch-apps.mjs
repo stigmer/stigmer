@@ -30,8 +30,15 @@ function writeApp(dir, files, message) {
  * `npmrc`, the app routes the @stigmer scope in its own .npmrc, as a
  * consumer of a registry other than npm's does, so the coding agent's
  * installs read the walk's registry.
+ *
+ * With `tools`, Ledgerly has its own tool server, as a real app names its
+ * deployed one: an MCP server at `tools.mcpUrl` that accepts the app's
+ * users' own tokens, which `lib/tools.ts` asks the app's identity provider
+ * for (`tools.tokenUrl`, `toolTokenFor(session)`), and to which the team
+ * signs in with OAuth. The README says so, as an app's README would; the
+ * coding agent finds it there and in the code.
  */
-export function ledgerlyFiles(npmrc) {
+export function ledgerlyFiles(npmrc, tools) {
   const files = {
     "package.json": JSON.stringify(
       {
@@ -131,12 +138,46 @@ export function GET(request: NextRequest) {
 `,
   };
   if (npmrc !== undefined) files[".npmrc"] = npmrc;
+  if (tools !== undefined) Object.assign(files, ledgerlyToolFiles(tools));
   return files;
 }
 
-/** Writes Ledgerly into `dir` and commits it to a fresh git repository. */
-export function writeLedgerly(dir, npmrc) {
-  writeApp(dir, ledgerlyFiles(npmrc), "Ledgerly");
+/** Ledgerly's tool server, as its code and README name it (see ledgerlyFiles). */
+function ledgerlyToolFiles({ mcpUrl, tokenUrl }) {
+  return {
+    "README.md": `# Ledgerly
+
+Invoicing for small wholesalers. Customers upload purchase orders and supplier invoices; Ledgerly matches them and pays the ones that agree.
+
+- \`app/invoices\`: the invoices page, where a customer reviews what came in.
+- \`lib/session.ts\`: who is signed in (\`getSession()\`).
+- \`lib/tools.ts\`: our tool server.
+
+## Our tool server
+
+Ledgerly's tools are an MCP server at ${mcpUrl}. It acts as whoever calls it: it accepts our users' own tokens, which \`toolTokenFor(session)\` in \`lib/tools.ts\` gets for the signed-in user from our identity provider, and our team signs in to it with OAuth. In this staging copy its one tool, \`echo\`, answers with what it is given and the caller it was called as.
+`,
+    "lib/tools.ts": `import type { Session } from "@/lib/session";
+
+/** Ledgerly's tool server: an MCP server that acts as whoever calls it. */
+export const TOOLS_MCP_URL = ${JSON.stringify(mcpUrl)};
+
+/** Our identity provider's token endpoint: a short-lived token for one of our users. */
+const TOKEN_URL = ${JSON.stringify(tokenUrl)};
+
+/** The signed-in user's current token for our tool server. */
+export async function toolTokenFor(session: Session): Promise<string> {
+  const response = await fetch(TOKEN_URL, { method: "POST", body: JSON.stringify({ user: session.userId }) });
+  if (!response.ok) throw new Error(\`the identity provider refused a token for \${session.userId}: \${response.status}\`);
+  return ((await response.json()) as { token: string }).token;
+}
+`,
+  };
+}
+
+/** Writes Ledgerly into `dir` (with its tool server when `tools` names one) and commits it to a fresh git repository. */
+export function writeLedgerly(dir, npmrc, tools) {
+  writeApp(dir, ledgerlyFiles(npmrc, tools), "Ledgerly");
 }
 
 

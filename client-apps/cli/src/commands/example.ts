@@ -1,10 +1,11 @@
 // `stigmer example list|get` — Stigmer's example agents, as files in your repository.
 //
 //   example list                  every example: the job, what goes in, what comes back;
-//                                 then the ready-made skills
+//                                 then the ready-made skills, then the apps
 //   example get <id> [dir]        write an example's manifest and samples into dir
-//                                 (default stigmer/<id>), or a skill's SKILL.md
-//                                 (default stigmer/skills/<id>)
+//                                 (default stigmer/<id>), a skill's SKILL.md
+//                                 (default stigmer/skills/<id>), or an app's whole
+//                                 tree (default the current folder)
 //
 // The list is `@stigmer/examples`, the one the console's first question and
 // its Make it yours tab read, so every door offers the same agents with the
@@ -12,15 +13,19 @@
 // files a first run attaches, then says the two commands that make the agent
 // and run it once on the samples (`stigmer apply -f`, `stigmer run --attach`).
 // An agent made from an example keeps the example's slug, which is how the
-// console's journey knows it.
+// console's journey knows it. An app is a whole program for someone with no
+// app of their own yet (`@stigmer/examples/apps`, its own entry so the
+// console never downloads an app's files): `get` writes every file of it and
+// says the commands to run in its folder.
 //
 // It never overwrites: a file already there is refused unless `--force`, so a
 // manifest a person (or their coding agent) has edited is not lost.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import type { Command } from "commander";
 import type { Example, ExampleSkill } from "@stigmer/examples";
+import type { ExampleApp } from "@stigmer/examples/apps";
 import { CliExitError, ExitCode } from "../errors/index.js";
 import { type OutputFlags, CommandResult, renderResult } from "../output/index.js";
 import { addResultFlags, resultFormat } from "./shared.js";
@@ -39,39 +44,49 @@ export function registerExample(program: Command): void {
 
   const list = group
     .command("list")
-    .description("list the example agents (the job, what goes in, what comes back) and the ready-made skills")
+    .description("list the example agents (the job, what goes in, what comes back), the ready-made skills and the apps")
     .action(async (options: OutputFlags) => {
-      const { EXAMPLES, SKILLS } = await import("@stigmer/examples");
-      renderResult(exampleListResult(EXAMPLES, SKILLS), resultFormat(options));
+      const [{ EXAMPLES, SKILLS }, { APPS }] = await Promise.all([import("@stigmer/examples"), import("@stigmer/examples/apps")]);
+      renderResult(exampleListResult(EXAMPLES, SKILLS, APPS), resultFormat(options));
     });
   addResultFlags(list);
 
   const get = group
     .command("get <id> [dir]")
-    .description("write an example's manifest and sample files (or a skill's SKILL.md) into dir")
+    .description("write an example's manifest and sample files, a skill's SKILL.md, or an app's whole tree into dir")
     .option("-f, --force", "overwrite files that are already there")
     .action(async (id: string, dir: string | undefined, options: GetFlags) => {
-      const { exampleById, skillById, EXAMPLES, SKILLS } = await import("@stigmer/examples");
+      const [{ exampleById, skillById, EXAMPLES, SKILLS }, { appById, APPS }] = await Promise.all([
+        import("@stigmer/examples"),
+        import("@stigmer/examples/apps"),
+      ]);
+      const force = options.force === true;
       const example = exampleById(id);
       const skill = example === undefined ? skillById(id) : undefined;
-      if (example === undefined && skill === undefined) {
-        throw new CliExitError(`no example or skill named "${id}"`, ExitCode.Usage, [
+      const app = example === undefined && skill === undefined ? appById(id) : undefined;
+      let result: CommandResult;
+      if (example !== undefined) result = writeExample(example, dir ?? join("stigmer", example.id), force);
+      else if (skill !== undefined) result = writeSkill(skill, dir ?? join("stigmer", "skills", skill.id), force);
+      else if (app !== undefined) result = writeApp(app, dir ?? ".", force);
+      else {
+        throw new CliExitError(`no example, skill or app named "${id}"`, ExitCode.Usage, [
           `Examples: ${EXAMPLES.map((e) => e.id).join(", ")}`,
           `Skills: ${SKILLS.map((s) => s.id).join(", ")}`,
+          `Apps: ${APPS.map((a) => a.id).join(", ")}`,
           "See them with: stigmer example list",
         ]);
       }
-      const result =
-        example !== undefined
-          ? writeExample(example, dir ?? join("stigmer", example.id), options.force === true)
-          : writeSkill(skill as ExampleSkill, dir ?? join("stigmer", "skills", (skill as ExampleSkill).id), options.force === true);
       renderResult(result, resultFormat(options));
     });
   addResultFlags(get);
 }
 
-/** The list a person reads: each example's job, then the skills. Pure. */
-export function exampleListResult(examples: readonly Example[], skills: readonly ExampleSkill[]): CommandResult {
+/** The list a person reads: each example's job, then the skills, then the apps. Pure. */
+export function exampleListResult(
+  examples: readonly Example[],
+  skills: readonly ExampleSkill[],
+  apps: readonly ExampleApp[] = [],
+): CommandResult {
   const result = CommandResult.success(`${examples.length} example agents`).withData({
     examples: examples.map((e) => ({
       id: e.id,
@@ -82,6 +97,7 @@ export function exampleListResult(examples: readonly Example[], skills: readonly
       agent: e.agent.slug,
     })),
     skills: skills.map((s) => ({ id: s.id, name: s.name, description: s.description })),
+    apps: apps.map((a) => ({ id: a.id, name: a.name, for: a.for, description: a.description })),
   });
   for (const example of examples) {
     result
@@ -94,6 +110,12 @@ export function exampleListResult(examples: readonly Example[], skills: readonly
   if (skills.length > 0) {
     const section = result.addSection("Skills");
     for (const skill of skills) section.field(skill.id, skill.name);
+  }
+  if (apps.length > 0) {
+    // Whole programs, apart from the agent examples: what someone with no
+    // app of their own starts from.
+    const section = result.addSection("Apps");
+    for (const app of apps) section.field(app.id, `${app.name}, ${app.for.replace(/^For /, "for ")}: ${app.description}`);
   }
   return result
     .hint("Write one into this repository:  stigmer example get <id>")
@@ -126,6 +148,19 @@ export function writeSkill(skill: ExampleSkill, dir: string, force: boolean): Co
 }
 
 /**
+ * Write every file of an app into `dir`, keeping its folders, refusing to
+ * overwrite unless `force`, then say the commands to run in it.
+ */
+export function writeApp(app: ExampleApp, dir: string, force: boolean): CommandResult {
+  const written = writeFiles(dir, app.files.map((file) => ({ name: file.path, text: file.text })), force);
+  const shown = displayPath(dir);
+  const result = CommandResult.success(`Wrote ${app.name} into ${shown}`).withData({ dir: shown, files: written, app: app.id });
+  if (shown !== ".") result.hint(`cd ${shown}`);
+  for (const line of app.next) result.hint(line);
+  return result.hint("Its README says what it is and how to run it.");
+}
+
+/**
  * The exact `skill_refs` lines that turn a pushed skill on for an agent, as
  * its manifest carries them under `spec:` (a relative reference, so the
  * manifest works in any organization). Spelled out because a bare
@@ -145,8 +180,11 @@ function writeFiles(dir: string, files: readonly { name: string; text: string }[
       ["Keep your copy, write somewhere else (stigmer example get <id> <dir>), or overwrite with --force."],
     );
   }
-  mkdirSync(target, { recursive: true });
-  for (const file of files) writeFileSync(join(target, file.name), file.text);
+  for (const file of files) {
+    const path = join(target, file.name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, file.text);
+  }
   return files.map((f) => displayPath(join(target, f.name)));
 }
 

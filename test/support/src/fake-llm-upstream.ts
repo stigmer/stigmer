@@ -129,7 +129,24 @@ export type UpstreamScript = UpstreamAnswer & {
 type UpstreamAnswer =
   // `headers` ride the 200 so a suite can see which upstream headers the
   // proxy relays (provider x-* headers) and which it strips (hop-by-hop).
-  | { kind: "anthropic"; body: AnthropicMessageBody; delayMs?: number; headers?: Record<string, string> }
+  //
+  // An Anthropic answer may instead be made from the request it answers
+  // (`respond`): a turn that must call one of the tools the request offers
+  // by a name the caller does not know in advance (a coding agent names the
+  // MCP server, so the tool reads `mcp__<its name>__echo`), or that answers
+  // differently once a tool's result comes back.
+  | {
+      kind: "anthropic";
+      body: AnthropicMessageBody;
+      delayMs?: number;
+      headers?: Record<string, string>;
+    }
+  | {
+      kind: "anthropic";
+      respond: (request: CapturedUpstreamRequest) => AnthropicMessageBody;
+      delayMs?: number;
+      headers?: Record<string, string>;
+    }
   | { kind: "openai"; body: OpenAiChatCompletionBody; includeUsage?: boolean; delayMs?: number; headers?: Record<string, string> }
   // Google's answer, scripted as the same turn the Anthropic builders make
   // (llm-wire.ts geminiResponseOf turns it into Gemini's shape).
@@ -303,14 +320,15 @@ export class FakeLlmUpstream {
     const wantsStream = provider === "google" ? isGeminiStreamPath(req.url ?? "") : isStreamingRequest(rawBody);
     switch (next.kind) {
       case "anthropic": {
+        const body = "respond" in next ? next.respond(request) : next.body;
         if (next.delayMs !== undefined) await delay(next.delayMs);
         if (res.destroyed) return;
         if (wantsStream) {
           res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", ...(next.headers ?? {}) });
-          writeAnthropicSseEvents(res, next.body);
+          writeAnthropicSseEvents(res, body);
           res.end();
         } else {
-          writeJson(res, 200, next.body, next.headers ?? {});
+          writeJson(res, 200, body, next.headers ?? {});
         }
         return;
       }
@@ -360,8 +378,9 @@ export class FakeLlmUpstream {
 // carrying the request's model so the caller's own model routing sees itself.
 function defaultReplyFor(provider: UpstreamProvider, model: string | undefined, text: string): UpstreamScript {
   if (provider === "anthropic" || provider === "google") {
-    const body = anthropicText(text);
-    return { kind: provider, body: model === undefined ? body : { ...body, model } };
+    const plain = anthropicText(text);
+    const body = model === undefined ? plain : { ...plain, model };
+    return provider === "anthropic" ? { kind: "anthropic", body } : { kind: "google", body };
   }
   const body = openAiText(text);
   return { kind: "openai", body: model === undefined ? body : { ...body, model } };

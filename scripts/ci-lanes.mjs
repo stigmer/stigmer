@@ -889,6 +889,17 @@ export const LANES = {
       ".github/workflows/ci.operator.yaml",
     ],
   },
+  "ci.example-shop.yaml": {
+    paths: [
+      // The shop itself, which installs on its own from its package.json.
+      "examples/apps/order-desk/shop/**",
+      // The Makefile its step's target comes from (ci.all-in-one says why).
+      "Makefile",
+      // What the lane sets up (ci.all-in-one says why).
+      ".nvmrc",
+      ".github/workflows/ci.example-shop.yaml",
+    ],
+  },
   "ci.plugins-static.yaml": {
     paths: [
       "plugins/**",

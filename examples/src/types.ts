@@ -78,3 +78,30 @@ export interface ExampleSkill {
   /** The SKILL.md's text, byte for byte. */
   readonly text: string;
 }
+
+/** One file of an app, inlined as text. */
+export interface ExampleAppFile {
+  /** Its path in the app's folder, `/` between segments ("app/orders/page.tsx"). */
+  readonly path: string;
+  readonly text: string;
+}
+
+/**
+ * A runnable app: a whole program a developer runs beside Stigmer, not a
+ * job an agent does, so never offered as a first question. `stigmer example
+ * get <id>` writes its files into a folder of the person's.
+ */
+export interface ExampleApp {
+  /** Stable id, its folder's name under apps/ ("order-desk"). */
+  readonly id: string;
+  /** Its name in words ("Order desk"), the first line of its README. */
+  readonly name: string;
+  /** Whose product it is, in one line ("For a shop"). */
+  readonly for: string;
+  /** What it is and what it shows, in a sentence. */
+  readonly description: string;
+  /** The commands to run in its folder once it is written, in order. */
+  readonly next: readonly string[];
+  /** Every file it is made of, sorted by path. */
+  readonly files: readonly ExampleAppFile[];
+}

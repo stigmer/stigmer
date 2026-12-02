@@ -24,6 +24,8 @@ import {
   FAIL_TOOL_NAME,
   FIXTURE_ORDERS,
   HOST_MCP_PATH,
+  SIGNED_IN_CALLER,
+  loginTokenId,
   HOST_TOKEN_PATH,
   LOOKUP_ORDER_TOOL_NAME,
   MODEL_TOOL_NAME_MAX,
@@ -288,6 +290,27 @@ describe("a host's own tool server", () => {
   it("refuses to issue before the posture is on, and refuses a body that is not JSON", async () => {
     expect(() => new McpToolFixture().issueHostToken("user_123")).toThrow(/serveHostTokens\(\) must be called/);
     expect((await fetch(`${originOf(host)}${HOST_TOKEN_PATH}`, { method: "POST", body: "user=user_123" })).status).toBe(400);
+  });
+
+  it("serves a token its own OAuth login gave when asked, naming the signed-in caller, and refuses any other", async () => {
+    const fronted = new McpToolFixture();
+    await fronted.start();
+    try {
+      fronted.serveHostTokens({ signedIn: (token) => token === "login-token-1" });
+      const client = await connect(`${originOf(fronted)}${HOST_MCP_PATH}`, "login-token-1");
+      try {
+        expect((await client.callTool({ name: ECHO_TOOL_NAME, arguments: { text: "hi" } })).content).toEqual([
+          { type: "text", text: `hi (as ${SIGNED_IN_CALLER}, token ${loginTokenId("login-token-1")})` },
+        ]);
+      } finally {
+        await client.close();
+      }
+      expect(loginTokenId("login-token-1")).toMatch(/^[0-9a-f]{12}$/);
+      expect((await answerTo(fronted, "Bearer login-token-2")).status, "a token the login never gave").toBe(401);
+      expect((await answerTo(host, "Bearer login-token-1")).status, "a host that was not asked").toBe(401);
+    } finally {
+      await fronted.close();
+    }
   });
 
   it("names its own resource document in the challenge when the fixture takes the OAuth posture", async () => {

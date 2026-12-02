@@ -26,7 +26,7 @@
 // leaks between executions — the right default for a stateless `echo` tool. The
 // fixture is booted once per file and must OUTLIVE every execution (the runner
 // connects at each execution's setup), so it is closed only in afterAll.
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -242,12 +242,21 @@ export interface OAuthChallengePosture {
 //     key the process makes at start and never shows;
 //   - the host's tool server: `/host/mcp` serves the echo surfaces to a
 //     request whose Bearer is a token that issuer gave and that has not
-//     expired, and answers every other request 401, with the OAuth challenge
-//     when the fixture takes that posture too (a host server fronted by an
-//     OAuth login, whose sign-in a chat would otherwise offer).
+//     expired (and, when asked, a token its own OAuth login gave), and
+//     answers every other request 401, with the OAuth challenge when the
+//     fixture takes that posture too (a host server fronted by an OAuth
+//     login, whose sign-in a chat would otherwise offer).
 //
 // The echoes on that surface name the token's user and id (`buildFixtureServer`).
 export const HOST_TOKEN_PATH = "/host/token";
+// The caller the host's tool server names for a token from its own OAuth login.
+export const SIGNED_IN_CALLER = "signed-in";
+
+// How the echo names a token from the host's own login: a short hash of it,
+// never the token, since an echo lands in a run's events and logs.
+export function loginTokenId(token: string): string {
+  return createHash("sha256").update(token).digest("hex").slice(0, 12);
+}
 export const HOST_MCP_PATH = "/host/mcp";
 
 // The tools the host surface lists: the plain echo, and the destructive one
@@ -295,7 +304,9 @@ export class McpToolFixture {
   private captured: CapturedMcpRequest[] = [];
   private hold: { promise: Promise<void>; release: () => void } | undefined;
   private oauthChallenge: OAuthChallengePosture | undefined;
-  private hostTokens: { readonly key: Buffer; readonly ttlSeconds: number } | undefined;
+  private hostTokens:
+    | { readonly key: Buffer; readonly ttlSeconds: number; readonly signedIn: ((token: string) => boolean) | undefined }
+    | undefined;
 
   // Every JSON-RPC request observed since the last reset, oldest first.
   // Suites reset in afterEach (the mock-LLM convention) so captures never
@@ -345,8 +356,15 @@ export class McpToolFixture {
   // HOST_MCP_PATH). Each token is good for `ttlSeconds` (five minutes by
   // default), and a new key is made each time this is called, so tokens from
   // before never pass again.
-  serveHostTokens(options: { readonly ttlSeconds?: number } = {}): void {
-    this.hostTokens = { key: randomBytes(32), ttlSeconds: options.ttlSeconds ?? 300 };
+  //
+  // With `signedIn`, the host's tool server also serves a token its own
+  // OAuth login gave (the paired login server's check), as a host whose
+  // users' tokens and whose sign-in come from one identity provider does:
+  // the developer who signs in once from the CLI calls the same tools the
+  // app's users call with the app's tokens. Such a caller's echo names
+  // SIGNED_IN_CALLER and the token's short hash (loginTokenId).
+  serveHostTokens(options: { readonly ttlSeconds?: number; readonly signedIn?: (token: string) => boolean } = {}): void {
+    this.hostTokens = { key: randomBytes(32), ttlSeconds: options.ttlSeconds ?? 300, signedIn: options.signedIn };
   }
 
   // A token for `user`, as the host's identity provider gives one; for a suite
@@ -411,7 +429,7 @@ export class McpToolFixture {
     if (this.hostTokens !== undefined) {
       const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
       if (path === HOST_TOKEN_PATH) return this.issueOverHttp(req, res);
-      if (path === HOST_MCP_PATH) return this.handleHost(req, res, this.hostTokens.key);
+      if (path === HOST_MCP_PATH) return this.handleHost(req, res, this.hostTokens.key, this.hostTokens.signedIn);
     }
 
     // Streamable HTTP carries every JSON-RPC request (initialize, tools/list,
@@ -520,7 +538,12 @@ export class McpToolFixture {
 
   // The host's tool server: the echo surfaces to a token its issuer gave,
   // 401 to anything else. Every request is captured, refused or served.
-  private async handleHost(req: IncomingMessage, res: ServerResponse, key: Buffer): Promise<void> {
+  private async handleHost(
+    req: IncomingMessage,
+    res: ServerResponse,
+    key: Buffer,
+    signedIn: ((token: string) => boolean) | undefined,
+  ): Promise<void> {
     if (req.method !== "POST") {
       res.writeHead(405, { "content-type": "application/json", allow: "POST" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "method not allowed" } }));
@@ -531,7 +554,11 @@ export class McpToolFixture {
       this.captured.push({ method, headers: { ...req.headers } });
     }
     const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization ?? ""))?.[1];
-    const caller = bearer === undefined ? undefined : verifyHostToken(bearer, key);
+    const caller =
+      bearer === undefined
+        ? undefined
+        : (verifyHostToken(bearer, key) ??
+          (signedIn?.(bearer) === true ? { sub: SIGNED_IN_CALLER, jti: loginTokenId(bearer), exp: Number.MAX_SAFE_INTEGER } : undefined));
     if (caller === undefined) {
       const challenge =
         this.oauthChallenge === undefined

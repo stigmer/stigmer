@@ -33,7 +33,8 @@
 // The same MCP server also plays a host's own tool server and its users'
 // identity provider (`McpToolFixture.serveHostTokens`): `POST /host/token`
 // on the MCP server's origin gives a user a short-lived token, and
-// `/host/mcp` serves the echoes to those tokens alone. A deployed target
+// `/host/mcp` serves the echoes to those tokens, and to a token its own
+// login gave (one identity provider behind both). A deployed target
 // reaches it through the same tunnel, so nothing more is handed over.
 import { McpToolFixture } from "./mcp-server";
 import { MockOAuthAuthorizationServer } from "@stigmer/test-support/oauth-authorization-server";
@@ -58,7 +59,9 @@ async function main(): Promise<void> {
     authorizationServerOrigin: authorizationServer.origin(),
   });
   /* v8 ignore next -- @preserve: a process entry the e2e stacks spawn (test/e2e/fixtures/oauth-mcp.ts); no vitest config runs it, and the host posture it turns on is tested in the harness's mcp-server.test.ts */
-  mcp.serveHostTokens();
+  // The host's sign-in and its users' tokens come from one identity
+  // provider here: a token the login gave is served at /host/mcp too.
+  mcp.serveHostTokens({ signedIn: (token) => authorizationServer.issuedAccessToken(token) });
 
   process.stdout.write(JSON.stringify({ mcpUrl: mcp.url(), authorizationServer: authorizationServer.origin() }) + "\n");
 

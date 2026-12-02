@@ -19,22 +19,54 @@ needs no sandbox: on Stigmer Cloud its turns run on runners shared by every
 conversation without a computer, with nothing to start or wake, so it answers
 sooner.
 
-| File | What it does |
-| --- | --- |
-| [`server.ts`](server.ts) | The tool server: `look_up_order` and `refund_policy` over MCP, refusing any call without its key |
-| [`orders.ts`](orders.ts) | The shop's data, in memory |
-| [`spec.ts`](spec.ts) | The agent: no computer, your server as its only tools, the key named as `${ORDER_DESK_TOKEN}` |
-| [`agent.ts`](agent.ts) | Saves the key in a vault and the agent on Stigmer |
-| [`ask.ts`](ask.ts) | Starts a conversation that names the vault, and prints the answer |
+| File                                       | What it does                                                                                                                                                                                                    |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`shop/lib/tools.ts`](shop/lib/tools.ts)   | The tool server as one web-standard handler: `look_up_order` and `refund_policy` over MCP, refusing any call without its key or a customer's token, and the shop's stand-in sign-in that hands out those tokens |
+| [`server.ts`](server.ts)                   | The same handler on Node, listening on a port                                                                                                                                                                   |
+| [`shop/lib/orders.ts`](shop/lib/orders.ts) | The shop's data, in memory, each order a customer's                                                                                                                                                             |
+| [`spec.ts`](spec.ts)                       | The agent: no computer, your server as its only tools, the key named as `${ORDER_DESK_TOKEN}`                                                                                                                   |
+| [`agent.ts`](agent.ts)                     | Saves the key in a vault and the agent on Stigmer                                                                                                                                                               |
+| [`ask.ts`](ask.ts)                         | Starts a conversation that names the vault, and prints the answer                                                                                                                                               |
 
 ## Why your server needs a public address
 
 An agent without a computer reaches only the internet, wherever Stigmer runs,
-`stigmer up` on your own laptop included. Stigmer refuses
-to save such an agent with a server on `localhost` or a private network, and
-`spec.ts` refuses it first. On your laptop, a tunnel gives your server a public
-`https` address. Anyone who finds that address can call it, so the server
-refuses every call without its key.
+`stigmer up` on your own laptop included. Stigmer refuses to save such an agent
+with a server on `localhost` or a private network, and `spec.ts` refuses it
+first. On your laptop, a tunnel gives your server a public `https` address.
+Anyone who finds that address can call it. The server refuses a call with
+neither its key nor a customer's token, but its stand-in sign-in (`/host/token`)
+hands anyone a customer's token, so here the key keeps no one out: that is safe
+only because every order is made up. Your own server gives tokens only to the
+people your sign-in proved.
+
+The tool server's code lives in the shop, [`shop/`](shop/), a small Next.js app
+whose customers sign in and see their orders; its own routes serve the same
+handler. This folder is the script around it: run the tools on their own, make
+an agent, ask it a question.
+
+## Each customer's own token
+
+A shop's customers are already signed in to its app, so its tools can act as
+whoever is asking. Beside its key, the server takes a customer's own token, and
+then `look_up_order` answers only that customer's orders: anyone else's order
+reads as no order at all.
+
+`POST /host/token` with `{ "user": "dana@example.com" }` answers
+`{ "token": … }`, a token for that customer that lasts five minutes. It stands
+in for the shop's own sign-in, and it hands anyone a token for any customer:
+that is only safe here because every order is made up. When you copy this
+pattern, your own app gives a token only to the person its sign-in proved, and
+the server checks it the same way.
+
+`ORDER_DESK_SIGNING_KEY` (64 hex characters, `openssl rand -hex 32`) keeps
+tokens valid across restarts and across copies of the server; unset, the server
+makes one when it starts. With `ORDER_DESK_TOKEN` unset, the server serves
+customers' tokens only.
+
+The same handler runs anywhere that speaks the web's `Request` and `Response`:
+`@stigmer/examples/order-desk-tools` exports it built, which is how Stigmer runs
+a public copy of this server.
 
 ## Run it
 
@@ -55,8 +87,8 @@ In a second terminal, give the server a public address:
 cloudflared tunnel --url http://localhost:8787
 ```
 
-It prints an address like `https://<words>.trycloudflare.com`. A new address
-can take a minute to reach your computer's DNS; until it does, the agent's turn
+It prints an address like `https://<words>.trycloudflare.com`. A new address can
+take a minute to reach your computer's DNS; until it does, the agent's turn
 fails saying the address "does not resolve to a public address", and asking
 again a minute later works. In a third terminal, with the same
 `ORDER_DESK_TOKEN`:
