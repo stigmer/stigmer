@@ -108,6 +108,19 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- The docs snippet gate and the quick-start smoke build this SDK's
+                     classpath with this plugin, called by its coordinates (#3286):
+                     the version is ours, not whichever Maven the runner ships. Not
+                     bound to any phase; the published jar is unchanged. -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -71,12 +71,20 @@ jobs:
         with:
           python-version: '3.11'
 
+      # This lane's Maven cache is its own (#3286). On the shared default key
+      # the java-sdk lane, which finishes first, saved a repository without the
+      # dependency plugin, so every run here downloaded it from Central and a
+      # failed download failed the lane.
       - name: Set up Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
+          cache-dependency-path: |
+            apis/stubs/java/pom.xml
+            sdk/java/pom.xml
+            .github/workflows/ci.sdk-quickstarts.yaml
 
       - name: Install npm workspace dependencies
         run: npm ci

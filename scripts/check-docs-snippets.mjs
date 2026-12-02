@@ -27,7 +27,7 @@
  *   - Python: `--python=<interpreter>` of a virtual environment with the
  *     stubs and the SDK installed, and pyright (the root devDependency);
  *   - Java: `--java-classpath=<file>` holding the SDK's runtime classpath
- *     (`mvn dependency:build-classpath`), the SDK's jar built in sdk/java.
+ *     (`make docs-snippets-toolchains` writes it), the SDK's jar built in sdk/java.
  *
  *   node scripts/check-docs-snippets.mjs [--lang=typescript,go,python,java]
  *     [--page=<path prefix>] [--python=<path>] [--java-classpath=<file>]
