@@ -1,5 +1,6 @@
 /**
- * Pins the store-fault contract of the agent's visibility-update load: a
+ * Pins the store-fault contract of the agent's visibility-update load, and
+ * of the agent load that starts a listing of an agent's server's tools: a
  * typed ResourceNotFoundError answers NotFound with the domain's pinned copy
  * (`agent not found: <id>`), and any other store failure is an
  * infrastructure fault answered as a sanitized Internal, never a NotFound
@@ -76,7 +77,8 @@ function agentCommand(store: Store): Client<typeof AgentCommandController> {
         archiveFileReads: { skill: UNREAD_FILES, plugin: UNREAD_FILES },
         outboundFetch: () => Promise.reject(new TypeError("no network in this test")),
         vaultResolver: { planEmbeddingCoverage: () => Promise.reject(new Error("not used")) },
-        tools: {} as ServerToolsDeps,
+        // The listing reads the agent through the same store, first.
+        tools: { store, logger: silentLogger, authorizer: newPermissiveSingleTeamAuthorizer(), credentialBinding: UNBOUND_CREDENTIAL_BINDING } as ServerToolsDeps,
       });
     },
     {
@@ -99,6 +101,26 @@ describe("updateVisibility — LoadAgentForVisibilityUpdate", () => {
         visibility: ApiResourceVisibility.visibility_private,
       }),
     );
+  }
+
+  it("a missing agent answers NotFound with the domain's copy", async () => {
+    const error = await surfaceError(failingStore(MISSING()));
+
+    expect(error.code).toBe(Code.NotFound);
+    expect(error.rawMessage).toBe(NOT_FOUND_COPY);
+  });
+
+  it("any other store failure answers a sanitized Internal", async () => {
+    const error = await surfaceError(failingStore(LOCKED()));
+
+    expect(error.code).toBe(Code.Internal);
+    expect(error.rawMessage).toBe(LOAD_FAULT_COPY);
+  });
+});
+
+describe("listServerTools — the agent's load", () => {
+  function surfaceError(store: Store): Promise<ConnectError> {
+    return errorOf(() => agentCommand(store).listServerTools({ agentId: AGENT_ID, server: "acme-tools", org: "acme" }));
   }
 
   it("a missing agent answers NotFound with the domain's copy", async () => {

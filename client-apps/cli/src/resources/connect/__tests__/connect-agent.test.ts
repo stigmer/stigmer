@@ -184,6 +184,21 @@ describe("connectAgent: a server that asked for a sign-in at the agent's save", 
     expect(err).toBeInstanceOf(CliExitError);
     expect((err as CliExitError).hints?.at(-1)).toContain("stigmer connect agent support --sign-in-again");
   });
+
+  it("passes any other failure on as the server said it, and a login refusal from a server that asked no sign-in too", async () => {
+    served = agentWith([{ name: "acme-tools", url: ADDRESS }], [asked(ADDRESS)]);
+    myConnections = [ADDRESS];
+    listFailure = new ConnectError("listing the tools of acme-tools failed: the server did not answer", Code.Unavailable);
+    const unreachable = await connectAgent(client, options()).catch((e: unknown) => e);
+    expect(unreachable).not.toBeInstanceOf(CliExitError);
+    expect(String((unreachable as Error).message)).toContain("the server did not answer");
+
+    served = agentWith([{ name: "acme-tools", url: ADDRESS }]);
+    listFailure = new ConnectError("listing failed: 401. Check that your sign-in or key is valid", Code.FailedPrecondition);
+    const refused = await connectAgent(client, options()).catch((e: unknown) => e);
+    expect(refused).not.toBeInstanceOf(CliExitError);
+    expect(String((refused as Error).message)).toContain("your sign-in or key is valid");
+  });
 });
 
 describe("renderAgentConnectResult", () => {
