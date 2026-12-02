@@ -412,12 +412,13 @@ export function orderProblems(commands) {
   const plugin = first(/\bplugin (install|add)\b|plugin marketplace add|coding-agent-plugin/);
   const signIn = first(/\bstigmer auth login\b/);
   const handover = first(/\bstigmer app-handover\b/);
-  const key = first(/\bstigmer (provider-key|setup)\b/);
+  // Asking is a write or the question where it goes; reading the list early asks nothing.
+  const key = first(/\bstigmer (provider-key set|setup)\b/);
   const run = first(/\bstigmer run\b/);
   const problems = [];
   if (plugin === -1) problems.push("the plugin was never installed");
   else if (signIn !== -1 && plugin > signIn) problems.push("the plugin was installed after signing in, not first");
-  if (key === -1) problems.push("the model key was never asked about (stigmer provider-key)");
+  if (key === -1) problems.push("the model key was never asked about (stigmer provider-key set)");
   else {
     if (handover !== -1 && key < handover) problems.push("the model key was asked before the app was wired");
     if (run !== -1 && key > run) problems.push("the model key was asked after the first run");

@@ -63,7 +63,10 @@
  *   - the env file holds STIGMER_API_KEY and no line of the stream shows it,
  *     nor any token.
  * Without `--published`, the app's Stigmer packages are the ones packed from
- * this checkout, installed before the browser step.
+ * this checkout, served for the @stigmer scope by a registry of the walk's
+ * own (lib/pack-registry.mjs) that the app's .npmrc names, so what the coding
+ * agent installs is what this checkout ships; the browser step checks every
+ * one is at that version.
  *
  * With `--published --version=<v>`, the door is walked against what a
  * release put out, the way a person on a fresh machine meets it (the live
@@ -127,9 +130,12 @@ import {
 } from "./lib/coding-agent-door.mjs";
 import { isTitleCall } from "./lib/fake-model.mjs";
 import { stageBuildPaths, startHermeticStage } from "./lib/hermetic-stage.mjs";
+import { startPackRegistry } from "./lib/pack-registry.mjs";
 import { writeLedgerly } from "./lib/scratch-apps.mjs";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
+/** The version this checkout's packages are packed at for a walk without `--published`. */
+const PACK_VERSION = "0.0.0-door";
 const AUDIENCE = "https://door.stigmer.test/api";
 const NATIVE_CLIENT = "stigmer-door";
 /** The console's prompt, as sdk/react's first question writes it (CODING_AGENT_PROMPT); `--published` reads the live page's instead. */
@@ -303,6 +309,7 @@ async function main() {
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop.abort(new Error(`stopped by ${signal}`)));
   let stage;
   let app;
+  let registry;
   let passed = false;
   let pluginWasThere = true;
   let claudeEnv = process.env;
@@ -332,15 +339,23 @@ async function main() {
       check(header.startsWith(`Stigmer CLI ${args.version}:`), `the published CLI's guide does not name ${args.version}: ${header}`);
       log(`the published CLI prints its guide: ${header}`);
     }
-    const npmrc = args.published ? `registry=${NPM_REGISTRY}\n@stigmer:registry=${args.registry}\n` : undefined;
+    // Without --published, the app's @stigmer packages are this checkout's, packed and served by a
+    // registry of the walk's own, so the coding agent installs the packages it is walking.
+    if (!args.published) {
+      const packDir = join(scratch, "packs");
+      execFileSync(process.execPath, [join(repoRoot, "scripts", "publish-libs.mjs"), "--version", PACK_VERSION, "--pack-dir", packDir, "--only", "@stigmer/react-sdk", "--skip-build"], { cwd: repoRoot, stdio: "inherit" });
+      registry = await startPackRegistry(packDir);
+      log(`this checkout's packages at ${PACK_VERSION}, served for the @stigmer scope at ${registry.url}: ${registry.names.join(", ")}`);
+    }
+    const npmrc = `registry=${NPM_REGISTRY}\n@stigmer:registry=${args.published ? args.registry : registry.url}\n`;
     const appPort = await freePort();
     if (args.repo === "app-with-tools") {
       writeLedgerly(appDir, npmrc, { mcpUrl: stage.toolServer.hostMcpUrl, tokenUrl: stage.toolServer.hostTokenUrl });
       log(`Ledgerly's tool server: ${stage.toolServer.hostMcpUrl}`);
     } else {
-      // An empty folder, but for the registry a published walk's installs read.
+      // An empty folder, but for the registry its installs read.
       execFileSync("git", ["init", "-q"], { cwd: appDir });
-      if (npmrc !== undefined) writeFileSync(join(appDir, ".npmrc"), npmrc);
+      writeFileSync(join(appDir, ".npmrc"), npmrc);
     }
 
     const env = { ...stage.env(process.env, [join(npmPrefix, "bin")]), npm_config_prefix: npmPrefix };
@@ -404,10 +419,8 @@ async function main() {
       });
       log(`the app's Stigmer packages: ${checkAllAt(join(appDir, "node_modules"), args.version, "the app").join(", ")}`);
     } else {
-      const packDir = join(scratch, "packs");
-      execFileSync(process.execPath, [join(repoRoot, "scripts", "publish-libs.mjs"), "--version", "0.0.0-door", "--pack-dir", packDir, "--only", "@stigmer/react-sdk", "--skip-build"], { cwd: repoRoot, stdio: "inherit" });
-      const tarballs = readdirSync(packDir).filter((f) => f.endsWith(".tgz")).map((f) => join(packDir, f));
-      execFileSync("npm", ["install", "--no-audit", "--no-fund", ...tarballs], { cwd: appDir, stdio: "inherit", env: { ...env, npm_config_prefix: undefined } });
+      execFileSync("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], { cwd: appDir, stdio: "inherit", env: { ...env, npm_config_prefix: undefined } });
+      log(`the app's Stigmer packages: ${checkAllAt(join(appDir, "node_modules"), PACK_VERSION, "the app").join(", ")}`);
     }
     const resultsBefore = toolResultsSeen(seenRequests(fake)).length;
     app = spawn("npx", ["next", "dev", "-p", String(appPort)], {
@@ -453,6 +466,7 @@ async function main() {
     // Next keeps writing .next/ after SIGTERM: the folder is removed only
     // once the whole group has exited.
     await stopProcessGroup(app);
+    await registry?.close();
     await stage?.stop();
     if (!args.keep) rmSync(scratch, { recursive: true, force: true });
   }

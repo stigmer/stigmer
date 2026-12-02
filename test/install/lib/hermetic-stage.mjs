@@ -11,7 +11,11 @@
  *     entry that signs its callers in through it and announces a native
  *     client (so `stigmer auth login` finds it); with `local`, a server that
  *     trusts every caller instead, as `stigmer up` does;
- *   - Temporal, and a runner whose model is the fake;
+ *   - Temporal, and a runner whose model is the fake; on a server that signs
+ *     callers in, the runner holds its own key, which the server takes at
+ *     boot as its `runner` service account's (STIGMER_RUNNER_API_KEY, as
+ *     Compose and the operator hand it), so the runner's own reads (a
+ *     tools listing reads the plugin or agent it lists) are signed in;
  *   - on a server that signs callers in, a stand-in for the console's
  *     sign-in callback page: the server sends a tool's login page back to
  *     it (STIGMER_OAUTH_REDIRECT_URI), and it hands the login page's answer
@@ -62,6 +66,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { chmodSync, copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createNetServer } from "node:net";
@@ -328,6 +333,7 @@ export async function startHermeticStage({
     let serverUrl = "";
     const callback = local ? undefined : await startSignInCallback(() => serverUrl);
     if (callback !== undefined) started.push(() => callback.close());
+    const runnerKey = `stk_${randomBytes(32).toString("base64url")}`;
     const temporal = await spawnTemporal();
     started.push(() => temporal.stop());
     const server = await spawnServer(process.execPath, {
@@ -340,6 +346,7 @@ export async function startHermeticStage({
             STIGMER_OIDC_AUDIENCE: audience,
             STIGMER_OIDC_NATIVE_CLIENT_ID: nativeClientId,
             STIGMER_OAUTH_REDIRECT_URI: callback.url,
+            STIGMER_RUNNER_API_KEY: runnerKey,
           },
       logFile: join(scratch, "server.log"),
     });
@@ -351,7 +358,7 @@ export async function startHermeticStage({
       backendEndpoint: server.baseUrl,
       registryOrigin: server.baseUrl,
       artifactDir: server.artifactBaseDir,
-      env: fakeModelEnv(fake),
+      env: { ...fakeModelEnv(fake), ...(local ? {} : { STIGMER_TOKEN: runnerKey }) },
       logFile: join(scratch, "runner.log"),
     });
     started.push(() => runner.stop());

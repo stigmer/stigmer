@@ -283,20 +283,21 @@ test("the guide's order is read from the commands: the plugin first, the key aft
     JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: "ok" }] } }),
     bash("stigmer auth login"),
     bash("stigmer app-handover --stack nextjs --agent support --write ."),
-    bash("stigmer provider-key list"),
+    bash("stigmer provider-key set anthropic < /dev/null"),
     bash("stigmer run support -o ndjson -m \"which invoices\""),
   ].join("\n");
   const commands = shellCommands(stream);
   assert.equal(commands.length, 6);
   assert.deepEqual(orderProblems(commands), []);
-  assert.deepEqual(orderProblems(["stigmer auth login", "claude plugin install stigmer", "stigmer provider-key list", "stigmer app-handover --stack nextjs", "stigmer run a"]), [
+  assert.deepEqual(orderProblems(["claude plugin install stigmer", "stigmer provider-key list", "stigmer app-handover --stack nextjs", "stigmer provider-key set anthropic < /dev/null", "stigmer run a"]), [], "reading the list early asks nothing");
+  assert.deepEqual(orderProblems(["stigmer auth login", "claude plugin install stigmer", "stigmer provider-key set anthropic < /dev/null", "stigmer app-handover --stack nextjs", "stigmer run a"]), [
     "the plugin was installed after signing in, not first",
     "the model key was asked before the app was wired",
   ]);
-  assert.deepEqual(orderProblems(["claude plugin install stigmer", "stigmer run a", "stigmer provider-key list"]), ["the model key was asked after the first run"]);
+  assert.deepEqual(orderProblems(["claude plugin install stigmer", "stigmer run a", "stigmer provider-key set anthropic"]), ["the model key was asked after the first run"]);
   assert.deepEqual(orderProblems([]), [
     "the plugin was never installed",
-    "the model key was never asked about (stigmer provider-key)",
+    "the model key was never asked about (stigmer provider-key set)",
     "no run proved the tool call (stigmer run)",
   ]);
 });
