@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { ConnectError, Code } from "@connectrpc/connect";
-import { GUIDE } from "@stigmer/coding-agent-plugin";
+import { GUIDE, SKILLS } from "@stigmer/coding-agent-plugin";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { currentOrganization } from "../../client/current-organization.js";
 import type { Config } from "../../config/index.js";
@@ -120,6 +120,17 @@ describe("stigmer coding-agent", () => {
     const { out: text } = await run("coding-agent");
     expect(text).toContain("the guide for a coding agent");
     expect(text).toContain(GUIDE.split("\n")[0]);
+  });
+
+  it("prints a skill the guide hands off to, released with this CLI", async () => {
+    const { out: text } = await run("coding-agent", "integrate");
+    expect(text).toContain("the integrate skill for a coding agent");
+    expect(text).toContain(SKILLS.integrate.split("\n")[0]);
+  });
+
+  it("refuses a skill it does not have, naming the ones it has", async () => {
+    const { error } = await run("coding-agent", "setup");
+    expect((error as Error).message).toContain("no skill named 'setup'. The skills are: build, integrate, operate, run, stigmer");
   });
 });
 

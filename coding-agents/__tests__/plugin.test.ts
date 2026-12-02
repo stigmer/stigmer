@@ -202,11 +202,25 @@ describe("the pack check", () => {
 describe("the guide", () => {
   it("is exported without its frontmatter, as stigmer coding-agent prints it", async () => {
     const exported = (await import(join(root, "dist", "index.js"))) as Record<string, unknown>;
-    expect(Object.keys(exported).sort()).toEqual(["GUIDE", "PLUGIN_REPOSITORY"]);
+    expect(Object.keys(exported).sort()).toEqual(["GUIDE", "PLUGIN_REPOSITORY", "SKILLS"]);
     const { GUIDE, PLUGIN_REPOSITORY } = exported as { GUIDE: string; PLUGIN_REPOSITORY: string };
     expect(GUIDE.startsWith("# Set up Stigmer for this project\n")).toBe(true);
     expect(GUIDE).not.toMatch(/^name: stigmer$/m);
     expect(PLUGIN_REPOSITORY).toBe("stigmer/coding-agent-plugin");
+  });
+
+  it("exports every other skill by its short name, without its frontmatter, as stigmer coding-agent <skill> prints it", async () => {
+    const { SKILLS } = (await import(join(root, "dist", "index.js"))) as { SKILLS: Record<string, string> };
+    const folders = readdirSync(join(root, "plugin", "skills")).filter((name) => name !== "stigmer-setup").sort();
+    expect(Object.keys(SKILLS).sort()).toEqual(folders.map((name) => (name === "stigmer" ? "stigmer" : name.replace(/^stigmer-/, ""))).sort());
+    for (const folder of folders) {
+      const name = folder === "stigmer" ? "stigmer" : folder.replace(/^stigmer-/, "");
+      const text = SKILLS[name] ?? "";
+      expect(text.startsWith("# "), `${name} starts at its heading`).toBe(true);
+      expect(text).not.toMatch(/^name: /m);
+      expect(files.get(`skills/${folder}/SKILL.md`) ?? "").toContain(text.trimEnd());
+    }
+    expect(Object.isFrozen(SKILLS)).toBe(true);
   });
 
   it("names no key-shaped value and never asks for a key in the chat", () => {
@@ -255,9 +269,9 @@ describe("the guide", () => {
     expect(cli).toMatch(/LOCAL_KEYS_FIX =\s*"[^"]*`stigmer setup`/);
   });
 
-  it("gives skill_refs its exact shape (stigmer#3233)", () => {
-    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
-    expect(guide).toContain("  skill_refs:\n    - kind: skill\n      slug: spreadsheet-export\n");
+  it("gives skill_refs its exact shape where a skill is turned on, the build skill (stigmer#3233)", () => {
+    const build = files.get("skills/stigmer-build/SKILL.md") ?? "";
+    expect(build).toContain("  skill_refs:\n    - kind: skill\n      slug: spreadsheet-export\n");
   });
 
   it("sends the last step to a console page that exists", () => {

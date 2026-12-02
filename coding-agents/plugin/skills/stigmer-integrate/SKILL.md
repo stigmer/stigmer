@@ -90,7 +90,7 @@ the service account's.
   account's key cannot create organizations.
 - A key never passes through you: the CLI writes it into the env file and
   prints only where it went. When the app needs one, make it as the
-  stigmer-setup skill's step 6 does, telling the person what you are making:
+  stigmer-setup skill's step 4 does, telling the person what you are making:
   `stigmer service-account list`, and use the app's admin account if one
   exists (never make a second without asking), otherwise
   `stigmer service-account create app-backend --role admin`; check the env
@@ -142,7 +142,7 @@ app: the route's `currentUser` becomes their own session read, the chat goes
 on the page where their users would use the agent, and
 `stigmer embedding set --create-accounts-on-sign-in on --sign-in-role member`
 makes a user's Stigmer account the first time the app signs them in. The
-first chat in a new project is the stigmer-setup skill's step 6; this is the
+first chat in a new project is the stigmer-setup skill's step 4; this is the
 same work in an app that already exists. Pages: https://stigmer.ai/docs/cli/commands/app-handover,
 https://stigmer.ai/docs/getting-started/embed-agent, https://stigmer.ai/docs/guides/authentication/product-users.
 
@@ -154,10 +154,27 @@ https://stigmer.ai/docs/getting-started/embed-agent, https://stigmer.ai/docs/gui
 - Allowed origins in the embedding settings restrict which pages may use
   the tokens.
 
-Ask how the app's own tool server authenticates. When it takes the app's
-users' own tokens (it acts as whoever calls it), the agent calls it as the
-signed-in user with no second sign-in. Page: https://stigmer.ai/docs/guides/authentication/product-users
-("Your tool server takes your users' own tokens").
+### Their tools, by the simplest route
+
+The agent is worth having when it calls the app's own tools for a user. Read
+how each tool checks who calls it, then take the first route that fits, in
+this order. The stigmer-setup skill's step 5 cites this table.
+
+| What the app has | The route | What you wire |
+|---|---|---|
+| A tool server that accepts the app's users' own tokens | The agent calls it as the signed-in user, no second sign-in | the server on the agent with the token's slot; `toolTokens` on the chat |
+| A tool server with its own sign-in (OAuth) | The user signs in once, from the chat | the server on the agent by its address; the chat offers Sign in |
+| Actions only the page can do (open a screen, fill a form) | Tools the page answers | `customTools` on the chat |
+| A server that takes no per-user token | A key of the app's own | the key in the embedding settings' vaults, with the caller identity headers |
+
+Stigmer Cloud's runners cannot reach `localhost`. On Cloud, a tool server on
+the developer's own computer needs a public address: its deployment, or a
+quick tunnel started only with their yes. Say so before wiring a `localhost`
+address; what the page can do itself goes through `customTools` instead.
+
+**A server that takes the users' own tokens** (it acts as whoever calls it).
+Page: https://stigmer.ai/docs/guides/authentication/product-users ("Your tool
+server takes your users' own tokens").
 
 - Add the server to the agent with the token's slot in its headers:
   `Authorization: Bearer ${ACME_USER_TOKEN}`, the URL exactly as the agent
@@ -172,8 +189,22 @@ signed-in user with no second sign-in. Page: https://stigmer.ai/docs/guides/auth
   `stigmer.vault.removeConnections({ vault: { org, vault: { case: "mine", value: true } }, addresses: Object.keys(toolTokens) })`.
 - Keep that server's address out of the embedding settings' vaults: a
   login there is used first, and the users' own tokens never are.
-- A server that can't take the users' tokens gets a key of the app's own in
-  the embedding settings' vaults instead, with the caller identity headers.
+
+**A server with its own sign-in**: add it to the agent by its address alone
+(no `Authorization` header); the agent's save asks it whether it wants a
+sign-in, and the chat offers Sign in when it does.
+Page: https://stigmer.ai/docs/guides/integrations/connect-an-mcp-server.
+
+**Page actions**: declared with `defineCustomTool` (`@stigmer/client`) in
+`AgentChat`'s `customTools` ("Tools their app answers", below).
+
+**A key of the app's own**: in the embedding settings' vaults, with the caller
+identity headers, so the server knows which user each call is for.
+Page: https://stigmer.ai/docs/guides/integrations/caller-identity-for-mcp-servers.
+
+`stigmer connect agent <agent>` lists what a server offers, as the person,
+through the runner the agent's conversations use: the names the agent sees are
+`mcp__<server>__<tool>`.
 
 ### Make the chat their own
 
@@ -276,7 +307,10 @@ https://stigmer.ai/docs/coming-from-claude-managed-agents, https://stigmer.ai/do
 
 ## Before calling it done
 
-Run what you wrote, the way the setup guide's step 6 ends: start the app (or
+Run what you wrote, the way the setup guide's step 7 proves it: when the
+agent calls the app's tools, one `stigmer run <agent> -o ndjson -m "…"` as the
+person, whose events show the `agent.mcp_tool_use` of their tool and its
+`agent.mcp_tool_result`, never the model's words alone; then start the app (or
 the script), go through the path once (one upload, one message, one
 approval), and show the person what came back. When something can't run
 here (no key yet, a provider they haven't connected), say exactly what is

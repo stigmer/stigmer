@@ -122,7 +122,15 @@ and its `hooks.json` included: an Organization admin pushes it
 (`stigmer push plugin <dir>`, or the console), and the Agent lists it in
 `plugins`, which brings its Skills and hooks with it. A loose skill folder
 is pushed the same way, by an admin (`stigmer push skill <dir>`), and
-listed in `skill_refs`.
+listed in `skill_refs`, under `spec:`, in exactly this shape (here the
+ready-made Spreadsheet export skill: `stigmer example get spreadsheet-export`,
+then `stigmer push skill stigmer/skills/spreadsheet-export`):
+
+```yaml
+  skill_refs:
+    - kind: skill
+      slug: spreadsheet-export
+```
 Pages: https://stigmer.ai/docs/plugins/install-a-plugin, https://stigmer.ai/docs/plugins/use-hooks.
 
 - Only `PreToolUse` and `PostToolUse` command hooks run; the plugin's page

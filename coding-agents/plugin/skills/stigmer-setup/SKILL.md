@@ -1,52 +1,78 @@
 ---
 name: stigmer-setup
-description: Sets up Stigmer for the project in front of you and keeps working with it. Stigmer runs AI agents for the users of the person's own app. Use when the person asks to set up Stigmer, to add an AI agent for their app's users, to put an agent's chat in their app, or to make, run, change or read Stigmer agents.
+description: Sets up Stigmer for the project in front of you and keeps working with it. Stigmer runs AI agents for the users of the person's own app, calling the app's own tools. Use when the person asks to set up Stigmer, to add an AI agent for their app's users, to put an agent's chat in their app, or to make, run, change or read Stigmer agents.
 ---
 
 # Set up Stigmer for this project
 
-Stigmer runs AI agents for the people who use this app: an agent takes a file a
-user hands it (a ledger, a ticket export, a contract) and hands back the work.
-You will take the person from nothing to their agent's chat inside their own
-app, in this order. Each step ends with something they can see; tell them what
-it is in one line.
+Stigmer runs AI agents for the people who use this app, and those agents call
+the app's own tools: an agent answers "which invoices are overdue?" by calling
+the app's `list_invoices`. You will take the person from nothing to an agent in
+their own app that has called one of their app's tools, in this order. Each
+step ends with something they can see; tell them what it is in one line.
 
 Stigmer is in Beta. Say so once, at step 1, in these words, with the page:
 "Stigmer is in Beta: things may change, and your work is kept. Tell us what
 breaks." (https://stigmer.ai/docs/beta)
 
-0. Find the command line
+0. The command line and the plugin
 1. Where it runs, and signing in
-2. What should your agent do for your users?
-3. The model key
-4. Watch it work
-5. Make it yours
-6. Put it in your app
-7. Bring others in
+2. Read their app
+3. An agent for their product
+4. Into their app
+5. Their tools, by the simplest route
+6. The model key
+7. Prove it
+8. Bring others in
+
+Some steps hand off to another of Stigmer's skills. Print it with
+`stigmer coding-agent <skill>` (`integrate`, `build`, `run`, `operate`, or
+`stigmer` for questions about Stigmer itself), follow it for that step, then
+come back here. It comes with the command line you installed, so it names only
+commands that version has.
 
 ## Rules for every step
 
 - Use the person's own words for their product; call the people who use it
   "users".
-- Ask before writing anything outside `stigmer/`, `stigmer-output/`,
-  `.gitignore`, the stack's env file and the two files step 6 hands over.
+- Ask before writing anything outside the repository, and inside it outside
+  `stigmer/`, `.gitignore`, the stack's env file and the files step 4 and step
+  5 hand over.
 - Never print, echo or ask for a key, and never put one on a command line. A
   key travels only through stdin or a file the CLI writes itself.
 - Never make a second service account or overwrite an existing agent without
   asking.
+- Ask nothing the code answers. Read first; ask only what is the person's to
+  choose.
 - When a command fails, stop and say what failed in plain words, with the one
   next thing to do. The CLI's own message usually says it; quote it. When the
   server named a place to ask for help (a `Stuck? …` line), pass that line on
   too, so the person knows where to ask.
-- Commands that wait on the person (`stigmer auth login`) can take minutes. Run
-  them in the background where your tool allows it, or with the longest timeout
-  it allows, and tell the person what will open.
+- Commands that wait on the person (`stigmer auth login`,
+  `stigmer connect agent`) can take minutes. Run them in the background where
+  your tool allows it, or with the longest timeout it allows, and tell the
+  person what will open.
 
-## 0. Find the command line
+## 0. The command line and the plugin
 
 Run `stigmer version`. If it is missing, ask the person, then install it with
 `npm install -g @stigmer/cli` (or `brew install stigmer/tap/stigmer` on a Mac
 with Homebrew).
+
+Then ask once, in one line: "Stigmer has a plugin for your coding agent, so it
+can help with Stigmer next time too. It goes in your own settings for this
+tool, not this repository. Install it?" On a yes, run the line for the tool you
+are in:
+
+- Claude Code: `claude plugin install stigmer --marketplace stigmer/coding-agent-plugin`
+- Codex: `codex plugin marketplace add stigmer/coding-agent-plugin`, then
+  `codex plugin add stigmer@stigmer`
+- Cursor: `git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local/stigmer`,
+  then Reload Window
+
+If the install fails (no network here, or the tool refuses), say so in one line
+and go on: nothing below needs it. Keep following this guide in this session
+either way; a plugin installed now serves your tool from its next session.
 
 ## 1. Where it runs, and signing in
 
@@ -73,43 +99,114 @@ the person signs in there. Where no browser can open (an SSH session, a remote
 sandbox), run `stigmer auth login --device` and tell the person to open the
 address it prints and enter the code. `stigmer auth whoami` says who they are
 and which organization the CLI uses, and ends with a `Stuck? …` line when the
-server names a place to ask for help: keep it for when something fails. If it says none is set and they belong to
-several, ask which and run `stigmer config context set --org <slug>`.
+server names a place to ask for help: keep it for when something fails. If it
+says none is set and they belong to several, ask which and run
+`stigmer config context set --org <slug>`.
 
-## 2. What should your agent do for your users?
+## 2. Read their app
 
-Read this repository first: the README, the routes and pages, the data models,
-the nouns the code uses. Then run `stigmer example list` and suggest the
-example that fits the app, saying why in one line ("Invoice match: your app
-stores purchase orders and invoices"). If none fits, propose an agent of their
-own from what the app does: a short name for its job (`ticket-triage`, not
-`my-agent`), and instructions that say what file it takes and what it saves.
+Read the repository before asking anything: the README, the routes and pages,
+the data models, the nouns the code uses. Find three things, and tell the
+person what you found in three lines:
 
-The person chooses. Then:
+- **The stack**: Next.js, or a Node, Python, Go or Java backend with a React
+  page.
+- **How their users sign in**: the auth library or provider (Auth0, Clerk,
+  NextAuth, Okta, their own sessions) and where the code reads the signed-in
+  user.
+- **The tools it already has** that an agent could call for a user: an MCP
+  server (its address and how it checks who calls it), API routes that read or
+  change the user's data, or actions only the page can do (open a screen, fill
+  a form).
 
-- **An example**: `stigmer example get <id>` writes its manifest and sample
-  files into `stigmer/<id>/`.
-- **Their own**: write the manifest into `stigmer/<slug>.yaml`, in this shape,
-  and show it to them:
+**With no app** (an empty folder, or a repository with no product in it),
+offer the sample product, a small shop with its own sign-in and its own tool
+server: `stigmer example get order-desk`. It writes the shop into the current
+folder and prints how to start it. Then read it as above: it is their app for
+the rest of this guide.
 
-  ```yaml
-  apiVersion: agentic.stigmer.ai/v1
-  kind: Agent
-  metadata:
-    name: <slug>
-  spec:
-    description: <one line>
-    instructions: |
-      <what it reads, what it does, and the file it hands back: "Hand back the summary as a file named summary.md">
-  ```
+## 3. An agent for their product
 
-Make it with `stigmer apply -f <the manifest>`. Their agent is now a file in
-their repository they can review and commit. If an agent with that slug already
-exists, ask before applying over it.
+Propose one agent from what the app does, for its users: a short name for its
+job (`invoice-checker`, not `my-agent`), what it does in one line, and which of
+the app's tools it calls ("it calls your `list_invoices` to answer questions
+about a customer's invoices"). Run `stigmer example list` and suggest an
+example only when one fits better than an agent of their own, saying why in
+one line.
 
-## 3. The model key
+The person chooses. Write the manifest into `stigmer/<slug>.yaml`, in this
+shape, and show it to them:
 
-Run `stigmer provider-key list`. If a provider is ready, this step is done.
+```yaml
+apiVersion: agentic.stigmer.ai/v1
+kind: Agent
+metadata:
+  name: <slug>
+spec:
+  description: <one line>
+  instructions: |
+    <who it serves, which of the app's tools it calls for what, and what it answers>
+```
+
+For an example, `stigmer example get <id>` writes its manifest into
+`stigmer/<id>/` instead. Make it with `stigmer apply -f <the manifest>`. Their
+agent is now a file in their repository they can review and commit. If an agent
+with that slug already exists, ask before applying over it.
+
+## 4. Into their app
+
+1. **On Stigmer Cloud or their own server**, the app's backend signs its users
+   in to Stigmer with an admin service account's key:
+   - `stigmer service-account list`. If an admin account for the app exists
+     (`app-backend`), use it; never make a second without asking. Otherwise
+     `stigmer service-account create app-backend --role admin`.
+   - Pick the stack's env file (`.env.local` for Next.js, `.env` otherwise) and
+     check it is git-ignored (`git check-ignore <file>`); add it to
+     `.gitignore` if not. Then
+     `stigmer apikey create --service-account app-backend --name <the app's name> --save-to-env <that file>`.
+     The CLI writes `STIGMER_API_KEY` into the file and prints only where it
+     went.
+   - `stigmer embedding set --create-accounts-on-sign-in on --sign-in-role member`,
+     so a user's Stigmer account is made the first time the app signs them in.
+2. `stigmer app-handover --stack <nextjs|node|python|go|java> --agent <slug> --write .`
+   writes the token route and the chat component, and says what to install.
+3. Fit them into the app: in the route, replace `currentUser` with the app's own
+   session read (step 2 found where it is); put `<StigmerAgentChat />` on the
+   page where their users would use the agent, and install what the handover
+   said.
+4. **On this computer** (`stigmer up`), the handover is the development chat
+   alone, with no token: there is nobody to sign in. Say that going live means
+   running the agent on Stigmer Cloud or a server that signs people in, and
+   running this step again there.
+
+## 5. Their tools, by the simplest route
+
+Connect the tools step 2 found, each by the first route that fits it. The
+integrate skill (`stigmer coding-agent integrate`, "Their tools, by the
+simplest route") says how to wire each one:
+
+- **A tool server that accepts their users' own tokens**: the agent calls it as
+  the signed-in user, with no second sign-in (`toolTokens` on the chat).
+- **A tool server with its own sign-in**: the chat offers Sign in.
+- **Actions only the page can do**: tools the page answers (`customTools`).
+- **A server that takes no per-user token**: a key of the app's own, in the
+  embedding settings' vaults.
+
+Then list the tools the agent will see, as the person, with
+`stigmer connect agent <slug>` (add `--server <name>` when it has several). When
+the manifest has a `tools` list, it is the whole list the agent may use: add
+the ones it should call (`mcp__<server>__<tool>`), keeping every other tool it
+needs. Apply it again.
+
+Stigmer Cloud's runners cannot reach `localhost`. On Cloud, a tool server on the
+person's own computer needs a public address: its deployment, or a quick tunnel
+started only with their yes. Say this before wiring a `localhost` address, or
+use `customTools` for what the page can do itself.
+
+## 6. The model key
+
+Now, just before the first run, the agent needs a model key. Run
+`stigmer provider-key list`. If a provider is ready, this step is done.
 
 If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
 `printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`
@@ -124,11 +221,12 @@ With nothing to read it asks for nothing and sends nothing, and says where:
 
 - **The console**: it names the page, as `Add it in the console: …/models` or
   as the console's Models & providers page, which is `<console>/models`. Give
-  the person that address, and open it for them with the system's opener (`open`
-  on a Mac, `xdg-open` on Linux, `start` on Windows) when you can. They paste
-  the key there, and the console checks it with the provider as they save it.
-  Wait for them to say it is saved, then run `stigmer provider-key list` and go
-  on when it reads "connected".
+  the person two ways in one line: run `stigmer provider-key set anthropic` in
+  a terminal window of their own, outside this coding agent, where it asks for
+  the key at a hidden prompt; or paste it on that page, which you can open for
+  them with the system's opener (`open` on a Mac, `xdg-open` on Linux, `start`
+  on Windows). Wait for them to say it is saved, then run
+  `stigmer provider-key list` and go on when it reads "connected".
 - **This computer**: it names `stigmer setup`. Ask the person to run
   `stigmer setup` in a terminal window of their own, outside this coding agent:
   it asks for the key at a hidden prompt. When they say it is done, run
@@ -136,74 +234,50 @@ With nothing to read it asks for nothing and sends nothing, and says where:
 - **The runners**: it says "This server's runners use the keys whoever runs them gives them".
   The server keeps no keys. Say so, and who runs them. When
   `stigmer provider-key list` reads "not known", the server cannot see its
-  runners' keys: go on to step 4, whose run shows whether a runner has one.
+  runners' keys: go on to step 7, whose run shows whether a runner has one.
 
 The key is checked with the provider. A key it rejects: quote the words the
 person saw, and send them back to the same place.
 
-## 4. Watch it work
+## 7. Prove it
 
-Run the agent once on its sample, saving what it makes:
+You prove the agent called one of their tools by reading the call in the run's
+own events, never from the model's words. You run it as the person, the
+developer: you cannot sign in to their app as one of its users, and a user's
+conversation is private to that user.
 
-```bash
-stigmer run <slug> -m "<the example's first message>" --attach <each sample> --download stigmer-output/
-```
+1. **The person's own login at the tool**, by its route from step 5:
+   - **A server with its own sign-in**: run `stigmer connect agent <slug>` in
+     the background. It opens their browser at the server's sign-in; they allow
+     it there, and it lists the tools once the login is saved.
+   - **A server that takes their users' tokens**: if it also offers a sign-in,
+     as above. Otherwise the person saves a token their app gives them while
+     signed in (for example from the `/api/tool-token` route step 5 added):
+     they run `stigmer vault set-connection <the server's URL> --mine` in a
+     terminal window of their own and paste it at its hidden prompt.
+   - **A key of the app's own**: nothing to do; the run below names that vault
+     with `--vault <vault>`.
+   - **Page actions only**: there is no terminal proof, because a run from here
+     declares no page tools. Say so plainly, skip to 3, and say the person's
+     message in the app is the proof.
+2. **One run that only their tool can answer**:
+   `stigmer run <slug> -o ndjson -m "<a request about data only the tool has>"`.
+   Never add `--workspace`: the run then runs where the app's users' runs run,
+   and meets the same reach. Read its events: an `agent.mcp_tool_use` event
+   whose `mcp_server_name` is their server and `name` is the tool, then the
+   `agent.mcp_tool_result` whose `mcp_tool_use_id` is that event's `id`, its
+   text, and `is_error`. Tell the person in one line which tool was called and
+   what it answered ("it called your `list_invoices` and got back 3
+   invoices"). No such event means the agent did not call the tool: say what
+   the run did instead, quote its failure if it failed, and fix the manifest's
+   instructions or `tools`, or the login, before trying again.
+3. **Hand them the app**: start it (Next.js 16.4 stops `next dev` when it sees a
+   coding agent and asks for an upgrade; never upgrade on that, ask the person
+   to start it in a terminal of their own), give them the page's address and
+   one message to send as one of their users, and say what they will see: the
+   agent calling the same tool, as that user.
 
-`stigmer example get` printed the exact command for an example. For their own
-agent with no sample, write a small made-up one in the shape their app uses,
-and say it is made up. Add `stigmer-output/` to `.gitignore`.
-
-Then show the person what came back: name the file it saved by its path
-(`stigmer-output/variance-report.md`), offer to open it with the system's
-opener, read it, and say in one line what it shows.
-
-## 5. Make it yours
-
-Offer one change, and make it if they want it: sharper instructions in the
-manifest, a run on one of their own files, or the ready-made Spreadsheet export
-skill. For the skill, run `stigmer example get spreadsheet-export`, then
-`stigmer push skill stigmer/skills/spreadsheet-export`, then add these lines to
-the agent's manifest, under `spec:`:
-
-```yaml
-  skill_refs:
-    - kind: skill
-      slug: spreadsheet-export
-```
-
-Apply the manifest again and run again; its runs now also hand back a `.csv`.
-
-## 6. Put it in your app
-
-1. Find the app's stack: Next.js, a Node, Python, Go or Java backend. The chat
-   is a React component.
-2. **On Stigmer Cloud or their own server**, the app's backend signs its users
-   in to Stigmer with an admin service account's key:
-   - `stigmer service-account list`. If an admin account for the app exists
-     (`app-backend`), use it; never make a second without asking. Otherwise
-     `stigmer service-account create app-backend --role admin`.
-   - Pick the stack's env file (`.env.local` for Next.js, `.env` otherwise) and
-     check it is git-ignored (`git check-ignore <file>`); add it to
-     `.gitignore` if not. Then
-     `stigmer apikey create --service-account app-backend --name <the app's name> --save-to-env <that file>`.
-     The CLI writes `STIGMER_API_KEY` into the file and prints only where it
-     went.
-   - `stigmer embedding set --create-accounts-on-sign-in on --sign-in-role member`,
-     so a user's Stigmer account is made the first time the app signs them in.
-3. `stigmer app-handover --stack <nextjs|node|python|go|java> --agent <slug> --write .`
-   writes the token route and the chat component, and says what to install.
-4. Fit them into the app:
-   - In the route, replace `currentUser` with the app's own session read (its
-     auth library's way to get the signed-in user's id, email and name).
-   - Put `<StigmerAgentChat />` on the page where their users would use the
-     agent, and install what the handover said.
-   - Start the app, open that page, and tell the person where to look.
-5. **On this computer** (`stigmer up`), the handover is the development chat
-   alone, with no token: there is nobody to sign in. Say that going live means
-   running the agent on Stigmer Cloud or a server that signs people in, and
-   running this step again there.
-
-## 7. Bring others in
+## 8. Bring others in
 
 The last step is the person's, in the console: send them to
 `<console>/settings/bring-others-in` (`<console>` is from step 1). There
@@ -215,22 +289,8 @@ needs Stigmer Cloud or a server that signs people in.
 
 ## After setup
 
-The same tools keep working: make agents with manifests and `stigmer apply`,
-run them with `stigmer run`, and read runs with `stigmer list runs --agent <agent>` and
-`stigmer get session <id>`.
-
-Once setup is done, and only then, offer once to keep Stigmer in their coding
-agent for next time: Stigmer's plugin carries this guide as a skill and
-Stigmer's MCP server (`stigmer mcp-server`) for making, running and reading
-agents as typed tools. It is not needed for what was just done, and they can
-say no. If this guide came from the plugin already, skip the offer. The line
-for the tool you are in:
-
-- Claude Code: `claude plugin install stigmer --marketplace stigmer/coding-agent-plugin`
-- Codex: `codex plugin marketplace add stigmer/coding-agent-plugin`, then
-  `codex plugin add stigmer@stigmer`
-- Cursor: `git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local/stigmer`,
-  then Reload Window
-
-With it installed, next time they only say "Set up Stigmer for this project",
-or ask for what they want ("add an agent that drafts replies to tickets").
+The same tools keep working: change the agent with its manifest and
+`stigmer apply`, run it with `stigmer run`, and read runs with
+`stigmer list runs --agent <agent>` and `stigmer get session <id>`. To make the
+agent better (sharper instructions, a ready-made skill, an evaluation of its
+answers), follow the build skill: `stigmer coding-agent build`.
