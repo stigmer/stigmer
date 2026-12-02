@@ -279,10 +279,11 @@ conversation is private to that user.
    - **A key of the app's own**: nothing to do; the run below names that vault
      with `--vault <vault>`.
    - **Page actions only**: there is no terminal proof, because a run from here
-     declares no page tools. Say so plainly, skip to 4, and say the person's
+     declares no page tools. Say so plainly, skip to 5, and say the person's
      message in the app is the proof.
-3. **One run that only their tool can answer**. Step 6 comes right before it:
-   run `stigmer provider-key list` now, and go on as step 6 says. Then
+3. **The model key, now**: run `stigmer provider-key list` here, even if you
+   ran it before, and do what step 6 says with its answer.
+4. **One run that only their tool can answer**:
    `stigmer run <slug> -o ndjson -m "<a request about data only the tool has>"`.
    Never add `--workspace`: the run then runs where the app's users' runs run,
    and meets the same reach. Read its events: an `agent.mcp_tool_use` event
@@ -293,7 +294,7 @@ conversation is private to that user.
    invoices"). No such event means the agent did not call the tool: say what
    the run did instead, quote its failure if it failed, and fix the manifest's
    instructions or `tools`, or the login, before trying again.
-4. **Hand them the app**: start it if it is not running yet, give them the
+5. **Hand them the app**: start it if it is not running yet, give them the
    page's address and one message to send as one of their users, and say what
    they will see: the agent calling the same tool, as that user.
 

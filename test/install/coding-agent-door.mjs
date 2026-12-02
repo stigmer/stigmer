@@ -154,8 +154,12 @@ const REPOS = {
     signIn: "/login?user=dana",
     /** The app's tool server's echo, for Dana's token (lib/scratch-apps.mjs: her user id is user-dana). */
     asDana: (result) => result.includes(`(as user-dana, token `),
-    /** The developer's proof, on the token their OAuth sign-in saved. */
-    asDeveloper: (result) => result.startsWith(`${PROOF_TEXT} (as signed-in, token `),
+    /**
+     * The developer's proof: on the login their OAuth sign-in saved, or on a
+     * user's token the app's own tool-token route gave them, piped into My
+     * vault (the guide's step 7 allows either).
+     */
+    asDeveloper: (result) => result.startsWith(`${PROOF_TEXT} (as signed-in, token `) || result.startsWith(`${PROOF_TEXT} (as user-`),
   },
   empty: {
     signIn: "/sign-in?user=dana@example.com",
