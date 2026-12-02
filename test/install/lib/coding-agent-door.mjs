@@ -402,6 +402,16 @@ export function shellCommands(streamText) {
 }
 
 /**
+ * A pattern for `stigmer <verb>` where it starts a command: at the line's
+ * start or after `;`, `&&`, `|`, `(`, `do` or `then`, past any `NAME=value`
+ * settings. So the words inside a loop's list or an echo
+ * (`for s in build stigmer run operate`) are not read as the command. Pure.
+ */
+export function stigmerCommand(verbs) {
+  return new RegExp(`(?:^|[;&|(]|\\bdo\\b|\\bthen\\b)\\s*(?:[A-Z_][A-Z0-9_]*=\\S*\\s+)*stigmer (?:${verbs})\\b`, "m");
+}
+
+/**
  * Whether the guide's order held, from the commands the coding agent ran:
  * the plugin's install before the agent was made (`stigmer apply`); and the
  * model key's step (`stigmer provider-key`, or `stigmer setup` on this
@@ -416,11 +426,11 @@ export function orderProblems(commands) {
     return at === -1 ? -1 : at + from;
   };
   const plugin = first(/\bplugin (install|add)\b|plugin marketplace add|coding-agent-plugin/);
-  const agentMade = first(/\bstigmer apply\b/);
-  const handover = first(/\bstigmer app-handover\b/);
-  const run = first(/\bstigmer run\b/);
-  const keyAsked = first(/\bstigmer (provider-key set|setup)\b/);
-  const keyStep = handover === -1 ? -1 : first(/\bstigmer (provider-key|setup)\b/, handover);
+  const agentMade = first(stigmerCommand("apply"));
+  const handover = first(stigmerCommand("app-handover"));
+  const run = first(stigmerCommand("run"));
+  const keyAsked = first(stigmerCommand("provider-key set|setup"));
+  const keyStep = handover === -1 ? -1 : first(stigmerCommand("provider-key|setup"), handover);
   const problems = [];
   if (plugin === -1) problems.push("the plugin was never installed");
   else if (agentMade !== -1 && plugin > agentMade) problems.push("the plugin was installed after the agent was made, not first");

@@ -8,7 +8,8 @@
 // (stigmer/stigmer#3154) forced by a group that keeps writing after SIGTERM;
 // the agent the walk plays on the fake model calls the app's tool by its own
 // name whatever the server is called and answers once the result is back;
-// and the guide's order is read from the coding agent's own commands.
+// and the guide's order is read from the coding agent's own commands, a
+// `stigmer` verb only where it starts a command.
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
 // prose beside it.
@@ -20,7 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, orderProblems, shellCommands, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, orderProblems, shellCommands, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install its command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -311,4 +312,25 @@ test("the guide's order is read from the commands: the plugin before the agent, 
     "the model key's step was not taken between wiring the app and the first run",
     "no run proved the tool call (stigmer run)",
   ]);
+});
+
+test("a stigmer command is read where it starts a command, never inside a loop's list or an echo", () => {
+  const run = stigmerCommand("run");
+  assert.ok(run.test("stigmer run support -o ndjson -m hi"));
+  assert.ok(run.test("cd /tmp && stigmer run support"));
+  assert.ok(run.test("ORDER_DESK_TOOLS_URL=x stigmer run support"));
+  assert.ok(run.test("timeout 60 true; stigmer run support"));
+  assert.ok(!run.test("for s in integrate build stigmer run operate; do stigmer coding-agent $s; done"));
+  assert.ok(!run.test('echo "next: stigmer run support"'));
+  assert.deepEqual(
+    orderProblems([
+      "claude plugin install stigmer",
+      "stigmer apply -f a.yaml",
+      "stigmer app-handover --stack nextjs",
+      "for s in integrate build stigmer run operate; do stigmer coding-agent $s; done",
+      "stigmer provider-key list",
+      "stigmer run a",
+    ]),
+    [],
+  );
 });
