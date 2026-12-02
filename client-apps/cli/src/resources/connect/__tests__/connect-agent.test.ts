@@ -8,8 +8,8 @@
 // listServerTools with the agent id, the server's name and the org; a
 // server that asked for a sign-in at the agent's save, at its current
 // address, is listed without one when My vault holds a login there, and off
-// a terminal it stops with the command to run on one, offering no pasted
-// key; an answer recorded at another address asks nothing; a listing
+// where no browser can open it stops with the command to run where one
+// can, offering no pasted key; an answer recorded at another address asks nothing; a listing
 // refused for its login is said in the server's words, ending with the
 // command that signs in again. The renderer names the agent.
 
@@ -95,7 +95,7 @@ function options(overrides: Partial<ConnectAgentOptions> = {}): ConnectAgentOpti
     org: "acme",
     consoleURL: "https://app.stigmer.ai",
     probeLocalConsole: false,
-    interactive: false,
+    browserCanOpen: false,
     ...overrides,
   };
 }
@@ -157,12 +157,12 @@ describe("connectAgent: a server that asked for a sign-in at the agent's save", 
     expect(listCalls).toHaveLength(1);
   });
 
-  it("stops off a terminal with the command to run on one, offering no pasted key", async () => {
+  it("stops where no browser can open with the command to run where one can, offering no pasted key", async () => {
     served = agentWith([{ name: "acme-tools", url: ADDRESS }], [asked(ADDRESS)]);
     const err = await connectAgent(client, options()).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(UsageError);
     const message = String((err as Error).message);
-    expect(message).toContain("MCP server 'acme-tools' of agent 'support' needs a sign-in, which needs an interactive terminal");
+    expect(message).toContain("MCP server 'acme-tools' of agent 'support' needs a sign-in, which needs a browser on this computer");
     expect(message).not.toContain("vault set-secret");
     expect(listCalls).toHaveLength(0);
   });

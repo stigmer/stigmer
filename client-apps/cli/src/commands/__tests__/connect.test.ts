@@ -1,5 +1,7 @@
-// Command-level contract for `connect plugin`: the org guard (issue #140) and
-// the rendering of a listing.
+// Command-level contract for `connect plugin`: the org guard (issue #140),
+// the rendering of a listing, and the sign-in's gate (a browser that can
+// open here, as `stigmer auth login` decides, never whether stderr is a
+// terminal: a coding agent's shell has none).
 //
 // Listing through a runner reads the caller's My vault in an organization.
 // Rather than let the backend reject the request with the cryptic "org value
@@ -72,21 +74,39 @@ vi.mock("../../backend.js", async (importOriginal) => {
 
 // A listing that settles, so the success rendering runs: the plugin's name
 // and its organization as the backend returned them, and two tools.
+// What the command handed the listing: whether it may run the browser sign-in.
+let handedBrowserCanOpen: boolean | undefined;
+
+// Whether the CLI's browser check (auth/browser.ts) says a browser can open.
+let browserOpens = false;
+
+vi.mock("../../auth/browser.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../auth/browser.js")>();
+  return { ...actual, canOpenBrowser: () => browserOpens };
+});
+
 vi.mock("../../resources/connect/connect.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../resources/connect/connect.js")>();
   return {
     ...actual,
-    connectPlugin: async () => ({
-      plugin: { metadata: { slug: "orders", org: serverOrg } },
-      server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
-      tools: [
-        { name: "list_orders", description: "List orders", destructive: false },
-        { name: "cancel_order", description: "Cancel an order", destructive: true },
-      ],
-      dryRun: false,
-    }),
+    connectPlugin: async (_client: unknown, opts: { browserCanOpen: boolean }) => {
+      handedBrowserCanOpen = opts.browserCanOpen;
+      return connected();
+    },
   };
 });
+
+function connected() {
+  return {
+    plugin: { metadata: { slug: "orders", org: serverOrg } },
+    server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
+    tools: [
+      { name: "list_orders", description: "List orders", destructive: false },
+      { name: "cancel_order", description: "Cancel an order", destructive: true },
+    ],
+    dryRun: false,
+  };
+}
 
 vi.mock("../../config/index.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../config/index.js")>();
@@ -156,6 +176,8 @@ let savedApiKey: string | undefined;
 beforeEach(() => {
   configOverride = undefined;
   singleOrg = false;
+  handedBrowserCanOpen = undefined;
+  browserOpens = false;
   serverOrg = "stigmer";
   organizationGet = undefined;
   savedOrg = process.env.STIGMER_ORG;
@@ -234,5 +256,23 @@ describe("connect plugin org guard", () => {
         { name: "cancel_order", description: "Cancel an order", destructive: true },
       ],
     });
+  });
+});
+
+describe("connect plugin's sign-in gate", () => {
+  it("lets the sign-in run wherever a browser can open, with no terminal (a coding agent's shell)", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    browserOpens = true;
+    await runConnect("plg_test");
+    expect(handedBrowserCanOpen).toBe(true);
+  });
+
+  it("stops the sign-in where no browser can open (CI, an SSH session), whatever the terminal", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    browserOpens = false;
+    await runConnect("plg_test");
+    expect(handedBrowserCanOpen).toBe(false);
   });
 });

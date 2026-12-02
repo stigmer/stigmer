@@ -17,6 +17,7 @@ import {
   resolveConsoleURL,
   resolveOrganization,
 } from "../config/index.js";
+import { canOpenBrowser } from "../auth/browser.js";
 import { UsageError } from "../errors/index.js";
 import { renderValue } from "../output/command-result.js";
 import type { OutputFlags } from "../output/format.js";
@@ -101,7 +102,7 @@ async function runConnectAgent(
     org,
     consoleURL: resolveConsoleURL(client.config),
     probeLocalConsole: activeBackend(client.config).entry === undefined,
-    interactive: process.stderr.isTTY === true,
+    browserCanOpen: canOpenBrowser(),
     signInAgain: options.signInAgain === true,
   });
 
@@ -169,7 +170,7 @@ async function runConnect(
     dryRun: options.dryRun === true,
     consoleURL: resolveConsoleURL(client.config),
     probeLocalConsole: activeBackend(client.config).entry === undefined,
-    interactive: process.stderr.isTTY === true,
+    browserCanOpen: canOpenBrowser(),
     signInAgain: options.signInAgain === true,
   });
 
