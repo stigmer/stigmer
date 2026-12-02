@@ -59,8 +59,8 @@ Run `stigmer version`. If it is missing, ask the person, then install it with
 `npm install -g @stigmer/cli` (or `brew install stigmer/tap/stigmer` on a Mac
 with Homebrew).
 
-Then the plugin, whether or not the command line was already there. Ask once,
-in one line: "Stigmer has a plugin for your coding agent, so it
+Then the plugin, before step 1, whether or not the command line was already
+there. Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
 can help with Stigmer next time too. It goes in your own settings for this
 tool, not this repository. Install it?" On a yes, run the line for the tool you
 are in:
@@ -213,7 +213,8 @@ actions go through `customTools`. Say this before wiring a local address.
 ## 6. The model key
 
 Now, just before the first run, the agent needs a model key. Run
-`stigmer provider-key list`. If a provider is ready, this step is done.
+`stigmer provider-key list` here, even if you ran it earlier: what it says now
+decides this step. If a provider is ready, this step is done.
 
 If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
 `printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`

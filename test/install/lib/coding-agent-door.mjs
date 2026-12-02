@@ -403,26 +403,29 @@ export function shellCommands(streamText) {
 
 /**
  * Whether the guide's order held, from the commands the coding agent ran:
- * the plugin's install before signing in, and the model key asked after the
- * app was wired (`stigmer app-handover`) and before the first run
- * (`stigmer run`). Each check is a sentence when it failed. Pure.
+ * the plugin's install before the agent was made (`stigmer apply`); and the
+ * model key's step (`stigmer provider-key`, or `stigmer setup` on this
+ * computer) taken after the app was wired (`stigmer app-handover`) and
+ * before the first run (`stigmer run`), with no key set or asked for before
+ * the app was wired (reading the list early asks nothing). Each check is a
+ * sentence when it failed. Pure.
  */
 export function orderProblems(commands) {
-  const first = (pattern) => commands.findIndex((command) => pattern.test(command));
+  const first = (pattern, from = 0) => {
+    const at = commands.slice(from).findIndex((command) => pattern.test(command));
+    return at === -1 ? -1 : at + from;
+  };
   const plugin = first(/\bplugin (install|add)\b|plugin marketplace add|coding-agent-plugin/);
-  const signIn = first(/\bstigmer auth login\b/);
+  const agentMade = first(/\bstigmer apply\b/);
   const handover = first(/\bstigmer app-handover\b/);
-  // Asking is a write or the question where it goes; reading the list early asks nothing.
-  const key = first(/\bstigmer (provider-key set|setup)\b/);
   const run = first(/\bstigmer run\b/);
+  const keyAsked = first(/\bstigmer (provider-key set|setup)\b/);
+  const keyStep = handover === -1 ? -1 : first(/\bstigmer (provider-key|setup)\b/, handover);
   const problems = [];
   if (plugin === -1) problems.push("the plugin was never installed");
-  else if (signIn !== -1 && plugin > signIn) problems.push("the plugin was installed after signing in, not first");
-  if (key === -1) problems.push("the model key was never asked about (stigmer provider-key set)");
-  else {
-    if (handover !== -1 && key < handover) problems.push("the model key was asked before the app was wired");
-    if (run !== -1 && key > run) problems.push("the model key was asked after the first run");
-  }
+  else if (agentMade !== -1 && plugin > agentMade) problems.push("the plugin was installed after the agent was made, not first");
+  if (keyAsked !== -1 && handover !== -1 && keyAsked < handover) problems.push("the model key was asked before the app was wired");
+  if (keyStep === -1 || (run !== -1 && keyStep > run)) problems.push("the model key's step was not taken between wiring the app and the first run");
   if (run === -1) problems.push("no run proved the tool call (stigmer run)");
   return problems;
 }
