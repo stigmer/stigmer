@@ -160,6 +160,17 @@ const REPOS = {
   },
 };
 
+/** Every model call the fake answered, as `{ body }`, parsed from its raw body (lib/fake-model.mjs `bodies`). */
+function seenRequests(fake) {
+  return fake.bodies().flatMap((raw) => {
+    try {
+      return [{ body: JSON.parse(raw) }];
+    } catch {
+      return [];
+    }
+  });
+}
+
 function log(step) {
   process.stdout.write(`coding-agent-door: ${step}\n`);
 }
@@ -343,13 +354,13 @@ async function main() {
     const sessionId = randomUUID();
     const prompt = `${promptBody} Use the Stigmer at ${server.baseUrl}.`;
     log(`claude -p in ${appDir}${args.model === "" ? "" : ` on ${args.model}`}${claudeKey === "" ? "" : " (DOOR_ANTHROPIC_API_KEY)"}: ${prompt}`);
-    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)"] });
-    const proven = () => toolResultsSeen(fake.requests()).some(repo.asDeveloper);
+    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)", "Bash(sed *)"] });
+    const proven = () => toolResultsSeen(seenRequests(fake)).some(repo.asDeveloper);
     const chatPageOf = () =>
       filesUnder(join(appDir, "app")).find((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"));
     for (let i = 0; i < args.maxTurns && !(proven() && chatPageOf() !== undefined); i++) {
       log(`the coding agent stopped (${turn.result.slice(0, 160).replace(/\n/g, " ")}); answering`);
-      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)"] });
+      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)", "Bash(sed *)"] });
     }
     log(`the coding agent's last word: ${turn.result.slice(0, 300).replace(/\n/g, " ")}`);
 
@@ -357,8 +368,8 @@ async function main() {
     const stream = readFileSync(streamPath, "utf8");
     const problems = orderProblems(shellCommands(stream));
     check(problems.length === 0, `the guide's order did not hold: ${problems.join("; ")}`);
-    const proofs = toolResultsSeen(fake.requests()).filter(repo.asDeveloper);
-    check(proofs.length > 0, `the coding agent's own run never called the app's tool (the tool results the agent saw: ${JSON.stringify(toolResultsSeen(fake.requests()))})`);
+    const proofs = toolResultsSeen(seenRequests(fake)).filter(repo.asDeveloper);
+    check(proofs.length > 0, `the coding agent's own run never called the app's tool (the tool results the agent saw: ${JSON.stringify(toolResultsSeen(seenRequests(fake)))})`);
     log(`the coding agent's own run called the app's tool, which answered: ${proofs[0]}`);
 
     // What the door must have left behind.
@@ -398,7 +409,7 @@ async function main() {
       const tarballs = readdirSync(packDir).filter((f) => f.endsWith(".tgz")).map((f) => join(packDir, f));
       execFileSync("npm", ["install", "--no-audit", "--no-fund", ...tarballs], { cwd: appDir, stdio: "inherit", env: { ...env, npm_config_prefix: undefined } });
     }
-    const resultsBefore = toolResultsSeen(fake.requests()).length;
+    const resultsBefore = toolResultsSeen(seenRequests(fake)).length;
     app = spawn("npx", ["next", "dev", "-p", String(appPort)], {
       cwd: appDir,
       env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(appPort), ...(args.repo === "empty" ? { ORDER_DESK_TOOLS_URL: env.ORDER_DESK_TOOLS_URL } : {}) },
@@ -422,8 +433,8 @@ async function main() {
       await box.press("Enter");
       await page.getByText(DOOR_REPLY).first().waitFor({ timeout: 120_000 });
       check((await page.getByRole("button", { name: /^Sign in to / }).count()) === 0, "the chat offered a Sign in");
-      const asDana = toolResultsSeen(fake.requests()).slice(resultsBefore).filter(repo.asDana);
-      check(asDana.length > 0, `the chat's run never called the app's tool as Dana (the tool results after the message: ${JSON.stringify(toolResultsSeen(fake.requests()).slice(resultsBefore))})`);
+      const asDana = toolResultsSeen(seenRequests(fake)).slice(resultsBefore).filter(repo.asDana);
+      check(asDana.length > 0, `the chat's run never called the app's tool as Dana (the tool results after the message: ${JSON.stringify(toolResultsSeen(seenRequests(fake)).slice(resultsBefore))})`);
       log(`the app signed Dana in through its own sign-in; her chat's run called the app's tool as her: ${asDana[0]}`);
     } finally {
       await browser.close();

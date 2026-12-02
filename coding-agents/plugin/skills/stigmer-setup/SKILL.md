@@ -240,7 +240,8 @@ With nothing to read it asks for nothing and sends nothing, and says where:
 - **The runners**: it says "This server's runners use the keys whoever runs them gives them".
   The server keeps no keys. Say so, and who runs them. When
   `stigmer provider-key list` reads "not known", the server cannot see its
-  runners' keys: go on to step 7, whose run shows whether a runner has one.
+  runners' keys: that is not a missing key. Go on to step 7 without asking the
+  person for one; its run shows whether a runner has one.
 
 The key is checked with the provider. A key it rejects: quote the words the
 person saw, and send them back to the same place.

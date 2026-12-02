@@ -502,18 +502,21 @@ The function may return the token or a promise of it. If only your backend can
 read the user's token, fetch it from a route of your own, as the page fetches
 its Stigmer token.
 
-The Agent names the server with the token's slot in its `Authorization` header:
+The Agent names the server by its address alone: the token the chat saves at
+that address is the server's login.
 
 ```yaml validate-as="Agent.spec"
 mcp_servers:
   - name: acme-tools
     url: https://api.acme.com/mcp
-    headers:
-      Authorization: Bearer ${ACME_USER_TOKEN}
 ```
 
-A server written by its address alone that answers with an OAuth sign-in works
-too: the chat no longer offers that sign-in, and the token fills it.
+When the server also offers an OAuth sign-in, the Agent's save records it: you
+sign in to it once yourself with `stigmer connect agent support`, to check its
+tools and run the Agent from your terminal, and the chat never offers that
+sign-in to a user whose token it saved. A header naming the token's slot,
+`Authorization: Bearer ${ACME_USER_TOKEN}`, works too, but every run then needs
+that key, and no sign-in is ever offered for the server.
 
 - **Fresh on every turn.** Before every message the user sends, and every answer
   that resumes a turn (an approval, an answer to one of your app's own tools),
