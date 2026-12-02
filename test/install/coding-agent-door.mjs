@@ -398,13 +398,16 @@ async function main() {
     const sessionId = randomUUID();
     const prompt = `${promptBody} Use the Stigmer at ${server.baseUrl}.`;
     log(`claude -p in ${appDir}${args.model === "" ? "" : ` on ${args.model}`}${claudeKey === "" ? "" : " (DOOR_ANTHROPIC_API_KEY)"}: ${prompt}`);
-    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)", "Bash(sed *)"] });
+    // The CLI the walk installed, also by its full path, as a coding agent
+    // sometimes calls it (refused, it went looking for another install).
+    const doorTools = ["Bash(claude plugin *)", "Bash(codex *)", "Bash(sed *)", `Bash(${join(npmPrefix, "bin", "stigmer")} *)`, `Bash(${join(npmPrefix, "bin", "stigmer")})`];
+    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, args, { allowedTools: doorTools });
     const proven = () => toolResultsSeen(seenRequests(fake)).some(repo.asDeveloper);
     const chatPageOf = () =>
       filesUnder(join(appDir, "app")).find((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"));
     for (let i = 0; i < args.maxTurns && !(proven() && chatPageOf() !== undefined); i++) {
       log(`the coding agent stopped (${turn.result.slice(0, 160).replace(/\n/g, " ")}); answering`);
-      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, args, { allowedTools: ["Bash(claude plugin *)", "Bash(codex *)", "Bash(sed *)"] });
+      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, args, { allowedTools: doorTools });
     }
     log(`the coding agent's last word: ${turn.result.slice(0, 300).replace(/\n/g, " ")}`);
 
