@@ -308,12 +308,21 @@ describe("connect plugin's sign-in gate", () => {
     expect(signInCanFinishHere()).toBe(true);
   });
 
-  it("never signs in in CI, whatever the browser check says (a Mac or Windows runner reads as a desktop)", async () => {
+  it("in CI, signs in only at a terminal, never by the browser check alone (a Mac or Windows runner reads as a desktop)", async () => {
     const { signInCanFinishHere } = await import("../connect.js");
-    browserOpens = true;
-    expect(signInCanFinishHere({ CI: "true" })).toBe(false);
-    expect(signInCanFinishHere({ CI: "false" })).toBe(true);
-    expect(signInCanFinishHere({})).toBe(true);
+    const saved = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+    try {
+      browserOpens = true;
+      Object.defineProperty(process.stderr, "isTTY", { value: false, configurable: true });
+      expect(signInCanFinishHere({ CI: "true" }), "CI, no terminal").toBe(false);
+      expect(signInCanFinishHere({ CI: "false" })).toBe(true);
+      expect(signInCanFinishHere({})).toBe(true);
+      Object.defineProperty(process.stderr, "isTTY", { value: true, configurable: true });
+      expect(signInCanFinishHere({ CI: "true" }), "CI at a terminal, as a journey drives it").toBe(true);
+    } finally {
+      if (saved === undefined) delete (process.stderr as { isTTY?: boolean }).isTTY;
+      else Object.defineProperty(process.stderr, "isTTY", saved);
+    }
   });
 
   it("stops where neither holds (CI, a pipe)", async () => {
