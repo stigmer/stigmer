@@ -554,7 +554,7 @@ Behaviour hook for listing one plugin server's tools.
 **Signature**
 
 ```tsx
-function usePluginTools(pluginId: string | null, server: string, org: string): UseServerToolsReturn
+function usePluginTools(pluginId: string | null, server: string, org: string): UsePluginToolsReturn
 ```
 
 <TypeTable
@@ -562,6 +562,17 @@ function usePluginTools(pluginId: string | null, server: string, org: string): U
     pluginId: { type: "string | null", description: "The plugin's id; `null` holds the hook idle.", required: true },
     server: { type: "string", description: "The server's name in the plugin.", required: true },
     org: { type: "string", description: "The organization whose runner reaches the server.", required: true },
+  }}
+/>
+
+**Returns** — `UsePluginToolsReturn`
+
+<TypeTable
+  type={{
+    check: { type: "() => Promise<void>", description: "Ask the server for its tools now." },
+    error: { type: "Error | null", description: "The last check's failure, or `null`." },
+    isChecking: { type: "boolean", description: "`true` while a check is in flight." },
+    tools: { type: "readonly PluginTool[] | null", description: "The tools the last check listed, or `null` before the first one lands." },
   }}
 />
 
@@ -1903,11 +1914,6 @@ Options for [`usePluginServerSignIn`](#usepluginserversignin).
     optionalSignIn: { type: "boolean", description: "Offer a sign-in to an HTTP server with no sign-in record that sends no `Authorization` header: an MCP server an agent writes itself, whose run reads a login at its address when one is saved." },
   }}
 />
-
-
-### UsePluginToolsReturn
-
-Return value of [`usePluginTools`](#useplugintools).
 
 
 ### withPlugin
