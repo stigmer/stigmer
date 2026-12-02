@@ -323,6 +323,11 @@ test("a stigmer command is read where it starts a command, never inside a loop's
   assert.ok(!run.test("for s in integrate build stigmer run operate; do stigmer coding-agent $s; done"));
   assert.ok(!run.test('echo "next: stigmer run support"'));
   assert.deepEqual(
+    orderProblems(["claude plugin install stigmer", "stigmer apply -f a.yaml", "stigmer app-handover --stack nextjs", "stigmer provider-key list; stigmer run a -o ndjson -m hi"]),
+    [],
+    "the guide's one line, the key's check then the run, is in order",
+  );
+  assert.deepEqual(
     orderProblems([
       "claude plugin install stigmer",
       "stigmer apply -f a.yaml",

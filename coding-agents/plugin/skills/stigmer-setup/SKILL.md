@@ -218,9 +218,9 @@ actions go through `customTools`. Say this before wiring a local address.
 
 ## 6. The model key
 
-Now, just before the first run, the agent needs a model key. Run
-`stigmer provider-key list` here, even if you ran it earlier: what it says now
-decides this step. If a provider is ready, this step is done.
+The agent needs a model key just before its first run. Step 7 checks it with
+`stigmer provider-key list` in the same command line as that run; what it says
+then decides this step. If a provider is ready, this step is done.
 
 If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
 `printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`
@@ -281,13 +281,13 @@ conversation is private to that user.
    - **A key of the app's own**: nothing to do; the run below names that vault
      with `--vault <vault>`.
    - **Page actions only**: there is no terminal proof, because a run from here
-     declares no page tools. Say so plainly, skip to 5, and say the person's
+     declares no page tools. Say so plainly, skip to 4, and say the person's
      message in the app is the proof.
-3. **The model key, now**: run `stigmer provider-key list` here, even if you
-   ran it before, and do what step 6 says with its answer.
-4. **One run that only their tool can answer**:
-   `stigmer run <slug> -o ndjson -m "<a request about data only the tool has>"`.
-   Never add `--workspace`: the run then runs where the app's users' runs run,
+3. **The model key, then one run that only their tool can answer**, as this
+   one command line, the key's check first even if you ran it before:
+   `stigmer provider-key list; stigmer run <slug> -o ndjson -m "<a request about data only the tool has>"`.
+   When the list shows no provider ready, the run is refused for its key:
+   do what step 6 says, then run the line again. Never add `--workspace`: the run then runs where the app's users' runs run,
    and meets the same reach. Read its events: an `agent.mcp_tool_use` event
    whose `mcp_server_name` is their server and `name` is the tool, then the
    `agent.mcp_tool_result` whose `mcp_tool_use_id` is that event's `id`, its
@@ -296,7 +296,7 @@ conversation is private to that user.
    invoices"). No such event means the agent did not call the tool: say what
    the run did instead, quote its failure if it failed, and fix the manifest's
    instructions or `tools`, or the login, before trying again.
-5. **Hand them the app**: start it if it is not running yet, give them the
+4. **Hand them the app**: start it if it is not running yet, give them the
    page's address and one message to send as one of their users, and say what
    they will see: the agent calling the same tool, as that user.
 
