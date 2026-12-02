@@ -1,0 +1,127 @@
+# =============================================================================
+# Maven cache writer (main only)
+# =============================================================================
+# Three Gate lanes restore a setup-java Maven cache: java-sdk on the default
+# key (every pom.xml), docs-snippets and sdk-quickstarts each on a key of their
+# own (the stubs' and SDK's POMs and the lane's workflow file). A pull
+# request's or a merge-queue entry's save stays in its own ref, and ci.gate has
+# no push trigger, so without this lane a key changed by a merge stays empty
+# for every later pull request until someone dispatches the Gate on main. An
+# empty key means each run downloads the whole Maven repository from Central,
+# and a failed download fails the lane (#3286).
+#
+# This lane is the one writer that main's scope gets for those keys. Each
+# matrix entry resolves the cache under exactly the key its lane resolves
+# (the same cache-dependency-path), then runs every Maven command the three
+# lanes run (the stubs' install, the SDK's install with its tests, the
+# classpath step), so each entry holds every plugin and dependency any of them
+# reads. On an exact hit setup-java saves nothing.
+#
+# When it runs:
+#   - on a push to main that changes a POM, a reading lane's workflow, or
+#     this file, so a changed key has an entry before the next pull request
+#     asks for it;
+#   - daily, because an entry nobody reads is evicted while the repository's
+#     cache sits above its 10 GB quota (ci.tauri-linux-deps-cache.yaml says
+#     how fast);
+#   - on dispatch, as the "warm it now" button.
+#
+# This lane blocks no PR. Red here means the lanes download from Central
+# again: slower, and exposed to its outages, never wrong. A red push or
+# scheduled run files one issue per breakage window.
+# =============================================================================
+
+name: ci.maven-cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/pom.xml"
+      - ".github/workflows/ci.docs-snippets.yaml"
+      - ".github/workflows/ci.sdk-quickstarts.yaml"
+      - ".github/workflows/ci.maven-cache.yaml"
+  schedule:
+    - cron: "23 6 * * *"
+  # A dispatch is watched, so it does not notify.
+  workflow_dispatch:
+
+concurrency:
+  group: maven-cache-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    name: Write the Maven cache (${{ matrix.lane }})
+    # The only runner the reading lanes use.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # setup-java's own default for maven, which ci.java-sdk leaves unset.
+          - lane: java-sdk
+            paths: "**/pom.xml"
+          # Each must match the lane's cache-dependency-path line for line.
+          - lane: docs-snippets
+            paths: |
+              apis/stubs/java/pom.xml
+              sdk/java/pom.xml
+              .github/workflows/ci.docs-snippets.yaml
+          - lane: sdk-quickstarts
+            paths: |
+              apis/stubs/java/pom.xml
+              sdk/java/pom.xml
+              .github/workflows/ci.sdk-quickstarts.yaml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: ${{ matrix.paths }}
+
+      - name: Install the proto stubs
+        working-directory: apis/stubs/java
+        run: mvn -B -ntp install -DskipTests
+
+      # With its tests, so the test runner's providers are in the entry too
+      # (ci.java-sdk runs them).
+      - name: Install the SDK
+        working-directory: sdk/java
+        run: mvn -B -ntp install
+
+      - name: Build the SDK's classpath
+        working-directory: sdk/java
+        run: mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/java-classpath.txt"
+
+  # Push and scheduled runs are unattended; dispatches are watched (#477).
+  # Shared file-or-comment mechanics live in notify-failure.yaml.
+  notify-failure:
+    name: File Maven Cache Writer Failure Issue
+    needs: [write]
+    if: failure() && (github.event_name == 'push' || github.event_name == 'schedule')
+    permissions:
+      issues: write
+    uses: ./.github/workflows/notify-failure.yaml
+    with:
+      label: ci-maven-cache-failure
+      title: "ci.maven-cache: the Maven cache writer is failing on main"
+      body-context: >-
+        This lane fills main's setup-java Maven cache entries for the java-sdk,
+        docs-snippets and sdk-quickstarts lanes to restore. While it is red,
+        a key a merge changed stays empty for pull requests, and those lanes
+        download from Maven Central again: slower, and failed by its outages,
+        never wrong. A failure here is usually a Central outage on a cache
+        miss, or a lane's Maven commands or cache-dependency-path changing
+        without this file following.
