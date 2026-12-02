@@ -4,7 +4,8 @@
  * loud-fail constructor contract, and — through the constructor, the way a
  * composition consumes it — the interpretation rules the extraction moved
  * out of ModelRegistryStore (sanity gate, api-id acceptance, tri-state
- * capabilities, sorted suggestion pools). The store's own suite keeps
+ * capabilities, sorted suggestion pools, a prefixed name read as the row
+ * it names). The store's own suite keeps
  * pinning the same rules through the delegation path, so a divergence
  * between the two surfaces fails one of the two files.
  */
@@ -196,5 +197,50 @@ describe("defaultModel", () => {
     );
     expect(catalog.defaultModel("stigmer")).toBeUndefined();
     expect(catalog.defaultModel("claude")).toBeUndefined();
+  });
+});
+
+describe("a prefixed name is the row it names (catalog-name.ts)", () => {
+  const catalog = newModelCatalogProviderFromDocument(
+    JSON.stringify({
+      models: [
+        {
+          id: "gemini-4-hydrogen",
+          provider: "google",
+          harness: "stigmer",
+          capabilities: { adaptiveThinking: true, thinkingRequired: true },
+        },
+        {
+          id: "claude-x",
+          apiModelId: "claude-x-1",
+          provider: "anthropic",
+          harness: "stigmer",
+          pricingVariants: { fast: {} },
+        },
+        { id: "claude-x", apiModelId: "claude-x-1", provider: "anthropic", harness: "claude" },
+      ],
+    }),
+  );
+
+  it("validates, thinks and prices a prefixed name as its row", () => {
+    expect(catalog.isValidModel("stigmer", "google:gemini-4-hydrogen")).toBe(true);
+    expect(catalog.isValidModelOnAnyHarness("GOOGLE:gemini-4-hydrogen")).toBe(true);
+    expect(catalog.hasCapabilityForHarness("stigmer", "google:gemini-4-hydrogen", "adaptiveThinking")).toBe(true);
+    expect(catalog.hasCapabilityForHarness("stigmer", "google:gemini-4-hydrogen", "thinkingRequired")).toBe(true);
+    expect(catalog.hasPricingVariant("anthropic:claude-x-1", "fast")).toBe(true);
+    expect(catalog.hasPricingVariantForHarness("stigmer", "anthropic:claude-x", "fast")).toBe(true);
+    expect(catalog.providerOf("stigmer", "google:gemini-4-hydrogen")).toBe("google");
+  });
+
+  it("reads each harness's own section: a prefixed name is valid where its row is listed", () => {
+    expect(catalog.isValidModel("claude", "anthropic:claude-x")).toBe(true);
+    expect(catalog.isValidModel("claude", "google:gemini-4-hydrogen")).toBe(false);
+  });
+
+  it("leaves a prefix of another provider than the row's, and a rest no row lists, unlisted", () => {
+    expect(catalog.isValidModel("stigmer", "openai:gemini-4-hydrogen")).toBe(false);
+    expect(catalog.hasCapabilityForHarness("stigmer", "openai:gemini-4-hydrogen", "adaptiveThinking")).toBe(false);
+    expect(catalog.isValidModelOnAnyHarness("google:gemini-9-unlisted")).toBe(false);
+    expect(catalog.providerOf("stigmer", "google:gemini-9-unlisted")).toBe("google");
   });
 });
