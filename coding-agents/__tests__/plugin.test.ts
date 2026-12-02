@@ -229,6 +229,8 @@ describe("the guide", () => {
     expect(guide).toContain("Never print, echo or ask for a key");
     // A route that hands out tokens is checked by its status alone, so no user's token lands in the transcript.
     expect(guide).toContain("read its status code alone");
+    // The env file holding the key is never opened: a read lands it in the transcript.
+    expect(guide).toContain("Once the env\n  file holds a key, never open, read or print it");
   });
 
   it("passes on the help line the command line prints, in the words it prints it", () => {

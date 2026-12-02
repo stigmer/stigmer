@@ -42,7 +42,10 @@ commands that version has.
   key travels only through stdin or a file the CLI writes itself. A token is
   the same: when you check a route that hands one out (the token route, a
   tool-token route), read its status code alone
-  (`curl -s -o /dev/null -w '%{http_code}' …`), never its body.
+  (`curl -s -o /dev/null -w '%{http_code}' …`), never its body. Once the env
+  file holds a key, never open, read or print it, with any tool: add a line
+  with `echo 'NAME=value' >> <file>`, and check one with
+  `grep -c '^NAME=' <file>`, which prints a count, never a value.
 - Never make a second service account or overwrite an existing agent without
   asking.
 - Ask nothing the code answers. Read first; ask only what is the person's to
