@@ -15,11 +15,21 @@
       "types": "./dist/journey/index.d.ts",
       "import": "./dist/journey/index.js",
       "default": "./dist/journey/index.js"
+    },
+    "./apps": {
+      "types": "./dist/apps.d.ts",
+      "import": "./dist/apps.js",
+      "default": "./dist/apps.js"
+    },
+    "./order-desk-tools": {
+      "types": "./dist/order-desk-tools/tools.d.ts",
+      "import": "./dist/order-desk-tools/tools.js",
+      "default": "./dist/order-desk-tools/tools.js"
     }
   },
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "build": "node scripts/generate.mjs --check && tsc -p tsconfig.build.json",
+    "build": "node scripts/generate.mjs --check && tsc -p tsconfig.build.json && tsc -p tsconfig.order-desk-tools.json",
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit"
   },
@@ -48,6 +58,16 @@
         "types": "./dist/journey/index.d.ts",
         "import": "./dist/journey/index.js",
         "default": "./dist/journey/index.js"
+      },
+      "./apps": {
+        "types": "./dist/apps.d.ts",
+        "import": "./dist/apps.js",
+        "default": "./dist/apps.js"
+      },
+      "./order-desk-tools": {
+        "types": "./dist/order-desk-tools/tools.d.ts",
+        "import": "./dist/order-desk-tools/tools.js",
+        "default": "./dist/order-desk-tools/tools.js"
       }
     }
   },

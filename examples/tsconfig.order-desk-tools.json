@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "apps/order-desk",
+    "outDir": "dist/order-desk-tools"
+  },
+  "include": ["apps/order-desk/tools.ts", "apps/order-desk/orders.ts"],
+  "exclude": ["node_modules", "dist"]
+}

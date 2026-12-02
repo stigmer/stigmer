@@ -1,11 +1,16 @@
-// Holds the one list of example agents to its files: the committed module is
-// what the generator writes now, and every rule an example keeps (each folder
+// Holds the one list of example agents, and the apps beside them, to their
+// files: the committed modules are what the generator writes now, and every
+// rule an example keeps (each folder
 // listed, each listed file present, the output named in the instructions and
 // no folder for it, the first message naming its samples, a message for a
 // person's own file, no two ids or agent slugs alike) and every rule a
 // ready-made skill keeps (its SKILL.md present, its frontmatter naming it by
-// its id with a description, no folder for a file it hands back) is both met
-// by the tree and caught when broken.
+// its id with a description, no folder for a file it hands back) and every
+// rule an app keeps (its folder under apps/, a README.md opening with its
+// name, the examples README linking it, an id no example or skill has, the
+// commands to run next) is both met by the tree and caught when broken. The
+// order desk's tool handler is a built entry of the package, so the cloud's
+// public copy imports exactly what `stigmer example get` hands out.
 
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -13,7 +18,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { GENERATED, GENERATED_SLUGS, ROOT, displayName, frontmatterOf, problems, readTree, render, renderSlugs, withLf } from "./generate.mjs";
+import {
+  GENERATED,
+  GENERATED_APPS,
+  GENERATED_SLUGS,
+  ROOT,
+  appFilesOf,
+  displayName,
+  frontmatterOf,
+  problems,
+  readTree,
+  render,
+  renderApps,
+  renderSlugs,
+  withLf,
+} from "./generate.mjs";
 
 const tree = readTree();
 
@@ -24,6 +43,7 @@ test("the tree keeps every rule", () => {
 test("the committed modules are what the generator writes now", () => {
   assert.equal(readFileSync(join(ROOT, GENERATED), "utf8"), render(tree));
   assert.equal(readFileSync(join(ROOT, GENERATED_SLUGS), "utf8"), renderSlugs(tree));
+  assert.equal(readFileSync(join(ROOT, GENERATED_APPS), "utf8"), renderApps(tree));
 });
 
 test("an agent's display name is its slug in words", () => {
@@ -33,7 +53,7 @@ test("an agent's display name is its slug in words", () => {
 /** The real tree with one change, for proving a rule is caught. */
 function broken(change) {
   const catalogue = structuredClone(tree.catalogue);
-  const copy = { catalogue, folders: [...tree.folders], read: tree.read };
+  const copy = { catalogue, folders: [...tree.folders], read: tree.read, appFiles: tree.appFiles };
   change(copy);
   return problems(copy);
 }
@@ -44,10 +64,70 @@ test("a folder the catalogue doesn't list is caught", () => {
   assert.ok(broken((t) => t.folders.push("stray")).includes("stray: a folder catalogue.json doesn't list"));
 });
 
-test("apps/, the runnable apps, is a folder of the package, never an example the catalogue lists", () => {
+test("apps are listed as apps, never offered as an agent example", () => {
   assert.ok(statSync(join(ROOT, "apps")).isDirectory(), "examples/apps exists");
   assert.ok(!tree.folders.includes("apps"), "apps is read as no example");
   assert.ok(!tree.catalogue.examples.some((example) => example.id === "apps"));
+  for (const folder of readdirSync(join(ROOT, "apps"))) {
+    assert.ok(
+      tree.catalogue.apps.some((app) => app.folder === `apps/${folder}`),
+      `apps/${folder} is listed under the catalogue's apps`,
+    );
+    assert.ok(!tree.catalogue.examples.some((example) => example.id === folder), `${folder} is no agent example`);
+  }
+});
+
+const app = tree.catalogue.apps[0];
+
+test("an app's inlined files leave out what an install, a build or a person's settings make", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "examples-app-"));
+  try {
+    for (const path of ["README.md", "src/a.ts", "node_modules/x/index.js", ".next/cache", "dist/a.js", ".env", ".env.example", "tsconfig.tsbuildinfo"]) {
+      const file = join(scratch, path);
+      cpSync(join(ROOT, "catalogue.json"), file, { recursive: true });
+    }
+    assert.deepEqual(
+      appFilesOf(scratch).map((file) => file.path),
+      [".env.example", "README.md", "src/a.ts"],
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("an app without a README that opens with its name, or one the examples README doesn't link, is caught", () => {
+  const renamed = broken((t) => (t.catalogue.apps[0].name = "Order counter"));
+  assert.ok(renamed.includes(`app ${app.id}: its README.md doesn't open with its name, "# Order counter"`), renamed.join("\n"));
+  const unlinked = broken((t) => {
+    t.read = (folder, file) => (folder === "." && file === "README.md" ? "# Examples\n" : tree.read(folder, file));
+  });
+  assert.ok(unlinked.includes(`app ${app.id}: the examples README's apps table doesn't link ${app.folder}/`), unlinked.join("\n"));
+});
+
+test("an app whose folder is missing or outside apps/, or whose id an example has, is caught", () => {
+  const gone = broken((t) => (t.catalogue.apps[0].folder = "apps/none"));
+  assert.ok(gone.includes(`app ${app.id}: no folder apps/none`), gone.join("\n"));
+  const outside = broken((t) => (t.catalogue.apps[0].folder = "variance-report"));
+  assert.ok(outside.includes(`app ${app.id}: its folder is not under apps/`), outside.join("\n"));
+  const clash = broken((t) => (t.catalogue.apps[0].id = first.id));
+  assert.ok(clash.some((line) => line.includes("would be ambiguous")), clash.join("\n"));
+  const silent = broken((t) => (t.catalogue.apps[0].next = []));
+  assert.ok(silent.includes(`app ${app.id}: "next" lists no command to run after getting it`), silent.join("\n"));
+});
+
+test("the order desk's tool handler is the package's order-desk-tools entry, built from the app's own source", () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const config = JSON.parse(readFileSync(join(ROOT, "tsconfig.order-desk-tools.json"), "utf8"));
+  for (const exports of [pkg.exports, pkg.publishConfig.exports]) {
+    assert.equal(exports["./order-desk-tools"].import, "./dist/order-desk-tools/tools.js");
+    assert.equal(exports["./order-desk-tools"].types, "./dist/order-desk-tools/tools.d.ts");
+    assert.equal(exports["./apps"].import, "./dist/apps.js");
+  }
+  assert.equal(config.compilerOptions.rootDir, "apps/order-desk");
+  assert.equal(config.compilerOptions.outDir, "dist/order-desk-tools");
+  assert.ok(config.include.includes("apps/order-desk/tools.ts"));
+  assert.match(pkg.scripts.build, /tsc -p tsconfig\.order-desk-tools\.json/);
+  assert.ok(appFilesOf(join(ROOT, "apps", "order-desk")).some((file) => file.path === "tools.ts"), "the handler is in what `example get` writes");
 });
 
 test("a listed sample missing from its folder is caught", () => {
@@ -146,6 +226,7 @@ test("a Windows checkout's CRLF files read to the modules the repository keeps",
     const crlf = readTree(crlfRoot);
     assert.equal(render(crlf), readFileSync(join(ROOT, GENERATED), "utf8"));
     assert.equal(renderSlugs(crlf), readFileSync(join(ROOT, GENERATED_SLUGS), "utf8"));
+    assert.equal(renderApps(crlf), readFileSync(join(ROOT, GENERATED_APPS), "utf8"));
     assert.equal(withLf(readFileSync(join(crlfRoot, GENERATED), "utf8")), render(crlf));
   } finally {
     rmSync(crlfRoot, { recursive: true, force: true });

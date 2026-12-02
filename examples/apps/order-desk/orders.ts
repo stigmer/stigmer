@@ -1,10 +1,14 @@
 /**
- * The shop's data, in memory. In your product these are your own database
- * and your own rules; the tools in server.ts read them the same way.
+ * The shop's data, in memory, all of it made up. In your product these are
+ * your own database and your own rules; the tools in tools.ts read them the
+ * same way. Each order belongs to one customer, by the email they sign in
+ * with: a customer's own token sees only their orders.
  */
 
 export interface Order {
   readonly id: string;
+  /** Whose order it is: the email its customer signs in with. */
+  readonly customer: string;
   readonly status: "processing" | "shipped" | "delivered";
   readonly items: ReadonlyArray<{ readonly name: string; readonly quantity: number; readonly finalSale: boolean }>;
   readonly carrier: string | null;
@@ -17,6 +21,7 @@ export interface Order {
 export const ORDERS: Readonly<Record<string, Order>> = {
   "1042": {
     id: "1042",
+    customer: "dana@example.com",
     status: "delivered",
     items: [{ name: "Linen shirt, size M", quantity: 1, finalSale: false }],
     carrier: "UPS",
@@ -26,6 +31,7 @@ export const ORDERS: Readonly<Record<string, Order>> = {
   },
   "1043": {
     id: "1043",
+    customer: "dana@example.com",
     status: "shipped",
     items: [{ name: "Wool scarf", quantity: 2, finalSale: true }],
     carrier: "USPS",
@@ -35,6 +41,7 @@ export const ORDERS: Readonly<Record<string, Order>> = {
   },
   "1044": {
     id: "1044",
+    customer: "sam@example.com",
     status: "processing",
     items: [{ name: "Canvas tote", quantity: 1, finalSale: false }],
     carrier: null,
@@ -43,6 +50,13 @@ export const ORDERS: Readonly<Record<string, Order>> = {
     returnBy: null,
   },
 };
+
+/** A customer's orders, newest first, by the email they sign in with. */
+export function ordersOf(customer: string): readonly Order[] {
+  return Object.values(ORDERS)
+    .filter((order) => order.customer === customer)
+    .sort((a, b) => b.id.localeCompare(a.id));
+}
 
 export const REFUND_POLICY = [
   "Items can be returned within 30 days of delivery, unworn and with their tags, for a full refund to the original payment.",
