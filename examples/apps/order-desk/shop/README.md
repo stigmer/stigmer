@@ -67,7 +67,9 @@ npm run --silent token -- dana@example.com | <a command that reads a token on st
 customer, made by the stand-in sign-in and good for five minutes, for trying the
 tools as that customer. Pipe it into what needs it; don't print it.
 
-`ORDER_DESK_SIGNING_KEY` (64 hex characters, `openssl rand -hex 32`) keeps this
-shop's tokens valid across restarts; unset, the shop makes one when it starts.
+`ORDER_DESK_SIGNING_KEY` (64 hex characters, `openssl rand -hex 32`) signs this
+shop's tokens. Unset, the shop signs with the sample's own fixed key, the same
+in every copy, so a token outlives a restart; that gives nothing away here,
+since anyone can get a token anyway. Set your own when you copy this pattern.
 `ORDER_DESK_TOKEN`, unset by default, is the shop's own key: a caller sending it
 sees every order.
