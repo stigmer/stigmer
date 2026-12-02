@@ -1,8 +1,9 @@
 /**
  * Pins the pricing lookup and cost arithmetic (`model-pricing.ts`): the turn
  * cost over disjoint token buckets, the long-prompt price step (stigmer#3131),
- * model-id resolution, the fallback pricing for an unknown model, the pricing
- * table's failure caching, and how the table parses a step.
+ * model-id resolution, the fallback pricing for an unknown model, a prefixed
+ * name priced by the row it names (`catalog-name.ts`), the pricing table's
+ * failure caching, and how the table parses a step.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeTurnCost, getModelPricing, resolveModelId, ensureLoaded } from "../model-pricing.js";
@@ -121,6 +122,52 @@ describe("getModelPricing", () => {
   it("overrides model field in fallback pricing", () => {
     const pricing = getModelPricing("custom-model");
     expect(pricing.model).toBe("custom-model");
+  });
+});
+
+describe("getModelPricing over a loaded table", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  const hydrogen = {
+    id: "gemini-4-hydrogen",
+    displayName: "Gemini 4 Hydrogen",
+    provider: "google",
+    harness: "stigmer",
+    costTier: "standard",
+    pricing: {
+      inputPricePerMillion: 1.5,
+      outputPricePerMillion: 7.5,
+      cacheWritePricePerMillion: 1.5,
+      cacheReadPricePerMillion: 0.075,
+    },
+  };
+
+  /** A fresh copy of the pricer over a table holding only Gemini 4 Hydrogen: the module keeps its table for the process. */
+  async function loadedPricer(): Promise<typeof import("../model-pricing.js")> {
+    vi.resetModules();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ models: [hydrogen] }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    const pricer = await import("../model-pricing.js");
+    await pricer.ensureLoaded();
+    return pricer;
+  }
+
+  it("prices a prefixed name at its row's rates, never the default's", async () => {
+    const pricer = await loadedPricer();
+    const pricing = pricer.getModelPricing("google:gemini-4-hydrogen");
+    expect(pricing.model).toBe("gemini-4-hydrogen");
+    expect(pricing.outputPricePerMillion).toBe(7.5);
+    expect(pricer.resolveModelId("google:gemini-4-hydrogen")).toBe("gemini-4-hydrogen");
+  });
+
+  it("prices a prefix of another provider than the row's at the default", async () => {
+    const pricer = await loadedPricer();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(pricer.getModelPricing("openai:gemini-4-hydrogen").outputPricePerMillion).toBe(DEFAULT_PRICING.outputPricePerMillion);
   });
 });
 

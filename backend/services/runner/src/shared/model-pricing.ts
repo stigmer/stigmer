@@ -8,8 +8,13 @@
  * the step's threshold; the prompt is all of the call's input, cache reads and
  * writes included, and each call is priced on its own. The step is Anthropic's
  * stated rule (the whole request pays, not only the tokens past the line).
+ *
+ * A model is priced by its row's `id`, and a prefixed name
+ * (`google:gemini-4-hydrogen`) by the row it names (`catalog-name.ts`): it
+ * pays its row's rates, never {@link DEFAULT_PRICING}'s.
  */
 
+import { catalogName } from "./catalog-name.js";
 import { getPricingTable, DEFAULT_PRICING } from "./model-pricing-data.js";
 import type { ModelPricing } from "./model-pricing-data.js";
 
@@ -40,9 +45,18 @@ function getMap(): Map<string, ModelPricing> {
   return pricingByModel;
 }
 
+/** The id the pricing table lists `model` by: itself, or the row a prefixed name names. */
+function pricedName(map: Map<string, ModelPricing>, model: string): string {
+  return catalogName(model, (reference) => {
+    const row = map.get(reference);
+    return row === undefined ? undefined : (row.provider ?? "");
+  });
+}
+
 export function resolveModelId(requestedModel: string): string {
   if (!requestedModel || requestedModel === "default") return "default";
-  if (getMap().has(requestedModel)) return requestedModel;
+  const listed = pricedName(getMap(), requestedModel);
+  if (getMap().has(listed)) return listed;
   console.warn(
     `Model "${requestedModel}" not in pricing registry (${getMap().size} models), falling back to "default"`,
   );
@@ -50,7 +64,8 @@ export function resolveModelId(requestedModel: string): string {
 }
 
 export function getModelPricing(model: string): ModelPricing {
-  return getMap().get(model) ?? { ...DEFAULT_PRICING, model };
+  const map = getMap();
+  return map.get(pricedName(map, model)) ?? { ...DEFAULT_PRICING, model };
 }
 
 type Rates = Pick<

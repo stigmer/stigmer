@@ -10,6 +10,10 @@
  * (getModelVisionCapability) and the request facts a row states for its
  * engine (getRequestProfile).
  *
+ * Every lookup reads a name through `catalog-name.ts`: a prefixed name
+ * (`google:gemini-4-hydrogen`) is the row it names, so it resolves, prices
+ * and thinks exactly as its bare name does.
+ *
  * Each engine lists its own models: a row's `harness` names its section, and
  * the same id (`claude-sonnet-5`) may have a row in several. What a turn
  * sends and defaults to is read from its own engine's section
@@ -24,6 +28,7 @@ import {
   REGISTRY_RETRY_POLICY,
 } from "./registry-endpoint.js";
 import { fetchWithRetry } from "./http-retry.js";
+import { catalogName } from "./catalog-name.js";
 import { tryInferProvider } from "./llm-proxy.js";
 
 const CACHE_TTL_MS = 3_600_000;
@@ -145,6 +150,11 @@ function parseVisionCapability(capabilities: unknown): boolean | undefined {
   return typeof vision === "boolean" ? vision : undefined;
 }
 
+/** The name `rows` list `model` by (`catalog-name.ts`): a prefixed name is the row it names. */
+function listedName(rows: readonly RegistryModel[], model: string): string {
+  return catalogName(model, (reference) => rows.find((m) => m.id === reference || m.apiModelId === reference)?.provider);
+}
+
 async function fetchRegistry(): Promise<readonly RegistryModel[]> {
   const url = resolveModelRegistryUrl();
   const res = await fetchWithRetry(url, { headers: buildRegistryHeaders() }, REGISTRY_RETRY_POLICY);
@@ -205,8 +215,9 @@ const REGISTRY_SECTIONS: Readonly<Record<Exclude<Harness, Harness.UNSPECIFIED>, 
  * model rather than one nobody checked.
  */
 export async function isModelListedFor(modelId: string, harness: RegistryHarness): Promise<boolean> {
-  const registry = await getRegistry();
-  return registry.some((m) => m.harness === harness && m.id === modelId);
+  const section = (await getRegistry()).filter((m) => m.harness === harness);
+  const listed = listedName(section, modelId);
+  return section.some((m) => m.id === listed);
 }
 
 /**
@@ -251,7 +262,8 @@ export async function getEconomyModel(primaryModel: string): Promise<string> {
     return named;
   }
 
-  const primary = registry.find((m) => m.id === named || m.apiModelId === named);
+  const listed = listedName(registry, named);
+  const primary = registry.find((m) => m.id === listed || m.apiModelId === listed);
   const targetProvider = primary?.provider ?? tryInferProvider(named);
 
   const sameProviderEconomy = targetProvider === null
@@ -318,7 +330,11 @@ export async function getDefaultModel(harness: RegistryHarness): Promise<string>
  * Graceful degradation:
  *   - Registry unavailable → returns the original string unchanged
  *   - Model not found in registry → returns the original string unchanged
- *   - Model found but has no apiModelId → returns the registry `id` unchanged
+ *   - Model found but has no apiModelId → returns the registry `id`
+ *
+ * A prefixed name of a listed model (`anthropic:claude-haiku-4.5`) resolves
+ * to its row's API id, unprefixed, as the bare name does: the provider's
+ * client and the Claude engine are both sent the provider's own id.
  */
 export async function resolveToApiModelId(registryId: string): Promise<string> {
   if (!registryId) return registryId;
@@ -326,10 +342,11 @@ export async function resolveToApiModelId(registryId: string): Promise<string> {
   const registry = await getRegistry();
   if (registry.length === 0) return registryId;
 
-  const entry = registry.find((m) => m.id === registryId);
+  const listed = listedName(registry, registryId);
+  const entry = registry.find((m) => m.id === listed);
   if (!entry) return registryId;
 
-  return entry.apiModelId ?? registryId;
+  return entry.apiModelId ?? entry.id;
 }
 
 /**
@@ -351,8 +368,9 @@ export async function getModelVisionCapability(
   if (!modelName || modelName === "default") return undefined;
 
   const registry = await getRegistry();
+  const listed = listedName(registry, modelName);
   const entry = registry.find(
-    (m) => m.id === modelName || m.apiModelId === modelName,
+    (m) => m.id === listed || m.apiModelId === listed,
   );
   return entry?.visionCapability;
 }
@@ -372,10 +390,9 @@ export async function getRequestProfile(
 ): Promise<RequestProfile | undefined> {
   if (!modelName || modelName === "default") return undefined;
 
-  const registry = await getRegistry();
-  const entry = registry.find(
-    (m) => m.harness === harness && (m.id === modelName || m.apiModelId === modelName),
-  );
+  const section = (await getRegistry()).filter((m) => m.harness === harness);
+  const listed = listedName(section, modelName);
+  const entry = section.find((m) => m.id === listed || m.apiModelId === listed);
   if (!entry) return undefined;
   return { maxOutputTokens: entry.maxOutputTokens, contextWindowTokens: entry.contextWindowTokens, thinking: entry.thinking };
 }
@@ -388,7 +405,8 @@ export async function getRequestProfile(
  */
 export async function registryIdOf(model: string): Promise<string> {
   const registry = await getRegistry();
-  return registry.find((m) => m.id === model)?.id ?? registry.find((m) => m.apiModelId === model)?.id ?? model;
+  const listed = listedName(registry, model);
+  return registry.find((m) => m.id === listed)?.id ?? registry.find((m) => m.apiModelId === listed)?.id ?? model;
 }
 
 /** Exposed for testing — resets the in-memory cache. */
