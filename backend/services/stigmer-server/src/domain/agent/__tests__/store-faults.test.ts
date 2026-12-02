@@ -56,6 +56,21 @@ const MISSING = (): Error => new ResourceNotFoundError(`agent/${AGENT_ID}`);
 const LOCKED = (): Error => new Error("SQLITE_BUSY: database is locked");
 
 /**
+ * A listing's deps as far as its agent's load: the same store, read first.
+ * No case here reaches the engine, the runner's credentials, the vault or
+ * the sandbox lane: every chain stops at the store's fault.
+ */
+function listingLoadsOnly(store: Store): ServerToolsDeps {
+  const loadOnly: Partial<ServerToolsDeps> = {
+    store,
+    logger: silentLogger,
+    authorizer: newPermissiveSingleTeamAuthorizer(),
+    credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+  };
+  return loadOnly as ServerToolsDeps;
+}
+
+/**
  * The registered handlers on an in-process router: the verifier chain stamps
  * the trusted-local caller and the apiresource interceptor the kind, then
  * Authorize and ValidateProto run and the load is the first step that reads
@@ -77,8 +92,7 @@ function agentCommand(store: Store): Client<typeof AgentCommandController> {
         archiveFileReads: { skill: UNREAD_FILES, plugin: UNREAD_FILES },
         outboundFetch: () => Promise.reject(new TypeError("no network in this test")),
         vaultResolver: { planEmbeddingCoverage: () => Promise.reject(new Error("not used")) },
-        // The listing reads the agent through the same store, first.
-        tools: { store, logger: silentLogger, authorizer: newPermissiveSingleTeamAuthorizer(), credentialBinding: UNBOUND_CREDENTIAL_BINDING } as ServerToolsDeps,
+        tools: listingLoadsOnly(store),
       });
     },
     {
