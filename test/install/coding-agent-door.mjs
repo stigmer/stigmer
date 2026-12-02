@@ -124,6 +124,7 @@ import {
   runClaude,
   runnerLogNotes,
   shellCommands,
+  shopStart,
   stopProcessGroup,
   streamDigest,
   toolResultsSeen,
@@ -430,13 +431,19 @@ async function main() {
       log(`the app's Stigmer packages: ${checkAllAt(join(appDir, "node_modules"), PACK_VERSION, "the app").join(", ")}`);
     }
     const resultsBefore = toolResultsSeen(seenRequests(fake)).length;
-    app = spawn("npx", ["next", "dev", "-p", String(appPort)], {
+    const envLocal = join(appDir, ".env.local");
+    const shop =
+      args.repo === "empty"
+        ? shopStart(existsSync(envLocal) ? readFileSync(envLocal, "utf8") : "", env.ORDER_DESK_TOOLS_URL, appPort)
+        : { port: appPort, toolsUrl: undefined };
+    if (args.repo === "empty") log(`the shop starts on port ${shop.port}, its tools at ${shop.toolsUrl}`);
+    app = spawn("npx", ["next", "dev", "-p", String(shop.port)], {
       cwd: appDir,
-      env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(appPort), ...(args.repo === "empty" ? { ORDER_DESK_TOOLS_URL: env.ORDER_DESK_TOOLS_URL } : {}) },
+      env: { ...process.env, DOOR_ANTHROPIC_API_KEY: undefined, PORT: String(shop.port), ...(shop.toolsUrl !== undefined ? { ORDER_DESK_TOOLS_URL: shop.toolsUrl } : {}) },
       stdio: "ignore",
       detached: true,
     });
-    const appUrl = `http://localhost:${appPort}`;
+    const appUrl = `http://localhost:${shop.port}`;
     for (let i = 0; i < 120; i++) {
       if (await fetch(appUrl).then((r) => r.ok).catch(() => false)) break;
       await new Promise((r) => setTimeout(r, 1000));

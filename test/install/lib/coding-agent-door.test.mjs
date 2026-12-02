@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, orderProblems, shellCommands, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, orderProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install its command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -338,4 +338,15 @@ test("a stigmer command is read where it starts a command, never inside a loop's
     ]),
     [],
   );
+});
+
+test("the walk starts the shop as the coding agent wired it: on its own tools' port, or with the stage's copy", () => {
+  const stage = "http://127.0.0.1:50100/mcp";
+  assert.deepEqual(shopStart("STIGMER_API_KEY=x\nORDER_DESK_TOOLS_URL=http://localhost:3000/mcp\n", stage, 51000), {
+    port: 3000,
+    toolsUrl: "http://localhost:3000/mcp",
+  });
+  assert.deepEqual(shopStart("ORDER_DESK_TOOLS_URL=http://127.0.0.1:4100/mcp", stage, 51000), { port: 4100, toolsUrl: "http://127.0.0.1:4100/mcp" });
+  assert.deepEqual(shopStart("ORDER_DESK_TOOLS_URL=https://order-desk.stigmer.ai/mcp", stage, 51000), { port: 51000, toolsUrl: stage });
+  assert.deepEqual(shopStart("", stage, 51000), { port: 51000, toolsUrl: stage });
 });
