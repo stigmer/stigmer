@@ -204,16 +204,16 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
 
   /** The name `harness`'s section lists `model` by: itself, or the row a prefixed name names (`catalog-name.ts`). */
   private listed(harness: string, model: string): string {
-    const references = this.indexes.modelsByHarness.get(harness);
-    if (references === undefined) {
-      return model;
-    }
+    const references = this.indexes.modelsByHarness.get(harness) ?? NO_REFERENCES;
     const providers = this.indexes.providerByHarness.get(harness);
     return catalogName(model, (reference) =>
       references.has(reference) ? (providers?.get(reference) ?? "") : undefined,
     );
   }
 }
+
+/** A harness the document lists nothing for: no name is listed there. */
+const NO_REFERENCES: ReadonlySet<string> = new Set();
 
 /**
  * The providers a model reference may name explicitly as `<provider>:<name>`,
