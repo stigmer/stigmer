@@ -27,6 +27,11 @@
  *     `/mcp` asks for an OAuth sign-in, `/host/token` gives one of the app's
  *     users a token and `/host/mcp` serves the app's users' tokens and a
  *     token its own login gave; its URLs are `toolServer` on the stage;
+ *     with `toolServerTunnel`, both servers sit behind Cloudflare quick
+ *     tunnels (lib/quick-tunnel.mjs) and name themselves by the tunnels'
+ *     public origins, as a developer's tool server on Stigmer Cloud is
+ *     public: a coding agent sandboxed by `claude plugin eval` reaches them
+ *     through its proxy, and an agent's run reaches them with no computer;
  *   - with `orderDesk`, a copy of the sample shop's tool server on this
  *     machine (examples/apps/order-desk/server.ts), as Stigmer runs its
  *     public copy: `/mcp` serves the shop's customers' tokens and
@@ -51,6 +56,13 @@
  *     lib/loopback-through-proxy.mjs, copied into `binDir` so the sandbox
  *     can read it, carries its HTTP/2 calls to the stage. Elsewhere both
  *     do nothing.
+ * With `proxiedNode`, `binDir` also holds a `node` that turns on Node's own
+ * proxy support (NODE_USE_ENV_PROXY) where a proxy is named and runs this
+ * Node: Claude Code removes that variable from a sandboxed command's
+ * environment, and without it a coding agent's `fetch` (a token script, a
+ * `node -e`) dials directly and the sandbox refuses it. It changes no
+ * route: loopback stays in NO_PROXY, as the sandbox set it.
+ *
  * A caller whose coding agent runs sandboxed puts `binDir`, `cliHome` and
  * the CLI it names in `cliCommand` inside one directory on PATH, outside the
  * system's temporary folders, which the sandbox never reads.
@@ -80,6 +92,7 @@ import { spawnServer } from "../../support/src/server-process.ts";
 import { spawnTemporal } from "../../support/src/temporal.ts";
 import { tsServerEntryPath } from "../../support/src/ts-build.ts";
 import { fakeModelEnv, startFakeModel } from "./fake-model.mjs";
+import { startQuickTunnel, waitReachable } from "./quick-tunnel.mjs";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const tsxBin = join(repoRoot, "node_modules", ".bin", "tsx");
@@ -197,10 +210,46 @@ async function startOrderDesk(port, logFile) {
   throw new Error(`the order desk's tool server did not answer within 30s: ${output}`);
 }
 
+/**
+ * The settings that put the app's tool server and its login server behind
+ * tunnels (test/conformance/src/harness/oauth-mcp-fixture-main.ts): each
+ * listens on its loopback port and names itself by its tunnel's origin.
+ * Empty without tunnels: both take an ephemeral loopback port.
+ * @param {{ mcp: { port: number, origin: string }, login: { port: number, origin: string } } | undefined} tunnelled
+ */
+export function toolServerEnv(tunnelled) {
+  if (tunnelled === undefined) return {};
+  return {
+    STIGMER_OAUTH_MCP_PORT: String(tunnelled.mcp.port),
+    STIGMER_OAUTH_MCP_ORIGIN: tunnelled.mcp.origin,
+    STIGMER_OAUTH_LOGIN_PORT: String(tunnelled.login.port),
+    STIGMER_OAUTH_LOGIN_ORIGIN: tunnelled.login.origin,
+  };
+}
+
+/**
+ * The app's tool server behind two quick tunnels: the tunnels first (their
+ * origins are the servers' names), then the servers, then a wait until both
+ * answer through Cloudflare. Pushes every stop onto `started`.
+ */
+async function startTunnelledToolServer(scratch, started) {
+  const tunnelled = {};
+  for (const name of ["mcp", "login"]) {
+    const port = await freeLoopbackPort();
+    const tunnel = await startQuickTunnel(port, { logFile: join(scratch, `tunnel-${name}.log`) });
+    started.push(() => tunnel.stop());
+    tunnelled[name] = { port, origin: tunnel.url };
+  }
+  const tools = await startToolServer(join(scratch, "tool-server.log"), toolServerEnv(tunnelled));
+  started.push(() => tools.stop());
+  for (const { origin } of Object.values(tunnelled)) await waitReachable(origin);
+  return tools;
+}
+
 /** Spawn the app's tool server; resolves with its URLs and its stop once it has printed its ready line. */
-function startToolServer(logFile) {
+function startToolServer(logFile, env = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(tsxBin, [TOOL_SERVER_MAIN], { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"], detached: false });
+    const child = spawn(tsxBin, [TOOL_SERVER_MAIN], { cwd: repoRoot, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], detached: false });
     let buffered = "";
     let errors = "";
     const timer = setTimeout(() => {
@@ -285,6 +334,26 @@ export function stageShim({ cliHome, follower, preload, node, cliCommand }) {
 }
 
 /**
+ * The `node` a `proxiedNode` stage puts first on PATH (the module comment
+ * says why). Node's warning that its proxy agent is experimental is turned
+ * off, once, as the shim turns it off for the CLI, so a coding agent's
+ * output carries only what its command printed.
+ * @param {{ node: string }} paths
+ */
+export function nodeLauncher({ node }) {
+  if (node.includes("'")) throw new Error(`the stage's node launcher cannot quote a path holding a single quote: ${node}`);
+  return [
+    "#!/bin/sh",
+    'if [ -n "${HTTPS_PROXY:-${HTTP_PROXY:-}}" ]; then',
+    "  export NODE_USE_ENV_PROXY=1",
+    '  case " ${NODE_OPTIONS:-} " in *" --disable-warning=UNDICI-EHPA "*) ;; *) export NODE_OPTIONS="--disable-warning=UNDICI-EHPA${NODE_OPTIONS:+ $NODE_OPTIONS}" ;; esac',
+    "fi",
+    `exec '${node}' "$@"`,
+    "",
+  ].join("\n");
+}
+
+/**
  * Start the stage under `scratch`.
  *
  * @param {{
@@ -297,11 +366,15 @@ export function stageShim({ cliHome, follower, preload, node, cliCommand }) {
  *   binDir?: string,
  *   cliHome?: string,
  *   toolServer?: boolean,
+ *   toolServerTunnel?: boolean,
  *   orderDesk?: boolean,
+ *   proxiedNode?: boolean,
  * }} opts
  * `cliCommand` is a shell word list the shim execs (this checkout's CLI by
  * default; the door's `--published` walk and the bank pass an installed
  * one). `binDir` and `cliHome` default to folders under `scratch`.
+ * `toolServerTunnel` starts the app's tool server behind quick tunnels
+ * (`toolServer` is then implied).
  */
 export async function startHermeticStage({
   scratch,
@@ -313,7 +386,9 @@ export async function startHermeticStage({
   binDir = join(scratch, "bin"),
   cliHome = join(scratch, "cli-home"),
   toolServer = false,
+  toolServerTunnel = false,
   orderDesk = false,
+  proxiedNode = false,
 }) {
   for (const dir of [cliHome, binDir]) mkdirSync(dir, { recursive: true });
 
@@ -326,8 +401,12 @@ export async function startHermeticStage({
     started.push(() => fake.close());
     const issuer = await startLocalOidcIssuer({ audience });
     started.push(() => issuer.close());
-    const tools = toolServer ? await startToolServer(join(scratch, "tool-server.log")) : undefined;
-    if (tools !== undefined) started.push(() => tools.stop());
+    let tools;
+    if (toolServerTunnel) tools = await startTunnelledToolServer(scratch, started);
+    else if (toolServer) {
+      tools = await startToolServer(join(scratch, "tool-server.log"));
+      started.push(() => tools.stop());
+    }
     const shopTools = orderDesk ? await startOrderDesk(await freeLoopbackPort(), join(scratch, "order-desk.log")) : undefined;
     if (shopTools !== undefined) started.push(() => shopTools.stop());
     let serverUrl = "";
@@ -370,12 +449,17 @@ export async function startHermeticStage({
     const stigmer = join(binDir, "stigmer");
     writeFileSync(stigmer, stageShim({ cliHome, follower, preload, node: process.execPath, cliCommand }));
     chmodSync(stigmer, 0o755);
+    if (proxiedNode) {
+      const node = join(binDir, "node");
+      writeFileSync(node, nodeLauncher({ node: process.execPath }));
+      chmodSync(node, 0o755);
+    }
 
     return {
       fake,
       issuer,
       server,
-      /** The app's tool server's URLs, with `toolServer`; undefined otherwise. */
+      /** The app's tool server's URLs, with `toolServer` or `toolServerTunnel`; undefined otherwise. */
       toolServer: tools,
       /** The sample shop's tool server copy, with `orderDesk`; undefined otherwise. */
       orderDesk: shopTools,

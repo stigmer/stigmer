@@ -49,9 +49,14 @@ export const PLUGIN_TOOLS_GRANT = "mcp__plugin_stigmer_stigmer__*";
  * `WebFetch(domain:<host>)`: the fixture's loopback address, without which
  * the CLI's calls to the local Stigmer are refused; `localhost`, the name the
  * stage's file server hands out in a download's link (a try that reached
- * `stigmer download run` was refused at `localhost:<port>` without it); and
+ * `stigmer download run` was refused at `localhost:<port>` without it);
  * stigmer.ai, so a shell read of the docs' pages (`curl
- * https://stigmer.ai/docs/<page>.md`) works as it does outside the sandbox.
+ * https://stigmer.ai/docs/<page>.md`) works as it does outside the sandbox;
+ * and the setup cases' public tool servers, as a developer on Stigmer Cloud
+ * reaches them: Stigmer's public copy of the sample shop's tool server,
+ * whose `/host/token` the shop's token script asks, and the quick tunnels
+ * the stage puts Ledgerly's tool server and login server behind (a
+ * tunnel's name is new every run, so the grant is the tunnels' domain).
  */
 export const TOOL_GRANTS = [
   "Bash",
@@ -60,6 +65,8 @@ export const TOOL_GRANTS = [
   "WebFetch(domain:127.0.0.1)",
   "WebFetch(domain:localhost)",
   "WebFetch(domain:stigmer.ai)",
+  "WebFetch(domain:order-desk.stigmer.ai)",
+  "WebFetch(domain:*.trycloudflare.com)",
   PLUGIN_TOOLS_GRANT,
 ];
 

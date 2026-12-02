@@ -80,6 +80,8 @@ test("the eval command grants the shell, the web, the plugin's tools, the fixtur
   assert.ok(grants.includes("WebFetch(domain:127.0.0.1)"), "without the loopback grant the sandbox's proxy refuses the CLI");
   assert.ok(grants.includes("WebFetch(domain:localhost)"), "without it the proxy refuses a download from the stage's file server, whose links name localhost");
   assert.ok(grants.includes("WebFetch(domain:stigmer.ai)"), "without it the proxy refuses a shell read of the docs' pages");
+  assert.ok(grants.includes("WebFetch(domain:order-desk.stigmer.ai)"), "without it the proxy refuses the sample shop's token script at Stigmer's public copy");
+  assert.ok(grants.includes("WebFetch(domain:*.trycloudflare.com)"), "without it the proxy refuses Ledgerly's tool server and login server behind their quick tunnels");
   assert.ok(grants.includes("mcp__plugin_stigmer_stigmer__*"));
   const after = (flag) => argv[argv.indexOf(flag) + 1];
   assert.equal(after("--judge-model"), DEFAULT_MODEL);
@@ -142,7 +144,7 @@ test("a setup case's agent calls its app's own tool by its own name, then answer
   assert.equal(script.matches({ body: { system: "You are a session title generator.", tools: [{ name: "mcp__x__echo" }] } }), false);
 });
 
-test("a setup case's scaffold lays out Ledgerly with its tool server, or an empty git folder", () => {
+test("a setup case's scaffold lays out Ledgerly with its tool server, or an empty git folder with no tool-server setting", () => {
   assert.equal(projectArg(["--restore", "--project=ledgerly"]), "ledgerly");
   assert.equal(projectArg(["--restore"]), undefined);
   const ledgerly = mkdtempSync(join(tmpdir(), "bank-setup-"));
@@ -153,15 +155,8 @@ test("a setup case's scaffold lays out Ledgerly with its tool server, or an empt
     assert.throws(() => writeSetupProject(empty, "ledgerly", {}), /Ledgerly's tool server is not named/);
     writeSetupProject(empty, "empty", {});
     assert.ok(statSync(join(empty, ".git")).isDirectory());
-    assert.equal(existsSync(join(empty, ".env.local")), false, "no setting unless the stage names its copy");
-    const named = mkdtempSync(join(tmpdir(), "bank-setup-"));
-    try {
-      writeSetupProject(named, "empty", { STIGMER_BANK_ORDER_DESK_TOOLS: "http://127.0.0.1:9/mcp" });
-      assert.equal(readFileSync(join(named, ".env.local"), "utf8"), "ORDER_DESK_TOOLS_URL=http://127.0.0.1:9/mcp\n");
-      assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: named, encoding: "utf8" }), "", "the setting is git-ignored, so the folder still reads as empty");
-    } finally {
-      rmSync(named, { recursive: true, force: true });
-    }
+    assert.equal(existsSync(join(empty, ".env.local")), false, "no setting: the shop takes its own default, Stigmer's public copy, as on Cloud");
+    assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: empty, encoding: "utf8" }), "", "the folder is empty");
     assert.throws(() => writeSetupProject(empty, "portal", {}), /--project is ledgerly or empty/);
   } finally {
     rmSync(ledgerly, { recursive: true, force: true });

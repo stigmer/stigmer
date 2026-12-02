@@ -182,7 +182,19 @@ stamped with the pack's version), against a hermetic local
 Stigmer seeded with `evals/_fixture/` (an agent with a finished run, one whose
 runs fail, a skill), its runner on the fake model, and prints the score per
 job. An acting try starts in a set-up person's project: the fixture agents'
-manifests sit in its folder as `stigmer/<agent>.yaml`. A case passes only when every try passes every scored grader. A try
+manifests sit in its folder as `stigmer/<agent>.yaml`. A setup case starts
+from a project instead (Ledgerly, or an empty folder), and its tool servers
+are public, as a developer's are on Stigmer Cloud: Ledgerly's behind two
+Cloudflare quick tunnels the stage opens (`cloudflared` must be installed),
+and Stigmer's public copy of the sample shop's at `order-desk.stigmer.ai`.
+`claude plugin eval` fences a try's shell to its own proxy, which never
+carries loopback, so a token fetched from a server on this machine would never
+arrive. Public servers are reached as on Cloud: the shell goes through the
+proxy (the run grants both hosts, and the stage's `node` turns on Node's proxy
+support, which the sandbox leaves off), and the agent's run needs no computer.
+A tunnel that never answers stops the run before any paid try; the public
+order desk being down fails the empty-folder case at its token.
+A case passes only when every try passes every scored grader. A try
 Claude Code could not run (a usage limit, a crash) is no reading: the table
 counts it, leaves its case unread and says the run is not a valid reading,
 and the command exits non-zero, so such a run is never taken as a score. It
