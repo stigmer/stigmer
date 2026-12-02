@@ -102,7 +102,7 @@ async function runConnectAgent(
     org,
     consoleURL: resolveConsoleURL(client.config),
     probeLocalConsole: activeBackend(client.config).entry === undefined,
-    canSignIn: canOpenBrowser() || process.stderr.isTTY === true,
+    canSignIn: signInCanFinishHere(),
     signInAgain: options.signInAgain === true,
   });
 
@@ -170,7 +170,7 @@ async function runConnect(
     dryRun: options.dryRun === true,
     consoleURL: resolveConsoleURL(client.config),
     probeLocalConsole: activeBackend(client.config).entry === undefined,
-    canSignIn: canOpenBrowser() || process.stderr.isTTY === true,
+    canSignIn: signInCanFinishHere(),
     signInAgain: options.signInAgain === true,
   });
 
@@ -199,6 +199,15 @@ function connectResultData(result: import("../resources/connect/connect.js").Con
     dryRun: result.dryRun,
     tools: result.tools.map((tool) => ({ name: tool.name, description: tool.description, destructive: tool.destructive })),
   };
+}
+
+// Whether a sign-in can finish from here, for both `connect` commands: a
+// browser that opens on this machine (a coding agent's shell on the person's
+// computer has no terminal but opens their browser), or a person at a
+// terminal who opens the printed address on any device (an SSH session). CI
+// and pipes have neither.
+export function signInCanFinishHere(): boolean {
+  return canOpenBrowser() || process.stderr.isTTY === true;
 }
 
 // Parse --timeout seconds into milliseconds.

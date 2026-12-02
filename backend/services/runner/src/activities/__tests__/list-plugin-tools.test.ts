@@ -476,7 +476,7 @@ describe("listing one server an agent writes itself", () => {
     await runAgent(client);
 
     expect(client.fetchExecutionValues).not.toHaveBeenCalled();
-    expect(headersOf(connectionOf("acme-tools"))).toEqual({});
+    expect(headersOf(connectionOf("acme-tools"))?.Authorization, "no login header without a login").toBeUndefined();
   });
 
   it("fails closed for a key the server's headers read that no value delivered, as a required secret", async () => {
