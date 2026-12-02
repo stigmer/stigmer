@@ -79,9 +79,10 @@ stigmer vault set-secret LINEAR_TOKEN --mine
 stigmer connect plugin linear
 ```
 
-Off an interactive terminal (CI, pipes) the command stops with these ways
-instead of waiting for a browser. `--env` is refused, naming the vault command:
-keys are never given on the command line.
+Where no browser can open (CI, an SSH session) the command stops with these ways
+instead of waiting for a browser that never opens. A coding agent's shell on
+your computer opens your browser, as `stigmer auth login` does. `--env` is
+refused, naming the vault command: keys are never given on the command line.
 
 ### Signing in again
 

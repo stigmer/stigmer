@@ -13,9 +13,11 @@
 //
 // Signing in: a server that takes a sign-in and finds no login at its
 // address in My vault (nor, when it accepts a pasted key, its login key
-// saved there) runs the interactive sign-in (sign-in.ts) before listing. Off
-// an interactive terminal (CI, pipes) it stops with the commands instead of
-// waiting for a browser. A server that accepts only a sign-in cannot be
+// saved there) runs the browser sign-in (sign-in.ts) before listing,
+// wherever a browser can open, as `stigmer auth login` does: a person's
+// terminal, or a coding agent's shell on their computer, which has no
+// terminal of its own. Where none can (CI, an SSH session) it stops with the
+// commands instead of waiting for a browser that never opens. A server that accepts only a sign-in cannot be
 // listed by --dry-run: its token lives in the caller's vault on the server,
 // never on this machine.
 //
@@ -58,8 +60,13 @@ export interface ConnectOptions {
   readonly consoleURL: string;
   /** Probe the console before opening the browser (local daemon only). */
   readonly probeLocalConsole: boolean;
-  /** Whether an interactive terminal is available to run a sign-in. */
-  readonly interactive: boolean;
+  /**
+   * Whether a browser can open here to run a sign-in (`canOpenBrowser`:
+   * `BROWSER`, or a desktop session not over SSH), as `stigmer auth login`
+   * decides. A coding agent's shell on the person's own computer has no
+   * terminal but opens their browser, so it signs in; CI and SSH do not.
+   */
+  readonly browserCanOpen: boolean;
   /** `--sign-in-again`: sign in even when My vault holds a login, replacing it. */
   readonly signInAgain?: boolean;
 }
@@ -67,7 +74,7 @@ export interface ConnectOptions {
 /** What a sign-in before a listing reads of the command's options. */
 export type SignInOptions = Pick<
   ConnectOptions,
-  "org" | "consoleURL" | "probeLocalConsole" | "interactive" | "signInAgain"
+  "org" | "consoleURL" | "probeLocalConsole" | "browserCanOpen" | "signInAgain"
 >;
 
 export interface ConnectResult {
@@ -212,7 +219,7 @@ export async function ensureSignedIn(
   // its login key; one that accepts only a sign-in refuses static keys.
   if (!again && serverLogin(await readMyVault(client, opts.org), server).signedIn) return;
 
-  if (!opts.interactive) throw signInGuidanceError(holder, server, again ? `${rerun} --sign-in-again` : rerun, loginKey);
+  if (!opts.browserCanOpen) throw signInGuidanceError(holder, server, again ? `${rerun} --sign-in-again` : rerun, loginKey);
 
   await runSignIn({
     client,
@@ -232,14 +239,14 @@ function signInGuidanceError(
   rerun: string,
   loginKey: string | undefined,
 ): UsageError {
-  const choices = ["  - Run this command again in an interactive terminal to sign in with your browser"];
+  const choices = ["  - Run this command again on a computer where a browser can open (not over SSH or in CI) to sign in with it"];
   // Only offer the pasted key to a server that accepts one: suggesting it for
   // a sign-in-only server would send the user down a dead end.
   if (loginKey !== undefined) {
     choices.push(`  - Save a key in your vault: stigmer vault set-secret ${loginKey} --mine, then run ${rerun}`);
   }
   return new UsageError(
-    `MCP server '${server.name}' of ${holder} needs a sign-in, which needs an interactive terminal.\n\n` +
+    `MCP server '${server.name}' of ${holder} needs a sign-in, which needs a browser on this computer.\n\n` +
       `To connect it${loginKey === undefined ? "" : ", choose one of"}:\n` +
       choices.join("\n"),
   );

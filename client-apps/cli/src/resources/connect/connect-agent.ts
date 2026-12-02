@@ -16,9 +16,10 @@
 //
 // Signing in: a server that asked for a sign-in when the agent was saved
 // (`status.server_sign_ins`, read where the server's address still is) and
-// finds no login at its address in My vault runs the interactive sign-in
-// first, as a plugin's does (connect.ts `ensureSignedIn`); off a terminal it
-// stops with the command to run on one. A login saved at the address any
+// finds no login at its address in My vault runs the browser sign-in
+// first, as a plugin's does (connect.ts `ensureSignedIn`): wherever a browser
+// can open, a coding agent's shell included; in CI or over SSH it stops with
+// the command to run where one can. A login saved at the address any
 // other way (`stigmer vault set-connection <address> --mine`) serves it too.
 
 import { create } from "@bufbuild/protobuf";

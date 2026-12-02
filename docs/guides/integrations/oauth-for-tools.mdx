@@ -128,8 +128,8 @@ adds a login app for the address
 
 From the CLI, `stigmer connect plugin <plugin>` does the same: it opens the
 login page in your browser, waits until the sign-in is saved, then lists the
-tools. Off an interactive terminal it stops and names the ways to sign in
-instead of waiting for a browser.
+tools. Where no browser can open (CI, an SSH session) it stops and names the
+ways to sign in, rather than wait for a browser.
 
 <Callout type="info">
   You never see or handle the access token. Stigmer keeps it sealed in your own
