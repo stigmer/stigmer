@@ -207,7 +207,11 @@ function pythonVenv() {
   return pythonMade;
 }
 
-/** The stubs and SDK installed into the Maven repository, made once: the `-cp` a single-file program runs with. */
+/**
+ * The stubs and SDK installed into the Maven repository, made once: the `-cp` a single-file program runs with.
+ * The classpath step calls the dependency plugin by its coordinates, at the version `sdk/java/pom.xml` pins, and
+ * without `-q`, so a failed download names its cause; the `dependency:` prefix hid it behind "No plugin found" (#3286).
+ */
 let javaMade;
 function javaClasspath() {
   javaMade ??= (async () => {
@@ -216,7 +220,7 @@ function javaClasspath() {
     await run(`mvn -q -B install -DskipTests ${repo}`, join(repoRoot, "apis", "stubs", "java"));
     await run(`mvn -q -B install -DskipTests ${repo}`, join(repoRoot, "sdk", "java"));
     const classpathFile = join(scratch, "java-classpath.txt");
-    await run(`mvn -q -B dependency:build-classpath -Dmdep.outputFile=${shellQuote(classpathFile)} ${repo}`, join(repoRoot, "sdk", "java"));
+    await run(`mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:build-classpath -Dmdep.outputFile=${shellQuote(classpathFile)} ${repo}`, join(repoRoot, "sdk", "java"));
     const sdkJar = spawnSync("bash", ["-c", "ls target/stigmer-sdk-*.jar | grep -v -e sources -e javadoc | head -1"], {
       cwd: join(repoRoot, "sdk", "java"),
       encoding: "utf8",

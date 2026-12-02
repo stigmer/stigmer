@@ -1498,12 +1498,15 @@ check-docs-snippets: docs-snippets-toolchains ## Compile every TypeScript, Go, P
 	@npm run build:libs --silent
 	node scripts/check-docs-snippets.mjs --python=$(abspath $(DOCS_SNIPPETS_PYTHON)) --java-classpath=$(abspath $(DOCS_SNIPPETS_JAVA_CLASSPATH)) $(if $(BASE),--base=$(BASE))
 
+# The classpath step calls the dependency plugin by its coordinates, at the
+# version sdk/java/pom.xml pins, and with -ntp, not -q, so a failed download
+# names its cause; the `dependency:` prefix hid it behind "No plugin found" (#3286).
 docs-snippets-toolchains: ## The Python venv and Java classpath the docs snippet gate compiles against, from this tree's stubs and SDKs
 	@test -x $(DOCS_SNIPPETS_PYTHON) || python3 -m venv $(DOCS_SNIPPETS_DIR)/venv
 	@$(DOCS_SNIPPETS_PYTHON) -m pip install --quiet --disable-pip-version-check ./apis/stubs/python/stigmer ./sdk/python
 	@mkdir -p $(DOCS_SNIPPETS_DIR)
 	@cd apis/stubs/java && mvn -q -B install -DskipTests -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO)
-	@cd sdk/java && mvn -q -B install -DskipTests -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO) && mvn -q -B dependency:build-classpath -Dmdep.outputFile=$(abspath $(DOCS_SNIPPETS_JAVA_CLASSPATH)) -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO)
+	@cd sdk/java && mvn -q -B install -DskipTests -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO) && mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:build-classpath -Dmdep.outputFile=$(abspath $(DOCS_SNIPPETS_JAVA_CLASSPATH)) -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO)
 
 report-docs-yaml-rules: ## Protovalidate rule report over docs YAML manifests (never fails)
 	@test -x node_modules/.bin/tsx || { echo "error: node_modules/.bin/tsx not found — run 'npm install' at the repo root"; exit 1; }
