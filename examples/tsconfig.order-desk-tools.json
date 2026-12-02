@@ -3,9 +3,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    "rootDir": "apps/order-desk",
+    "rootDir": "apps/order-desk/shop/lib",
     "outDir": "dist/order-desk-tools"
   },
-  "include": ["apps/order-desk/tools.ts", "apps/order-desk/orders.ts"],
+  "include": ["apps/order-desk/shop/lib/tools.ts", "apps/order-desk/shop/lib/orders.ts"],
   "exclude": ["node_modules", "dist"]
 }

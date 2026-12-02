@@ -1,0 +1,37 @@
+# The order desk's shop (examples/apps/order-desk/shop): the Next.js app
+# `stigmer example get order-desk` hands someone with no app of their own,
+# installed the way that person installs it, on its own. It is no workspace
+# of the repository (its Next.js is not the console's, and its packages never
+# reach the root lockfile), so this lane installs it from its exact pins
+# with no lockfile, then typechecks it, builds it and asks its routes over
+# HTTP (`make test-example-shop`). What the tool handler does for each caller
+# is the order desk's own suite, in the workspace's root tests.
+
+name: CI / Example Shop
+
+on:
+  # Called by ci.gate.yaml when scripts/ci-lanes.mjs finds the change needs
+  # this lane (the path list and its reasons live there); `Gate` is the
+  # required check.
+  workflow_call:
+
+env:
+  # Inside the gate a missing test dependency fails instead of skipping;
+  # a caller's env does not reach a called workflow, so each lane sets it
+  # itself.
+  STIGMER_TEST_GATE: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  example-shop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ".nvmrc"
+      - name: Install, typecheck, build and test the shop on its own
+        run: make test-example-shop

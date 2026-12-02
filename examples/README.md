@@ -30,7 +30,8 @@ the jobs, so the console never offers one as a first question.
 
 | App | What it shows | Folder |
 | --- | --- | --- |
-| Order desk, for a shop | An agent without a computer whose only tools are on the app's own server, reached over MCP with the shop's key or each customer's own token | [`apps/order-desk/`](apps/order-desk/) |
+| Order desk, for a shop | A shop whose customers sign in and see their orders, with its own tool server over MCP: each customer's own token sees only their orders. `stigmer example get order-desk` writes it | [`apps/order-desk/shop/`](apps/order-desk/shop/) |
+| Order desk's script, for a shop | An agent without a computer whose only tools are the shop's, reached over MCP with the shop's key, made and asked from a script | [`apps/order-desk/`](apps/order-desk/) |
 
 ## Variance report (`variance-report/`)
 

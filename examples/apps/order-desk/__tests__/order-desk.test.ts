@@ -16,9 +16,9 @@ import type { AddressInfo } from "node:net";
 import { after, before, describe, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { ORDERS, REFUND_POLICY } from "../orders.js";
+import { ORDERS, REFUND_POLICY } from "../shop/lib/orders.js";
 import { orderDeskServer } from "../server.js";
-import { TOKEN_TTL_SECONDS } from "../tools.js";
+import { TOKEN_TTL_SECONDS } from "../shop/lib/tools.js";
 import { KEY_NAME, SERVER_NAME, orderDeskSpec } from "../spec.js";
 
 const TOKEN = "test-token-0123456789";

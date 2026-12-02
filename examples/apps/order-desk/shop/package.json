@@ -1,0 +1,32 @@
+{
+  "name": "order-desk-shop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A shop whose customers sign in and see their orders, with its own tool server: look_up_order and refund_policy over MCP, each customer's own token seeing only their orders",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "tools-url": "node scripts/tools-url.mjs",
+    "token": "node scripts/token.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test __tests__/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "next": "15.5.29",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.6",
+    "@types/react": "19.1.13",
+    "@types/react-dom": "19.1.11",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": "^22.13.0 || >=23.4.0"
+  }
+}

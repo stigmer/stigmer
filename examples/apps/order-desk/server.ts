@@ -1,8 +1,8 @@
 /**
- * The order desk's tool server on Node: the handler in tools.ts, mounted on
+ * The order desk's tool server on Node: the handler in shop/lib/tools.ts, mounted on
  * node:http. `/mcp` serves `look_up_order` and `refund_policy`, and
  * `/host/token` is the shop's stand-in sign-in that hands a customer a
- * short-lived token (tools.ts says who sees what).
+ * short-lived token (shop/lib/tools.ts says who sees what).
  *
  * A Stigmer agent calls the tools from wherever its turn runs, so the
  * server must be reachable from the internet (on your laptop, through a
@@ -20,7 +20,7 @@ import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
-import { orderDeskTools } from "./tools.js";
+import { orderDeskTools } from "./shop/lib/tools.js";
 
 export interface OrderDeskServerOptions {
   /** The shop's key; unset, only customers' tokens are served. */

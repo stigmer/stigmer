@@ -70,10 +70,18 @@ test("apps are listed as apps, never offered as an agent example", () => {
   assert.ok(!tree.catalogue.examples.some((example) => example.id === "apps"));
   for (const folder of readdirSync(join(ROOT, "apps"))) {
     assert.ok(
-      tree.catalogue.apps.some((app) => app.folder === `apps/${folder}`),
-      `apps/${folder} is listed under the catalogue's apps`,
+      tree.catalogue.apps.some((app) => app.folder === `apps/${folder}` || app.folder.startsWith(`apps/${folder}/`)),
+      `an app of the catalogue lives in apps/${folder}`,
     );
     assert.ok(!tree.catalogue.examples.some((example) => example.id === folder), `${folder} is no agent example`);
+  }
+  // An app's own package installs on its own, apart from the repository's:
+  // the root never lists it as a workspace, so its dependencies never reach
+  // the root lockfile.
+  const workspaces = JSON.parse(readFileSync(join(ROOT, "..", "package.json"), "utf8")).workspaces;
+  for (const entry of tree.catalogue.apps) {
+    assert.ok(!workspaces.includes(`examples/${entry.folder}`), `${entry.folder} is no workspace`);
+    assert.ok(!workspaces.some((pattern) => pattern.includes("*")), "the workspaces are named one by one, never a glob that could take an app in");
   }
 });
 
@@ -82,7 +90,20 @@ const app = tree.catalogue.apps[0];
 test("an app's inlined files leave out what an install, a build or a person's settings make", () => {
   const scratch = mkdtempSync(join(tmpdir(), "examples-app-"));
   try {
-    for (const path of ["README.md", "src/a.ts", "node_modules/x/index.js", ".next/cache", "dist/a.js", ".env", ".env.example", "tsconfig.tsbuildinfo"]) {
+    for (const path of [
+      "README.md",
+      "src/a.ts",
+      "node_modules/x/index.js",
+      ".next/cache",
+      "dist/a.js",
+      ".env",
+      ".env.local",
+      ".env.development.local",
+      ".env.example",
+      "package-lock.json",
+      "next-env.d.ts",
+      "tsconfig.tsbuildinfo",
+    ]) {
       const file = join(scratch, path);
       cpSync(join(ROOT, "catalogue.json"), file, { recursive: true });
     }
@@ -115,7 +136,7 @@ test("an app whose folder is missing or outside apps/, or whose id an example ha
   assert.ok(silent.includes(`app ${app.id}: "next" lists no command to run after getting it`), silent.join("\n"));
 });
 
-test("the order desk's tool handler is the package's order-desk-tools entry, built from the app's own source", () => {
+test("the order desk's tool handler is the package's order-desk-tools entry, built from the shop's own source, its imports optional peers", () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const config = JSON.parse(readFileSync(join(ROOT, "tsconfig.order-desk-tools.json"), "utf8"));
   for (const exports of [pkg.exports, pkg.publishConfig.exports]) {
@@ -123,11 +144,18 @@ test("the order desk's tool handler is the package's order-desk-tools entry, bui
     assert.equal(exports["./order-desk-tools"].types, "./dist/order-desk-tools/tools.d.ts");
     assert.equal(exports["./apps"].import, "./dist/apps.js");
   }
-  assert.equal(config.compilerOptions.rootDir, "apps/order-desk");
+  assert.equal(config.compilerOptions.rootDir, "apps/order-desk/shop/lib");
   assert.equal(config.compilerOptions.outDir, "dist/order-desk-tools");
-  assert.ok(config.include.includes("apps/order-desk/tools.ts"));
+  assert.ok(config.include.includes("apps/order-desk/shop/lib/tools.ts"));
   assert.match(pkg.scripts.build, /tsc -p tsconfig\.order-desk-tools\.json/);
-  assert.ok(appFilesOf(join(ROOT, "apps", "order-desk")).some((file) => file.path === "tools.ts"), "the handler is in what `example get` writes");
+  const shop = tree.catalogue.apps.find((entry) => entry.id === "order-desk");
+  assert.ok(appFilesOf(join(ROOT, shop.folder)).some((file) => file.path === "lib/tools.ts"), "the handler is in what `example get` writes");
+  assert.deepEqual(pkg.peerDependenciesMeta, {
+    "@modelcontextprotocol/sdk": { optional: true },
+    zod: { optional: true },
+  });
+  assert.deepEqual(Object.keys(pkg.peerDependencies).sort(), ["@modelcontextprotocol/sdk", "zod"]);
+  assert.equal(pkg.dependencies, undefined, "the kit's consumers install nothing for the tools entry");
 });
 
 test("a listed sample missing from its folder is caught", () => {

@@ -21,9 +21,9 @@ sooner.
 
 | File | What it does |
 | --- | --- |
-| [`tools.ts`](tools.ts) | The tool server as one web-standard handler: `look_up_order` and `refund_policy` over MCP, refusing any call without its key or a customer's token, and the shop's stand-in sign-in that hands out those tokens |
+| [`shop/lib/tools.ts`](shop/lib/tools.ts) | The tool server as one web-standard handler: `look_up_order` and `refund_policy` over MCP, refusing any call without its key or a customer's token, and the shop's stand-in sign-in that hands out those tokens |
 | [`server.ts`](server.ts) | The same handler on Node, listening on a port |
-| [`orders.ts`](orders.ts) | The shop's data, in memory, each order a customer's |
+| [`shop/lib/orders.ts`](shop/lib/orders.ts) | The shop's data, in memory, each order a customer's |
 | [`spec.ts`](spec.ts) | The agent: no computer, your server as its only tools, the key named as `${ORDER_DESK_TOKEN}` |
 | [`agent.ts`](agent.ts) | Saves the key in a vault and the agent on Stigmer |
 | [`ask.ts`](ask.ts) | Starts a conversation that names the vault, and prints the answer |
@@ -36,6 +36,11 @@ to save such an agent with a server on `localhost` or a private network, and
 `spec.ts` refuses it first. On your laptop, a tunnel gives your server a public
 `https` address. Anyone who finds that address can call it, so the server
 refuses every call without its key.
+
+The tool server's code lives in the shop, [`shop/`](shop/), a small Next.js app
+whose customers sign in and see their orders; its own routes serve the same
+handler. This folder is the script around it: run the tools on their own, make
+an agent, ask it a question.
 
 ## Each customer's own token
 

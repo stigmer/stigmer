@@ -60,10 +60,22 @@ export const GENERATED_SLUGS = "src/journey/slugs.gen.ts";
 export const GENERATED_APPS = "src/apps.gen.ts";
 
 /**
- * What an app's inlined tree leaves out: what an install or a build makes,
- * and a person's own settings, which a download must never carry.
+ * What an app's inlined tree leaves out: what an install or a build makes
+ * (a lockfile an install writes included: an app is published without one,
+ * and the person's own install makes theirs), and a person's own settings,
+ * which a download must never carry.
  */
-const APP_SKIPPED = new Set(["node_modules", "dist", ".next", ".turbo", "coverage", ".env", ".env.local"]);
+const APP_SKIPPED = new Set([
+  "node_modules",
+  "dist",
+  ".next",
+  ".turbo",
+  "coverage",
+  "package-lock.json",
+  "next-env.d.ts",
+  ".env",
+  ".env.local",
+]);
 
 const MEDIA_TYPES = { ".csv": "text/csv", ".md": "text/markdown", ".txt": "text/plain", ".json": "application/json" };
 
@@ -122,7 +134,7 @@ export function appFilesOf(dir) {
   const files = [];
   const walk = (at, prefix) => {
     for (const name of readdirSync(at).sort()) {
-      if (APP_SKIPPED.has(name) || name.endsWith(".tsbuildinfo")) continue;
+      if (APP_SKIPPED.has(name) || name.endsWith(".tsbuildinfo") || /^\.env\..*local$/.test(name)) continue;
       const path = join(at, name);
       const rel = prefix === "" ? name : `${prefix}/${name}`;
       if (statSync(path).isDirectory()) walk(path, rel);

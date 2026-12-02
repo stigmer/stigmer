@@ -649,12 +649,14 @@ smoke-up-key: build-runner build-server build-web ## Check the model key at stig
 
 # The coding-agent door end to end (test/install/coding-agent-door.mjs): the
 # console's prompt pasted into Claude Code (`claude -p`, signed in to its own
-# model) in a scratch Next.js app, against a server that signs its callers in
-# with a runner on the fake model; it ends with the agent made, run once, and
-# its chat answering on the app's page in a browser. Needs a coding agent, so
-# it is in no lane; DOOR_ARGS passes its flags (--keep, --max-turns=<n>).
+# model) in a scratch Next.js app with its own tool server (or an empty folder,
+# DOOR_ARGS=--repo=empty), against a server that signs its callers in with a
+# runner on the fake model; it ends with the agent having called the app's
+# tool, from the coding agent's own run and from the chat on the app's page as
+# one of its users. Needs a coding agent, so it is in no lane; DOOR_ARGS passes
+# its flags (--repo=<app-with-tools|empty>, --keep, --max-turns=<n>).
 .PHONY: door-coding-agent
-door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the chat lands (by hand; needs claude signed in)
+door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the agent called the app's tool (by hand; needs claude signed in)
 	@command -v claude >/dev/null 2>&1 || { echo "error: claude not found (Claude Code, signed in)"; exit 1; }
 	node test/install/coding-agent-door.mjs $(DOOR_ARGS)
 
@@ -971,6 +973,17 @@ test-conformance-all: ## Run both conformance slices (CRUD + execution)
 	@echo "Conformance suite complete (local + local-execution)."
 
 # ─── Plugin Catalogue Testing ────────────────
+
+# The order desk's shop (examples/apps/order-desk/shop) is no workspace: a
+# person who runs `stigmer example get order-desk` installs it on its own,
+# from its exact pins, with no lockfile, and so does this target. Its routes'
+# test starts the built app, so it runs after the build.
+.PHONY: test-example-shop
+test-example-shop: ## Install the order desk's shop on its own, then typecheck, build and test it over HTTP
+	cd examples/apps/order-desk/shop && npm install --no-audit --no-fund --no-package-lock
+	cd examples/apps/order-desk/shop && npm run typecheck
+	cd examples/apps/order-desk/shop && NEXT_TELEMETRY_DISABLED=1 npm run build
+	cd examples/apps/order-desk/shop && npm test
 
 .PHONY: test-plugins-static audit-plugins sync-plugins
 
