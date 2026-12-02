@@ -32,6 +32,7 @@ Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Servi
 |---|---|
 | AgentCommandController.apply | metadata.org |
 | AgentCommandController.create | metadata.org |
+| AgentCommandController.listServerTools | org |
 | AgentQueryController.getByReference | org |
 | AgentQueryController.list | org |
 | AgentQueryController.listVersions | org |

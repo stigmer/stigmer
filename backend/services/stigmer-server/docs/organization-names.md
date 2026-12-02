@@ -33,6 +33,7 @@ Rows read `| Service.method | <field>, <field>, … |`.
 | AgentCommandController.apply | `metadata.org`, `spec.skill_refs.org`, `spec.plugins.org`, `spec.subagents.org`, `spec.environment_ref.org` |
 | AgentCommandController.create | `metadata.org`, `spec.skill_refs.org`, `spec.plugins.org`, `spec.subagents.org`, `spec.environment_ref.org` |
 | AgentCommandController.update | `resource.metadata.org`, `resource.spec.skill_refs.org`, `resource.spec.plugins.org`, `resource.spec.subagents.org`, `resource.spec.environment_ref.org` |
+| AgentCommandController.listServerTools | `org` |
 | AgentQueryController.getByReference | `org` |
 | AgentQueryController.list | `org` |
 | AgentQueryController.listVersions | `org` |

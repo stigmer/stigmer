@@ -43,7 +43,7 @@ public final class CommandProto extends com.google.protobuf.GeneratedFile {
       "gmer/commons/apiresource/io.proto\0328ai/st" +
       "igmer/commons/apiresource/rpc_service_op" +
       "tions.proto\032+ai/stigmer/commons/rpc/meth" +
-      "od_options.proto2\213\010\n\026AgentCommandControl" +
+      "od_options.proto2\315\t\n\026AgentCommandControl" +
       "ler\022O\n\005apply\022\".ai.stigmer.agentic.agent." +
       "v1.Agent\032\".ai.stigmer.agentic.agent.v1.A" +
       "gent\022\233\001\n\006create\022\".ai.stigmer.agentic.age" +
@@ -69,11 +69,16 @@ public final class CommandProto extends com.google.protobuf.GeneratedFile {
       "agentic.agent.v1.TagAgentVersionInput\032\"." +
       "ai.stigmer.agentic.agent.v1.Agent\"5\302\270\0301\010" +
       "\002\020(\"\010agent_id*!unauthorized to tag agent" +
-      " version\032\004\240\377+(B\237\001B\014CommandProtoP\001\242\002\004ASAA" +
-      "\252\002\033Ai.Stigmer.Agentic.Agent.V1\312\002\033Ai\\Stig" +
-      "mer\\Agentic\\Agent\\V1\342\002\'Ai\\Stigmer\\Agenti" +
-      "c\\Agent\\V1\\GPBMetadata\352\002\037Ai::Stigmer::Ag" +
-      "entic::Agent::V1b\006proto3"
+      " version\022\277\001\n\017listServerTools\0226.ai.stigme" +
+      "r.agentic.agent.v1.ListAgentServerToolsI" +
+      "nput\0327.ai.stigmer.agentic.agent.v1.ListA" +
+      "gentServerToolsOutput\";\302\270\0307\010\001\020(\"\010agent_i" +
+      "d*\'unauthorized to list agent server too" +
+      "ls\032\004\240\377+(B\237\001B\014CommandProtoP\001\242\002\004ASAA\252\002\033Ai." +
+      "Stigmer.Agentic.Agent.V1\312\002\033Ai\\Stigmer\\Ag" +
+      "entic\\Agent\\V1\342\002\'Ai\\Stigmer\\Agentic\\Agen" +
+      "t\\V1\\GPBMetadata\352\002\037Ai::Stigmer::Agentic:" +
+      ":Agent::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

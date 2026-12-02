@@ -11,9 +11,9 @@
 // call whose result holds the step's nonce, through the login the terminal
 // saved.
 //
-// `connect plugin` signs in only on an interactive terminal (off one it
-// prints the ways instead), so it runs on a pseudo-terminal (helpers/cli.ts
-// `terminal`).
+// `connect plugin` runs on a pseudo-terminal (helpers/cli.ts `terminal`), as
+// a person runs it in their own terminal: it signs in wherever a browser can
+// open, and the step answers the browser itself.
 //
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { AGENT, TOOL, TOOL_AS_CALLED, TOOL_SERVER, expect, journeySkipReason, test } from "../../fixtures/first-hour";

@@ -53,6 +53,11 @@ class AgentCommandControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_version__pb2.TagAgentVersionInput.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_api__pb2.Agent.FromString,
                 _registered_method=True)
+        self.listServerTools = channel.unary_unary(
+                '/ai.stigmer.agentic.agent.v1.AgentCommandController/listServerTools',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentServerToolsInput.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentServerToolsOutput.FromString,
+                _registered_method=True)
 
 
 class AgentCommandControllerServicer(object):
@@ -175,6 +180,19 @@ class AgentCommandControllerServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def listServerTools(self, request, context):
+        """List the tools one of the agent's own MCP servers offers now, signed in
+        as the caller. Nothing is stored.
+
+        Errors:
+        - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+        vaults, or the server needs a sign-in the caller has not made
+        - NOT_FOUND: the agent, or the server in it, does not exist
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_AgentCommandControllerServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -212,6 +230,11 @@ def add_AgentCommandControllerServicer_to_server(servicer, server):
                     servicer.tagVersion,
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_version__pb2.TagAgentVersionInput.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_api__pb2.Agent.SerializeToString,
+            ),
+            'listServerTools': grpc.unary_unary_rpc_method_handler(
+                    servicer.listServerTools,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentServerToolsInput.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentServerToolsOutput.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -404,6 +427,33 @@ class AgentCommandController(object):
             '/ai.stigmer.agentic.agent.v1.AgentCommandController/tagVersion',
             ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_version__pb2.TagAgentVersionInput.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_api__pb2.Agent.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def listServerTools(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.agent.v1.AgentCommandController/listServerTools',
+            ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentServerToolsInput.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_agent_dot_v1_dot_io__pb2.ListAgentServerToolsOutput.FromString,
             options,
             channel_credentials,
             insecure,

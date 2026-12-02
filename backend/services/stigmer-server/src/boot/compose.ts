@@ -135,6 +135,7 @@ import { registerEnvironmentServices } from "../domain/environment/controller.js
 import { newEnvironmentPolicy } from "../domain/run/environment-admission.js";
 import { registerVaultServices } from "../domain/vault/controller.js";
 import { newVaultResolver } from "../domain/vault/resolve.js";
+import type { ServerToolsDeps } from "../domain/server-tools/list.js";
 import { newSignInFreshener } from "../domain/vault/sign-in/refresh.js";
 import { clientDocument, clientDocumentUrlFor } from "../domain/vault/sign-in/client-document.js";
 import { createOAuthClientDocumentLane } from "../transport/oauth-client/lane.js";
@@ -1870,6 +1871,20 @@ export async function composeServer(
     accounts: identityAccounts,
     freshener: signInFreshener,
   });
+  // A tools listing's lane, shared by a plugin's servers and an agent's
+  // own (domain/server-tools/list.ts). Wired unconditionally per the
+  // composition-root idiom: engine availability is the modeled state the
+  // provider answers at request time.
+  const serverTools: ServerToolsDeps = {
+    store,
+    logger,
+    authorizer,
+    credentialBinding,
+    engineState: pluginToolsEngineState,
+    runnerAuth: runnerCredentials,
+    vaultResolver,
+    sandboxLane,
+  };
   // The SAME `routes` function registers every service on BOTH the serving
   // router and the in-process router transport (createInProcessClients).
   // Handlers are stateless over the same store, so the two routers behave
@@ -2170,6 +2185,7 @@ export async function composeServer(
       archiveFileReads: { skill: skillFileReads, plugin: pluginFileReads },
       outboundFetch,
       vaultResolver,
+      tools: serverTools,
     });
     registerSessionServices(router, {
       store,
@@ -2398,16 +2414,7 @@ export async function composeServer(
       fileReads: pluginFileReads,
       outboundFetch,
       staging: skillArchiveStaging,
-      tools: {
-        store,
-        logger,
-        authorizer,
-        credentialBinding,
-        engineState: pluginToolsEngineState,
-        runnerAuth: runnerCredentials,
-        vaultResolver,
-        sandboxLane,
-      },
+      tools: serverTools,
       evalRuns: {
         store,
         logger,

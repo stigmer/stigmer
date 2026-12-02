@@ -27,7 +27,7 @@ import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase as AgentPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
-import { newConnectExecutionId } from "../../domain/plugin/tools/execution-id.js";
+import { newConnectExecutionId } from "../../domain/server-tools/execution-id.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { ConnectAttemptRecord, ConnectAttemptStore } from "../../store/interface.js";
 import {
@@ -109,7 +109,7 @@ function connectAttempt(
     org,
     createdBy,
     person: createdBy,
-    pluginId: "plg_1",
+    holder: { kind: "plugin", pluginId: "plg_1" },
     server: "tickets",
     createdAt: NOW_SECONDS - 60,
     expiresAt,

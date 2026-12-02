@@ -5,7 +5,7 @@
 
 import { Agent } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
-import { AgentId, UpdateAgentInput } from "./io_pbjs";
+import { AgentId, ListAgentServerToolsInput, ListAgentServerToolsOutput, UpdateAgentInput } from "./io_pbjs";
 import { RenameInput, UpdateVisibilityInput } from "../../../commons/apiresource/io_pbjs";
 import { TagAgentVersionInput } from "./version_pbjs";
 
@@ -159,6 +159,23 @@ export const AgentCommandController = {
       name: "tagVersion",
       I: TagAgentVersionInput,
       O: Agent,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * List the tools one of the agent's own MCP servers offers now, signed in
+     * as the caller. Nothing is stored.
+     *
+     * Errors:
+     * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+     *   vaults, or the server needs a sign-in the caller has not made
+     * - NOT_FOUND: the agent, or the server in it, does not exist
+     *
+     * @generated from rpc ai.stigmer.agentic.agent.v1.AgentCommandController.listServerTools
+     */
+    listServerTools: {
+      name: "listServerTools",
+      I: ListAgentServerToolsInput,
+      O: ListAgentServerToolsOutput,
       kind: MethodKind.Unary,
     },
   }

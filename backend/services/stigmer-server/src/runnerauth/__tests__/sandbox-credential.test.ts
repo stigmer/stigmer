@@ -25,7 +25,7 @@ import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_p
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 import type { CallerIdentity } from "../../extensions/identity.js";
-import { newConnectExecutionId } from "../../domain/plugin/tools/execution-id.js";
+import { newConnectExecutionId } from "../../domain/server-tools/execution-id.js";
 import { SANDBOX_TOKEN_TTL_SECONDS } from "../../sandbox/lane.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { ConnectAttemptRecord } from "../../store/interface.js";

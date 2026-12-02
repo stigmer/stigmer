@@ -13,11 +13,12 @@
  * which costs a process or a network round trip a page view should not.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { create } from "@bufbuild/protobuf";
-import { ListPluginToolsInputSchema, type PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
+import { ListPluginToolsInputSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
 import { useStigmer } from "@stigmer/react-core";
-import { toError } from "@stigmer/react-core/internal";
+import type { PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
+import { useToolsCheck } from "./useToolsCheck.js";
 
 /** Return value of {@link usePluginTools}. */
 export interface UsePluginToolsReturn {
@@ -53,27 +54,12 @@ export interface UsePluginToolsReturn {
  */
 export function usePluginTools(pluginId: string | null, server: string, org: string): UsePluginToolsReturn {
   const stigmer = useStigmer();
-  const [tools, setTools] = useState<readonly PluginTool[] | null>(null);
-  const [isChecking, setIsChecking] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  // Only the latest check's answer lands: a slow first click never
-  // overwrites a second one's.
-  const turnRef = useRef(0);
-
-  const check = useCallback(async () => {
-    if (pluginId === null || pluginId === "") return;
-    const turn = ++turnRef.current;
-    setIsChecking(true);
-    setError(null);
-    try {
-      const output = await stigmer.plugin.listTools(create(ListPluginToolsInputSchema, { pluginId, server, org }));
-      if (turn === turnRef.current) setTools(output.tools);
-    } catch (err) {
-      if (turn === turnRef.current) setError(toError(err));
-    } finally {
-      if (turn === turnRef.current) setIsChecking(false);
-    }
-  }, [stigmer, pluginId, server, org]);
-
-  return useMemo(() => ({ tools, isChecking, error, check }), [tools, isChecking, error, check]);
+  const list = useMemo(
+    () =>
+      pluginId === null || pluginId === ""
+        ? null
+        : async () => (await stigmer.plugin.listTools(create(ListPluginToolsInputSchema, { pluginId, server, org }))).tools,
+    [stigmer, pluginId, server, org],
+  );
+  return useToolsCheck(list);
 }

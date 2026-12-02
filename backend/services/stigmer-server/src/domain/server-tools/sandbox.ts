@@ -32,11 +32,11 @@
  * orphan sweep exists for (the cloud reaps every connect object past its
  * grace; OSS has no reaper, a known window).
  */
-import type { Logger } from "../../../boot/logger.js";
-import { unavailableError } from "../../../pipeline/errors.js";
-import { mintSandboxToken, type SandboxLane } from "../../../sandbox/lane.js";
-import type { SandboxCaller } from "../../../sandbox/session-sandbox.js";
-import { connectTaskQueueFor } from "../../../temporal/plugintools/names.js";
+import type { Logger } from "../../boot/logger.js";
+import { unavailableError } from "../../pipeline/errors.js";
+import { mintSandboxToken, type SandboxLane } from "../../sandbox/lane.js";
+import type { SandboxCaller } from "../../sandbox/session-sandbox.js";
+import { connectTaskQueueFor } from "../../temporal/plugintools/names.js";
 import type { ToolsTaskQueue } from "./engine.js";
 
 /** The refusal when a connect sandbox cannot be provisioned. */

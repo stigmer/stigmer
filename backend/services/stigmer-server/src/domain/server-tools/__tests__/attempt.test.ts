@@ -7,9 +7,10 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { Logger, LogFields } from "../../../../boot/logger.js";
-import type { ConnectAttemptRecord, ConnectAttemptStore } from "../../../../store/interface.js";
+import type { Logger, LogFields } from "../../../boot/logger.js";
+import type { ConnectAttemptRecord, ConnectAttemptStore } from "../../../store/interface.js";
 import { endConnectAttempt, recordConnectAttempt } from "../attempt.js";
+import type { ConnectAttemptStart } from "../attempt.js";
 
 interface LogLine {
   readonly level: string;
@@ -51,11 +52,11 @@ class FakeAttempts implements ConnectAttemptStore {
   }
 }
 
-const START = {
+const START: Omit<ConnectAttemptStart, "person"> = {
   id: "connect-plg_1-0a1b2c3d",
   org: "org_acme",
   createdBy: "acc_person",
-  pluginId: "plg_1",
+  holder: { kind: "plugin", pluginId: "plg_1" },
   server: "github",
   ttlMs: 90_500,
 };
@@ -75,7 +76,7 @@ describe("recordConnectAttempt", () => {
         org: "org_acme",
         createdBy: "acc_person",
         person: "acc_person",
-        pluginId: "plg_1",
+        holder: { kind: "plugin", pluginId: "plg_1" },
         server: "github",
         createdAt: 1_000,
         expiresAt: 1_091,

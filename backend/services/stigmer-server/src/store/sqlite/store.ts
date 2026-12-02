@@ -2720,7 +2720,7 @@ function connectLinkOf(row: ConnectLinkRow): ConnectLinkRecord {
 }
 
 const CONNECT_ATTEMPT_COLUMNS =
-  "id, org, created_by, person, plugin_id, server, created_at, expires_at";
+  "id, org, created_by, person, plugin_id, agent_id, server, created_at, expires_at";
 
 interface ConnectAttemptRow {
   id: string;
@@ -2728,6 +2728,7 @@ interface ConnectAttemptRow {
   created_by: string;
   person: string;
   plugin_id: string;
+  agent_id: string;
   server: string;
   created_at: number;
   expires_at: number;
@@ -2739,14 +2740,15 @@ class SqliteConnectAttemptStore implements ConnectAttemptStore {
   async create(attempt: ConnectAttemptRecord): Promise<void> {
     this.open()
       .prepare(
-        `INSERT INTO connect_attempt (${CONNECT_ATTEMPT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO connect_attempt (${CONNECT_ATTEMPT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         attempt.id,
         attempt.org,
         attempt.createdBy,
         attempt.person,
-        attempt.pluginId,
+        attempt.holder.kind === "plugin" ? attempt.holder.pluginId : "",
+        attempt.holder.kind === "agent" ? attempt.holder.agentId : "",
         attempt.server,
         attempt.createdAt,
         attempt.expiresAt,
@@ -2787,7 +2789,10 @@ function connectAttemptOf(row: ConnectAttemptRow): ConnectAttemptRecord {
     org: row.org,
     createdBy: row.created_by,
     person: row.person,
-    pluginId: row.plugin_id,
+    holder:
+      row.agent_id !== ""
+        ? { kind: "agent", agentId: row.agent_id }
+        : { kind: "plugin", pluginId: row.plugin_id },
     server: row.server,
     createdAt: Number(row.created_at),
     expiresAt: Number(row.expires_at),

@@ -27,7 +27,7 @@
  * connect sandbox's input never carries it: that sandbox's runner was
  * provisioned with its own credential for the same listing
  * (tools/sandbox.ts), which the fetch uses instead
- * (list-tools.ts `withCredential`). It is a short-TTL token bound to
+ * (list.ts `withCredential`). It is a short-TTL token bound to
  * this listing's attempt, ended when the listing settles. What it unlocks
  * depends on the posture: under trusted-local it fetches that listing's
  * values and nothing more; under the built-in authorization posture the
@@ -38,8 +38,15 @@
  * value does.
  */
 export interface ToolsWorkflowInput {
+  /** The plugin whose server is listed; "" when an agent holds it. */
   readonly plugin_id: string;
-  /** The server's name in the plugin (an McpServerEntry name). */
+  /**
+   * The agent that writes the listed server itself; absent for a plugin's.
+   * A runner older than this field reads plugin_id alone and refuses the
+   * listing as a plugin that does not exist, until it upgrades.
+   */
+  readonly agent_id?: string;
+  /** The server's name in its holder (an McpServerEntry or AgentMcpServer name). */
   readonly server: string;
   readonly execution_context_id?: string;
   readonly execution_context_token?: string;

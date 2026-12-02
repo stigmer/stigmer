@@ -1,5 +1,8 @@
-// Command-level contract for `connect plugin`: the org guard (issue #140) and
-// the rendering of a listing.
+// Command-level contract for `connect plugin` and `connect agent`: the org guard (issue #140),
+// the rendering of a listing, and the sign-in's gate: a browser that can
+// open here (as `stigmer auth login` decides: a coding agent's shell has no
+// terminal but opens the person's browser) or a terminal (an SSH session,
+// whose person opens the printed address on any device); CI has neither.
 //
 // Listing through a runner reads the caller's My vault in an organization.
 // Rather than let the backend reject the request with the cryptic "org value
@@ -72,21 +75,57 @@ vi.mock("../../backend.js", async (importOriginal) => {
 
 // A listing that settles, so the success rendering runs: the plugin's name
 // and its organization as the backend returned them, and two tools.
+// What the command handed the listing: whether it may run the browser sign-in.
+let handedCanSignIn: boolean | undefined;
+
+// Whether the CLI's browser check (auth/browser.ts) says a browser can open.
+let browserOpens = false;
+
+vi.mock("../../auth/browser.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../auth/browser.js")>();
+  return { ...actual, canOpenBrowser: () => browserOpens };
+});
+
 vi.mock("../../resources/connect/connect.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../resources/connect/connect.js")>();
   return {
     ...actual,
-    connectPlugin: async () => ({
-      plugin: { metadata: { slug: "orders", org: serverOrg } },
-      server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
-      tools: [
-        { name: "list_orders", description: "List orders", destructive: false },
-        { name: "cancel_order", description: "Cancel an order", destructive: true },
-      ],
-      dryRun: false,
-    }),
+    connectPlugin: async (_client: unknown, opts: { canSignIn: boolean }) => {
+      handedCanSignIn = opts.canSignIn;
+      return connected();
+    },
   };
 });
+
+// What the command handed the agent's listing, and what the listing answers.
+let handedAgent: { reference: string; server?: string; org: string; canSignIn: boolean; signInAgain: boolean } | undefined;
+
+vi.mock("../../resources/connect/connect-agent.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../resources/connect/connect-agent.js")>();
+  return {
+    ...actual,
+    connectAgent: async (_client: unknown, opts: NonNullable<typeof handedAgent>) => {
+      handedAgent = opts;
+      return {
+        agent: { metadata: { slug: "support", org: serverOrg, id: "agt_1" } },
+        server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
+        tools: [{ name: "look_up_order", description: "Look up an order", destructive: false }],
+      };
+    },
+  };
+});
+
+function connected() {
+  return {
+    plugin: { metadata: { slug: "orders", org: serverOrg } },
+    server: { name: "orders", transport: { case: "http", value: { url: "https://orders.example.com/mcp" } } },
+    tools: [
+      { name: "list_orders", description: "List orders", destructive: false },
+      { name: "cancel_order", description: "Cancel an order", destructive: true },
+    ],
+    dryRun: false,
+  };
+}
 
 vi.mock("../../config/index.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../config/index.js")>();
@@ -119,6 +158,14 @@ async function runConnect(
   ref: string,
   ...flags: string[]
 ): Promise<RunOutcome> {
+  return runConnectAs("plugin", ref, ...flags);
+}
+
+async function runConnectAs(
+  holder: "plugin" | "agent",
+  ref: string,
+  ...flags: string[]
+): Promise<RunOutcome> {
   const program = buildProgram();
   program.exitOverride();
   const written: string[] = [];
@@ -133,7 +180,7 @@ async function runConnect(
       "stigmer",
       "--standalone",
       "connect",
-      "plugin",
+      holder,
       ref,
       ...flags,
     ]);
@@ -156,6 +203,9 @@ let savedApiKey: string | undefined;
 beforeEach(() => {
   configOverride = undefined;
   singleOrg = false;
+  handedCanSignIn = undefined;
+  handedAgent = undefined;
+  browserOpens = false;
   serverOrg = "stigmer";
   organizationGet = undefined;
   savedOrg = process.env.STIGMER_ORG;
@@ -233,6 +283,118 @@ describe("connect plugin org guard", () => {
         { name: "list_orders", description: "List orders", destructive: false },
         { name: "cancel_order", description: "Cancel an order", destructive: true },
       ],
+    });
+  });
+});
+
+describe("connect plugin's sign-in gate", () => {
+  /** stderr as a terminal (`true`) or not, for one run. */
+  async function runWithTerminal(terminal: boolean): Promise<void> {
+    const saved = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+    Object.defineProperty(process.stderr, "isTTY", { value: terminal, configurable: true });
+    try {
+      await runConnect("plg_test");
+    } finally {
+      if (saved === undefined) delete (process.stderr as { isTTY?: boolean }).isTTY;
+      else Object.defineProperty(process.stderr, "isTTY", saved);
+    }
+  }
+
+  let savedCi: string | undefined;
+
+  beforeEach(() => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    // The Gate sets CI, which keeps the sign-in off; these cases read the browser and the terminal.
+    savedCi = process.env.CI;
+    delete process.env.CI;
+  });
+
+  afterEach(() => {
+    if (savedCi === undefined) delete process.env.CI;
+    else process.env.CI = savedCi;
+  });
+
+  it("signs in where a browser can open, with no terminal (a coding agent's shell)", async () => {
+    browserOpens = true;
+    await runWithTerminal(false);
+    expect(handedCanSignIn).toBe(true);
+  });
+
+  it("signs in at a terminal where no browser opens (an SSH session), by the printed address", async () => {
+    browserOpens = false;
+    await runWithTerminal(true);
+    expect(handedCanSignIn).toBe(true);
+  });
+
+  it("is one gate for connect plugin and connect agent", async () => {
+    const { signInCanFinishHere } = await import("../connect.js");
+    const source = (await import("node:fs")).readFileSync(new URL("../connect.ts", import.meta.url), "utf8");
+    expect(source.match(/canSignIn: signInCanFinishHere\(\)/g)?.length, "both commands hand the listing the one gate").toBe(2);
+    browserOpens = true;
+    expect(signInCanFinishHere()).toBe(true);
+  });
+
+  it("in CI, signs in only at a terminal, never by the browser check alone (a Mac or Windows runner reads as a desktop)", async () => {
+    const { signInCanFinishHere } = await import("../connect.js");
+    const saved = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+    try {
+      browserOpens = true;
+      Object.defineProperty(process.stderr, "isTTY", { value: false, configurable: true });
+      expect(signInCanFinishHere({ CI: "true" }), "CI, no terminal").toBe(false);
+      expect(signInCanFinishHere({ CI: "false" })).toBe(true);
+      expect(signInCanFinishHere({})).toBe(true);
+      Object.defineProperty(process.stderr, "isTTY", { value: true, configurable: true });
+      expect(signInCanFinishHere({ CI: "true" }), "CI at a terminal, as a journey drives it").toBe(true);
+    } finally {
+      if (saved === undefined) delete (process.stderr as { isTTY?: boolean }).isTTY;
+      else Object.defineProperty(process.stderr, "isTTY", saved);
+    }
+  });
+
+  it("stops where neither holds (CI, a pipe)", async () => {
+    browserOpens = false;
+    await runWithTerminal(false);
+    expect(handedCanSignIn).toBe(false);
+  });
+});
+
+describe("connect agent", () => {
+  it("fails fast with actionable guidance when cloud mode has no org", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    const outcome = await runConnectAs("agent", "support");
+    expect(outcome.message).toContain("organization not set");
+    expect(outcome.message).toContain("stigmer connect agent <agent> --org <org>");
+    expect(handedAgent).toBeUndefined();
+  });
+
+  it("hands the listing the agent, its --server and --sign-in-again, and prints the agent, its server and its tools", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    const outcome = await runConnectAs("agent", "support", "--server", "orders", "--sign-in-again");
+    expect(handedAgent).toMatchObject({ reference: "support", server: "orders", org: "stigmer", signInAgain: true });
+    expect(outcome.stdout).toContain("Agent:      stigmer/support");
+    expect(outcome.stdout).toContain("MCP server: orders (http: https://orders.example.com/mcp)");
+    expect(outcome.stdout).toMatch(/look_up_order\s+Look up an order/);
+  });
+
+  it("names no organization on a server that holds one, and leaves --server unset when not given", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    singleOrg = true;
+    const outcome = await runConnectAs("agent", "support");
+    expect(handedAgent?.server).toBeUndefined();
+    expect(handedAgent?.signInAgain).toBe(false);
+    expect(outcome.stdout).toContain("Agent:      support");
+  });
+
+  it("CLI-02 prints the agent, its server and its tools as JSON with -o json", async () => {
+    configOverride = cloudConfigWithoutOrg();
+    process.env.STIGMER_ORG = "stigmer";
+    const outcome = await runConnectAs("agent", "support", "-o", "json");
+    expect(JSON.parse(outcome.stdout)).toEqual({
+      agent: { org: "stigmer", slug: "support", id: "agt_1" },
+      server: "orders",
+      tools: [{ name: "look_up_order", description: "Look up an order", destructive: false }],
     });
   });
 });

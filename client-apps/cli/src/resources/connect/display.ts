@@ -1,11 +1,14 @@
-// Renders a `connect plugin` result to the terminal: the plugin and the
-// server, how the server is reached, each tool with its description and a
+// Renders a `connect plugin` or `connect agent` result to the terminal: the
+// plugin or the agent and the server, how the server is reached, each tool with its description and a
 // mark on the ones the server calls destructive (a turn asks a person before
 // calling those), and a line saying where the list came from. Nothing is
 // stored either way, so the last line says so.
 
 import { styler } from "../../output/style.js";
 import { serverTransport } from "../plugin.js";
+import type { PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
+import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
+import type { ConnectAgentResult } from "./connect-agent.js";
 import type { ConnectResult } from "./connect.js";
 
 /** A sink for one display line (no trailing newline). */
@@ -25,39 +28,64 @@ export function renderConnectResult(
   colorize: boolean,
   orgLabel?: string,
 ): void {
-  const style = styler(colorize);
   const name = result.plugin.metadata?.slug || result.plugin.spec?.name || "";
+  renderListing({ holder: "Plugin", name, orgLabel, ...result }, sink, colorize);
+}
+
+/** A `connect agent` result, as a plugin's is shown; `orgLabel` as above. */
+export function renderAgentConnectResult(
+  result: ConnectAgentResult,
+  sink: ConnectSink,
+  colorize: boolean,
+  orgLabel?: string,
+): void {
+  const name = result.agent.metadata?.slug ?? "";
+  renderListing({ holder: "Agent", name, orgLabel, server: result.server, tools: result.tools, dryRun: false }, sink, colorize);
+}
+
+interface Listing {
+  readonly holder: "Plugin" | "Agent";
+  readonly name: string;
+  readonly orgLabel: string | undefined;
+  readonly server: McpServerEntry;
+  readonly tools: readonly PluginTool[];
+  readonly dryRun: boolean;
+}
+
+function renderListing(listing: Listing, sink: ConnectSink, colorize: boolean): void {
+  const style = styler(colorize);
+  const holder = `${listing.holder}:`.padEnd(12);
 
   sink("");
-  sink(style.cyan(`Plugin:     ${orgLabel === undefined ? name : `${orgLabel}/${name}`}`));
-  sink(`MCP server: ${result.server.name} (${reachedBy(result)})`);
+  sink(style.cyan(`${holder}${listing.orgLabel === undefined ? listing.name : `${listing.orgLabel}/${listing.name}`}`));
+  sink(`MCP server: ${listing.server.name} (${reachedBy(listing.server)})`);
   sink("");
 
-  sink(`Tools (${result.tools.length}):`);
-  if (result.tools.length === 0) sink("  (none)");
-  for (const tool of result.tools) {
+  sink(`Tools (${listing.tools.length}):`);
+  if (listing.tools.length === 0) sink("  (none)");
+  for (const tool of listing.tools) {
     const mark = tool.destructive ? `${style.yellow(DESTRUCTIVE_MARK)} ` : "";
     sink(mark === "" && tool.description === "" ? `  ${tool.name}` : `  ${pad(tool.name)} ${mark}${tool.description}`.trimEnd());
   }
   sink("");
 
   sink(
-    result.dryRun
+    listing.dryRun
       ? style.yellow("⚠ Dry run: listed from this machine; nothing stored")
       : style.green("✓ Listed as you; nothing stored"),
   );
   sink("");
 }
 
-function reachedBy(result: ConnectResult): string {
-  const transport = result.server.transport;
+function reachedBy(server: McpServerEntry): string {
+  const transport = server.transport;
   switch (transport.case) {
     case "stdio":
-      return `${serverTransport(result.server)}: ${[transport.value.command, ...transport.value.args].join(" ")}`;
+      return `${serverTransport(server)}: ${[transport.value.command, ...transport.value.args].join(" ")}`;
     case "http":
-      return `${serverTransport(result.server)}: ${transport.value.url}`;
+      return `${serverTransport(server)}: ${transport.value.url}`;
     case undefined:
-      return serverTransport(result.server);
+      return serverTransport(server);
   }
 }
 

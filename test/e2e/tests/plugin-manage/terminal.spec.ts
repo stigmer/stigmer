@@ -25,8 +25,8 @@
 //   - `stigmer mcp add` over a plugin pushed from a folder is refused,
 //     saying so, and pushes nothing.
 //
-// `connect plugin` signs in only on an interactive terminal, so it runs on
-// a pseudo-terminal (helpers/cli.ts `terminal`).
+// `connect plugin` runs on a pseudo-terminal (helpers/cli.ts `terminal`), as a
+// person runs it in their own terminal.
 //
 // Stack shape: the first-hour stack (`make test-e2e-first-hour`), after the
 // journey and the console spec, as the person of fixtures/plugin-manage.ts.

@@ -668,6 +668,8 @@ export function AgentDetailView({
         <AgentOverview
           spec={spec}
           warnings={agent.status?.warnings}
+          agentId={meta?.id}
+          serverSignIns={agent.status?.serverSignIns}
           agentOrg={agentOrg}
           agentSlug={meta?.slug ?? slug}
           description={spec?.description}
@@ -736,6 +738,8 @@ export function AgentDetailView({
 function AgentOverview({
   spec,
   warnings,
+  agentId,
+  serverSignIns,
   agentOrg,
   agentSlug,
   description,
@@ -752,6 +756,10 @@ function AgentOverview({
   readonly spec: NonNullable<ReturnType<typeof useAgent>["agent"]>["spec"];
   /** The server's warnings of the agent's last save, shown in the Computer section. */
   readonly warnings?: NonNullable<NonNullable<ReturnType<typeof useAgent>["agent"]>["status"]>["warnings"];
+  /** The agent's id: its own MCP servers offer Check tools. */
+  readonly agentId?: string;
+  /** How the agent's own servers answered at its last save (`AgentStatus.server_sign_ins`). */
+  readonly serverSignIns?: NonNullable<NonNullable<ReturnType<typeof useAgent>["agent"]>["status"]>["serverSignIns"];
   readonly agentOrg: string;
   readonly agentSlug: string;
   readonly description?: string;
@@ -988,6 +996,8 @@ function AgentOverview({
         <AgentMcpServersSection
           servers={spec?.mcpServers ?? []}
           org={agentOrg}
+          agentId={agentId}
+          serverSignIns={serverSignIns}
           editable={editable}
           isSaving={isSaving}
           error={errorFor("mcpServers")}

@@ -46,6 +46,7 @@ Rows read `| \`package.Service.method\` | class |`.
 | Method | Class |
 |---|---|
 | `ai.stigmer.activity.v1.ActivityQueryController.listRecentActivity` | exempt: the recent activity window, the caller's most recent sessions by last activity, at most `page_size` of them by design, with no second page |
+| `ai.stigmer.agentic.agent.v1.AgentCommandController.listServerTools` | exempt: computed, the tools one server an agent writes itself offers, asked of the server through a runner |
 | `ai.stigmer.agentic.agent.v1.AgentQueryController.list` | paged |
 | `ai.stigmer.agentic.agent.v1.AgentQueryController.listVersions` | paged |
 | `ai.stigmer.agentic.channel.v1.ChannelConversationQueryController.list` | paged |
