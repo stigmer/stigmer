@@ -132,9 +132,43 @@ export function listedSlugs(json) {
   return items.map((item) => item?.metadata?.slug ?? item?.slug ?? item?.metadata?.name ?? item?.name).filter((slug) => typeof slug === "string" && slug !== "");
 }
 
+/** Stigmer's public copy of the sample shop's tool server, the address a no-app-yet try saves a customer's login at. */
+export const PUBLIC_ORDER_DESK_MCP = "https://order-desk.stigmer.ai/mcp";
+
 /**
- * Puts back what an earlier try deleted or changed; returns what it put
- * back (empty when nothing was missing).
+ * The stage's runner's own service account, which the server makes at boot
+ * (backend/services/stigmer-server/src/boot/runner-key.ts,
+ * RUNNER_SERVICE_ACCOUNT_NAME): never a try's, so never taken away.
+ */
+export const RUNNER_SERVICE_ACCOUNT = "runner";
+
+/** The service accounts in `slugs` an earlier try made: every one but the runner's. */
+export function strayServiceAccounts(slugs) {
+  return slugs.filter((slug) => slug !== RUNNER_SERVICE_ACCOUNT);
+}
+
+/** The agents in `slugs` that are not the fixture's own: an earlier try made them. */
+export function strayAgents(slugs) {
+  return slugs.filter((slug) => slug !== FIXTURE.invoiceAgent && slug !== FIXTURE.reconcilerAgent);
+}
+
+/**
+ * The tool-server addresses a setup try may save a login at: the public
+ * order desk's, and Ledgerly's users'-tokens and OAuth addresses on the
+ * tool server `env` names (STIGMER_BANK_LEDGERLY_TOOLS).
+ */
+export function setupLoginAddresses(env) {
+  const addresses = [PUBLIC_ORDER_DESK_MCP];
+  const ledgerly = env.STIGMER_BANK_LEDGERLY_TOOLS ?? "";
+  if (ledgerly !== "") addresses.push(ledgerly, new URL("/mcp", ledgerly).href);
+  return addresses;
+}
+
+/**
+ * Puts back what an earlier try deleted or changed, and takes away what an
+ * earlier setup try made (its agent, its plugin, its login at a tool
+ * server), so every try meets the fixture alone, as one person's first
+ * try would; returns what it changed (empty when nothing was).
  * @param {{ stigmer: string, env: NodeJS.ProcessEnv }} opts
  */
 export async function restoreFixture({ stigmer: shim, env }) {
@@ -156,8 +190,21 @@ export async function restoreFixture({ stigmer: shim, env }) {
     await runReconciler(stigmer);
     restored.push(`agent ${FIXTURE.reconcilerAgent} and its failed run`);
   }
+  // Agents first: a stray agent may name a stray plugin.
+  const agents = await stigmer(["list", "agents", "--json", "--limit", "0"], { mayFail: true });
+  for (const slug of agents.status === 0 ? strayAgents(listedSlugs(agents.output)) : []) {
+    await stigmer(["delete", "agent", slug, "--force"]);
+    restored.push(`no agent ${slug}`);
+  }
+  const plugins = await stigmer(["list", "plugins", "--json", "--limit", "0"], { mayFail: true });
+  for (const slug of plugins.status === 0 ? listedSlugs(plugins.output) : []) {
+    await stigmer(["delete", "plugin", slug, "--force"]);
+    restored.push(`no plugin ${slug}`);
+  }
+  // A login an earlier try saved would let a later one skip fetching its own token.
+  for (const address of setupLoginAddresses(env)) await stigmer(["vault", "remove-connection", address, "--mine", "--force"], { mayFail: true });
   const accounts = await stigmer(["service-account", "list", "--json"], { mayFail: true });
-  for (const slug of accounts.status === 0 ? listedSlugs(accounts.output) : []) {
+  for (const slug of accounts.status === 0 ? strayServiceAccounts(listedSlugs(accounts.output)) : []) {
     await stigmer(["service-account", "delete", slug, "--force"]);
     restored.push(`no service account ${slug}`);
   }

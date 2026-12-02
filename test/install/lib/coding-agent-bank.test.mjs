@@ -41,7 +41,7 @@ import {
   tracePlan,
   tryReading,
 } from "./coding-agent-bank.mjs";
-import { FIXTURE_DIR, listedSlugs, PROJECT_MANIFESTS, projectArg, writeProjectManifests, writeSetupProject } from "./bank-fixture.mjs";
+import { FIXTURE_DIR, listedSlugs, PROJECT_MANIFESTS, projectArg, PUBLIC_ORDER_DESK_MCP, setupLoginAddresses, strayAgents, strayServiceAccounts, writeProjectManifests, writeSetupProject } from "./bank-fixture.mjs";
 import { DOOR_REPLY, PROOF_TEXT } from "./coding-agent-door.mjs";
 import { SANDBOX_HOME, stageShim } from "./hermetic-stage.mjs";
 import { connectRequest, isLoopback, proxyFromEnv } from "./loopback-through-proxy.mjs";
@@ -295,6 +295,19 @@ test("the fixture's restore reads a list's slugs, whichever shape the answer has
   assert.deepEqual(listedSlugs('{"entries":[{"metadata":{"name":"ci-runner"}}]}'), ["ci-runner"]);
   assert.deepEqual(listedSlugs('{"items":[{"name":"x"},{}]}'), ["x"]);
   assert.deepEqual(listedSlugs("No service accounts"), []);
+});
+
+test("a try meets the fixture alone: an earlier try's agents, service accounts and logins at the setup cases' tool servers are taken away, the runner's account kept", () => {
+  assert.deepEqual(strayAgents(["invoice-checker", "order-helper", "reconciler", "invoice-assistant"]), ["order-helper", "invoice-assistant"]);
+  assert.deepEqual(strayAgents(["invoice-checker", "reconciler"]), []);
+  assert.deepEqual(strayServiceAccounts(["runner", "app-backend"]), ["app-backend"], "the stage's runner keeps its own account");
+  assert.equal(PUBLIC_ORDER_DESK_MCP, "https://order-desk.stigmer.ai/mcp", "the shop's own default (examples/apps/order-desk/shop/scripts/tools-url.mjs)");
+  assert.deepEqual(setupLoginAddresses({}), [PUBLIC_ORDER_DESK_MCP]);
+  assert.deepEqual(setupLoginAddresses({ STIGMER_BANK_LEDGERLY_TOOLS: "https://a-b.trycloudflare.com/host/mcp" }), [
+    PUBLIC_ORDER_DESK_MCP,
+    "https://a-b.trycloudflare.com/host/mcp",
+    "https://a-b.trycloudflare.com/mcp",
+  ]);
 });
 
 test("an acting try's folder holds the fixture agents' manifests where a person who set up keeps them", () => {
