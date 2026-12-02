@@ -14,7 +14,7 @@
  * a server shares (server-tools/list.ts).
  *
  * Proven by __tests__/list-server-tools.test.ts and
- * server-tools.conformance.test.ts (CONFORMANCE_TARGET=local-execution).
+ * agent-server-tools.conformance.test.ts (CONFORMANCE_TARGET=local-execution).
  */
 import { create } from "@bufbuild/protobuf";
 

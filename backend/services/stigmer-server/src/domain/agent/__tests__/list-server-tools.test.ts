@@ -21,7 +21,8 @@ import { ListAgentServerToolsInputSchema } from "@stigmer/apis/ai/stigmer/agenti
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
-import { UNBOUND_CREDENTIAL_BINDING } from "../../../authorization/__tests__/unbound-credential-binding.js";
+import { UNBOUND_CREDENTIAL_BINDING, admittingBinding } from "../../../authorization/__tests__/unbound-credential-binding.js";
+import { BOUND_ELSEWHERE_DENY_REASON } from "../../../authorization/credential-binding.js";
 import { createLogger } from "../../../boot/logger.js";
 import type { Authorizer, AuthzCheck } from "../../../extensions/authorizer.js";
 import type { CallerIdentity } from "../../../extensions/identity.js";
@@ -30,6 +31,7 @@ import type { ConnectAttemptRecord, Store } from "../../../store/interface.js";
 import { ResourceNotFoundError } from "../../../store/interface.js";
 import type { ConnectPlanInput, VaultResolver } from "../../vault/resolve.js";
 import type { PluginToolsEngine, ToolsRunOutcome, ToolsWorkflowInput } from "../../server-tools/engine.js";
+import { LIST_TOOLS_ORG_DENIED } from "../../server-tools/list.js";
 import type { ServerToolsDeps } from "../../server-tools/list.js";
 import { listAgentServerTools } from "../list-server-tools.js";
 
@@ -126,7 +128,7 @@ interface Harness {
 
 function harness(
   attempts: AttemptTable,
-  overrides: { agent?: Agent | null; authorizer?: Authorizer; outcome?: ToolsRunOutcome } = {},
+  overrides: { agent?: Agent | null; authorizer?: Authorizer; outcome?: ToolsRunOutcome; binding?: ServerToolsDeps["credentialBinding"] } = {},
 ): Harness {
   const planned: ConnectPlanInput[] = [];
   const starts: Harness["starts"] = [];
@@ -157,7 +159,7 @@ function harness(
       store: fakeStore(attempts, overrides.agent === undefined ? storedAgent() : overrides.agent),
       logger: silentLogger,
       authorizer: overrides.authorizer ?? newPermissiveSingleTeamAuthorizer(),
-      credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+      credentialBinding: overrides.binding ?? UNBOUND_CREDENTIAL_BINDING,
       engineState: () => ({ connected: true, engine }),
       runnerAuth: {
         isEnabled: () => true,
@@ -236,6 +238,39 @@ describe("listAgentServerTools — refusals before anything starts", () => {
         resourceId: AGENT_ID,
       }),
     ]);
+    expect(starts).toEqual([]);
+  });
+});
+
+describe("listAgentServerTools — the organization the listing runs in", () => {
+  it("refuses a caller allowed on the agent who cannot view the organization the listing names, touching no attempt or engine", async () => {
+    const checks: AuthzCheck[] = [];
+    const authorizer: Authorizer = {
+      authorize(_caller, check) {
+        checks.push(check);
+        return Promise.resolve(check.resourceKind === ApiResourceKind.agent ? { kind: "allow" } : { kind: "deny", reason: "" });
+      },
+    };
+    const { deps, starts, planned } = harness(attempts, { authorizer });
+    const refused = await refusal(listAgentServerTools(deps, input("acme-tools", { org: "org_not_mine" }), caller));
+    expect(refused.code).toBe(Code.PermissionDenied);
+    expect(refused.rawMessage).toBe(LIST_TOOLS_ORG_DENIED);
+    expect(checks.map((check) => [check.resourceKind, check.resourceId])).toEqual([
+      [ApiResourceKind.agent, AGENT_ID],
+      [ApiResourceKind.organization, "org_not_mine"],
+    ]);
+    expect(attempts.created).toEqual([]);
+    expect(planned).toEqual([]);
+    expect(starts).toEqual([]);
+  });
+
+  it("refuses a credential bound to another organization, though allowed on the agent, touching no attempt or engine", async () => {
+    const { deps, starts, planned } = harness(attempts, { binding: admittingBinding() });
+    const refused = await refusal(listAgentServerTools(deps, input("acme-tools"), { ...caller, boundOrg: "org_a" }));
+    expect(refused.code).toBe(Code.PermissionDenied);
+    expect(refused.rawMessage).toBe(BOUND_ELSEWHERE_DENY_REASON);
+    expect(attempts.created).toEqual([]);
+    expect(planned).toEqual([]);
     expect(starts).toEqual([]);
   });
 });

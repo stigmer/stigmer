@@ -273,9 +273,19 @@ describe("connect plugin's sign-in gate", () => {
     }
   }
 
+  let savedCi: string | undefined;
+
   beforeEach(() => {
     configOverride = cloudConfigWithoutOrg();
     process.env.STIGMER_ORG = "stigmer";
+    // The Gate sets CI, which keeps the sign-in off; these cases read the browser and the terminal.
+    savedCi = process.env.CI;
+    delete process.env.CI;
+  });
+
+  afterEach(() => {
+    if (savedCi === undefined) delete process.env.CI;
+    else process.env.CI = savedCi;
   });
 
   it("signs in where a browser can open, with no terminal (a coding agent's shell)", async () => {
@@ -296,6 +306,14 @@ describe("connect plugin's sign-in gate", () => {
     expect(source.match(/canSignIn: signInCanFinishHere\(\)/g)?.length, "both commands hand the listing the one gate").toBe(2);
     browserOpens = true;
     expect(signInCanFinishHere()).toBe(true);
+  });
+
+  it("never signs in in CI, whatever the browser check says (a Mac or Windows runner reads as a desktop)", async () => {
+    const { signInCanFinishHere } = await import("../connect.js");
+    browserOpens = true;
+    expect(signInCanFinishHere({ CI: "true" })).toBe(false);
+    expect(signInCanFinishHere({ CI: "false" })).toBe(true);
+    expect(signInCanFinishHere({})).toBe(true);
   });
 
   it("stops where neither holds (CI, a pipe)", async () => {

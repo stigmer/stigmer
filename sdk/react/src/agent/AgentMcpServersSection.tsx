@@ -76,9 +76,7 @@ export interface AgentMcpServersSectionProps {
  * @example
  * ```tsx
  * import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
- * import type { AgentServerSignIn } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
-import type { AgentMcpServerInput } from "@stigmer/client";
-import { Button } from "../button/Button.js";
+ * import type { AgentMcpServerInput } from "@stigmer/client";
  *
  * type Props = { agent: Agent; onSave: (servers: AgentMcpServerInput[]) => Promise<boolean> };
  *

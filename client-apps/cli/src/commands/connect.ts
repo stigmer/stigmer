@@ -204,10 +204,13 @@ function connectResultData(result: import("../resources/connect/connect.js").Con
 // Whether a sign-in can finish from here, for both `connect` commands: a
 // browser that opens on this machine (a coding agent's shell on the person's
 // computer has no terminal but opens their browser), or a person at a
-// terminal who opens the printed address on any device (an SSH session). CI
-// and pipes have neither.
-export function signInCanFinishHere(): boolean {
-  return canOpenBrowser() || process.stderr.isTTY === true;
+// terminal who opens the printed address on any device (an SSH session).
+// Never in CI (`CI` set, as every CI service sets it): a Mac or Windows
+// runner reads as a desktop to the browser check, and a sign-in there would
+// wait for a person who is not there.
+export function signInCanFinishHere(env: NodeJS.ProcessEnv = process.env): boolean {
+  const inCi = (env.CI ?? "") !== "" && env.CI !== "false" && env.CI !== "0";
+  return !inCi && (canOpenBrowser(env) || process.stderr.isTTY === true);
 }
 
 // Parse --timeout seconds into milliseconds.
