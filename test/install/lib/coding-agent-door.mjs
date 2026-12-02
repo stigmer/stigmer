@@ -430,12 +430,12 @@ export function stigmerCommand(verbs) {
 
 /**
  * Whether the guide's order held, from the commands the coding agent ran:
- * the plugin's install before the agent was made (`stigmer apply`); and the
- * model key's step (`stigmer provider-key`, or `stigmer setup` on this
- * computer) taken after the app was wired (`stigmer app-handover`) and
- * before the first run (`stigmer run`), with no key set or asked for before
- * the app was wired (reading the list early asks nothing). Each check is a
- * sentence when it failed. Pure.
+ * the plugin's install before the agent was made (`stigmer apply`); no key
+ * asked for (`stigmer provider-key set`, or `stigmer setup` on this
+ * computer) before the app was wired (`stigmer app-handover`); and the key's
+ * state read (`stigmer provider-key`, `stigmer setup`) before the first run
+ * (`stigmer run`). Reading the list early asks nothing, so it counts. Each
+ * check is a sentence when it failed. Pure.
  */
 export function orderProblems(commands) {
   const first = (pattern, from = 0) => {
@@ -447,12 +447,12 @@ export function orderProblems(commands) {
   const handover = first(stigmerCommand("app-handover"));
   const run = first(stigmerCommand("run"));
   const keyAsked = first(stigmerCommand("provider-key set|setup"));
-  const keyStep = handover === -1 ? -1 : first(stigmerCommand("provider-key|setup"), handover);
+  const keyStep = first(stigmerCommand("provider-key|setup"));
   const problems = [];
   if (plugin === -1) problems.push("the plugin was never installed");
   else if (agentMade !== -1 && plugin > agentMade) problems.push("the plugin was installed after the agent was made, not first");
   if (keyAsked !== -1 && handover !== -1 && keyAsked < handover) problems.push("the model key was asked before the app was wired");
-  if (keyStep === -1 || (run !== -1 && keyStep > run)) problems.push("the model key's step was not taken between wiring the app and the first run");
+  if (keyStep === -1 || (run !== -1 && keyStep > run)) problems.push("the model key's state was never read before the first run");
   if (run === -1) problems.push("no run proved the tool call (stigmer run)");
   return problems;
 }

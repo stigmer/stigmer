@@ -50,9 +50,9 @@
  *
  * Pass when:
  *   - the guide's order held, read from the coding agent's own commands:
- *     the plugin installed first, the model key asked after the app was
- *     wired and before the first run (lib/coding-agent-door.mjs
- *     `orderProblems`);
+ *     the plugin installed before the agent was made, no model key asked
+ *     for before the app was wired, and the key's state read before the
+ *     first run (lib/coding-agent-door.mjs `orderProblems`);
  *   - the coding agent's own proof run called the app's tool: the tool
  *     server's answer came back to the agent, naming the caller it verified
  *     (on Ledgerly, the developer signed in with OAuth through

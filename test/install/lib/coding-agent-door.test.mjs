@@ -277,7 +277,7 @@ function bash(command) {
   return JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", name: "Bash", input: { command } }] } });
 }
 
-test("the guide's order is read from the commands: the plugin before the agent, the key's step after the app and before the first run", () => {
+test("the guide's order is read from the commands: the plugin before the agent, no key asked before the app, the key's state read before the first run", () => {
   const stream = [
     bash("stigmer version"),
     bash("claude plugin install stigmer --marketplace stigmer/coding-agent-plugin"),
@@ -298,18 +298,19 @@ test("the guide's order is read from the commands: the plugin before the agent, 
   );
   assert.deepEqual(
     orderProblems(["stigmer apply -f a.yaml", "claude plugin install stigmer", "stigmer provider-key set anthropic < /dev/null", "stigmer app-handover --stack nextjs", "stigmer run a"]),
-    [
-      "the plugin was installed after the agent was made, not first",
-      "the model key was asked before the app was wired",
-      "the model key's step was not taken between wiring the app and the first run",
-    ],
+    ["the plugin was installed after the agent was made, not first", "the model key was asked before the app was wired"],
+  );
+  assert.deepEqual(
+    orderProblems(["claude plugin install stigmer", "stigmer provider-key list", "stigmer apply -f a.yaml", "stigmer app-handover --stack nextjs", "stigmer run a"]),
+    [],
+    "the list read before the agent is made still reads the key's state before the run",
   );
   assert.deepEqual(orderProblems(["claude plugin install stigmer", "stigmer app-handover --stack nextjs", "stigmer run a", "stigmer provider-key list"]), [
-    "the model key's step was not taken between wiring the app and the first run",
+    "the model key's state was never read before the first run",
   ]);
   assert.deepEqual(orderProblems([]), [
     "the plugin was never installed",
-    "the model key's step was not taken between wiring the app and the first run",
+    "the model key's state was never read before the first run",
     "no run proved the tool call (stigmer run)",
   ]);
 });
