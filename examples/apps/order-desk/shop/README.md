@@ -42,11 +42,14 @@ it), else the public copy:
 
 - `ORDER_DESK_TOOLS_URL=https://order-desk.stigmer.ai/mcp`, the default: a
   public copy of this tool server that Stigmer runs, built from this same
-  `lib/tools.ts`. Every Stigmer reaches it, Stigmer Cloud included, with nothing
-  on your machine exposed. It holds no data of anyone's: its orders are these
-  made-up ones.
-- `ORDER_DESK_TOOLS_URL=http://localhost:3000/mcp`: this shop's own copy, for
-  Stigmer running on this computer. Stigmer Cloud cannot reach your laptop.
+  `lib/tools.ts`. Every Stigmer reaches it, Stigmer Cloud and Stigmer on this
+  computer alike, with nothing on your machine exposed, and the agent needs no
+  computer for it. It holds no data of anyone's: its orders are these made-up
+  ones. Keep it unless you have a reason to change it.
+- `ORDER_DESK_TOOLS_URL=http://localhost:3000/mcp`: this shop's own copy, only
+  for working offline with Stigmer on this computer. The shop must then be
+  running whenever the agent runs, and the agent needs a computer
+  (`computer: COMPUTER_REQUIRED`). Stigmer Cloud cannot reach your laptop.
 
 A customer's token comes from the same server as the tools, at its
 `/host/token`: tokens one copy signs, only that copy accepts. When the setting
