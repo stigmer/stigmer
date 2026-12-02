@@ -102,7 +102,7 @@ async function runConnectAgent(
     org,
     consoleURL: resolveConsoleURL(client.config),
     probeLocalConsole: activeBackend(client.config).entry === undefined,
-    browserCanOpen: canOpenBrowser(),
+    canSignIn: canOpenBrowser() || process.stderr.isTTY === true,
     signInAgain: options.signInAgain === true,
   });
 
@@ -170,7 +170,7 @@ async function runConnect(
     dryRun: options.dryRun === true,
     consoleURL: resolveConsoleURL(client.config),
     probeLocalConsole: activeBackend(client.config).entry === undefined,
-    browserCanOpen: canOpenBrowser(),
+    canSignIn: canOpenBrowser() || process.stderr.isTTY === true,
     signInAgain: options.signInAgain === true,
   });
 
