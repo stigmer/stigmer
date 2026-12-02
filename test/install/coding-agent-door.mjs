@@ -459,7 +459,11 @@ async function main() {
       const box = page.getByRole("textbox").first();
       await box.waitFor({ timeout: 60_000 });
       await box.fill("What's the state of my latest order?");
-      await box.press("Enter");
+      // The box shows before the chat is ready to send; the button is enabled once it is (as the e2e tutorial waits).
+      const send = page.getByRole("button", { name: "Send message" });
+      await send.waitFor({ timeout: 30_000 });
+      for (let i = 0; i < 60 && !(await send.isEnabled()); i++) await new Promise((r) => setTimeout(r, 500));
+      await send.click({ timeout: 30_000 });
       await page.getByText(DOOR_REPLY).first().waitFor({ timeout: 120_000 });
       check((await page.getByRole("button", { name: /^Sign in to / }).count()) === 0, "the chat offered a Sign in");
       const asDana = toolResultsSeen(seenRequests(fake)).slice(resultsBefore).filter(repo.asDana);
