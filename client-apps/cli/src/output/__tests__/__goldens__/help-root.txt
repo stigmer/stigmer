@@ -18,7 +18,8 @@ Run agents:
   app-handover     print or write the token route and chat that put an agent's
                    chat in your own app
   coding-agent     print the guide a coding agent follows to set Stigmer up for
-                   your project
+                   your project, or one of the skills it hands off to
+                   (integrate, build, run, operate, stigmer)
   load-test        start many agents at once and report how many started, how
                    long each waited, and which were refused
 
