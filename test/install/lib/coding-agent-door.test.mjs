@@ -350,4 +350,5 @@ test("the walk starts the shop as the coding agent wired it: on its own tools' p
   assert.deepEqual(shopStart("ORDER_DESK_TOOLS_URL=http://127.0.0.1:4100/mcp", stage, 51000), { port: 4100, toolsUrl: "http://127.0.0.1:4100/mcp" });
   assert.deepEqual(shopStart("ORDER_DESK_TOOLS_URL=https://order-desk.stigmer.ai/mcp", stage, 51000), { port: 51000, toolsUrl: stage });
   assert.deepEqual(shopStart("", stage, 51000), { port: 51000, toolsUrl: stage });
+  assert.deepEqual(shopStart(`ORDER_DESK_TOOLS_URL=${stage}`, stage, 51000), { port: 51000, toolsUrl: stage }, "the stage's copy is never the shop's own");
 });

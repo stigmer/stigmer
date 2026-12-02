@@ -406,13 +406,13 @@ export function shellCommands(streamText) {
  * the shop's own env file points its tools at the shop itself (a loopback
  * address with a port, which its README names for a Stigmer on this
  * computer), on that port with that setting, so the address the chat saves
- * her token at is the one the agent dials; otherwise on the walk's port with
- * the stage's copy, as Stigmer's public copy stands on Cloud. `envText` is
+ * her token at is the one the agent dials; otherwise (the stage's copy
+ * named, or nothing) on the walk's port with the stage's copy, as Stigmer's public copy stands on Cloud. `envText` is
  * the shop's `.env.local` (empty when there is none). Pure.
  */
 export function shopStart(envText, stageToolsUrl, walkPort) {
   const written = /^ORDER_DESK_TOOLS_URL=(\S+)\s*$/m.exec(envText)?.[1];
-  const own = written === undefined ? undefined : /^http:\/\/(?:localhost|127\.0\.0\.1):(\d+)\/mcp$/.exec(written);
+  const own = written === undefined || written === stageToolsUrl ? undefined : /^http:\/\/(?:localhost|127\.0\.0\.1):(\d+)\/mcp$/.exec(written);
   return own === null || own === undefined
     ? { port: walkPort, toolsUrl: stageToolsUrl }
     : { port: Number(own[1]), toolsUrl: written };
