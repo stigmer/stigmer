@@ -20,6 +20,7 @@ import { Button } from "../button/Button.js";
 import { useCopyFeedback } from "../internal/useCopyFeedback.js";
 import { SettingsSkeleton } from "../settings/SettingsSkeleton.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
+import { EditCheckFailed } from "./EditCheckFailed.js";
 import { RenameSlugField } from "../resource-detail/RenameSlugField.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { EmptyState } from "../empty-state/EmptyState.js";
@@ -61,6 +62,7 @@ export interface OrgProfilePanelProps {
  * Editing needs `can_edit` on the organization (its admins). Anyone else
  * reads the profile: the fields are read-only, a line says who edits them,
  * and there is no Save. Neither state shows until the server answers.
+ * A failed check keeps the fields read-only and says so, with Try again.
  *
  * The organization's owners (`can_delete` on it) can also rename it: the
  * slug becomes an editable field whose Rename action calls
@@ -131,17 +133,21 @@ export function OrgProfilePanel({
   );
   const canRename = singleOrg === false && renameCheck.allowed;
 
-  // Editing is the admins' (`can_edit`). The answer is read only once it
-  // settles, both ways, so a member never sees an editable form and an
+  // Editing is the admins' (`can_edit`), offered only on the server's yes:
+  // never while the check is in flight and never on a failed check (the
+  // check fails closed), so a member never sees an editable form and an
   // admin never sees the refusal while the server answers; the edit cues
-  // (placeholders, the counter, Save) wait for the yes. A failed check
-  // settles open: the server re-checks every save.
+  // (placeholders, the counter, Save) wait for the yes. A settled no says
+  // who can; a failed check says it could not check, and the fields stay
+  // read-only (stigmer#3244).
   const editCheck = useCheckPermission(
     serverOrgId ? { kind: "organization", id: serverOrgId } : null,
     "can_edit",
+    { fail: "closed" },
   );
   const canEdit = !editCheck.isLoading && editCheck.allowed;
-  const editDenied = !editCheck.isLoading && !editCheck.allowed;
+  const checkFailed = !editCheck.isLoading && editCheck.error !== null;
+  const editDenied = !editCheck.isLoading && !checkFailed && !editCheck.allowed;
 
   // Sync form fields when server data changes.
   useEffect(() => {
@@ -305,6 +311,7 @@ export function OrgProfilePanel({
               Only organization admins can edit this profile.
             </p>
           )}
+          {checkFailed && <EditCheckFailed what="edit this profile" onRetry={editCheck.refetch} />}
 
           {updateError && (
             <FieldError>
@@ -337,9 +344,13 @@ export function OrgProfilePanel({
 // ---------------------------------------------------------------------------
 
 /**
- * The list holds only the issuers the caller may view, so an empty list
- * invites setting one up only when the server has not said the caller may
- * not create issuers; otherwise it says who manages them.
+ * The list holds only the issuers the caller may view. An empty list
+ * invites setting one up only on the server's yes to
+ * `can_create_federation_issuer` (the check fails closed); a no says who
+ * manages them; a failed check leaves the bare empty line, since the edit
+ * check above already says what could not be checked. The summary shows its
+ * skeleton until both the list and the check settle, so the empty state
+ * never changes its words under the reader.
  */
 function FederationIssuersSummary({ orgId }: { orgId: string }) {
   const issuerAvailable = useResourceAvailable(ApiResourceKind.federation_issuer);
@@ -349,8 +360,10 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
   const createCheck = useCheckPermission(
     issuerAvailable && orgId ? { kind: "organization", id: orgId } : null,
     "can_create_federation_issuer",
+    { fail: "closed" },
   );
-  const deniedCreate = !createCheck.isLoading && !createCheck.allowed;
+  const mayCreate = !createCheck.isLoading && createCheck.allowed;
+  const deniedCreate = !createCheck.isLoading && createCheck.error === null && !createCheck.allowed;
 
   if (!issuerAvailable || !orgId) return null;
 
@@ -362,18 +375,20 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
           Federation Issuers
         </p>
 
-        {isLoading ? (
+        {isLoading || createCheck.isLoading ? (
           <SettingsSkeleton label="Loading federation issuers" rows={1} />
         ) : federationIssuers.length === 0 && deniedCreate ? (
           <EmptyState variant="first-use" size="inline" title={FEDERATION_ISSUERS_MANAGED_BY_ADMINS} className="stg:px-0" />
         ) : federationIssuers.length === 0 ? (
           <EmptyState variant="first-use" size="inline" title="No federation issuers configured." className="stg:px-0">
-            <a
-              href="/settings/federation-issuers"
-              className="stg:text-primary stg:hover:text-primary-hover stg:underline stg:underline-offset-2"
-            >
-              Set up federated authentication
-            </a>
+            {mayCreate && (
+              <a
+                href="/settings/federation-issuers"
+                className="stg:text-primary stg:hover:text-primary-hover stg:underline stg:underline-offset-2"
+              >
+                Set up federated authentication
+              </a>
+            )}
           </EmptyState>
         ) : (
           <div className="stg:space-y-1.5">
