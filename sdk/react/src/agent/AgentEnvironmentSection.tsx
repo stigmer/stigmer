@@ -93,7 +93,7 @@ export function AgentEnvironmentSection({
   if (!agentHasComputer(spec)) {
     return (
       <Section title="Environment">
-        <p className="stg:p-3 stg:text-sm stg:text-muted-foreground">{COMPUTER_COPY.environmentNotApplying}</p>
+        <p className="stg:text-sm stg:text-muted-foreground">{COMPUTER_COPY.environmentNotApplying}</p>
       </Section>
     );
   }
@@ -109,7 +109,7 @@ export function AgentEnvironmentSection({
   return (
     <Section title="Environment" onEdit={editable && !isEditing ? startEdit : undefined}>
       {isEditing ? (
-        <div className="stg:flex stg:flex-col stg:gap-2 stg:p-3">
+        <div className="stg:flex stg:flex-col stg:gap-2">
           <EnvironmentPicker
             org={agentOrg}
             value={draft}
@@ -143,7 +143,7 @@ export function AgentEnvironmentSection({
           )}
         </div>
       ) : (
-        <div className="stg:flex stg:flex-col stg:gap-1 stg:p-3 stg:text-sm">
+        <div className="stg:flex stg:flex-col stg:gap-1 stg:text-sm">
           <p className="stg:text-foreground">
             {hasOwn
               ? nameOf(own)

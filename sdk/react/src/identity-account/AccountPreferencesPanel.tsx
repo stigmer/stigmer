@@ -269,7 +269,7 @@ export function AccountPreferencesPanel({
   return (
     <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       <Section title="What agents should know about you">
-        <div className="stg:flex stg:flex-col stg:gap-3 stg:p-4">
+        <div className="stg:flex stg:flex-col stg:gap-3">
           <StandingContextField
             id={`${baseId}-standing-context`}
             value={standingContext}
@@ -284,7 +284,7 @@ export function AccountPreferencesPanel({
       </Section>
 
       <Section title="Default models">
-        <fieldset className="stg:m-0 stg:flex stg:flex-col stg:gap-2 stg:border-0 stg:p-4" disabled={isUpdating}>
+        <fieldset className="stg:m-0 stg:flex stg:flex-col stg:gap-2 stg:border-0" disabled={isUpdating}>
           <legend className="stg:sr-only">Default models</legend>
           {/* One harness of a few: a select, its choice's line under it. */}
           <Field
@@ -349,21 +349,19 @@ export function AccountPreferencesPanel({
 
       {memoryGovernance !== null && (
         <Section title="Memory">
-          <div className="stg:p-4">
-            {memoryGovernance === "organization" ? (
-              <OrganizationGovernedMemory />
-            ) : (
-              <MemoryEnabledRow
-                id={`${baseId}-memory-enabled`}
-                checked={account.spec?.preferences?.memoryEnabled ?? false}
-                onToggle={(next) => void handleMemoryToggle(next)}
-                saving={isSavingMemoryFlag}
-                error={memoryFlagError}
-                label="Agents may remember confirmed facts about me"
-                helperText="Agents may propose facts to remember; only facts you confirm are kept, under Memory, and they show on the records of the runs that use them. Your organization's memory must be on too. Saves as you switch it."
-              />
-            )}
-          </div>
+          {memoryGovernance === "organization" ? (
+            <OrganizationGovernedMemory />
+          ) : (
+            <MemoryEnabledRow
+              id={`${baseId}-memory-enabled`}
+              checked={account.spec?.preferences?.memoryEnabled ?? false}
+              onToggle={(next) => void handleMemoryToggle(next)}
+              saving={isSavingMemoryFlag}
+              error={memoryFlagError}
+              label="Agents may remember confirmed facts about me"
+              helperText="Agents may propose facts to remember; only facts you confirm are kept, under Memory, and they show on the records of the runs that use them. Your organization's memory must be on too. Saves as you switch it."
+            />
+          )}
         </Section>
       )}
     </form>

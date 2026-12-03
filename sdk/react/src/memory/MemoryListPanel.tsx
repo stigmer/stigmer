@@ -185,7 +185,7 @@ function MemoryGroup({
   memories: readonly Memory[];
 }) {
   return (
-    <Section title={heading} count={memories.length}>
+    <Section title={heading} count={memories.length} flush>
       <p className="stg:m-0 stg:border-b stg:border-border-muted stg:px-3.5 stg:py-2 stg:text-xs stg:text-muted-foreground">
         {description}
       </p>

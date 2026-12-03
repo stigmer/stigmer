@@ -31,7 +31,7 @@ export function OrgPreferencesSection() {
         <div className="stg:flex stg:flex-col stg:gap-4">
           <OrgPreferencesPanel org={orgId} />
           <Section title="Policies">
-            <div className="stg:flex stg:flex-col stg:gap-3 stg:p-4">
+            <div className="stg:flex stg:flex-col stg:gap-3">
               <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
                 What {orgName}&apos;s members may do. Saves as you switch it.
               </p>

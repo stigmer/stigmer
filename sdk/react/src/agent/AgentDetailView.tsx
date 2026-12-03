@@ -898,9 +898,9 @@ function AgentOverview({
   return (
     <div className="stg:flex stg:flex-col stg:gap-6">
       {showDescription && (
-        <Section title="Description">
+        <Section title="Description" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-3">
+            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-4">
               <InlineEditTextarea
                 value={spec?.description || ""}
                 onSave={(v) => saveField?.("description", v || undefined) ?? Promise.resolve(false)}
@@ -911,19 +911,17 @@ function AgentOverview({
               />
             </div>
           ) : (
-            <div className="stg:p-3">
-              <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
-                {description}
-              </pre>
-            </div>
+            <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
+              {description}
+            </pre>
           )}
         </Section>
       )}
 
       {showInstructions && (
-        <Section title="Instructions">
+        <Section title="Instructions" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-72 stg:overflow-y-auto stg:p-3">
+            <div className="stg:max-h-72 stg:overflow-y-auto stg:p-4">
               <InlineEditTextarea
                 value={spec?.instructions ?? ""}
                 onSave={handleInstructionsSave}
@@ -968,7 +966,7 @@ function AgentOverview({
       />
 
       {showPlugins && (
-        <Section title="Plugins" count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined}>
+        <Section title="Plugins" count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined} flush={!(editable && pluginsEditing)}>
           {editable ? (
             <InlineEditResourceList
               value={pluginRefRows}
@@ -1015,7 +1013,7 @@ function AgentOverview({
       <AgentHooksSection hooks={spec?.hooks ?? []} />
 
       {showSkills && (
-        <Section title="Skills" count={spec?.skillRefs.length} onEdit={editable ? () => handleSkillsEditingChange(!skillsEditing) : undefined}>
+        <Section title="Skills" count={spec?.skillRefs.length} onEdit={editable ? () => handleSkillsEditingChange(!skillsEditing) : undefined} flush={!(editable && skillsEditing)}>
           {editable ? (
             <InlineEditResourceList
               value={skillRefRows}
@@ -1054,7 +1052,7 @@ function AgentOverview({
       )}
 
       {showEnv && (
-        <Section title="Environment Variables" count={Object.keys(spec?.env ?? {}).length} onEdit={editable ? () => handleEnvEditingChange(!envEditing) : undefined}>
+        <Section title="Environment Variables" count={Object.keys(spec?.env ?? {}).length} onEdit={editable ? () => handleEnvEditingChange(!envEditing) : undefined} flush={!(editable && envEditing)}>
           {editable ? (
             <InlineEditKeyValue
               value={envRows}
@@ -1094,7 +1092,7 @@ function InstructionsContent({ text }: { readonly text: string }) {
   }, [text]);
 
   return (
-    <div className="stg:relative stg:p-3">
+    <div className="stg:relative">
       <CodeBlock
         id={contentId}
         ref={contentRef}
@@ -1107,7 +1105,7 @@ function InstructionsContent({ text }: { readonly text: string }) {
         {text}
       </CodeBlock>
       {!expanded && overflows && (
-        <div className="stg:pointer-events-none stg:absolute stg:inset-x-3 stg:bottom-10 stg:h-8 stg:bg-gradient-to-t stg:from-background stg:to-transparent" />
+        <div className="stg:pointer-events-none stg:absolute stg:inset-x-0 stg:bottom-10 stg:h-8 stg:bg-gradient-to-t stg:from-background stg:to-transparent" />
       )}
       {overflows && (
         <button

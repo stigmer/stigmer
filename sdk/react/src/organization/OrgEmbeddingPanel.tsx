@@ -230,7 +230,7 @@ function EmbeddingForm({
   return (
     <form className={cn("stg:flex stg:flex-col stg:gap-6", className)} onSubmit={(event) => void handleSubmit(event)}>
       <Section title="Sign-in from your product">
-        <div className="stg:flex stg:flex-col stg:gap-4 stg:p-4">
+        <div className="stg:flex stg:flex-col stg:gap-4">
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
             Your product&apos;s backend signs its users in to {orgName} by minting a token for each
             one with a service account&apos;s key.
@@ -271,7 +271,7 @@ function EmbeddingForm({
       </Section>
 
       <Section title="Allowed web pages">
-        <div className="stg:flex stg:flex-col stg:gap-2 stg:p-4" role="group" aria-labelledby={`${originsId}-label`}>
+        <div className="stg:flex stg:flex-col stg:gap-2" role="group" aria-labelledby={`${originsId}-label`}>
           <FieldLegend id={`${originsId}-label`}>Allowed origins</FieldLegend>
           {draft.allowedOrigins.length > 0 && (
             <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-wrap stg:gap-1.5")} aria-label="Allowed origins">
@@ -316,7 +316,7 @@ function EmbeddingForm({
       </Section>
 
       <Section title="Vaults for these conversations">
-        <div className="stg:flex stg:flex-col stg:gap-2 stg:p-4" role="group" aria-labelledby={`${vaultsId}-label`} aria-describedby={`${vaultsId}-hint`}>
+        <div className="stg:flex stg:flex-col stg:gap-2" role="group" aria-labelledby={`${vaultsId}-label`} aria-describedby={`${vaultsId}-hint`}>
           <FieldLegend id={`${vaultsId}-label`}>Shared vaults</FieldLegend>
           <VaultPicker
             org={org}

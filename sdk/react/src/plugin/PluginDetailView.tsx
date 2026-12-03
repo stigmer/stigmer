@@ -340,7 +340,7 @@ function PluginOverview({
   return (
     <div className="stg:flex stg:flex-col stg:gap-6">
       <Section title="Use this plugin">
-        <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:px-3 stg:py-2.5">
+        <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
           <p className="stg:text-sm stg:text-muted-foreground">
             Holds {summariseInstall({ plugin })}. A chat or an agent that uses it gets all of it.
           </p>
@@ -365,7 +365,7 @@ function PluginOverview({
       </Section>
 
       {servers.length > 0 && (
-        <Section title="MCP servers" count={servers.length}>
+        <Section title="MCP servers" count={servers.length} flush>
           <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:divide-y stg:divide-border")} aria-label="MCP servers">
             {servers.map((server) => (
               <PluginServerRow
@@ -395,7 +395,7 @@ function PluginOverview({
       )}
 
       {skills.length > 0 && (
-        <Section title="Skills" count={skills.length}>
+        <Section title="Skills" count={skills.length} flush>
           <NamedList
             label="Skills"
             items={skills.map((skill) => ({ name: skill.name, turnName: `${name}:${skill.name}`, description: skill.description }))}
@@ -404,7 +404,7 @@ function PluginOverview({
       )}
 
       {agents.length > 0 && (
-        <Section title="Agents" count={agents.length}>
+        <Section title="Agents" count={agents.length} flush>
           <NamedList
             label="Agents"
             items={agents.map((agent) => ({ name: agent.name, turnName: `${name}:${agent.name}`, description: agent.description }))}
@@ -413,7 +413,7 @@ function PluginOverview({
       )}
 
       {(hookConfig !== undefined || hookWarnings.length > 0) && (
-        <Section title="Hooks" count={hookConfig?.groups.length}>
+        <Section title="Hooks" count={hookConfig?.groups.length} flush>
           {hookConfig !== undefined ? (
             <HookConfigList config={hookConfig} />
           ) : (
@@ -429,7 +429,7 @@ function PluginOverview({
       )}
 
       {keyCount > 0 && (
-        <Section title="Keys" count={keyCount}>
+        <Section title="Keys" count={keyCount} flush>
           <PluginKeys org={org} env={env} servers={servers} />
         </Section>
       )}
@@ -437,7 +437,7 @@ function PluginOverview({
       {spec && <ManifestSection spec={spec} status={status} />}
 
       {warnings.length > 0 && (
-        <Section title="Install warnings" count={warnings.length}>
+        <Section title="Install warnings" count={warnings.length} flush>
           <WarningList warnings={warnings} />
         </Section>
       )}
@@ -472,7 +472,7 @@ function ChangeOrRemove({
   const toolPrefix = `mcp__${toolServerSegment(name, "")}…`;
   return (
     <Section title="Change or remove">
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:px-3 stg:py-2.5 stg:text-sm stg:text-foreground">
+      <div className="stg:flex stg:flex-col stg:gap-4 stg:text-sm stg:text-foreground">
         {shape === "one-server" && (
           <div className="stg:flex stg:flex-col stg:gap-2">
             <p className="stg:m-0">
@@ -578,7 +578,7 @@ function ManifestSection({ spec, status }: { readonly spec: PluginSpec; readonly
   if (present.length === 0) return null;
   return (
     <Section title="Manifest">
-      <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-6 stg:gap-y-1.5 stg:px-3 stg:py-2.5 stg:text-sm">
+      <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-6 stg:gap-y-1.5 stg:text-sm">
         {present.map(([label, value]) => (
           <div key={label} className="stg:contents">
             <dt className="stg:text-muted-foreground">{label}</dt>

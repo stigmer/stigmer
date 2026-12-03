@@ -169,7 +169,7 @@ export function ChannelAppDetailPanel({
         relation="can_delete"
       >
         <Section title="Delete this app">
-          <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:p-4">
+          <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
             <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
               Disconnect every channel that installs through it first.
             </p>
@@ -267,7 +267,7 @@ function SlackAppDetail({
     <>
       {/* Finish setup: the per-app webhook URL only exists after creation */}
       <Section title="Finish setup in Slack">
-        <div className="stg:space-y-3 stg:p-4">
+        <div className="stg:space-y-3">
         <p className="stg:text-xs stg:text-muted-foreground">
           On the app&apos;s <span className="stg:font-medium">Event
           Subscriptions</span> page, enable events and set the request URL
@@ -295,7 +295,7 @@ function SlackAppDetail({
         relation="can_edit"
       >
         <Section title="Credentials">
-          <form onSubmit={handleSave} className="stg:space-y-3 stg:p-4" aria-label="Credentials">
+          <form onSubmit={handleSave} className="stg:space-y-3" aria-label="Credentials">
           <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
             Secrets show as <code className="stg:font-mono">***REDACTED***</code>;
             leave a field untouched to keep its stored value, or paste a new
@@ -426,7 +426,7 @@ function WhatsAppAppDetail({
       {/* Finish setup: the per-app webhook URL only exists after creation,
           and the verify token is only visible in the create handoff. */}
       <Section title="Finish setup in Meta">
-        <div className="stg:space-y-3 stg:p-4">
+        <div className="stg:space-y-3">
         <p className="stg:text-xs stg:text-muted-foreground">
           On the app&apos;s <span className="stg:font-medium">WhatsApp →
           Configuration</span> page, set the callback URL and verify token
@@ -472,7 +472,7 @@ function WhatsAppAppDetail({
         relation="can_edit"
       >
         <Section title="Credentials">
-          <form onSubmit={handleSave} className="stg:space-y-3 stg:p-4" aria-label="Credentials">
+          <form onSubmit={handleSave} className="stg:space-y-3" aria-label="Credentials">
           <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
             Secrets show as <code className="stg:font-mono">***REDACTED***</code>;
             leave a field untouched to keep its stored value, or paste a new

@@ -59,41 +59,39 @@ export function HarnessSplitCard({
 
   return (
     <Section title="By harness" className={className}>
-      <div className="stg:p-4">
-        {/* Segmented bar */}
-        <div
-          className="stg:flex stg:h-3 stg:w-full stg:overflow-hidden stg:rounded-full"
-          role="img"
-          aria-label="Token distribution by harness"
-        >
-          {breakdown.map((entry) => {
-            const pct = (Number(entry.totalTokens) / totalTokens) * 100;
-            if (pct <= 0) return null;
-            return (
-              <div
-                key={entry.harness}
-                className={cn("stg:transition-all", engineOf(entry.harness).color)}
-                style={{ width: `${pct}%` }}
-              />
-            );
-          })}
-        </div>
+      {/* Segmented bar */}
+      <div
+        className="stg:flex stg:h-3 stg:w-full stg:overflow-hidden stg:rounded-full"
+        role="img"
+        aria-label="Token distribution by harness"
+      >
+        {breakdown.map((entry) => {
+          const pct = (Number(entry.totalTokens) / totalTokens) * 100;
+          if (pct <= 0) return null;
+          return (
+            <div
+              key={entry.harness}
+              className={cn("stg:transition-all", engineOf(entry.harness).color)}
+              style={{ width: `${pct}%` }}
+            />
+          );
+        })}
+      </div>
 
-        {/* One line per harness: name · tokens · calls · share. */}
-        <div className="stg:mt-2.5 stg:flex stg:flex-wrap stg:gap-x-5 stg:gap-y-1">
-          {breakdown.map((entry) => {
-            const engine = engineOf(entry.harness);
-            const pct = sharePercent(entry.totalTokens, totalTokens);
-            return (
-              <div key={entry.harness} className="stg:flex stg:min-w-0 stg:items-center stg:gap-1.5">
-                <div className={cn("stg:size-2 stg:shrink-0 stg:rounded-full", engine.color)} />
-                <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
-                  {`${engine.label} · ${formatTokens(entry.totalTokens)} · ${formatCalls(entry.callCount)} · ${pct}%`}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+      {/* One line per harness: name · tokens · calls · share. */}
+      <div className="stg:mt-2.5 stg:flex stg:flex-wrap stg:gap-x-5 stg:gap-y-1">
+        {breakdown.map((entry) => {
+          const engine = engineOf(entry.harness);
+          const pct = sharePercent(entry.totalTokens, totalTokens);
+          return (
+            <div key={entry.harness} className="stg:flex stg:min-w-0 stg:items-center stg:gap-1.5">
+              <div className={cn("stg:size-2 stg:shrink-0 stg:rounded-full", engine.color)} />
+              <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
+                {`${engine.label} · ${formatTokens(entry.totalTokens)} · ${formatCalls(entry.callCount)} · ${pct}%`}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </Section>
   );

@@ -76,7 +76,7 @@ export function LicenseDetail({
       <LicenseTicketPanel ticket={ticket} isLoading={!issuedTicket && read.isLoading} error={read.error} />
 
       <Section title="The license">
-        <ReadOnlyFields className="stg:p-4">
+        <ReadOnlyFields>
         <Row label="Customer">
           <span className="stg:block">{customer?.displayName}</span>
           <span className="stg:block stg:text-muted-foreground">{customer?.contactEmail}</span>

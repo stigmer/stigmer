@@ -16,7 +16,7 @@ export interface AgentToolListsProps {
   readonly tools: readonly string[];
   /** `AgentSpec.disallowed_tools`: never these. */
   readonly disallowedTools: readonly string[];
-  /** `"section"` pads rows for a page section; `"compact"` nests inside another card. */
+  /** `"section"` spaces rows for a page section, whose card pads them; `"compact"` nests inside another card. */
   readonly density?: "section" | "compact";
 }
 
@@ -35,7 +35,7 @@ export function AgentToolLists({
 }: AgentToolListsProps) {
   if (!hasToolLists({ tools, disallowedTools })) return null;
   return (
-    <div className={cn("stg:flex stg:flex-col", density === "section" ? "stg:gap-2 stg:p-3" : "stg:gap-1.5")}>
+    <div className={cn("stg:flex stg:flex-col", density === "section" ? "stg:gap-2" : "stg:gap-1.5")}>
       {tools.length > 0 && (
         <ToolListRow label="Only these tools" entries={tools} density={density} />
       )}

@@ -243,7 +243,7 @@ export function OrgProfilePanel({
   return (
     <div className={cn("stg:space-y-6", className)}>
       <Section title="Profile">
-        <form onSubmit={handleSubmit} className="stg:flex stg:flex-col stg:gap-4 stg:p-4">
+        <form onSubmit={handleSubmit} className="stg:flex stg:flex-col stg:gap-4">
           <Field id={`${baseId}-name`} label="Name" hint="Shown in the sidebar and across Stigmer.">
             <TextInput
               type="text"

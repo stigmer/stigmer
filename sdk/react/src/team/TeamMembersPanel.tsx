@@ -140,7 +140,7 @@ export function TeamMembersView({
   };
 
   const content = (
-    <div className={cn("stg:space-y-3", asSection ? "stg:p-4" : className)}>
+    <div className={cn("stg:space-y-3", !asSection && className)}>
       {showHeading && !asSection && (
         <div className="stg:flex stg:items-center stg:gap-2">
           <h4 className="stg:text-xs stg:font-semibold stg:text-foreground">Members</h4>

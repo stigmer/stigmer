@@ -289,21 +289,15 @@ function VaultDetail({
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       <Section title="Secrets" count={secretCount}>
-        <div className="stg:p-4">
-          <SharedVaultEntries vault={vault} org={org} readOnly={readOnly} onChanged={onChanged} only="secrets" />
-        </div>
+        <SharedVaultEntries vault={vault} org={org} readOnly={readOnly} onChanged={onChanged} only="secrets" />
       </Section>
       <Section title="Logins" count={loginCount}>
-        <div className="stg:p-4">
-          <SharedVaultEntries vault={vault} org={org} readOnly={readOnly} onChanged={onChanged} only="logins" />
-        </div>
+        <SharedVaultEntries vault={vault} org={org} readOnly={readOnly} onChanged={onChanged} only="logins" />
       </Section>
       {!readOnly && (
         <PermissionGate fail="closed" resource={{ kind: "vault", id }} relation="can_edit">
           <Section title="Details">
-            <div className="stg:p-4">
-              <VaultDetailsForm vault={vault} onChanged={onChanged} withDelete={false} />
-            </div>
+            <VaultDetailsForm vault={vault} onChanged={onChanged} withDelete={false} />
           </Section>
         </PermissionGate>
       )}
@@ -336,7 +330,7 @@ function DeleteVault({ vault, onDeleted }: { readonly vault: Vault; readonly onD
   };
   return (
     <Section title="Delete this vault">
-      <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:p-4">
+      <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{`Runs that name ${vaultName} lose its keys at once.`}</p>
         <Button variant="outline" size="sm" onClick={() => void askToDelete()}>
           Delete vault

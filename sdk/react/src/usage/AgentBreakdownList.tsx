@@ -57,7 +57,7 @@ export function AgentBreakdownList({
   ];
 
   return (
-    <Section title="Top agents by tokens" className={className}>
+    <Section title="Top agents by tokens" className={className} flush>
       <Table
         bare
         aria-label="Agent token breakdown"

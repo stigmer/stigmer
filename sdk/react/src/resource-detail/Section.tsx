@@ -26,6 +26,12 @@ export interface SectionProps {
    * behavior attaches to it here.
    */
   readonly scrollTarget?: string;
+  /**
+   * No inner padding, for content that draws its own edge: a table, a
+   * divided list that runs to the border, a box that scrolls. Without it
+   * the content sits 16px inside the card, under its title.
+   */
+  readonly flush?: boolean;
   readonly children: ReactNode;
   readonly className?: string;
 }
@@ -36,8 +42,11 @@ export interface SectionProps {
  * A card whose header bar holds the section's title (14/20, semibold, one
  * heading level under the detail page's title: `h2` under an `h1`, `h3`
  * under the default `h2` and wherever no detail page sets it) with its count
- * inside the heading, and its acts (the edit icon button among them); the
- * content sits under the bar and draws its own inner spacing.
+ * inside the heading, and its acts (the edit icon button among them). The
+ * content sits under the bar 16px inside the card, in line with the title,
+ * so no section's words sit on its border; `flush` hands the whole width
+ * to content that draws its own edge (a table, a divided list, a box that
+ * scrolls, which keeps its padding inside its scroll area).
  *
  * Used uniformly by AgentDetailView, PluginDetailView, SkillDetailView and
  * the other detail views.
@@ -49,6 +58,7 @@ export function Section({
   headerActions,
   onEdit,
   scrollTarget,
+  flush = false,
   children,
   className,
 }: SectionProps) {
@@ -73,7 +83,7 @@ export function Section({
           </div>
         )}
       </div>
-      {children}
+      {flush ? children : <div className="stg:p-4">{children}</div>}
     </section>
   );
 }

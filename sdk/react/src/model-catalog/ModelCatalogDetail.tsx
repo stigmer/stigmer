@@ -104,7 +104,7 @@ export function ModelCatalogDetail({ row }: { readonly row: ModelCatalogRow }) {
 
   return (
     <div className="stg:flex stg:flex-col stg:gap-4">
-      <Section title="Rates">
+      <Section title="Rates" flush>
         <div className="stg:flex stg:flex-col stg:gap-3 stg:pb-3">
           <RateTable rates={ratesOf(baseline.pricing)} label="Baseline rates" />
           <LongPromptStep step={baseline.pricing?.longContext} label="Baseline rates" />
@@ -113,7 +113,7 @@ export function ModelCatalogDetail({ row }: { readonly row: ModelCatalogRow }) {
       </Section>
 
       {variants.length > 0 && (
-        <Section title="Variants" count={variants.length}>
+        <Section title="Variants" count={variants.length} flush>
           <ul aria-label="Pricing variants" className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-4 stg:p-0 stg:py-3">
             {variants.map(([key, variant]) => (
               <li key={key} className="stg:flex stg:flex-col stg:gap-2">
@@ -135,7 +135,7 @@ export function ModelCatalogDetail({ row }: { readonly row: ModelCatalogRow }) {
       )}
 
       <Section title="Its record">
-        <ReadOnlyFields className="stg:p-4">
+        <ReadOnlyFields>
           <ReadOnlyField label="Provider API id" mono>
             {baseline.apiModelId || "—"}
           </ReadOnlyField>
@@ -160,7 +160,7 @@ export function ModelCatalogDetail({ row }: { readonly row: ModelCatalogRow }) {
             title="No previous revisions — this is the original entry."
           />
         ) : (
-          <ul aria-label="Revision history" className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-1 stg:p-4">
+          <ul aria-label="Revision history" className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-1 stg:p-0">
             {row.history.map((revision) => (
               <li key={revision.baselineId} className="stg:text-sm stg:text-muted-foreground">
                 {revision.status === ModelPricingBaselineStatus.pricing_baseline_retired

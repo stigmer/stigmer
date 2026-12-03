@@ -223,7 +223,7 @@ export function OrgPreferencesPanel({
       {checkFailed && <EditCheckFailed what="edit these preferences" onRetry={editCheck.refetch} />}
 
       <Section title={`What agents should know about ${orgName}`}>
-        <div className="stg:flex stg:flex-col stg:gap-3 stg:p-4">
+        <div className="stg:flex stg:flex-col stg:gap-3">
           <StandingContextField
             id={`${baseId}-standing-context`}
             value={standingContext}
@@ -255,29 +255,25 @@ export function OrgPreferencesPanel({
       </Section>
 
       <Section title="Memory">
-        <div className="stg:p-4">
-          <MemoryEnabledRow
-            id={`${baseId}-memory-enabled`}
-            label="Agents may remember confirmed facts"
-            checked={organization.spec?.preferences?.memoryEnabled ?? false}
-            onToggle={(next) => void handleMemoryToggle(next)}
-            saving={isSavingMemoryFlag}
-            readOnly={!canEdit}
-            error={memoryFlagError}
-            helperText={memoryHelperText}
-          />
-        </div>
+        <MemoryEnabledRow
+          id={`${baseId}-memory-enabled`}
+          label="Agents may remember confirmed facts"
+          checked={organization.spec?.preferences?.memoryEnabled ?? false}
+          onToggle={(next) => void handleMemoryToggle(next)}
+          saving={isSavingMemoryFlag}
+          readOnly={!canEdit}
+          error={memoryFlagError}
+          helperText={memoryHelperText}
+        />
       </Section>
 
       <Section title="Default environment">
-        <div className="stg:p-4">
-          <DefaultEnvironmentRow
-            id={`${baseId}-default-environment`}
-            organization={organization}
-            readOnly={!canEdit}
-            onSaved={handleDefaultEnvironmentSaved}
-          />
-        </div>
+        <DefaultEnvironmentRow
+          id={`${baseId}-default-environment`}
+          organization={organization}
+          readOnly={!canEdit}
+          onSaved={handleDefaultEnvironmentSaved}
+        />
       </Section>
     </form>
   );
