@@ -65,11 +65,13 @@ method or raise a limit, and its
 [status page](https://aistudio.google.com/status) says whether Google is having
 trouble.
 
-A Gemini model is named with the `google:` prefix and Google's own name for the
-model, such as `google:gemini-4-hydrogen`, the form for a model the catalog does
-not list ([below](#run-a-model-your-endpoint-serves)): the Stigmer catalog lists
-no Gemini models, so a Gemini model has no catalog price. Stigmer calls Gemini
-on Google's own protocol, tool calls included.
+The Stigmer catalog lists Google's Gemini models at Google's list prices:
+`gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon`, `gemini-4-neon`,
+`gemini-3.8-flash` and `gemini-3.5-flash-lite`. An Agent names one by its
+catalog ID, such as `gemini-4-hydrogen`. A Gemini model the catalog does not
+list is named with the `google:` prefix and Google's own name for it
+([below](#run-a-model-your-endpoint-serves)). Stigmer calls Gemini on Google's
+own protocol, tool calls included.
 
 ## The rules
 
@@ -124,10 +126,10 @@ subagents included. Settings that depend on what Stigmer knows about a model,
 the fast service tier and explicit thinking, stay limited to the catalog's
 models, and a model the catalog does not list has no catalog price.
 
-A Gemini model runs on the Google slot, named `google:<name>` (see
-[Use a Google key](#use-a-google-key)). A model family with no slot of its own,
-such as Kimi, GLM or Grok, runs on the OpenAI slot: point it at an
-OpenAI-compatible endpoint that serves the family, and name the model
+A Gemini model the catalog does not list runs on the Google slot, named
+`google:<name>` (see [Use a Google key](#use-a-google-key)). A model family with
+no slot of its own, such as Kimi, GLM or Grok, runs on the OpenAI slot: point it
+at an OpenAI-compatible endpoint that serves the family, and name the model
 `openai:<name>`. Don't reach Gemini that way: Gemini's OpenAI-compatible
 endpoint fails a tool call's second step, so an Agent that uses tools stops
 there.

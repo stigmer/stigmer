@@ -422,13 +422,18 @@ describe("platform domain (model readiness, declared runners)", () => {
     expect(claude.length).toBeGreaterThan(0);
     expect(claude.every((m) => m.provider === "anthropic")).toBe(true);
     expect(claude.every((m) => m.availability === ProviderAvailability.served_by_runners)).toBe(true);
+    // A model whose provider the server serves no key for (the catalog's local Ollama rows) reports no provider
+    // and unknown, by the controller's rule; every other model takes its provider's availability.
     expect(
       out.models.every((m) =>
         m.provider === "anthropic"
           ? m.availability === ProviderAvailability.served_by_runners
-          : m.availability === ProviderAvailability.missing_from_runners,
+          : m.provider === ""
+            ? m.availability === ProviderAvailability.availability_unknown
+            : m.availability === ProviderAvailability.missing_from_runners,
       ),
     ).toBe(true);
+    expect(out.models.some((m) => m.provider === "google")).toBe(true);
     expect(new Set(out.models.map((m) => m.harness))).toEqual(new Set([Harness.STIGMER, Harness.CLAUDE]));
     expect(out.judged).toBeUndefined();
   });
