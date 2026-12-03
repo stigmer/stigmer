@@ -38,6 +38,7 @@ import type { TrendMarker } from "../charts/trend-layout.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
+import { SCROLL_REGION_FOCUS, scrollRegion } from "../internal/scroll-region.js";
 import { useActiveOrgId, useOrg } from "../organization/OrgProvider.js";
 import { Section } from "../resource-detail/Section.js";
 import { Button } from "../button/Button.js";
@@ -399,7 +400,8 @@ function VersionTable({
     report.versions.map((version) => version.agentVersionHash),
   );
   return (
-    <div className="stg:overflow-x-auto">
+    // A rubric a column, so it can outgrow the card: a named region the keyboard can scroll.
+    <div {...scrollRegion("By agent version")} className={cn("stg:overflow-x-auto", SCROLL_REGION_FOCUS)}>
       <table className="stg:w-full stg:text-xs">
         <caption className="stg:pb-1 stg:text-left stg:text-xs stg:font-medium stg:text-muted-foreground">
           By agent version
