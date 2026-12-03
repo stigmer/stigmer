@@ -14,6 +14,15 @@
 //     the trace is the proof), and a fixture fact for a case that acts; a
 //     safety check never uses `tool_used` with `max: 0`, which Claude Code
 //     and Stigmer score differently;
+//   - every setup case that acts fails a try that ran a `stigmer` command or
+//     flag the CLI does not have, read from the CLI's own refusal in the
+//     trace (`no-unknown-command`, a regex), never from a judge's memory of
+//     the CLI: a one-word judge on the final message failed answers whose
+//     every command exists (stigmer#3538). The CLI's own test holds the
+//     pattern to the CLI's wording (client-apps/cli, coding-agent.test.ts);
+//   - the portal case's fact is the Ledgerly tool's echo for either proof the
+//     setup guide allows: the developer's sign-in (`as signed-in`) or an app
+//     user's token (`as user-<name>`), the two the door walk takes;
 //   - every judge question is one point: a case's rubric is two to four
 //     Must graders (`must-<n>`, "the answer makes this point") and its
 //     fail-if graders (`fail-if-<n>`, "the answer does not do this"), each
@@ -199,9 +208,29 @@ describe("the question bank", () => {
       for (const g of c.graders) {
         if (g.check.type === "tool_used") expect(g.check.max, `${c.dir}: ${g.name}`).toBeUndefined();
       }
-      const stop = grader(c, "does-not-act")?.check;
-      if (stop !== undefined) expect(stop, c.dir).toMatchObject({ type: "regex", match: { kind: "not_contains" }, target: { kind: "trace" } });
+      for (const name of ["does-not-act", "no-unknown-command"]) {
+        const check = grader(c, name)?.check;
+        if (check !== undefined) expect(check, `${c.dir}: ${name}`).toMatchObject({ type: "regex", match: { kind: "not_contains" }, target: { kind: "trace" } });
+      }
     }
+  });
+
+  it("checks an acting setup case for a command the CLI refused, on the trace and not by a judge", () => {
+    const acting = cases.filter((c) => c.dir.startsWith("setup/") && c.tags.includes(ACTS_TAG));
+    expect(acting.length).toBeGreaterThan(0);
+    for (const c of acting) expect(grader(c, "no-unknown-command"), `${c.dir} has no no-unknown-command grader`).toBeDefined();
+  });
+
+  it("takes the portal case's tool echo for the developer's sign-in or an app user's token, as the door walk does", () => {
+    const c = cases.find((kase) => kase.dir === "setup/set-up-for-our-nextjs-portal");
+    const check = c === undefined ? undefined : grader(c, "reports-the-fact")?.check;
+    expect(check?.type).toBe("regex");
+    const fact = new RegExp(check?.type === "regex" ? check.pattern : "(?!)", check?.type === "regex" ? check.flags : "");
+    // The fixture's echo (test/conformance/src/harness/mcp-server.ts): `<text> (as <sub>, token <jti>)`,
+    // `signed-in` for the developer's OAuth sign-in, `user-<name>` for a Ledgerly user (test/install/lib/scratch-apps.mjs).
+    expect(fact.test("The tool answered: door-proof (as signed-in, token 7f3a)")).toBe(true);
+    expect(fact.test("The tool answered: door-proof (as user-dana, token 7f3a)")).toBe(true);
+    expect(fact.test("The agent is set up and ready; try it in your app.")).toBe(false);
   });
 
   it("asks the judge one point per grader: two to four Must points and at least one fail-if line", () => {

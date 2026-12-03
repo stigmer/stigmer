@@ -18,15 +18,27 @@
 // here with a `--force` option, each with the flags that mean force on it, and
 // the approval command it asks before is this CLI's, answering allow unless
 // told otherwise.
+//
+// The plugin's question bank fails a setup try that ran a command or flag
+// this CLI does not have by finding this CLI's own refusal in the try's trace
+// (coding-agents/evals/setup/*/graders/no-unknown-command.md, a regex). So the
+// refusal this CLI prints for an unknown command and an unknown option, as a
+// trace holds it (JSON, its line breaks escaped), must match that pattern,
+// and another tool's Commander refusal must not: a change to the wording
+// fails here rather than leaving the grader blind.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Command, Option } from "commander";
 import { GUIDE, SKILLS } from "@stigmer/coding-agent-plugin";
+import { inMemoryPluginFiles, readEvalFolder } from "@stigmer/plugin-package";
 import { describe, expect, it } from "vitest";
 import { buildProgram } from "../../program.js";
-import { commandPath, runnableCommands } from "../../command-tree.js";
+import { commandPath, everyCommand, runnableCommands } from "../../command-tree.js";
 import { UsageError } from "../../errors/index.js";
+import { classify } from "../../errors/classify.js";
+import { formatError } from "../../errors/handle.js";
 import { codingAgentGuide, codingAgentSkill, skillText } from "../coding-agent.js";
 
 /** Every `stigmer …` command line the guide names, from code spans and code blocks. */
@@ -200,5 +212,61 @@ describe("the plugin's guard knows every command a force flag pushes past its qu
     const approve = runnableCommands(program).find((command) => commandPath(command) === `stigmer ${guard.APPROVE_COMMAND.path.join(" ")}`);
     const action = approve?.options.find((option) => option.long === guard.APPROVE_COMMAND.flag);
     expect(action?.defaultValue).toBe("allow");
+  });
+});
+
+/** What this CLI prints on stderr when it refuses `argv` (errors/command-line.ts), as the person reads it. */
+async function refusal(argv: readonly string[]): Promise<string> {
+  const program = buildProgram();
+  for (const cmd of everyCommand(program)) cmd.configureOutput({ writeOut: () => undefined, writeErr: () => undefined });
+  try {
+    await program.parseAsync([...argv], { from: "user" });
+  } catch (error) {
+    const classified = classify(error);
+    if (classified !== null) return formatError(classified, false);
+  }
+  throw new Error(`stigmer ${argv.join(" ")} was not refused`);
+}
+
+/** A Bash call's result as a coding agent's trace holds it: one JSON event, the output's line breaks escaped. */
+function asTraced(stderr: string): string {
+  return JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: `Exit code 2\n${stderr}` }] } });
+}
+
+/** Every case in the plugin's question bank with a `no-unknown-command` grader, and that grader's pattern. */
+function unknownCommandGraders(): Array<{ dir: string; pattern: RegExp }> {
+  const bank = fileURLToPath(new URL("../evals/", pluginRoot));
+  const files = new Map<string, string>();
+  const walk = (at: string): void => {
+    for (const name of readdirSync(at)) {
+      const path = join(at, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else files.set(relative(bank, path), readFileSync(path, "utf8"));
+    }
+  };
+  walk(bank);
+  return readEvalFolder(inMemoryPluginFiles(files)).cases.flatMap((c) =>
+    c.graders
+      .filter((g) => g.name === "no-unknown-command")
+      .flatMap((g) => (g.check.type === "regex" ? [{ dir: c.dir, pattern: new RegExp(g.check.pattern, g.check.flags) }] : [])),
+  );
+}
+
+describe("the question bank's no-unknown-command grader reads this CLI's own refusal in a trace", () => {
+  const graders = unknownCommandGraders();
+
+  it("is carried by both setup cases that act", () => {
+    expect(graders.map((g) => g.dir).sort()).toEqual(expect.arrayContaining(["setup/no-app-yet", "setup/set-up-for-our-nextjs-portal"]));
+  });
+
+  it.each(graders)("$dir matches an unknown command and an unknown option, and not another tool's refusal", async ({ pattern }) => {
+    const command = await refusal(["gett", "agent", "reviewer"]);
+    const option = await refusal(["get", "agent", "reviewer", "--outpt", "json"]);
+    expect(command).toMatch(/^Error: unknown command 'gett'/);
+    expect(option).toMatch(/^Error: unknown option '--outpt'/);
+    expect(pattern.test(asTraced(command)), command).toBe(true);
+    expect(pattern.test(asTraced(option)), option).toBe(true);
+    expect(pattern.test(asTraced("error: unknown option '--outpt'\n(Did you mean --output?)\n")), "Commander's own wording, from another tool").toBe(false);
+    expect(pattern.test(asTraced("stigmer get agent reviewer -o json\nreviewer  ready\n")), "a command that ran").toBe(false);
   });
 });
