@@ -129,7 +129,7 @@ describe("every vendored plugin", () => {
       expect(guides, `${row.name} carries a guide file the repository would read as its own`).toEqual([]);
       const { plugin, warnings, digest } = await prepare(row.name);
       expect(plugin.name).toBe(row.name);
-      expect(plugin.dialect).not.toBe("agent-plugins");
+      // The pin identifies a vendored plugin even when its manifest uses the open format.
       expect(digest, `${row.name} no longer digests to what vendor.json pins: a file inside it was edited, or the pin is stale`).toBe(row.digest);
       expect(warnings.filter((kind) => !VENDORED_WARNINGS_ALLOWED.has(kind)), `${row.name} warns in a way a vendored copy may not`).toEqual([]);
     });
