@@ -158,6 +158,7 @@ export function ModelCatalogDetail({ row }: { readonly row: ModelCatalogRow }) {
             variant="first-use"
             size="inline"
             title="No previous revisions — this is the original entry."
+            className="stg:px-0 stg:py-0"
           />
         ) : (
           <ul aria-label="Revision history" className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-1 stg:p-0">
