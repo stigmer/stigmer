@@ -12,6 +12,11 @@
 // Between the two, Check tools lists what the server offers through the
 // saved login (the plugin journey's sign-in arm checked it too).
 //
+// The conversation is read before the tool call is awaited: a conversation
+// that started without the agent (the default assistant answers it, and
+// has no tools) fails naming that, not as a timeout on the call
+// (stigmer/stigmer#3550).
+//
 // The sign-in window is awaited to close, and a window that stays open
 // fails the step naming the page it stopped on, instead of failing later on
 // a symptom (stigmer/stigmer#1571, which this step replaces: the plugin
@@ -23,12 +28,15 @@ import {
   addToolServer,
   askForTheTool,
   drainModel,
+  expectConversationOfAgent,
   expectConversationStarted,
   expectToolResultInTimeline,
+  journeyAgent,
   listPluginInAgentFile,
   nonce,
   resetModel,
   scriptToolCall,
+  sendWhenFree,
 } from "../../helpers/first-hour/steps";
 
 test.describe("a developer's agent calls their tool server, signed in from the console", () => {
@@ -73,6 +81,7 @@ test.describe("a developer's agent calls their tool server, signed in from the c
     });
 
     await test.step("the person's conversation with the agent calls the tool, and its result carries the nonce", async () => {
+      const agent = await journeyAgent(journey);
       const value = nonce("console");
       await scriptToolCall(target.model, value, "call_first_hour_console");
       try {
@@ -81,8 +90,12 @@ test.describe("a developer's agent calls their tool server, signed in from the c
         const composer = page.getByRole("form", { name: "Start a new session" }).getByRole("textbox");
         await expect(composer).toBeVisible({ timeout: 30_000 });
         await composer.fill(askForTheTool(value));
-        await page.getByRole("button", { name: "Send message" }).click();
+        // Send waits for the agent the launcher was opened for; a Send it
+        // keeps held fails naming why, and a conversation started without
+        // the agent fails naming that, before any wait for the tool call.
+        await sendWhenFree(page);
         await expectConversationStarted(page);
+        await expectConversationOfAgent(journey, page, agent);
         await expectToolResultInTimeline(page, value);
         await drainModel(target.model);
       } finally {

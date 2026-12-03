@@ -14,7 +14,9 @@
 // own turn reads the logins there, each for the tool at its address, after
 // the conversation's and the embedding settings' vaults; stigmer/stigmer#3470),
 // the tool's result carries the step's nonce, and the refusal naming the
-// login key never shows.
+// login key never shows. The conversation is read as the app's user before
+// the call is awaited, so one started without the agent fails naming that
+// (stigmer/stigmer#3550).
 //
 // Before it signs in, the chat is read as the kit draws it in that app: the
 // app keeps the template's own stylesheet, which centers everything under
@@ -31,9 +33,13 @@ import { join } from "node:path";
 import { TOOL_SERVER, expect, journeySkipReason, test } from "../../fixtures/first-hour";
 import { APP_PORT, packKit, runTutorial, type TutorialRun } from "../../helpers/embed-tutorial";
 import {
+  appUserClient,
   askForTheTool,
+  conversationIds,
   drainModel,
+  expectConversationsOfAgent,
   expectToolResultInTimeline,
+  journeyAgent,
   nonce,
   prepareEmbedding,
   scriptToolCall,
@@ -106,6 +112,9 @@ test.describe("a developer's app, on its own address, signs its user in to the t
 
       await test.step("the user's next message calls the tool with the user's own sign-in", async () => {
         const value = nonce("embedded");
+        const agent = await journeyAgent(journey);
+        const user = await appUserClient(target.apiUrl);
+        const before = await conversationIds(user, org);
         await scriptToolCall(target.model, value, "call_first_hour_embedded");
         const composer = app.getByRole("textbox").first();
         await composer.fill(askForTheTool(value));
@@ -120,6 +129,7 @@ test.describe("a developer's app, on its own address, signs its user in to the t
           expect(attempt, "the agent finishes loading within a minute").toBeLessThan(20);
           await app.waitForTimeout(3_000);
         }
+        await expectConversationsOfAgent(user, org, agent, before);
 
         // The run reads the login the user's own sign-in saved: the tool's
         // result carries the nonce, and the refusal naming the key never shows.

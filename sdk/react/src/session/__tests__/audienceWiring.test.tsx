@@ -391,7 +391,10 @@ describe("NewSessionViewer — audience wiring", () => {
             <NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="endUser" initialAgentRef={AGENT_REF} onError={onError} />
           </StigmerContext.Provider>,
         );
-        expect(lastComposerProps().sendBlockedReason).toBe("Loading the agent\u2026");
+        // The composer holds Send while the pin resolves and says so itself;
+        // the launcher adds words only for a pin that cannot resolve.
+        expect(lastComposerProps().sendBlockedReason).toBeUndefined();
+        expect(lastComposerProps().initialAgentRef).toEqual(AGENT_REF);
 
         const reportError = lastComposerProps().onAgentSetupErrorChange as (error: Error | null) => void;
         await act(async () => reportError(failure));
@@ -433,11 +436,13 @@ describe("NewSessionViewer — audience wiring", () => {
     expect(lastComposerProps().onAgentSetupErrorChange).toBeDefined();
   });
 
-  it("integrator with a pinned agent: the pin's error is the Configure menu's, and never holds Send", () => {
+  it("integrator with a pinned agent: the composer holds Send for it and says why; the launcher adds no words, and the pin's error is the Configure menu's", () => {
     mockUseNewSessionFlow.mockImplementation(() => ({ ...stubNewSessionFlow, agentRef: null }) as unknown as typeof stubNewSessionFlow);
     try {
       render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} initialAgentRef={AGENT_REF} />);
       expect(lastComposerProps().sendBlockedReason).toBeUndefined();
+      expect(lastComposerProps().initialAgentRef).toEqual(AGENT_REF);
+      expect(lastComposerProps().onAgentRefChange).toBeDefined();
       expect(lastComposerProps().onAgentSetupErrorChange).toBeUndefined();
     } finally {
       mockUseNewSessionFlow.mockImplementation(() => stubNewSessionFlow);

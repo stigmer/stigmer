@@ -36,22 +36,29 @@
 // backend would from its own. Those are the reader's own edits to the
 // tutorial's two files; the rest is the page as written.
 //
+// Each user's first message is followed by a read of the conversation it
+// started, as that user: one started without the agent fails naming that,
+// before the tool's result is awaited (stigmer/stigmer#3550).
+//
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { createNodeClient } from "@stigmer/client/node";
 import type { Stigmer } from "@stigmer/client";
 import { TOOL, expect, journeySkipReason, test } from "../../fixtures/first-hour";
 import { diagEnabled, diagLogPath } from "../../fixtures/diag";
 import { anthropicText, anthropicToolUses } from "../../fixtures/mock-llm";
-import { APP_PORT, BACKEND_PORT, packKit, runTutorial, type TutorialRun } from "../../helpers/embed-tutorial";
+import { APP_PORT, packKit, runTutorial, type TutorialRun } from "../../helpers/embed-tutorial";
 import { MockControl } from "../../helpers/mock-llm-control";
 import {
+  appUserClient,
+  conversationIds,
   drainModel,
   expectCliSucceeded,
+  expectConversationsOfAgent,
   hostToolServerOf,
+  journeyAgent,
   nonce,
   prepareEmbedding,
   toolCallRows,
@@ -207,14 +214,6 @@ async function openApp(page: Page, user: { readonly id: string }): Promise<Promi
   return fetched;
 }
 
-/** A client as the app's `user`, on the Stigmer token the app's backend mints for them. */
-async function asAppUser(apiUrl: string, user: { readonly id: string }): Promise<Stigmer> {
-  const minted = await fetch(`http://localhost:${BACKEND_PORT}/api/stigmer-token?user=${user.id}`);
-  expect(minted.ok, "the app's backend mints its user's token").toBe(true);
-  const { accessToken } = (await minted.json()) as { accessToken: string };
-  return createNodeClient({ baseUrl: apiUrl, getAccessToken: () => accessToken });
-}
-
 /** Every event and run of every conversation `user` holds in `org`, as one text. */
 async function everythingKeptFor(user: Stigmer, org: string): Promise<string> {
   const sessions = await user.session.list({ org, pageSize: 100 });
@@ -291,8 +290,12 @@ test.describe("an app's signed-in users reach its own tool server with their own
         const fetched = await openApp(dana, DANA);
         fetchedFor.set(DANA.id, fetched);
         const value = nonce("host-token");
+        const agent = await journeyAgent(journey, HOST_AGENT);
+        const user = await appUserClient(target.apiUrl, DANA);
+        const before = await conversationIds(user, org);
         await scriptCall(mock, TOOL, value);
         await send(dana, askFor(TOOL, value));
+        await expectConversationsOfAgent(user, org, agent, before);
         const result = await resultOfCall(dana, TOOL, value);
         expect(fetched.length, "the page fetched Dana's token for the send").toBe(1);
         expect(result, "the tool ran as Dana, on the token fetched for her message").toContain(echoedAs(value, await fetched[0]!));
@@ -305,12 +308,15 @@ test.describe("an app's signed-in users reach its own tool server with their own
         const fetched = await openApp(omar, OMAR);
         fetchedFor.set(OMAR.id, fetched);
         const value = nonce("host-token-omar");
+        const user = await appUserClient(target.apiUrl, OMAR);
+        const before = await conversationIds(user, org);
         // On the mock, the turn's reply is held while Omar sends a second
         // message, which waits in the conversation's queue and is read by
         // the turn's next step; a live model's turn may end first, and the
         // second message then starts a turn of its own.
         await scriptCall(mock, TOOL, value, { holdMs: 8_000, then: "You're welcome." });
         await send(omar, askFor(TOOL, value));
+        await expectConversationsOfAgent(user, org, await journeyAgent(journey, HOST_AGENT), before);
         if (mock !== null) {
           await expect.poll(() => mock.remaining(), { timeout: 60_000, message: "the turn called the tool and waits on its reply" }).toBe(1);
         }
@@ -345,7 +351,7 @@ test.describe("an app's signed-in users reach its own tool server with their own
         if (logs.length === 0) test.info().annotations.push({ type: "logs", description: "the stack's logs are read only with STIGMER_E2E_DIAG=1" });
         for (const user of [DANA, OMAR]) {
           const tokens = await Promise.all(fetchedFor.get(user.id)!);
-          const client = await asAppUser(target.apiUrl, user);
+          const client = await appUserClient(target.apiUrl, user);
           const kept = await everythingKeptFor(client, org);
           const vault = await client.vault.getMine({ org });
           expect(Object.keys(vault.spec?.connections ?? {}), `${user.name}'s My vault holds the login at the server's address`).toContain(host.mcpUrl);

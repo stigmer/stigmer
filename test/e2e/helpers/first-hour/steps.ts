@@ -14,6 +14,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { create } from "@bufbuild/protobuf";
+import type { Stigmer } from "@stigmer/client";
+import { createNodeClient } from "@stigmer/client/node";
+import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { CreateServiceAccountInputSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/io_pb";
 import { CreateServiceAccountKeyInputSchema } from "@stigmer/apis/ai/stigmer/iam/apikey/v1/io_pb";
 import { UpdateOrganizationEmbeddingInputSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/io_pb";
@@ -21,6 +24,7 @@ import { IamRole } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import { anthropicText, anthropicToolUses } from "../../fixtures/mock-llm";
 import { AGENT, TOOL, TOOL_AS_CALLED, TOOL_SERVER, type Journey } from "../../fixtures/first-hour";
 import type { CliResult } from "../cli";
+import { BACKEND_PORT } from "../embed-tutorial";
 import { MockControl } from "../mock-llm-control";
 import type { JourneyModel, JourneyToolServer } from "./target";
 
@@ -250,4 +254,103 @@ export function toolResults(ndjson: string, value: string, toolAsCalled: string 
       calls.has(event.mcp_tool_use_id) &&
       (event.content ?? []).some((part) => part.type === "text" && (part.text ?? "").includes(value)),
   );
+}
+
+/** The agent a step's conversations must run: its slug, for the failure's words, and its id, which a conversation records. */
+export interface JourneyAgent {
+  readonly slug: string;
+  readonly id: string;
+}
+
+/** The agent `slug` in the person's organization, read as the person. */
+export async function journeyAgent(journey: Journey, slug: string = AGENT): Promise<JourneyAgent> {
+  const person = await journey.asPerson();
+  const agent = await person.agent.getByReference({ org: journey.found.org ?? "", slug });
+  const id = agent.metadata?.id ?? "";
+  expect(id, `the agent ${slug} the step talks to`).not.toBe("");
+  return { slug, id };
+}
+
+/**
+ * Clicks Send once the launcher frees it. A Send it keeps held fails
+ * naming the line under the box that says why (the agent still loading,
+ * a setup to finish, an error), never a timeout further on.
+ */
+export async function sendWhenFree(scope: Page | Locator, timeout = 60_000): Promise<void> {
+  const send = scope.getByRole("button", { name: "Send message" });
+  try {
+    await expect(send).toBeEnabled({ timeout });
+  } catch (error) {
+    const held = await send.evaluate((button) =>
+      (button.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" ")
+        .trim(),
+    );
+    throw new Error(held === "" ? "Send stayed disabled, with no line saying why" : `Send stayed held: "${held}"`, { cause: error });
+  }
+  await send.click();
+}
+
+/**
+ * Fails unless `session` runs `agent`. A conversation started without its
+ * agent is answered by the default assistant, which has none of the
+ * agent's tools: named as that, never left to a timeout on the tool call.
+ */
+function expectRunsAgent(session: Session, agent: JourneyAgent): void {
+  const id = session.status?.agentId ?? "";
+  const which = session.metadata?.id ?? "the conversation";
+  if (id === "") throw new Error(`${which}: the conversation started without its agent (${agent.slug}); the default assistant answers it`);
+  expect(id, `${which} runs ${agent.slug}`).toBe(agent.id);
+}
+
+/** Fails unless the conversation the console's address names runs `agent`, read as the person. */
+export async function expectConversationOfAgent(journey: Journey, page: Page, agent: JourneyAgent): Promise<void> {
+  const sessionId = /\/sessions\/(ses_[^/?#]+)/.exec(page.url())?.[1];
+  expect(sessionId, `the console's address names the conversation (${page.url()})`).toBeDefined();
+  expectRunsAgent(await (await journey.asPerson()).session.get(sessionId!), agent);
+}
+
+/** The ids of the conversations `user` holds in `org`. */
+export async function conversationIds(user: Stigmer, org: string): Promise<ReadonlySet<string>> {
+  return new Set((await user.session.list({ org, pageSize: 100 })).entries.map((session) => session.metadata?.id ?? ""));
+}
+
+/**
+ * Fails unless every conversation `user` holds in `org` beyond `before`
+ * runs `agent`, once the send has started at least one: an app's user,
+ * whose conversations the person does not hold.
+ */
+export async function expectConversationsOfAgent(
+  user: Stigmer,
+  org: string,
+  agent: JourneyAgent,
+  before: ReadonlySet<string> = new Set(),
+  timeout = 60_000,
+): Promise<void> {
+  let started: Session[] = [];
+  await expect
+    .poll(
+      async () => {
+        started = (await user.session.list({ org, pageSize: 100 })).entries.filter((session) => !before.has(session.metadata?.id ?? ""));
+        return started.length;
+      },
+      { timeout, message: "the send started a conversation" },
+    )
+    .toBeGreaterThan(0);
+  for (const session of started) expectRunsAgent(session, agent);
+}
+
+/**
+ * A client as the tutorial app's user, on the Stigmer token its backend
+ * mints: the tutorial's one user, or `user` when the app names its users
+ * (`?user=`).
+ */
+export async function appUserClient(apiUrl: string, user?: { readonly id: string }): Promise<Stigmer> {
+  const query = user === undefined ? "" : `?user=${user.id}`;
+  const minted = await fetch(`http://localhost:${BACKEND_PORT}/api/stigmer-token${query}`);
+  expect(minted.ok, "the app's backend mints its user's token").toBe(true);
+  const { accessToken } = (await minted.json()) as { accessToken: string };
+  return createNodeClient({ baseUrl: apiUrl, getAccessToken: () => accessToken });
 }
