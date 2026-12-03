@@ -71,12 +71,14 @@ plus `.env` are a complete backup.
 
 ### Get the stack
 
-Clone the repository. The compose file and its `.env` template live at the root.
-`--depth 1` leaves out the repository's history, which the stack doesn't need:
-the full clone is several hundred megabytes.
+Clone the release tag to get the compose file and `.env.example` that shipped
+with its images. Both files live at the root. To use another published release,
+set `STIGMER_VERSION` to its tag from [Releases](https://stigmer.ai/releases).
+`--depth 1` downloads only that revision.
 
 ```bash
-git clone --depth 1 https://github.com/stigmer/stigmer.git
+STIGMER_VERSION=v0.4.1
+git clone --depth 1 --branch "$STIGMER_VERSION" https://github.com/stigmer/stigmer.git
 cd stigmer
 ```
 
@@ -105,13 +107,12 @@ Paste each value into its line. A database password of your own must not contain
 a space, which Temporal can't use. Two optional lines are worth setting now. The
 template has each one commented out, so remove its `#` as you fill it in:
 
-- `ANTHROPIC_API_KEY`, so Agents can answer. Without it the stack still serves
-  the console and the API; runs fail at the LLM call. If your model traffic goes
-  through an LLM gateway in front of Anthropic, set `ANTHROPIC_BASE_URL` to it
-  too (see
+- `ANTHROPIC_API_KEY`, for Agents that use Anthropic. The stack serves the
+  console and the API without a model key. If your model traffic goes through an
+  LLM gateway in front of Anthropic, set `ANTHROPIC_BASE_URL` to it too (see
   [Send Claude calls through an LLM gateway](/docs/runners/model-backends#send-claude-calls-through-an-llm-gateway)).
-  For OpenAI or Gemini models, set `OPENAI_API_KEY` or `GEMINI_API_KEY` beside
-  it, or instead of it; Gemini's key comes from
+  If your release's template lists `OPENAI_API_KEY` or `GEMINI_API_KEY`, set the
+  matching key to use that provider. Gemini's key comes from
   [Google AI Studio](https://aistudio.google.com/api-keys).
 - `STIGMER_OPERATOR_EMAIL`, your own email. It's stamped on what you create, and
   when you later turn authentication on, the person who signs in with this email
@@ -287,11 +288,10 @@ shape that points at them, through the `Stigmer` resource's
 
 ## Back up, upgrade, uninstall
 
-A complete backup is the three durable volumes and `.env`. `STIGMER_VERSION` in
-`.env` moves both Stigmer images together to a released version;
-`docker compose pull` then `docker compose up -d` performs the upgrade, and the
-server migrates its schema forward on start. `docker compose down` stops the
-stack and keeps every volume; `docker compose down -v` deletes them.
+A complete backup is the three durable volumes and `.env`. To upgrade, check out
+the new release tag, pull its images and restart the stack. The server migrates
+its schema forward on start. `docker compose down` stops the stack and keeps
+every volume; `docker compose down -v` deletes them.
 [Back up and upgrade your stack](./operations) has each procedure in full.
 
 ## Every setting

@@ -54,7 +54,7 @@ export const HARNESS_LINES = Object.freeze([
   // The Docker Compose self-hosting page, run by test/install/smoke-compose.mjs:
   // the reader's clone is this checkout's two files the Install steps touch,
   // and every later line runs in the folder the clone made.
-  { line: "git clone --depth 1 https://github.com/stigmer/stigmer.git", performs: "checkout" },
+  { line: 'git clone --depth 1 --branch "$STIGMER_VERSION" https://github.com/stigmer/stigmer.git', performs: "checkout" },
   { line: "cd stigmer", performs: "cwd" },
   { line: "brew install stigmer/tap/stigmer", performs: "cli" },
   { line: "curl -fsSL https://stigmer.ai/install.sh | sh", performs: "cli" },
