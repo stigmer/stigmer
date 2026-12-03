@@ -254,7 +254,11 @@ export interface UseAgentSetupReturn {
    * Returns `"ready"` when the agent can be used immediately,
    * or `"needsEnvVars"` when the caller should present {@link AgentEnvForm}.
    * A resolution that a newer one (or {@link reset}) overtakes still returns
-   * its answer, but leaves `state` to the newer one.
+   * its answer, but leaves `state` to the newer one. The hook starts newer
+   * ones itself (when My vault's read lands, when the conversation's vaults
+   * change), so the answer can be stale by the time it arrives: `state` is
+   * the truth, and a caller that acts on the agent being ready (hands it to
+   * a conversation, lets a message go) reads `state`, never this answer.
    */
   readonly resolveAgent: (ref: ResourceRef) => Promise<AgentSetupResult>;
 

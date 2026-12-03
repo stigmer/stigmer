@@ -200,6 +200,9 @@ export interface NewSessionViewerProps {
    * Agent to auto-select on mount (used for draft flows and the agent
    * detail page's "Start session"). The conversation starts on this
    * reference; a version it names is the version the session pins.
+   * Send waits for it, for every audience, and the line under the box says
+   * why (see {@link SessionComposerProps.initialAgentRef}): a first message
+   * never starts a conversation with the default assistant in its place.
    */
   readonly initialAgentRef?: ResourceRef;
   /**
@@ -467,15 +470,15 @@ export function NewSessionViewer({
   const keyUncheckedNote = noteKeyUnchecked ? <KeySavedUncheckedNote provider={keySaved.provider} /> : null;
   const onKeySaved =
     connectProvider === undefined ? undefined : () => setKeySaved({ org: hub.org, provider: connectProvider });
-  // An end user's launcher pinned to an agent never sends without it
-  // (stigmer#2748): Send waits while the pin resolves, and a pin that cannot
-  // resolve says so here, where the locked composer's own agent panel is
-  // never opened.
+  // A launcher opened for an agent never sends without it, for every
+  // audience: the composer holds Send until the flow has the agent, and says
+  // why (stigmer#2748, stigmer#3550). What is an end user's own is said
+  // here: a pinned agent that cannot be set up, in their words under the
+  // box (the locked composer's agent panel is never opened), and the
+  // developer's words to the host's onError and once to the console.
   const pinsAgent = audience === "endUser" && initialAgentRef != null;
-  const pinWaits = pinsAgent && flow.agentRef == null;
-  // Why the pin cannot resolve, by its cause: the end user's words under
-  // the box, the developer's to the host's onError and once to the console.
-  const setupFailure = useAgentSetupFailure(pinWaits ? pinError : null, org, initialAgentRef?.slug ?? "");
+  const pinUnresolved = pinsAgent && flow.agentRef == null;
+  const setupFailure = useAgentSetupFailure(pinUnresolved ? pinError : null, org, initialAgentRef?.slug ?? "");
   // The host's onError, read when a failure arrives: a new callback never
   // reports the same failure again.
   const onErrorRef = useRef(onError);
@@ -490,10 +493,8 @@ export function NewSessionViewer({
   // (stigmer#3481): a held Send says why, a refusal after the click only
   // tells the person to try again.
   const agentLoads = !isGuest && flow.agentRef != null && flow.isAgentLoading === true;
-  const sendBlockedReason = pinWaits
-    ? setupFailure !== null
-      ? setupFailure.endUserMessage
-      : AGENT_LOADING
+  const sendBlockedReason = setupFailure !== null
+    ? setupFailure.endUserMessage
     : agentLoads
       ? AGENT_LOADING
       : !showConnectPanel && shownMissing
