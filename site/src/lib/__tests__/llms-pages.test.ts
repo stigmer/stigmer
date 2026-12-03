@@ -98,6 +98,33 @@ describe("cleanContent", () => {
     const body = `export const meta = { title: "x" };\nimport { Steps } from "fumadocs-ui/components/steps";\n\n${shell}\n\n${python}\n\nProse stays.`;
     expect(cleanContent(body, SITE_URL)).toBe(`${shell}\n\n${python}\n\nProse stays.`);
   });
+
+  it("strips a multi-line import whole, not only its first line", () => {
+    const body = 'import {\n  Building2,\n  Compass,\n} from "lucide-react";\n\n<Hero title="Stigmer" />\n\nProse stays.';
+    expect(cleanContent(body, SITE_URL)).toBe('<Hero title="Stigmer" />\n\nProse stays.');
+  });
+
+  it("strips an exported component whole, JSX and all, to the blank line that ends it", () => {
+    const component = [
+      "export function TokenValue({ v }) {",
+      "  const isColor = /^(oklch|rgb|hsl|#)/.test(v);",
+      "  return (",
+      '    <span style={{ whiteSpace: "nowrap" }}>',
+      "      <code>{v}</code>",
+      "    </span>",
+      "  );",
+      "}",
+    ].join("\n");
+    const body = `{/* Generated. DO NOT EDIT. */}\n\n${component}\n\nA preset is a CSS class.`;
+    expect(cleanContent(body, SITE_URL)).toBe("A preset is a CSS class.");
+  });
+
+  it("keeps a paragraph's line that begins with the word import or export", () => {
+    const importLine = "Then, in `src/App.tsx`,\nimport the stylesheet and hand the class to `StigmerProvider`:";
+    const exportLine = "**On your laptop**, `stigmer up` passes its shell's environment to the runner:\nexport them before you run it.";
+    const body = `${importLine}\n\n${exportLine}`;
+    expect(cleanContent(body, SITE_URL)).toBe(body);
+  });
 });
 
 describe("a <Screen> in the export", () => {

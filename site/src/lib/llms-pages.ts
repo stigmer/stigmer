@@ -109,28 +109,43 @@ export function cleanContent(raw: string, siteUrl: string): string {
 }
 
 /**
- * Drops the lines starting with `import` or `export` outside code: in the
- * page's prose they are MDX's build-time directives, not content. Inside a
- * fenced block they are the example itself (a shell's `export NAME=value`),
- * and stay as written. Fences open and close as CommonMark reads them, as in
- * `hideFenceSetup`.
+ * Drops the page's ESM blocks, the `import`s and `export`s MDX runs at build
+ * time, and keeps every other line. It follows MDX's own rule for where an ESM
+ * block is (micromark-extension-mdxjs-esm, lib/syntax.js): a line that starts
+ * at column 1 with the word `import` or `export` and a space, and that does
+ * not continue a paragraph, opens a block, and the block runs to the next
+ * blank line or the end. So a multi-line `import { … } from "…"` or an
+ * `export function` component goes whole, and a soft-wrapped prose line that
+ * happens to begin with the word ("import the stylesheet and …") stays.
+ *
+ * "Does not continue a paragraph" is read as "at the top of the page or after
+ * a blank line", which is narrower than MDX's rule (MDX also opens a block
+ * right after a heading or a closing fence). A block placed there is kept,
+ * a visible leak rather than lost prose. Inside a fenced block the words are
+ * the example itself (a shell's `export NAME=value`) and stay as written.
+ * Fences open and close as CommonMark reads them, as in `hideFenceSetup`.
  */
 export function withoutDirectives(text: string): string {
   const out: string[] = [];
   let close: RegExp | null = null;
+  let inEsm = false;
+  let afterBlank = true;
   for (const line of text.split("\n")) {
+    const blank = line.trim() === "";
     if (close) {
       out.push(line);
       if (close.test(line)) close = null;
-      continue;
-    }
-    const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
-    if (open) {
-      close = new RegExp(`^ {0,3}\\${open[1][0]}{${open[1].length},}\\s*$`);
+    } else if (inEsm || (afterBlank && /^(?:import|export) /.test(line))) {
+      inEsm = !blank;
+      out.push("");
+    } else {
+      const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+      if (open) {
+        close = new RegExp(`^ {0,3}\\${open[1][0]}{${open[1].length},}\\s*$`);
+      }
       out.push(line);
-      continue;
     }
-    out.push(/^(?:import|export)\s/.test(line) ? "" : line);
+    afterBlank = blank;
   }
   return out.join("\n");
 }

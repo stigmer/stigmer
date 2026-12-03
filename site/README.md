@@ -8,6 +8,7 @@ The official Stigmer product website at [stigmer.ai](https://stigmer.ai).
 - **Language**: TypeScript (strict mode)
 - **Styling**: Tailwind CSS 4
 - **Deployment**: a Cloudflare Worker serving the static export, via GitHub Actions, with a review site per pull request
+- **Patched dependency**: `fumadocs-ui` 15.8.5 escapes only a tab label's first space, so a label like "On your machine" gave its tab an id with a space in it (stigmer#3385). `.yarn/patches/fumadocs-ui-npm-15.8.5-*.patch`, applied through `resolutions` in `package.json`, gives it 16.x's rule. Delete the patch and its resolution with the upgrade to fumadocs 16: keyed to 15.8.5, it stops applying without failing. `src/components/__tests__/mdx.test.tsx` holds the behaviour either way.
 
 ## Development
 

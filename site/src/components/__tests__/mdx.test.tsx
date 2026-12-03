@@ -13,6 +13,12 @@
  * stigmer#3314). The table's wrapper is drawn here rather than by fumadocs,
  * so it is held to every class fumadocs' own wrapper carries: a fumadocs bump
  * that changes the wrapper reds this file instead of changing the look.
+ *
+ * And every tab names its panel by a valid id, a label of several words
+ * included ("On your machine"), so a screen reader can tell which panel is
+ * whose (stigmer#3385). fumadocs-ui 15.x escapes only a label's first space;
+ * the site patches it to 16.x's rule (site/.yarn/patches). This holds the
+ * behaviour, not the patch: it passes on 16.x and fails on an unpatched 15.x.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
@@ -111,6 +117,27 @@ describe("the docs' MDX components", () => {
 
     expect(theirClasses).toContain("overflow-auto");
     expect(theirClasses.filter((name) => !ours?.classList.contains(name))).toEqual([]);
+  });
+
+  it("gives every tab a panel it names by a valid id, for a label of several words too", () => {
+    const { Tabs, Tab } = getMDXComponents();
+    const { container } = render(
+      <Tabs items={["On your machine", "Stigmer Cloud"]}>
+        <Tab value="On your machine">Run it here.</Tab>
+        <Tab value="Stigmer Cloud">Run it there.</Tab>
+      </Tabs>,
+    );
+    const triggers = [...container.querySelectorAll('[role="tab"]')];
+    expect(triggers.map((trigger) => trigger.textContent)).toEqual(["On your machine", "Stigmer Cloud"]);
+    for (const trigger of triggers) {
+      const id = trigger.getAttribute("id") ?? "";
+      const controls = trigger.getAttribute("aria-controls") ?? "";
+      expect(id, trigger.textContent ?? "").toMatch(/^\S+$/);
+      expect(controls, trigger.textContent ?? "").toMatch(/^\S+$/);
+      const panel = container.ownerDocument.getElementById(controls);
+      expect(panel?.getAttribute("aria-labelledby"), trigger.textContent ?? "").toBe(id);
+    }
+    expect(triggers[0].getAttribute("aria-controls")).toMatch(/-on-your-machine$/);
   });
 
   it("provides every component a docs page renders", () => {

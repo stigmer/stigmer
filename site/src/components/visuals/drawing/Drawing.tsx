@@ -185,8 +185,10 @@ function Box({ area, name, detail, part, icon, quiet = false, children }: BoxPro
       className="relative flex flex-col items-center justify-center gap-2 rounded-lg border border-subtle bg-card px-3 py-2.5 text-center"
     >
       {part ? <Ring part={part} /> : null}
-      <span data-ink={part} className="flex flex-col items-center gap-0.5 text-foreground">
-        <span className="flex items-center gap-1.5 font-medium">
+      {/* The ink dims the name alone: the detail line is already muted, and
+          dimmed again it falls under text contrast on the card. */}
+      <span className="flex flex-col items-center gap-0.5 text-foreground">
+        <span data-ink={part} className="flex items-center gap-1.5 font-medium">
           {icon ? <Icon name={icon} className="h-4 w-4 shrink-0" /> : null}
           {name}
         </span>
