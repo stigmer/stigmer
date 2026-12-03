@@ -4,9 +4,9 @@
 import { agentInAppScene } from "./in-app.tsx";
 import { bringOthersInScene } from "./bring-others-in.tsx";
 import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } from "../catalog.ts";
-import { inheritedOpenAiKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
+import { inheritedOpenAiKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ORGANIZATION_EVALS, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
 import { agentChatScene, agentChatSetupFailedScene } from "./agent-chat.tsx";
-import { agentComputerScene, agentProfileScene } from "./agent.tsx";
+import { agentComputerScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
 import {
   agentPageReadScene,
   environmentDetailScene,
@@ -84,6 +84,7 @@ import {
   sessionScene,
   sessionSendFailedScene,
   sessionStartingScene,
+  sessionTestCaseScene,
   stepStoryScene,
 } from "./session.tsx";
 import { asksFirstScene, hoursScene, inProductScene, keysScene, ownComputerScene, wallsScene } from "./story.tsx";
@@ -185,6 +186,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-profile-channels": () => agentProfileScene("owner"),
   "agent-profile-evals-failed": () => agentProfileScene("owner"),
   "agent-profile-versions": () => agentProfileScene("owner"),
+  "agent-profile-quality-empty": () => agentQualityScene("empty"),
+  "agent-profile-quality": () => agentQualityScene("graded"),
   "agent-page-loading": () => agentPageReadScene("loading"),
   "agent-page-failed": () => agentPageReadScene("failed"),
   "agent-page-not-found": () => agentPageReadScene("not-found"),
@@ -298,6 +301,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-participant": () => sessionScene("approval", { inspector: true, role: "participant" }),
   "session-approval": () => sessionScene("approval", { inspector: true }),
   "session-finished": () => sessionScene("finished", { inspector: true }),
+  "session-finished-make-test-case": () => sessionTestCaseScene(),
+  "session-finished-make-test-case-evals": () => sessionTestCaseScene(ORGANIZATION_EVALS),
   "session-inspector": () => sessionScene("finished", { inspector: true }),
   "session-failed": () => sessionScene("failed", { inspector: true }),
   "session-end-user": () => sessionScene("busy", { audience: "endUser" }),

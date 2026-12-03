@@ -32,12 +32,16 @@
 // scale, and an opened step's body out of its step's column (it starts
 // where the step's words start and, under the words alone, ends before
 // the step's trail). Its known breaks are listed in `design/layout-pending.json` per
-// scene, against the change that fixes them, in the same way.
+// scene, against the change that fixes them, in the same way. It also reads
+// where text sits: no line on its box's border and none drawn over another
+// (`auditTextPlacement`, which the console's e2e suite runs too). The audits
+// live in `@stigmer/test-support/layout-audit`, which both suites import.
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { SCENES, WIDTHS, type Scene, type WidthName } from "../src/catalog.ts";
-import { auditLayout, auditSteps, readPage, type Reading } from "./design-read.ts";
+import { auditLayout, auditSteps, auditTextPlacement } from "@stigmer/test-support/layout-audit";
+import { readPage, type Reading } from "./design-read.ts";
 import { draw } from "./draw.ts";
 
 const DESIGN = fileURLToPath(new URL("../design/", import.meta.url));
@@ -227,12 +231,12 @@ test.describe("every built screen says what its drawing says", () => {
   });
 });
 
-test.describe("every scene keeps the kit's layout rules", () => {
+test.describe("KIT-15 every scene keeps the kit's layout rules", () => {
   for (const scene of SCENES) {
     const width = scene.widths[0] ?? "desktop";
     test(`${scene.id} keeps the layout rules`, async ({ page }) => {
       await draw(page, scene, "light", WIDTHS[width], { whole: true });
-      const breaks = [...(await steady(page, auditLayout)), ...(await steady(page, auditSteps))];
+      const breaks = [...(await steady(page, auditLayout)), ...(await steady(page, auditSteps)), ...(await steady(page, auditTextPlacement))];
       if (REPORT !== undefined) appendFileSync(REPORT, `${JSON.stringify({ scene: scene.id, breaks: breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`) })}\n`);
       const known = LAYOUT_PENDING[scene.id] ?? {};
       const found = new Set(breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`));
@@ -284,6 +288,52 @@ test.describe("the readers read a page as a reader sees it", () => {
     await page.setContent(`<div class="stg:space-y-3"><p style="font:12px/16px sans-serif;margin:0 0 12px">One</p><p style="font:12px/16px sans-serif;margin:0">Two</p></div>`);
     const breaks = await page.evaluate(auditLayout, "body");
     expect(breaks.filter((one) => one.rule === "browser-margin")).toEqual([]);
+  });
+
+  // Where text sits. A box here is a bordered block at least 160px wide,
+  // drawn at the kit's type so the lines measure as the kit's do.
+  const boxed = (padding: string, inner: string): string =>
+    `<div style="width:320px;border:1px solid #ddd;padding:${padding};font:14px/20px sans-serif">${inner}</div>`;
+
+  test("words 12px from their box's sides and 8px from its ends sit clear of its border", async ({ page }) => {
+    await page.setContent(boxed("8px 12px", "<p style='margin:0'>How runs went</p>"));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("words on their box's border break edge-inset, once per side", async ({ page }) => {
+    await page.setContent(boxed("0", "<p style='margin:0'>How runs went</p><p style='margin:0'>Over 30 days</p>"));
+    const details = (await page.evaluate(auditTextPlacement, "body")).map((one) => `${one.rule} ${one.where}: ${one.detail}`);
+    expect(details).toEqual([
+      'edge-inset div "How runs went Over 30 days": left 0px from its border',
+      'edge-inset div "How runs went Over 30 days": top 0px from its border',
+      'edge-inset div "How runs went Over 30 days": bottom 0px from its border',
+    ]);
+  });
+
+  test("a truncated name reads only what shows, so its hidden end is not on the border", async ({ page }) => {
+    await page.setContent(boxed("8px 12px", `<p style="margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${"a-very-long-agent-name-".repeat(8)}</p>`));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a table hidden for a screen reader is not read, though its cells outgrow its one pixel", async ({ page }) => {
+    const hidden = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+    await page.setContent(`<div style="position:relative;font:14px/20px sans-serif"><p style="margin:0">Runs graded per day</p><table style="${hidden};top:0"><caption>Runs graded per day</caption><tr><th>2026-07-14</th><td>3</td></tr></table></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a border round a row of buttons groups them; it is not a box", async ({ page }) => {
+    await page.setContent(`<div style="display:inline-flex;width:240px;border:1px solid #ddd;font:14px/20px sans-serif"><button style="flex:1;border:0;padding:0">Day</button><button style="flex:1;border:0;padding:0">Week</button></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a panel with no background opened over words breaks overlap; a popover with one covers them", async ({ page }) => {
+    const over = (background: string): string =>
+      `<div style="position:relative;font:14px/20px sans-serif"><p style="margin:0">The next message</p><div style="position:absolute;top:0;left:0;background:${background}"><p style="margin:0">Make a test case</p></div></div>`;
+    await page.setContent(over("transparent"));
+    const breaks = await page.evaluate(auditTextPlacement, "body");
+    expect(breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`)).toEqual(['overlap p "Make a test case": over p "The next message"']);
+    await page.setContent(over("#fff"));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
 });
 

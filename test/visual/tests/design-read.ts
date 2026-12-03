@@ -1,13 +1,14 @@
 // What a picture says, read from its page: each block's own words with
-// their type, each button's name and height, and what breaks the kit's
-// layout rules. The design facts test (design.spec.ts) reads a built scene
-// with these, and every design page reads its drawings with `readPage`
-// itself: the page embeds the script `scripts/print-design-reader.mjs`
-// prints from this file, and each facts file carries that script's stamp
-// (`test/visual/design/README.md`). So a drawn fact and a built fact are
-// read by one function, and a change here asks for a fresh export.
+// their type, and each button's name and height. The design facts test
+// (design.spec.ts) reads a built scene with this, and every design page
+// reads its drawings with `readPage` itself: the page embeds the script
+// `scripts/print-design-reader.mjs` prints from this file, and each facts
+// file carries that script's stamp (`test/visual/design/README.md`). So a
+// drawn fact and a built fact are read by one function, and a change here
+// asks for a fresh export. What breaks the kit's layout rules is read by
+// the audits the console's e2e suite shares (`@stigmer/test-support/layout-audit`).
 //
-// Each reader runs inside the page (`page.evaluate`), so it is one
+// The reader runs inside the page (`page.evaluate`), so it is one
 // self-contained function: it closes over nothing and calls only what it
 // declares within itself.
 
@@ -159,132 +160,4 @@ export function readPage(target: string | ReadOptions): Reading {
     buttons.push({ name, height: Math.round(button.getBoundingClientRect().height) });
   }
   return { blocks, buttons };
-}
-
-/** One break of the kit's layout rules: what broke, and the element's text or tag to find it by. */
-export interface LayoutBreak {
-  readonly rule: "type-off-scale" | "browser-margin" | "spacing-off-scale";
-  readonly where: string;
-  readonly detail: string;
-}
-
-/**
- * Audits every rendered element under `selector` against the kit's layout
- * rules (stigmer `sdk/theme/src/tokens.css`):
- * - `type-off-scale`: a block's text size with a line height its step does
- *   not pair with, or a size no step has;
- * - `browser-margin`: a paragraph or heading keeping the browser's own
- *   margin (the host page's, where no kit class on it or its parent set one);
- * - `spacing-off-scale`: a padding or a gap that is not a whole number of
- *   half spacing units (2px), the steps the kit's classes take, or the
- *   one-pixel hairline.
- *
- * Each break is reported once per rule and text, so a list of a hundred
- * rows with one fault reads as one break.
- */
-export function auditLayout(selector: string): LayoutBreak[] {
-  const root = document.querySelector(selector) ?? document.body;
-  // The scale: each step's size with its paired line height (tokens.css).
-  const pairs: Readonly<Record<string, number>> = { 11: 16, 12: 16, 14: 20, 16: 24, 18: 28, 20: 28, 24: 32, 30: 36 };
-  // What a browser gives each element when nothing else does, in ems of its font size.
-  const browserMargin: Readonly<Record<string, number>> = { P: 1, H1: 0.67, H2: 0.83, H3: 1, H4: 1.33, H5: 1.67, H6: 2.33 };
-  const breaks = new Map<string, { rule: LayoutBreak["rule"]; where: string; detail: string }>();
-  const note = (rule: LayoutBreak["rule"], element: Element, detail: string): void => {
-    const text = (element as HTMLElement).innerText?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
-    const where = text === "" ? element.tagName.toLowerCase() : `${element.tagName.toLowerCase()} "${text}"`;
-    const key = `${rule} ${where} ${detail}`;
-    if (!breaks.has(key)) breaks.set(key, { rule, where, detail });
-  };
-  const px = (value: string): number => Number.parseFloat(value) || 0;
-  for (const element of root.querySelectorAll("*")) {
-    if (element.closest("svg") !== null || element.closest("[data-layout-audit='skip']") !== null) continue;
-    const style = getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden") continue;
-    const box = element.getBoundingClientRect();
-    if (box.width === 0 && box.height === 0) continue;
-    const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "");
-    if (ownText && !style.display.startsWith("inline")) {
-      const size = px(style.fontSize);
-      const leading = style.lineHeight === "normal" ? undefined : px(style.lineHeight);
-      const paired = pairs[String(size)];
-      if (paired === undefined) note("type-off-scale", element, `${size}px is no step's size`);
-      else if (leading !== undefined && Math.abs(leading - paired) > 0.5) note("type-off-scale", element, `${size}px on ${leading}px lines, its step pairs ${paired}px`);
-    }
-    // A paragraph's or heading's margin is the browser's when it measures
-    // the browser's default and no kit class names a margin on it.
-    const em = browserMargin[element.tagName];
-    // A parent's `stg:space-y-*` sets its children's margins too, and the
-    // kit's base rule takes theirs away (`sdk/react/src/styles.css`), so a
-    // margin there is the kit's even where it measures the browser's.
-    const classOf = (at: Element | null): string => (at !== null && typeof at.className === "string" ? at.className : "");
-    const kitMargin = /(^|\s)stg:(?:[\w-]+:)*-?m[ytb]?-/.test(classOf(element)) || /(^|\s)stg:(?:[\w-]+:)*space-y-/.test(classOf(element.parentElement));
-    if (em !== undefined && !kitMargin) {
-      const expected = Math.round(px(style.fontSize) * em * 100) / 100;
-      for (const side of ["marginTop", "marginBottom"] as const) {
-        const value = px(style[side]);
-        if (value > 0 && Math.abs(value - expected) < 0.5) {
-          note("browser-margin", element, `${side === "marginTop" ? "top" : "bottom"} margin ${value}px is the browser's own`);
-        }
-      }
-    }
-    // Margins are left out: an `auto` one (a centred column, a pushed act,
-    // a placeholder centred in a flex box) resolves to whatever room is
-    // left, which no scale holds, and reads the same as a set one. A
-    // paragraph's or heading's margin is the rule above's. A hairline (one
-    // pixel) is the scale's own `px` step.
-    for (const side of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "rowGap", "columnGap"] as const) {
-      const value = px(style[side]);
-      if (value === 0 || Number.isNaN(value) || Math.abs(value) === 1) continue;
-      if (Math.abs(value / 2 - Math.round(value / 2)) > 0.01) note("spacing-off-scale", element, `${side} ${value}px`);
-    }
-  }
-  return [...breaks.values()];
-}
-
-/** One opened step body that sits out of its step's column: its step's words, and how far off it is. */
-export interface StepBreak {
-  readonly rule: "step-body";
-  readonly where: string;
-  readonly detail: string;
-}
-
-/**
- * Reads every opened step body under `selector` (the kit marks a step's words
- * `data-step-title`, its body `data-step-body` with how far it spans, and its
- * trail `data-step-trail`) and reports each that sits out of its column: its
- * left edge more than a pixel from its words' left edge, or, for a body
- * under the words alone (`words`), its right edge past the trail's left edge,
- * or its line's toggle laid over it.
- * A body on a rail (`rail`) runs through the trail's column, as the drawing's
- * rails do. Reported once per step's words and finding.
- */
-export function auditSteps(selector: string): StepBreak[] {
-  const root = document.querySelector(selector) ?? document.body;
-  const breaks = new Map<string, StepBreak>();
-  for (const body of root.querySelectorAll<HTMLElement>("[data-step-body]")) {
-    const grid = body.parentElement;
-    const title = grid?.querySelector<HTMLElement>(":scope > * > [data-step-title]");
-    if (grid === null || title === null || title === undefined) continue;
-    const box = body.getBoundingClientRect();
-    if (box.width === 0 && box.height === 0) continue;
-    const words = title.getBoundingClientRect();
-    const where = `"${(title.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 60)}"`;
-    const note = (detail: string): void => {
-      const key = `${where} ${detail}`;
-      if (!breaks.has(key)) breaks.set(key, { rule: "step-body", where, detail });
-    };
-    if (Math.abs(box.left - words.left) > 1) note(`starts ${Math.round(box.left - words.left)}px from its words`);
-    // The line's toggle covers the line, never the body under it: a body
-    // under the toggle can be neither read by the pointer nor pressed.
-    const toggle = grid.querySelector<HTMLElement>(":scope > button, :scope > * > button[aria-expanded]");
-    if (toggle !== null && toggle.getBoundingClientRect().bottom > box.top + 1) {
-      note(`its toggle covers ${Math.round(toggle.getBoundingClientRect().bottom - box.top)}px of its body`);
-    }
-    const trail = grid.querySelector<HTMLElement>(":scope > [data-step-trail]");
-    if (body.dataset["stepBody"] === "words" && trail !== null) {
-      const edge = trail.getBoundingClientRect().left;
-      if (box.right > edge + 1) note(`runs ${Math.round(box.right - edge)}px into the trail`);
-    }
-  }
-  return [...breaks.values()];
 }
