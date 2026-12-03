@@ -1,7 +1,7 @@
 /**
  * The docs snippet gate's Java compiler: one `javac` run over every Java
  * fence, against the SDK's jar and its runtime classpath (the classpath
- * file `mvn dependency:build-classpath` writes, the jar found under
+ * file `make docs-snippets-toolchains` writes, the jar found under
  * `sdk/java/target`).
  *
  * Each fence gets a package of its own, so two fences' classes never meet. A
@@ -29,11 +29,11 @@ import { conventionFor } from "./preludes.mjs";
  */
 export function checkJava(units, { repoRoot, classpathFile }) {
   if (classpathFile === undefined) {
-    throw new Error("the Java check needs --java-classpath=<file from mvn dependency:build-classpath in sdk/java>");
+    throw new Error("the Java check needs --java-classpath=<file>: run make docs-snippets-toolchains, which writes it");
   }
   const target = join(repoRoot, "sdk", "java", "target");
   const jar = readdirSync(target).find((f) => /^stigmer-sdk-.*\.jar$/.test(f) && !/-(sources|javadoc)\.jar$/.test(f));
-  if (jar === undefined) throw new Error("no sdk/java/target/stigmer-sdk-*.jar: build the Java SDK first (mvn -q install -DskipTests in sdk/java)");
+  if (jar === undefined) throw new Error("no sdk/java/target/stigmer-sdk-*.jar: build the Java SDK first (make docs-snippets-toolchains)");
   const classpath = `${join(target, jar)}:${readFileSync(classpathFile, "utf8").trim()}`;
 
   const dir = mkdtempSync(join(tmpdir(), "docs-snippets-java-"));

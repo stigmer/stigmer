@@ -649,12 +649,14 @@ smoke-up-key: build-runner build-server build-web ## Check the model key at stig
 
 # The coding-agent door end to end (test/install/coding-agent-door.mjs): the
 # console's prompt pasted into Claude Code (`claude -p`, signed in to its own
-# model) in a scratch Next.js app, against a server that signs its callers in
-# with a runner on the fake model; it ends with the agent made, run once, and
-# its chat answering on the app's page in a browser. Needs a coding agent, so
-# it is in no lane; DOOR_ARGS passes its flags (--keep, --max-turns=<n>).
+# model) in a scratch Next.js app with its own tool server (or an empty folder,
+# DOOR_ARGS=--repo=empty), against a server that signs its callers in with a
+# runner on the fake model; it ends with the agent having called the app's
+# tool, from the coding agent's own run and from the chat on the app's page as
+# one of its users. Needs a coding agent, so it is in no lane; DOOR_ARGS passes
+# its flags (--repo=<app-with-tools|empty>, --keep, --max-turns=<n>).
 .PHONY: door-coding-agent
-door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the chat lands (by hand; needs claude signed in)
+door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the agent called the app's tool (by hand; needs claude signed in)
 	@command -v claude >/dev/null 2>&1 || { echo "error: claude not found (Claude Code, signed in)"; exit 1; }
 	node test/install/coding-agent-door.mjs $(DOOR_ARGS)
 
@@ -971,6 +973,17 @@ test-conformance-all: ## Run both conformance slices (CRUD + execution)
 	@echo "Conformance suite complete (local + local-execution)."
 
 # ─── Plugin Catalogue Testing ────────────────
+
+# The order desk's shop (examples/apps/order-desk/shop) is no workspace: a
+# person who runs `stigmer example get order-desk` installs it on its own,
+# from its exact pins, with no lockfile, and so does this target. Its routes'
+# test starts the built app, so it runs after the build.
+.PHONY: test-example-shop
+test-example-shop: ## Install the order desk's shop on its own, then typecheck, build and test it over HTTP
+	cd examples/apps/order-desk/shop && npm install --no-audit --no-fund --no-package-lock
+	cd examples/apps/order-desk/shop && npm run typecheck
+	cd examples/apps/order-desk/shop && NEXT_TELEMETRY_DISABLED=1 npm run build
+	cd examples/apps/order-desk/shop && npm test
 
 .PHONY: test-plugins-static audit-plugins sync-plugins
 
@@ -1498,12 +1511,15 @@ check-docs-snippets: docs-snippets-toolchains ## Compile every TypeScript, Go, P
 	@npm run build:libs --silent
 	node scripts/check-docs-snippets.mjs --python=$(abspath $(DOCS_SNIPPETS_PYTHON)) --java-classpath=$(abspath $(DOCS_SNIPPETS_JAVA_CLASSPATH)) $(if $(BASE),--base=$(BASE))
 
+# The classpath step calls the dependency plugin by its coordinates, at the
+# version sdk/java/pom.xml pins, and with -ntp, not -q, so a failed download
+# names its cause; the `dependency:` prefix hid it behind "No plugin found" (#3286).
 docs-snippets-toolchains: ## The Python venv and Java classpath the docs snippet gate compiles against, from this tree's stubs and SDKs
 	@test -x $(DOCS_SNIPPETS_PYTHON) || python3 -m venv $(DOCS_SNIPPETS_DIR)/venv
 	@$(DOCS_SNIPPETS_PYTHON) -m pip install --quiet --disable-pip-version-check ./apis/stubs/python/stigmer ./sdk/python
 	@mkdir -p $(DOCS_SNIPPETS_DIR)
 	@cd apis/stubs/java && mvn -q -B install -DskipTests -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO)
-	@cd sdk/java && mvn -q -B install -DskipTests -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO) && mvn -q -B dependency:build-classpath -Dmdep.outputFile=$(abspath $(DOCS_SNIPPETS_JAVA_CLASSPATH)) -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO)
+	@cd sdk/java && mvn -q -B install -DskipTests -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO) && mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:build-classpath -Dmdep.outputFile=$(abspath $(DOCS_SNIPPETS_JAVA_CLASSPATH)) -Dmaven.repo.local=$(DOCS_SNIPPETS_MAVEN_REPO)
 
 report-docs-yaml-rules: ## Protovalidate rule report over docs YAML manifests (never fails)
 	@test -x node_modules/.bin/tsx || { echo "error: node_modules/.bin/tsx not found — run 'npm install' at the repo root"; exit 1; }

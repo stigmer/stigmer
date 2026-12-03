@@ -16,8 +16,8 @@
 //     machine's real browser never opens;
 //   - `line`: one command line run in bash as a page shows it, its browser
 //     addresses answered by `onBrowser` while it runs;
-//   - `terminal`: the same on a pseudo-terminal, for a command that signs
-//     in only on an interactive terminal (`stigmer connect plugin`).
+//   - `terminal`: the same on a pseudo-terminal, as a person runs a command
+//     in their own terminal (`stigmer connect plugin`).
 
 import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

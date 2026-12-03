@@ -2,7 +2,8 @@
 // start it in: default-reply (one text turn on the wire a real Anthropic
 // client reads, as JSON and as the SSE event sequence, the request's model
 // echoed back) and default-error (a non-retryable 400 in the provider's
-// shape), with a loud 404 off every provider path. The first four cases are
+// shape), with a loud 404 off every provider path, and an Anthropic answer
+// made from the request it answers (`respond`). The first four cases are
 // the install fake's own, carried over title for title when it folded into
 // this one. Driven over loopback; no target.
 // Domain: test support (model fakes).
@@ -129,6 +130,32 @@ describe("FakeLlmUpstream in the install journeys' modes", () => {
     expect(upstream.requests()).toEqual([]);
   });
 
+  it("answers Google's key check in Google's shape: 400 API_KEY_INVALID for the rejected key, 503 unanswered, a model list otherwise", async () => {
+    const upstream = await started({ defaultReply: true });
+    const rejected = await fetch(`${upstream.url()}/v1beta/models`, { headers: { "x-goog-api-key": FAKE_REJECTED_KEY } });
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toMatchObject({
+      error: { code: 400, status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] },
+    });
+    const unanswered = await fetch(`${upstream.url()}/v1beta/models`, { headers: { "x-goog-api-key": FAKE_UNANSWERED_KEY } });
+    expect(unanswered.status).toBe(503);
+    const accepted = await fetch(`${upstream.url()}/v1beta/models`, { headers: { "x-goog-api-key": "AQ.fake-accepted" } });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toEqual({ models: [] });
+    expect(upstream.requests()).toEqual([]);
+  });
+
+  it("captures the key a Google call presents in x-goog-api-key", async () => {
+    const upstream = await started({ defaultReply: true });
+    const response = await fetch(`${upstream.url()}/v1beta/models/gemini-3.8-flash:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": "AQ.org-key" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "hi" }] }] }),
+    });
+    expect(response.status).toBe(200);
+    expect(upstream.requests()[0]?.headers["x-goog-api-key"]).toBe("AQ.org-key");
+  });
+
   it("answers an OpenAI call in error mode with OpenAI's error shape", async () => {
     const upstream = await started({ defaultError: { message: ERROR_MESSAGE } });
     const response = await post(upstream, "/v1/chat/completions", { model: "gpt-5", messages: [] });
@@ -244,5 +271,34 @@ describe("FakeLlmUpstream on Google's Gemini API", () => {
     const upstream = await started({ defaultReply: true });
 
     expect((await post(upstream, "/v1beta/models/gemini-3-flash:embedContent", ASK)).status).toBe(404);
+  });
+});
+
+describe("FakeLlmUpstream answering from the request", () => {
+  it("makes an Anthropic answer from the request it answers, and keeps every static entry as it was", async () => {
+    const upstream = await started({});
+    upstream.enqueue({ kind: "anthropic", body: anthropicText("static") });
+    upstream.enqueue({
+      kind: "anthropic",
+      respond: (seen) => {
+        const tools = ((seen.body as { tools?: { name: string }[] }).tools ?? []).map((tool) => tool.name);
+        return anthropicText(`offered ${tools.join(",")}`);
+      },
+    });
+
+    const first = (await (await post(upstream, "/v1/messages", { model: "m", max_tokens: 8, messages: [] })).json()) as { content: unknown };
+    expect(first.content).toEqual([{ type: "text", text: "static" }]);
+    const second = (await (
+      await post(upstream, "/v1/messages", { model: "m", max_tokens: 8, messages: [], tools: [{ name: "mcp__acme__echo" }] })
+    ).json()) as { content: unknown };
+    expect(second.content).toEqual([{ type: "text", text: "offered mcp__acme__echo" }]);
+  });
+
+  it("streams an answer made from the request as Anthropic's SSE events", async () => {
+    const upstream = await started({});
+    upstream.enqueue({ kind: "anthropic", respond: () => anthropicText("made") });
+    const response = await post(upstream, "/v1/messages", { model: "m", max_tokens: 8, stream: true, messages: [] });
+    expect(response.headers.get("content-type") ?? "").toMatch(/text\/event-stream/);
+    expect(await response.text()).toContain('"text":"made"');
   });
 });

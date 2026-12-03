@@ -11,6 +11,8 @@ import ai.stigmer.agentic.agent.v1.AgentVersionEntry;
 import ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput;
 import ai.stigmer.agentic.agent.v1.EmbeddingCoverage;
 import ai.stigmer.agentic.agent.v1.GetAgentVersionInput;
+import ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput;
+import ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput;
 import ai.stigmer.agentic.agent.v1.ListAgentVersionsInput;
 import ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse;
 import ai.stigmer.agentic.agent.v1.ListAgentsRequest;
@@ -75,6 +77,12 @@ public final class AgentClient {
     public Agent tagVersion(TagAgentVersionInput input) {
         try {
             return command.tagVersion(input);
+        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
+    }
+
+    public ListAgentServerToolsOutput listServerTools(ListAgentServerToolsInput input) {
+        try {
+            return command.listServerTools(input);
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 

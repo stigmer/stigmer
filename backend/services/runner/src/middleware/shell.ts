@@ -29,9 +29,9 @@
  * config's `background`), the declaration also carries `background`, and
  * the middleware binds `stop_background_command` beside `execute` through
  * its own `tools`, which langchain registers with the graph's other tools.
- * So the stop tool exists exactly where `execute` does: a plan-mode graph
- * has neither. It is not deepagents' and not in the tool vocabulary's
- * table; the tool scope keeps it in scope exactly when `execute` is
+ * So the stop tool exists exactly where the runner's `execute` does: a
+ * plan-mode graph has no stop tool. It is not deepagents' and not in the
+ * tool vocabulary's table; the tool scope keeps it in scope exactly when `execute` is
  * (`tool-scope.ts`), and it has no tool kind, so the gate never asks for it
  * (it can only end a command this turn started, which was already allowed).
  * The middleware that tells the agent when a command ends is
@@ -39,10 +39,15 @@
  *
  * This sits outside the scope, gate and truncation middleware, so they see
  * an `execute` call and its result exactly as before: a held call never
- * reaches this tool. It is installed only on a graph whose backend can run a
- * shell; a plan-mode graph binds no `execute` and gets no shell middleware,
- * so a call to `execute` there still finds no tool. On the parent and on
- * every sub-agent stack, each over its own backend (a saved subagent's shell
+ * reaches this tool. It sits outside the unbound-tool check too
+ * (`unbound-tool.ts`), which refuses a call that reaches it with no tool:
+ * the tool this middleware supplies is on the request by then. It is
+ * installed only on a graph whose backend can run a shell. A plan-mode
+ * graph gets no shell middleware, but deepagents still builds its own
+ * `execute` there and only hides it from the model, so a call to `execute`
+ * runs deepagents' tool, which answers that execution is not available (the
+ * hermetic `unbound-tool.test.ts` pins it). On the parent and on every
+ * sub-agent stack, each over its own backend (a saved subagent's shell
  * holds its own values).
  *
  * Pinned on a real graph by `execute-deep-agent/__tests__/shell-binding.test.ts`

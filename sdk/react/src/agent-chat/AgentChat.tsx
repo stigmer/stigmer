@@ -42,6 +42,7 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, LoaderCircle, MessageCircle, SquarePen, X } from "lucide-react";
 import type { CustomToolInput, ResourceRef } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
+import { ToolTokensProvider, type ToolTokens } from "@stigmer/react-core";
 import { useAgent } from "../agent/useAgent.js";
 import { DialogShell } from "../internal/DialogShell.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js";
@@ -64,6 +65,9 @@ import {
 } from "./agent-chat-state.js";
 import { ChatActivityReporterContext, type ChatActivity } from "./chat-activity.js";
 import { LazySessionViewer, preloadSessionViewer } from "./LazySessionViewer.js";
+
+/** No tool server of the host's: nothing is written before a send. */
+const NO_TOOL_TOKENS: ToolTokens = {};
 
 /** Where {@link AgentChat} draws itself. */
 export type AgentChatVariant = "page" | "panel" | "popup";
@@ -164,6 +168,30 @@ export interface AgentChatProps {
    */
   readonly onCustomToolUse?: OnCustomToolUse;
   /**
+   * Your own tool servers that take your users' own tokens: for each, a
+   * function returning the signed-in user's current token, keyed by the
+   * address your agent dials the server at:
+   * `toolTokens={{ "https://api.acme.com/mcp": () => auth.getAccessToken() }}`.
+   *
+   * Before every message your user sends and every answer that resumes a
+   * turn (an approval, an answer to one of your app's own tools), the chat
+   * calls each function and saves the token as your user's own login at
+   * that address, in their own My vault: the agent calls that server as
+   * them, and the chat never offers them a sign-in for it. Only your
+   * users' own turns read it (users your backend signs in to Stigmer),
+   * only that server receives it, and the next send replaces it; nothing
+   * renews it. A login your organization's embedding settings give that
+   * server is read first, and the console says so once. A function that
+   * throws or gives no token sends nothing: the person reads why where the
+   * send failed, and {@link onError} hears a first message that could not
+   * be sent, with a `ToolTokenUnavailableError` naming the address.
+   *
+   * At sign-out, remove the tokens before dropping the user's Stigmer
+   * token: `stigmer.vault.removeConnections({ vault: { org, vault: { case:
+   * "mine", value: true } }, addresses: Object.keys(toolTokens) })`.
+   */
+  readonly toolTokens?: ToolTokens;
+  /**
    * Whether the composer offers the model picker, on the first message and
    * on every reply. `false` hides it, for a host that wants a bare chat:
    * each turn asks for the model it would without the picker (see
@@ -192,7 +220,8 @@ export interface AgentChatProps {
    *   developer's words are written once to the browser's console as
    *   `Stigmer: …`, so a chat with no `onError` still says why.
    * - The first message could not be sent: after the chat shows the message
-   *   under its box.
+   *   under its box. A {@link toolTokens} function that failed gives a
+   *   `ToolTokenUnavailableError`, whose `address` names its server.
    */
   readonly onError?: (message: string, error: Error) => void;
   readonly className?: string;
@@ -235,6 +264,7 @@ export function AgentChat({
   fileReview,
   customTools,
   onCustomToolUse,
+  toolTokens,
   showModelSelector,
   showInteractionModePicker,
   onError,
@@ -304,7 +334,7 @@ export function AgentChat({
   );
 
   const pageInspector = variant === "page" ? inspector : undefined;
-  const body =
+  const conversation =
     sessionId !== null ? (
       <ChatActivityReporterContext.Provider value={report}>
         <LazySessionViewer
@@ -350,6 +380,13 @@ export function AgentChat({
         }
       />
     );
+  // Always mounted, so a host that starts or stops passing tool tokens
+  // (its user signing in) never remounts the conversation under it.
+  const body = (
+    <ToolTokensProvider org={org} tokens={toolTokens ?? NO_TOOL_TOKENS}>
+      {conversation}
+    </ToolTokensProvider>
+  );
 
   if (variant === "page") {
     // The thread and the composer inside are size containers, which give no

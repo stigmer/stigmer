@@ -41,7 +41,7 @@ const PROBE_CLIENT_NAME = "stigmer-runner";
  * Temporal boundary and is shown by the connect error wrappers verbatim.
  *
  * The literal phrase "requires OAuth" is a stable marker the server's tool
- * listing matches (`domain/plugin/list-tools.ts`) to avoid appending a generic
+ * listing matches (`domain/server-tools/list.ts`) to avoid appending a generic
  * "check your credentials" suffix.
  */
 export class OAuthRequiredError extends Error {

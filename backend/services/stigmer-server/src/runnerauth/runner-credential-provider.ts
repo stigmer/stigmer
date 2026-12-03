@@ -135,14 +135,14 @@ export interface RunnerBootstrapCredentials {
 
 /**
  * What the turn's sandbox ensure (sandbox/session-sandbox.ts) and the MCP connect lane
- * (domain/plugin/tools/sandbox.ts) know when they mint the credential
+ * (domain/server-tools/sandbox.ts) know when they mint the credential
  * baked into a provisioned sandbox. `sessionId` is empty on the connect
  * scope; `callerIdentityId` is empty when the invocation site
  * has no caller (the ensure then mints nothing rather than minting
  * unattributed).
  *
  * The connect scope binds `executionId` to one tools listing's synthetic
- * id (domain/plugin/tools/execution-id.ts), whose attempt the listing lane
+ * id (domain/server-tools/execution-id.ts), whose attempt the listing lane
  * has already recorded for `callerIdentityId`: the runner in a connect
  * sandbox reads the plugin through the proxy with this credential, so it
  * must act as the person who asked for the listing (stigmer/stigmer#1474). An implementation

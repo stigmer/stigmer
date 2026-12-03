@@ -8,6 +8,7 @@ package agentv1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	v1 "github.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/agentic/plugin/v1"
 	apiresource "github.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/commons/apiresource"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -377,11 +378,124 @@ func (x *EmbeddingCoverage) GetSignInAddresses() []string {
 	return nil
 }
 
+// ListAgentServerToolsInput names one MCP server an agent writes itself
+// (an entry of its spec.mcp_servers) whose tools to list.
+type ListAgentServerToolsInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// System-generated ID of the agent.
+	AgentId string `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	// The server's name in the agent (an AgentMcpServer name).
+	Server string `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
+	// Organization whose runner reaches the server; the caller's My vault in
+	// it supplies the server's keys and sign-in.
+	Org           string `protobuf:"bytes,3,opt,name=org,proto3" json:"org,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAgentServerToolsInput) Reset() {
+	*x = ListAgentServerToolsInput{}
+	mi := &file_ai_stigmer_agentic_agent_v1_io_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAgentServerToolsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAgentServerToolsInput) ProtoMessage() {}
+
+func (x *ListAgentServerToolsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_agent_v1_io_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAgentServerToolsInput.ProtoReflect.Descriptor instead.
+func (*ListAgentServerToolsInput) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_agent_v1_io_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListAgentServerToolsInput) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *ListAgentServerToolsInput) GetServer() string {
+	if x != nil {
+		return x.Server
+	}
+	return ""
+}
+
+func (x *ListAgentServerToolsInput) GetOrg() string {
+	if x != nil {
+		return x.Org
+	}
+	return ""
+}
+
+// ListAgentServerToolsOutput lists the tools one of an agent's own MCP
+// servers offers now.
+type ListAgentServerToolsOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The tools, in the order the server listed them.
+	Tools         []*v1.PluginTool `protobuf:"bytes,1,rep,name=tools,proto3" json:"tools,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAgentServerToolsOutput) Reset() {
+	*x = ListAgentServerToolsOutput{}
+	mi := &file_ai_stigmer_agentic_agent_v1_io_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAgentServerToolsOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAgentServerToolsOutput) ProtoMessage() {}
+
+func (x *ListAgentServerToolsOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_agent_v1_io_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAgentServerToolsOutput.ProtoReflect.Descriptor instead.
+func (*ListAgentServerToolsOutput) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_agent_v1_io_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListAgentServerToolsOutput) GetTools() []*v1.PluginTool {
+	if x != nil {
+		return x.Tools
+	}
+	return nil
+}
+
 var File_ai_stigmer_agentic_agent_v1_io_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_agent_v1_io_proto_rawDesc = "" +
 	"\n" +
-	"$ai/stigmer/agentic/agent/v1/io.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a%ai/stigmer/agentic/agent/v1/api.proto\x1a2ai/stigmer/commons/apiresource/field_options.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/field_mask.proto\"'\n" +
+	"$ai/stigmer/agentic/agent/v1/io.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a%ai/stigmer/agentic/agent/v1/api.proto\x1a%ai/stigmer/agentic/plugin/v1/io.proto\x1a2ai/stigmer/commons/apiresource/field_options.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/field_mask.proto\"'\n" +
 	"\aAgentId\x12\x1c\n" +
 	"\x05value\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05value\"\xdf\x02\n" +
 	"\x10UpdateAgentInput\x12F\n" +
@@ -407,7 +521,13 @@ const file_ai_stigmer_agentic_agent_v1_io_proto_rawDesc = "" +
 	"\x03org\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03org\"S\n" +
 	"\x11EmbeddingCoverage\x12\x12\n" +
 	"\x04keys\x18\x01 \x03(\tR\x04keys\x12*\n" +
-	"\x11sign_in_addresses\x18\x02 \x03(\tR\x0fsignInAddressesB\x89\x02\n" +
+	"\x11sign_in_addresses\x18\x02 \x03(\tR\x0fsignInAddresses\"y\n" +
+	"\x19ListAgentServerToolsInput\x12!\n" +
+	"\bagent_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\aagentId\x12\x1e\n" +
+	"\x06server\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06server\x12\x19\n" +
+	"\x03org\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03org\"\\\n" +
+	"\x1aListAgentServerToolsOutput\x12>\n" +
+	"\x05tools\x18\x01 \x03(\v2(.ai.stigmer.agentic.plugin.v1.PluginToolR\x05toolsB\x89\x02\n" +
 	"\x1fcom.ai.stigmer.agentic.agent.v1B\aIoProtoP\x01ZLgithub.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/agentic/agent/v1;agentv1\xa2\x02\x04ASAA\xaa\x02\x1bAi.Stigmer.Agentic.Agent.V1\xca\x02\x1bAi\\Stigmer\\Agentic\\Agent\\V1\xe2\x02'Ai\\Stigmer\\Agentic\\Agent\\V1\\GPBMetadata\xea\x02\x1fAi::Stigmer::Agentic::Agent::V1b\x06proto3"
 
 var (
@@ -422,7 +542,7 @@ func file_ai_stigmer_agentic_agent_v1_io_proto_rawDescGZIP() []byte {
 	return file_ai_stigmer_agentic_agent_v1_io_proto_rawDescData
 }
 
-var file_ai_stigmer_agentic_agent_v1_io_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_ai_stigmer_agentic_agent_v1_io_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_ai_stigmer_agentic_agent_v1_io_proto_goTypes = []any{
 	(*AgentId)(nil),                          // 0: ai.stigmer.agentic.agent.v1.AgentId
 	(*UpdateAgentInput)(nil),                 // 1: ai.stigmer.agentic.agent.v1.UpdateAgentInput
@@ -430,22 +550,26 @@ var file_ai_stigmer_agentic_agent_v1_io_proto_goTypes = []any{
 	(*AgentList)(nil),                        // 3: ai.stigmer.agentic.agent.v1.AgentList
 	(*CheckEmbeddingCoverageInput)(nil),      // 4: ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput
 	(*EmbeddingCoverage)(nil),                // 5: ai.stigmer.agentic.agent.v1.EmbeddingCoverage
-	nil,                                      // 6: ai.stigmer.agentic.agent.v1.ListAgentsRequest.LabelsEntry
-	(*Agent)(nil),                            // 7: ai.stigmer.agentic.agent.v1.Agent
-	(*fieldmaskpb.FieldMask)(nil),            // 8: google.protobuf.FieldMask
-	(*apiresource.ApiResourceReference)(nil), // 9: ai.stigmer.commons.apiresource.ApiResourceReference
+	(*ListAgentServerToolsInput)(nil),        // 6: ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput
+	(*ListAgentServerToolsOutput)(nil),       // 7: ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput
+	nil,                                      // 8: ai.stigmer.agentic.agent.v1.ListAgentsRequest.LabelsEntry
+	(*Agent)(nil),                            // 9: ai.stigmer.agentic.agent.v1.Agent
+	(*fieldmaskpb.FieldMask)(nil),            // 10: google.protobuf.FieldMask
+	(*apiresource.ApiResourceReference)(nil), // 11: ai.stigmer.commons.apiresource.ApiResourceReference
+	(*v1.PluginTool)(nil),                    // 12: ai.stigmer.agentic.plugin.v1.PluginTool
 }
 var file_ai_stigmer_agentic_agent_v1_io_proto_depIdxs = []int32{
-	7, // 0: ai.stigmer.agentic.agent.v1.UpdateAgentInput.resource:type_name -> ai.stigmer.agentic.agent.v1.Agent
-	8, // 1: ai.stigmer.agentic.agent.v1.UpdateAgentInput.update_mask:type_name -> google.protobuf.FieldMask
-	6, // 2: ai.stigmer.agentic.agent.v1.ListAgentsRequest.labels:type_name -> ai.stigmer.agentic.agent.v1.ListAgentsRequest.LabelsEntry
-	7, // 3: ai.stigmer.agentic.agent.v1.AgentList.entries:type_name -> ai.stigmer.agentic.agent.v1.Agent
-	9, // 4: ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput.agent:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	9,  // 0: ai.stigmer.agentic.agent.v1.UpdateAgentInput.resource:type_name -> ai.stigmer.agentic.agent.v1.Agent
+	10, // 1: ai.stigmer.agentic.agent.v1.UpdateAgentInput.update_mask:type_name -> google.protobuf.FieldMask
+	8,  // 2: ai.stigmer.agentic.agent.v1.ListAgentsRequest.labels:type_name -> ai.stigmer.agentic.agent.v1.ListAgentsRequest.LabelsEntry
+	9,  // 3: ai.stigmer.agentic.agent.v1.AgentList.entries:type_name -> ai.stigmer.agentic.agent.v1.Agent
+	11, // 4: ai.stigmer.agentic.agent.v1.CheckEmbeddingCoverageInput.agent:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
+	12, // 5: ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput.tools:type_name -> ai.stigmer.agentic.plugin.v1.PluginTool
+	6,  // [6:6] is the sub-list for method output_type
+	6,  // [6:6] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_agentic_agent_v1_io_proto_init() }
@@ -460,7 +584,7 @@ func file_ai_stigmer_agentic_agent_v1_io_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ai_stigmer_agentic_agent_v1_io_proto_rawDesc), len(file_ai_stigmer_agentic_agent_v1_io_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -268,6 +268,8 @@ export {
   useCreateRun,
   useLiveRun,
   useRunActions,
+  ToolTokensProvider,
+  ToolTokenUnavailableError,
   useResolveRunSession,
   useAnswerToolUse,
   useAnswerCustomToolUse,
@@ -350,6 +352,9 @@ export type {
   UseLiveRunOptions,
   UseLiveRunReturn,
   UseRunActionsOptions,
+  ToolTokenGetter,
+  ToolTokens,
+  ToolTokensProviderProps,
   UseRunActionsReturn,
   UseResolveRunSessionReturn,
   UseAnswerToolUseReturn,
@@ -690,6 +695,7 @@ export {
   agentHarnessOf,
   agentRunDefaultsFor,
   useRunAgentSpec,
+  useAgentServerTools,
 } from "./agent/index.js";
 export type {
   AgentVersionCount,
@@ -717,6 +723,7 @@ export type {
   UseCanCreateAgentReturn,
   AgentCreationResult,
   AgentWizardData,
+  UseAgentServerToolsReturn,
 } from "./agent/index.js";
 
 // Routine — the disabled-vs-paused state derivation, the direct-query
@@ -1124,6 +1131,7 @@ export {
   useEntitlements,
   usePeriodEstimate,
   useAgentHours,
+  PROVIDER_KEY_PROVIDERS,
   useProviderKeys,
   useProviderKeyActions,
   useChangePlan,

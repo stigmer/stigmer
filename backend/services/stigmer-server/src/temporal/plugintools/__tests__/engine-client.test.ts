@@ -36,7 +36,7 @@ import type {
   ToolsRunOutcome,
   ToolsTaskQueue,
   ToolsWorkflowInput,
-} from "../../../domain/plugin/tools/engine.js";
+} from "../../../domain/server-tools/engine.js";
 import type { TemporalManager } from "../../manager.js";
 import {
   newPluginToolsEngineStateProvider,

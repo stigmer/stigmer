@@ -4,7 +4,8 @@
 // Domain: proxy.
 //
 // Lanes and what this file asserts:
-//   llm          — relay on the organization's own provider key, the
+//   llm          — relay on the organization's own provider key (Anthropic,
+//                  OpenAI and Google, each on its own wire), the
 //                  keyless refusal, usage landing on the meter (read back
 //                  through the run's, session's and organization's usage
 //                  reports, the only usage reads there are), scope
@@ -17,7 +18,7 @@
 //   model-registry, health
 //
 // The upstream is the run's fake LLM provider (test/support/src/fake-llm-upstream.ts):
-// the server was booted with both provider base URLs pointed at it, so what
+// the server was booted with every provider's base URL pointed at it, so what
 // it captures IS what the proxy forwarded, and what it is scripted to answer
 // IS what the proxy relays or classifies.
 //
@@ -32,14 +33,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CLOUD_ENV, provisionConsolePerson, requireDirectLoginTenant } from "../harness/cloud-env";
 import { createTransport, makeClients } from "../harness/clients";
 import { FixtureTracker } from "../harness/fixtures";
-import { anthropicText, openAiText } from "@stigmer/test-support/llm-wire";
+import { anthropicText, geminiError, MOCK_THOUGHT_TOKENS_PER_BLOCK, openAiText } from "@stigmer/test-support/llm-wire";
 import { makeAgent, agentRefOf } from "../support/agents";
 import { makeAgentExecution, sessionIdOf } from "../support/runs";
 import { requireCloudFixtures, type CloudFixturesClient } from "../support/cloud-fixtures-client";
 import { uniqueName } from "../support/naming";
 import { makeSession } from "../support/sessions";
 import { createTarget, type TargetProfile } from "../targets";
-import { CONFORMANCE_PROVIDER_KEYS } from "../targets/cloud";
+import { CONFORMANCE_PROVIDER_KEYS, type ConformanceProvider } from "../targets/cloud";
 import type { ConformanceClients } from "../harness/clients";
 import type { TenancyContext } from "../targets/target";
 const proxyServed = createTarget().capabilities.sideChannelProxy;
@@ -126,6 +127,39 @@ function anthropicCall(executionId: string, body: Record<string, unknown> = {}, 
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 64, stream: true, messages: [{ role: "user", content: "hi" }], ...body }),
   });
+}
+
+// A streamed Gemini call, as Google's client sends it: the model in the path,
+// `alt=sse` on the stream, the run's scope header; `query` replaces the
+// query string.
+function googleCall(executionId: string, query = "?alt=sse", model = "gemini-3.8-flash"): Promise<Response> {
+  return proxyFetch(`/v1/proxy/llm/google/v1beta/models/${model}:streamGenerateContent${query}`, {
+    method: "POST",
+    scope: { [EXECUTION_HEADER]: executionId },
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "hi" }] }] }),
+  });
+}
+
+function openAiCall(executionId: string): Promise<Response> {
+  return proxyFetch("/v1/proxy/llm/openai/v1/chat/completions", {
+    method: "POST",
+    scope: { [EXECUTION_HEADER]: executionId },
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ model: "gpt-4.1", stream: true, messages: [] }),
+  });
+}
+
+// One streamed model call per provider, on each provider's own wire.
+const PROVIDER_CALL: Readonly<Record<ConformanceProvider, (executionId: string) => Promise<Response>>> = {
+  anthropic: (executionId) => anthropicCall(executionId),
+  openai: openAiCall,
+  google: (executionId) => googleCall(executionId),
+};
+
+// Google's error body as the proxy relays it.
+interface GoogleErrorBody {
+  readonly error: { readonly code: number; readonly status: string; readonly message: string; readonly details?: ReadonlyArray<Record<string, unknown>> };
 }
 
 // The run's usage report once the meter holds `calls` calls for it. Usage
@@ -301,6 +335,62 @@ describe.skipIf(!proxyServed)("Side-channel proxy conformance (sideChannelProxy 
       expect(orgReport.dailyUsage.map((d) => [d.date, d.runCount, d.totalTokens, d.llmCallCount])).toEqual([[run.createdDay, 1, 210n, 3]]);
     });
 
+    it("[proxy.llm.google.relays-sse-and-injects-provider-key] a Gemini stream is relayed with the organization's key in x-goog-api-key and no bearer upstream", async () => {
+      const { org } = await keyedOrg();
+      const executionId = await ownedExecution(org);
+      await control.llm.enqueue({ kind: "google", body: anthropicText("relayed by google", { inputTokens: 9, outputTokens: 4 }) });
+
+      const response = await googleCall(executionId);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toMatch(/^text\/event-stream/);
+      const body = await response.text();
+      expect(body).toContain('"text":"relayed by google"');
+      expect(body).toContain('"finishReason":"STOP"');
+
+      const upstream = (await control.llm.requests()).at(-1);
+      expect(upstream?.provider).toBe("google");
+      expect(upstream?.path).toBe("/v1beta/models/gemini-3.8-flash:streamGenerateContent");
+      expect(upstream?.headers["x-goog-api-key"]).toBe(CONFORMANCE_PROVIDER_KEYS.google);
+      expect(upstream?.headers["authorization"], "the caller's Stigmer bearer never reaches Google").toBeUndefined();
+      expect(upstream?.headers["x-api-key"]).toBeUndefined();
+    });
+
+    it("[proxy.llm.google.serves-only-metered-calls-404] a Gemini stream without alt=sse, or a model id that is not a plain name, answers 404 and never reaches the upstream", async () => {
+      const { org } = await keyedOrg();
+      const executionId = await ownedExecution(org);
+      // Without alt=sse Google answers a JSON array the meter does not read.
+      expect((await googleCall(executionId, "")).status).toBe(404);
+      expect((await googleCall(executionId, "?alt=json")).status).toBe(404);
+      expect((await googleCall(executionId, "?alt=sse&key=leaked")).status).toBe(404);
+      // An id that could leave the model's path.
+      expect((await googleCall(executionId, "?alt=sse", "..%2Ffiles")).status).toBe(404);
+      expect((await googleCall(executionId, "?alt=sse", "..")).status).toBe(404);
+      expect(await control.llm.requests()).toEqual([]);
+    });
+
+    it("[proxy.llm.usage.google-sse-usage-lands] a Gemini stream's cumulative usage is counted once, its thinking as output and its cached prompt apart", async () => {
+      const { org } = await keyedOrg();
+      const run = await ownedRun(org);
+      // 40 fresh and 10 cached prompt tokens, 6 answer tokens, one thinking
+      // block the fake bills at MOCK_THOUGHT_TOKENS_PER_BLOCK.
+      const turn = anthropicText("thought it through", { inputTokens: 40, cacheReadInputTokens: 10, outputTokens: 6 });
+      await control.llm.enqueue({
+        kind: "google",
+        body: { ...turn, content: [{ type: "thinking", thinking: "weighing it" }, ...turn.content] },
+      });
+      await (await googleCall(run.runId)).text();
+
+      const thoughts = BigInt(MOCK_THOUGHT_TOKENS_PER_BLOCK);
+      const report = await meteredRunReport(run.runId, 1);
+      expect(report.aggregate?.llmCallCount, "every frame repeats the usage so far; the call counts once").toBe(1);
+      expect(report.aggregate?.inputTokens).toBe(40n);
+      expect(report.aggregate?.cacheReadInputTokens).toBe(10n);
+      expect(report.aggregate?.outputTokens, "thinking is billed as output").toBe(6n + thoughts);
+      expect(report.aggregate?.reasoningTokens).toBe(thoughts);
+      expect(report.aggregate?.totalTokens).toBe(56n + thoughts);
+      expect(servedBy(report.aggregate)).toEqual([[ProviderKeySource.ORGANIZATION, 56n + thoughts, 1]]);
+    });
+
     it("[proxy.llm.unknown-provider-400] an unknown provider answers 400 without touching the upstream", async () => {
       const { org } = await keyedOrg();
       const executionId = await ownedExecution(org);
@@ -351,23 +441,62 @@ describe.skipIf(!proxyServed)("Side-channel proxy conformance (sideChannelProxy 
       expect(await control.llm.requests()).toEqual([]);
     });
 
-    it("[proxy.llm.upstream.organization-key-failures-relayed-marked] an upstream 401, 403, 429 or billing failure on the organization's key is relayed with its status, never rewritten, and marked as the organization's key", async () => {
+    it("[proxy.llm.google.keyless-403-google-shaped] a Google call for an organization holding no Google key answers 403 in Google's envelope, the sentinel in error.message and x-should-retry false, and never reaches the upstream", async () => {
       const { org } = await keyedOrg();
       const executionId = await ownedExecution(org);
-      const cases: Array<{ status: number; body: unknown; provider: "anthropic" | "openai" }> = [
+      await clients.providerKeyCommand.delete({ org, provider: "google" });
+      await control.llm.reset();
+
+      const response = await googleCall(executionId);
+      expect(response.status).toBe(403);
+      expect(response.headers.get("x-should-retry")).toBe("false");
+      expect(response.headers.get("content-type")).toMatch(/application\/json/);
+      const body = (await response.json()) as GoogleErrorBody;
+      expect(body.error.code, "the refusal is Google-shaped, so Google's client reads it").toBe(403);
+      expect(body.error.status).toBe("PERMISSION_DENIED");
+      expect(body.error.message).toContain(PROVIDER_KEY_REQUIRED_SENTINEL);
+      expect(await control.llm.requests()).toEqual([]);
+    });
+
+    it("[proxy.llm.upstream.organization-key-failures-relayed-marked] [proxy.llm.google.organization-key-failures-keep-details] an upstream 401, 403, 429 or billing failure on the organization's key is relayed with its status, never rewritten, and marked as the organization's key; Google's keeps its details", async () => {
+      const { org } = await keyedOrg();
+      const executionId = await ownedExecution(org);
+      const dailyQuota = {
+        error: {
+          code: 429,
+          status: "RESOURCE_EXHAUSTED",
+          message: "You exceeded your current quota.",
+          details: [
+            { "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] },
+            { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "41s" },
+          ],
+        },
+      };
+      const cases: Array<{ status: number; body: unknown; provider: ConformanceProvider }> = [
         { status: 401, body: { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }, provider: "anthropic" },
         { status: 403, body: { error: { message: "forbidden" } }, provider: "openai" },
         { status: 429, body: { error: { type: "insufficient_quota", code: "insufficient_quota", message: "quota" } }, provider: "openai" },
         { status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }, provider: "anthropic" },
+        { status: 400, body: geminiError(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key.", "API_KEY_INVALID"), provider: "google" },
+        { status: 429, body: dailyQuota, provider: "google" },
       ];
       for (const c of cases) {
         await control.llm.enqueue({ kind: "error", status: c.status, body: c.body });
-        const response =
-          c.provider === "anthropic"
-            ? await anthropicCall(executionId)
-            : await proxyFetch("/v1/proxy/llm/openai/v1/chat/completions", { method: "POST", scope: { [EXECUTION_HEADER]: executionId }, headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "gpt-4.1", stream: true, messages: [] }) });
+        const response = await PROVIDER_CALL[c.provider](executionId);
         expect(response.status, `${c.provider} ${c.status}`).toBe(c.status);
-        expect(await response.text(), `${c.provider} ${c.status}`).toContain(ORGANIZATION_PROVIDER_KEY_SENTINEL);
+        const text = await response.text();
+        expect(text, `${c.provider} ${c.status}`).toContain(ORGANIZATION_PROVIDER_KEY_SENTINEL);
+        if (c.provider !== "google") continue;
+        // Google's client reads the marker from error.message and Google's
+        // facts (the key refusal, the daily quota, the retry delay) from
+        // error.details, so the relayed body keeps both, in Google's shape.
+        const relayed = JSON.parse(text) as GoogleErrorBody;
+        const sent = c.body as GoogleErrorBody;
+        expect(relayed.error.code, `google ${c.status}`).toBe(sent.error.code);
+        expect(relayed.error.status, `google ${c.status}`).toBe(sent.error.status);
+        expect(relayed.error.message, `google ${c.status}: Google's message is kept`).toContain(sent.error.message);
+        expect(relayed.error.message, `google ${c.status}: the marker rides error.message`).toContain(ORGANIZATION_PROVIDER_KEY_SENTINEL);
+        expect(relayed.error.details, `google ${c.status}: Google's details are kept verbatim`).toEqual(sent.error.details);
       }
     });
 

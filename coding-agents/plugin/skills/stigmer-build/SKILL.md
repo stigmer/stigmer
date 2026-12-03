@@ -56,7 +56,7 @@ then read its page.
 | Each customer's own key under one name | A vault per customer, named on that customer's conversations, routines or channel; or an Organization per customer | one vault every customer's conversations use | https://stigmer.ai/docs/guides/authentication/customer-keys |
 | Packages installed before work starts, and a locked-down network | An Environment (apt and pip packages, `networking`), the Agent's default or named per conversation or routine | install steps in the instructions or a Skill; keys in the Environment | https://stigmer.ai/docs/environments/set-up-an-environment, https://stigmer.ai/docs/environments |
 | A tool that waits for a person's yes | The tool's mark (an MCP tool's `destructiveHint`) or a `PreToolUse` hook that asks | a field on the Agent, or telling the model to ask | https://stigmer.ai/docs/approval-flows |
-| Their MCP server | A plugin holding it (`stigmer mcp add`), listed in the Agent's `plugins` | a token pasted into a header | https://stigmer.ai/docs/guides/integrations/connect-an-mcp-server |
+| Their MCP server | A plugin holding it (`stigmer mcp add`), listed in the Agent's `plugins`; or, for the app's own tool server its users' turns call, written in the Agent's own `mcp_servers` (`stigmer coding-agent integrate`) | a token pasted into a header | https://stigmer.ai/docs/guides/integrations/connect-an-mcp-server |
 | Only some tools | The Agent's `tools` and `disallowed_tools`, in the full tool-name form | bare tool names | https://stigmer.ai/docs/tools |
 | Know-how written down | A Skill (`stigmer push skill`), listed in the Agent's `skill_refs` | pasting it into the instructions | https://stigmer.ai/docs/skills |
 | A team's Claude Code, Cursor or Codex plugin | The folder, unchanged, as a plugin (`stigmer push plugin`), listed in the Agent's `plugins` | rewriting it; its Skills in `skill_refs` | https://stigmer.ai/docs/plugins, https://stigmer.ai/docs/plugins/install-a-plugin, https://stigmer.ai/docs/plugins/use-hooks |
@@ -122,7 +122,15 @@ and its `hooks.json` included: an Organization admin pushes it
 (`stigmer push plugin <dir>`, or the console), and the Agent lists it in
 `plugins`, which brings its Skills and hooks with it. A loose skill folder
 is pushed the same way, by an admin (`stigmer push skill <dir>`), and
-listed in `skill_refs`.
+listed in `skill_refs`, under `spec:`, in exactly this shape (here the
+ready-made Spreadsheet export skill: `stigmer example get spreadsheet-export`,
+then `stigmer push skill stigmer/skills/spreadsheet-export`):
+
+```yaml
+  skill_refs:
+    - kind: skill
+      slug: spreadsheet-export
+```
 Pages: https://stigmer.ai/docs/plugins/install-a-plugin, https://stigmer.ai/docs/plugins/use-hooks.
 
 - Only `PreToolUse` and `PostToolUse` command hooks run; the plugin's page

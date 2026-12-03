@@ -1,6 +1,8 @@
 /**
  * The order desk, held to what the README promises: its tool server answers
- * both tools to a caller with the key and refuses one without it, and the
+ * both tools to a caller with the shop's key, and to a customer with a token
+ * its stand-in sign-in gave them, who sees only their own orders; it refuses
+ * a caller with neither, another server's token or an expired one; and the
  * agent it makes has no computer, reaches its server at a public https
  * address, and names the key as a run value, never its text.
  *
@@ -14,20 +16,33 @@ import type { AddressInfo } from "node:net";
 import { after, before, describe, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { ORDERS, REFUND_POLICY } from "../orders.js";
+import { ORDERS, REFUND_POLICY } from "../shop/lib/orders.js";
 import { orderDeskServer } from "../server.js";
+import { TOKEN_TTL_SECONDS } from "../shop/lib/tools.js";
 import { KEY_NAME, SERVER_NAME, orderDeskSpec } from "../spec.js";
 
 const TOKEN = "test-token-0123456789";
 
+let clock = Date.now();
+
 describe("the tool server", () => {
-  const server = orderDeskServer(TOKEN, () => {});
+  const server = orderDeskServer({ key: TOKEN, log: () => {}, now: () => clock });
   let url: URL;
+  let tokenUrl: URL;
 
   before(async () => {
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    url = new URL(`${origin}/mcp`);
+    tokenUrl = new URL(`${origin}/host/token`);
   });
+
+  async function customerToken(user: string): Promise<string> {
+    const response = await fetch(tokenUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user }) });
+    assert.equal(response.status, 200);
+    const { token } = (await response.json()) as { token: string };
+    return token;
+  }
 
   after(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -57,6 +72,13 @@ describe("the tool server", () => {
       assert.equal(unknown.isError, true);
       assert.equal(textOf(unknown), "No order 9999. Order numbers are four digits, like 1042.");
 
+      // An inherited name is no order either, never the object's own machinery.
+      for (const inherited of ["__proto__", "constructor"]) {
+        const none = await client.callTool({ name: "look_up_order", arguments: { order_id: inherited } });
+        assert.equal(none.isError, true);
+        assert.equal(textOf(none), `No order ${inherited}. Order numbers are four digits, like 1042.`);
+      }
+
       const policy = await client.callTool({ name: "refund_policy", arguments: {} });
       assert.equal(textOf(policy), REFUND_POLICY);
     } finally {
@@ -67,6 +89,74 @@ describe("the tool server", () => {
   test("refuses a caller without the key, or with another", async () => {
     for (const token of [undefined, "wrong-token"]) {
       await assert.rejects(connect(token), (error: { code?: number }) => error.code === 401, `token ${String(token)} is refused`);
+    }
+  });
+
+  test("answers a customer's own orders to their token, and another customer's as no order at all", async () => {
+    const client = await connect(await customerToken("dana@example.com"));
+    try {
+      assert.deepEqual((await client.listTools()).tools.map((tool) => tool.name).sort(), ["look_up_order", "refund_policy"]);
+      const own = await client.callTool({ name: "look_up_order", arguments: { order_id: "1042" } });
+      assert.notEqual(own.isError, true);
+      assert.deepEqual(JSON.parse(textOf(own)), ORDERS["1042"]);
+
+      const theirs = await client.callTool({ name: "look_up_order", arguments: { order_id: "1044" } });
+      assert.equal(theirs.isError, true);
+      assert.equal(textOf(theirs), "No order 1044. Order numbers are four digits, like 1042.");
+
+      assert.equal(textOf(await client.callTool({ name: "refund_policy", arguments: {} })), REFUND_POLICY);
+    } finally {
+      await client.close();
+    }
+  });
+
+  test("gives a token only for an email, and only on POST", async () => {
+    assert.equal((await fetch(tokenUrl)).status, 405);
+    const refused = await fetch(tokenUrl, { method: "POST", body: JSON.stringify({ user: "not an email" }) });
+    assert.equal(refused.status, 400);
+  });
+
+  test("refuses a token another server signed, a tampered one and an expired one", async () => {
+    const other = orderDeskServer({ log: () => {} });
+    await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
+    try {
+      const foreign = await fetch(`http://127.0.0.1:${(other.address() as AddressInfo).port}/host/token`, {
+        method: "POST",
+        body: JSON.stringify({ user: "dana@example.com" }),
+      });
+      const { token } = (await foreign.json()) as { token: string };
+      await assert.rejects(connect(token), (error: { code?: number }) => error.code === 401, "another server's token");
+    } finally {
+      await new Promise<void>((resolve) => other.close(() => resolve()));
+    }
+
+    const own = await customerToken("sam@example.com");
+    const [header, body, signature] = own.split(".");
+    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body ?? "", "base64url").toString()), sub: "dana@example.com" })).toString("base64url");
+    await assert.rejects(connect(`${header}.${forged}.${signature}`), (error: { code?: number }) => error.code === 401, "a tampered token");
+
+    clock += (TOKEN_TTL_SECONDS + 1) * 1000;
+    try {
+      await assert.rejects(connect(own), (error: { code?: number }) => error.code === 401, "an expired token");
+    } finally {
+      clock = Date.now();
+    }
+  });
+});
+
+describe("the tool server with no key of the shop's own", () => {
+  test("serves customers' tokens only, and never a key", async () => {
+    const server = orderDeskServer({ log: () => {} });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
+      const client = new Client({ name: "order-desk-test", version: "1.0.0" });
+      await assert.rejects(
+        client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: "Bearer some-key-0123456789" } } })),
+        (error: { code?: number }) => error.code === 401,
+      );
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 });

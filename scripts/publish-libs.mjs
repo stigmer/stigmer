@@ -125,7 +125,9 @@ export const PACKAGES = [
   // edition reads replies with it; each pins the exact release version at
   // stamp time.
   "backend/libs/ts/session-log",
-  // @stigmer/examples has no deps at all, so its position is order-free. It
+  // @stigmer/examples has no @stigmer/* deps, so its position is
+  // order-free; its one third-party need, the MCP SDK and zod behind its
+  // order-desk-tools entry, are optional peers its consumer installs. It
   // MUST publish: @stigmer/react-sdk depends on it (the launcher's first
   // question and the create picker's templates).
   "examples",

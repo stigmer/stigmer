@@ -1,5 +1,6 @@
 /**
- * Pins the store-fault contract of the agent's visibility-update load: a
+ * Pins the store-fault contract of the agent's visibility-update load, and
+ * of the agent load that starts a listing of an agent's server's tools: a
  * typed ResourceNotFoundError answers NotFound with the domain's pinned copy
  * (`agent not found: <id>`), and any other store failure is an
  * infrastructure fault answered as a sanitized Internal, never a NotFound
@@ -27,6 +28,7 @@ import { errorOf, failingStore } from "../../../pipeline/__tests__/support.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
 import { ResourceNotFoundError } from "../../../store/interface.js";
 import type { ModelCatalogProvider } from "../../../modelcatalog/model-catalog-provider.js";
+import type { ServerToolsDeps } from "../../server-tools/list.js";
 import type { Store } from "../../../store/interface.js";
 
 import type { ArchiveFileReads } from "../../../archive/file-reads.js";
@@ -54,6 +56,21 @@ const MISSING = (): Error => new ResourceNotFoundError(`agent/${AGENT_ID}`);
 const LOCKED = (): Error => new Error("SQLITE_BUSY: database is locked");
 
 /**
+ * A listing's deps as far as its agent's load: the same store, read first.
+ * No case here reaches the engine, the runner's credentials, the vault or
+ * the sandbox lane: every chain stops at the store's fault.
+ */
+function listingLoadsOnly(store: Store): ServerToolsDeps {
+  const loadOnly: Partial<ServerToolsDeps> = {
+    store,
+    logger: silentLogger,
+    authorizer: newPermissiveSingleTeamAuthorizer(),
+    credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+  };
+  return loadOnly as ServerToolsDeps;
+}
+
+/**
  * The registered handlers on an in-process router: the verifier chain stamps
  * the trusted-local caller and the apiresource interceptor the kind, then
  * Authorize and ValidateProto run and the load is the first step that reads
@@ -75,6 +92,7 @@ function agentCommand(store: Store): Client<typeof AgentCommandController> {
         archiveFileReads: { skill: UNREAD_FILES, plugin: UNREAD_FILES },
         outboundFetch: () => Promise.reject(new TypeError("no network in this test")),
         vaultResolver: { planEmbeddingCoverage: () => Promise.reject(new Error("not used")) },
+        tools: listingLoadsOnly(store),
       });
     },
     {
@@ -97,6 +115,26 @@ describe("updateVisibility — LoadAgentForVisibilityUpdate", () => {
         visibility: ApiResourceVisibility.visibility_private,
       }),
     );
+  }
+
+  it("a missing agent answers NotFound with the domain's copy", async () => {
+    const error = await surfaceError(failingStore(MISSING()));
+
+    expect(error.code).toBe(Code.NotFound);
+    expect(error.rawMessage).toBe(NOT_FOUND_COPY);
+  });
+
+  it("any other store failure answers a sanitized Internal", async () => {
+    const error = await surfaceError(failingStore(LOCKED()));
+
+    expect(error.code).toBe(Code.Internal);
+    expect(error.rawMessage).toBe(LOAD_FAULT_COPY);
+  });
+});
+
+describe("listServerTools — the agent's load", () => {
+  function surfaceError(store: Store): Promise<ConnectError> {
+    return errorOf(() => agentCommand(store).listServerTools({ agentId: AGENT_ID, server: "acme-tools", org: "acme" }));
   }
 
   it("a missing agent answers NotFound with the domain's copy", async () => {

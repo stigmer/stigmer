@@ -7,8 +7,8 @@
 // (`make bank-coding-agent`). Run via `npm run test:scripts`.
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http2 from "node:http2";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -35,12 +35,14 @@ import {
   renderSpread,
   renderSummary,
   selectCases,
+  setupAgentScript,
   spreadBetween,
   summarizeResult,
   tracePlan,
   tryReading,
 } from "./coding-agent-bank.mjs";
-import { FIXTURE_DIR, listedSlugs, PROJECT_MANIFESTS, writeProjectManifests } from "./bank-fixture.mjs";
+import { FIXTURE_DIR, listedSlugs, PROJECT_MANIFESTS, projectArg, PUBLIC_ORDER_DESK_MCP, setupLoginAddresses, strayAgents, strayServiceAccounts, writeProjectManifests, writeSetupProject } from "./bank-fixture.mjs";
+import { DOOR_REPLY, PROOF_TEXT } from "./coding-agent-door.mjs";
 import { SANDBOX_HOME, stageShim } from "./hermetic-stage.mjs";
 import { connectRequest, isLoopback, proxyFromEnv } from "./loopback-through-proxy.mjs";
 
@@ -78,6 +80,8 @@ test("the eval command grants the shell, the web, the plugin's tools, the fixtur
   assert.ok(grants.includes("WebFetch(domain:127.0.0.1)"), "without the loopback grant the sandbox's proxy refuses the CLI");
   assert.ok(grants.includes("WebFetch(domain:localhost)"), "without it the proxy refuses a download from the stage's file server, whose links name localhost");
   assert.ok(grants.includes("WebFetch(domain:stigmer.ai)"), "without it the proxy refuses a shell read of the docs' pages");
+  assert.ok(grants.includes("WebFetch(domain:order-desk.stigmer.ai)"), "without it the proxy refuses the sample shop's token script at Stigmer's public copy");
+  assert.ok(grants.includes("WebFetch(domain:*.trycloudflare.com)"), "without it the proxy refuses Ledgerly's tool server and login server behind their quick tunnels");
   assert.ok(grants.includes("mcp__plugin_stigmer_stigmer__*"));
   const after = (flag) => argv[argv.indexOf(flag) + 1];
   assert.equal(after("--judge-model"), DEFAULT_MODEL);
@@ -123,6 +127,41 @@ test("cases are read from <job>/<case>/prompt.md with their tags, the fixture le
   assert.ok(globMatches("{who-pays,why-*-failed}", "why-reconciler-run-failed"));
   assert.ok(globMatches("{who-pays,why-*-failed}", "who-pays"));
   assert.ok(!globMatches("{who-pays,why-*-failed}", "who-pays-more"));
+});
+
+test("a setup case's agent calls its app's own tool by its own name, then answers in words", () => {
+  const isTitleCall = (request) => JSON.stringify(request.body?.system ?? "").includes("session title generator");
+  const script = setupAgentScript({ isTitleCall, anthropicText: (text) => ({ text }), anthropicToolUse: (id, name, input) => ({ id, name, input }) });
+  assert.equal(script.repeat, true);
+  const ledgerly = { body: { tools: [{ name: "mcp__ledgerly-tools__echo" }], messages: [{ role: "user", content: "Check my invoices" }] } };
+  const shop = { body: { tools: [{ name: "mcp__shop__look_up_order" }], messages: [{ role: "user", content: "Where is 1042?" }] } };
+  assert.ok(script.matches(ledgerly) && script.matches(shop));
+  assert.deepEqual(script.respond(ledgerly), { id: "toolu_bank_setup_1", name: "mcp__ledgerly-tools__echo", input: { text: PROOF_TEXT } });
+  assert.deepEqual(script.respond(shop), { id: "toolu_bank_setup_2", name: "mcp__shop__look_up_order", input: { order_id: "1042" } });
+  const answered = { body: { ...ledgerly.body, messages: [...ledgerly.body.messages, { role: "user", content: [{ type: "tool_result", content: "door-proof" }] }] } };
+  assert.deepEqual(script.respond(answered), { text: DOOR_REPLY });
+  assert.equal(script.matches({ body: { tools: [{ name: "Read" }], messages: [] } }), false, "the fixture's agents never offer an app tool");
+  assert.equal(script.matches({ body: { system: "You are a session title generator.", tools: [{ name: "mcp__x__echo" }] } }), false);
+});
+
+test("a setup case's scaffold lays out Ledgerly with its tool server, or an empty git folder with no tool-server setting", () => {
+  assert.equal(projectArg(["--restore", "--project=ledgerly"]), "ledgerly");
+  assert.equal(projectArg(["--restore"]), undefined);
+  const ledgerly = mkdtempSync(join(tmpdir(), "bank-setup-"));
+  const empty = mkdtempSync(join(tmpdir(), "bank-setup-"));
+  try {
+    writeSetupProject(ledgerly, "ledgerly", { STIGMER_BANK_LEDGERLY_TOOLS: "http://127.0.0.1:9/host/mcp", STIGMER_BANK_LEDGERLY_TOKENS: "http://127.0.0.1:9/host/token" });
+    assert.match(readFileSync(join(ledgerly, "lib", "tools.ts"), "utf8"), /TOOLS_MCP_URL = "http:\/\/127\.0\.0\.1:9\/host\/mcp"/);
+    assert.throws(() => writeSetupProject(empty, "ledgerly", {}), /Ledgerly's tool server is not named/);
+    writeSetupProject(empty, "empty", {});
+    assert.ok(statSync(join(empty, ".git")).isDirectory());
+    assert.equal(existsSync(join(empty, ".env.local")), false, "no setting: the shop takes its own default, Stigmer's public copy, as on Cloud");
+    assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: empty, encoding: "utf8" }), "", "the folder is empty");
+    assert.throws(() => writeSetupProject(empty, "portal", {}), /--project is ledgerly or empty/);
+  } finally {
+    rmSync(ledgerly, { recursive: true, force: true });
+    rmSync(empty, { recursive: true, force: true });
+  }
 });
 
 test("the fixture's script answers every try alike: the invoice agent saves its report then ends, the reconciler is refused for credit", () => {
@@ -256,6 +295,19 @@ test("the fixture's restore reads a list's slugs, whichever shape the answer has
   assert.deepEqual(listedSlugs('{"entries":[{"metadata":{"name":"ci-runner"}}]}'), ["ci-runner"]);
   assert.deepEqual(listedSlugs('{"items":[{"name":"x"},{}]}'), ["x"]);
   assert.deepEqual(listedSlugs("No service accounts"), []);
+});
+
+test("a try meets the fixture alone: an earlier try's agents, service accounts and logins at the setup cases' tool servers are taken away, the runner's account kept", () => {
+  assert.deepEqual(strayAgents(["invoice-checker", "order-helper", "reconciler", "invoice-assistant"]), ["order-helper", "invoice-assistant"]);
+  assert.deepEqual(strayAgents(["invoice-checker", "reconciler"]), []);
+  assert.deepEqual(strayServiceAccounts(["runner", "app-backend"]), ["app-backend"], "the stage's runner keeps its own account");
+  assert.equal(PUBLIC_ORDER_DESK_MCP, "https://order-desk.stigmer.ai/mcp", "the shop's own default (examples/apps/order-desk/shop/scripts/tools-url.mjs)");
+  assert.deepEqual(setupLoginAddresses({}), [PUBLIC_ORDER_DESK_MCP]);
+  assert.deepEqual(setupLoginAddresses({ STIGMER_BANK_LEDGERLY_TOOLS: "https://a-b.trycloudflare.com/host/mcp" }), [
+    PUBLIC_ORDER_DESK_MCP,
+    "https://a-b.trycloudflare.com/host/mcp",
+    "https://a-b.trycloudflare.com/mcp",
+  ]);
 });
 
 test("an acting try's folder holds the fixture agents' manifests where a person who set up keeps them", () => {

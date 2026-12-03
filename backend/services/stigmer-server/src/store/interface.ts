@@ -676,6 +676,11 @@ export interface ConnectLinkStore {
  * A tools listing in flight, as stored: the binding of the runner credential
  * the listing mints, never a value. Times are Unix seconds.
  */
+/** Whose MCP server a tools listing lists: the saved resource it is part of, by id. */
+export type ConnectAttemptHolder =
+  | { readonly kind: "plugin"; readonly pluginId: string }
+  | { readonly kind: "agent"; readonly agentId: string };
+
 export interface ConnectAttemptRecord {
   /** The listing's execution id: the id its runner credential is bound to. */
   readonly id: string;
@@ -684,9 +689,9 @@ export interface ConnectAttemptRecord {
   readonly createdBy: string;
   /** The listing person whose My vault it reads; "" for a caller who is no first-party person. */
   readonly person: string;
-  /** The plugin whose server is listed. */
-  readonly pluginId: string;
-  /** The server's name in the plugin. */
+  /** The resource whose server is listed: a plugin, or an agent that writes the server itself. */
+  readonly holder: ConnectAttemptHolder;
+  /** The server's name in its holder. */
   readonly server: string;
   readonly createdAt: number;
   readonly expiresAt: number;

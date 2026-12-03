@@ -18,7 +18,11 @@
  * The interpretation: both canonical ids and provider api ids validate (oss#240); pricing-variant
  * VALUES are not modeled, only the key set; capability values declare
  * only on literal `true` (the tri-state rule — absence is "unknown").
+ * Every per-model lookup reads the name through `catalog-name.ts`: a
+ * prefixed name (`google:gemini-4-hydrogen`) is the row it names on that
+ * harness, so it validates, thinks and prices as its bare name does.
  */
+import { catalogName } from "./catalog-name.js";
 import type { ModelCatalogProvider } from "./model-catalog-provider.js";
 
 /**
@@ -90,7 +94,7 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
   }
 
   isValidModel(harness: string, model: string): boolean {
-    return this.indexes.modelsByHarness.get(harness)?.has(model) ?? false;
+    return this.indexes.modelsByHarness.get(harness)?.has(this.listed(harness, model)) ?? false;
   }
 
   hasHarness(harness: string): boolean {
@@ -102,8 +106,8 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
   }
 
   isValidModelOnAnyHarness(model: string): boolean {
-    for (const models of this.indexes.modelsByHarness.values()) {
-      if (models.has(model)) {
+    for (const harness of this.indexes.modelsByHarness.keys()) {
+      if (this.isValidModel(harness, model)) {
         return true;
       }
     }
@@ -130,8 +134,8 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
     if (byHarness === undefined) {
       return false;
     }
-    for (const refs of byHarness.values()) {
-      if (refs.has(model)) {
+    for (const [harness, refs] of byHarness) {
+      if (refs.has(this.listed(harness, model))) {
         return true;
       }
     }
@@ -144,7 +148,7 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
     variant: string,
   ): boolean {
     return (
-      this.indexes.modelsByVariant.get(variant)?.get(harness)?.has(model) ??
+      this.indexes.modelsByVariant.get(variant)?.get(harness)?.has(this.listed(harness, model)) ??
       false
     );
   }
@@ -168,8 +172,10 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
     capability: string,
   ): boolean {
     return (
-      this.indexes.modelsByCapability.get(capability)?.get(harness)?.has(model) ??
-      false
+      this.indexes.modelsByCapability
+        .get(capability)
+        ?.get(harness)
+        ?.has(this.listed(harness, model)) ?? false
     );
   }
 
@@ -185,7 +191,7 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
   }
 
   providerOf(harness: string, model: string): string | undefined {
-    const listed = this.indexes.providerByHarness.get(harness)?.get(model);
+    const listed = this.indexes.providerByHarness.get(harness)?.get(this.listed(harness, model));
     if (listed !== undefined) {
       return listed;
     }
@@ -195,15 +201,28 @@ export class DocumentModelCatalog implements ModelCatalogProvider {
   defaultModel(harness: string): string | undefined {
     return this.indexes.defaultModelByHarness.get(harness);
   }
+
+  /** The name `harness`'s section lists `model` by: itself, or the row a prefixed name names (`catalog-name.ts`). */
+  private listed(harness: string, model: string): string {
+    const references = this.indexes.modelsByHarness.get(harness) ?? NO_REFERENCES;
+    const providers = this.indexes.providerByHarness.get(harness);
+    return catalogName(model, (reference) =>
+      references.has(reference) ? (providers?.get(reference) ?? "") : undefined,
+    );
+  }
 }
+
+/** A harness the document lists nothing for: no name is listed there. */
+const NO_REFERENCES: ReadonlySet<string> = new Set();
 
 /**
  * The providers a model reference may name explicitly as `<provider>:<name>`,
  * the form the runner routes without a catalog entry
  * (`backend/services/runner/src/shared/llm-proxy.ts`, `LLM_PROVIDERS`).
  * A name here is only routable: who must hold a key for it is the provider
- * list's (`provider-need.ts`), which may not hold it yet, and then a run on
- * it is admitted unjudged.
+ * list's (`provider-need.ts`). The two lists answer different questions and
+ * hold the same names today; a prefix the provider list does not hold is
+ * routed but admitted unjudged.
  */
 export const EXPLICIT_MODEL_PROVIDERS: readonly string[] = ["anthropic", "openai", "google"];
 

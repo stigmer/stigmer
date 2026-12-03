@@ -232,6 +232,37 @@ public final class AgentCommandControllerGrpc {
     return getTagVersionMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput,
+      ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> getListServerToolsMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "listServerTools",
+      requestType = ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput.class,
+      responseType = ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput,
+      ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> getListServerToolsMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput, ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> getListServerToolsMethod;
+    if ((getListServerToolsMethod = AgentCommandControllerGrpc.getListServerToolsMethod) == null) {
+      synchronized (AgentCommandControllerGrpc.class) {
+        if ((getListServerToolsMethod = AgentCommandControllerGrpc.getListServerToolsMethod) == null) {
+          AgentCommandControllerGrpc.getListServerToolsMethod = getListServerToolsMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput, ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "listServerTools"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput.getDefaultInstance()))
+              .setSchemaDescriptor(new AgentCommandControllerMethodDescriptorSupplier("listServerTools"))
+              .build();
+        }
+      }
+    }
+    return getListServerToolsMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -421,6 +452,21 @@ public final class AgentCommandControllerGrpc {
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.Agent> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getTagVersionMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * List the tools one of the agent's own MCP servers offers now, signed in
+     * as the caller. Nothing is stored.
+     * Errors:
+     * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+     *   vaults, or the server needs a sign-in the caller has not made
+     * - NOT_FOUND: the agent, or the server in it, does not exist
+     * </pre>
+     */
+    default void listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getListServerToolsMethod(), responseObserver);
+    }
   }
 
   /**
@@ -586,6 +632,22 @@ public final class AgentCommandControllerGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getTagVersionMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * List the tools one of the agent's own MCP servers offers now, signed in
+     * as the caller. Nothing is stored.
+     * Errors:
+     * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+     *   vaults, or the server needs a sign-in the caller has not made
+     * - NOT_FOUND: the agent, or the server in it, does not exist
+     * </pre>
+     */
+    public void listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getListServerToolsMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -730,6 +792,21 @@ public final class AgentCommandControllerGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getTagVersionMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * List the tools one of the agent's own MCP servers offers now, signed in
+     * as the caller. Nothing is stored.
+     * Errors:
+     * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+     *   vaults, or the server needs a sign-in the caller has not made
+     * - NOT_FOUND: the agent, or the server in it, does not exist
+     * </pre>
+     */
+    public ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getListServerToolsMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -873,6 +950,21 @@ public final class AgentCommandControllerGrpc {
     public ai.stigmer.agentic.agent.v1.Agent tagVersion(ai.stigmer.agentic.agent.v1.TagAgentVersionInput request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getTagVersionMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * List the tools one of the agent's own MCP servers offers now, signed in
+     * as the caller. Nothing is stored.
+     * Errors:
+     * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+     *   vaults, or the server needs a sign-in the caller has not made
+     * - NOT_FOUND: the agent, or the server in it, does not exist
+     * </pre>
+     */
+    public ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getListServerToolsMethod(), getCallOptions(), request);
     }
   }
 
@@ -1025,6 +1117,22 @@ public final class AgentCommandControllerGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getTagVersionMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * List the tools one of the agent's own MCP servers offers now, signed in
+     * as the caller. Nothing is stored.
+     * Errors:
+     * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+     *   vaults, or the server needs a sign-in the caller has not made
+     * - NOT_FOUND: the agent, or the server in it, does not exist
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> listServerTools(
+        ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getListServerToolsMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_APPLY = 0;
@@ -1034,6 +1142,7 @@ public final class AgentCommandControllerGrpc {
   private static final int METHODID_RENAME = 4;
   private static final int METHODID_DELETE = 5;
   private static final int METHODID_TAG_VERSION = 6;
+  private static final int METHODID_LIST_SERVER_TOOLS = 7;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -1079,6 +1188,10 @@ public final class AgentCommandControllerGrpc {
         case METHODID_TAG_VERSION:
           serviceImpl.tagVersion((ai.stigmer.agentic.agent.v1.TagAgentVersionInput) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.Agent>) responseObserver);
+          break;
+        case METHODID_LIST_SERVER_TOOLS:
+          serviceImpl.listServerTools((ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -1147,6 +1260,13 @@ public final class AgentCommandControllerGrpc {
               ai.stigmer.agentic.agent.v1.TagAgentVersionInput,
               ai.stigmer.agentic.agent.v1.Agent>(
                 service, METHODID_TAG_VERSION)))
+        .addMethod(
+          getListServerToolsMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput,
+              ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput>(
+                service, METHODID_LIST_SERVER_TOOLS)))
         .build();
   }
 
@@ -1202,6 +1322,7 @@ public final class AgentCommandControllerGrpc {
               .addMethod(getRenameMethod())
               .addMethod(getDeleteMethod())
               .addMethod(getTagVersionMethod())
+              .addMethod(getListServerToolsMethod())
               .build();
         }
       }

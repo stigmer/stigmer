@@ -827,10 +827,10 @@ export interface TargetProfile {
   // cleanupTenancy releases it.
   provisionTeamsTenancy?(): Promise<TenancyContext>;
 
-  // Save an Anthropic and an OpenAI key on the org, as an admin pastes them
-  // in the console: on the hosted edition every run needs a key for its
-  // provider, and a run in an org with none is refused at create. The
-  // Anthropic and OpenAI keys are this target's fixtures
+  // Save a key for every provider on the org, as an admin pastes them in
+  // the console: on the hosted edition every run needs a key for its
+  // provider, and a run in an org with none is refused at create. The keys
+  // are this target's fixtures
   // (CONFORMANCE_PROVIDER_KEYS), so the proxy suite can read them back off
   // the upstream request. Present only where provider keys exist (the cloud
   // targets); elsewhere a run needs none, and callers write

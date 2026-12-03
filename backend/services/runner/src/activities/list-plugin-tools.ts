@@ -1,13 +1,15 @@
 /**
- * The tools listing's activity: lists the tools one of a plugin's MCP
- * servers offers now, as the person who asked, for the plugin page's
- * "Check tools" and `stigmer connect plugin`. Nothing is stored; the server
- * answers the list to its caller.
+ * The tools listing's activity: lists the tools one MCP server offers now,
+ * as the person who asked: a plugin's server (the plugin page's "Check
+ * tools", `stigmer connect plugin`) or one an agent writes itself (the agent
+ * page's "Check tools", `stigmer connect agent`). Nothing is stored; the
+ * server answers the list to its caller.
  *
  * The one step of the `stigmer/mcp-server/connect` workflow (its type name,
  * and this activity's, are pinned wire identifiers from before a server
- * lived inside a plugin). The activity reads the plugin through the control
- * plane, takes the named server's entry, fetches the listing's values from
+ * lived inside a plugin). The activity reads the server's holder through the
+ * control plane (the plugin, or the agent when the input names one), takes
+ * the named server's entry as a turn would read it, fetches the listing's values from
  * their vaults (`VaultValueController.fetchValues`, the same fetch a turn
  * makes, answered only for the attempt's credential), and lists the
  * server's tools (shared/mcp-tool-listing.ts).
@@ -35,12 +37,19 @@
 
 import { Context } from "@temporalio/activity";
 import { ApplicationFailure } from "@temporalio/common";
+import { create } from "@bufbuild/protobuf";
 
 import { activityStarted, activityFinished } from "../idle-watchdog.js";
 import { StigmerClient } from "../client/stigmer-client.js";
-import { declaredKeysOf, dialedUrlOf, entryToResolved } from "../shared/mcp-resolver.js";
+import { declaredKeysOf, dialedUrlOf, entryToResolved, type McpServerHome } from "../shared/mcp-resolver.js";
+import { agentServerEntry } from "../shared/agent-servers.js";
 import { assertTransportAllowed, resolveMcpTransportPosture, type McpTransportPosture } from "../shared/mcp-transport-guard.js";
-import { injectAnonymousCallerIdentityForDiscovery } from "../shared/caller-identity.js";
+import {
+  CALLER_IDENTITY_KIND_ENV_KEY,
+  CALLER_IDENTITY_VALUE_ENV_KEY,
+  injectAnonymousCallerIdentityForDiscovery,
+  SESSION_ID_ENV_KEY,
+} from "../shared/caller-identity.js";
 import {
   fillPlatformServerAddress,
   platformServerAddress,
@@ -54,12 +63,15 @@ import { filterEnvToDeclaredKeys } from "../shared/placeholder-resolver.js";
 import { fetchRunValues, RunValuesRefusedError, toolValuesKey, type ToolValueGroup } from "../shared/run-values.js";
 import { LISTING_ON_SESSION_QUEUE_FAILURE_TYPE, SESSION_QUEUE_PREFIX } from "../shared/task-queues.js";
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
-import type { EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
+import { EnvVarDeclarationSchema, type EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import type { Config } from "../config.js";
 
 export interface ListPluginToolsInput {
+  /** The plugin whose server is listed; "" when an agent holds it. */
   pluginId: string;
-  /** The server's name in the plugin. */
+  /** The agent that writes the listed server itself; absent or null for a plugin's. */
+  agentId?: string | null;
+  /** The server's name in its holder. */
   server: string;
   /** The listing's attempt, whose values it fetches; absent when the server reads none. */
   executionContextId?: string | null;
@@ -107,39 +119,111 @@ export interface ListPluginToolsDeps {
   platformEndpoints: PlatformEndpoints;
 }
 
-export async function listPluginTools(
-  input: ListPluginToolsInput,
-  deps: ListPluginToolsDeps,
-): Promise<ListPluginToolsOutput> {
-  const { pluginId, server } = input;
-  console.log(`[ListPluginTools] Listing started for plugin=${pluginId} server=${server}`);
+/**
+ * The server a listing lists, read from its holder as a turn would read it:
+ * its name to the MCP client, its home, the key of its values group, the
+ * declarations of the keys it reads, and its entry as read with the values
+ * that arrive (an agent's server takes its login header only when a login
+ * arrived, shared/agent-servers.ts).
+ */
+interface ListedServer {
+  readonly slug: string;
+  readonly home: Exclude<McpServerHome, { kind: "platform" }>;
+  readonly valuesKey: string;
+  readonly declarations: Record<string, EnvVarDeclaration>;
+  readonly entryWith: (values: Readonly<Record<string, string>> | undefined) => McpServerEntry;
+}
 
-  const plugin = await deps.stigmerClient.getPlugin(pluginId);
+/**
+ * Keys the platform fills for an agent's own server, so a listing never owes
+ * them: the caller's identity and conversation (the anonymous sentinel for a
+ * listing) and the Stigmer server's address. Any other key an agent's
+ * server reads without a declaration of the agent's is a required secret,
+ * as the server plans it (domain/run/run-servers.ts).
+ */
+const AGENT_SERVER_PLATFORM_KEYS: ReadonlySet<string> = new Set([
+  CALLER_IDENTITY_KIND_ENV_KEY,
+  CALLER_IDENTITY_VALUE_ENV_KEY,
+  SESSION_ID_ENV_KEY,
+  SERVER_ADDRESS_ENV_KEY,
+]);
+
+async function pluginServer(client: StigmerClient, pluginId: string, server: string): Promise<ListedServer> {
+  const plugin = await client.getPlugin(pluginId);
   const entry = plugin.status?.mcpServers.find((candidate) => candidate.name === server);
   if (entry === undefined) {
     throw new Error(`plugin '${plugin.metadata?.name ?? pluginId}' has no MCP server named '${server}'`);
   }
-  const slug = toolServerSegment(plugin.metadata?.name ?? "", entry.name);
-
+  const pluginName = plugin.metadata?.name ?? "";
   const declarations: Record<string, EnvVarDeclaration> = {};
   for (const key of entry.env) {
     const declaration = plugin.status?.env[key];
     if (declaration !== undefined) declarations[key] = declaration;
   }
+  return {
+    slug: toolServerSegment(pluginName, entry.name),
+    home: { kind: "plugin", pluginId, plugin: pluginName, server: entry.name },
+    valuesKey: toolValuesKey("plugin", pluginId, entry.name),
+    declarations,
+    entryWith: () => entry,
+  };
+}
+
+async function agentServer(client: StigmerClient, agentId: string, server: string): Promise<ListedServer> {
+  const agent = await client.getAgent(agentId);
+  const written = agent.spec?.mcpServers.find((candidate) => candidate.name === server);
+  if (written === undefined) {
+    throw new Error(`agent '${agent.metadata?.name ?? agentId}' has no MCP server named '${server}'`);
+  }
+  const declarations: Record<string, EnvVarDeclaration> = {};
+  for (const key of agentServerEntry(written, undefined).env) {
+    const declared = agent.spec?.env[key];
+    if (declared !== undefined) {
+      declarations[key] = declared;
+    } else if (!AGENT_SERVER_PLATFORM_KEYS.has(key)) {
+      declarations[key] = create(EnvVarDeclarationSchema, { isSecret: true, optional: false });
+    }
+  }
+  return {
+    slug: written.name,
+    home: { kind: "agent", agentId, subagent: null, server: written.name },
+    valuesKey: toolValuesKey("agent", agentId, written.name),
+    declarations,
+    entryWith: (values) => agentServerEntry(written, values),
+  };
+}
+
+export async function listPluginTools(
+  input: ListPluginToolsInput,
+  deps: ListPluginToolsDeps,
+): Promise<ListPluginToolsOutput> {
+  const agentId = input.agentId ?? "";
+  const holder = agentId !== "" ? `agent=${agentId}` : `plugin=${input.pluginId}`;
+  console.log(`[ListPluginTools] Listing started for ${holder} server=${input.server}`);
+
+  const listed =
+    agentId !== ""
+      ? await agentServer(deps.stigmerClient, agentId, input.server)
+      : await pluginServer(deps.stigmerClient, input.pluginId, input.server);
+  const { slug } = listed;
+  const unfilled = listed.entryWith(undefined);
+
+  const declarations = { ...listed.declarations };
   // A key the platform fills for this transport is not a credential the
   // listing must deliver, so its absence from the fetch is never a failure.
-  if (platformServerAddress(entry.transport.case, deps.platformEndpoints) !== null) {
+  if (platformServerAddress(unfilled.transport.case, deps.platformEndpoints) !== null) {
     delete declarations[SERVER_ADDRESS_ENV_KEY];
   }
   const values = await valuesForListing(
     deps.stigmerClient,
     input.executionContextId ?? null,
     input.executionContextToken ?? null,
-    pluginId,
-    entry,
+    listed.valuesKey,
+    unfilled,
     slug,
     declarations,
   );
+  const entry = listed.entryWith(values);
   const env = injectAnonymousCallerIdentityForDiscovery(
     new Set(entry.env),
     filterEnvToDeclaredKeys(
@@ -149,7 +233,7 @@ export async function listPluginTools(
     ),
   );
 
-  const resolved = entryToResolved(entry, slug, env, { kind: "plugin", pluginId, plugin: plugin.metadata?.name ?? "", server: entry.name });
+  const resolved = entryToResolved(entry, slug, env, listed.home);
   if (!resolved) {
     throw new Error(`MCP server '${slug}' names neither a command nor a URL`);
   }
@@ -178,7 +262,7 @@ async function valuesForListing(
   client: StigmerClient,
   attemptId: string | null,
   token: string | null,
-  pluginId: string,
+  valuesKey: string,
   entry: McpServerEntry,
   slug: string,
   declarations: Record<string, EnvVarDeclaration>,
@@ -192,7 +276,7 @@ async function valuesForListing(
   let group: ToolValueGroup | undefined;
   try {
     const values = await fetchRunValues(client, attemptId, token ?? undefined);
-    group = values.tools.get(toolValuesKey("plugin", pluginId, entry.name));
+    group = values.tools.get(valuesKey);
   } catch (err) {
     if (err instanceof RunValuesRefusedError) {
       throw new CredentialResolutionError(`MCP server '${slug}': ${err.message}`);
@@ -253,6 +337,7 @@ export function createListPluginToolsActivities(config: Config) {
       const hb = startHeartbeat(15_000, () => ({
         phase: "listing_plugin_tools",
         pluginId: input.pluginId,
+        ...(input.agentId ? { agentId: input.agentId } : {}),
         server: input.server,
       }));
       try {

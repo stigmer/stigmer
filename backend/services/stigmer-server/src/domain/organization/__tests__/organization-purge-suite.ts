@@ -342,7 +342,7 @@ export function describeOrganizationPurge(
         org,
         createdBy: "ida_purge_reader",
         person: "ida_purge_reader",
-        pluginId: `plg_${slug}`,
+        holder: { kind: "plugin", pluginId: `plg_${slug}` },
         server: "tickets",
         createdAt: now,
         expiresAt: now + 600,

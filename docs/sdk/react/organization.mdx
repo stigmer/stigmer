@@ -662,6 +662,7 @@ On save, calls `organization.update()` and fires `onUpdated`.
 Editing needs `can_edit` on the organization (its admins). Anyone else
 reads the profile: the fields are read-only, a line says who edits them,
 and there is no Save. Neither state shows until the server answers.
+A failed check keeps the fields read-only and says so, with Try again.
 
 The organization's owners (`can_delete` on it) can also rename it: the
 slug becomes an editable field whose Rename action calls

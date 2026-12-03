@@ -1,5 +1,5 @@
 {
-  "description": "Stigmer's example agents: each a job an agent does for a product's users, with a sample file in and a file out, and the ready-made skills a newcomer can give them. scripts/generate.mjs reads this list, the manifests, the samples and the skills, and writes src/catalogue.gen.ts.",
+  "description": "Stigmer's example agents: each a job an agent does for a product's users, with a sample file in and a file out; the ready-made skills a newcomer can give them; and the apps, whole programs a developer runs beside Stigmer. scripts/generate.mjs reads this list, the manifests, the samples, the skills and the apps' files, and writes src/catalogue.gen.ts and src/apps.gen.ts.",
   "examples": [
     {
       "id": "variance-report",
@@ -67,6 +67,16 @@
       "id": "spreadsheet-export",
       "name": "Spreadsheet export",
       "file": "skills/spreadsheet-export/SKILL.md"
+    }
+  ],
+  "apps": [
+    {
+      "id": "order-desk",
+      "name": "Order desk",
+      "for": "For a shop",
+      "description": "A shop whose customers sign in and see their orders, with its own tool server: look_up_order and refund_policy over MCP, a customer's own token seeing only their orders.",
+      "folder": "apps/order-desk/shop",
+      "next": ["npm install", "npm run dev"]
     }
   ]
 }

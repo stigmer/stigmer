@@ -63,6 +63,14 @@
           "outputType": "Agent",
           "outputFullType": "ai.stigmer.agentic.agent.v1.Agent",
           "description": "Assign or move a tag to a specific agent version.\n\n Tags are human-readable pointers to immutable versions. Calling this\n with an existing tag name moves it from the previous version to the\n specified version. Common tags: \"stable\", \"production\", \"v2.0\"."
+        },
+        {
+          "name": "ListServerTools",
+          "inputType": "ListAgentServerToolsInput",
+          "inputFullType": "ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput",
+          "outputType": "ListAgentServerToolsOutput",
+          "outputFullType": "ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput",
+          "description": "List the tools one of the agent's own MCP servers offers now, signed in\n as the caller. Nothing is stored.\n\n Errors:\n - FAILED_PRECONDITION: a key the server needs is in none of the caller's\n   vaults, or the server needs a sign-in the caller has not made\n - NOT_FOUND: the agent, or the server in it, does not exist"
         }
       ]
     },
@@ -275,6 +283,75 @@
             "minLength": 1,
             "pattern": "^[a-zA-Z0-9._-]+$"
           }
+        }
+      ]
+    },
+    {
+      "name": "ListAgentServerToolsInput",
+      "description": "ListAgentServerToolsInput names one MCP server an agent writes itself\n (an entry of its spec.mcp_servers) whose tools to list.",
+      "protoType": "ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput",
+      "protoFile": "apis/ai/stigmer/agentic/agent/v1/io.proto",
+      "fields": [
+        {
+          "name": "AgentId",
+          "jsonName": "agentId",
+          "protoField": "agent_id",
+          "type": {
+            "kind": "string"
+          },
+          "description": "System-generated ID of the agent.",
+          "required": true,
+          "validation": {
+            "required": true
+          }
+        },
+        {
+          "name": "Server",
+          "jsonName": "server",
+          "protoField": "server",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The server's name in the agent (an AgentMcpServer name).",
+          "required": true,
+          "validation": {
+            "required": true
+          }
+        },
+        {
+          "name": "Org",
+          "jsonName": "org",
+          "protoField": "org",
+          "type": {
+            "kind": "string"
+          },
+          "description": "Organization whose runner reaches the server; the caller's My vault in\n it supplies the server's keys and sign-in.",
+          "required": false,
+          "validation": {
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "ListAgentServerToolsOutput",
+      "description": "ListAgentServerToolsOutput lists the tools one of an agent's own MCP\n servers offers now.",
+      "protoType": "ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput",
+      "protoFile": "apis/ai/stigmer/agentic/agent/v1/io.proto",
+      "fields": [
+        {
+          "name": "Tools",
+          "jsonName": "tools",
+          "protoField": "tools",
+          "type": {
+            "kind": "array",
+            "elementType": {
+              "kind": "message",
+              "messageType": "PluginTool"
+            }
+          },
+          "description": "The tools, in the order the server listed them.",
+          "required": false
         }
       ]
     },

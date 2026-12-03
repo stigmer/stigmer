@@ -6,7 +6,11 @@
  *
  * - every reader sees each server's name, URL and headers, a header value
  *   that only names keys shown and any other read as "set", and the
- *   viewer's login at the server's address, a sign-in offered as optional;
+ *   viewer's login at the server's address: a sign-in owed when the server
+ *   asked for one at the agent's save at that address, offered as optional
+ *   otherwise;
+ * - Check tools lists what a server offers now, as the viewer, each
+ *   destructive tool marked, and a refusal in the server's own words;
  * - an admin adds, changes and removes a server, each one save naming
  *   `spec.mcp_servers` alone and sending the other servers as stored;
  * - the form says what the console can see is wrong before any save, and
@@ -59,6 +63,8 @@ interface Viewer {
   readonly defaultTab?: string;
   /** A refusal the update answers with. */
   readonly refuse?: Error;
+  /** What a Check tools answers: the tools, or a refusal. */
+  readonly listed?: { name: string; description: string; destructive: boolean }[] | Error;
 }
 
 function renderView(agent: Agent, viewer: Viewer) {
@@ -67,6 +73,11 @@ function renderView(agent: Agent, viewer: Viewer) {
     void paths;
     if (viewer.refuse) throw viewer.refuse;
     return agent;
+  });
+  const listServerTools = vi.fn(async (input: { agentId: string; server: string; org: string }) => {
+    void input;
+    if (viewer.listed instanceof Error) throw viewer.listed;
+    return { tools: viewer.listed ?? [] };
   });
   const checkMyPermission = vi.fn(async (input: { relation: string; resource?: { kind: string; id: string } }) => ({
     // The person may edit the agent; only an admin may change its MCP servers.
@@ -77,7 +88,7 @@ function renderView(agent: Agent, viewer: Viewer) {
   render(<AgentDetailView org="acme" slug="support" editable={viewer.editable} defaultTab={viewer.defaultTab} />, {
     wrapper: orgWrapper(
       {
-        agent: { getByReference: vi.fn(async () => agent), update },
+        agent: { getByReference: vi.fn(async () => agent), update, listServerTools },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
         grant: { checkMyPermission },
         vault: { getMine: vi.fn(async () => ({ metadata: { org: ACME_ID, slug: "mine" }, spec: { connections: {} } })) },
@@ -86,7 +97,7 @@ function renderView(agent: Agent, viewer: Viewer) {
       true,
     ),
   });
-  return { update, checkMyPermission };
+  return { update, checkMyPermission, listServerTools };
 }
 
 /** The servers a captured save sent, as plain values. */
@@ -117,6 +128,58 @@ describe("AgentDetailView MCP servers", () => {
     // The bare server may sign in; the one that sends its own Authorization does not.
     expect(await within(list).findByRole("button", { name: "Sign in to zendesk" })).toBeTruthy();
     expect(within(list).queryByRole("button", { name: "Sign in to linear" })).toBeNull();
+  });
+
+  it("owes a sign-in to a server that asked for one at the agent's save, at the address it asked", async () => {
+    const agent = agentWith({ mcpServers: [{ name: "app-tools", url: ZENDESK_URL, headers: {} }] });
+    agent.status = { ...agent.status!, serverSignIns: [{ name: "app-tools", url: ZENDESK_URL, signIn: { oauthOnly: true } }] } as Agent["status"];
+    renderView(agent, { admin: false });
+
+    const list = await screen.findByRole("list", { name: "MCP servers" });
+    expect(await within(list).findByText("Not signed in")).toBeTruthy();
+    expect(within(list).queryByText("Sign in only if this server asks for one.")).toBeNull();
+  });
+
+  it("offers a sign-in only as optional when the recorded answer is for another address", async () => {
+    const agent = agentWith({ mcpServers: [{ name: "app-tools", url: ZENDESK_URL, headers: {} }] });
+    agent.status = { ...agent.status!, serverSignIns: [{ name: "app-tools", url: LINEAR_URL, signIn: { oauthOnly: true } }] } as Agent["status"];
+    renderView(agent, { admin: false });
+
+    const list = await screen.findByRole("list", { name: "MCP servers" });
+    expect(await within(list).findByText("Sign in only if this server asks for one.")).toBeTruthy();
+    expect(within(list).queryByText("Not signed in")).toBeNull();
+  });
+
+  it("lists a server's tools on Check tools, as the viewer, with each destructive one marked", async () => {
+    const { listServerTools } = renderView(agentWith({ mcpServers: [ZENDESK] }), {
+      admin: false,
+      listed: [
+        { name: "list_tickets", description: "Lists open tickets", destructive: false },
+        { name: "close_ticket", description: "Closes a ticket", destructive: true },
+      ],
+    });
+
+    const list = await screen.findByRole("list", { name: "MCP servers" });
+    expect(listServerTools).not.toHaveBeenCalled();
+    fireEvent.click(within(list).getByRole("button", { name: "Check tools" }));
+
+    const tools = await screen.findByRole("list", { name: "Tools of zendesk" });
+    expect(listServerTools).toHaveBeenCalledWith(expect.objectContaining({ agentId: expect.any(String), server: "zendesk", org: ACME_ID }));
+    expect(listServerTools.mock.calls[0]![0].agentId).not.toBe("");
+    expect(within(tools).getByText("list_tickets")).toBeTruthy();
+    const close = within(tools).getByText("close_ticket").closest("li") as HTMLElement;
+    expect(within(close).getByText("Destructive")).toBeTruthy();
+  });
+
+  it("shows a refused Check tools in the server's own words", async () => {
+    renderView(agentWith({ mcpServers: [ZENDESK] }), {
+      admin: false,
+      listed: new ConnectError("zendesk needs ZENDESK_KEY: add ZENDESK_KEY to My vault", Code.FailedPrecondition),
+    });
+
+    const list = await screen.findByRole("list", { name: "MCP servers" });
+    fireEvent.click(within(list).getByRole("button", { name: "Check tools" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("zendesk needs ZENDESK_KEY");
   });
 
   it("lets an admin add a server, saving the list with spec.mcp_servers alone", async () => {

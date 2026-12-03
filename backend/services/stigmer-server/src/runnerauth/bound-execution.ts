@@ -12,9 +12,9 @@
  *     liveness is its phase;
  *   - a tools listing (`mcp-connect`, a pinned name) — not an execution at
  *     all, but the connect attempt a plugin's tools listing records
- *     (domain/plugin/tools/attempt.ts), named by the synthetic id that
+ *     (domain/server-tools/attempt.ts), named by the synthetic id that
  *     module and this one recognize through one predicate
- *     (domain/plugin/tools/execution-id.ts). The row records the person
+ *     (domain/server-tools/execution-id.ts). The row records the person
  *     who asked for the listing, who the runner acts as when it reads that
  *     listing's values; the lane deletes the row when the listing settles,
  *     so the row's existence IS the binding's liveness,
@@ -63,7 +63,7 @@ import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 import { isTerminalExecutionPhase } from "../domain/run/phases.js";
-import { isConnectExecutionId } from "../domain/plugin/tools/execution-id.js";
+import { isConnectExecutionId } from "../domain/server-tools/execution-id.js";
 import { kindByIdPrefix } from "../pipeline/apiresource-meta.js";
 import { auditOf } from "../pipeline/steps/defaults.js";
 import type { Store } from "../store/interface.js";

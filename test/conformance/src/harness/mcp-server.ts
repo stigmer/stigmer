@@ -26,6 +26,7 @@
 // leaks between executions — the right default for a stateless `echo` tool. The
 // fixture is booted once per file and must OUTLIVE every execution (the runner
 // connects at each execution's setup), so it is closed only in afterAll.
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -124,9 +125,13 @@ const FIXTURE_TOOLS: ReadonlySet<string> = new Set<FixtureTool>([
 ]);
 
 // Build a fresh MCP server exposing exactly `tools`. Called per request
-// (stateless mode), so registration is cheap and self-contained.
-function buildFixtureServer(tools: readonly FixtureTool[]): McpServer {
+// (stateless mode), so registration is cheap and self-contained. On the host
+// surface the echoes also name the user the request's token was issued for
+// and the token's id, so a test reads whose token a call carried, and
+// whether it was a new one, from the tool's result.
+function buildFixtureServer(tools: readonly FixtureTool[], caller?: HostTokenClaims): McpServer {
   const server = new McpServer({ name: "conformance-mcp-fixture", version: "1.0.0" });
+  const echoed = (text: string): string => (caller === undefined ? text : `${text} (as ${caller.sub}, token ${caller.jti})`);
   for (const tool of tools) {
     switch (tool) {
       case ECHO_TOOL_NAME:
@@ -136,7 +141,7 @@ function buildFixtureServer(tools: readonly FixtureTool[]): McpServer {
             description: "Returns the input text unchanged. For deterministic conformance assertions.",
             inputSchema: { text: z.string().describe("the value to echo back") },
           },
-          ({ text }) => ({ content: [{ type: "text", text }] }),
+          ({ text }) => ({ content: [{ type: "text", text: echoed(text) }] }),
         );
         break;
       case DESTRUCTIVE_ECHO_TOOL_NAME:
@@ -147,7 +152,7 @@ function buildFixtureServer(tools: readonly FixtureTool[]): McpServer {
             inputSchema: { text: z.string().describe("the value to echo back") },
             annotations: { destructiveHint: true },
           },
-          ({ text }) => ({ content: [{ type: "text", text }] }),
+          ({ text }) => ({ content: [{ type: "text", text: echoed(text) }] }),
         );
         break;
       case FAIL_TOOL_NAME:
@@ -227,11 +232,81 @@ export interface OAuthChallengePosture {
   authorizationServerOrigin?: string;
 }
 
+// A host's own tool server (the posture `serveHostTokens` turns on): a server
+// that accepts only its own users' tokens, as an app whose users are signed
+// in to it runs one. The fixture plays both of the host's parts, so a deployed
+// target needs nothing handed to it but the fixture's URL:
+//
+//   - the host's identity provider: `POST /host/token` with `{ "user": id }`
+//     answers `{ token }`, a short-lived token for that user, signed with a
+//     key the process makes at start and never shows;
+//   - the host's tool server: `/host/mcp` serves the echo surfaces to a
+//     request whose Bearer is a token that issuer gave and that has not
+//     expired (and, when asked, a token its own OAuth login gave), and
+//     answers every other request 401, with the OAuth challenge when the
+//     fixture takes that posture too (a host server fronted by an OAuth
+//     login, whose sign-in a chat would otherwise offer).
+//
+// The echoes on that surface name the token's user and id (`buildFixtureServer`).
+export const HOST_TOKEN_PATH = "/host/token";
+// The caller the host's tool server names for a token from its own OAuth login.
+export const SIGNED_IN_CALLER = "signed-in";
+
+// How the echo names a token from the host's own login: a short hash of it,
+// never the token, since an echo lands in a run's events and logs.
+export function loginTokenId(token: string): string {
+  return createHash("sha256").update(token).digest("hex").slice(0, 12);
+}
+export const HOST_MCP_PATH = "/host/mcp";
+
+// The tools the host surface lists: the plain echo, and the destructive one
+// the approval default asks before, so a test can resume a turn by an answer.
+const HOST_TOOLS: readonly FixtureTool[] = [ECHO_TOOL_NAME, DESTRUCTIVE_ECHO_TOOL_NAME];
+
+// What a host token says: the user it was issued for, its own id, and when
+// it stops being accepted (seconds since the epoch).
+export interface HostTokenClaims {
+  readonly sub: string;
+  readonly jti: string;
+  readonly exp: number;
+}
+
+function base64url(value: Buffer | string): string {
+  return Buffer.from(value).toString("base64url");
+}
+
+// A compact token, `<header>.<claims>.<signature>` (an HS256 JWT's shape):
+// nothing reads it but this fixture. Exported for the fixture's own tests.
+export function signHostToken(claims: HostTokenClaims, key: Buffer): string {
+  const unsigned = `${base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${base64url(JSON.stringify(claims))}`;
+  return `${unsigned}.${createHmac("sha256", key).update(unsigned).digest("base64url")}`;
+}
+
+// The claims of a token this key signed and that has not expired, or undefined.
+export function verifyHostToken(token: string, key: Buffer, now = Date.now()): HostTokenClaims | undefined {
+  const [header, claims, signature, ...rest] = token.split(".");
+  if (header === undefined || claims === undefined || signature === undefined || rest.length > 0) return undefined;
+  const expected = createHmac("sha256", key).update(`${header}.${claims}`).digest();
+  const given = Buffer.from(signature, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return undefined;
+  let parsed: Partial<HostTokenClaims>;
+  try {
+    parsed = JSON.parse(Buffer.from(claims, "base64url").toString("utf8")) as Partial<HostTokenClaims>;
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed.sub !== "string" || typeof parsed.jti !== "string" || typeof parsed.exp !== "number") return undefined;
+  return parsed.exp * 1000 > now ? { sub: parsed.sub, jti: parsed.jti, exp: parsed.exp } : undefined;
+}
+
 export class McpToolFixture {
   private server: Server | undefined;
   private captured: CapturedMcpRequest[] = [];
   private hold: { promise: Promise<void>; release: () => void } | undefined;
   private oauthChallenge: OAuthChallengePosture | undefined;
+  private hostTokens:
+    | { readonly key: Buffer; readonly ttlSeconds: number; readonly signedIn: ((token: string) => boolean) | undefined }
+    | undefined;
 
   // Every JSON-RPC request observed since the last reset, oldest first.
   // Suites reset in afterEach (the mock-LLM convention) so captures never
@@ -275,6 +350,32 @@ export class McpToolFixture {
   // the completed server works once a token is in hand.
   requireOAuth(posture: OAuthChallengePosture | undefined): void {
     this.oauthChallenge = posture;
+  }
+
+  // Serve a host's own tool server and its token issuer (HOST_TOKEN_PATH,
+  // HOST_MCP_PATH). Each token is good for `ttlSeconds` (five minutes by
+  // default), and a new key is made each time this is called, so tokens from
+  // before never pass again.
+  //
+  // With `signedIn`, the host's tool server also serves a token its own
+  // OAuth login gave (the paired login server's check), as a host whose
+  // users' tokens and whose sign-in come from one identity provider does:
+  // the developer who signs in once from the CLI calls the same tools the
+  // app's users call with the app's tokens. Such a caller's echo names
+  // SIGNED_IN_CALLER and the token's short hash (loginTokenId).
+  serveHostTokens(options: { readonly ttlSeconds?: number; readonly signedIn?: (token: string) => boolean } = {}): void {
+    this.hostTokens = { key: randomBytes(32), ttlSeconds: options.ttlSeconds ?? 300, signedIn: options.signedIn };
+  }
+
+  // A token for `user`, as the host's identity provider gives one; for a suite
+  // that drives the host surface without the issuer's HTTP round trip.
+  issueHostToken(user: string): string {
+    const hostTokens = this.hostTokens;
+    if (hostTokens === undefined) {
+      throw new Error("McpToolFixture.serveHostTokens() must be called before issueHostToken()");
+    }
+    const exp = Math.floor(Date.now() / 1000) + hostTokens.ttlSeconds;
+    return signHostToken({ sub: user, jti: randomUUID(), exp }, hostTokens.key);
   }
 
   // The origin the fixture names itself by, when a tunnel or proxy serves it
@@ -325,6 +426,12 @@ export class McpToolFixture {
   }
 
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (this.hostTokens !== undefined) {
+      const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+      if (path === HOST_TOKEN_PATH) return this.issueOverHttp(req, res);
+      if (path === HOST_MCP_PATH) return this.handleHost(req, res, this.hostTokens.key, this.hostTokens.signedIn);
+    }
+
     // Streamable HTTP carries every JSON-RPC request (initialize, tools/list,
     // tools/call) over POST. Stateless mode does not support the optional GET
     // notification stream or DELETE session-teardown, so those get a clean 405
@@ -397,6 +504,71 @@ export class McpToolFixture {
     }
 
     const mcp = buildFixtureServer(tools);
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    res.on("close", () => {
+      void transport.close();
+      void mcp.close();
+    });
+    await mcp.connect(transport);
+    await transport.handleRequest(req, res, body);
+  }
+
+  // The host's identity provider: `POST /host/token` with `{ "user": id }`
+  // answers `{ token }` for that user.
+  private async issueOverHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method !== "POST") {
+      res.writeHead(405, { "content-type": "application/json", allow: "POST" });
+      res.end(JSON.stringify({ error: "method not allowed" }));
+      return;
+    }
+    let user: unknown;
+    try {
+      user = (JSON.parse(await readBody(req)) as { user?: unknown } | null)?.user;
+    } catch {
+      user = undefined;
+    }
+    if (typeof user !== "string" || user === "") {
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: "name the user: { \"user\": \"<id>\" }" }));
+      return;
+    }
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify({ token: this.issueHostToken(user) }));
+  }
+
+  // The host's tool server: the echo surfaces to a token its issuer gave,
+  // 401 to anything else. Every request is captured, refused or served.
+  private async handleHost(
+    req: IncomingMessage,
+    res: ServerResponse,
+    key: Buffer,
+    signedIn: ((token: string) => boolean) | undefined,
+  ): Promise<void> {
+    if (req.method !== "POST") {
+      res.writeHead(405, { "content-type": "application/json", allow: "POST" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "method not allowed" } }));
+      return;
+    }
+    const body: unknown = JSON.parse(await readBody(req));
+    for (const method of jsonRpcMethods(body)) {
+      this.captured.push({ method, headers: { ...req.headers } });
+    }
+    const bearer = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization ?? ""))?.[1];
+    const caller =
+      bearer === undefined
+        ? undefined
+        : (verifyHostToken(bearer, key) ??
+          (signedIn?.(bearer) === true ? { sub: SIGNED_IN_CALLER, jti: loginTokenId(bearer), exp: Number.MAX_SAFE_INTEGER } : undefined));
+    if (caller === undefined) {
+      const challenge =
+        this.oauthChallenge === undefined
+          ? "Bearer"
+          : `Bearer realm="OAuth", resource_metadata="${new URL(this.url()).origin}/.well-known/oauth-protected-resource${HOST_MCP_PATH}"`;
+      res.writeHead(401, { "content-type": "application/json", "www-authenticate": challenge });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "a token this app issued is required" } }));
+      return;
+    }
+    const mcp = buildFixtureServer(HOST_TOOLS, caller);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
       void transport.close();

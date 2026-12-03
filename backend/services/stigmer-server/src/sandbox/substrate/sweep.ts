@@ -12,7 +12,7 @@
  * the turn carries on (stigmer#3122).
  *
  * Only session sandboxes sleep. A connect sandbox lives for one request
- * and ends when the connect settles (domain/plugin/tools/sandbox.ts).
+ * and ends when the connect settles (domain/server-tools/sandbox.ts).
  *
  * Actor names are hashes, so the sweep maps a sandbox back to its session
  * from the driver's own ensures and, for sandboxes this process has not

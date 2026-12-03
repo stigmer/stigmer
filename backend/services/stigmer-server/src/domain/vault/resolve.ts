@@ -54,7 +54,10 @@
  *      for, so the most it does is act as that user. It stands last, so
  *      a login the integrator set for everyone stays the one used, and
  *      the sign-in the embedded chat offers is used only where nothing
- *      the organization set fills it. The run still records no person.
+ *      the organization set fills it. The token an integrator's page
+ *      writes for its signed-in user before each send (the embedded
+ *      chat's `toolTokens`) is such a login: pasted, replaced by the next
+ *      write, never renewed. The run still records no person.
  *      The service account that minted the user's token must still be one,
  *      as the token verifier requires (domain/token/verifier.ts) and as a
  *      queued turn's start does (domain/run/queued-turn.ts).

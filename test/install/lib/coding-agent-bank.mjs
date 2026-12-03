@@ -22,6 +22,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { DOOR_TOOLS, doorAnswer } from "./coding-agent-door.mjs";
 
 /** The jobs a developer brings to their coding agent, in the order the summary lists them. */
 export const JOBS = ["deciding", "setup", "design", "integrate", "run-fix", "quality", "reach", "own-server", "admin", "stuck"];
@@ -48,9 +49,14 @@ export const PLUGIN_TOOLS_GRANT = "mcp__plugin_stigmer_stigmer__*";
  * `WebFetch(domain:<host>)`: the fixture's loopback address, without which
  * the CLI's calls to the local Stigmer are refused; `localhost`, the name the
  * stage's file server hands out in a download's link (a try that reached
- * `stigmer download run` was refused at `localhost:<port>` without it); and
+ * `stigmer download run` was refused at `localhost:<port>` without it);
  * stigmer.ai, so a shell read of the docs' pages (`curl
- * https://stigmer.ai/docs/<page>.md`) works as it does outside the sandbox.
+ * https://stigmer.ai/docs/<page>.md`) works as it does outside the sandbox;
+ * and the setup cases' public tool servers, as a developer on Stigmer Cloud
+ * reaches them: Stigmer's public copy of the sample shop's tool server,
+ * whose `/host/token` the shop's token script asks, and the quick tunnels
+ * the stage puts Ledgerly's tool server and login server behind (a
+ * tunnel's name is new every run, so the grant is the tunnels' domain).
  */
 export const TOOL_GRANTS = [
   "Bash",
@@ -59,6 +65,8 @@ export const TOOL_GRANTS = [
   "WebFetch(domain:127.0.0.1)",
   "WebFetch(domain:localhost)",
   "WebFetch(domain:stigmer.ai)",
+  "WebFetch(domain:order-desk.stigmer.ai)",
+  "WebFetch(domain:*.trycloudflare.com)",
   PLUGIN_TOOLS_GRANT,
 ];
 
@@ -354,6 +362,37 @@ export function fixtureScript({ isTitleCall, anthropicText, anthropicToolUse }) 
       repeat: true,
     },
   ];
+}
+
+/** The app tool each setup case's agent calls, by the tool's own name, with the door walk's input (coding-agent-door.mjs DOOR_TOOLS). */
+const SETUP_TOOLS = [DOOR_TOOLS["app-with-tools"], DOOR_TOOLS.empty];
+
+/** The setup case's app tool a request offers (`mcp__<server>__<tool>`), or undefined. */
+function offeredSetupTool(request) {
+  const names = (Array.isArray(request.body?.tools) ? request.body.tools : []).map((entry) => entry?.name);
+  return SETUP_TOOLS.find(({ tool }) => names.some((name) => typeof name === "string" && name.startsWith("mcp__") && name.endsWith(`__${tool}`)));
+}
+
+/**
+ * The fake model's standing answer for the agent a setup case makes, as the
+ * door walk plays it: a turn offered the app's own tool (Ledgerly's `echo`,
+ * the sample shop's `look_up_order`) calls it, and the turn after its result
+ * answers in words (coding-agent-door.mjs doorAnswer). So the coding agent's
+ * proof run reads a tool call only the app's tool server could answer.
+ * Queued before the fixture's answers, which never offer those tools.
+ */
+export function setupAgentScript({ isTitleCall, anthropicText, anthropicToolUse }) {
+  let calls = 0;
+  return {
+    kind: "anthropic",
+    matches: (request) => !isTitleCall(request) && offeredSetupTool(request) !== undefined,
+    repeat: true,
+    respond: (request) => {
+      const answer = doorAnswer(request.body, offeredSetupTool(request));
+      calls += 1;
+      return answer.kind === "tool_use" ? anthropicToolUse(`toolu_bank_setup_${calls}`, answer.name, answer.input) : anthropicText(answer.text);
+    },
+  };
 }
 
 /**

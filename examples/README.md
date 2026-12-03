@@ -24,12 +24,14 @@ to the variance reporter.
 ## Apps
 
 An app is a whole program, not a job: it runs beside Stigmer and calls it from
-its own code. Apps sit in `apps/`, outside the catalogue, so the console never
-offers one as a first question.
+its own code. Apps sit in `apps/` and under the catalogue's `apps`, apart from
+the jobs, so the console never offers one as a first question.
+`stigmer example get <app>` writes one into the current folder.
 
 | App | What it shows | Folder |
 | --- | --- | --- |
-| Order desk, for a shop | An agent without a computer whose only tools are on the app's own server, reached over MCP | [`apps/order-desk/`](apps/order-desk/) |
+| Order desk, for a shop | A shop whose customers sign in and see their orders, with its own tool server over MCP: each customer's own token sees only their orders. `stigmer example get order-desk` writes it | [`apps/order-desk/shop/`](apps/order-desk/shop/) |
+| Order desk's script, for a shop | An agent without a computer whose only tools are the shop's, reached over MCP with the shop's key, made and asked from a script | [`apps/order-desk/`](apps/order-desk/) |
 
 ## Variance report (`variance-report/`)
 

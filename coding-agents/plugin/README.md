@@ -13,8 +13,9 @@ words, and it:
 - **answers any question about Stigmer** (what it is, whether it fits, the
   editions, pricing, how it compares) from the live docs at stigmer.ai/docs, and
   links the page it read;
-- **sets Stigmer up for your project**: signing in, an agent for your app's users,
-  a first run, and the agent's chat in your own app;
+- **sets Stigmer up for your project**: signing in, an agent for your product in
+  your own app, your app's tools connected the simplest way, and a run that
+  proves the agent called one of them;
 - **designs and builds agents**: instructions, skills, tools and MCP servers,
   approvals, secrets, channels such as Slack and WhatsApp, routines;
 - **runs, fixes and checks them**: runs an agent on a file in your project, reads

@@ -15,19 +15,27 @@
 // apply still can. Every change sends the whole list back
 // (`spec.mcp_servers` alone), untouched servers as they were, which the
 // server reads as echoes. Each row shows the viewer's login at the
-// server's address, with a sign-in offered when the server sends no
-// `Authorization` of its own (`PluginServerSignIn` with `optionalSignIn`).
+// server's address: owed when the server asked for a sign-in at the agent's
+// save (`AgentStatus.server_sign_ins`, at its current address), offered when
+// it sends no `Authorization` of its own (`PluginServerSignIn` with
+// `optionalSignIn`). Given the agent's id, each row also offers Check tools
+// (`useAgentServerTools`), which lists what the server offers now, as the
+// viewer, through the organization's runner.
 // Pinned by `__tests__/AgentDetailView.mcpServers.test.tsx`.
 
 import { useCallback, useMemo, useState } from "react";
 import type { AgentMcpServer } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
+import type { AgentServerSignIn } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { AgentMcpServerInput } from "@stigmer/client";
+import { Button } from "../button/Button.js";
 import { Section } from "../resource-detail/Section.js";
 import { PluginServerSignIn } from "../plugin/PluginServerSignIn.js";
+import { ServerToolsList } from "../plugin/ServerToolsList.js";
 import { useCanCreatePlugin } from "../plugin/useCanCreatePlugin.js";
 import { AgentMcpServerList } from "./AgentMcpServerList.js";
 import { type AgentMcpServerValue, agentMcpServerValue } from "./agentMcpServers.js";
 import { agentServerEntry } from "./runServers.js";
+import { useAgentServerTools } from "./useAgentServerTools.js";
 
 /** Props for {@link AgentMcpServersSection}. */
 export interface AgentMcpServersSectionProps {
@@ -35,6 +43,17 @@ export interface AgentMcpServersSectionProps {
   readonly servers: readonly AgentMcpServer[];
   /** Id of the agent's organization: whose admins may change the servers, and whose My vault holds the viewer's logins. */
   readonly org: string;
+  /**
+   * The agent's id: each row offers Check tools, which lists what the server
+   * offers now through the organization's runner. Absent, no row offers it.
+   */
+  readonly agentId?: string;
+  /**
+   * `AgentStatus.serverSignIns`, how each server answered at the agent's
+   * save: a server that asked for a sign-in at its current address shows the
+   * sign-in as owed rather than offered.
+   */
+  readonly serverSignIns?: readonly AgentServerSignIn[];
   /**
    * When `true`, the viewer may edit the agent; the servers are editable
    * only when the server also says the viewer may change them.
@@ -69,6 +88,8 @@ export interface AgentMcpServersSectionProps {
 export function AgentMcpServersSection({
   servers,
   org,
+  agentId,
+  serverSignIns = NO_ANSWERS,
   editable = false,
   isSaving,
   error,
@@ -96,8 +117,14 @@ export function AgentMcpServersSection({
   );
 
   const renderStatus = useCallback(
-    (server: AgentMcpServerValue) => <ServerLogin org={org} server={server} />,
-    [org],
+    (server: AgentMcpServerValue) => <ServerLogin org={org} server={server} answers={serverSignIns} />,
+    [org, serverSignIns],
+  );
+
+  const renderBelow = useCallback(
+    (server: AgentMcpServerValue) =>
+      agentId === undefined || agentId === "" ? null : <ServerTools agentId={agentId} org={org} server={server.name} />,
+    [agentId, org],
   );
 
   return (
@@ -108,6 +135,7 @@ export function AgentMcpServersSection({
         isSaving={isSaving}
         onChange={handleChange}
         renderStatus={renderStatus}
+        renderBelow={renderBelow}
         emptyText="No MCP servers. Every conversation with this agent dials the servers listed here, beside its plugins' servers."
       />
       {editable && !canChange.isLoading && !canChange.allowed && (
@@ -124,8 +152,37 @@ export function AgentMcpServersSection({
   );
 }
 
-/** The viewer's login at a server's address, read as the server's entry. */
-function ServerLogin({ org, server }: { readonly org: string; readonly server: AgentMcpServerValue }) {
-  const entry = useMemo(() => agentServerEntry(server), [server]);
+const NO_ANSWERS: readonly AgentServerSignIn[] = [];
+
+/**
+ * The viewer's login at a server's address, read as the server's entry with
+ * the answers its save recorded: owed when the server asked for a sign-in at
+ * this address, offered when it sends no `Authorization` of its own.
+ */
+function ServerLogin({
+  org,
+  server,
+  answers,
+}: {
+  readonly org: string;
+  readonly server: AgentMcpServerValue;
+  readonly answers: readonly AgentServerSignIn[];
+}) {
+  const entry = useMemo(() => agentServerEntry(server, answers), [server, answers]);
   return <PluginServerSignIn org={org} server={entry} optionalSignIn />;
+}
+
+/** Check tools for one server, and what it listed, below the server's address. */
+function ServerTools({ agentId, org, server }: { readonly agentId: string; readonly org: string; readonly server: string }) {
+  const tools = useAgentServerTools(agentId, server, org);
+  return (
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:pl-7 stg:pt-1">
+      <div>
+        <Button variant="outline" size="xs" onClick={() => void tools.check()} disabled={tools.isChecking}>
+          {tools.isChecking ? "Checking…" : "Check tools"}
+        </Button>
+      </div>
+      <ServerToolsList serverName={server} tools={tools} />
+    </div>
+  );
 }

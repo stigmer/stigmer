@@ -11,13 +11,20 @@
  * URL has one, because the runner sends a token over nothing else. The
  * server normalizes every saved address itself; this mirror exists for
  * display and for readiness checks that compare a tool against the
- * connections a vault already holds.
+ * connections a vault already holds. The rule for one address is
+ * react-core's (`normalizeAddress`); this file builds a tool's and a Git
+ * host's address on it.
  *
  * Pinned by __tests__/address.test.ts.
  */
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import type { VaultConnection } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/spec_pb";
 import { VaultConnectionSource } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/spec_pb";
+import { normalizeAddress } from "@stigmer/react-core/internal";
+
+// The address rule itself lives in react-core, which matches a host's tool
+// tokens by it below this kit; the kit's names for it stay as they were.
+export { normalizeAddress };
 
 /** The Git host every GitHub repository clones from. */
 export const GITHUB_HOST = "github.com";
@@ -28,44 +35,6 @@ export const GITHUB_HOST = "github.com";
  * the server's GITHUB_API_HOSTS.
  */
 const GITHUB_API_HOSTS: ReadonlySet<string> = new Set(["api.github.com", "api.githubcopilot.com"]);
-
-const DEFAULT_PORTS: Readonly<Record<string, string>> = {
-  "http:": "80",
-  "https:": "443",
-};
-
-/** A bare host: labels of letters, digits and hyphens, optionally with a port. */
-const BARE_HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$/;
-
-/**
- * Normalizes an address in either shape: a URL (`https://mcp.linear.app/mcp/`)
- * becomes a tool address, anything else a bare host. Returns `null` for input
- * the server would refuse (an unparseable URL, a scheme other than http or
- * https, credentials in the URL, a placeholder, a blank).
- */
-export function normalizeAddress(input: string): string | null {
-  const trimmed = input.trim();
-  if (trimmed === "" || trimmed.includes("${")) return null;
-  if (!trimmed.includes("://")) return normalizeHost(trimmed);
-  let url: URL;
-  try {
-    url = new URL(trimmed);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  if (url.username !== "" || url.password !== "") return null;
-  const port = url.port !== "" && DEFAULT_PORTS[url.protocol] !== url.port ? `:${url.port}` : "";
-  let path = url.pathname;
-  if (path.endsWith("/")) path = path.slice(0, -1);
-  return `${url.protocol}//${url.hostname.toLowerCase()}${port}${path}`;
-}
-
-/** A bare host name, lowercased, one trailing slash and the HTTPS port dropped; `null` when it is not one. */
-function normalizeHost(input: string): string | null {
-  const host = input.trim().toLowerCase().replace(/\/$/, "");
-  return BARE_HOST.test(host) ? host.replace(/:443$/, "") : null;
-}
 
 /**
  * The address a tool's login is saved at: the URL of a plugin's HTTP
@@ -117,7 +86,8 @@ export function gitHostOf(cloneUrl: string): string | null {
   try {
     const url = new URL(cloneUrl);
     if (url.protocol !== "https:" || url.hostname === "") return null;
-    return normalizeHost(url.port !== "" ? `${url.hostname}:${url.port}` : url.hostname);
+    // A host name alone (with its port) is a bare host to the address rule.
+    return normalizeAddress(url.port !== "" ? `${url.hostname}:${url.port}` : url.hostname);
   } catch {
     return null;
   }

@@ -13,13 +13,11 @@
  * than prefixing every tool with it.
  */
 
-import { cn } from "@stigmer/design-tokens";
 import { toolServerSegment } from "@stigmer/plugin-package";
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { Button } from "../button/Button.js";
-import { UNSTYLED_LIST } from "../internal/element-resets.js";
-import { Tag } from "../internal/surface/Tag.js";
 import { PluginServerSignIn } from "./PluginServerSignIn.js";
+import { ServerToolsList } from "./ServerToolsList.js";
 import { usePluginTools } from "./usePluginTools.js";
 
 /** Props for {@link PluginServerRow}. */
@@ -62,32 +60,7 @@ export function PluginServerRow({ org, pluginId, pluginName, server, onChangeAdd
           </Button>
         </div>
       </div>
-      {tools.error && (
-        <p role="alert" className="stg:text-xs stg:text-destructive">
-          {tools.error.message}
-        </p>
-      )}
-      {tools.tools !== null &&
-        (tools.tools.length === 0 ? (
-          <p className="stg:text-xs stg:text-muted-foreground">The server lists no tools.</p>
-        ) : (
-          <ul
-            className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:divide-y stg:divide-border stg:rounded-md stg:border stg:border-border")}
-            aria-label={`Tools of ${server.name}`}
-          >
-            {tools.tools.map((tool) => (
-              <li key={tool.name} className="stg:flex stg:flex-col stg:gap-0.5 stg:px-2.5 stg:py-1.5">
-                <span className="stg:flex stg:items-center stg:gap-2">
-                  <span className="stg:font-mono stg:text-xs stg:text-foreground">{tool.name}</span>
-                  {tool.destructive && (
-                    <Tag>Destructive</Tag>
-                  )}
-                </span>
-                {tool.description && <span className="stg:text-xs stg:text-muted-foreground">{tool.description}</span>}
-              </li>
-            ))}
-          </ul>
-        ))}
+      <ServerToolsList serverName={server.name} tools={tools} />
     </li>
   );
 }

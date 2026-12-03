@@ -172,6 +172,58 @@ describe("direct-handler authorization — outsider denials (on the enforcing la
     );
   });
 
+  it("[rpc:AgentCommandController.listServerTools] an agent's server tools listing refuses an outsider with its annotation copy before the engine is asked, and answers an unknown agent NotFound", async (ctx) => {
+    const lane = laneOrSkip(ctx);
+    const { org } = await lane.provisionTenancy();
+    const outsider = await lane.provisionIdentity();
+
+    // A server whose header names its key is never probed at the save, so
+    // the apply asks no network.
+    const agent = await clients.agentCommand.apply(
+      makeAgent({
+        org,
+        name: uniqueName("authz-agent-tools"),
+        mcpServers: [
+          {
+            name: "tools",
+            url: "https://mcp.vendor.test/mcp",
+            headers: { Authorization: "Bearer ${VENDOR_TOKEN}" },
+          },
+        ],
+      }),
+    );
+    fixtures.defer(() => clients.agentCommand.delete({ value: agent.metadata!.id }));
+    const agentId = agent.metadata!.id;
+
+    // Ordering pin: the listing loads the agent and authorizes BEFORE it
+    // checks the engine or the server (domain/agent/list-server-tools.ts),
+    // so an outsider hears the denial on every target and learns nothing
+    // about the engine or the agent's servers.
+    for (const server of ["tools", "no-such-server"]) {
+      const refused = await expectGrpcCode(
+        () => outsider.agentCommand.listServerTools({ agentId, server, org }),
+        Code.PermissionDenied,
+        `outsider listServerTools of server '${server}' on a foreign agent`,
+      );
+      expect(refused.rawMessage, "listServerTools annotation copy").toBe(
+        "unauthorized to list agent server tools",
+      );
+    }
+
+    // Load-first: an unknown agent is the handler's NotFound, outsider or not.
+    const missing = await expectGrpcCode(
+      () =>
+        outsider.agentCommand.listServerTools({
+          agentId: "agt_direct_handler_missing",
+          server: "tools",
+          org,
+        }),
+      Code.NotFound,
+      "outsider listServerTools on an unknown agent",
+    );
+    expect(missing.rawMessage).toBe("agent not found: agt_direct_handler_missing");
+  });
+
   it("[rpc:VaultCommandController.startSignIn] [rpc:VaultCommandController.createConnectLink] a sign-in and a Connect link refuse an outsider naming someone else's shared vault, before any login server is asked", async (ctx) => {
     const lane = laneOrSkip(ctx);
     const { org } = await lane.provisionTenancy();

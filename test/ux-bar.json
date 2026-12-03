@@ -79,7 +79,7 @@
     },
     {
       "id": "CLI-18",
-      "promise": "A coding agent can take a newcomer from one prompt to their agent's chat in their own app: sign-in, an example or their own agent, a live key check with no key in the chat, a first run, and the app's route and chat."
+      "promise": "A coding agent can take a developer from one prompt to an agent in their own app that has called one of the app's own tools: the plugin first, their code read before anything is asked, an agent for their product, their tools by the simplest route, the model key asked only when the first run needs it and never in the chat, the tool call proven from the run's own events, and a sample product when they have no app."
     },
     {
       "id": "CLI-19",

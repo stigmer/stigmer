@@ -169,6 +169,9 @@ export default function App() {
   popup is closed, its button says what the Agent is doing.
 - To reopen the conversation after a reload, keep the ID `onSessionChange` hands
   you, and pass it back as `defaultSessionId`.
+- If your app's own tool server takes your users' own tokens, pass `toolTokens`
+  and the Agent calls it as the signed-in user, with no second sign-in: see
+  [Your tool server takes your users' own tokens](/docs/guides/authentication/product-users#your-tool-server-takes-your-users-own-tokens).
 
 </Step>
 <Step>

@@ -91,6 +91,7 @@ import { makeSession } from "../support/sessions";
 import { toolUsesOf, turnById, turnOfRun } from "../support/turn";
 import { CLAUDE_ARM, type ArmStep, claudeTurnsOnly } from "../support/engine-arms";
 import { createTarget, type TargetProfile } from "../targets";
+import { CONFORMANCE_PROVIDERS } from "../targets/cloud";
 
 // Read once at collection time to gate the edition-specific describes
 // (constructing a target is side-effect-free; setup() is what boots processes).
@@ -1035,7 +1036,7 @@ describe.skipIf(!collectionTarget.capabilities.billingGates)(
       ]);
       // The organization keeps no key from here on: a turn that asks a model
       // would be refused at create, and the reconcile turn asks none.
-      for (const provider of ["anthropic", "openai"]) {
+      for (const provider of CONFORMANCE_PROVIDERS) {
         await clients.providerKeyCommand.delete({ org: reviewed.org, provider });
       }
 

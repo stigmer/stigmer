@@ -1050,7 +1050,7 @@ test("the setup rule still finds the setups and installs it exists for", () => {
     "ts-workspace",
     "upgrade-rehearsal",
   ];
-  assert.deepEqual(readers(".nvmrc"), [...rootInstalls, "crate"].sort());
+  assert.deepEqual(readers(".nvmrc"), [...rootInstalls, "crate", "example-shop"].sort());
   assert.deepEqual(readers("go.work"), ["docs-snippets", "go-sdk", "sdk-quickstarts"]);
   assert.deepEqual(readers("package.json"), rootInstalls);
   assert.deepEqual(readers("package-lock.json"), rootInstalls);
@@ -1112,6 +1112,7 @@ test("the make rule still finds the Makefiles, scripts and lanes it exists for",
     "docs-snippets",
     "e2e-interactive",
     "ee",
+    "example-shop",
     "first-hour",
     "libs-install",
     "operator",

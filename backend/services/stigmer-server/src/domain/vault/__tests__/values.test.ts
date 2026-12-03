@@ -30,6 +30,7 @@ import type { HandlerContext } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { RunCredentialsSchema, RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -53,7 +54,7 @@ import { RUN_CREDENTIAL_GRACE_AFTER_TERMINAL_MS } from "../../../runnerauth/cons
 import { newExecutionScopedRunnerCredentialProvider } from "../../../runnerauth/runner-credential-provider.js";
 import type { RunnerCredentialProvider } from "../../../runnerauth/runner-credential-provider.js";
 import { RunnerAuthService, TOKEN_TYPE_EXECUTION_SCOPED } from "../../../runnerauth/runnerauth.js";
-import { newConnectExecutionId } from "../../plugin/tools/execution-id.js";
+import { newConnectExecutionId } from "../../server-tools/execution-id.js";
 
 import { registerVaultServices } from "../controller.js";
 import type { VaultControllerDeps } from "../controller.js";
@@ -201,7 +202,7 @@ async function seedAttempt(
     org: ORG,
     createdBy: init.person ?? ANA,
     person: init.person ?? ANA,
-    pluginId: init.pluginId ?? PLUGIN_ID,
+    holder: { kind: "plugin", pluginId: init.pluginId ?? PLUGIN_ID },
     server: init.server ?? "linear",
     createdAt: now,
     expiresAt: init.expiresAt ?? now + 600,
@@ -460,6 +461,92 @@ describe("past a composed decision that admits", () => {
     expect(failure.rawMessage).toBe(
       "plugin tools no longer has a server named jira: its tools cannot be listed",
     );
+  });
+});
+
+describe("a tools listing of an agent's own server", () => {
+  const AGENT_ID = "agt_support";
+  const admitting = (): ExecutionValuesDeps =>
+    deps({ runnerAuth: { ...credentials, authorizeExecutionValuesRead: async () => true } });
+
+  /** An agent writing one server that templates a key it declares. */
+  async function seedAgent(): Promise<void> {
+    await rig.store.saveResource(
+      ApiResourceKind.agent,
+      AGENT_ID,
+      AgentSchema,
+      create(AgentSchema, {
+        metadata: { id: AGENT_ID, name: "Support", slug: "support", org: ORG },
+        spec: {
+          instructions: "Answer the customer's question.",
+          mcpServers: [{ name: "linear", url: "https://mcp.linear.example/mcp", headers: { "X-Key": "${LINEAR_KEY}" } }],
+          env: { LINEAR_KEY: { isSecret: true } },
+        },
+        status: { versionHash: "v-hash-1" },
+      }),
+    );
+  }
+
+  async function seedAgentAttempt(id: string, server = "linear"): Promise<void> {
+    const now = Math.floor(Date.now() / 1000);
+    await rig.store.connectAttempts.create({
+      id,
+      org: ORG,
+      createdBy: ANA,
+      person: ANA,
+      holder: { kind: "agent", agentId: AGENT_ID },
+      server,
+      createdAt: now,
+      expiresAt: now + 600,
+    });
+  }
+
+  it("are planned over the person's own My vault for the agent's server, keyed by the agent", async () => {
+    await seedAnasVault();
+    await seedAgent();
+    const connectId = newConnectExecutionId(AGENT_ID);
+    await seedAgentAttempt(connectId);
+    const values = await fetch(connectId, credentials.mint(TOKEN_TYPE_EXECUTION_SCOPED, connectId, 300).token);
+    expect(values.tools.map((group) => [group.pluginId, group.agentId, group.server, group.url, { ...group.values }])).toEqual([
+      ["", AGENT_ID, "linear", "https://mcp.linear.example/mcp", { LINEAR_KEY: "linear-secret" }],
+    ]);
+  });
+
+  it("refuses a listing whose agent is gone, or no longer writes the server", async () => {
+    const goneId = newConnectExecutionId(AGENT_ID);
+    await seedAgentAttempt(goneId);
+    const gone = await refusal(fetch(goneId, "edition-token", admitting()));
+    expect(gone.code).toBe(Code.FailedPrecondition);
+    expect(gone.rawMessage).toBe(`agent ${AGENT_ID} no longer exists: its server's tools cannot be listed`);
+
+    await seedAgent();
+    const droppedId = newConnectExecutionId(AGENT_ID);
+    await seedAgentAttempt(droppedId, "jira");
+    const dropped = await refusal(fetch(droppedId, "edition-token", admitting()));
+    expect(dropped.code).toBe(Code.FailedPrecondition);
+    expect(dropped.rawMessage).toBe("agent Support no longer has a server named jira: its tools cannot be listed");
+  });
+
+  it("answers a store fault reading the listing's agent as INTERNAL, never as a gone agent", async () => {
+    const connectId = newConnectExecutionId(AGENT_ID);
+    await seedAgentAttempt(connectId);
+    const faulting = new Proxy(rig.store, {
+      get(target, prop, receiver) {
+        if (prop === "getResource") {
+          return (kind: ApiResourceKind, ...rest: unknown[]) =>
+            kind === ApiResourceKind.agent
+              ? Promise.reject(new Error("disk gone"))
+              : (target.getResource as (...args: unknown[]) => Promise<unknown>).call(target, kind, ...rest);
+        }
+        const value = Reflect.get(target, prop, receiver) as unknown;
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const failure = await refusal(
+      fetch(connectId, "edition-token", deps({ store: faulting, runnerAuth: { ...credentials, authorizeExecutionValuesRead: async () => true } })),
+    );
+    expect(failure.code).toBe(Code.Internal);
+    expect(failure.rawMessage).not.toContain("disk gone");
   });
 });
 

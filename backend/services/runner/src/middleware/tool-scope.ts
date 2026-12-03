@@ -87,13 +87,16 @@ import type { StigmerMiddleware, ToolCallRequest } from "./types.js";
  * The custom-stream event a refusal writes (`translator.ts` reads it), always
  * through {@link writeToolRefused}. The payload is the call as the model made
  * it and the message: a refused call fires no tool events, so nothing else on
- * the stream carries them. The approval gate writes it too when a hook
- * refuses a call, with the hook's provenance beside it, when an unattended
- * turn skips a call that would ask, with `unattended_skip` beside it, when an
- * approved call is not the call its card showed, with none (the call as it
- * would have run), and when it blocks a secret-like write, with none and the
- * path alone as the input: the platform's rule refused it, and the content
- * the write carried never enters the stream.
+ * the stream carries them. The unbound-tool middleware writes it for a
+ * call naming a tool the graph does not have (`unbound-tool.ts`), and the
+ * custom-tool gate for a host tool's call whose input does not match
+ * (`custom-tools.ts`), each with no provenance. The approval gate writes it
+ * too when a hook refuses a call, with the hook's provenance beside it, when
+ * an unattended turn skips a call that would ask, with `unattended_skip`
+ * beside it, when an approved call is not the call its card showed, with
+ * none (the call as it would have run), and when it blocks a secret-like
+ * write, with none and the path alone as the input: the platform's rule
+ * refused it, and the content the write carried never enters the stream.
  */
 export const TOOL_REFUSED_EVENT = "stigmer.tool_refused";
 

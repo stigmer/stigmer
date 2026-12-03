@@ -143,7 +143,7 @@ import {
   TRANSFER_LANE_NOT_CONFIGURED,
 } from "./constants.js";
 import { listTools } from "./list-tools.js";
-import type { PluginToolsDeps } from "./list-tools.js";
+import type { ServerToolsDeps } from "../server-tools/list.js";
 import {
   newArchiveCurrentPluginStep,
   newBuildInitialPluginStep,
@@ -210,7 +210,7 @@ export interface PluginControllerDeps {
   /** The skill lane's staging port (one upload surface for every archive); absent, the lane answers FailedPrecondition. */
   readonly staging?: ArchiveStaging;
   /** The tools listing's lane: a runner reaches the server as the caller. */
-  readonly tools: PluginToolsDeps;
+  readonly tools: ServerToolsDeps;
   /** The plugin's evals, removed by its delete (domain/eval-run/cascade.ts); absent, the delete removes none. */
   readonly evalRuns?: EvalRunCascadeDeps;
 }

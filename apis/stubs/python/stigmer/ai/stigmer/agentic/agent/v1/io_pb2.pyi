@@ -1,6 +1,7 @@
 from ai.stigmer.agentic.agent.v1 import api_pb2 as _api_pb2
+from ai.stigmer.agentic.plugin.v1 import io_pb2 as _io_pb2
 from ai.stigmer.commons.apiresource import field_options_pb2 as _field_options_pb2
-from ai.stigmer.commons.apiresource import io_pb2 as _io_pb2
+from ai.stigmer.commons.apiresource import io_pb2 as _io_pb2_1
 from buf.validate import validate_pb2 as _validate_pb2
 from google.protobuf import field_mask_pb2 as _field_mask_pb2
 from google.protobuf.internal import containers as _containers
@@ -56,9 +57,9 @@ class CheckEmbeddingCoverageInput(_message.Message):
     __slots__ = ("agent", "org")
     AGENT_FIELD_NUMBER: _ClassVar[int]
     ORG_FIELD_NUMBER: _ClassVar[int]
-    agent: _io_pb2.ApiResourceReference
+    agent: _io_pb2_1.ApiResourceReference
     org: str
-    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., org: _Optional[str] = ...) -> None: ...
+    def __init__(self, agent: _Optional[_Union[_io_pb2_1.ApiResourceReference, _Mapping]] = ..., org: _Optional[str] = ...) -> None: ...
 
 class EmbeddingCoverage(_message.Message):
     __slots__ = ("keys", "sign_in_addresses")
@@ -67,3 +68,19 @@ class EmbeddingCoverage(_message.Message):
     keys: _containers.RepeatedScalarFieldContainer[str]
     sign_in_addresses: _containers.RepeatedScalarFieldContainer[str]
     def __init__(self, keys: _Optional[_Iterable[str]] = ..., sign_in_addresses: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class ListAgentServerToolsInput(_message.Message):
+    __slots__ = ("agent_id", "server", "org")
+    AGENT_ID_FIELD_NUMBER: _ClassVar[int]
+    SERVER_FIELD_NUMBER: _ClassVar[int]
+    ORG_FIELD_NUMBER: _ClassVar[int]
+    agent_id: str
+    server: str
+    org: str
+    def __init__(self, agent_id: _Optional[str] = ..., server: _Optional[str] = ..., org: _Optional[str] = ...) -> None: ...
+
+class ListAgentServerToolsOutput(_message.Message):
+    __slots__ = ("tools",)
+    TOOLS_FIELD_NUMBER: _ClassVar[int]
+    tools: _containers.RepeatedCompositeFieldContainer[_io_pb2.PluginTool]
+    def __init__(self, tools: _Optional[_Iterable[_Union[_io_pb2.PluginTool, _Mapping]]] = ...) -> None: ...

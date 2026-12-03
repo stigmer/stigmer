@@ -278,7 +278,8 @@ function App() {
 
 When your user signs out, or another person signs in on the same page, call
 `tokens.invalidate()`, so a token minted for one person is never sent for the
-next.
+next. If the chat hands your tool server your users' own tokens, remove them
+first ([below](#your-tool-server-takes-your-users-own-tokens)).
 
 ## From your backend, as the user
 
@@ -476,6 +477,96 @@ Runs started by a routine use the routine's vaults, not the embedding settings'.
 A key that belongs to one of your customers goes in that customer's own vault
 instead: see
 [Keep your customers' keys](/docs/guides/authentication/customer-keys).
+
+## Your tool server takes your users' own tokens
+
+Your users are already signed in to your app, and your app's own MCP server
+accepts only their tokens: it acts as the user who calls it. Give the chat a
+function that returns the signed-in user's current token for that server, keyed
+by the address your Agent dials it at, and the Agent calls it as that user. The
+user is never asked to sign in to it a second time.
+
+```tsx
+declare const org: string;
+declare const auth: { getAccessToken(): Promise<string> };
+// ---cut---
+import { AgentChat } from "@stigmer/react-sdk/chat";
+
+<AgentChat
+  agent={`${org}/support`}
+  toolTokens={{ "https://api.acme.com/mcp": () => auth.getAccessToken() }}
+/>;
+```
+
+The function may return the token or a promise of it. If only your backend can
+read the user's token, fetch it from a route of your own, as the page fetches
+its Stigmer token.
+
+The Agent names the server with the token's slot in its `Authorization` header:
+
+```yaml validate-as="Agent.spec"
+mcp_servers:
+  - name: acme-tools
+    url: https://api.acme.com/mcp
+    headers:
+      Authorization: Bearer ${ACME_USER_TOKEN}
+```
+
+A server written by its address alone that answers with an OAuth sign-in works
+too: the chat no longer offers that sign-in, and the token fills it.
+
+- **Fresh on every turn.** Before every message the user sends, and every answer
+  that resumes a turn (an approval, an answer to one of your app's own tools),
+  the chat calls the function and saves the token as the user's own login at
+  that address. The work that message or answer starts reads it, so an hour-long
+  token is never stale. One long turn keeps the token it read when it started;
+  if the token expires first, your server refuses the call and the turn says so.
+- **Only that user, only that server.** The login serves only the user's own
+  runs, and only the server at that address. Another user of your app never acts
+  as them.
+- **What Stigmer keeps.** The token is kept sealed in the user's own My vault,
+  replaced by the next save and never renewed. It is never written to a log, a
+  run or the conversation.
+- **When it fails.** If the function throws or returns nothing, nothing is sent.
+  The person reads that their sign-in to your app's tools could not be read,
+  `onError` hears a first message that could not be sent with a
+  `ToolTokenUnavailableError` naming the address, and the browser's console says
+  which function failed.
+- **Your vaults come first.** A login your embedding settings' vaults hold for
+  that address is used before the user's own, so the function is not used there;
+  the console says so once. Leave that server out of those vaults.
+- **For your users, not for you.** Only users your backend signs in this way
+  have their tokens saved. Signed in to Stigmer yourself, testing the page, you
+  are told so in the console and nothing is saved.
+
+When the user signs out, remove the tokens while their Stigmer token still
+works, then drop it:
+
+```typescript
+import type { Stigmer, TokenCache } from "@stigmer/client";
+declare const stigmer: Stigmer;
+declare const tokens: TokenCache;
+declare const org: string;
+declare const toolTokens: Record<string, () => Promise<string>>;
+// ---cut---
+await stigmer.vault.removeConnections({
+  vault: { org, vault: { case: "mine", value: true } },
+  addresses: Object.keys(toolTokens),
+});
+tokens.invalidate();
+```
+
+Deleting the user's Stigmer account ([below](#removing-a-user)) removes their My
+vault, and the last token with it. A chat you build from the hooks of
+`@stigmer/react-core` gets the same behaviour from `ToolTokensProvider`. Work
+your backend starts as the user, with no page open, has no function to call:
+save the user's current token with `stigmer.vault.setConnection` as that user
+(`vault: { org, vault: { case: "mine", value: true } }`, the server's address
+and the token) before it starts.
+
+If your server cannot take your users' tokens, give it a key of your own in the
+embedding settings' vaults and identify the user with the
+[caller identity headers](/docs/guides/integrations/caller-identity-for-mcp-servers).
 
 ## Removing a user
 

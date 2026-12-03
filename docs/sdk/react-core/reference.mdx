@@ -66,6 +66,36 @@ The context value is `null` when no provider is mounted. Consumer hooks
 throw in this case to surface wiring mistakes during development.
 
 
+### ToolTokensProvider
+
+Hands the signed-in user's own token for each of your tool servers to
+every conversation below, before every message and every answer that
+resumes a turn. `AgentChat` mounts it for its `toolTokens`; mount it
+yourself above a chat you build on react-core's hooks.
+
+Only an app user's turns read these tokens (a user your backend signs in
+to Stigmer), each only for the tool server at its address and only for
+their own conversations. Each token is kept sealed in that user's own My
+vault in `org`, replaced by the next send and never renewed. A function
+that throws or gives no token fails the send with
+`ToolTokenUnavailableError`, and nothing is sent.
+
+```tsx
+import type { ReactNode } from "react";
+
+declare const auth: { getAccessToken(): Promise<string> };
+
+// Above your own chat, built on useCreateRun and the answer hooks.
+function SupportChat({ children }: { children: ReactNode }) {
+  return (
+    <ToolTokensProvider org="acme" tokens={{ "https://api.acme.com/mcp": () => auth.getAccessToken() }}>
+      {children}
+    </ToolTokensProvider>
+  );
+}
+```
+
+
 ## Hooks
 
 ### useAgentSearch
@@ -144,7 +174,9 @@ twin of `useAnswerToolUse`, which answers approvals: an answer here is
 content the agent reads, never a verdict.
 
 Hosts drawing their own screen use it directly; the session viewer binds
-it for its tool cards and its `onCustomToolUse` callback.
+it for its tool cards and its `onCustomToolUse` callback. Under a
+`ToolTokensProvider`, the host's tool tokens are written before the
+answer, which resumes the turn.
 
 **Returns** — `UseAnswerCustomToolUseReturn`
 
@@ -183,6 +215,9 @@ per-tool-use loading and error state.
 
 Platform builders who render their own approval UI use this hook
 directly; `ApprovalCard` takes the answer callback it produces.
+An answer resumes the turn: under a `ToolTokensProvider`, the host's tool
+tokens are written first, and a token function that fails sends no
+answer (`ToolTokenUnavailableError`, kept for that tool use).
 
 **Returns** — `UseAnswerToolUseReturn`
 
@@ -321,7 +356,9 @@ never from the run request: the sender's My vault when the conversation
 includes it (`sessionSpec.includeMyVault`), then the vaults it lists
 (`sessionSpec.vaults`), in order. On an existing conversation, change
 them with a session update (see `useSessionConversation`'s
-`sendFollowUp`).
+`sendFollowUp`). Under a `ToolTokensProvider`, the host's tool tokens
+are written as the sender's own logins first, and a token function that
+fails sends nothing (`ToolTokenUnavailableError`).
 
 **Returns** — `UseCreateRunReturn`
 
@@ -524,7 +561,7 @@ and escalates to `UseRunActionsReturn.terminate` on a repeat press.
     isSubmitting: { type: "boolean", description: "`true` while an action on this run is in flight.", required: true },
     pause: { type: "(reason?: string) => Promise<Run | null>", description: "Pause a running run (PENDING or IN_PROGRESS only).", required: true },
     recover: { type: "() => Promise<Run | null>", description: "Pick a FAILED run up where it stopped: the same turn runs again, steps that worked are not run again, and its values (a key fixed meanwhile) are read again. Needs `can_edit` on the run; refused for a run that was stopped (TERMINATED or CANCELLED) or while another turn of its session is unfinished.", required: true },
-    resume: { type: "() => Promise<Run | null>", description: "Resume a paused run.", required: true },
+    resume: { type: "() => Promise<Run | null>", description: "Resume a paused run. Under a `ToolTokensProvider`, the host's tool tokens are written first (as for recover).", required: true },
     terminate: { type: "(reason?: string) => Promise<Run | null>", description: "Terminate a running run immediately (PENDING or IN_PROGRESS only).", required: true },
   }}
 />

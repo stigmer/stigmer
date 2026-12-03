@@ -75,6 +75,8 @@ export type {
 export { AgentChat } from "./agent-chat/AgentChat.js";
 export type { AgentChatProps, AgentChatVariant } from "./agent-chat/AgentChat.js";
 export { AgentChatSetupError } from "./agent-chat/setup-error.js";
+export { ToolTokenUnavailableError } from "@stigmer/react-core";
+export type { ToolTokenGetter, ToolTokens } from "@stigmer/react-core";
 export type { AgentChatSetupReason } from "./agent-chat/setup-error.js";
 
 // Session — data hooks, behavior hooks, utilities (Session aggregate + conversation lifecycle)

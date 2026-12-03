@@ -12,12 +12,13 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
 
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { PluginStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 
 import type { RunPlugin } from "../../vault/resolve.js";
-import { runServers, turnServerName } from "../run-servers.js";
+import { agentServerNamed, runServers, turnServerName } from "../run-servers.js";
 import type { RunAgentHome } from "../run-servers.js";
 import type { RunSubagent } from "../run-subagents.js";
 
@@ -99,5 +100,22 @@ describe("runServers", () => {
 
   it("gathers nothing for a run with no agent, no subagent and no plugin", () => {
     expect(runServers({ agent: undefined, subagents: [], plugins: [] })).toEqual([]);
+  });
+});
+
+describe("agentServerNamed", () => {
+  it("reads the one server an agent writes under a name, at the agent's head, and nothing for a name it does not write", () => {
+    const agent = create(AgentSchema, {
+      metadata: { id: "agt_main", name: "Helper" },
+      spec: { mcpServers: [{ name: "zendesk", url: "https://acme-co.zendesk.com/mcp" }] },
+      status: { versionHash: "v".repeat(64) },
+    });
+    const server = agentServerNamed(agent, "zendesk");
+    expect(server?.home).toEqual({ kind: "agent", agentId: "agt_main", agentName: "Helper", agentVersion: "v".repeat(64) });
+    expect(agentServerNamed(agent, "jira")).toBeUndefined();
+  });
+
+  it("reads nothing from an agent with no spec", () => {
+    expect(agentServerNamed(create(AgentSchema, { metadata: { id: "agt_bare" } }), "zendesk")).toBeUndefined();
   });
 });

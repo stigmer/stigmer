@@ -63,8 +63,9 @@ export const DOMAIN_GROUPS: readonly DomainGroup[] = [
   {
     label: "Vaults & Config",
     // environment sits beside the vault: both are what a conversation's
-    // sandbox is given, and neither is a tool the agent calls.
-    slugs: ["vault", "environment", "connect-link", "workspace", "models"],
+    // sandbox is given, and neither is a tool the agent calls. tool-tokens
+    // is a host's own users' tokens, saved as their vault logins.
+    slugs: ["vault", "tool-tokens", "environment", "connect-link", "workspace", "models"],
   },
   {
     label: "Identity & Access",

@@ -24,7 +24,7 @@ export function listingWorkflowIdFor(attemptId: string): string {
  * queue (STIGMER_TASK_QUEUE) and the listing workflow is started on it. The
  * colon form of every per-sandbox queue name (sandbox/naming.ts
  * `SANDBOX_QUEUE_PREFIXES`); the id is
- * the listing's attempt id (domain/plugin/tools/execution-id.ts), unique
+ * the listing's attempt id (domain/server-tools/execution-id.ts), unique
  * per listing, so two listings never share a sandbox.
  */
 export function connectTaskQueueFor(connectExecutionId: string): string {

@@ -27,6 +27,7 @@ const (
 	AgentCommandController_Rename_FullMethodName           = "/ai.stigmer.agentic.agent.v1.AgentCommandController/rename"
 	AgentCommandController_Delete_FullMethodName           = "/ai.stigmer.agentic.agent.v1.AgentCommandController/delete"
 	AgentCommandController_TagVersion_FullMethodName       = "/ai.stigmer.agentic.agent.v1.AgentCommandController/tagVersion"
+	AgentCommandController_ListServerTools_FullMethodName  = "/ai.stigmer.agentic.agent.v1.AgentCommandController/listServerTools"
 )
 
 // AgentCommandControllerClient is the client API for AgentCommandController service.
@@ -116,6 +117,14 @@ type AgentCommandControllerClient interface {
 	// with an existing tag name moves it from the previous version to the
 	// specified version. Common tags: "stable", "production", "v2.0".
 	TagVersion(ctx context.Context, in *TagAgentVersionInput, opts ...grpc.CallOption) (*Agent, error)
+	// List the tools one of the agent's own MCP servers offers now, signed in
+	// as the caller. Nothing is stored.
+	//
+	// Errors:
+	//   - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+	//     vaults, or the server needs a sign-in the caller has not made
+	//   - NOT_FOUND: the agent, or the server in it, does not exist
+	ListServerTools(ctx context.Context, in *ListAgentServerToolsInput, opts ...grpc.CallOption) (*ListAgentServerToolsOutput, error)
 }
 
 type agentCommandControllerClient struct {
@@ -190,6 +199,16 @@ func (c *agentCommandControllerClient) TagVersion(ctx context.Context, in *TagAg
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Agent)
 	err := c.cc.Invoke(ctx, AgentCommandController_TagVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentCommandControllerClient) ListServerTools(ctx context.Context, in *ListAgentServerToolsInput, opts ...grpc.CallOption) (*ListAgentServerToolsOutput, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAgentServerToolsOutput)
+	err := c.cc.Invoke(ctx, AgentCommandController_ListServerTools_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -283,6 +302,14 @@ type AgentCommandControllerServer interface {
 	// with an existing tag name moves it from the previous version to the
 	// specified version. Common tags: "stable", "production", "v2.0".
 	TagVersion(context.Context, *TagAgentVersionInput) (*Agent, error)
+	// List the tools one of the agent's own MCP servers offers now, signed in
+	// as the caller. Nothing is stored.
+	//
+	// Errors:
+	//   - FAILED_PRECONDITION: a key the server needs is in none of the caller's
+	//     vaults, or the server needs a sign-in the caller has not made
+	//   - NOT_FOUND: the agent, or the server in it, does not exist
+	ListServerTools(context.Context, *ListAgentServerToolsInput) (*ListAgentServerToolsOutput, error)
 }
 
 // UnimplementedAgentCommandControllerServer should be embedded to have
@@ -312,6 +339,9 @@ func (UnimplementedAgentCommandControllerServer) Delete(context.Context, *AgentI
 }
 func (UnimplementedAgentCommandControllerServer) TagVersion(context.Context, *TagAgentVersionInput) (*Agent, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method TagVersion not implemented")
+}
+func (UnimplementedAgentCommandControllerServer) ListServerTools(context.Context, *ListAgentServerToolsInput) (*ListAgentServerToolsOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListServerTools not implemented")
 }
 func (UnimplementedAgentCommandControllerServer) testEmbeddedByValue() {}
 
@@ -459,6 +489,24 @@ func _AgentCommandController_TagVersion_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentCommandController_ListServerTools_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAgentServerToolsInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentCommandControllerServer).ListServerTools(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentCommandController_ListServerTools_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentCommandControllerServer).ListServerTools(ctx, req.(*ListAgentServerToolsInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AgentCommandController_ServiceDesc is the grpc.ServiceDesc for AgentCommandController service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -493,6 +541,10 @@ var AgentCommandController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "tagVersion",
 			Handler:    _AgentCommandController_TagVersion_Handler,
+		},
+		{
+			MethodName: "listServerTools",
+			Handler:    _AgentCommandController_ListServerTools_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

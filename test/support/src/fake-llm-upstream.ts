@@ -25,12 +25,16 @@
 //                                never captured: it is not a model call, and
 //                                a suite that saves a key must still read an
 //                                empty log. It answers by the key it is sent
-//                                (`x-api-key`, or a bearer token): 401 for
-//                                FAKE_REJECTED_KEY, 503 for
+//                                (`x-api-key`, `x-goog-api-key`, or a bearer
+//                                token): 401 for FAKE_REJECTED_KEY, 503 for
 //                                FAKE_UNANSWERED_KEY, and an empty model list
 //                                (200) for any other key, so a stack on the
 //                                fake can show a check's three answers
 //                                (accepted, rejected, not answered)
+//   GET  /v1beta/models        → Google's key check, the same three answers
+//                                in Google's shape: a refused key is 400
+//                                with the ErrorInfo reason API_KEY_INVALID,
+//                                as Google answers it, not a 401
 // Anything else answers 404 with a loud body — a lane the suite did not mean
 // to exercise must fail legibly, never consume a queued turn.
 //
@@ -75,7 +79,7 @@ import {
   type OpenAiChatCompletionBody,
 } from "./llm-wire.ts";
 
-/** The key the fake's key check refuses (401), as a provider refuses a wrong key. */
+/** The key the fake's key check refuses (401, or Google's 400 API_KEY_INVALID), as a provider refuses a wrong key. */
 export const FAKE_REJECTED_KEY = "sk-ant-fake-rejected";
 
 /** The key the fake's key check does not answer (503), as a provider that is down. */
@@ -125,7 +129,24 @@ export type UpstreamScript = UpstreamAnswer & {
 type UpstreamAnswer =
   // `headers` ride the 200 so a suite can see which upstream headers the
   // proxy relays (provider x-* headers) and which it strips (hop-by-hop).
-  | { kind: "anthropic"; body: AnthropicMessageBody; delayMs?: number; headers?: Record<string, string> }
+  //
+  // An Anthropic answer may instead be made from the request it answers
+  // (`respond`): a turn that must call one of the tools the request offers
+  // by a name the caller does not know in advance (a coding agent names the
+  // MCP server, so the tool reads `mcp__<its name>__echo`), or that answers
+  // differently once a tool's result comes back.
+  | {
+      kind: "anthropic";
+      body: AnthropicMessageBody;
+      delayMs?: number;
+      headers?: Record<string, string>;
+    }
+  | {
+      kind: "anthropic";
+      respond: (request: CapturedUpstreamRequest) => AnthropicMessageBody;
+      delayMs?: number;
+      headers?: Record<string, string>;
+    }
   | { kind: "openai"; body: OpenAiChatCompletionBody; includeUsage?: boolean; delayMs?: number; headers?: Record<string, string> }
   // Google's answer, scripted as the same turn the Anthropic builders make
   // (llm-wire.ts geminiResponseOf turns it into Gemini's shape).
@@ -247,6 +268,17 @@ export class FakeLlmUpstream {
       }
       return;
     }
+    if (req.method === "GET" && path === "/v1beta/models") {
+      const key = presentedKey(req);
+      if (key === FAKE_REJECTED_KEY) {
+        writeJson(res, 400, geminiError(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key.", "API_KEY_INVALID"));
+      } else if (key === FAKE_UNANSWERED_KEY) {
+        writeJson(res, 503, geminiError(503, "UNAVAILABLE", "the fake is not answering key checks for this key"));
+      } else {
+        writeJson(res, 200, { models: [] });
+      }
+      return;
+    }
     const provider = providerOfPath(path);
     this.captured.push({
       provider,
@@ -288,14 +320,15 @@ export class FakeLlmUpstream {
     const wantsStream = provider === "google" ? isGeminiStreamPath(req.url ?? "") : isStreamingRequest(rawBody);
     switch (next.kind) {
       case "anthropic": {
+        const body = "respond" in next ? next.respond(request) : next.body;
         if (next.delayMs !== undefined) await delay(next.delayMs);
         if (res.destroyed) return;
         if (wantsStream) {
           res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", ...(next.headers ?? {}) });
-          writeAnthropicSseEvents(res, next.body);
+          writeAnthropicSseEvents(res, body);
           res.end();
         } else {
-          writeJson(res, 200, next.body, next.headers ?? {});
+          writeJson(res, 200, body, next.headers ?? {});
         }
         return;
       }
@@ -345,8 +378,9 @@ export class FakeLlmUpstream {
 // carrying the request's model so the caller's own model routing sees itself.
 function defaultReplyFor(provider: UpstreamProvider, model: string | undefined, text: string): UpstreamScript {
   if (provider === "anthropic" || provider === "google") {
-    const body = anthropicText(text);
-    return { kind: provider, body: model === undefined ? body : { ...body, model } };
+    const plain = anthropicText(text);
+    const body = model === undefined ? plain : { ...plain, model };
+    return provider === "anthropic" ? { kind: "anthropic", body } : { kind: "google", body };
   }
   const body = openAiText(text);
   return { kind: "openai", body: model === undefined ? body : { ...body, model } };
@@ -394,10 +428,12 @@ function flattenHeaders(req: IncomingMessage): Record<string, string> {
   return headers;
 }
 
-/** The key a request presents: Anthropic's `x-api-key`, else an OpenAI-style bearer token. */
+/** The key a request presents: Anthropic's `x-api-key`, Google's `x-goog-api-key`, else an OpenAI-style bearer token. */
 function presentedKey(req: IncomingMessage): string | undefined {
-  const header = req.headers["x-api-key"];
-  if (typeof header === "string" && header !== "") return header;
+  for (const name of ["x-api-key", "x-goog-api-key"] as const) {
+    const header = req.headers[name];
+    if (typeof header === "string" && header !== "") return header;
+  }
   const auth = req.headers.authorization;
   return auth?.startsWith("Bearer ") === true ? auth.slice("Bearer ".length) : undefined;
 }

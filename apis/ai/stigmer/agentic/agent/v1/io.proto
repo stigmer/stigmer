@@ -3,6 +3,7 @@ syntax = "proto3";
 package ai.stigmer.agentic.agent.v1;
 
 import "ai/stigmer/agentic/agent/v1/api.proto";
+import "ai/stigmer/agentic/plugin/v1/io.proto";
 import "ai/stigmer/commons/apiresource/field_options.proto";
 import "ai/stigmer/commons/apiresource/io.proto";
 import "buf/validate/validate.proto";
@@ -86,4 +87,25 @@ message EmbeddingCoverage {
   // The tool addresses whose sign-in a vault of the embedding settings
   // holds, so the app user need not sign in to them.
   repeated string sign_in_addresses = 2;
+}
+
+// ListAgentServerToolsInput names one MCP server an agent writes itself
+// (an entry of its spec.mcp_servers) whose tools to list.
+message ListAgentServerToolsInput {
+  // System-generated ID of the agent.
+  string agent_id = 1 [(buf.validate.field).required = true];
+
+  // The server's name in the agent (an AgentMcpServer name).
+  string server = 2 [(buf.validate.field).required = true];
+
+  // Organization whose runner reaches the server; the caller's My vault in
+  // it supplies the server's keys and sign-in.
+  string org = 3 [(buf.validate.field).string.min_len = 1];
+}
+
+// ListAgentServerToolsOutput lists the tools one of an agent's own MCP
+// servers offers now.
+message ListAgentServerToolsOutput {
+  // The tools, in the order the server listed them.
+  repeated ai.stigmer.agentic.plugin.v1.PluginTool tools = 1;
 }

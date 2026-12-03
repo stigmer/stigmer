@@ -14,6 +14,7 @@
 // importer (scripts/react-core-internal.test.mjs). This entry is left out of
 // the generated reference.
 
+export { isAppUser } from "./agent/appUser.js";
 export { fromProtoInteractionMode, toProtoInteractionMode } from "./composer/interaction-mode.js";
 export { ApiResourceKind } from "./deployment-mode.js";
 export { ExecutionTargetContext, useExecutionTarget } from "./execution-target-context.js";
@@ -64,3 +65,6 @@ export { useFileReviewRowFile } from "./run/FileReviewContext.js";
 export { useResourceCount, useResourceList, useResourceSearch } from "./search/index.js";
 export { fromProtoExecutionTarget, toProtoExecutionTarget } from "./session/execution-target.js";
 export { mapPatchHunks } from "./version-history/diff-hunks.js";
+export { ToolTokensContext, useToolTokens, withToolTokens } from "./tool-tokens/tool-tokens.js";
+export type { ToolTokensValue } from "./tool-tokens/tool-tokens.js";
+export { normalizeAddress } from "./vault/address.js";

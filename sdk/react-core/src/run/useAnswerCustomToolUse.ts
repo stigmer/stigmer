@@ -6,6 +6,7 @@ import { AnswerCustomToolUseInputSchema } from "@stigmer/apis/ai/stigmer/agentic
 import { useStigmer } from "../hooks.js";
 import { toError } from "../internal/toError.js";
 import { useKeyedSubmission } from "../internal/useKeyedSubmission.js";
+import { useToolTokens, withToolTokens } from "../tool-tokens/tool-tokens.js";
 
 /** How an answer to one of the app's own tools is sent. */
 export interface CustomToolAnswerOptions {
@@ -55,7 +56,9 @@ export interface UseAnswerCustomToolUseReturn {
  * content the agent reads, never a verdict.
  *
  * Hosts drawing their own screen use it directly; the session viewer binds
- * it for its tool cards and its `onCustomToolUse` callback.
+ * it for its tool cards and its `onCustomToolUse` callback. Under a
+ * `ToolTokensProvider`, the host's tool tokens are written before the
+ * answer, which resumes the turn.
  *
  * @example
  * ```tsx
@@ -76,6 +79,7 @@ export interface UseAnswerCustomToolUseReturn {
  */
 export function useAnswerCustomToolUse(): UseAnswerCustomToolUseReturn {
   const stigmer = useStigmer();
+  const toolTokens = useToolTokens();
   const keyed = useKeyedSubmission<void>();
   const [error, setError] = useState<Error | null>(null);
 
@@ -88,7 +92,8 @@ export function useAnswerCustomToolUse(): UseAnswerCustomToolUseReturn {
     async (sessionId: string, customToolUseId: string, text: string, options?: CustomToolAnswerOptions): Promise<void> => {
       setError(null);
       try {
-        await keyed.run(customToolUseId, async () => {
+        // An answer resumes the turn: the host's tool tokens are written first.
+        await keyed.run(customToolUseId, () => withToolTokens(toolTokens, async () => {
           await stigmer.session.answerCustomToolUse(
             create(AnswerCustomToolUseInputSchema, {
               sessionId,
@@ -97,13 +102,13 @@ export function useAnswerCustomToolUse(): UseAnswerCustomToolUseReturn {
               isError: options?.isError === true,
             }),
           );
-        });
+        }));
       } catch (err) {
         setError(toError(err));
         throw err;
       }
     },
-    [stigmer, keyed.run],
+    [stigmer, toolTokens, keyed.run],
   );
 
   return useMemo(

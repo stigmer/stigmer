@@ -18,7 +18,7 @@
       "slug": "agent",
       "title": "Agent",
       "description": "Hooks and components for agent definitions, search, setup orchestration, and detail views.",
-      "hooks": 12,
+      "hooks": 13,
       "components": 9
     },
     {
@@ -412,6 +412,13 @@
       "description": "",
       "hooks": 5,
       "components": 4
+    },
+    {
+      "slug": "tool-tokens",
+      "title": "tool-tokens",
+      "description": "",
+      "hooks": 0,
+      "components": 1
     },
     {
       "slug": "upload",

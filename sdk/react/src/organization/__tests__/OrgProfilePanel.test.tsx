@@ -3,8 +3,10 @@
  * edit, and the profile is editable only by a caller the server allows
  * `can_edit`: anyone it refuses reads muted fields, a line naming the
  * admins, and no Save, and nobody sees either state until the check
- * settles. The federation-issuer summary's empty state follows the caller's
- * rights, and the slug is renamable by owners only, and never on a server
+ * settles. A failed check keeps the fields read-only with no Save, says it
+ * could not check, and Try again asks again. The federation-issuer summary's
+ * empty state follows the caller's rights, inviting a setup only on the
+ * server's yes, and the slug is renamable by owners only, and never on a server
  * that holds one organization. A rename lands once: the Rename action stays
  * disabled until the panel shows the renamed slug. A save or a rename inside
  * an OrgProvider refreshes its organizations once, keeps the active one
@@ -174,6 +176,7 @@ describe("OrgProfilePanel save payload", () => {
 
 describe("OrgProfilePanel edit gate", () => {
   const ADMINS_LINE = "Only organization admins can edit this profile.";
+  const CHECK_FAILED_LINE = /Could not check whether you may edit this profile\./;
   const fields = () =>
     [/^Name/, /^Description/, /^Logo address/].map(
       (label) => screen.getByLabelText(label) as HTMLInputElement | HTMLTextAreaElement,
@@ -239,15 +242,46 @@ describe("OrgProfilePanel edit gate", () => {
     expect(screen.queryByText(/characters$/)).toBeNull();
   });
 
-  it("leaves the form editable when the check fails, since the server re-checks the save", async () => {
-    const update = vi.fn(async () => ORG);
-    await renderFilled("failed", update);
+  it("keeps the fields read-only and unmuted on a failed check, with no Save and no admins line, and says it could not check", async () => {
+    const { update } = await renderFilled("failed");
 
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Acme Corporation" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
-
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(CHECK_FAILED_LINE)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByText(ADMINS_LINE)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    for (const field of fields()) {
+      expect(field.readOnly).toBe(true);
+      expect(field.className).not.toContain("stg:bg-muted-subtle");
+      expect(field.getAttribute("placeholder")).toBeNull();
+    }
+    expect(screen.queryByText(/characters$/)).toBeNull();
+
+    const name = screen.getByLabelText("Name");
+    fireEvent.change(name, { target: { value: "Acme Corporation" } });
+    fireEvent.submit(name.closest("form")!);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("asks again on Try again, and opens the form once the server says yes", async () => {
+    // The first `can_edit` ask fails; every later one is a yes.
+    let editAsked = false;
+    const checkMyPermission = vi.fn((input: CheckMyPermissionInput) => {
+      if (input.relation !== "can_edit") return Promise.resolve({ isAuthorized: false });
+      if (editAsked) return Promise.resolve({ isAuthorized: true });
+      editAsked = true;
+      return Promise.reject(new Error("permission service unavailable"));
+    });
+    renderPanel(createMockStigmer({ checkMyPermission }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(screen.queryByText(CHECK_FAILED_LINE)).toBeNull();
+    expect(screen.queryByText(ADMINS_LINE)).toBeNull();
+    for (const field of fields()) expect(field.readOnly).toBe(false);
+    const editAsks = checkMyPermission.mock.calls.filter(([input]) => input.relation === "can_edit");
+    expect(editAsks).toHaveLength(2);
   });
 
   it("gives a caller allowed can_edit the editable form, with no admins line", async () => {
@@ -267,13 +301,21 @@ describe("OrgProfilePanel edit gate", () => {
 });
 
 describe("OrgProfilePanel federation-issuer summary", () => {
+  /**
+   * Renders the cloud panel. The server answers every relation alike, or,
+   * given `"create-check-fails"`, allows every relation but fails the
+   * `can_create_federation_issuer` check.
+   */
   function renderCloudPanel(
-    isAuthorized: boolean,
+    answer: boolean | "create-check-fails",
     providers: FederationIssuer[] = [],
   ) {
-    const checkMyPermission = vi.fn(async (_input: CheckMyPermissionInput) => ({
-      isAuthorized,
-    }));
+    const checkMyPermission = vi.fn(async (input: CheckMyPermissionInput) => {
+      if (answer === "create-check-fails" && input.relation === "can_create_federation_issuer") {
+        throw new Error("permission service unavailable");
+      }
+      return { isAuthorized: answer !== false };
+    });
     const client = {
       organization: { get: vi.fn(async () => ORG), update: vi.fn(async () => ORG) },
       federationIssuer: { list: vi.fn(async () => ({ entries: providers, nextPageToken: "" })) },
@@ -319,6 +361,15 @@ describe("OrgProfilePanel federation-issuer summary", () => {
       (await screen.findByText(name)).parentElement?.textContent;
     expect(await row("Platform")).toBe("PlatformJIT");
     expect(await row("Manual")).toBe("Manual");
+  });
+
+  it("neither invites setting one up nor names the admins when the create check fails", async () => {
+    renderCloudPanel("create-check-fails");
+    expect(await screen.findByText("No federation issuers configured.")).toBeTruthy();
+    expect(screen.queryByText("Set up federated authentication")).toBeNull();
+    expect(
+      screen.queryByText("Federation issuers are managed by your organization's admins."),
+    ).toBeNull();
   });
 
   it("invites setting one up when the caller may create federation issuers", async () => {

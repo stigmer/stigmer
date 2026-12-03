@@ -56,12 +56,26 @@ function requireEnv(name: string): string {
 }
 
 /**
+ * The providers an organization saves a key for, in the key contract's order
+ * (billing/providerkey/v1 io.proto, the `provider` field's `in` list). This
+ * package does not depend on the server, so the list is its own, and
+ * cloud-key-tenancy.test.ts holds it equal to the contract's descriptor: a
+ * provider the contract gains fails that test instead of leaving a tenancy
+ * without its key.
+ */
+export const CONFORMANCE_PROVIDERS = ["anthropic", "openai", "google"] as const;
+
+/** A provider an organization saves a key for. */
+export type ConformanceProvider = (typeof CONFORMANCE_PROVIDERS)[number];
+
+/**
  * The provider keys keyTenancy saves on a tenancy, by provider: what the
  * proxy injects upstream for that org's calls.
  */
-export const CONFORMANCE_PROVIDER_KEYS: Readonly<Record<"anthropic" | "openai", string>> = {
+export const CONFORMANCE_PROVIDER_KEYS: Readonly<Record<ConformanceProvider, string>> = {
   anthropic: "sk-ant-conformance-org-key",
   openai: "sk-conformance-openai-org-key",
+  google: "AQ.conformance-google-org-key",
 };
 
 export class CloudTarget implements TargetProfile {
@@ -397,8 +411,8 @@ export class CloudTarget implements TargetProfile {
   // call the console's Provider keys section makes. The key check a save
   // makes reaches the environment's fake upstream, which answers it.
   async keyTenancy(org: string): Promise<void> {
-    for (const [provider, apiKey] of Object.entries(CONFORMANCE_PROVIDER_KEYS)) {
-      await this.clients().providerKeyCommand.set({ org, provider, apiKey });
+    for (const provider of CONFORMANCE_PROVIDERS) {
+      await this.clients().providerKeyCommand.set({ org, provider, apiKey: CONFORMANCE_PROVIDER_KEYS[provider] });
     }
   }
 

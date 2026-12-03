@@ -144,6 +144,9 @@ export class MockOAuthAuthorizationServer {
 
   private server: Server | undefined;
   private tokenSerial = 0;
+  // Every access token the token endpoint gave out, so a tool server fronted
+  // by this login can tell its own tokens from anyone else's.
+  private issuedAccessTokens = new Set<string>();
   private clientSerial = 0;
   private discoveryPaths: string[] = [];
   private protectedResourcePaths: string[] = [];
@@ -191,6 +194,12 @@ export class MockOAuthAuthorizationServer {
   // always "mock-dcr-client-1" and the first issued refresh token is always
   // "mock-refresh-token-1" — assertions stay order-independent no matter how
   // many earlier tests in the file ran handshakes.
+  // Whether this login server gave out `token` as an access token since its
+  // last reset: what a tool server fronted by it checks a Bearer against.
+  issuedAccessToken(token: string): boolean {
+    return this.issuedAccessTokens.has(token);
+  }
+
   reset(): void {
     this.omitRegistrationEndpoint = false;
     this.discoveryStatus = 200;
@@ -212,6 +221,7 @@ export class MockOAuthAuthorizationServer {
     this.tokenExpiresIn = 3600;
     this.issueRefreshToken = false;
     this.tokenSerial = 0;
+    this.issuedAccessTokens = new Set<string>();
     this.clientSerial = 0;
     this.discoveryPaths = [];
     this.dcrRequests = [];
@@ -443,6 +453,7 @@ export class MockOAuthAuthorizationServer {
     }
 
     this.tokenSerial += 1;
+    this.issuedAccessTokens.add(`mock-access-token-${this.tokenSerial}`);
     respondJson(res, 200, {
       access_token: `mock-access-token-${this.tokenSerial}`,
       token_type: "Bearer",

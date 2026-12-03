@@ -973,12 +973,47 @@ rows:
     observability: launcher
     caller: primary
     needs: [fake-llm-upstream, keyed-org, agent-execution]
+  - id: proxy.llm.google.relays-sse-and-injects-provider-key
+    surface: proxy
+    lane: >-
+      llm
+    behavior: >-
+      POST /v1/proxy/llm/google/v1beta/models/<id>:streamGenerateContent?alt=sse with a valid bearer and an execution scope header relays the request to the Google upstream with x-goog-api-key set to the execution's organization's own Google key and no Authorization or x-api-key header, and streams the upstream SSE back with content-type text/event-stream.
+    class: behavior
+    disposition: conformance
+    observability: launcher
+    caller: primary
+    needs: [fake-llm-upstream, keyed-org, agent-execution]
+  - id: proxy.llm.google.serves-only-metered-calls-404
+    surface: proxy
+    lane: >-
+      llm
+    behavior: >-
+      A Google model call the meter cannot read answers 404 and never reaches the upstream: streamGenerateContent whose query is anything but exactly alt=sse, and a model id that is not a plain name (an encoded slash, a dot-dot segment).
+    class: behavior
+    disposition: conformance
+    observability: launcher
+    caller: primary
+    needs: [fake-llm-upstream, keyed-org, agent-execution]
+    note: >-
+      The lane keeps a run to its model calls and serves only what it counts; Google's stream without alt=sse is a JSON array no runner sends.
   - id: proxy.llm.usage.anthropic-sse-usage-lands
     surface: proxy
     lane: >-
       llm
     behavior: >-
       After an Anthropic stream whose message_start/message_delta carry input and output tokens, the named run's getRunUsageReport counts the call and its tokens (llm_call_count and total_tokens move, served by the organization's key; metered because the scope named an execution). The wire carries no total, so the total is its input and output tokens.
+    class: behavior
+    disposition: conformance
+    observability: launcher
+    caller: primary
+    needs: [fake-llm-upstream, keyed-org, agent-execution]
+  - id: proxy.llm.usage.google-sse-usage-lands
+    surface: proxy
+    lane: >-
+      llm
+    behavior: >-
+      After a Gemini stream whose every frame repeats the usage so far, the named run's getRunUsageReport counts the call once: input tokens are the prompt less its cached part, the cached part is cache-read input, output tokens are the answer's and the thinking's together, reasoning tokens are the thinking's, and the total is Google's totalTokenCount, served by the organization's key.
     class: behavior
     disposition: conformance
     observability: launcher
@@ -1045,6 +1080,17 @@ rows:
     needs: [fake-llm-upstream, keyed-org, agent-execution]
     note: >-
       Observed by removing the org's key after its run was admitted: the proxy is the backstop for every call run admission could not see (a sub-agent on another provider, a key removed mid-run). An unscoped call has no organization to serve; every lane requires the scope header, so the edge refuses it earlier (proxy.llm.scope.missing-scope-header-403-when-required).
+  - id: proxy.llm.google.keyless-403-google-shaped
+    surface: proxy
+    lane: >-
+      llm
+    behavior: >-
+      A scoped Google call for an organization that holds no Google key answers 403, content-type application/json, header x-should-retry false, with Google's error envelope (error.code 403, error.status PERMISSION_DENIED) whose error.message carries the sentinel STIGMER_PROVIDER_KEY_REQUIRED, and never reaches the upstream.
+    class: carve-out
+    disposition: conformance
+    observability: launcher
+    caller: primary
+    needs: [fake-llm-upstream, keyed-org, agent-execution]
   - id: proxy.llm.scope.foreign-execution-403
     surface: proxy
     lane: >-
@@ -1147,6 +1193,17 @@ rows:
       llm
     behavior: >-
       An upstream 401, 403, insufficient_quota 429 or billing 400 on the organization's own key is relayed with its own status, never rewritten to 503, in the provider's error envelope with the provider's message kept and marked with the sentinel STIGMER_ORGANIZATION_PROVIDER_KEY.
+    class: carve-out
+    disposition: conformance
+    observability: launcher
+    caller: primary
+    needs: [fake-llm-upstream, keyed-org, agent-execution]
+  - id: proxy.llm.google.organization-key-failures-keep-details
+    surface: proxy
+    lane: >-
+      llm
+    behavior: >-
+      A Google 400 API_KEY_INVALID or 429 RESOURCE_EXHAUSTED on the organization's own key is relayed with its status in Google's envelope: error.code and error.status are Google's, error.message keeps Google's message and carries the sentinel STIGMER_ORGANIZATION_PROVIDER_KEY, and error.details are Google's, verbatim.
     class: carve-out
     disposition: conformance
     observability: launcher

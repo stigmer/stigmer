@@ -5,6 +5,7 @@ import {
   getDefaultModel,
   getModelVisionCapability,
   getRequestProfile,
+  isModelListedFor,
   resolveToApiModelId,
   _resetRegistryCache,
   registryIdOf,
@@ -539,5 +540,62 @@ describe("registryIdOf", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("network error"));
 
     expect(await registryIdOf("claude-haiku-4-5-20251001")).toBe("claude-haiku-4-5-20251001");
+  });
+});
+
+describe("a prefixed name is the row it names (catalog-name.ts)", () => {
+  beforeEach(() => {
+    _resetRegistryCache();
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    _resetRegistryCache();
+  });
+
+  const ROWS: MockModel[] = [
+    {
+      id: "gemini-4-hydrogen",
+      provider: "google",
+      costTier: "standard",
+      harness: "stigmer",
+      maxOutputTokens: 65_536,
+      contextWindowTokens: 1_048_576,
+      capabilities: { toolUse: true, vision: true, thinking: false, adaptiveThinking: true, thinkingRequired: true },
+    },
+    { id: "gemini-3.5-flash-lite", provider: "google", costTier: "economy", harness: "stigmer" },
+    { id: "claude-haiku-4.5", apiModelId: "claude-haiku-4-5-20251001", provider: "anthropic", costTier: "economy", harness: "stigmer" },
+    { id: "claude-haiku-4.5", apiModelId: "claude-haiku-4-5-20251001", provider: "anthropic", costTier: "economy", harness: "claude" },
+  ];
+
+  it("reads a prefixed Google name's limits and thinking from its row", async () => {
+    mockRegistryResponse(ROWS);
+    expect(await getRequestProfile("google:gemini-4-hydrogen", "stigmer")).toEqual({
+      maxOutputTokens: 65_536,
+      contextWindowTokens: 1_048_576,
+      thinking: { shape: "adaptive", required: true },
+    });
+    expect(await getModelVisionCapability("google:gemini-4-hydrogen")).toBe(true);
+  });
+
+  it("resolves a prefixed name to its row's provider id, unprefixed, as the bare name does", async () => {
+    mockRegistryResponse(ROWS);
+    expect(await resolveToApiModelId("google:gemini-4-hydrogen")).toBe("gemini-4-hydrogen");
+    expect(await resolveToApiModelId("anthropic:claude-haiku-4.5")).toBe("claude-haiku-4-5-20251001");
+    expect(await registryIdOf("anthropic:claude-haiku-4-5-20251001")).toBe("claude-haiku-4.5");
+  });
+
+  it("lists a prefixed name on the engine whose section lists its row, and picks its provider's economy row", async () => {
+    mockRegistryResponse(ROWS);
+    expect(await isModelListedFor("anthropic:claude-haiku-4.5", "claude")).toBe(true);
+    expect(await isModelListedFor("google:gemini-4-hydrogen", "claude")).toBe(false);
+    expect(await getEconomyModel("google:gemini-4-hydrogen")).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("leaves a prefix of another provider than the row's, and a rest no row lists, unmatched", async () => {
+    mockRegistryResponse(ROWS);
+    expect(await getRequestProfile("openai:gemini-4-hydrogen", "stigmer")).toBeUndefined();
+    expect(await resolveToApiModelId("google:gemini-9-unlisted")).toBe("google:gemini-9-unlisted");
+    expect(await registryIdOf("google:gemini-9-unlisted")).toBe("google:gemini-9-unlisted");
   });
 });

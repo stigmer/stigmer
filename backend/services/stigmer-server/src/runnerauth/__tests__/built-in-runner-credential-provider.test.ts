@@ -55,7 +55,7 @@ import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityacco
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 
 import type { AccountsByCaller } from "../../domain/identityaccount/resolve.js";
-import { newConnectExecutionId } from "../../domain/plugin/tools/execution-id.js";
+import { newConnectExecutionId } from "../../domain/server-tools/execution-id.js";
 import type { OrganizationAdmission } from "../../pipeline/steps/refuse-bound-elsewhere.js";
 import { BOUND_ELSEWHERE_DENY_REASON } from "../../authorization/credential-binding.js";
 import type { CallerIdentity } from "../../extensions/identity.js";
@@ -127,7 +127,7 @@ const CONNECT_ATTEMPT: ConnectAttemptRecord = {
   org: "acme",
   createdBy: HUMAN,
   person: HUMAN,
-  pluginId: "plg_carols",
+  holder: { kind: "plugin", pluginId: "plg_carols" },
   server: "tickets",
   createdAt: 0,
   // Far in the future: the arms here pin identity, not expiry.
