@@ -46,10 +46,6 @@ type Project = (typeof PROJECTS)[number];
 
 /** The small grey labels (`text-subtle`): the home, blog and releases pages' footer, and across the home page. */
 const SUBTLE_LABELS: KnownViolation = { rule: "color-contrast", issue: "stigmer#2574" };
-/** The home page's "How it fits" picture: its unlit boxes' detail lines. */
-const PICTURE_DETAILS: KnownViolation = { rule: "color-contrast", issue: "stigmer#3386" };
-/** The quickstart's "On your machine" tab, whose id holds a space. */
-const QUICKSTART_TAB_ID: KnownViolation = { rule: "aria-valid-attr-value", issue: "stigmer#3385" };
 
 /**
  * The rules each page fails today, at each width, against the issue that
@@ -58,10 +54,8 @@ const QUICKSTART_TAB_ID: KnownViolation = { rule: "aria-valid-attr-value", issue
  * until both are fixed; it fails as stale once neither fails.
  */
 const KNOWN_VIOLATIONS: Readonly<Partial<Record<`${PagePath} ${Project}`, readonly KnownViolation[]>>> = {
-  "/ narrow": [SUBTLE_LABELS, PICTURE_DETAILS],
-  "/ wide": [SUBTLE_LABELS, PICTURE_DETAILS],
-  "/docs/getting-started/quickstart narrow": [QUICKSTART_TAB_ID],
-  "/docs/getting-started/quickstart wide": [QUICKSTART_TAB_ID],
+  "/ narrow": [SUBTLE_LABELS],
+  "/ wide": [SUBTLE_LABELS],
   "/blog narrow": [SUBTLE_LABELS],
   "/blog wide": [SUBTLE_LABELS],
   "/blog/infrastructure-as-yaml narrow": [SUBTLE_LABELS],

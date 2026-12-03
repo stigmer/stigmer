@@ -6539,6 +6539,45 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fumadocs-ui@patch:fumadocs-ui@npm%3A15.8.5#~/.yarn/patches/fumadocs-ui-npm-15.8.5-2c5c4db2ed.patch":
+  version: 15.8.5
+  resolution: "fumadocs-ui@patch:fumadocs-ui@npm%3A15.8.5#~/.yarn/patches/fumadocs-ui-npm-15.8.5-2c5c4db2ed.patch::version=15.8.5&hash=0144db"
+  dependencies:
+    "@radix-ui/react-accordion": "npm:^1.2.12"
+    "@radix-ui/react-collapsible": "npm:^1.1.12"
+    "@radix-ui/react-dialog": "npm:^1.1.15"
+    "@radix-ui/react-direction": "npm:^1.1.1"
+    "@radix-ui/react-navigation-menu": "npm:^1.2.14"
+    "@radix-ui/react-popover": "npm:^1.1.15"
+    "@radix-ui/react-presence": "npm:^1.1.5"
+    "@radix-ui/react-scroll-area": "npm:^1.2.10"
+    "@radix-ui/react-slot": "npm:^1.2.3"
+    "@radix-ui/react-tabs": "npm:^1.1.13"
+    class-variance-authority: "npm:^0.7.1"
+    fumadocs-core: "npm:15.8.5"
+    lodash.merge: "npm:^4.6.2"
+    next-themes: "npm:^0.4.6"
+    postcss-selector-parser: "npm:^7.1.0"
+    react-medium-image-zoom: "npm:^5.4.0"
+    scroll-into-view-if-needed: "npm:^3.1.0"
+    tailwind-merge: "npm:^3.3.1"
+  peerDependencies:
+    "@types/react": "*"
+    next: 14.x.x || 15.x.x
+    react: 18.x.x || 19.x.x
+    react-dom: 18.x.x || 19.x.x
+    tailwindcss: ^3.4.14 || ^4.0.0
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    next:
+      optional: true
+    tailwindcss:
+      optional: true
+  checksum: 10c0/473303939fd65177eadf661b5595a060c93fe2f4452b015506f8c9b07977bac768e8f4437acdc2b213835798839b44070aa7d3d47a387137b26000ef00ff4085
+  languageName: node
+  linkType: hard
+
 "function-bind@npm:^1.1.2":
   version: 1.1.2
   resolution: "function-bind@npm:1.1.2"

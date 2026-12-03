@@ -68,7 +68,8 @@
     "@stigmer/react-core": "file:../sdk/react-core",
     "@stigmer/session-log": "file:../backend/libs/ts/session-log",
     "@stigmer/design-tokens": "file:../sdk/theme",
-    "@stigmer/tool-vocabulary": "file:../backend/libs/ts/tool-vocabulary"
+    "@stigmer/tool-vocabulary": "file:../backend/libs/ts/tool-vocabulary",
+    "fumadocs-ui@npm:15.8.5": "patch:fumadocs-ui@npm%3A15.8.5#~/.yarn/patches/fumadocs-ui-npm-15.8.5-2c5c4db2ed.patch"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

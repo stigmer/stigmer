@@ -1,0 +1,11 @@
+diff --git a/dist/components/tabs.js b/dist/components/tabs.js
+index 6bad2ba0e974471f8e6be4c5a351524b117b702a..50d8590e90e7a40ed736d3477952dcaf46b30618 100644
+--- a/dist/components/tabs.js
++++ b/dist/components/tabs.js
+@@ -60,5 +60,5 @@ function useCollectionIndex() {
+  * only escape whitespaces in values in simple mode
+  */
+ function escapeValue(v) {
+-    return v.toLowerCase().replace(/\s/, '-');
++    return v.toLowerCase().replace(/\s+/g, '-');
+ }

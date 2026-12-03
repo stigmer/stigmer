@@ -122,6 +122,21 @@ describe("JobThroughStigmer", () => {
     for (const word of [JOB.customer, JOB.ledger, JOB.report]) expect(picture.textContent, word).toContain(word);
   });
 
+  it("dims a box's name at rest and never its detail line, which dimmed would fall under text contrast", () => {
+    const picture = drawing();
+    for (const [id, { name, detail }] of Object.entries(PLACES)) {
+      const box = picture.querySelector(`[data-box][data-area="${id}"]`)!;
+      const spans = [...box.querySelectorAll("span")];
+      if (detail) {
+        const line = spans.find((span) => span.textContent === detail);
+        expect(line, `${id}'s detail line`).toBeDefined();
+        expect(line!.closest("[data-ink]"), `${id}'s detail line is in an ink layer`).toBeNull();
+      }
+      if (!box.querySelector("[data-ring]")) continue;
+      expect(box.querySelector(`[data-ink="${id}"]`)?.textContent, `${id}'s name dims and lights`).toBe(name);
+    }
+  });
+
   it("spells each word as the docs do", () => {
     const drawn = `${drawing().textContent} ${CAPTION}`.toLowerCase();
     for (const [word, file] of SPELLED_IN) {
