@@ -93,6 +93,7 @@
  * Plain node + docker CLI, no dependencies — runnable everywhere CI is.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -272,7 +273,14 @@ async function runThePage(steps, stack, fake) {
   const home = join(stack.workDir, "home");
   mkdirSync(home, { recursive: true });
   const cliBin = installStagedCli(join(stack.workDir, "cli"), { log });
-  const shell = { ...stack.env, HOME: home, PATH: `${cliBin}:${stack.env.PATH ?? ""}` };
+  // A home of its own for the CLI; Docker keeps the machine's own config
+  // (Docker Desktop's compose plugin and context live under ~/.docker).
+  const shell = {
+    ...stack.env,
+    HOME: home,
+    DOCKER_CONFIG: stack.env.DOCKER_CONFIG ?? join(homedir(), ".docker"),
+    PATH: `${cliBin}:${stack.env.PATH ?? ""}`,
+  };
   let cwd = stack.workDir;
   let started = false;
   const pasted = [];
