@@ -67,9 +67,9 @@ describe("the saved tier and thinking checks", () => {
 
   it("list the engine's thinking models, and none for an engine with none", () => {
     const thinking = create(RunConfigSchema, { modelName: "no-such-model", thinkingMode: ThinkingMode.ENABLED });
-    expect(savedThinkingModeRefusal(models, SITE, "claude", thinking)).toContain(
-      "models with a thinking mode on 'claude': claude-fable-5, claude-haiku-4.5",
-    );
+    const refusal = savedThinkingModeRefusal(models, SITE, "claude", thinking);
+    expect(refusal).toContain("models with a thinking mode on 'claude': claude-fable-5, ");
+    expect(refusal).toContain(", claude-haiku-4.5, ");
     const unknownEngine = savedThinkingModeRefusal(models, SITE, "no-such-engine", thinking);
     expect(unknownEngine).toContain("no thinking capability");
     expect(unknownEngine).not.toContain("models with a thinking mode");
