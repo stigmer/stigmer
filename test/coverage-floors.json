@@ -18,12 +18,12 @@
     "backend/libs/ts/outbound": {
       "lines": 93.3,
       "branches": 89,
-      "cases": 143
+      "cases": 144
     },
     "backend/libs/ts/plugin-package": {
       "lines": 95.9,
-      "branches": 90.9,
-      "cases": 644
+      "branches": 91,
+      "cases": 655
     },
     "backend/libs/ts/session-log": {
       "lines": 100,
@@ -48,32 +48,32 @@
     "backend/services/runner": {
       "lines": 97.3,
       "branches": 91.9,
-      "cases": 6678
+      "cases": 6790
     },
     "backend/services/stigmer-server": {
       "lines": 97.2,
-      "branches": 86.9,
-      "cases": 9439
+      "branches": 87,
+      "cases": 9533
     },
     "client-apps/cli": {
-      "lines": 93.4,
-      "branches": 84.7,
-      "cases": 2770
+      "lines": 93.5,
+      "branches": 84.9,
+      "cases": 2865
     },
     "client-apps/desktop": {
       "lines": 91.1,
       "branches": 79,
-      "cases": 379
+      "cases": 380
     },
     "client-apps/web": {
       "lines": 86.3,
       "branches": 74.9,
-      "cases": 474
+      "cases": 475
     },
     "coding-agents": {
       "lines": 100,
-      "branches": 97.2,
-      "cases": 118
+      "branches": 97.3,
+      "cases": 121
     },
     "ee/server": {
       "lines": 97,
@@ -101,14 +101,14 @@
       "cases": 419
     },
     "sdk/react": {
-      "lines": 92.3,
-      "branches": 84.7,
-      "cases": 6497
+      "lines": 92.4,
+      "branches": 84.8,
+      "cases": 6554
     },
     "sdk/react-core": {
-      "lines": 85.3,
-      "branches": 70.8,
-      "cases": 480
+      "lines": 87.6,
+      "branches": 74.6,
+      "cases": 551
     },
     "sdk/theme": {
       "lines": 96.1,
@@ -123,12 +123,12 @@
     "site": {
       "lines": 82.7,
       "branches": 75.9,
-      "cases": 637
+      "cases": 642
     },
     "test/conformance": {
-      "lines": 84.7,
-      "branches": 83.6,
-      "cases": 643
+      "lines": 85,
+      "branches": 83.8,
+      "cases": 654
     },
     "tools/codegen": {
       "lines": 91.5,
