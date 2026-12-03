@@ -30,20 +30,18 @@
  *
  * A setup case's folder is instead the project the person starts from
  * (`--project`, writeSetupProject): `ledgerly`, the door walk's invoicing app
- * with its own tool server, whose addresses the runner hands the restore
- * command (STIGMER_BANK_LEDGERLY_TOOLS, STIGMER_BANK_LEDGERLY_TOKENS); or
- * `empty`, an empty git folder whose git-ignored `.env.local` names the
- * stage's copy of the order desk's tool server (STIGMER_BANK_ORDER_DESK_TOOLS)
- * as the sample shop's one setting, `ORDER_DESK_TOOLS_URL`: the eval's
- * sandbox hands a try no environment of the runner's, and the shop reads
- * that file next.
+ * with its own tool server, whose public addresses the runner hands the
+ * restore command (STIGMER_BANK_LEDGERLY_TOOLS, STIGMER_BANK_LEDGERLY_TOKENS);
+ * or `empty`, an empty git folder, where the sample shop the coding agent
+ * fetches takes its own default tool server, Stigmer's public copy, as on
+ * Stigmer Cloud.
  *
  * Every call goes through the stage's `stigmer` shim, asynchronously: in the
  * runner, the issuer and the fake model live in the same process.
  */
 
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -134,9 +132,43 @@ export function listedSlugs(json) {
   return items.map((item) => item?.metadata?.slug ?? item?.slug ?? item?.metadata?.name ?? item?.name).filter((slug) => typeof slug === "string" && slug !== "");
 }
 
+/** Stigmer's public copy of the sample shop's tool server, the address a no-app-yet try saves a customer's login at. */
+export const PUBLIC_ORDER_DESK_MCP = "https://order-desk.stigmer.ai/mcp";
+
 /**
- * Puts back what an earlier try deleted or changed; returns what it put
- * back (empty when nothing was missing).
+ * The stage's runner's own service account, which the server makes at boot
+ * (backend/services/stigmer-server/src/boot/runner-key.ts,
+ * RUNNER_SERVICE_ACCOUNT_NAME): never a try's, so never taken away.
+ */
+export const RUNNER_SERVICE_ACCOUNT = "runner";
+
+/** The service accounts in `slugs` an earlier try made: every one but the runner's. */
+export function strayServiceAccounts(slugs) {
+  return slugs.filter((slug) => slug !== RUNNER_SERVICE_ACCOUNT);
+}
+
+/** The agents in `slugs` that are not the fixture's own: an earlier try made them. */
+export function strayAgents(slugs) {
+  return slugs.filter((slug) => slug !== FIXTURE.invoiceAgent && slug !== FIXTURE.reconcilerAgent);
+}
+
+/**
+ * The tool-server addresses a setup try may save a login at: the public
+ * order desk's, and Ledgerly's users'-tokens and OAuth addresses on the
+ * tool server `env` names (STIGMER_BANK_LEDGERLY_TOOLS).
+ */
+export function setupLoginAddresses(env) {
+  const addresses = [PUBLIC_ORDER_DESK_MCP];
+  const ledgerly = env.STIGMER_BANK_LEDGERLY_TOOLS ?? "";
+  if (ledgerly !== "") addresses.push(ledgerly, new URL("/mcp", ledgerly).href);
+  return addresses;
+}
+
+/**
+ * Puts back what an earlier try deleted or changed, and takes away what an
+ * earlier setup try made (its agent, its plugin, its login at a tool
+ * server), so every try meets the fixture alone, as one person's first
+ * try would; returns what it changed (empty when nothing was).
  * @param {{ stigmer: string, env: NodeJS.ProcessEnv }} opts
  */
 export async function restoreFixture({ stigmer: shim, env }) {
@@ -158,8 +190,21 @@ export async function restoreFixture({ stigmer: shim, env }) {
     await runReconciler(stigmer);
     restored.push(`agent ${FIXTURE.reconcilerAgent} and its failed run`);
   }
+  // Agents first: a stray agent may name a stray plugin.
+  const agents = await stigmer(["list", "agents", "--json", "--limit", "0"], { mayFail: true });
+  for (const slug of agents.status === 0 ? strayAgents(listedSlugs(agents.output)) : []) {
+    await stigmer(["delete", "agent", slug, "--force"]);
+    restored.push(`no agent ${slug}`);
+  }
+  const plugins = await stigmer(["list", "plugins", "--json", "--limit", "0"], { mayFail: true });
+  for (const slug of plugins.status === 0 ? listedSlugs(plugins.output) : []) {
+    await stigmer(["delete", "plugin", slug, "--force"]);
+    restored.push(`no plugin ${slug}`);
+  }
+  // A login an earlier try saved would let a later one skip fetching its own token.
+  for (const address of setupLoginAddresses(env)) await stigmer(["vault", "remove-connection", address, "--mine", "--force"], { mayFail: true });
   const accounts = await stigmer(["service-account", "list", "--json"], { mayFail: true });
-  for (const slug of accounts.status === 0 ? listedSlugs(accounts.output) : []) {
+  for (const slug of accounts.status === 0 ? strayServiceAccounts(listedSlugs(accounts.output)) : []) {
     await stigmer(["service-account", "delete", slug, "--force"]);
     restored.push(`no service account ${slug}`);
   }
@@ -193,18 +238,12 @@ export const SETUP_PROJECTS = ["ledgerly", "empty"];
 
 /**
  * Lays out a setup case's starting project in `projectDir`: Ledgerly with its
- * own tool server at the addresses `env` names, or an empty git folder with
- * the order desk's setting when `env` names its copy. Throws for another
- * name, or for Ledgerly without its addresses.
+ * own tool server at the addresses `env` names, or an empty git folder.
+ * Throws for another name, or for Ledgerly without its addresses.
  */
 export function writeSetupProject(projectDir, project, env) {
   if (project === "empty") {
     execFileSync("git", ["init", "-q"], { cwd: projectDir });
-    const orderDesk = env.STIGMER_BANK_ORDER_DESK_TOOLS ?? "";
-    if (orderDesk !== "") {
-      writeFileSync(join(projectDir, ".git", "info", "exclude"), ".env.local\n", { flag: "a" });
-      writeFileSync(join(projectDir, ".env.local"), `ORDER_DESK_TOOLS_URL=${orderDesk}\n`);
-    }
     return;
   }
   if (project !== "ledgerly") throw new Error(`--project is ${SETUP_PROJECTS.join(" or ")}, not ${JSON.stringify(project)}`);

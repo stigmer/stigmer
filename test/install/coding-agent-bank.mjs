@@ -34,14 +34,26 @@
  *     whatever an earlier try deleted or changed (`stigmer-bank-fixture`,
  *     on the stage's PATH);
  *   - for the setup cases, which start from a project rather than a set-up
- *     one: the stage's app tool server, behind Ledgerly (the door walk's
- *     app, which a setup case's scaffold lays out with
- *     `stigmer-bank-fixture --project=ledgerly`), and a copy of the sample
- *     shop's tool server, which the shop's one setting
- *     (ORDER_DESK_TOOLS_URL, in every try's environment) names, as it names
- *     Stigmer's public copy on Cloud; the agent each setup case makes calls
- *     its app's tool on the fake model (lib/coding-agent-bank.mjs,
- *     setupAgentScript).
+ *     one, tool servers that are public, as a developer's are on Stigmer
+ *     Cloud: the stage's app tool server behind two Cloudflare quick tunnels
+ *     (lib/quick-tunnel.mjs), behind Ledgerly (the door walk's app, which a
+ *     setup case's scaffold lays out with
+ *     `stigmer-bank-fixture --project=ledgerly`), and Stigmer's public copy
+ *     of the sample shop's tool server (order-desk.stigmer.ai), the shop's
+ *     own default; the agent each setup case makes calls its app's tool on
+ *     the fake model (lib/coding-agent-bank.mjs, setupAgentScript). Why
+ *     public: `claude plugin eval` fences a try's shell to its proxy, which
+ *     never carries loopback (Claude Code puts it in NO_PROXY, and no
+ *     operator setting reaches a try's sandbox), so a token the guide has
+ *     the coding agent fetch from a server on this machine never arrives;
+ *     and a public name that resolves here is refused by an agent's run.
+ *     Public, both are reached as on Cloud: the coding agent's shell
+ *     through the eval's proxy (TOOL_GRANTS names both hosts; the stage's
+ *     `node` turns on Node's proxy support, which Claude Code's sandbox
+ *     leaves off), and the agent's run with no computer. Two live
+ *     dependencies follow: a quick tunnel that never prints an address or
+ *     never answers stops the run before any paid try, in one line; and
+ *     the public order desk down fails the no-app-yet case at the token.
  * The plugin is the tree a release publishes: the CLI's pack carries
  * @stigmer/coding-agent-plugin beside it (the CLI depends on it, and
  * publish-libs --only packs the closure), stamped with the pack's version,
@@ -229,8 +241,8 @@ async function main() {
       cliCommand,
       binDir,
       cliHome: join(binDir, "home"),
-      toolServer: true,
-      orderDesk: true,
+      toolServerTunnel: true,
+      proxiedNode: true,
     });
     // The setup cases' agents call their app's own tool; queued first, as the fixture's answers never offer one.
     stage.fake.enqueue(setupAgentScript({ isTitleCall, anthropicText, anthropicToolUse }));
@@ -243,7 +255,7 @@ async function main() {
       restore,
       [
         "#!/bin/sh",
-        `STIGMER_BANK_LEDGERLY_TOOLS='${stage.toolServer.hostMcpUrl}' STIGMER_BANK_LEDGERLY_TOKENS='${stage.toolServer.hostTokenUrl}' STIGMER_BANK_ORDER_DESK_TOOLS='${stage.orderDesk.mcpUrl}' \\`,
+        `STIGMER_BANK_LEDGERLY_TOOLS='${stage.toolServer.hostMcpUrl}' STIGMER_BANK_LEDGERLY_TOKENS='${stage.toolServer.hostTokenUrl}' \\`,
         `  exec '${process.execPath}' '${fixtureLib}' --restore "$@"`,
         "",
       ].join("\n"),
@@ -252,8 +264,8 @@ async function main() {
 
     // The shim first, then this Node, which the sandbox must be able to read to run the CLI.
     const env = stage.env(process.env, [dirname(process.execPath)]);
-    // The sample shop's one tool-server setting names the stage's copy, as it names Stigmer's public copy on Cloud.
-    env.ORDER_DESK_TOOLS_URL = stage.orderDesk.mcpUrl;
+    // The sample shop takes its own default, Stigmer's public copy, as on Cloud: never a copy the operator's shell names.
+    delete env.ORDER_DESK_TOOLS_URL;
     // Claude Code's own key, when it signs in by one, is its alone: the shim drops it before the CLI.
     if (process.env.ANTHROPIC_API_KEY !== undefined) env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
     const resultPath = join(out, "result.json");
