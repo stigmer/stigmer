@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
@@ -42,6 +42,14 @@ export interface RunScoresProps {
  * reason. A run the platform could not grade says so quietly, with the
  * reason.
  *
+ * What a chip or "Make a test case" opens is drawn under the chip line, in
+ * the chips' order, then the note a thumb asks for, then an error: never
+ * inside the line, so the chips stay on one line. Several may be open at
+ * once. While anything is open the block under the line is marked
+ * `data-disclosed`, and the answer's quiet row (MessageEntry.tsx) reads
+ * the mark to take real room in the conversation and stay shown, so what
+ * opened pushes the next message down instead of covering it.
+ *
  * "Make a test case", revealed with the thumbs, opens the panel that turns
  * the run into a case the server builds (MakeTestCasePanel.tsx): downloaded
  * as a case folder, or added to one of the organization's evals as a new
@@ -63,7 +71,8 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const [written, setWritten] = useState<Score | undefined>(undefined);
   const [commentOpen, setCommentOpen] = useState(false);
   const [comment, setComment] = useState("");
-  const [caseOpen, setCaseOpen] = useState(false);
+  const [open, setOpen] = useState<ReadonlySet<Detail>>(NOTHING_OPEN);
+  const baseId = useId();
 
   if (data === null) return null;
 
@@ -104,8 +113,30 @@ export function RunScores({ runId, className }: RunScoresProps) {
     setCommentOpen(false);
   };
 
+  const toggle = (detail: Detail): void =>
+    setOpen((was) => {
+      const next = new Set(was);
+      if (!next.delete(detail)) next.add(detail);
+      return next;
+    });
+  const idOf = (detail: Detail): string => `${baseId}-${detail}`;
+  // Each detail that is open and has something to show, in the chips' order.
+  const details: { readonly detail: Detail; readonly body: ReactNode }[] = [];
+  if (open.has("flags") && health.kind === "flagged") details.push({ detail: "flags", body: <HealthDetail view={health} /> });
+  if (open.has("judge") && judge.kind === "graded") details.push({ detail: "judge", body: <JudgeDetail view={judge} /> });
+  if (open.has("eval") && evalView.kind === "graded") details.push({ detail: "eval", body: <EvalDetail view={evalView} /> });
+  if (open.has("case") && request !== "") details.push({ detail: "case", body: <MakeTestCasePanel runId={runId} org={org} /> });
+  const shown = new Set(details.map((entry) => entry.detail));
+  const noteShown = commentOpen && thumbs !== undefined;
+  const disclosed = details.length > 0 || noteShown || error !== null;
+  const control = (detail: Detail) => ({
+    open: open.has(detail),
+    controls: shown.has(detail) ? idOf(detail) : undefined,
+    onToggle: () => toggle(detail),
+  });
+
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
+    <div className={cn("stg:flex stg:min-w-0 stg:flex-col stg:gap-1", className)}>
       <div className="stg:flex stg:items-center stg:gap-1">
         <ThumbButton
           up
@@ -119,45 +150,66 @@ export function RunScores({ runId, className }: RunScoresProps) {
           disabled={isRating}
           onClick={() => onThumb(false)}
         />
-        <HealthChip view={health} />
-        <JudgeChip view={judge} />
-        <EvalChip view={evalView} />
-        {request !== "" && (
-          <MakeTestCaseButton
-            open={caseOpen}
-            onToggle={() => setCaseOpen((open) => !open)}
-          />
-        )}
+        <HealthChip view={health} {...control("flags")} />
+        <JudgeChip view={judge} {...control("judge")} />
+        <EvalChip view={evalView} {...control("eval")} />
+        {request !== "" && <MakeTestCaseButton {...control("case")} />}
       </div>
-      {caseOpen && request !== "" && <MakeTestCasePanel runId={runId} org={org} />}
-      {commentOpen && thumbs !== undefined && (
-        <form
-          onSubmit={(event) => onSubmitComment(event, thumbs)}
-          className="stg:flex stg:items-center stg:gap-2"
-        >
-          <TextInput
-            type="text"
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-            maxLength={RATING_COMMENT_MAX_LENGTH}
-            placeholder="Add a note (optional)"
-            aria-label="Note on this answer"
-            disabled={isRating}
-            className="stg:min-w-0 stg:flex-1"
-          />
-          <Button type="submit" variant="ghost" size="xs" disabled={isRating}>
-            Save
-          </Button>
-        </form>
-      )}
-      {error !== null && (
-        <FieldError>
-          {error.message}
-        </FieldError>
+      {disclosed && (
+        <div data-disclosed="" className="stg:flex stg:flex-col stg:gap-2">
+          {details.map(({ detail, body }) => (
+            <div key={detail} id={idOf(detail)}>
+              {body}
+            </div>
+          ))}
+          {noteShown && (
+            <form
+              onSubmit={(event) => onSubmitComment(event, thumbs)}
+              className="stg:flex stg:items-center stg:gap-2"
+            >
+              <TextInput
+                type="text"
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                maxLength={RATING_COMMENT_MAX_LENGTH}
+                placeholder="Add a note (optional)"
+                aria-label="Note on this answer"
+                disabled={isRating}
+                className="stg:min-w-0 stg:flex-1"
+              />
+              <Button type="submit" variant="ghost" size="xs" disabled={isRating}>
+                Save
+              </Button>
+            </form>
+          )}
+          {error !== null && (
+            <FieldError>
+              {error.message}
+            </FieldError>
+          )}
+        </div>
       )}
     </div>
   );
 }
+
+/** What a run's scores can open under their chip line. */
+type Detail = "flags" | "judge" | "eval" | "case";
+
+const NOTHING_OPEN: ReadonlySet<Detail> = new Set();
+
+/** A chip's or the test case button's part in what is open: whether its detail is, the id of the detail it shows, and its toggle. */
+interface DisclosureProps {
+  readonly open: boolean;
+  /** The id of the detail it opened, only while that detail is drawn. */
+  readonly controls: string | undefined;
+  readonly onToggle: () => void;
+}
+
+const DETAIL_LIST_CLASSES = cn(
+  UNSTYLED_LIST,
+  "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground",
+);
 
 const QUIET_BUTTON_CLASSES = cn(
   "stg:inline-flex stg:h-6 stg:w-6 stg:items-center stg:justify-center stg:rounded-md stg:transition",
@@ -196,8 +248,12 @@ function ThumbButton({
   );
 }
 
-function HealthChip({ view }: { readonly view: RunHealthView }) {
-  const [open, setOpen] = useState(false);
+const CHIP_CLASSES = cn(
+  "stg:ml-1 stg:inline-flex stg:h-6 stg:items-center stg:rounded-full stg:border stg:border-border stg:px-2 stg:text-xs",
+  "stg:hover:bg-accent-hover stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
+);
+
+function HealthChip({ view, open, controls, onToggle }: { readonly view: RunHealthView } & DisclosureProps) {
   if (view.kind === "pending" || view.kind === "healthy") return null;
   if (view.kind === "not-graded") {
     return (
@@ -209,33 +265,28 @@ function HealthChip({ view }: { readonly view: RunHealthView }) {
   // Narrowed to "flagged": a kind added to the union fails to compile here.
   const label = `${view.flags.length} ${view.flags.length === 1 ? "flag" : "flags"}`;
   return (
-    <span className="stg:ml-1 stg:inline-flex stg:flex-col stg:gap-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className={cn(
-          "stg:inline-flex stg:h-6 stg:items-center stg:rounded-full stg:border stg:border-border stg:px-2 stg:text-xs stg:text-status-degraded",
-          "stg:hover:bg-accent-hover stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
-        )}
-      >
-        {label}
-      </button>
-      {open && (
-        <ul
-          className={cn(
-            UNSTYLED_LIST,
-            "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground",
-          )}
-        >
-          {view.flags.map((flag) => (
-            <li key={flag.name}>
-              {flag.reason !== "" ? flag.reason : flag.name}
-            </li>
-          ))}
-        </ul>
-      )}
-    </span>
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn(CHIP_CLASSES, "stg:text-status-degraded")}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** Each flag's reason (its name where it gave none), opened from the health chip. */
+function HealthDetail({ view }: { readonly view: Extract<RunHealthView, { kind: "flagged" }> }) {
+  return (
+    <ul className={DETAIL_LIST_CLASSES}>
+      {view.flags.map((flag) => (
+        <li key={flag.name}>
+          {flag.reason !== "" ? flag.reason : flag.name}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -254,8 +305,7 @@ const RESULT_LABELS: Readonly<Record<CriterionResult, string>> = {
   [CriterionResult.not_applicable]: "not applicable",
 };
 
-function JudgeChip({ view }: { readonly view: JudgeView }) {
-  const [open, setOpen] = useState(false);
+function JudgeChip({ view, open, controls, onToggle }: { readonly view: JudgeView } & DisclosureProps) {
   if (view.kind === "none") return null;
   if (view.kind === "grading") {
     return (
@@ -279,46 +329,39 @@ function JudgeChip({ view }: { readonly view: JudgeView }) {
     ? "Judge: passed"
     : `Judge: ${view.failed} of ${view.criteria.length} failed`;
   return (
-    <span className="stg:ml-1 stg:inline-flex stg:flex-col stg:gap-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className={cn(
-          "stg:inline-flex stg:h-6 stg:items-center stg:rounded-full stg:border stg:border-border stg:px-2 stg:text-xs",
-          view.passed ? "stg:text-muted-foreground" : "stg:text-status-degraded",
-          "stg:hover:bg-accent-hover stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
-        )}
-      >
-        {label}
-      </button>
-      {open && (
-        <ul
-          className={cn(
-            UNSTYLED_LIST,
-            "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground",
-          )}
-        >
-          {view.criteria.map((criterion) => (
-            <li key={criterion.name}>
-              {RUBRIC_LABELS[criterion.name] ?? criterion.name}:{" "}
-              {RESULT_LABELS[criterion.result]}
-              {criterion.reason !== "" ? ` — ${criterion.reason}` : ""}
-            </li>
-          ))}
-          {view.model !== "" && (
-            <li className="stg:text-muted-foreground">
-              Graded by {view.model}
-            </li>
-          )}
-        </ul>
-      )}
-    </span>
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn(CHIP_CLASSES, view.passed ? "stg:text-muted-foreground" : "stg:text-status-degraded")}
+    >
+      {label}
+    </button>
   );
 }
 
-function EvalChip({ view }: { readonly view: EvalView }) {
-  const [open, setOpen] = useState(false);
+/** Each rubric's verdict and reason, and the model that graded them, opened from the judge chip. */
+function JudgeDetail({ view }: { readonly view: Extract<JudgeView, { kind: "graded" }> }) {
+  return (
+    <ul className={DETAIL_LIST_CLASSES}>
+      {view.criteria.map((criterion) => (
+        <li key={criterion.name}>
+          {RUBRIC_LABELS[criterion.name] ?? criterion.name}:{" "}
+          {RESULT_LABELS[criterion.result]}
+          {criterion.reason !== "" ? ` — ${criterion.reason}` : ""}
+        </li>
+      ))}
+      {view.model !== "" && (
+        <li className="stg:text-muted-foreground">
+          Graded by {view.model}
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function EvalChip({ view, open, controls, onToggle }: { readonly view: EvalView } & DisclosureProps) {
   if (view.kind === "none") return null;
   if (view.kind === "not-graded") {
     return (
@@ -332,50 +375,39 @@ function EvalChip({ view }: { readonly view: EvalView }) {
     ? "Eval: passed"
     : `Eval: ${view.failed} of ${view.criteria.length} failed`;
   return (
-    <span className="stg:ml-1 stg:inline-flex stg:flex-col stg:gap-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className={cn(
-          "stg:inline-flex stg:h-6 stg:items-center stg:rounded-full stg:border stg:border-border stg:px-2 stg:text-xs",
-          view.passed ? "stg:text-muted-foreground" : "stg:text-status-degraded",
-          "stg:hover:bg-accent-hover stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
-        )}
-      >
-        {label}
-      </button>
-      {open && (
-        <ul
-          className={cn(
-            UNSTYLED_LIST,
-            "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground",
-          )}
-        >
-          {view.criteria.map((criterion) => (
-            <li key={criterion.name}>
-              {criterion.name}: {RESULT_LABELS[criterion.result]}
-              {criterion.reason !== "" ? ` — ${criterion.reason}` : ""}
-            </li>
-          ))}
-        </ul>
-      )}
-    </span>
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn(CHIP_CLASSES, view.passed ? "stg:text-muted-foreground" : "stg:text-status-degraded")}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** Each check's verdict and reason, opened from the eval chip. */
+function EvalDetail({ view }: { readonly view: Extract<EvalView, { kind: "graded" }> }) {
+  return (
+    <ul className={DETAIL_LIST_CLASSES}>
+      {view.criteria.map((criterion) => (
+        <li key={criterion.name}>
+          {criterion.name}: {RESULT_LABELS[criterion.result]}
+          {criterion.reason !== "" ? ` — ${criterion.reason}` : ""}
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /** Opens and closes the run's "Make a test case" panel. */
-function MakeTestCaseButton({
-  open,
-  onToggle,
-}: {
-  readonly open: boolean;
-  readonly onToggle: () => void;
-}) {
+function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
   return (
     <button
       type="button"
       aria-expanded={open}
+      aria-controls={controls}
       onClick={onToggle}
       className={cn(
         "stg:ml-1 stg:inline-flex stg:h-6 stg:items-center stg:rounded-md stg:px-2 stg:text-xs stg:transition",

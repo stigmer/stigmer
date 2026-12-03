@@ -93,7 +93,7 @@ export function MakeTestCasePanel({ runId, org }: MakeTestCasePanelProps) {
     <div
       role="group"
       aria-label="Make a test case"
-      className="stg:flex stg:flex-col stg:gap-2 stg:rounded-md stg:border stg:border-border stg:p-2 stg:text-xs stg:text-muted-foreground"
+      className="stg:flex stg:flex-col stg:gap-2 stg:rounded-md stg:border stg:border-border stg:p-3 stg:text-xs stg:text-muted-foreground"
     >
       <p>
         A test case from this answer: its request, the conversation before it and the answers its tools gave, with a

@@ -8,7 +8,11 @@
  * asking for nothing, a control outside a thread rendering nothing, and
  * the two write hooks' answers: a refusal other than SCORE_EXISTS is kept
  * and rethrown, a change to one's own rating is sent as the generated
- * input with the new thumb, and either hook's error clears.
+ * input with the new thumb, and either hook's error clears. What the
+ * scores open (a chip's details, the test case panel, the note) is drawn
+ * under the chip line in the chips' order, named by its chip while shown,
+ * in a block marked `data-disclosed` that loses the mark once the last
+ * one closes: the mark the answer's quiet row reads to take room.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sentUpdate } from "../../internal/__tests__/sent-update";
@@ -321,5 +325,87 @@ describe("the write hooks", () => {
     expect(result.current.error?.message).toContain("verdict is final");
     act(() => result.current.clearError());
     expect(result.current.error).toBeNull();
+  });
+});
+
+describe("what the scores open", () => {
+  /** A graded score from `source` under `metric`, failing one criterion with a reason. */
+  function graded(metric: string, source: ScoreSource, criterion: string, reason: string): Score {
+    return create(ScoreSchema, {
+      spec: {
+        runId: "run_1",
+        sessionId: "ses_1",
+        metric,
+        source,
+        value: { case: "passed", value: false },
+        criteria: [{ name: criterion, result: CriterionResult.failed, reason }],
+      },
+      status: { state: ScoreState.graded },
+    });
+  }
+
+  function renderOpenable() {
+    const mock = client();
+    mock.score.listBySession.mockResolvedValue(
+      list([
+        flaggedHealth("run_1"),
+        graded("judge", ScoreSource.judge, "acted-only-as-asked", "changed the totals' format too"),
+        graded("eval", ScoreSource.eval, "rounds-at-the-total", "rounded each line"),
+      ]),
+    );
+    const withEvals = { ...mock, eval: { list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) } };
+    const asked = create(RunSchema, {
+      metadata: { id: "run_1", org: "org_acme" },
+      spec: { message: "Fix the invoice rounding.", target: { case: "sessionId", value: "ses_1" } },
+      status: { phase: RunPhase.RUN_COMPLETED },
+    });
+    const { container } = render(thread([asked], "run_1"), { wrapper: wrap(withEvals) });
+    return container;
+  }
+
+  /** The block under the chip line, when anything is open. */
+  function disclosed(container: HTMLElement): HTMLElement | null {
+    return container.querySelector<HTMLElement>("[data-disclosed]");
+  }
+
+  it("draws each opened detail under the chip line, in the chips' order, and names it from its chip", async () => {
+    const container = renderOpenable();
+    const flags = await screen.findByRole("button", { name: "1 flag" });
+    expect(disclosed(container)).toBeNull();
+    expect(flags.getAttribute("aria-controls")).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Eval: 1 of 1 failed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Judge: 1 of 1 failed" }));
+    fireEvent.click(flags);
+
+    const block = disclosed(container);
+    expect(block).not.toBeNull();
+    const shown = [...(block?.children ?? [])].map((detail) => detail.textContent ?? "");
+    expect(shown).toEqual([
+      "echo was called 3 times in a row",
+      expect.stringContaining("changed the totals' format too"),
+      expect.stringContaining("rounded each line"),
+    ]);
+    // Each chip names the detail it opened, and the detail sits outside the chip line.
+    const detail = document.getElementById(flags.getAttribute("aria-controls") ?? "");
+    expect(detail?.textContent).toBe("echo was called 3 times in a row");
+    expect(flags.parentElement?.contains(detail ?? null)).toBe(false);
+    expect(flags.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("marks the block while the test case panel or the note is open, and removes the mark once the last closes", async () => {
+    const container = renderOpenable();
+    const makeCase = await screen.findByRole("button", { name: "Make a test case" });
+    fireEvent.click(makeCase);
+    expect(disclosed(container)?.querySelector("[role='group']")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Good answer" }));
+    await screen.findByRole("textbox", { name: "Note on this answer" });
+    fireEvent.click(makeCase);
+    expect(disclosed(container)).not.toBeNull();
+    expect(makeCase.getAttribute("aria-controls")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(disclosed(container)).toBeNull());
   });
 });
