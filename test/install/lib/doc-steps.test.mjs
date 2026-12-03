@@ -236,6 +236,7 @@ test("the Docker Compose page's Install section parses into the clone, the keys 
   assert.ok(steps.some((step) => step.kind === "file" && step.path === "agent.yaml"));
   // A person types the run line at a terminal: it must give the shell back (stigmer#2595).
   assert.ok(steps.some((step) => step.kind === "command" && step.line.startsWith("stigmer run ") && step.line.includes("--until turn")));
-  // The sections after Install (a proxy's host, sign-in) are not the task.
-  assert.ok(!steps.some((step) => step.kind === "command" && step.line.includes("stigmer.example.com")));
+  // The sections after Install (a proxy's host, sign-in) are not the task: the CLI points only at the stack just started.
+  const endpoints = steps.flatMap((step) => (step.kind === "command" ? [...step.line.matchAll(/--endpoint (\S+)/g)].map((m) => m[1]) : []));
+  assert.deepEqual(endpoints, ["localhost:7234"]);
 });
