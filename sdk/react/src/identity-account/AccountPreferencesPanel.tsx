@@ -284,7 +284,7 @@ export function AccountPreferencesPanel({
       </Section>
 
       <Section title="Default models">
-        <fieldset className="stg:m-0 stg:flex stg:flex-col stg:gap-2 stg:border-0" disabled={isUpdating}>
+        <fieldset className="stg:m-0 stg:flex stg:flex-col stg:gap-2 stg:border-0 stg:p-0" disabled={isUpdating}>
           <legend className="stg:sr-only">Default models</legend>
           {/* One harness of a few: a select, its choice's line under it. */}
           <Field

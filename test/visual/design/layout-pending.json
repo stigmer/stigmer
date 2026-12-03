@@ -56,7 +56,8 @@
   },
   "library-agents-apply-yaml": {
     "spacing-off-scale div \"1\": paddingRight 3px": "The Apply YAML editor's gutter, stigmer#3196",
-    "spacing-off-scale div \"1\": paddingLeft 5px": "The Apply YAML editor's gutter, stigmer#3196"
+    "spacing-off-scale div \"1\": paddingLeft 5px": "The Apply YAML editor's gutter, stigmer#3196",
+    "edge-inset div \"1\": left 10px from its border": "The Apply YAML editor's gutter, stigmer#3196"
   },
   "story-embed": {
     "type-off-scale div \"Help with your books\": 24px on 36px lines, its step pairs 32px": "On the scale where its screen is designed and rebuilt",
@@ -246,6 +247,7 @@
     "type-off-scale th \"Memo\": 14px on 21px lines, its step pairs 20px": "On the scale where its screen is designed and rebuilt"
   },
   "story-in-product": {
+    "edge-inset div \"Read ledger.csv 1s\": bottom 7px from its border": "A run's step cards, stigmer#3564",
     "spacing-off-scale td \"(10,106.30)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(10,106.30)\": paddingTop 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(8,920.40)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
@@ -773,5 +775,15 @@
     "type-off-scale td \"Printer paper and toner\": 12px on 18px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale td \"September rent\": 12px on 18px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale td \"Shopify Basic\": 12px on 18px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt"
+  },
+  "session-how-opened": {
+    "edge-inset div \"src/billing/invoice.ts Change Content - return lines.reduce(\": bottom 1px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/invoice.ts Change Content - return lines.reduce(\": left 4px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/invoice.ts Change Content - return lines.reduce(\": top 2px from its border": "A run's step cards, stigmer#3564"
+  },
+  "session-file-steps": {
+    "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": bottom 1px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": left 4px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": top 2px from its border": "A run's step cards, stigmer#3564"
   }
 }

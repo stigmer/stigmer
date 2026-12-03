@@ -154,7 +154,7 @@ export function SkillFileBrowser({
       {/* The folders and files on the left, the chosen file on the right. */}
       <div className="stg:grid stg:grid-cols-1 stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:bg-card stg:md:grid-cols-[224px_minmax(0,1fr)]">
         <nav
-          className="stg:hidden stg:overflow-y-auto stg:border-r stg:border-border-muted stg:p-2 stg:md:block"
+          className="stg:hidden stg:overflow-y-auto stg:border-r stg:border-border-muted stg:p-3 stg:md:block"
           aria-label="Files in the skill package"
         >
           <ul className={UNSTYLED_LIST} role="tree">

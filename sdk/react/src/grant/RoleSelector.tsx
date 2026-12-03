@@ -102,7 +102,7 @@ export function RoleSelector({
             <label
               key={opt.value}
               className={cn(
-                "stg:inline-flex stg:cursor-pointer stg:flex-col stg:rounded-md stg:border stg:px-3 stg:py-1.5 stg:text-xs stg:transition-colors",
+                "stg:inline-flex stg:cursor-pointer stg:flex-col stg:rounded-md stg:border stg:px-3 stg:py-2 stg:text-xs stg:transition-colors",
                 isChecked
                   ? "stg:border-primary stg:bg-primary-subtle stg:text-primary stg:font-medium"
                   : "stg:border-input stg:bg-background stg:text-muted-foreground stg:hover:border-border stg:hover:text-foreground",

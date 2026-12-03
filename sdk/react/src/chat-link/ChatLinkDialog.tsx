@@ -1224,7 +1224,7 @@ function OriginsEditor({
           {draft.allowedOrigins.map((origin) => (
             <li
               key={origin}
-              className="stg:flex stg:items-center stg:justify-between stg:gap-2 stg:px-2.5 stg:py-1.5"
+              className="stg:flex stg:items-center stg:justify-between stg:gap-2 stg:px-3 stg:py-1.5"
             >
               <code className="stg:truncate stg:font-mono stg:text-xs stg:text-foreground">
                 {origin}
