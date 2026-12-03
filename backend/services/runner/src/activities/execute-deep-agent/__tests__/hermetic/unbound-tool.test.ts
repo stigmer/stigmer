@@ -22,13 +22,14 @@
  *    the model), so a call to it runs deepagents' tool and its row settles
  *    with deepagents' own answer; it is not this case. Pinned under
  *    auto-approve-all: with the gate installed the call is held for
- *    approval like any shell call, before the tool would answer.
+ *    approval like any shell call, before the tool would answer
+ *    (stigmer#3541).
  *
  * `delete` is pinned on a real graph instead
  * (`middleware/__tests__/unbound-tool.test.ts`): the scripted model here is
  * not one of the provider classes Stigmer's deepagents profile is registered
  * for (`deepagents-profiles.ts`), so this driver's graph still binds the
- * `delete` that production's never builds.
+ * `delete` that production's never builds (stigmer#3540).
  */
 
 import { mkdirSync } from "node:fs";
