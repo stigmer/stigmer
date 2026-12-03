@@ -16,19 +16,21 @@ import { ADVISORY_LEAD_IN } from "../../../middleware/advisory-message.js";
 import type { ModelCallRequest } from "../../../middleware/types.js";
 import * as approvalGateModule from "../../../middleware/approval-gate.js";
 import { McpToolIndex } from "../../../shared/mcp-tool-names.js";
+import { ToolScope } from "../../../shared/tool-lists.js";
 
 describe("buildSubAgentMiddleware", () => {
   it("returns the correct middleware order without a cost advisory", () => {
     const stack = buildSubAgentMiddleware();
 
-    expect(stack).toHaveLength(7);
+    expect(stack).toHaveLength(8);
     expect(stack[0].name).toBe("LoopDetectionMiddleware");
     expect(stack[1].name).toBe("ExecutionBudgetMiddleware");
     expect(stack[2].name).toBe("StigmerToolIntentMiddleware");
     expect(stack[3].name).toBe("ToolTruncationMiddleware");
-    expect(stack[4].name).toBe("ErrorHintsMiddleware");
-    expect(stack[5].name).toBe("OtelSpansMiddleware");
-    expect(stack[6].name, "last, so a retried reply re-runs no bookkeeping").toBe("ModelRetryMiddleware");
+    expect(stack[4].name, "always, right after truncation").toBe("UnboundToolMiddleware");
+    expect(stack[5].name).toBe("ErrorHintsMiddleware");
+    expect(stack[6].name).toBe("OtelSpansMiddleware");
+    expect(stack[7].name, "last, so a retried reply re-runs no bookkeeping").toBe("ModelRetryMiddleware");
   });
 
   it("includes the parent's cost advisory view when one is provided", () => {
@@ -48,11 +50,11 @@ describe("buildSubAgentMiddleware", () => {
 
     const stack = buildSubAgentMiddleware({ costAdvisory: parentCostAdvisory });
 
-    expect(stack).toHaveLength(8);
-    expect(stack[4].name).toBe("CostAdvisorySubAgentView");
-    expect(stack[5].name).toBe("ErrorHintsMiddleware");
-    expect(stack[6].name).toBe("OtelSpansMiddleware");
-    expect(stack[7].name).toBe("ModelRetryMiddleware");
+    expect(stack).toHaveLength(9);
+    expect(stack[5].name).toBe("CostAdvisorySubAgentView");
+    expect(stack[6].name).toBe("ErrorHintsMiddleware");
+    expect(stack[7].name).toBe("OtelSpansMiddleware");
+    expect(stack[8].name).toBe("ModelRetryMiddleware");
   });
 
   it("the sub-agent advisory view shares the parent's running total and has no tool hook", () => {
@@ -74,7 +76,7 @@ describe("buildSubAgentMiddleware", () => {
 
     expect(parentCostAdvisory.runningCost).toBe(0);
 
-    const subView = stack[4];
+    const subView = stack[5];
     expect(subView.wrapModelCall, "the view prices each call as the model answers").toBeDefined();
     expect(subView.afterModel, "no hook writes the sub-agent's state").toBeUndefined();
     expect(subView.wrapToolCall, "the advisory never blocks a tool; the runtime enforces the cap").toBeUndefined();
@@ -130,16 +132,36 @@ describe("buildSubAgentMiddleware", () => {
       approvalGate: { mcpDefault: { destructive: new Set(), unlisted: new Set<string>(), leasedServers: new Set() }, mcpIndex: McpToolIndex.EMPTY },
     });
 
-    // loop, budget, tool intent, truncation, approval gate, error hints, spans, model retry
-    expect(stack).toHaveLength(8);
-    expect(stack[4].name).toBe("ApprovalGateMiddleware");
-    expect(stack[4].wrapToolCall).toBeDefined();
+    // loop, budget, tool intent, truncation, unbound tool, approval gate, error hints, spans, model retry
+    expect(stack).toHaveLength(9);
+    expect(stack[5].name).toBe("ApprovalGateMiddleware");
+    expect(stack[5].wrapToolCall).toBeDefined();
+  });
+
+  it("puts the unbound-tool check right after truncation, ahead of the scope and the gate, as on the parent", () => {
+    const stack = buildSubAgentMiddleware({
+      toolScope: {
+        scope: ToolScope.of("The agent", { tools: [], disallowedTools: ["Write"] }),
+        mcpIndex: McpToolIndex.EMPTY,
+        platformServerSlugs: new Set(),
+        admitsRoutedRead: async () => false,
+        readsSkillContent: async () => false,
+      },
+      approvalGate: { mcpDefault: { destructive: new Set(), unlisted: new Set<string>(), leasedServers: new Set() }, mcpIndex: McpToolIndex.EMPTY },
+    });
+
+    expect(stack.slice(3, 7).map((m) => m.name)).toEqual([
+      "ToolTruncationMiddleware",
+      "UnboundToolMiddleware",
+      "ToolScopeMiddleware",
+      "ApprovalGateMiddleware",
+    ]);
   });
 
   it("omits the approval gate when approvalGate is null (auto-approve-all parity)", () => {
     const stack = buildSubAgentMiddleware({ approvalGate: null });
 
-    expect(stack).toHaveLength(7);
+    expect(stack).toHaveLength(8);
     expect(stack.some((m) => m.name === "ApprovalGateMiddleware")).toBe(false);
   });
 
@@ -163,15 +185,16 @@ describe("buildSubAgentMiddleware", () => {
       approvalGate: { mcpDefault: { destructive: new Set(), unlisted: new Set<string>(), leasedServers: new Set() }, mcpIndex: McpToolIndex.EMPTY },
     });
 
-    // loop, budget, tool intent, truncation, approval gate, cost advisory view,
-    // error hints. Hints AFTER the gate matches the parent nesting: the
-    // gate's HITL interrupt stays outside the hints' try/catch (issue #255).
-    expect(stack).toHaveLength(9);
-    expect(stack[4].name).toBe("ApprovalGateMiddleware");
-    expect(stack[5].name).toBe("CostAdvisorySubAgentView");
-    expect(stack[6].name).toBe("ErrorHintsMiddleware");
-    expect(stack[7].name).toBe("OtelSpansMiddleware");
-    expect(stack[8].name).toBe("ModelRetryMiddleware");
+    // loop, budget, tool intent, truncation, unbound tool, approval gate,
+    // cost advisory view, error hints. Hints AFTER the gate matches the
+    // parent nesting: the gate's HITL interrupt stays outside the hints'
+    // try/catch (issue #255).
+    expect(stack).toHaveLength(10);
+    expect(stack[5].name).toBe("ApprovalGateMiddleware");
+    expect(stack[6].name).toBe("CostAdvisorySubAgentView");
+    expect(stack[7].name).toBe("ErrorHintsMiddleware");
+    expect(stack[8].name).toBe("OtelSpansMiddleware");
+    expect(stack[9].name).toBe("ModelRetryMiddleware");
   });
 
   // captureIgnored is the structural coupling that makes sub-agent gitignored

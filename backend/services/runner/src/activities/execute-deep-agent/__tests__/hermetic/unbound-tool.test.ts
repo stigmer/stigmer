@@ -53,6 +53,7 @@ import {
 import { savedAgentFixture } from "../../../../__test-utils__/execution-record-fixture.js";
 import { stubRegistryFetch } from "../../../../__test-utils__/model-registry-fixture.js";
 import { ToolScope, outOfScopeMessage } from "../../../../shared/tool-lists.js";
+import { unboundToolMessage } from "../../../../middleware/unbound-tool.js";
 import {
   beginDeepAgentScenario,
   deepAgentExecutionRecord,
@@ -61,11 +62,6 @@ import {
 } from "../../__test-utils__/hermetic-deep-agent.js";
 import type { ScriptedToolCall } from "../../__test-utils__/scripted-model.js";
 import { ApprovalPolicySource, ToolCallStatus } from "../../../../gen/turn/ai/stigmer/runner/turn/v1/enum_pb.js";
-
-/** What the model reads for an unbound name (the module's message, inline until the module exists). */
-function unboundToolMessage(name: string): string {
-  return `Error: ${name} is not a valid tool. Call only the tools you were given.`;
-}
 
 const UNBOUND_CALL: ScriptedToolCall = { id: "call-hermetic-unbound-0001", name: "made_up_tool", args: { query: "anything" } };
 const BOUND_CALL: ScriptedToolCall = { id: "call-hermetic-bound-0001", name: "ls", args: { path: "/" } };
