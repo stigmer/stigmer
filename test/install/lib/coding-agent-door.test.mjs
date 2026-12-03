@@ -5,7 +5,9 @@
 // published walk with no version and a version without one, and every npm
 // read names both registries; and the app's process group is gone before the
 // scratch folder is removed, with the race that turned a passed walk red
-// (stigmer/stigmer#3154) forced by a group that keeps writing after SIGTERM;
+// (stigmer/stigmer#3154) forced by a group that keeps writing after SIGTERM,
+// and that stops itself when orphaned or after 30 s, so a killed or stalled
+// run cannot leave it filling the temp folder (stigmer/stigmer#3328);
 // the agent the walk plays on the fake model calls the app's tool by its own
 // name whatever the server is called and answers once the result is back;
 // and the guide's order is read from the coding agent's own commands, a
@@ -131,17 +133,30 @@ test("withoutTags removes tags until none is left, a tag formed by removing anot
 
 /**
  * A detached process group shaped like `npx next dev`: a leader and a child,
- * each writing a new folder into `dir` every 2 ms, and on SIGTERM going on
+ * each writing a new folder into `dir` every 20 ms, and on SIGTERM going on
  * writing for `afterTermMs` before exiting (Next flushes `.next/` as it
  * stops). With `ignoreTerm`, SIGTERM is ignored.
+ *
+ * Being detached, the group outlives a test process that dies before its
+ * `finally` (Ctrl-C, a killed runner, an ended session), and an unbounded
+ * writer then fills the temp folder (stigmer/stigmer#3328). So each writer
+ * stops itself: on the first tick after its parent changes (the leader's
+ * parent is the test file's process, the child's is the leader), and in any
+ * case after 30 s, which covers a test process that is alive but stalled.
+ * The cases need it for at most a few seconds.
  */
 const WRITER = `
 const { mkdirSync, writeFileSync } = require("node:fs");
 const { spawn } = require("node:child_process");
 const { join } = require("node:path");
 const [dir, tag, afterTermMs, ignoreTerm] = process.argv.slice(2);
+const parent = process.ppid;
+setTimeout(() => process.exit(0), 30000);
 let n = 0;
-setInterval(() => { const d = join(dir, tag + "-" + n++); mkdirSync(d); writeFileSync(join(d, "f"), "x"); }, 2);
+setInterval(() => {
+  if (process.ppid !== parent) process.exit(0);
+  const d = join(dir, tag + "-" + n++); mkdirSync(d); writeFileSync(join(d, "f"), "x");
+}, 20);
 process.on("SIGTERM", () => { if (ignoreTerm !== "1") setTimeout(() => process.exit(0), Number(afterTermMs)); });
 if (tag === "leader") spawn(process.execPath, [__filename, dir, "child", afterTermMs, ignoreTerm], { stdio: "ignore" });
 `;
