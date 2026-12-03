@@ -198,7 +198,9 @@ integrate skill (`stigmer coding-agent integrate`, "Their tools, by the
 simplest route") says how to wire each one:
 
 - **A tool server that accepts their users' own tokens**: the agent calls it as
-  the signed-in user, with no second sign-in (`toolTokens` on the chat).
+  the signed-in user, with no second sign-in (`toolTokens` on the chat). It
+  goes in the agent's own `mcp_servers`: with the token's slot when it has no
+  sign-in of its own, by its address alone when it also has one.
 - **A tool server with its own sign-in**: the chat offers Sign in.
 - **Actions only the page can do**: tools the page answers (`customTools`).
 - **A server that takes no per-user token**: a key of the app's own, in the
@@ -277,15 +279,25 @@ conversation is private to that user.
    - **A server with its own sign-in**: run `stigmer connect agent <slug>` in
      the background. It opens their browser at the server's sign-in; they allow
      it there, and it lists the tools once the login is saved.
-   - **A server that takes their users' tokens**: if it is on the agent by
-     its address alone because it also offers a sign-in, run
-     `stigmer connect agent <slug>` in the background, as above. If the app has its own command that prints a user's token for
-     trying its tools (its README says so), pipe it straight in, never
-     showing it: `<that command> | stigmer vault set-connection <the server's URL> --mine`.
-     Otherwise the person saves a token their app gives them while signed in
-     (for example from the `/api/tool-token` route step 5 added): they run
-     `stigmer vault set-connection <the server's URL> --mine` in a terminal
-     window of their own and paste it at its hidden prompt.
+   - **A server that takes their users' tokens**, in this order:
+     - When it also offers its own sign-in and is on the agent by its address
+       alone, run `stigmer connect agent <slug>` in the background, as above.
+     - When it also offers its own sign-in but you wrote it another way (with
+       the token's slot, or in a plugin), write it into the agent's own
+       `mcp_servers` by its address alone, apply again, then run
+       `stigmer connect agent <slug>`. Never ask the person for a token while
+       the server's own sign-in can prove it. When it was in a plugin, the same
+       edit takes the plugin off the agent's `plugins` and names its tools in
+       `tools` as `mcp__<server>__<tool>`; tell the person in one line that the
+       plugin can go with `stigmer delete plugin <name>`, and leave that to
+       them.
+     - When the app has its own command that prints a user's token for trying
+       its tools (its README says so), pipe it straight in, never showing it:
+       `<that command> | stigmer vault set-connection <the server's URL> --mine`.
+     - Otherwise the person saves a token their app gives them while signed in
+       (for example from the `/api/tool-token` route step 5 added): they run
+       `stigmer vault set-connection <the server's URL> --mine` in a terminal
+       window of their own and paste it at its hidden prompt.
    - **A key of the app's own**: nothing to do; the run below names that vault
      with `--vault <vault>`.
    - **Page actions only**: there is no terminal proof, because a run from here

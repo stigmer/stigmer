@@ -162,8 +162,9 @@ this order. The stigmer-setup skill's step 5 cites this table.
 
 | What the app has | The route | What you wire |
 |---|---|---|
-| A tool server that accepts the app's users' own tokens | The agent calls it as the signed-in user, no second sign-in | the server on the agent with the token's slot; `toolTokens` on the chat |
-| A tool server with its own sign-in (OAuth) | The user signs in once, from the chat | the server on the agent by its address; the chat offers Sign in |
+| A tool server that accepts the app's users' own tokens, with no sign-in of its own | The agent calls it as the signed-in user, no second sign-in | the server on the agent with the token's slot; `toolTokens` on the chat |
+| A tool server that accepts the app's users' own tokens and also has its own sign-in (OAuth) | The agent calls it as the signed-in user, no second sign-in | the server on the agent by its address alone; `toolTokens` on the chat |
+| A tool server with its own sign-in (OAuth) only | The user signs in once, from the chat | the server on the agent by its address; the chat offers Sign in |
 | Actions only the page can do (open a screen, fill a form) | Tools the page answers | `customTools` on the chat |
 | A server that takes no per-user token | A key of the app's own | the key in the embedding settings' vaults, with the caller identity headers |
 
@@ -181,14 +182,17 @@ through `customTools` instead. Page: https://stigmer.ai/docs/agents.
 Page: https://stigmer.ai/docs/guides/authentication/product-users ("Your tool
 server takes your users' own tokens").
 
-- Add the server to the agent with the token's slot in its headers:
-  `Authorization: Bearer ${ACME_USER_TOKEN}`, the URL exactly as the agent
-  dials it. A token saved at that address, the user's from the chat or the
-  developer's own, fills the slot. Only when the server also answers with an
-  OAuth sign-in may it go on the agent by its address alone: the agent's save
-  records the sign-in, the developer can sign in with `stigmer connect agent`,
-  and the chat's token fills it, so no user is offered that sign-in. A server
-  written by its address alone that asks no sign-in is sent no login at all.
+- Write it in the agent's own `mcp_servers`, never in a plugin: that is where
+  the agent's save asks about a sign-in and where `stigmer connect agent`
+  signs the developer in. The URL is exactly as the agent dials it.
+- When the server has no sign-in of its own, give it the token's slot in its
+  headers: `Authorization: Bearer ${ACME_USER_TOKEN}`. A token saved at that
+  address, the user's from the chat or the developer's own, fills the slot.
+- When the server also answers with its own OAuth sign-in, write it by its
+  address alone, with no `Authorization` header. The agent's save records the
+  sign-in; the chat's token fills it, so no user is offered that sign-in; and
+  the developer, or you proving it, signs in with `stigmer connect agent`, so
+  nobody pastes a token.
 - Pass the chat `toolTokens`, keyed by that URL, with a function returning
   the user's current token from the app's own session: their SPA's
   `getAccessToken()`, or a fetch of a route you add on their backend beside
