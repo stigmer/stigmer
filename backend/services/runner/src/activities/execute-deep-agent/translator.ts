@@ -306,8 +306,11 @@ export function normalize(event: V3ProtocolEvent): StreamFact[] {
  * The custom-stream events this harness reads.
  *
  *  - A refusal (`TOOL_REFUSED_EVENT`): the tool-scope middleware's of a call
- *    the agent's tool lists exclude (`middleware/tool-scope.ts`), or the
- *    approval gate's of a call a hook denied, an unattended turn skipped, an
+ *    the agent's tool lists exclude (`middleware/tool-scope.ts`), the
+ *    unbound-tool middleware's of a call naming a tool the graph does not
+ *    have (`middleware/unbound-tool.ts`), the custom-tool gate's of a host
+ *    tool's call whose input does not match (`middleware/custom-tools.ts`),
+ *    or the approval gate's of a call a hook denied, an unattended turn skipped, an
  *    approved call that changed, or a secret-like write it blocked.
  *    The call never ran, so the tools channel says nothing of it; its row is
  *    opened here (the event's input: the call as the model made it, or a

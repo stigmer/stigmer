@@ -445,7 +445,9 @@ export interface PlatformRouteOptions {
  * platform dir gets `backend` back unchanged. `execute`
  * and the sandbox identity stay the workspace backend's (`CompositeBackend`
  * delegates both to its default), so a shell-capable graph keeps its
- * `execute` tool and a plan-mode graph stays without one.
+ * `execute` tool and a plan-mode graph's backend still runs no command
+ * (deepagents then hides its `execute` from the model, and the tool answers
+ * that execution is not available).
  */
 export async function mountPlatformRoute(
   backend: AnyBackendProtocol,

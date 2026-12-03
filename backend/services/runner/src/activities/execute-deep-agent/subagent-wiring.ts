@@ -19,6 +19,10 @@
  *   long result through the sub-agent's own backend (`compileSubagents`
  *   passes both)
  * - Periodic execution budget (interval=30, max=4 advisories)
+ * - Unbound tool (`middleware/unbound-tool.ts`), always, right after
+ *   truncation and ahead of the scope and the gate, exactly as on the
+ *   parent: a call naming a tool this graph does not have is refused and its
+ *   row fails
  * - Tool scope (`middleware/tool-scope.ts`) with THIS sub-agent's scope —
  *   the parent's narrowed by the sub-agent's own lists, never widened —
  *   installed whenever that scope carries a list, independent of the gate,
@@ -82,6 +86,7 @@ import {
 import { createErrorHintsMiddleware } from "../../middleware/error-hints.js";
 import { createOtelSpansMiddleware } from "../../middleware/otel-spans.js";
 import { createToolScopeMiddleware } from "../../middleware/tool-scope.js";
+import { createUnboundToolMiddleware } from "../../middleware/unbound-tool.js";
 import { createModelRetryMiddleware } from "../../middleware/model-retry.js";
 
 const SUB_AGENT_ADVISORY_INTERVAL = 30;
@@ -132,7 +137,7 @@ export interface SubAgentMiddlewareOptions {
  *
  * Returns an ordered array mirroring the parent composition:
  * [turn boundary] → [path normalization] → loop detection → execution budget (periodic) →
- * [shell] → [background commands] → tool intent → [folder instructions] → tool truncation → [tool scope] → [approval gate] → cost
+ * [shell] → [background commands] → tool intent → [folder instructions] → tool truncation → unbound tool → [tool scope] → [approval gate] → cost
  * cap view → error hints → OTel spans → model retry.
  * Normalization is outermost so everything downstream observes canonical
  * workspace-absolute paths (matching the parent). The gate sits before the
@@ -178,6 +183,7 @@ export function buildSubAgentMiddleware(
 
   if (options.folderInstructions) stack.push(createFolderInstructionsMiddleware(options.folderInstructions));
   stack.push(createToolTruncationMiddleware(options.toolTruncation));
+  stack.push(createUnboundToolMiddleware());
 
   if (options.toolScope?.scope.restricted) {
     stack.push(createToolScopeMiddleware(options.toolScope));

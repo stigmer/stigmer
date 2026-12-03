@@ -31,6 +31,11 @@
  *   4. Tool truncation (always — a long result keeps its start and its end,
  *      the whole of it kept in the session's offload directory through the
  *      graph's backend, `tool-truncation.ts`)
+ *   4a. Unbound tool (always — a call naming a tool the graph does not
+ *      have is refused and its row fails, `unbound-tool.ts`; ahead of the
+ *      scope, so such a name reads as missing rather than listed out, and
+ *      of both gates, so it never reaches a hook or a card; inside the
+ *      shell, which hands `execute` its tool first)
  *   5. Tool scope (conditional: only when the agent's scope carries a list —
  *      hides and refuses what the agent's tool lists exclude; AHEAD of the
  *      gate, so a listed-out call never reaches an approval card, and
@@ -85,6 +90,7 @@ import { createFolderInstructionsMiddleware } from "./folder-instructions.js";
 import { createApprovalGateMiddleware } from "./approval-gate.js";
 import { createCustomToolGateMiddleware } from "./custom-tools.js";
 import { createToolScopeMiddleware } from "./tool-scope.js";
+import { createUnboundToolMiddleware } from "./unbound-tool.js";
 import { createCostAdvisoryMiddleware, type CostAdvisoryMiddleware } from "./cost-advisory.js";
 import { createErrorHintsMiddleware } from "./error-hints.js";
 import { createOtelSpansMiddleware } from "./otel-spans.js";
@@ -128,6 +134,7 @@ export function buildMiddlewareStack(
   stack.push(createToolIntentMiddleware());
   if (config.folderInstructions) stack.push(createFolderInstructionsMiddleware(config.folderInstructions));
   stack.push(createToolTruncationMiddleware(config.toolTruncation));
+  stack.push(createUnboundToolMiddleware());
 
   if (config.toolScope?.scope.restricted) {
     stack.push(createToolScopeMiddleware(config.toolScope));
