@@ -51,7 +51,10 @@ The installer brings its own Node.js runtime under `~/.stigmer`.
 npm install -g @stigmer/cli
 ```
 
-This needs Node.js 22 (22.19 or newer) or Node.js 24 or newer.
+This needs Node.js 22 (22.19 or newer) or Node.js 24 or newer. On any other
+version npm quietly installs an older release that still accepts it, so check
+that `stigmer --version` prints the same version as
+`npm view @stigmer/cli version`.
 
 </Tab>
 </Tabs>

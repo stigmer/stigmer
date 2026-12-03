@@ -91,19 +91,22 @@ cp .env.example .env
 ```
 
 ```bash
-# POSTGRES_PASSWORD, internal to the stack
+# POSTGRES_PASSWORD: the stack's own database password; nothing outside it uses it
 openssl rand -hex 24
 
-# STIGMER_ENCRYPTION_KEY, encrypts secret values at rest
+# STIGMER_ENCRYPTION_KEY: locks the secrets Stigmer stores, such as an Agent's tokens
 openssl rand -base64 32
 
-# STIGMER_RUNNER_TOKEN_KEY, signs the runner's execution-scoped tokens
+# STIGMER_RUNNER_TOKEN_KEY: lets the server trust what the runner reports for each run
 openssl rand -base64 32
 ```
 
-Paste each value into its line. A database password of your own must not contain
-a space, which Temporal can't use. Two optional lines are worth setting now. The
-template has each one commented out, so remove its `#` as you fill it in:
+Paste each output into its line, all of it: a trailing `=` is part of the key,
+and the server won't start with a key cut short. Back up the encryption key with
+your data; without it, the secrets it locked can't be read again. A database
+password of your own must not contain a space, which Temporal can't use. Two
+optional lines are worth setting now. The template has each one commented out,
+so remove its `#` as you fill it in:
 
 - `ANTHROPIC_API_KEY`, so Agents can answer. Without it the stack still serves
   the console and the API; runs fail at the LLM call. If your model traffic goes
@@ -140,8 +143,9 @@ example, `docker compose logs temporal-schema`.
 
 Open [http://localhost:7234](http://localhost:7234). The console opens ready to
 use: the server set up the one place everything on this page lands the first
-time it started, so there is nothing to create first. Download links the
-platform mints point at port 7235.
+time it started, so there is nothing to create first. With nothing run yet, it
+opens on a few example jobs you can try; this page creates its Agent from the
+CLI instead. Download links the platform mints point at port 7235.
 
 ### Connect the CLI
 
@@ -191,7 +195,8 @@ shell back once the Agent has answered; without it the conversation stays open
 for a follow-up until you leave with `/exit`. The run traveled from the CLI to
 the server, through Temporal, and executed inside the runner container: your
 whole stack, end to end. Reload the console: your Agent is under **Library →
-Agents**, and its conversation under **Recents**.
+Agents**, and its conversation under **Recents**, with a title the console picks
+from what was said.
 
 </Steps>
 

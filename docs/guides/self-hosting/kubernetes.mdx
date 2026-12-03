@@ -131,10 +131,11 @@ kubectl -n stigmer port-forward svc/stigmer 7234:7234 7235:7235
 ```
 
 Open [http://localhost:7234](http://localhost:7234). The console opens ready to
-use, with nothing to create first. Download links the platform mints point at
-port 7235, which the same port-forward carries. Leave the port-forward running
-in its terminal; it stops whenever the server's pod is replaced, and the same
-command starts it again.
+use, with nothing to create first. With nothing run yet, it opens on a few
+example jobs you can try; this page creates its Agent from the CLI instead.
+Download links the platform mints point at port 7235, which the same
+port-forward carries. Leave the port-forward running in its terminal; it stops
+whenever the server's pod is replaced, and the same command starts it again.
 
 ### Connect the CLI
 
@@ -177,7 +178,8 @@ shell back once the Agent has answered; without it the conversation stays open
 for a follow-up until you leave with `/exit`. The run traveled from the CLI
 through the port-forward to the server, through Temporal, and executed in the
 runner on your cluster. Reload the console: your Agent is under **Library →
-Agents**, and its conversation under **Recents**.
+Agents**, and its conversation under **Recents**, with a title the console picks
+from what was said.
 
 </Steps>
 
