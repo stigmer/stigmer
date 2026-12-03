@@ -159,17 +159,22 @@ export interface PlacementBreak {
  *   the box it sits in, or closer than 8px to its top or bottom (the kit's
  *   narrowest row inset is `px-3`, its tightest row `py-2`). A box is the
  *   nearest ancestor with a visible border on both sides, at least 160px
- *   wide, that is not itself a control or a group of controls. A control
- *   inside a box is measured by its own rectangle, unless it spans the box
- *   (a full-width row), whose lines are measured instead.
+ *   wide and taller than a control (32px: a bordered line no taller is a
+ *   pill, a chip or a field), that is not itself a control or a group of
+ *   controls. A control inside a box is measured by its own rectangle,
+ *   unless it spans the room it is laid out in (a full-width row, a menu's
+ *   option), whose lines are measured instead.
  * - `overlap`: two lines, neither inside the other's element, that cross by
  *   2px or more each way, with nothing opaque painted between them (a menu,
  *   a popover or a dialog with a background covers what it opens over; a
- *   panel with none does not).
+ *   panel with none does not). The page is read as hit everywhere while
+ *   the stacks are taken, and the words a modal dialog makes inert (never
+ *   hit) count as under it.
  *
  * A line is its text's `Range` rectangle cut by every ancestor that clips
  * its overflow, so a truncated name and the hidden part of a scroll box are
- * not read; a side the box itself cuts is not measured. A line's top and
+ * not read; a side the box itself cuts, or past which its content scrolls
+ * on out of sight, is not measured. A line's top and
  * bottom are its line height's, as a row's padding is drawn from them, where
  * two lines cross by their glyphs. Text hidden from
  * sight (not rendered, transparent until a hover reveals it, or visually
@@ -181,6 +186,9 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   const SIDE = 12;
   const END = 8;
   const NARROWEST_BOX = 160;
+  // A bordered line no taller than the kit's control (`h-8`) is a pill, a
+  // chip or a field: its words are centred in it by design.
+  const LOWEST_BOX = 32;
   const CROSSING = 2;
   const CONTROL_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
   const CONTROL_ROLES = new Set(["button", "tab", "option", "menuitem", "radio", "switch", "combobox", "textbox"]);
@@ -239,6 +247,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
       bordered(style.borderLeftWidth, style.borderLeftColor, style.borderLeftStyle) &&
       bordered(style.borderRightWidth, style.borderRightColor, style.borderRightStyle) &&
       element.getBoundingClientRect().width >= NARROWEST_BOX &&
+      element.getBoundingClientRect().height > LOWEST_BOX &&
       !isControl(element) &&
       !GROUP_ROLES.has(element.getAttribute("role") ?? "");
     // A border drawn round a row of controls (a segmented choice) groups
@@ -325,8 +334,12 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     let cut = line.cut;
     if (control !== undefined) {
       const own = control.getBoundingClientRect();
-      // A control that spans its box is a row; its words are what sit there.
-      if (own.width < inner.right - inner.left - 2) {
+      // A control that spans the room it is laid out in (a menu's option
+      // in its list's padding, a list's row) is a row; its words are what
+      // sit there.
+      const parent = control.parentElement ?? box;
+      const room = parent.clientWidth - px(styleOf(parent).paddingLeft) - px(styleOf(parent).paddingRight);
+      if (own.width < room - 2) {
         measured = { left: own.left, top: own.top, right: own.right, bottom: own.bottom };
         cut = {};
       }
@@ -334,6 +347,15 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     // A side the box (or anything round it) cuts is where the box scrolls
     // or ends, not where the line was set.
     const cutByBox = (by: Element | undefined): boolean => by !== undefined && by.contains(box ?? null);
+    // A side past which the box's content goes on out of sight (a dialog
+    // taller than the window, scrolled to its top) is where it scrolls,
+    // not where anything was set.
+    const continues = {
+      left: box.scrollLeft > 0,
+      top: box.scrollTop > 0,
+      right: box.scrollLeft + box.clientWidth < box.scrollWidth - 1,
+      bottom: box.scrollTop + box.clientHeight < box.scrollHeight - 1,
+    };
     const where = describe(box);
     const sides: [keyof Line["cut"], number, number][] = [
       ["left", measured.left - inner.left, SIDE],
@@ -342,7 +364,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
       ["bottom", inner.bottom - measured.bottom, END],
     ];
     for (const [side, distance, least] of sides) {
-      if (cutByBox(cut[side])) continue;
+      if (cutByBox(cut[side]) || continues[side]) continue;
       const rounded = Math.round(distance);
       if (rounded < least) note(`edge-inset ${where} ${side}`, { rule: "edge-inset", where, detail: `${side} ${rounded}px from its border` }, rounded);
     }
@@ -352,51 +374,78 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   const sorted = [...lines].sort((a, b) => a.rect.top - b.rect.top);
   const scrollX = window.scrollX;
   const scrollY = window.scrollY;
-  for (let i = 0; i < sorted.length; i += 1) {
-    const one = sorted[i];
-    if (one === undefined) continue;
-    for (let j = i + 1; j < sorted.length; j += 1) {
-      const other = sorted[j];
-      if (other === undefined || other.rect.top > one.rect.bottom - CROSSING) break;
-      if (one.element === other.element || one.element.contains(other.element) || other.element.contains(one.element)) continue;
-      const left = Math.max(one.rect.left, other.rect.left);
-      const right = Math.min(one.rect.right, other.rect.right);
-      const top = Math.max(one.rect.top, other.rect.top);
-      const bottom = Math.min(one.rect.bottom, other.rect.bottom);
-      if (right - left < CROSSING || bottom - top < CROSSING) continue;
-      // What is painted at the crossing, top first. A point outside the
-      // window is brought into it first, since nothing is hit there.
-      let x = (left + right) / 2;
-      let y = (top + bottom) / 2;
-      const outside = x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight;
-      if (outside) {
-        window.scrollTo({ left: scrollX + x - window.innerWidth / 2, top: scrollY + y - window.innerHeight / 2, behavior: "instant" });
-        x -= window.scrollX - scrollX;
-        y -= window.scrollY - scrollY;
-      }
-      const stack = document.elementsFromPoint(x, y);
-      if (outside) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
-      const a = stack.indexOf(one.element);
-      const b = stack.indexOf(other.element);
-      let covered = false;
-      if (a !== -1 && b !== -1) {
-        const [upper, lower] = a < b ? [a, b] : [b, a];
-        const below = stack[lower];
-        for (let k = upper + 1; k < lower && !covered; k += 1) {
-          const between = stack[k];
-          if (between === undefined || below === undefined || between.contains(below)) continue;
-          const style = styleOf(between);
-          covered = alpha(style.backgroundColor) >= 1 || style.backgroundImage !== "none";
+  // Everything is hit while the stacks are read: a modal dialog takes the
+  // pointer from the page under it (`pointer-events: none`), and the page's
+  // words must still be found under the dialog that covers them. The rule
+  // is taken away again before the audit returns.
+  const hittable = document.createElement("style");
+  hittable.textContent = "* { pointer-events: auto !important; }";
+  document.head.appendChild(hittable);
+  try {
+    for (let i = 0; i < sorted.length; i += 1) {
+      const one = sorted[i];
+      if (one === undefined) continue;
+      for (let j = i + 1; j < sorted.length; j += 1) {
+        const other = sorted[j];
+        if (other === undefined || other.rect.top > one.rect.bottom - CROSSING) break;
+        if (one.element === other.element || one.element.contains(other.element) || other.element.contains(one.element)) continue;
+        const left = Math.max(one.rect.left, other.rect.left);
+        const right = Math.min(one.rect.right, other.rect.right);
+        const top = Math.max(one.rect.top, other.rect.top);
+        const bottom = Math.min(one.rect.bottom, other.rect.bottom);
+        if (right - left < CROSSING || bottom - top < CROSSING) continue;
+        // What is painted at the crossing, top first. A point outside the
+        // window is brought into it first, since nothing is hit there.
+        let x = (left + right) / 2;
+        let y = (top + bottom) / 2;
+        const outside = x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight;
+        if (outside) {
+          window.scrollTo({ left: scrollX + x - window.innerWidth / 2, top: scrollY + y - window.innerHeight / 2, behavior: "instant" });
+          x -= window.scrollX - scrollX;
+          y -= window.scrollY - scrollY;
         }
+        const stack = document.elementsFromPoint(x, y);
+        if (outside) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+        const a = stack.indexOf(one.element);
+        const b = stack.indexOf(other.element);
+        const opaque = (element: Element): boolean => {
+          const style = styleOf(element);
+          return alpha(style.backgroundColor) >= 1 || style.backgroundImage !== "none";
+        };
+        let covered = false;
+        if (a !== -1 && b !== -1) {
+          const [upper, lower] = a < b ? [a, b] : [b, a];
+          const below = stack[lower];
+          for (let k = upper + 1; k < lower && !covered; k += 1) {
+            const between = stack[k];
+            if (between === undefined || below === undefined || between.contains(below)) continue;
+            covered = opaque(between);
+          }
+        } else if (a !== -1 || b !== -1) {
+          // A modal dialog makes the page under it inert, and nothing inert
+          // is hit: the page's words are missing from the stack. They are
+          // under the dialog, so an opaque surface under the words that
+          // were found, not round the missing ones, covers them.
+          const [found, missing] = a !== -1 ? [a, other.element] : [b, one.element];
+          const modal = document.querySelector(":modal");
+          const inert = missing.closest("[inert]") !== null || (modal !== null && !modal.contains(missing));
+          for (let k = found + 1; k < stack.length && inert && !covered; k += 1) {
+            const under = stack[k];
+            if (under === undefined || under.contains(missing)) continue;
+            covered = opaque(under);
+          }
+        }
+        // Neither found (outside the window's reach), or one missing that is
+        // not under a modal: nothing proves a cover, so the pair is a break.
+        if (covered) continue;
+        const [upperLine, lowerLine] = a !== -1 && b !== -1 && b < a ? [other, one] : [one, other];
+        const where = describe(upperLine.element);
+        const detail = `over ${describe(lowerLine.element)}`;
+        note(`overlap ${where} ${detail}`, { rule: "overlap", where, detail }, 0);
       }
-      // Neither found in the stack (one cannot be hit, `pointer-events:
-      // none`): nothing proves a cover, so the pair is a break.
-      if (covered) continue;
-      const [upperLine, lowerLine] = a !== -1 && b !== -1 && b < a ? [other, one] : [one, other];
-      const where = describe(upperLine.element);
-      const detail = `over ${describe(lowerLine.element)}`;
-      note(`overlap ${where} ${detail}`, { rule: "overlap", where, detail }, 0);
     }
+  } finally {
+    hittable.remove();
   }
   return [...breaks.values()].map((held) => held.found);
 }

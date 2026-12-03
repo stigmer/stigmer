@@ -321,6 +321,16 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
 
+  test("a bordered line no taller than a control is a pill, however long its words", async ({ page }) => {
+    await page.setContent(`<span style="display:inline-block;width:240px;border:1px solid #ddd;padding:2px 8px;font:12px/16px sans-serif">services-agreement-for-acme.md</span>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a menu's options are rows: their words are measured, not their edges", async ({ page }) => {
+    await page.setContent(boxed("4px", `<div role="option" style="padding:4px 8px">Claude Sonnet 4.6</div><div role="option" style="padding:4px 8px">Claude Opus 4.8</div>`));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
   test("a border round a row of buttons groups them; it is not a box", async ({ page }) => {
     await page.setContent(`<div style="display:inline-flex;width:240px;border:1px solid #ddd;font:14px/20px sans-serif"><button style="flex:1;border:0;padding:0">Day</button><button style="flex:1;border:0;padding:0">Week</button></div>`);
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
@@ -333,6 +343,18 @@ test.describe("the readers read a page as a reader sees it", () => {
     const breaks = await page.evaluate(auditTextPlacement, "body");
     expect(breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`)).toEqual(['overlap p "Make a test case": over p "The next message"']);
     await page.setContent(over("#fff"));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a modal dialog covers the page it takes the pointer from", async ({ page }) => {
+    await page.setContent(`<main style="pointer-events:none;font:14px/20px sans-serif"><p style="margin:0">The agent's instructions</p></main><div role="dialog" style="position:fixed;top:0;left:0;background:#fff;font:14px/20px sans-serif"><p style="margin:0">Manage access</p></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector("main")!).pointerEvents), "the audit leaves the page as it found it").toEqual("none");
+  });
+
+  test("a native modal dialog covers the page it makes inert", async ({ page }) => {
+    await page.setContent(`<main style="font:14px/20px sans-serif"><p style="margin:0">The agent's instructions</p></main><dialog style="margin:0;padding:0;border:0;background:#fff;font:14px/20px sans-serif"><p style="margin:0">Manage access</p></dialog>`);
+    await page.evaluate(() => document.querySelector("dialog")!.showModal());
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
 });
