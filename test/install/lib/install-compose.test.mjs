@@ -4,13 +4,25 @@
 // published release (a source build carries the staged CLI's version
 // instead); the override maps host.docker.internal into the runner; and
 // `docker compose ps --format json` is read in both of the shapes compose
-// has printed. Run via
+// has printed. For the page boot: a reader's generated key goes into the one
+// empty `.env.example` line its comment names, and the settings a reader must
+// fill are read from the compose file's `${NAME:?...}` refusals. Run via
 // `npm run test:scripts`.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { COMPOSE_PUBLIC_URL, composeEnvText, composeOverrideText, serviceImages } from "./install-compose.mjs";
+import {
+  CHECKOUT_COMPOSE_FILE,
+  COMPOSE_PUBLIC_URL,
+  composeEnvText,
+  composeOverrideText,
+  pasteIntoEnv,
+  requiredComposeSettings,
+  serviceImages,
+  settingNamedBy,
+} from "./install-compose.mjs";
 
 const KEYS = { postgresPassword: "pw", encryptionKey: "ek", runnerTokenKey: "rk" };
 const PUBLIC_URL = COMPOSE_PUBLIC_URL;
@@ -55,4 +67,29 @@ test("docker compose ps --format json is read as one object per line and as one 
   assert.deepEqual(serviceImages(rows.map((row) => JSON.stringify(row)).join("\n")), want);
   assert.deepEqual(serviceImages(JSON.stringify(rows)), want);
   assert.deepEqual(serviceImages(""), {});
+});
+
+test("the settings a compose file refuses to start without are read in its order, once each", () => {
+  const text = 'a: "${A:?missing}"\nb: ${B:-x}\nc: ${C:?missing}\nd: ${A:?again}\n';
+  assert.deepEqual(requiredComposeSettings(text), ["A", "C"]);
+  // This checkout's compose file requires the three keys the page generates.
+  assert.deepEqual(requiredComposeSettings(readFileSync(CHECKOUT_COMPOSE_FILE, "utf8")), [
+    "POSTGRES_PASSWORD",
+    "STIGMER_ENCRYPTION_KEY",
+    "STIGMER_RUNNER_TOKEN_KEY",
+  ]);
+});
+
+test("a page comment names the .env line its command's output goes in, or none", () => {
+  assert.equal(settingNamedBy("POSTGRES_PASSWORD, internal to the stack"), "POSTGRES_PASSWORD");
+  assert.equal(settingNamedBy("STIGMER_ENCRYPTION_KEY"), "STIGMER_ENCRYPTION_KEY");
+  assert.equal(settingNamedBy("generate a key"), undefined);
+  assert.equal(settingNamedBy(undefined), undefined);
+});
+
+test("a value is pasted into its one empty line, and a template without that line refuses", () => {
+  const template = "# POSTGRES_PASSWORD\nPOSTGRES_PASSWORD=\n#ANTHROPIC_API_KEY=\n";
+  assert.equal(pasteIntoEnv(template, "POSTGRES_PASSWORD", "abc"), "# POSTGRES_PASSWORD\nPOSTGRES_PASSWORD=abc\n#ANTHROPIC_API_KEY=\n");
+  assert.throws(() => pasteIntoEnv(template, "ANTHROPIC_API_KEY", "k"), /has 0 empty `ANTHROPIC_API_KEY=` lines/);
+  assert.throws(() => pasteIntoEnv("A=\nA=\n", "A", "v"), /has 2 empty `A=` lines/);
 });

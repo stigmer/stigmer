@@ -40,6 +40,26 @@
  *      (test/install/lib/claude-engine.mjs);
  *   9. clean teardown (`docker compose down --volumes`).
  *
+ * Then, from source (`--build`) only, the same stack a second time, started
+ * by the Docker Compose page itself (docs/guides/self-hosting/docker-compose.mdx):
+ * its Install section's lines run as written, in a fresh folder, through
+ * `bash`, read by test/install/lib/doc-steps.mjs, so a page edit that breaks
+ * a step breaks this smoke. The reader's work is done the reader's way: each
+ * generated key is pasted into the `.env` line its comment names, and those
+ * names must be exactly the settings docker-compose.yml requires; the
+ * model's two lines are the fake's. The harness performs the clone (this
+ * checkout's compose file and `.env` template) and adds three of Compose's
+ * own settings to the reader's `.env` so the page's bare `docker compose up
+ * -d` starts the images built above under a project of its own
+ * (install-compose.mjs, `createPageComposeStack`); the CLI is this
+ * checkout's, in a home of its own. The page's `stigmer run` line must print
+ * the model's reply, and must return by itself, exit 0, when a person types
+ * it on a terminal (test/install/lib/pty-run.py; stigmer#2595 is the same
+ * bug on the quickstart). Probes 1 to 8 then hold on the page's stack, probe
+ * 4 against the compose file's default address, which the Install steps
+ * leave in place. The published mode skips it: it has no source images to
+ * run the page on, and the release's pages are the merged ones.
+ *
  * Usage:
  *   node test/install/smoke-compose.mjs --build
  *       Builds both images from source via docker-compose.dev.yml. Both
@@ -55,6 +75,11 @@
  *
  *   --keep    leave the stack running (skip teardown) for debugging; the
  *             fake model stops with this process, so agent runs then fail.
+ *             With --build the page's run is skipped, since both stacks
+ *             publish the same ports.
+ *   --page=<file>   run the page's Install steps from <file> instead of
+ *             docs/guides/self-hosting/docker-compose.mdx (a scratch copy
+ *             with a step broken is how the page run is shown red).
  *   --fake-model=error   the fake answers every model call with an error,
  *             so step 7 must fail — the red-first check of that step.
  *
@@ -67,7 +92,12 @@
  *
  * Plain node + docker CLI, no dependencies — runnable everywhere CI is.
  */
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { docSteps, sectionOf } from "./lib/doc-steps.mjs";
+import { spawnCommand } from "./lib/install-cli.mjs";
 import {
   assertArtifactLane,
   assertConsoleServed,
@@ -81,9 +111,16 @@ import {
 import { fakeModelEnv, parseFakeModelArg, startFakeModel } from "./lib/fake-model.mjs";
 import {
   COMPOSE_ARTIFACT_PORT,
+  COMPOSE_PAGE,
   COMPOSE_PUBLIC_URL,
   COMPOSE_SERVER_PORT,
+  SOURCE_IMAGES,
   createComposeStack,
+  createPageComposeStack,
+  installStagedCli,
+  pasteIntoEnv,
+  requiredComposeSettings,
+  settingNamedBy,
 } from "./lib/install-compose.mjs";
 import { LAYER_ENGINES, assertClaudeReady } from "./lib/claude-engine.mjs";
 
@@ -93,12 +130,18 @@ const SERVER_HEALTHY_TIMEOUT_MS = 240_000;
 // The end-to-end run additionally needs the runner's worker to connect
 // (it restarts until Temporal answers) and the first task-queue poll.
 const RUN_COMPLETED_TIMEOUT_MS = 240_000;
+// A page line: `docker compose up -d` on local images, a CLI command.
+const PAGE_COMMAND_TIMEOUT_MS = 300_000;
+const PTY_RUN = fileURLToPath(new URL("./lib/pty-run.py", import.meta.url));
+// The address the compose file gives the server when .env sets none, as the Install steps leave it.
+const COMPOSE_DEFAULT_PUBLIC_URL = `http://localhost:${COMPOSE_SERVER_PORT}`;
 
 function parseArgs() {
   let mode = "";
   let version = "";
   let keep = false;
   let fakeModel = "reply";
+  let page = COMPOSE_PAGE;
   for (const arg of process.argv.slice(2)) {
     let m;
     const fakeModelMode = parseFakeModelArg(arg);
@@ -107,13 +150,15 @@ function parseArgs() {
     else if (arg === "--published") mode = mode === "" ? "published" : mode;
     else if ((m = arg.match(/^--version=(.+)$/)) !== null) version = m[1].replace(/^v/, "");
     else if (arg === "--keep") keep = true;
+    else if ((m = arg.match(/^--page=(.+)$/)) !== null) page = resolve(m[1]);
     else fail(`unknown argument: ${arg}`);
   }
   if (mode === "") fail("pass exactly one of --build or --published");
   if (mode === "published" && version === "") {
     fail("--published requires --version=vX.Y.Z (the pushed image tag)");
   }
-  return { release: mode === "build" ? { kind: "build" } : { kind: "published", version }, keep, fakeModel };
+  if (mode !== "build" && page !== COMPOSE_PAGE) fail("--page applies only with --build");
+  return { release: mode === "build" ? { kind: "build" } : { kind: "published", version }, keep, fakeModel, page };
 }
 
 function fail(message) {
@@ -126,7 +171,10 @@ function log(step) {
 }
 
 async function main() {
-  const { release, keep, fakeModel } = parseArgs();
+  const { release, keep, fakeModel, page } = parseArgs();
+  const runsPage = release.kind === "build" && !keep;
+  // The page must parse before anything starts: a page the harness cannot run fails here.
+  const pageSteps = runsPage ? docSteps(sectionOf(readFileSync(page, "utf8"), "Install"), { comments: true }) : [];
 
   await assertPortFree(COMPOSE_SERVER_PORT);
   await assertPortFree(COMPOSE_ARTIFACT_PORT);
@@ -136,67 +184,183 @@ async function main() {
   const fake = await startFakeModel({ host: "0.0.0.0", mode: fakeModel });
   const model = fakeModelEnv(fake, "host.docker.internal");
 
-  const stack = createComposeStack({ model, log });
   let failed = false;
+  const stack = createComposeStack({ model, log });
   try {
     await stack.start(release);
-    const { baseUrl } = stack;
-
-    // 1. The server healthy — through compose depends_on this also proves
-    // Postgres answered pg_isready and the image HEALTHCHECK went green.
-    log("waiting for the server health service (SERVING)...");
-    await waitForServing(baseUrl, SERVER_HEALTHY_TIMEOUT_MS);
-    log("health service: SERVING");
-
-    // 2. The console lane through the compose topology: the one
-    // trusted-local /config.json document (test/install/lib/stigmer-smoke.mjs).
-    await assertConsoleServed(baseUrl);
-    log("console lane: /config.json contract + / html both answer");
-
-    // 3. The artifact file server on its published port.
-    await assertArtifactLane(stack.artifactUrl);
-    log("artifact file server: answering on the published port");
-
-    // 4. The public address the env file gave the stack, as the server took it.
-    const callback = assertOAuthCallbackFromPublicOrigin(stack.logs("stigmer-server"), COMPOSE_PUBLIC_URL);
-    log(`public address: the server derived its OAuth callback ${callback.redirectUri} from ${callback.from}`);
-
-    // 5. The server made its one organization, and nothing may be stored under
-    // one nobody made.
-    const orgId = await readSingleOrganization(baseUrl);
-    log(`organization 'stigmer' made by the server at its first start (${orgId})`);
-    const refusal = await assertMissingOrganizationRefused(baseUrl);
-    log(`missing organization: refused (HTTP ${refusal.status} ${refusal.code}: ${refusal.message})`);
-
-    // 6. The end-to-end agent run — the line that matters: it only completes
-    // if the runner container connected to Temporal and polled the queue, and
-    // the model path a user configures answered.
-    const run = await runAgentToReply(baseUrl, RUN_COMPLETED_TIMEOUT_MS, { expectText: fake.replyText, log });
-    log(`agent run: execution ${run.executionId} COMPLETED with the model's reply (${fake.requests()} model calls)`);
-
-    // 7. The runner could write its artifact store, the volume it shares with
-    // the server (the server's user owns it): with every capability dropped
-    // but the ones it keeps, a missing DAC_OVERRIDE leaves the turn without
-    // file capture, which the reply alone does not show.
-    const unavailable = stack.logs("stigmer-runner").split("\n").filter((line) => /\[artifact-storage\] (unavailable|local path not writable)/.test(line));
-    if (unavailable.length > 0) throw new Error(`the runner's artifact store was not writable: ${unavailable[0]}`);
-    log("artifact store: the runner wrote to the shared volume");
-
-    // 8. The runner found the Claude engine its runner layer carries.
-    log(`claude: ${assertClaudeReady(stack.logs("stigmer-runner"), LAYER_ENGINES)}`);
-
+    await probe(stack, { publicUrl: COMPOSE_PUBLIC_URL, fake });
     log("PASS");
   } catch (error) {
     failed = true;
-    console.error(
-      `smoke-compose: FAIL — ${error instanceof Error ? error.message : String(error)}`,
-    );
+    console.error(`smoke-compose: FAIL — ${error instanceof Error ? error.message : String(error)}`);
     console.error(stack.diagnostics());
   } finally {
     await stack.stop({ keep: keep && !failed });
-    await fake.close();
   }
+
+  if (!failed && runsPage) {
+    const pageStack = createPageComposeStack({ images: SOURCE_IMAGES, model, log });
+    try {
+      await runThePage(pageSteps, pageStack, fake);
+      await probe(pageStack, { publicUrl: COMPOSE_DEFAULT_PUBLIC_URL, fake });
+      log("the page's stack: PASS");
+    } catch (error) {
+      failed = true;
+      console.error(`smoke-compose: the page's Install steps: FAIL — ${error instanceof Error ? error.message : String(error)}`);
+      console.error(pageStack.diagnostics());
+    } finally {
+      await pageStack.stop();
+    }
+  }
+  await fake.close();
   process.exit(failed ? 1 : 0);
+}
+
+// Probes 1 to 8 (the header's list) on a started stack: the source boot's,
+// or the page's, whose public address is the compose file's default.
+async function probe(stack, { publicUrl, fake }) {
+  const { baseUrl } = stack;
+
+  // 1. The server healthy — through compose depends_on this also proves
+  // Postgres answered pg_isready and the image HEALTHCHECK went green.
+  log("waiting for the server health service (SERVING)...");
+  await waitForServing(baseUrl, SERVER_HEALTHY_TIMEOUT_MS);
+  log("health service: SERVING");
+
+  // 2. The console lane through the compose topology: the one
+  // trusted-local /config.json document (test/install/lib/stigmer-smoke.mjs).
+  await assertConsoleServed(baseUrl);
+  log("console lane: /config.json contract + / html both answer");
+
+  // 3. The artifact file server on its published port.
+  await assertArtifactLane(stack.artifactUrl);
+  log("artifact file server: answering on the published port");
+
+  // 4. The public address the env file gave the stack, as the server took it.
+  const callback = assertOAuthCallbackFromPublicOrigin(stack.logs("stigmer-server"), publicUrl);
+  log(`public address: the server derived its OAuth callback ${callback.redirectUri} from ${callback.from}`);
+
+  // 5. The server made its one organization, and nothing may be stored under
+  // one nobody made.
+  const orgId = await readSingleOrganization(baseUrl);
+  log(`organization 'stigmer' made by the server at its first start (${orgId})`);
+  const refusal = await assertMissingOrganizationRefused(baseUrl);
+  log(`missing organization: refused (HTTP ${refusal.status} ${refusal.code}: ${refusal.message})`);
+
+  // 6. The end-to-end agent run — the line that matters: it only completes
+  // if the runner container connected to Temporal and polled the queue, and
+  // the model path a user configures answered.
+  const run = await runAgentToReply(baseUrl, RUN_COMPLETED_TIMEOUT_MS, { expectText: fake.replyText, log });
+  log(`agent run: execution ${run.executionId} COMPLETED with the model's reply (${fake.requests()} model calls)`);
+
+  // 7. The runner could write its artifact store, the volume it shares with
+  // the server (the server's user owns it): with every capability dropped
+  // but the ones it keeps, a missing DAC_OVERRIDE leaves the turn without
+  // file capture, which the reply alone does not show.
+  const unavailable = stack.logs("stigmer-runner").split("\n").filter((line) => /\[artifact-storage\] (unavailable|local path not writable)/.test(line));
+  if (unavailable.length > 0) throw new Error(`the runner's artifact store was not writable: ${unavailable[0]}`);
+  log("artifact store: the runner wrote to the shared volume");
+
+  // 8. The runner found the Claude engine its runner layer carries.
+  log(`claude: ${assertClaudeReady(stack.logs("stigmer-runner"), LAYER_ENGINES)}`);
+}
+
+// The page's Install steps, in its order, in the reader's folder: the
+// harness's lines performed, every other line run as written.
+async function runThePage(steps, stack, fake) {
+  log(`the page's Install steps: ${steps.length} steps, in ${stack.workDir}`);
+  const home = join(stack.workDir, "home");
+  mkdirSync(home, { recursive: true });
+  const cliBin = installStagedCli(join(stack.workDir, "cli"), { log });
+  const shell = { ...stack.env, HOME: home, PATH: `${cliBin}:${stack.env.PATH ?? ""}` };
+  let cwd = stack.workDir;
+  let started = false;
+  const pasted = [];
+  const ran = new Map();
+
+  const run = async (line) => {
+    log(`$ ${line}`);
+    const result = await spawnCommand(["bash", "-c", 'cd "$0" || exit 1; eval "$1"'], [cwd, line], shell, PAGE_COMMAND_TIMEOUT_MS).done;
+    if (result.error !== undefined || result.status !== 0) {
+      throw new Error(
+        `the page's command failed: ${line} (${result.error?.message ?? `exit ${result.status}`})\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+      );
+    }
+    return result.stdout;
+  };
+
+  for (const step of steps) {
+    if (step.kind === "harness") {
+      if (step.performs === "checkout") stack.checkout();
+      else if (step.performs === "cwd") cwd = stack.folder;
+      else throw new Error(`the page's line \`${step.line}\` is the harness's (${step.performs}), which the compose page run does not perform`);
+    } else if (step.kind === "file") {
+      log(`write ${step.path}`);
+      mkdirSync(dirname(join(cwd, step.path)), { recursive: true });
+      writeFileSync(join(cwd, step.path), step.content);
+    } else if (settingNamedBy(step.comment) !== undefined) {
+      // "Paste each value into its line": the comment above the line names it.
+      const name = settingNamedBy(step.comment);
+      const value = (await run(step.line)).trim();
+      if (value === "" || value.includes("\n")) throw new Error(`\`${step.line}\` printed no one-line value for ${name}`);
+      const envFile = join(cwd, ".env");
+      writeFileSync(envFile, pasteIntoEnv(readFileSync(envFile, "utf8"), name, value));
+      pasted.push(name);
+      log(`pasted its output into .env's ${name} line`);
+    } else {
+      if (step.line.startsWith("docker compose ") && !started) {
+        const required = requiredComposeSettings(readFileSync(join(cwd, "docker-compose.yml"), "utf8"));
+        const missing = required.filter((name) => !pasted.includes(name));
+        const extra = pasted.filter((name) => !required.includes(name));
+        if (missing.length > 0 || extra.length > 0) {
+          throw new Error(
+            `the page fills ${pasted.join(", ") || "no settings"}; docker-compose.yml requires ${required.join(", ")}` +
+              (missing.length > 0 ? ` (missing: ${missing.join(", ")})` : "") +
+              (extra.length > 0 ? ` (not required: ${extra.join(", ")})` : ""),
+          );
+        }
+        stack.configure();
+      }
+      if (step.line.startsWith("stigmer ") && !started) {
+        throw new Error(`the page runs \`${step.line}\` before it starts the stack`);
+      }
+      ran.set(step.line, await run(step.line));
+      if (step.line.startsWith("docker compose up") && !started) {
+        started = true;
+        // The page's "give it a few minutes": the CLI lines wait for the server.
+        log("waiting for the server health service (SERVING)...");
+        await waitForServing(stack.baseUrl, SERVER_HEALTHY_TIMEOUT_MS);
+      }
+    }
+  }
+
+  const runLine = [...ran.keys()].find((line) => line.startsWith("stigmer run "));
+  if (runLine === undefined) throw new Error("the page's Install steps run no Agent (no `stigmer run` line)");
+  if (!ran.get(runLine).includes(fake.replyText)) {
+    throw new Error(`\`${runLine}\` did not print the model's reply:\n${ran.get(runLine)}`);
+  }
+  log(`the page's run line printed the model's reply`);
+
+  // The run line as a person types it: on a terminal it must return by itself.
+  const env = { ...shell, TERM: "xterm-256color" };
+  delete env.CI;
+  delete env.CONTINUOUS_INTEGRATION;
+  log(`$ ${runLine}   (on a terminal)`);
+  const typed = await spawnCommand(
+    ["python3", PTY_RUN, "--timeout", "120", "--cols", "100", "--"],
+    ["bash", "-c", 'cd "$0" || exit 1; eval "$1"', cwd, runLine],
+    env,
+    PAGE_COMMAND_TIMEOUT_MS,
+  ).done;
+  if (typed.status !== 0) {
+    throw new Error(
+      `on a terminal, \`${runLine}\` exited ${typed.status ?? typed.error?.message}` +
+        (typed.status === 124 ? " (still running at the timeout: it waits at the reply box, and the page never says how to leave)" : "") +
+        `:\n${typed.stdout.slice(-3000)}\n${typed.stderr}`,
+    );
+  }
+  if (!typed.stdout.includes(fake.replyText)) throw new Error(`on a terminal, \`${runLine}\` did not show the model's reply`);
+  log("on a terminal the run line returned by itself, exit 0, with the model's reply");
 }
 
 await main();

@@ -316,6 +316,9 @@ export const LANES = {
       "docker-compose.dev.yml",
       ".env.example",
       "test/install/smoke-compose.mjs",
+      // The page whose Install steps the smoke runs as its second boot: a
+      // page edit that breaks a step must run the lane that would show it.
+      "docs/guides/self-hosting/docker-compose.mdx",
       // The whole lib, not one file: the smoke imports stigmer-smoke.mjs and
       // the build-from-source path runs bundle-slim.mjs, which imports
       // source-map-pragma.mjs (#1087).

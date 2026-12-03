@@ -1,7 +1,9 @@
 /**
- * The steps a Getting Started page asks its reader to take, read from the
- * page itself, so the smoke that runs them (test/install/smoke-getting-started.mjs)
- * has no copy of the page to keep in step.
+ * The steps a page asks its reader to take, read from the page itself, so
+ * the smoke that runs them has no copy of the page to keep in step: the
+ * Getting Started pages (test/install/smoke-getting-started.mjs) and the
+ * Docker Compose self-hosting page's Install section (`sectionOf`, run by
+ * test/install/smoke-compose.mjs).
  *
  * A page is MDX. Its steps are its fenced blocks, in document order:
  *   - a fence titled with a filename (```yaml title="agent.yaml") is a file
@@ -49,6 +51,11 @@ import { splitSnippetSetup } from "../../../site/src/lib/snippet-setup.mjs";
 
 /** The page's own lines the harness performs instead of running, each with what it does instead. */
 export const HARNESS_LINES = Object.freeze([
+  // The Docker Compose self-hosting page, run by test/install/smoke-compose.mjs:
+  // the reader's clone is this checkout's two files the Install steps touch,
+  // and every later line runs in the folder the clone made.
+  { line: "git clone --depth 1 https://github.com/stigmer/stigmer.git", performs: "checkout" },
+  { line: "cd stigmer", performs: "cwd" },
   { line: "brew install stigmer/tap/stigmer", performs: "cli" },
   { line: "curl -fsSL https://stigmer.ai/install.sh | sh", performs: "cli" },
   { line: "npm install -g @stigmer/cli", performs: "cli" },
@@ -103,11 +110,14 @@ const TAB_CLOSE = /<\/Tab>/;
  *   { kind: "command", line }            run `line` in bash
  *   { kind: "harness", line, performs }  the harness performs it (HARNESS_LINES' `performs`)
  * `target` names the target tab the run reads (one of TARGET_TABS); the
- * other target's tab is skipped.
+ * other target's tab is skipped. With `comments`, a command whose fence line
+ * above it is a `#` comment carries that comment's text as `comment`: how a
+ * page says what a command's output is for (the Compose page names the
+ * `.env` line each generated key goes in).
  * Throws on a fence left open, a command the harness cannot run as written,
  * or a target that is not one of TARGET_TABS.
  */
-export function docSteps(mdx, { target = DEFAULT_TARGET } = {}) {
+export function docSteps(mdx, { target = DEFAULT_TARGET, comments = false } = {}) {
   if (!TARGET_TABS.includes(target)) throw new Error(`no target tab "${target}": one of ${TARGET_TABS.join(", ")}`);
   const skipped = TARGET_TABS.filter((tab) => tab !== target);
   const lines = mdx.split("\n");
@@ -139,7 +149,11 @@ export function docSteps(mdx, { target = DEFAULT_TARGET } = {}) {
       // `---cut---` line is the docs snippet gate's, never the reader's.
       steps.push({ kind: "file", path: title, content: `${splitSnippetSetup(language, body.join("\n")).body}\n` });
     } else if (language === "bash") {
-      for (const line of body) steps.push(...commandStep(line));
+      body.forEach((line, at) => {
+        const above = body[at - 1]?.trim() ?? "";
+        const comment = comments && above.startsWith("#") ? above.replace(/^#+\s*/, "") : undefined;
+        steps.push(...commandStep(line).map((step) => (comment === undefined || step.kind !== "command" ? step : { ...step, comment })));
+      });
     }
   }
   return steps;
@@ -226,13 +240,25 @@ export function firstOutOfOrder(shown, source) {
 }
 
 /**
- * The body of the first fence of `language` in `markdown`'s section under
- * `## <heading>` (the section runs to the next `## ` heading); throws naming
- * what is missing. How a pin test reads the code a README or a page shows.
+ * The text of `markdown`'s section under `## <heading>`, which runs to the
+ * next `## ` heading (a `### ` step inside it stays in); throws when there is
+ * none. How a run reads one part of a page: the Compose page's task is its
+ * Install section, and the sections after it hold `.env` fragments and
+ * commands for a host the reader has not got yet.
  */
-export function firstFence(markdown, heading, language) {
+export function sectionOf(markdown, heading) {
   const section = new RegExp(`^## ${heading}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "mi").exec(markdown)?.[1];
   if (section === undefined) throw new Error(`no "## ${heading}" section`);
+  return section;
+}
+
+/**
+ * The body of the first fence of `language` in `markdown`'s section under
+ * `## <heading>` (`sectionOf`); throws naming what is missing. How a pin
+ * test reads the code a README or a page shows.
+ */
+export function firstFence(markdown, heading, language) {
+  const section = sectionOf(markdown, heading);
   const body = new RegExp(`^\`\`\`${language}\\n([\\s\\S]*?)^\`\`\`$`, "m").exec(section)?.[1];
   if (body === undefined) throw new Error(`no \`\`\`${language} fence under "## ${heading}"`);
   return body;
