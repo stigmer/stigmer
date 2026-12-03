@@ -349,12 +349,17 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     const cutByBox = (by: Element | undefined): boolean => by !== undefined && by.contains(box ?? null);
     // A side past which the box's content goes on out of sight (a dialog
     // taller than the window, scrolled to its top) is where it scrolls,
-    // not where anything was set.
+    // not where anything was set. Only a box that scrolls on that axis:
+    // a box with visible overflow counts spilled words in its scroll size
+    // too, and words spilling past its border are the worst break.
+    const boxStyle = styleOf(box);
+    const scrollsX = boxStyle.overflowX !== "visible";
+    const scrollsY = boxStyle.overflowY !== "visible";
     const continues = {
-      left: box.scrollLeft > 0,
-      top: box.scrollTop > 0,
-      right: box.scrollLeft + box.clientWidth < box.scrollWidth - 1,
-      bottom: box.scrollTop + box.clientHeight < box.scrollHeight - 1,
+      left: scrollsX && box.scrollLeft > 0,
+      top: scrollsY && box.scrollTop > 0,
+      right: scrollsX && box.scrollLeft + box.clientWidth < box.scrollWidth - 1,
+      bottom: scrollsY && box.scrollTop + box.clientHeight < box.scrollHeight - 1,
     };
     const where = describe(box);
     const sides: [keyof Line["cut"], number, number][] = [

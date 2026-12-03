@@ -310,6 +310,22 @@ test.describe("the readers read a page as a reader sees it", () => {
     ]);
   });
 
+  test("words that spill past a box that does not scroll break edge-inset on the side they cross", async ({ page }) => {
+    const digest = "sha256:" + "9f3c1a7e".repeat(9);
+    await page.setContent(boxed("8px 12px", `<p style='margin:0'>${digest}</p>`));
+    const right = (await page.evaluate(auditTextPlacement, "body")).map((one) => one.detail);
+    expect(right).toEqual([expect.stringMatching(/^right -\d+px from its border$/)]);
+
+    await page.setContent(`<div style="width:320px;height:40px;border:1px solid #ddd;padding:8px 12px;font:14px/20px sans-serif"><p style='margin:0'>Runs graded</p><p style='margin:0'>Flagged runs</p><p style='margin:0'>This month</p></div>`);
+    const bottom = (await page.evaluate(auditTextPlacement, "body")).map((one) => one.detail);
+    expect(bottom).toEqual([expect.stringMatching(/^bottom -\d+px from its border$/)]);
+  });
+
+  test("a box that scrolls on past a side is not measured on that side", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;height:56px;overflow-y:auto;border:1px solid #ddd;padding:8px 12px;font:14px/20px sans-serif"><p style='margin:0'>Runs graded</p><p style='margin:0'>Flagged runs</p><p style='margin:0'>This month</p><p style='margin:0'>AI grading</p></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
   test("a truncated name reads only what shows, so its hidden end is not on the border", async ({ page }) => {
     await page.setContent(boxed("8px 12px", `<p style="margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${"a-very-long-agent-name-".repeat(8)}</p>`));
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
