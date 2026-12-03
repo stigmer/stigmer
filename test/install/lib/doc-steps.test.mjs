@@ -225,6 +225,10 @@ test("the Docker Compose page's Install section parses into the clone, the keys 
   const read = (path) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
   const page = read("docs/guides/self-hosting/docker-compose.mdx");
   const steps = docSteps(sectionOf(page, "Install"), { comments: true });
+  const release = read(".env.example").match(/^#(STIGMER_VERSION=v\d+\.\d+\.\d+)$/m);
+  assert.ok(release, ".env.example names the stack's default release");
+  assert.deepEqual(steps[0], { kind: "command", line: release[1] });
+  assert.equal(steps[1].line, 'git clone --depth 1 --branch "$STIGMER_VERSION" https://github.com/stigmer/stigmer.git');
   assert.deepEqual(
     steps.filter((step) => step.kind === "harness").map((step) => step.performs),
     ["checkout", "cwd"],

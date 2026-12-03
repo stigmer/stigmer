@@ -157,13 +157,12 @@ server can't read it and doesn't need it.
 <Tabs items={["Docker Compose", "Kubernetes"]} groupId="self-hosting-shape" persist>
 <Tab value="Docker Compose">
 
-On a fresh machine, clone the repository and put your `backup` directory at its
-root. The same `.env` goes back, with the same keys, not new ones. Start
-Postgres alone and load the dump before anything else runs:
+On a fresh machine, [clone the release tag](./docker-compose#get-the-stack) that
+your backup came from. Put your `backup` directory in the cloned `stigmer`
+folder. Restore the original `.env` with its keys, then start Postgres alone and
+load the dump before anything else runs:
 
 ```bash
-git clone https://github.com/stigmer/stigmer.git
-cd stigmer
 cp backup/.env .env
 
 docker compose up -d --wait postgres
@@ -297,20 +296,24 @@ for you.
 <Tabs items={["Docker Compose", "Kubernetes"]} groupId="self-hosting-shape" persist>
 <Tab value="Docker Compose">
 
-Set the version in `.env`, then pull and restart:
+From the folder containing your stack, fetch and check out the release you want
+to run. Its compose file pins both Stigmer images to that version.
 
 ```bash
-# .env
 STIGMER_VERSION=v0.4.1
+git fetch --depth 1 origin tag "$STIGMER_VERSION"
+git switch --detach "refs/tags/$STIGMER_VERSION"
 ```
+
+Keep your existing `.env` and compare it with the new `.env.example` for any
+settings to add. If you set `STIGMER_VERSION` in `.env`, update it to the same
+tag or remove that line to use the compose file's default. Then pull and
+restart:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
-
-The compose file's own default moves with each release, so `git pull` gives you
-the release's file; your `.env` line wins over its default either way.
 
 </Tab>
 <Tab value="Kubernetes">
