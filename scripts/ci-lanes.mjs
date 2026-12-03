@@ -316,6 +316,9 @@ export const LANES = {
       "docker-compose.dev.yml",
       ".env.example",
       "test/install/smoke-compose.mjs",
+      // The page whose Install steps the smoke runs as its second boot: a
+      // page edit that breaks a step must run the lane that would show it.
+      "docs/guides/self-hosting/docker-compose.mdx",
       // The whole lib, not one file: the smoke imports stigmer-smoke.mjs and
       // the build-from-source path runs bundle-slim.mjs, which imports
       // source-map-pragma.mjs (#1087).
@@ -333,6 +336,9 @@ export const LANES = {
       // to either is a change to what the runner image contains.
       "scripts/stage-compose-runner-cli.mjs",
       "scripts/publish-libs.mjs",
+      // The page run's commands go through install-cli.mjs's spawnCommand,
+      // and that module imports this one.
+      "scripts/publish-standalone.mjs",
       "backend/services/runner/Dockerfile.sandbox",
       // The runner image's launch command (its CMD): a change to it is a
       // change to how the runner starts.

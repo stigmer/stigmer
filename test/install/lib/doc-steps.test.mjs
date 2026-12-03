@@ -1,5 +1,7 @@
-// Pins how a Getting Started page becomes the steps the smoke runs
-// (doc-steps.mjs): titled fences are files (without the hidden setup above
+// Pins how a page becomes the steps a smoke runs (doc-steps.mjs): the
+// Getting Started pages, and the Docker Compose page's Install section,
+// whose generated keys carry the comment naming their `.env` line. Titled
+// fences are files (without the hidden setup above
 // a `---cut---` line, which the reader never sees), bash lines are commands, the
 // other target's tab is skipped (the Stigmer Cloud tab unless a run names
 // it), the install's own lines are the harness's,
@@ -12,7 +14,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { HARNESS_LINES, TARGET_TABS, docSteps, firstFence, parseInfo, registryPackagesOf } from "./doc-steps.mjs";
+import { HARNESS_LINES, TARGET_TABS, docSteps, firstFence, parseInfo, registryPackagesOf, sectionOf } from "./doc-steps.mjs";
+import { requiredComposeSettings, settingNamedBy } from "./install-compose.mjs";
 
 const fence = (info, body) => ["```" + info, ...body, "```"].join("\n");
 
@@ -197,4 +200,43 @@ test("firstFence reads the first fence of a language under a heading, and names 
   assert.equal(firstFence(md, "Quick Start", "go"), "package main\n");
   assert.throws(() => firstFence(md, "Quick Start", "python"), /no ```python fence under "## Quick Start"/);
   assert.throws(() => firstFence(md, "Missing", "go"), /no "## Missing" section/);
+});
+
+test("sectionOf cuts a page at its next level-two heading and keeps the steps inside", () => {
+  const md = "# T\n\n## Install\n\n### Start it\n\nA.\n\n## Reach it\n\nB.\n";
+  assert.equal(sectionOf(md, "Install"), "\n### Start it\n\nA.\n\n");
+  assert.equal(sectionOf(md, "Reach it"), "\nB.\n");
+  assert.throws(() => sectionOf(md, "Missing"), /no "## Missing" section/);
+});
+
+test("with comments, a command carries the comment above it in its fence, and only then", () => {
+  const mdx = fence("bash", ["# POSTGRES_PASSWORD, internal", "openssl rand -hex 24", "", "openssl rand -base64 32", "# trailing"]);
+  assert.deepEqual(docSteps(mdx, { comments: true }), [
+    { kind: "command", line: "openssl rand -hex 24", comment: "POSTGRES_PASSWORD, internal" },
+    { kind: "command", line: "openssl rand -base64 32" },
+  ]);
+  assert.deepEqual(docSteps(mdx), [
+    { kind: "command", line: "openssl rand -hex 24" },
+    { kind: "command", line: "openssl rand -base64 32" },
+  ]);
+});
+
+test("the Docker Compose page's Install section parses into the clone, the keys its compose file requires, the start and a first run", () => {
+  const read = (path) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
+  const page = read("docs/guides/self-hosting/docker-compose.mdx");
+  const steps = docSteps(sectionOf(page, "Install"), { comments: true });
+  assert.deepEqual(
+    steps.filter((step) => step.kind === "harness").map((step) => step.performs),
+    ["checkout", "cwd"],
+  );
+  // Each generated key names the .env line it is pasted into, and those are exactly the compose file's required settings.
+  const pasted = steps.map((step) => settingNamedBy(step.comment)).filter((name) => name !== undefined);
+  assert.deepEqual([...pasted].sort(), [...requiredComposeSettings(read("docker-compose.yml"))].sort());
+  assert.ok(steps.some((step) => step.kind === "command" && step.line === "docker compose up -d"));
+  assert.ok(steps.some((step) => step.kind === "file" && step.path === "agent.yaml"));
+  // A person types the run line at a terminal: it must give the shell back (stigmer#2595).
+  assert.ok(steps.some((step) => step.kind === "command" && step.line.startsWith("stigmer run ") && step.line.includes("--until turn")));
+  // The sections after Install (a proxy's host, sign-in) are not the task: the CLI points only at the stack just started.
+  const endpoints = steps.flatMap((step) => (step.kind === "command" ? [...step.line.matchAll(/--endpoint (\S+)/g)].map((m) => m[1]) : []));
+  assert.deepEqual(endpoints, ["localhost:7234"]);
 });

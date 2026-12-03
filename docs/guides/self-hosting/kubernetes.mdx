@@ -80,7 +80,7 @@ key the server needs.
 
 Create a file called `stigmer.yaml`:
 
-```yaml
+```yaml title="stigmer.yaml"
 apiVersion: stigmer.ai/v1
 kind: Stigmer
 metadata:
@@ -130,11 +130,11 @@ attributed to them, and once sign-in is on they own the Organization.
 kubectl -n stigmer port-forward svc/stigmer 7234:7234 7235:7235
 ```
 
-Open [http://localhost:7234](http://localhost:7234). The console opens straight
-into your library. Download links the platform mints point at port 7235, which
-the same port-forward carries. Leave the port-forward running in its terminal;
-it stops whenever the server's pod is replaced, and the same command starts it
-again.
+Open [http://localhost:7234](http://localhost:7234). The console opens ready to
+use, with nothing to create first. Download links the platform mints point at
+port 7235, which the same port-forward carries. Leave the port-forward running
+in its terminal; it stops whenever the server's pod is replaced, and the same
+command starts it again.
 
 ### Connect the CLI
 
@@ -154,7 +154,7 @@ and context command.
 
 Create a file called `agent.yaml`:
 
-```yaml
+```yaml title="agent.yaml"
 apiVersion: agentic.stigmer.ai/v1
 kind: Agent
 metadata:
@@ -169,12 +169,15 @@ Apply it and run it:
 
 ```bash
 stigmer apply -f agent.yaml
-stigmer run my-first-agent -m "What can you help me with?"
+stigmer run my-first-agent -m "What can you help me with?" --until turn
 ```
 
-The Agent responds in your terminal. The run traveled from the CLI through the
-port-forward to the server, through Temporal, and executed in the runner on your
-cluster. Reload the console: your Agent is on the workbench.
+The Agent's answer streams into your terminal. `--until turn` gives you your
+shell back once the Agent has answered; without it the conversation stays open
+for a follow-up until you leave with `/exit`. The run traveled from the CLI
+through the port-forward to the server, through Temporal, and executed in the
+runner on your cluster. Reload the console: your Agent is under **Library →
+Agents**, and its conversation under **Recents**.
 
 </Steps>
 
