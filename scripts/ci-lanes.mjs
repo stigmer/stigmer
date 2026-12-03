@@ -336,6 +336,9 @@ export const LANES = {
       // to either is a change to what the runner image contains.
       "scripts/stage-compose-runner-cli.mjs",
       "scripts/publish-libs.mjs",
+      // The page run's commands go through install-cli.mjs's spawnCommand,
+      // and that module imports this one.
+      "scripts/publish-standalone.mjs",
       "backend/services/runner/Dockerfile.sandbox",
       // The runner image's launch command (its CMD): a change to it is a
       // change to how the runner starts.
