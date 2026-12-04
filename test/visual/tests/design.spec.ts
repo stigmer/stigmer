@@ -462,6 +462,11 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await touching(page)).toEqual([]);
   });
 
+  test("a row on an inset box inside a card breaks touching: the box's border is no divider of the card", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;border:1px solid #ddd;padding:0 0 8px;font:14px/20px sans-serif"><div style="margin:0 12px;border:1px solid #ddd;padding:4px 8px">invoice.ts:41</div><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">Edited invoice.ts</button></div>`);
+    expect(await touching(page)).toEqual(['button "Edited invoice.ts": 0px from the bottom border of div "invoice.ts:41"']);
+  });
+
   test("a filled button meeting a field's border inside one card still breaks touching: it shows an edge of its own", async ({ page }) => {
     await page.setContent(`<div style="display:flex;flex-direction:column;width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;box-sizing:border-box;border:0;border-bottom:1px solid #ddd;padding:8px 12px;margin:0;font:inherit"></textarea><button style="height:32px;border:1px solid transparent;background:#111;color:#fff;font:inherit">Send</button></div>`);
     expect(await touching(page)).toEqual(['button "Send": 0px from the bottom border of textarea "Message"']);
