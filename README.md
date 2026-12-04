@@ -204,6 +204,7 @@ make test      # Run tests
 ## Contributing
 
 We welcome contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Everyone who has helped, and how: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 - [GitHub Issues](https://github.com/stigmer/stigmer/issues) — Bug reports and feature requests
 - [Discord](https://discord.com/invite/EtANnfsJ8B) — Community chat

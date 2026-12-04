@@ -53,6 +53,9 @@ Draft, show for approval, then post with
    deferred and why, and thanks them for the specific thing they contributed
    (the report, the analysis, the reproduction). A thoughtful report earns a
    thoughtful reply.
+5. For a reporter outside the team, ends with the ask for their yes to be
+   named, unless they are already listed or were already asked:
+   `.agents/skills/credit-a-contributor/SKILL.md`, sections 1 to 4.
 
 ```markdown
 Fixed in #<PR>. Leaving this open; it will **close automatically when #<PR>
@@ -64,6 +67,8 @@ merges to `main`** and ships in the next Stigmer release.
 
 <What was taken from the reporter's suggestions, what was deferred and why.>
 Thanks @<reporter> for <the specific contribution>.
+
+<The credit skill's ask, for a reporter outside the team.>
 ```
 
 ## 4. Label
