@@ -698,6 +698,8 @@ describe("listTools — failure mapping", () => {
     });
     expect(other.code).toBe(Code.Internal);
     expect(other.rawMessage).toBe("failed to list the tools of plugin:acme:docs");
+    expect(other.cause).toBeInstanceOf(Error);
+    expect((other.cause as Error).message).toBe("workflow task failed");
   });
 
   it("gives a local program's internal fault no command advice either", async () => {

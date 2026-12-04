@@ -302,6 +302,22 @@ describe("connectPlugin: a listing refused for its login", () => {
     );
   });
 
+  it("gives a refusal sentence sent as Internal the CLI's Internal words, then the command that signs in again", async () => {
+    served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
+    myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
+    listFailure = new ConnectError(REFUSED, Code.Internal);
+    const err = await connectPlugin(client, options()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CliExitError);
+    const own = classify((err as CliExitError).cause);
+    expect(own?.message).toBe("Internal server error");
+    expect((err as CliExitError).message).toBe(own?.message);
+    expect((err as CliExitError).exitCode).toBe(own?.exitCode);
+    expect((err as CliExitError).hints).toEqual([
+      ...(own?.hints ?? []),
+      "If your login has expired or was revoked, run stigmer connect plugin linear --sign-in-again.",
+    ]);
+  });
+
   it("keeps the exit code and words the CLI gives that refusal's status, adding the command that signs in again", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
