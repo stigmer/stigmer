@@ -552,10 +552,10 @@ export const SHOWN: readonly Shown[] = [
     scene: "session-finished-make-test-case-variance-reporter-evals",
     title: "Make a test case under a run's answer: Download the case folder, the eval variance-reporter-evals and Add to eval",
     viewport: { width: 1280, height: 800 },
-    // The answer's row of actions from y 240 and the panel under it to
-    // y 387; the answer's words above are the gallery's conversation, not
-    // the page's, so they are left out.
-    clip: { x: 272, y: 234, width: 736, height: 161 },
+    // From y 238, below the answer's last line: its row of actions and the
+    // panel under it to y 387. The answer's words above are the gallery's
+    // conversation, not the page's, so they are left out.
+    clip: { x: 272, y: 238, width: 736, height: 157 },
   },
   {
     name: "eval-run-form",
