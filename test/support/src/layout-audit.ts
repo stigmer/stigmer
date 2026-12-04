@@ -669,13 +669,24 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
           const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
           const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
           const run = box.element.closest(RUN_CONTAINERS);
+          // A section of a card runs across it, so its border divides the
+          // card; an inset box inside it is no divider.
           const card = cardOf(box.element);
+          const divides = (() => {
+            if (card === null) return false;
+            const outer = card.getBoundingClientRect();
+            const [start, end] =
+              side === "top" || side === "bottom"
+                ? [outer.left + card.clientLeft, outer.left + card.clientLeft + card.clientWidth]
+                : [outer.top + card.clientTop, outer.top + card.clientTop + card.clientHeight];
+            return from <= start + CROSSING && to >= end - CROSSING;
+          })();
           const oneRun =
             (run !== null && run === other.element.closest(RUN_CONTAINERS)) ||
             (box.element.parentElement === other.element.parentElement &&
               box.element.tagName === other.element.tagName &&
               box.element.getAttribute("role") === other.element.getAttribute("role")) ||
-            (card !== null && card.contains(other.element));
+            (card !== null && divides && card.contains(other.element));
           if (oneRun && otherFrom <= from + CROSSING && otherTo >= to - CROSSING) continue;
         }
         // Far past the side, through the box and out beyond its far side,
