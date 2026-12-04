@@ -9,7 +9,7 @@ import { computeDiff } from "@stigmer/react-core";
 import { useFileReviewRowFile } from "@stigmer/react-core/internal";
 import { BoundedContent } from "../internal/BoundedContent.js";
 import { SCROLL_REGION_FOCUS, scrollRegion } from "../internal/scroll-region.js";
-import { STEP_INSET, STEP_INSET_FOOT } from "../internal/thread-card/index.js";
+import { BOX_ROOM_EDGES, BOX_ROOM_STACK, STEP_INSET, STEP_INSET_FOOT, boxRoomOf } from "../internal/thread-card/index.js";
 import { DiffViewer } from "../version-history/DiffViewer.js";
 import { FileChangeDiff } from "./FileChangesView.js";
 import { useFileReviewRowChange } from "@stigmer/react-core";
@@ -100,7 +100,9 @@ export function ToolCallDetail({
   const created = useFileReviewRowFile(toolUse.runId, category === "write" ? primaryArg : null)?.change === "added";
 
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-2 stg:text-xs", className)}>
+    // The parts 8px apart, each box keeping the 12px room the browser's
+    // margin gave it (`BOX_ROOM_STACK`).
+    <div className={cn("stg:flex stg:flex-col stg:gap-2 stg:text-xs", BOX_ROOM_STACK, BOX_ROOM_EDGES, className)}>
       <CategoryDetail
         toolUse={toolUse}
         category={category}
@@ -347,9 +349,12 @@ function FileExcerpt({ path, content, footFor }: { readonly path: string | null;
   } else if (clipped) {
     parts.push(<FootAct onClick={() => setAll(true)}>Show all</FootAct>);
   }
+  // The box's room is the part's (`boxRoomOf`); the foot sits under the box
+  // as its margin always set it.
+  const foot = parts.length > 0;
   return (
-    <div>
-      <pre {...scrollRegion("File content")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS)}>
+    <div {...boxRoomOf(true, !foot)}>
+      <pre {...scrollRegion("File content")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS, "stg:mt-0", !foot && "stg:mb-0")}>
         {shown.join("\n")}
       </pre>
       <Foot parts={parts} />
@@ -370,13 +375,14 @@ function CommandOutput({ stdout, stderr, live }: { readonly stdout: string; read
   const lines = text.split("\n");
   const clipped = !all && lines.length > EXCERPT_LINES;
   const shown = clipped ? lines.slice(-EXCERPT_LINES) : lines;
+  const foot = !live && clipped;
   return (
-    <div data-cursor-target="terminal-session">
+    <div data-cursor-target="terminal-session" {...boxRoomOf(true, !foot)}>
       {/* It scrolls sideways, so it is a named region a keyboard reaches (stigmer#2899). */}
-      <pre {...(live ? { "data-cursor-target": "terminal-live-output" } : {})} {...scrollRegion("Command output")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS)}>
+      <pre {...(live ? { "data-cursor-target": "terminal-live-output" } : {})} {...scrollRegion("Command output")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS, "stg:mt-0", !foot && "stg:mb-0")}>
         {shown.join("\n")}
       </pre>
-      {!live && clipped && (
+      {foot && (
         <Foot parts={[`Last ${EXCERPT_LINES} of ${lines.length} lines`, <FootAct onClick={() => setAll(true)}>Show all</FootAct>]} />
       )}
     </div>
@@ -411,7 +417,7 @@ function MatchesBox({ view, folder }: { readonly view: ToolResultView; readonly 
   if (view.type === "list") {
     if (view.count === 0) return <p className="stg:text-xs stg:text-muted-foreground">Empty</p>;
     return (
-      <pre {...scrollRegion("Files")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS)}>
+      <pre {...scrollRegion("Files")} {...boxRoomOf(true, true)} className={cn(STEP_INSET, SCROLL_REGION_FOCUS)}>
         {view.entries.join("\n")}
       </pre>
     );
@@ -423,8 +429,8 @@ function MatchesBox({ view, folder }: { readonly view: ToolResultView; readonly 
   const more = view.truncated ? <p className={STEP_INSET_FOOT}>{`Showing the first ${view.matches.length} of ${view.count}`}</p> : null;
   if (view.kind === "files") {
     return (
-      <div>
-        <pre {...scrollRegion("Files")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS)}>
+      <div {...boxRoomOf(true, more === null)}>
+        <pre {...scrollRegion("Files")} className={cn(STEP_INSET, SCROLL_REGION_FOCUS, "stg:mt-0", more === null && "stg:mb-0")}>
           {view.matches.map((match) => relativeTo(match.file ?? match.text, folder)).join("\n")}
         </pre>
         {more}
@@ -476,7 +482,7 @@ function StepDiff({ path, oldText, newText }: { readonly path: string; readonly 
 function ErrorBox({ view }: { readonly view: ToolResultView }) {
   const text = view.type === "error" ? view.message : view.type === "text" ? view.text : "";
   if (text.trim() === "") return view.type === "error" || view.type === "text" || view.type === "empty" ? null : <ResultView view={view} />;
-  return <pre className={cn(STEP_INSET, "stg:whitespace-pre-wrap stg:break-words")}>{text.trim()}</pre>;
+  return <pre {...boxRoomOf(true, true)} className={cn(STEP_INSET, "stg:whitespace-pre-wrap stg:break-words")}>{text.trim()}</pre>;
 }
 
 // The full, wrapping query (search) or path (list), shown in the body only when

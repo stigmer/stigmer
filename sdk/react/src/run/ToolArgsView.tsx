@@ -7,8 +7,9 @@ import { resolveToolCategory } from "@stigmer/react-core";
 import { extractWriteContentFromArgs } from "@stigmer/react-core/internal";
 import type { ToolCategory, ToolCategoryInfo } from "@stigmer/react-core";
 import { FilePathLink } from "./FilePathLink.js";
-import { McpArgsFields, McpMetadataRow } from "./McpToolDetail.js";
+import { McpArgsView, McpMetadataRow, mcpArgsAreOneBox } from "./McpToolDetail.js";
 import { TerminalSession } from "./TerminalSession.js";
+import { BOX_ROOM_STACK, boxRoomOf } from "../internal/thread-card/index.js";
 import {
   CollapsibleCode,
   FilePathIcon,
@@ -83,8 +84,16 @@ export function ToolArgsView({
     [args, categoryInfo],
   );
 
+  // A command, or a connected app's fields box, keeps the browser's 12px
+  // margin it had as this root's own: a host's block parent collapses it as
+  // before, and the kit's stacks read it from `data-box-room`.
+  const command = categoryInfo.category === "shell" && primaryArg !== null;
+  const fields = categoryInfo.category === "mcp" && args !== null && Object.keys(args).length > 0 && mcpArgsAreOneBox(args);
   return (
-    <div className={cn("stg:text-xs", className)}>
+    <div
+      {...boxRoomOf(command, command || fields)}
+      className={cn("stg:text-xs", command && "stg:my-3", fields && "stg:mb-3", className)}
+    >
       <CategoryArgsDispatch
         category={categoryInfo.category}
         toolName={toolName}
@@ -160,9 +169,8 @@ function CategoryArgsDispatch({
 // Pre-execution (approval gate) shell view: the command only, in the same
 // terminal chrome the completed call uses — there is no output yet.
 function ShellArgsView({ command }: { command: string }) {
-  // In the ask's stack the command sits 12px from the line above and the
-  // part below: the stack's 8px gap and 4px of room.
-  return <TerminalSession command={command} className="stg:my-1" />;
+  // The command's room is the view's root's, not the session's own.
+  return <TerminalSession command={command} className="stg:my-0" />;
 }
 
 function FileArgsView({
@@ -218,15 +226,15 @@ function McpArgsPreview({
   mcpServerSlug: string;
 }) {
   return (
-    <div className="stg:flex stg:flex-col stg:gap-2">
+    // The fields box sits 12px under the line; its room below is the view's
+    // root's (ToolArgsView).
+    <div className={cn("stg:flex stg:flex-col stg:gap-2", BOX_ROOM_STACK)}>
       <McpMetadataRow
         mcpServerSlug={mcpServerSlug}
         toolName={toolName}
         duration={null}
       />
-      {/* The box alone sits 12px from the line above and the part below:
-          the stack's 8px gap and 4px of room. */}
-      {args && Object.keys(args).length > 0 && <McpArgsFields args={args} boxRoom="stg:my-1" />}
+      {args && Object.keys(args).length > 0 && <McpArgsView args={args} />}
     </div>
   );
 }

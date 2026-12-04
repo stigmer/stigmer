@@ -14,7 +14,7 @@ export {
   type ThreadCardStepProps,
   type ThreadCardStepGesture,
 } from "./ThreadCardShell.js";
-export { STEP_INSET, STEP_INSET_FOOT } from "./step-inset.js";
+export { STEP_INSET, STEP_INSET_FOOT, BOX_ROOM_STACK, BOX_ROOM_EDGES, boxRoomOf } from "./step-inset.js";
 export {
   SpinnerIcon,
   ClockIcon,

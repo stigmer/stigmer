@@ -18,7 +18,7 @@ import { useArtifactDownloadUrl } from "@stigmer/react-core";
 import { useArtifactDownload } from "./useArtifactDownload.js";
 import { useToolOutputContent } from "./useToolOutputContent.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
-import { STEP_INSET } from "../internal/thread-card/index.js";
+import { STEP_INSET, boxRoomOf } from "../internal/thread-card/index.js";
 
 /** Props for {@link McpToolDetail}. */
 export interface McpToolDetailProps {
@@ -62,36 +62,46 @@ export function McpToolDetail({ toolUse, className }: McpToolDetailProps) {
       ? parsedResult
       : null;
 
+  const fields = Object.keys(toolUse.input).length > 0 || shortResult !== null;
+  const fieldsBox = fields && mcpArgsAreOneBox(toolUse.input, shortResult ?? undefined);
+  const offloaded = toolUse.fullOutput !== undefined && toolUse.fullOutput.storageKey !== "";
+  const failed = !offloaded && toolUse.result?.isError === true && result !== "";
+  const answer = !offloaded && !failed && result !== "" && shortResult === null;
+  // A box first or last keeps the browser's 12px margin as the root's own,
+  // where a block parent collapses it as before; between parts the 12px gap
+  // is that room, so a part's own goes.
+  const roomTop = fieldsBox || (!fields && failed);
+  const roomBottom = failed || (fieldsBox && !offloaded && !answer);
+
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-3 stg:text-xs", className)}>
+    <div
+      {...boxRoomOf(roomTop, roomBottom)}
+      className={cn(
+        "stg:flex stg:flex-col stg:gap-3 stg:text-xs stg:[&>[data-box-room]]:my-0",
+        roomTop && "stg:mt-3",
+        roomBottom && "stg:mb-3",
+        className,
+      )}
+    >
       {/* The app, the tool and the time are on the step's own line; the body
           is the call's fields, and a short answer as the last of them. */}
-      {(Object.keys(toolUse.input).length > 0 || shortResult !== null) && (
-        // First in the stack, the box alone keeps its room above, and below
-        // when nothing follows; between parts the stack's gap is that room.
-        <McpArgsFields
-          args={toolUse.input}
-          result={shortResult ?? undefined}
-          boxRoom="stg:mt-3 stg:last:mb-3"
-        />
-      )}
+      {fields && <McpArgsView args={toolUse.input} result={shortResult ?? undefined} />}
 
-      {toolUse.fullOutput !== undefined && toolUse.fullOutput.storageKey !== "" ? (
+      {offloaded ? (
         <McpOffloadedOutputView
           fullOutput={toolUse.fullOutput}
           preview={view.type === "outputRef" ? view.preview : ""}
         />
-      ) : toolUse.result?.isError === true && result !== "" ? (
+      ) : failed ? (
         // A failed call's answer is an error, said as one, never laid out as
         // the tool's fields.
-        // The step's line already says it couldn't; the box says why. Always
-        // the last part, it keeps the room below (and, alone, above) that
-        // the browser's margin gave it.
-        <pre role="alert" className={cn(STEP_INSET, "stg:m-0 stg:mb-3 stg:only:mt-3 stg:whitespace-pre-wrap stg:break-words")}>
+        // The step's line already says it couldn't; the box says why. Its
+        // room is the root's.
+        <pre role="alert" className={cn(STEP_INSET, "stg:m-0 stg:whitespace-pre-wrap stg:break-words")}>
           {result}
         </pre>
       ) : (
-        result && shortResult === null && <McpResultView result={result} />
+        answer && <McpResultView result={result} />
       )}
     </div>
   );
@@ -291,40 +301,15 @@ export interface McpArgsViewProps {
  * still carries the value, and this is where it would become visible.
  */
 export function McpArgsView({ args, result }: McpArgsViewProps) {
-  return <McpArgsFields args={args} result={result} boxRoom="stg:my-3" />;
-}
-
-/**
- * {@link McpArgsView}'s body, for the kit's own stacks. When the box is all
- * there is, it keeps room around it: the browser's 1em `<dl>` margin, which a
- * block parent collapsed with its neighbours, so each caller says how much
- * its own stack's gap still leaves to add (`boxRoom`). A host's block parent
- * gets the margin on the root, where it collapses as it always did.
- */
-export function McpArgsFields({
-  args,
-  result,
-  boxRoom,
-}: McpArgsViewProps & { readonly boxRoom: string }) {
   const entries = Object.entries(redactSecretArgs(args));
   if (entries.length === 0 && result === undefined) return null;
-
-  const scalars: [string, string][] = [];
-  const complex: [string, unknown][] = [];
-
-  for (const [key, value] of entries) {
-    if (isScalar(value)) {
-      scalars.push([key, String(value)]);
-    } else if (Array.isArray(value) && value.every(isScalar)) {
-      // A list of words reads as one line ("bug, rounding").
-      scalars.push([key, value.map(String).join(", ")]);
-    } else {
-      complex.push([key, value]);
-    }
-  }
+  const { scalars, complex } = splitArgs(entries);
 
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-2", complex.length === 0 && boxRoom)}>
+    // The box alone keeps the browser's 12px <dl> margin as the root's: a
+    // block parent collapses it as before, the kit's stacks read it from
+    // `data-box-room`.
+    <div {...boxRoomOf(complex.length === 0, complex.length === 0)} className={cn("stg:flex stg:flex-col stg:gap-2", complex.length === 0 && "stg:my-3")}>
       {(scalars.length > 0 || result !== undefined) && (
         // The step's one box, in the sans: the app's keys muted, their
         // values at the foreground (the drawing's `.kv`).
@@ -345,6 +330,35 @@ export function McpArgsFields({
       ))}
     </div>
   );
+}
+
+/** The fields that read as one line (scalars, lists of words) and those that keep a JSON block. */
+function splitArgs(entries: readonly [string, unknown][]): { scalars: [string, string][]; complex: [string, unknown][] } {
+  const scalars: [string, string][] = [];
+  const complex: [string, unknown][] = [];
+  for (const [key, value] of entries) {
+    if (isScalar(value)) {
+      scalars.push([key, String(value)]);
+    } else if (Array.isArray(value) && value.every(isScalar)) {
+      // A list of words reads as one line ("bug, rounding").
+      scalars.push([key, value.map(String).join(", ")]);
+    } else {
+      complex.push([key, value]);
+    }
+  }
+  return { scalars, complex };
+}
+
+/**
+ * Whether {@link McpArgsView} draws `args` (and `result`) as its one fields
+ * box and nothing else, the box whose room its root keeps.
+ *
+ * @internal Not part of the public API.
+ */
+export function mcpArgsAreOneBox(args: Record<string, unknown>, result?: string): boolean {
+  const entries = Object.entries(redactSecretArgs(args));
+  if (entries.length === 0 && result === undefined) return false;
+  return splitArgs(entries).complex.length === 0;
 }
 
 function ScalarRow({ label, value }: { label: string; value: string }) {

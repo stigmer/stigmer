@@ -23,6 +23,7 @@ import { DecisionButton } from "../internal/DecisionButton.js";
 import { InCardDecisionError } from "../internal/InCardDecisionError.js";
 import type { ToolUseAnswer } from "@stigmer/react-core";
 import { TextInput } from "../internal/form/index.js";
+import { BOX_ROOM_STACK } from "../internal/thread-card/index.js";
 
 /** Props for {@link ApprovalCard}. */
 export interface ApprovalCardProps {
@@ -335,7 +336,8 @@ export function ApprovalCardBody({
   }
 
   return (
-    <div className={cn("stg:px-3 stg:py-2.5 stg:flex stg:flex-col stg:gap-2", className)}>
+    // The preview's box keeps the 12px room its margin gave it (`BOX_ROOM_STACK`).
+    <div className={cn("stg:px-3 stg:py-2.5 stg:flex stg:flex-col stg:gap-2", BOX_ROOM_STACK, className)}>
       {showMessage && (
         <p className="stg:text-xs stg:text-foreground">{message}</p>
       )}
