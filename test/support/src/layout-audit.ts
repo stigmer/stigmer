@@ -235,8 +235,26 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     return comma === null ? 1 : Number.parseFloat(comma[1] ?? "1");
   };
   const collapse = (text: string): string => text.replace(/\s+/g, " ").trim();
+  // An element with no words of its own (an icon button, a field) is named
+  // as a reader hears it: its label, the elements that label it, its
+  // <label>, its title, a field's placeholder.
+  const nameOf = (element: Element): string => {
+    const label = collapse(element.getAttribute("aria-label") ?? "");
+    if (label !== "") return label;
+    const by = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter((id) => id !== "");
+    const labelled = collapse(by.map((id) => document.getElementById(id)?.textContent ?? "").join(" "));
+    if (labelled !== "") return labelled;
+    const labels = "labels" in element ? (element as HTMLInputElement).labels : null;
+    const named = collapse([...(labels ?? [])].map((one) => one.textContent ?? "").join(" "));
+    if (named !== "") return named;
+    const title = collapse(element.getAttribute("title") ?? "");
+    if (title !== "") return title;
+    return element.tagName === "INPUT" || element.tagName === "TEXTAREA" ? collapse(element.getAttribute("placeholder") ?? "") : "";
+  };
   const describe = (element: Element): string => {
-    const text = collapse((element as HTMLElement).innerText ?? element.textContent ?? "").slice(0, 60);
+    let text = collapse((element as HTMLElement).innerText ?? element.textContent ?? "");
+    if (text === "") text = nameOf(element);
+    text = text.slice(0, 60);
     return text === "" ? element.tagName.toLowerCase() : `${element.tagName.toLowerCase()} "${text}"`;
   };
   const shownCache = new Map<Element, boolean>();
@@ -480,7 +498,8 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
   // read by the part of it that shows, after every ancestor that clips its
   // overflow; an element or a side cut away entirely is not read.
   const NEIGHBOUR_GAP = 4;
-  const FLOATING_ROLES = new Set(["menu", "listbox", "tooltip", "dialog", "alertdialog"]);
+  // The containers a run of rows or tabs divided by hairlines is drawn in.
+  const RUN_CONTAINERS = "ul, ol, [role='list'], [role='listbox'], [role='tablist'], [role='menu'], [role='radiogroup'], [role='toolbar'], [role='tree'], [role='grid']";
   const FIELD_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
   const FIELD_ROLES = new Set(["textbox", "combobox"]);
   type Side = "top" | "right" | "bottom" | "left";
@@ -493,7 +512,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     /** The sides an overflow ancestor cut: the element goes on out of sight there. */
     readonly cut: ReadonlySet<Side>;
     readonly control: boolean;
-    /** The floating layer it is in (a menu, a popover, anything fixed), or the page's (`null`). */
+    /** The floating layer it is in (anything fixed, in the top layer, or portaled), or the page's (`null`). */
     readonly layer: Element | null;
     /** The table it is in or is, if any: a table's parts and contents are drawn as one grid. */
     readonly table: Element | null;
@@ -504,7 +523,13 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     if (cached !== undefined) return cached;
     const style = styleOf(element);
     let result: Element | null;
-    if (style.position === "fixed" || FLOATING_ROLES.has(element.getAttribute("role") ?? "") || element.matches(":modal, :popover-open")) result = element;
+    // Floating is a fact of placement, never of a role: fixed to the window,
+    // in the top layer, or placed absolutely in a holder that takes no room
+    // (a portal's), as the kit's popups are. A listbox drawn in the page's
+    // flow is in the page's layer.
+    const holder = element.parentElement?.getBoundingClientRect();
+    const portaled = style.position === "absolute" && holder !== undefined && holder.width * holder.height < 1;
+    if (style.position === "fixed" || portaled || element.matches(":modal, :popover-open")) result = element;
     else result = element.parentElement === null || element === root ? null : layerOf(element.parentElement);
     layerCache.set(element, result);
     return result;
@@ -589,6 +614,17 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
       }
     }
   };
+  // One break per pair of elements, not per pair of descriptions: two
+  // pairs that read alike are two breaks.
+  const ids = new Map<Element, number>();
+  const idOf = (element: Element): number => {
+    let id = ids.get(element);
+    if (id === undefined) {
+      id = ids.size;
+      ids.set(element, id);
+    }
+    return id;
+  };
   const order = (a: Element, b: Element): [Element, Element] => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? [a, b] : [b, a]);
   for (const box of neighbours) {
     if (box.bordered.size === 0) continue;
@@ -602,16 +638,24 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         if (other.cut.has(facing[side])) continue;
         // A neighbour that is no control touches with its own border only.
         if (!other.control && !other.bordered.has(facing[side])) continue;
-        // The next part of a run divided by hairlines: no border of its own
-        // facing the side, and as long as the side, so the side is the one
-        // line between them.
-        if (!other.bordered.has(facing[side])) {
-          const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
-          const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
-          if (otherFrom <= from + CROSSING && otherTo >= to - CROSSING) continue;
-        }
         const { distance, alongside, outside } = reach(box.rect, side, other.rect);
         if (!outside || alongside < CROSSING || distance >= NEIGHBOUR_GAP) continue;
+        // The next part of a run divided by hairlines: it meets the side
+        // (a pixel apart at most), has no border of its own facing it, is
+        // as long as the side, so the side is the one line between them,
+        // and both are parts of one run (one list, tab bar, menu or group,
+        // or siblings of one kind).
+        if (!other.bordered.has(facing[side]) && Math.abs(distance) <= 1) {
+          const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
+          const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
+          const run = box.element.closest(RUN_CONTAINERS);
+          const oneRun =
+            (run !== null && run === other.element.closest(RUN_CONTAINERS)) ||
+            (box.element.parentElement === other.element.parentElement &&
+              box.element.tagName === other.element.tagName &&
+              box.element.getAttribute("role") === other.element.getAttribute("role"));
+          if (oneRun && otherFrom <= from + CROSSING && otherTo >= to - CROSSING) continue;
+        }
         // Far past the side, through the box and out beyond its far side,
         // is a neighbour of the far side, read there, or of none.
         const across = side === "top" || side === "bottom" ? box.rect.bottom - box.rect.top : box.rect.right - box.rect.left;
@@ -623,7 +667,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         const [first, second] = order(box.element, other.element);
         const where = describe(other.element);
         const rank = rounded + (other.element === first ? 0.5 : 0);
-        note(`touching ${describe(first)} ${describe(second)}`, { rule: "touching", where, detail: `${rounded}px from the ${side} border of ${describe(box.element)}` }, rank);
+        note(`touching ${idOf(first)} ${idOf(second)}`, { rule: "touching", where, detail: `${rounded}px from the ${side} border of ${describe(box.element)}` }, rank);
       }
     }
   }
