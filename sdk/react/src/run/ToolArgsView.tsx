@@ -7,7 +7,7 @@ import { resolveToolCategory } from "@stigmer/react-core";
 import { extractWriteContentFromArgs } from "@stigmer/react-core/internal";
 import type { ToolCategory, ToolCategoryInfo } from "@stigmer/react-core";
 import { FilePathLink } from "./FilePathLink.js";
-import { McpArgsView, McpMetadataRow } from "./McpToolDetail.js";
+import { McpArgsFields, McpMetadataRow } from "./McpToolDetail.js";
 import { TerminalSession } from "./TerminalSession.js";
 import {
   CollapsibleCode,
@@ -222,7 +222,9 @@ function McpArgsPreview({
         toolName={toolName}
         duration={null}
       />
-      {args && Object.keys(args).length > 0 && <McpArgsView args={args} />}
+      {/* The box alone sits 12px from the line above and the part below:
+          the stack's 8px gap and 4px of room. */}
+      {args && Object.keys(args).length > 0 && <McpArgsFields args={args} boxRoom="stg:my-1" />}
     </div>
   );
 }

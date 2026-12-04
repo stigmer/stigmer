@@ -67,7 +67,13 @@ export function McpToolDetail({ toolUse, className }: McpToolDetailProps) {
       {/* The app, the tool and the time are on the step's own line; the body
           is the call's fields, and a short answer as the last of them. */}
       {(Object.keys(toolUse.input).length > 0 || shortResult !== null) && (
-        <McpArgsView args={toolUse.input} result={shortResult ?? undefined} />
+        // First in the stack, the box alone keeps its room above, and below
+        // when nothing follows; between parts the stack's gap is that room.
+        <McpArgsFields
+          args={toolUse.input}
+          result={shortResult ?? undefined}
+          boxRoom="stg:mt-3 stg:last:mb-3"
+        />
       )}
 
       {toolUse.fullOutput !== undefined && toolUse.fullOutput.storageKey !== "" ? (
@@ -78,8 +84,10 @@ export function McpToolDetail({ toolUse, className }: McpToolDetailProps) {
       ) : toolUse.result?.isError === true && result !== "" ? (
         // A failed call's answer is an error, said as one, never laid out as
         // the tool's fields.
-        // The step's line already says it couldn't; the box says why.
-        <pre role="alert" className={cn(STEP_INSET, "stg:m-0 stg:whitespace-pre-wrap stg:break-words")}>
+        // The step's line already says it couldn't; the box says why. Always
+        // the last part, it keeps the room below (and, alone, above) that
+        // the browser's margin gave it.
+        <pre role="alert" className={cn(STEP_INSET, "stg:m-0 stg:mb-3 stg:only:mt-3 stg:whitespace-pre-wrap stg:break-words")}>
           {result}
         </pre>
       ) : (
@@ -280,6 +288,21 @@ export interface McpArgsViewProps {
  * still carries the value, and this is where it would become visible.
  */
 export function McpArgsView({ args, result }: McpArgsViewProps) {
+  return <McpArgsFields args={args} result={result} boxRoom="stg:my-3" />;
+}
+
+/**
+ * {@link McpArgsView}'s body, for the kit's own stacks. When the box is all
+ * there is, it keeps room around it: the browser's 1em `<dl>` margin, which a
+ * block parent collapsed with its neighbours, so each caller says how much
+ * its own stack's gap still leaves to add (`boxRoom`). A host's block parent
+ * gets the margin on the root, where it collapses as it always did.
+ */
+export function McpArgsFields({
+  args,
+  result,
+  boxRoom,
+}: McpArgsViewProps & { readonly boxRoom: string }) {
   const entries = Object.entries(redactSecretArgs(args));
   if (entries.length === 0 && result === undefined) return null;
 
@@ -298,7 +321,7 @@ export function McpArgsView({ args, result }: McpArgsViewProps) {
   }
 
   return (
-    <div className="stg:flex stg:flex-col stg:gap-2">
+    <div className={cn("stg:flex stg:flex-col stg:gap-2", complex.length === 0 && boxRoom)}>
       {(scalars.length > 0 || result !== undefined) && (
         // The step's one box, in the sans: the app's keys muted, their
         // values at the foreground (the drawing's `.kv`).
