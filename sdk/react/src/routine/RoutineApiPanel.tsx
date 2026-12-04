@@ -232,7 +232,7 @@ function CallerSetup({
                 Create one for the calling system, as Viewer. Its key is shown
                 once.
               </p>
-              <Button variant="outline" size="xs" onClick={() => setCreating(true)}>
+              <Button variant="outline" size="xs" className="stg:self-start" onClick={() => setCreating(true)}>
                 Create a service account
               </Button>
             </>
@@ -250,7 +250,7 @@ function CallerSetup({
             Only the person who created this routine may do this.
           </p>
           {onManageAccess && (
-            <Button variant="outline" size="xs" onClick={onManageAccess}>
+            <Button variant="outline" size="xs" className="stg:self-start" onClick={onManageAccess}>
               Give it Participant
             </Button>
           )}

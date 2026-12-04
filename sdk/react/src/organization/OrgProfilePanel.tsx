@@ -369,7 +369,7 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
 
   return (
     <>
-      <hr className="stg:border-border" />
+      <hr className="stg:m-0 stg:border-border" />
       <div className="stg:flex stg:flex-col stg:gap-2">
         <p className="stg:text-2xs stg:font-medium stg:text-muted-foreground stg:uppercase stg:tracking-wider">
           Federation Issuers
@@ -411,12 +411,15 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
                 </div>
               );
             })}
-            <a
-              href="/settings/federation-issuers"
-              className="stg:inline-block stg:self-start stg:text-2xs stg:text-primary stg:hover:text-primary-hover stg:underline stg:underline-offset-2"
-            >
-              Manage
-            </a>
+            {/* A block around the link keeps its line. */}
+            <div>
+              <a
+                href="/settings/federation-issuers"
+                className="stg:inline-block stg:text-2xs stg:text-primary stg:hover:text-primary-hover stg:underline stg:underline-offset-2"
+              >
+                Manage
+              </a>
+            </div>
           </div>
         )}
       </div>
