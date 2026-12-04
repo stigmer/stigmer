@@ -130,7 +130,7 @@ export function MemoryListPanel({ org, className, now }: MemoryListPanelProps) {
   };
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {groups.proposed.length > 0 && (
         <MemoryGroup
           heading="Waiting for you"
