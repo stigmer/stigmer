@@ -472,6 +472,12 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await touching(page)).toEqual(['button "Send": 0px from the bottom border of textarea "Message"']);
   });
 
+  test("rows of one kind divided by hairlines meet there, though no list holds them", async ({ page }) => {
+    const row = (words: string): string => `<div style="border-bottom:1px solid #ddd"><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">${words}</button></div>`;
+    await page.setContent(`<div style="width:320px;padding:0 12px;font:14px/20px sans-serif">${row("Read credit-note.ts")}${row("Edited credit-note.ts")}</div>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
   test("a bar's tabs meet at the hairline between them", async ({ page }) => {
     const tab = (words: string): string => `<button role="tab" style="height:32px;border:0;border-right:1px solid #ddd;background:transparent;padding:0 12px;font:inherit">${words}</button>`;
     await page.setContent(`<div role="tablist" style="display:flex;height:32px;font:14px/20px sans-serif">${tab("invoice.ts")}${tab("invoice-audit.md")}</div>`);
