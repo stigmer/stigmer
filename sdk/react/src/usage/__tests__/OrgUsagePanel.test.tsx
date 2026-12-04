@@ -1,11 +1,11 @@
 /**
  * OrgUsagePanel over a usage report: the summary shows the organization's
  * tokens (from `total_usage`), runs, calls, agents and sessions in compact
- * form; the daily chart's tooltip reads a day's tokens and runs; model rows
- * show calls and tokens; the served-by line follows the report's split; a
- * report with no model usage shows the empty state; a failed fetch shows
- * the error's user message; and nothing on the panel is money. The report
- * hook is stubbed.
+ * form; the daily chart's tooltip reads a day's tokens and runs while its
+ * bar is hovered; model rows show calls and tokens; the served-by line
+ * follows the report's split; a report with no model usage shows the empty
+ * state; a failed fetch shows the error's user message; and nothing on the
+ * panel is money. The report hook is stubbed.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -91,8 +91,11 @@ describe("OrgUsagePanel", () => {
     render(<OrgUsagePanel org="acme" />);
 
     expect(screen.getByRole("img", { name: "Daily token bar chart" })).toBeTruthy();
-    fireEvent.mouseEnter(screen.getAllByTestId("daily-token-bar")[1]!);
+    const bar = screen.getAllByTestId("daily-token-bar")[1]!;
+    fireEvent.mouseEnter(bar);
     expect(screen.getByText(/12\.0k tokens · 1 run$/)).toBeTruthy();
+    fireEvent.mouseLeave(bar);
+    expect(screen.queryByText(/12\.0k tokens · 1 run$/)).toBeNull();
   });
 
   it("lists each model's calls, input, output and total tokens", () => {

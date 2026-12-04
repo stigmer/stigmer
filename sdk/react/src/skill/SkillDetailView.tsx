@@ -406,7 +406,10 @@ function SkillOverview({
           {editable ? (
             <InlineEditText
               value={spec?.tag || ""}
-              onSave={async () => false}
+              onSave={
+                /* v8 ignore next -- @preserve: the field is disabled, so nothing can call its save */
+                async () => false
+              }
               isSaving={false}
               placeholder="Add a tag (e.g. stable, latest)"
               disabled

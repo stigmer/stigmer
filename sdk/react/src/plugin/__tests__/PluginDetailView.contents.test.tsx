@@ -12,7 +12,8 @@
  * one, and shows the server's refusal when the listing fails. The keys the
  * plugin reads are listed in name order, and "Add to an agent" opens its
  * dialog over the plugin, which Cancel closes. The Versions tab shows the
- * newest versions and loads older ones on demand.
+ * newest versions and loads older ones on demand. The Manifest section
+ * lists the manifest's facts it has, each label beside its value.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,6 +61,8 @@ interface World {
   readonly removed: string[][];
   /** When set, the history answers two pages of versions. */
   readonly versions?: boolean;
+  /** When set, the plugin's manifest names this version. */
+  readonly version?: string;
 }
 
 function renderView(world: World, onStartChat = vi.fn()) {
@@ -76,6 +79,7 @@ function renderView(world: World, onStartChat = vi.fn()) {
       getByReference: () =>
         create(PluginSchema, {
           metadata: create(ApiResourceMetadataSchema, { id: "plg_1", org: ORG, slug: "linear", name: "linear" }),
+          spec: world.version === undefined ? undefined : { version: world.version, license: "MIT" },
           status: STATUS,
         }),
       listVersions: (input) => {
@@ -236,5 +240,17 @@ describe("PluginDetailView: its versions", () => {
     expect(await screen.findByText("v2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("v1")).toBeTruthy();
+  });
+});
+
+describe("PluginDetailView: the manifest", () => {
+  it("lists the manifest's facts it has, each label beside its value", async () => {
+    renderView(world({ version: "1.4.0" }));
+
+    const heading = await screen.findByRole("heading", { name: "Manifest" });
+    const facts = within(heading.closest("section") as HTMLElement);
+    expect(facts.getByText("Version").nextElementSibling?.textContent).toBe("1.4.0");
+    expect(facts.getByText("License").nextElementSibling?.textContent).toBe("MIT");
+    expect(facts.queryByText("Homepage")).toBeNull();
   });
 });

@@ -206,10 +206,7 @@ interface DisclosureProps {
   readonly onToggle: () => void;
 }
 
-const DETAIL_LIST_CLASSES = cn(
-  UNSTYLED_LIST,
-  "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground",
-);
+const DETAIL_LIST_CLASSES = "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground";
 
 const QUIET_BUTTON_CLASSES = cn(
   "stg:inline-flex stg:h-6 stg:w-6 stg:items-center stg:justify-center stg:rounded-md stg:transition",
@@ -280,7 +277,7 @@ function HealthChip({ view, open, controls, onToggle }: { readonly view: RunHeal
 /** Each flag's reason (its name where it gave none), opened from the health chip. */
 function HealthDetail({ view }: { readonly view: Extract<RunHealthView, { kind: "flagged" }> }) {
   return (
-    <ul className={DETAIL_LIST_CLASSES}>
+    <ul className={cn(UNSTYLED_LIST, DETAIL_LIST_CLASSES)}>
       {view.flags.map((flag) => (
         <li key={flag.name}>
           {flag.reason !== "" ? flag.reason : flag.name}
@@ -344,7 +341,7 @@ function JudgeChip({ view, open, controls, onToggle }: { readonly view: JudgeVie
 /** Each rubric's verdict and reason, and the model that graded them, opened from the judge chip. */
 function JudgeDetail({ view }: { readonly view: Extract<JudgeView, { kind: "graded" }> }) {
   return (
-    <ul className={DETAIL_LIST_CLASSES}>
+    <ul className={cn(UNSTYLED_LIST, DETAIL_LIST_CLASSES)}>
       {view.criteria.map((criterion) => (
         <li key={criterion.name}>
           {RUBRIC_LABELS[criterion.name] ?? criterion.name}:{" "}
@@ -390,7 +387,7 @@ function EvalChip({ view, open, controls, onToggle }: { readonly view: EvalView 
 /** Each check's verdict and reason, opened from the eval chip. */
 function EvalDetail({ view }: { readonly view: Extract<EvalView, { kind: "graded" }> }) {
   return (
-    <ul className={DETAIL_LIST_CLASSES}>
+    <ul className={cn(UNSTYLED_LIST, DETAIL_LIST_CLASSES)}>
       {view.criteria.map((criterion) => (
         <li key={criterion.name}>
           {criterion.name}: {RESULT_LABELS[criterion.result]}
