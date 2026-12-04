@@ -110,7 +110,7 @@ export function refusedTags(distTags, deprecated) {
  * deprecation and optional dependencies), or undefined when npm has none.
  */
 export async function readRecord(name, { registry = REGISTRY, fetchImpl = fetch } = {}) {
-  const url = `${registry}${name.replace("/", "%2f")}`;
+  const url = `${registry}${name.replaceAll("/", "%2f")}`;
   const response = await fetchImpl(url, { headers: { accept: "application/vnd.npm.install-v1+json" }, signal: AbortSignal.timeout(30_000) });
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`);
