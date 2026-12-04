@@ -1460,11 +1460,13 @@ const LISTED: readonly Scene[] = [
     title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat, and the coding agent's prompt open under them",
     widths: ["desktop", "narrow"],
   },
-  {
+  // Pictured whole: the prompt open on load sits under the cards, below the
+  // fold at both widths, and the page does not scroll to it by itself.
+  whole({
     id: "launcher-coding-agent",
-    title: "Launcher: the coding-agent door under the first question, its prompt open on load with this console's address",
+    title: "Launcher: the coding-agent door under the first question, its prompt open on load with this console's address, the launcher pictured whole",
     widths: ["desktop", "narrow"],
-  },
+  }),
   {
     id: "launcher-example-connect",
     title: "Launcher: an example picked before any key, its agent made and the key step under it",
