@@ -222,8 +222,8 @@ export const SHOWN: readonly Shown[] = [
     viewport: { width: 1280, height: 800 },
     // The header, the search and the one row, measured from the drawn
     // screen: the column spans x 152 to 1128, the header starts at y 56 and
-    // the row ends at y 242.
-    clip: { x: 136, y: 40, width: 1008, height: 218 },
+    // the row ends at y 256.
+    clip: { x: 136, y: 40, width: 1008, height: 232 },
   },
   // The skills page (docs/skills.mdx).
   {
