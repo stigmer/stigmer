@@ -140,7 +140,7 @@ export function TeamMembersView({
   };
 
   const content = (
-    <div className={cn("stg:space-y-3", !asSection && className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-3", !asSection && className)}>
       {showHeading && !asSection && (
         <div className="stg:flex stg:items-center stg:gap-2">
           <h4 className="stg:text-xs stg:font-semibold stg:text-foreground">Members</h4>
@@ -161,7 +161,7 @@ export function TeamMembersView({
       {!isLoading && accessList.length > 0 && (
         // The rows inset their hover surface; the list steps out by the same
         // amount so avatars line up with the heading and the picker.
-        <ul className={cn(UNSTYLED_LIST, "stg:-mx-2 stg:space-y-1")} aria-label="Members">
+        <ul className={cn(UNSTYLED_LIST, "stg:-mx-2 stg:flex stg:flex-col stg:gap-1")} aria-label="Members">
           {accessList.map((entry) => (
             <AccessRow
               key={accessEntryKey(entry)}

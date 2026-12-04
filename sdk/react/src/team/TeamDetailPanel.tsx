@@ -82,7 +82,7 @@ export function TeamDetailPanel({
   const peopleCount = members.isLoading || members.fetchError ? undefined : members.accessList.length;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
         <div className="stg:min-w-0">
           {onBack && (
@@ -178,7 +178,7 @@ function EditTeamForm({
   );
 
   return (
-    <form onSubmit={handleSave} className="stg:space-y-3">
+    <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-3">
       <Field label="Name">
         <TextInput
           type="text"

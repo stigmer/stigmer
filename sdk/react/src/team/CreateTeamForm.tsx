@@ -66,7 +66,7 @@ export function CreateTeamForm({ org, onCreated, onCancel, billingHref, classNam
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
       <h3 className="stg:text-foreground stg:text-sm stg:font-semibold">New team</h3>
       <Field label="Name">
         <TextInput
