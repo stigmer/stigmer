@@ -121,8 +121,8 @@ function renderKit() {
             <IconButton label="Close" icon={<span>x</span>} />
             <TextInput aria-label="Name" defaultValue="name" />
             <TextArea aria-label="Notes" defaultValue="notes" />
-            {/* A stack the kit spaces and divides through its parent (Tailwind writes those child rules at zero specificity). */}
-            <div className="stg:space-y-2">
+            {/* A stack the kit spaces by its flex gap, and one it divides through its parent (Tailwind writes the divider's child rule at zero specificity). */}
+            <div className="stg:flex stg:flex-col stg:gap-2">
               <p className="stg:text-sm">Spaced paragraph</p>
               <TextInput aria-label="Spaced field" defaultValue="spaced" />
               <Button variant="outline">Spaced button</Button>
@@ -215,16 +215,13 @@ describe("the host's own styling inside the provider stays the host's", () => {
     expect(drawn(screen.getByRole("button", { name: "restyled" }))).toBe("16px rgb(59, 130, 246)");
   });
 
-  it("leaves a parent's zero-specificity spacing and dividers on the kit's controls", () => {
-    // Tailwind writes `space-y-*` and `divide-*` child rules inside
-    // `:where()`, at zero specificity; the rule that keeps a host's bare
-    // `button {}` off the kit's controls must not take them away.
+  it("leaves a parent's zero-specificity dividers on the kit's controls", () => {
+    // Tailwind writes `divide-*` child rules inside `:where()`, at zero
+    // specificity; the rule that keeps a host's bare `button {}` off the
+    // kit's controls must not take them away. (The kit spaces a stack by a
+    // flex gap, which no child rule sets: `stigmer/no-space-between`.)
     render(
       <div className="stgm" data-stgm-color-mode="light">
-        <div className="stg:space-y-2">
-          <TextInput aria-label="Spaced" />
-          <span>below</span>
-        </div>
         <div className="stg:divide-y">
           <button type="button" className="stg:p-1">
             first
@@ -235,7 +232,6 @@ describe("the host's own styling inside the provider stays the host's", () => {
         </div>
       </div>,
     );
-    expect(getComputedStyle(screen.getByRole("textbox", { name: "Spaced" })).marginBottom).toBe("8px");
     expect(getComputedStyle(screen.getByRole("button", { name: "first" })).borderBottomWidth).toBe("1px");
   });
 

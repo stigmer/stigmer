@@ -15,7 +15,7 @@ afterEach(cleanup);
 describe("LoadingRegion", () => {
   it("is a busy region with no role or aria-label, named by hidden text placed first", () => {
     const { container } = render(
-      <LoadingRegion className="stg:space-y-2" label="Loading sessions">
+      <LoadingRegion className="stg:flex stg:flex-col stg:gap-2" label="Loading sessions">
         <div data-testid="bar" />
       </LoadingRegion>,
     );
@@ -23,7 +23,7 @@ describe("LoadingRegion", () => {
     expect(root.getAttribute("aria-busy")).toBe("true");
     expect(root.getAttribute("role")).toBeNull();
     expect(root.getAttribute("aria-label")).toBeNull();
-    expect(root.className).toBe("stg:space-y-2");
+    expect(root.className).toBe("stg:flex stg:flex-col stg:gap-2");
     const name = screen.getByText("Loading sessions");
     expect(name.className).toBe("stg:sr-only");
     expect(root.firstElementChild).toBe(name);
