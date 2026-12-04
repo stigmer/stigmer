@@ -419,8 +419,35 @@ test.describe("the readers read a page as a reader sees it", () => {
   });
 
   test("a field drawn with no border or fill is the inside of the box that draws it", async ({ page }) => {
-    await page.setContent(`<div style="width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;width:100%;box-sizing:border-box;border:0;background:transparent;padding:8px 12px;margin:0;font:inherit">Fix the rounding</textarea><div style="border-top:1px solid #ddd;padding:4px 8px"><button style="height:24px;font:inherit">Send</button></div></div>`);
+    // Narrower than the toolbar's hairline under it, so only its being the
+    // box's inside lets it meet that line.
+    await page.setContent(`<div style="width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;width:240px;box-sizing:border-box;border:0;background:transparent;padding:8px 12px;margin:0;font:inherit">Fix the rounding</textarea><div style="border-top:1px solid #ddd;padding:4px 8px"><button style="height:24px;font:inherit">Send</button></div></div>`);
     expect(await touching(page)).toEqual([]);
+  });
+
+  test("a button with no border of its own, as wide as a field, still breaks touching on the field's border", async ({ page }) => {
+    await page.setContent(`<div style="display:flex;flex-direction:column;width:320px;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;box-sizing:border-box;border:1px solid #ddd;padding:8px 12px;margin:0;font:inherit"></textarea><button style="height:32px;border:1px solid transparent;background:#111;color:#fff;font:inherit">Send</button></div>`);
+    expect(await touching(page)).toEqual(['button "Send": 0px from the bottom border of textarea "Message"']);
+  });
+
+  test("a control scrolled out of sight under a header's border does not touch it there", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;font:14px/20px sans-serif"><div style="border-bottom:1px solid #ddd;padding:4px 8px">Files</div><div id="scroller" style="height:60px;overflow:auto"><button style="display:block;width:120px;height:40px;margin:0;border:0;background:#eee;font:inherit">invoice.ts</button><div style="height:200px"></div></div></div>`);
+    await page.evaluate(() => {
+      const scroller = document.getElementById("scroller");
+      if (scroller !== null) scroller.scrollTop = 10;
+    });
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a control named only by its label is described by it, and two such pairs are two breaks", async ({ page }) => {
+    const icon = `<button aria-label="Copy" style="height:24px;width:24px;padding:0;border:0;background:#eee"><svg width="12" height="12"></svg></button>`;
+    await page.setContent(`<div style="display:flex;gap:24px">${column(0, `${card("STRIPE_KEY")}${icon}`)}${column(0, `${card("STRIPE_KEY")}${icon}`)}</div>`);
+    expect(await touching(page)).toEqual(['button "Copy": 0px from the bottom border of div "STRIPE_KEY"', 'button "Copy": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("a listbox drawn in the page's flow is read like any box; only placement floats", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<div role="listbox" aria-label="Providers" style="width:320px;border:1px solid #ddd;padding:4px"><div role="option" aria-selected="false" style="padding:4px 8px">OpenAI</div></div>`));
+    expect(await touching(page)).toEqual(['div "OpenAI": 0px from the bottom border of div "STRIPE_KEY"']);
   });
 
   test("a list's rows meet at the hairlines between them, a row's own button spanning it", async ({ page }) => {
