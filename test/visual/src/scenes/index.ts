@@ -4,7 +4,7 @@
 import { agentInAppScene } from "./in-app.tsx";
 import { bringOthersInScene } from "./bring-others-in.tsx";
 import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } from "../catalog.ts";
-import { inheritedOpenAiKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ORGANIZATION_EVALS, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
+import { inheritedOpenAiKey, newAnthropicKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ORGANIZATION_EVALS, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
 import { agentChatHandoverScene, agentChatScene, agentChatSetupFailedScene } from "./agent-chat.tsx";
 import { agentComputerScene, agentLongInstructionsScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
 import {
@@ -32,6 +32,7 @@ import {
   settingsServiceAccountsDeniedScene,
   settingsVaultsFailedScene,
   settingsVaultsOpenScene,
+  settingsMyVaultSecretScene,
   settingsVaultsScene,
 } from "./settings-pages.tsx";
 import { SETTINGS_ROUTE_DRAWINGS } from "./settings-routes.tsx";
@@ -122,6 +123,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "models-hub-key-rejected": modelsHubKeyRejectedScene,
   "models-hub-remove": () => modelsHubScene(CONNECTED, [ownAnthropicKey(), inheritedOpenAiKey()], "admin"),
   "models-hub-connect": () => modelsHubScene(NOTHING_CONNECTED, [], "admin"),
+  "models-hub-key-saved": () => modelsHubScene(ANTHROPIC_ONLY, [newAnthropicKey()], "admin"),
   "models-hub-remove-refused": () => modelsHubRemoveRefusedScene([ownAnthropicKey(), inheritedOpenAiKey()]),
   "models-hub-google-connect": () => modelsHubScene(CONNECTED, [ownAnthropicKey(), inheritedOpenAiKey()], "admin"),
   "models-hub-local-google": modelsHubLocalGoogleScene,
@@ -170,6 +172,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "settings-members": settingsMembersScene,
   "settings-api-keys": settingsApiKeysScene,
   "settings-vaults": settingsVaultsScene,
+  "settings-vaults-my-secret": settingsMyVaultSecretScene,
   "settings-vaults-open": settingsVaultsOpenScene,
   "settings-vaults-failed": settingsVaultsFailedScene,
   "settings-service-accounts-denied": settingsServiceAccountsDeniedScene,

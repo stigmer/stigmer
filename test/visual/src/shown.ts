@@ -203,11 +203,13 @@ export const SHOWN: readonly Shown[] = [
     clip: { x: 200, y: 40, width: 880, height: 757 },
   },
   // The self-hosting pages (docs/guides/self-hosting/docker-compose.mdx and
-  // kubernetes.mdx), which share both pictures.
+  // kubernetes.mdx), which share both pictures. The first screen is also the
+  // one a new Organization on Stigmer Cloud opens on, so a tester task embeds
+  // it too (`LINKED_OUTSIDE`), and its name says neither audience.
   {
-    name: "self-host-first-screen",
+    name: "first-screen",
     scene: "launcher-first-question",
-    title: "The console's first screen on a new stack: What should your agent do for your users?, four example jobs, describe your own, just chat, and the coding agent's prompt open under them",
+    title: "The console's first screen in a new Organization or on a new stack: What should your agent do for your users?, four example jobs, describe your own, just chat, and the coding agent's prompt open under them",
     // Taller than the other pictures: with the prompt open the column is
     // 802 px, more than an 800-high window holds.
     viewport: { width: 1280, height: 920 },
@@ -226,6 +228,29 @@ export const SHOWN: readonly Shown[] = [
     // screen: the column spans x 152 to 1128, the header starts at y 56 and
     // the row ends at y 256.
     clip: { x: 136, y: 40, width: 1008, height: 232 },
+  },
+  // The model keys page (docs/guides/integrations/model-provider-keys.mdx).
+  {
+    name: "model-key-connect",
+    scene: "models-hub-connect",
+    title: "Models & providers, Connect Anthropic open on the Anthropic card: the key to paste, its endpoint folded",
+    // Tall enough that the open form's card shows whole.
+    viewport: { width: 1280, height: 1000 },
+    // The page's header and the Anthropic card with its form, measured from
+    // the drawn screen: the column spans x 216 to 1064, the header starts at
+    // y 56 and the card ends at y 492.
+    clip: { x: 200, y: 40, width: 880, height: 468 },
+  },
+  {
+    name: "model-key-saved",
+    scene: "models-hub-key-saved",
+    title: "Models & providers after Add a key: the Anthropic key saved and Checked with Anthropic, OpenAI and Google still to connect",
+    // Tall enough that the three provider cards show whole.
+    viewport: { width: 1280, height: 1000 },
+    // The page's header and the three provider cards, measured from the
+    // drawn screen: the column spans x 216 to 1064, the header starts at
+    // y 56 and the Google card ends at y 786.
+    clip: { x: 200, y: 40, width: 880, height: 762 },
   },
   // The skills page (docs/skills.mdx).
   {
@@ -421,7 +446,35 @@ export const SHOWN: readonly Shown[] = [
     // The form's card: x 152 to 1128, from y 136.
     clip: { x: 144, y: 128, width: 992, height: 1274 },
   },
+  // The tester task's set-up (`LINKED_OUTSIDE`), which no docs page teaches.
+  {
+    name: "my-vault-secret",
+    scene: "settings-vaults-my-secret",
+    title: "Settings, Vaults in a new Organization: My vault holding one secret, CANARY, and no shared vault yet",
+    viewport: { width: 1280, height: 800 },
+    // The page's header and My vault, measured from the drawn screen: the
+    // column spans x 152 to 1128, the header starts at y 56 and My vault's
+    // Logins end at y 479.
+    clip: { x: 136, y: 40, width: 1008, height: 455 },
+  },
 ];
+
+/**
+ * The pictures a page outside the site embeds by its served address
+ * (`https://stigmer.ai/screens/<name>-1x.webp`), each with where it is
+ * embedded. Nothing else ties such a page to a name, and the site stops
+ * serving the files of a name `SHOWN` drops, so renaming or dropping one of
+ * these would break that page's picture without a signal:
+ * `src/__tests__/shown.test.ts` holds every name here to `SHOWN`. To move
+ * one, edit the outside page's address in the same change, then this
+ * record. The page's own words (its alt text, the names it prints) are not
+ * held to the picture.
+ */
+export const LINKED_OUTSIDE: Readonly<Record<string, string>> = {
+  "model-key-saved": "github.com/stigmer/stigmer/issues/3586, set-up step 2",
+  "first-screen": "github.com/stigmer/stigmer/issues/3586, set-up step 3",
+  "my-vault-secret": "github.com/stigmer/stigmer/issues/3586, set-up step 4",
+};
 
 /** The CSS size of one shown picture: its clip, or the whole viewport. */
 export function shownSize(shown: Shown): ShownSize {
