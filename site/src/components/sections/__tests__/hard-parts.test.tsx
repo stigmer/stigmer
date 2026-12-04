@@ -66,7 +66,7 @@ describe("HardParts", () => {
     expect(within(row("hours")).getByText(/a server rolled out mid-turn costs a watcher no event/)).toBeTruthy();
     const keys = within(row("keys"));
     expect(keys.getByRole("link", { name: "The Apache 2.0 license" }).getAttribute("href")).toBe(`${SITE_CONFIG.githubUrl}/blob/main/LICENSE`);
-    expect(keys.getByRole("link", { name: "Run it on your own servers" }).getAttribute("href")).toBe("/docs/guides/self-hosting/overview");
+    expect(keys.getByRole("link", { name: "Run it on your own servers" }).getAttribute("href")).toBe("/docs/guides/self-hosting");
   });
 
   it("says where the tests live, then turns to the two buttons", () => {

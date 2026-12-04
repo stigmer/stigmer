@@ -111,7 +111,7 @@ export const AGENT_GET_CLAIMS: Readonly<Record<AgentGetId, AgentGetClaim>> = {
       {
         kind: "source",
         label: "Run it on your own servers",
-        href: "/docs/guides/self-hosting/overview",
+        href: "/docs/guides/self-hosting",
       },
     ],
   },

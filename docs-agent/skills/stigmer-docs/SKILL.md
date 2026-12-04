@@ -94,7 +94,7 @@ product.
 - Do the same job from your app: https://stigmer.ai/docs/getting-started/call-from-your-app
 - Put the agent in your app: https://stigmer.ai/docs/getting-started/embed-agent
 - One organization per customer: https://stigmer.ai/docs/getting-started/one-organization-per-customer
-- Run it on your servers: https://stigmer.ai/docs/guides/self-hosting/overview
+- Run it on your servers: https://stigmer.ai/docs/guides/self-hosting
 - Coming from Claude Managed Agents: https://stigmer.ai/docs/coming-from-claude-managed-agents
 
 **How it works** — the job, its computer, the work and its keys.
@@ -109,7 +109,7 @@ product.
 - Skills: https://stigmer.ai/docs/skills
 - Plugins: https://stigmer.ai/docs/plugins
 - Tools: https://stigmer.ai/docs/tools
-- Integrations & marketplace: https://stigmer.ai/docs/guides/integrations/overview
+- Integrations & marketplace: https://stigmer.ai/docs/guides/integrations
 - Your AI tools (Claude Code, Codex, Cursor, Claude Desktop): https://stigmer.ai/docs/guides/editors/connect-mcp
 - Approval flows: https://stigmer.ai/docs/approval-flows
 - Scores and evals: https://stigmer.ai/docs/scores,
@@ -128,7 +128,7 @@ product.
 - Sharing and access: https://stigmer.ai/docs/sharing-and-access
 - Organizations: https://stigmer.ai/docs/organizations
 - Identity: https://stigmer.ai/docs/identity
-- Authentication & federation: https://stigmer.ai/docs/guides/authentication/overview
+- Authentication & federation: https://stigmer.ai/docs/guides/authentication
 
 **Editions and running it** — open source, Enterprise and Cloud, and where a
 run executes.
@@ -136,7 +136,7 @@ run executes.
 - Billing: https://stigmer.ai/docs/billing
 - Runners: https://stigmer.ai/docs/runners
 - Harnesses: https://stigmer.ai/docs/harnesses
-- Self-hosting: https://stigmer.ai/docs/guides/self-hosting/overview
+- Self-hosting: https://stigmer.ai/docs/guides/self-hosting
 
 **Reference** — lookup material.
 - SDKs (TypeScript, React, Ink, Theme, Go, Python, Java): https://stigmer.ai/docs/sdk
