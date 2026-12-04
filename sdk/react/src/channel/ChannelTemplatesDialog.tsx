@@ -279,7 +279,7 @@ function ChannelTemplatesList({
         </p>
         <WhatsAppManagerLink label="Manage in WhatsApp Manager" />
       </div>
-      <ul className={cn(UNSTYLED_LIST, "stg:space-y-2")}>
+      <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2")}>
         {templates.map((template) => (
           <TemplateRow
             key={`${template.name}\u0000${template.language}`}
@@ -386,7 +386,7 @@ function WhatsAppManagerLink({ label }: { readonly label: string }) {
 
 function TemplatesSkeleton() {
   return (
-    <div className="stg:space-y-2 stg:p-1">
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:p-1">
       {[1, 2, 3].map((i) => (
         <div key={i} className="stg:h-20 stg:animate-pulse stg:rounded-lg stg:bg-muted-faint" />
       ))}

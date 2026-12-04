@@ -73,7 +73,7 @@ export function ServingAppSection({
       <legend className="stg:mb-1.5 stg:block stg:text-xs stg:font-medium stg:text-foreground">
         Connect as
       </legend>
-      <div role="radiogroup" className="stg:space-y-1.5">
+      <div role="radiogroup" className="stg:flex stg:flex-col stg:gap-1.5">
         {platformOption && (
           <ServingAppOption
             id={`${idPrefix}-platform`}
