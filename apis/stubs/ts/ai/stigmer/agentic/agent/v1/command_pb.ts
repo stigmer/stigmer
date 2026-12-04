@@ -173,6 +173,13 @@ export const AgentCommandController: GenService<{
    *   vaults, or the server needs a sign-in the caller has not made
    * - NOT_FOUND: the agent, or the server in it, does not exist
    *
+   * A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+   * detail (domain "stigmer.ai"):
+   *
+   *   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+   *     the caller's sign-in for it expired and could not be renewed: sign in
+   *     again. No metadata.
+   *
    * @generated from rpc ai.stigmer.agentic.agent.v1.AgentCommandController.listServerTools
    */
   listServerTools: {

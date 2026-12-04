@@ -132,7 +132,7 @@ export function renderMarkdown(run: AuditRun): string {
 
   out("## Servers whose answer needs a look");
   out();
-  out("Every probe that did not end in `open`, `oauth` or a declared key, with what the wire said. The runner shows a user the \"requires OAuth\" sentence only for `oauth-unresolvable`; the others surface as an opaque connection error today.");
+  out("Every probe that did not end in `open`, `oauth` or a declared key, with what the wire said. The runner shows a user the \"requires OAuth\" sentence only for `oauth-unresolvable`, and a refused login for `challenge-not-oauth` (a plain 401); the others surface as an opaque connection error today.");
   out();
   const attention = run.verdicts.entries.flatMap((judged) =>
     judged.servers

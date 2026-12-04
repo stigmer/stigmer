@@ -23,9 +23,13 @@
 //     another, which is refused naming its server and its login key;
 //   - an expired sign-in is renewed before the listing, for the address it
 //     was made at; a renewal that fails, or one with no refresh token, is
-//     refused asking to sign in again;
+//     refused asking to sign in again, with the ErrorInfo reason
+//     LOGIN_REFUSED;
+//   - a server that refuses the login it was sent with a plain 401 (no OAuth
+//     challenge) is FailedPrecondition with the reason LOGIN_REFUSED;
 //   - an unreachable server is FailedPrecondition with the reachability
-//     guidance.
+//     guidance and no reason: a client tells it from a refused login by the
+//     reason, never by the sentence (stigmer/stigmer#3571).
 //
 // Out of scope: the install-time probe that completes a URL-only server
 // (suites/plugin-sign-in-probe.conformance.test.ts), the sign-in lane itself
@@ -34,8 +38,9 @@
 // names one; how the runner
 // treats a `readOnlyHint` beside the destructive mark is the runner's unit
 // arm.
-import { Code } from "@connectrpc/connect";
+import { Code, type ConnectError } from "@connectrpc/connect";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { expectGrpcCode } from "../contract/errors";
 import type { ConformanceClients } from "../harness/clients";
@@ -44,6 +49,7 @@ import {
   DESTRUCTIVE_ECHO_TOOL_NAME,
   ECHO_TOOL_NAME,
   FAIL_TOOL_NAME,
+  HOST_MCP_PATH,
   type FixtureTool,
   type McpToolFixture,
 } from "../harness/mcp-server";
@@ -100,6 +106,15 @@ const FIXTURE_ACCESS_TOKEN = `${FIXTURE_SERVER.toUpperCase()}_ACCESS_TOKEN`;
 function listTools(plugin: Plugin, org: string, server: string = FIXTURE_SERVER) {
   return clients.pluginCommand.listTools({ pluginId: plugin.metadata!.id, server, org });
 }
+
+// The ErrorInfo reason a refusal carries, if any: what a client offering to
+// sign in again branches on.
+function reasonOf(error: ConnectError): { reason: string; domain: string } | undefined {
+  const [info] = error.findDetails(ErrorInfoSchema);
+  return info === undefined ? undefined : { reason: info.reason, domain: info.domain };
+}
+
+const LOGIN_REFUSED = { reason: "LOGIN_REFUSED", domain: "stigmer.ai" };
 
 // Puts the fixture behind the mock login server (the hosted OAuth posture:
 // a credential-less request is challenged, and the fixture's own RFC 9728
@@ -231,6 +246,33 @@ describe("[rpc:PluginCommandController.listTools] Plugin tools conformance — a
     // to check.
     expect(err.rawMessage).toContain(`listing the tools of ${pluginToolDeclarer(name)} failed:`);
     expect(err.rawMessage).toContain("Check that the server's address is reachable and your sign-in or key is valid");
+    expect(reasonOf(err), "an unreachable server is no refused login").toBeUndefined();
+  });
+
+  it("answers a server that refuses the key it was sent with a plain 401 as a refused login (LOGIN_REFUSED)", async () => {
+    const { org } = await target.provisionTenancy();
+    // The fixture's host surface answers a request without a token it
+    // issued 401 with a bare `Bearer` challenge, no OAuth: the install's
+    // probe leaves the entry as written, and the listing's key is refused.
+    mcpTools.serveHostTokens();
+    const name = uniqueName("refused-key");
+    const plugin = await pushPlugin(
+      clients,
+      fixtures,
+      org,
+      oneServerPlugin({
+        name,
+        server: {
+          url: `${new URL(mcpTools.url()).origin}${HOST_MCP_PATH}`,
+          headers: { Authorization: "Bearer not-a-token-this-host-issued" },
+        },
+      }),
+    );
+    expect(plugin.status?.mcpServers[0]?.signIn, "a plain 401 completes no sign-in at install").toBeUndefined();
+
+    const err = await expectGrpcCode(() => listTools(plugin, org), Code.FailedPrecondition, "a refused key");
+    expect(reasonOf(err)).toEqual(LOGIN_REFUSED);
+    expect(err.rawMessage).toContain("HTTP 401");
   });
 });
 
@@ -361,6 +403,7 @@ describe("[rpc:PluginCommandController.listTools] Plugin tools conformance — r
     expect(err.rawMessage).toContain("could not be renewed");
     expect(err.rawMessage).toContain(`token endpoint ${mockAs.tokenEndpoint()} returned HTTP 500`);
     expect(err.rawMessage).toContain("Sign in again");
+    expect(reasonOf(err), "a refused renewal is a refused login").toEqual(LOGIN_REFUSED);
   });
 
   it("refuses when the sign-in has expired and the login server issued no refresh token, asking nothing of the login server", async () => {
@@ -380,6 +423,7 @@ describe("[rpc:PluginCommandController.listTools] Plugin tools conformance — r
     );
     expect(err.rawMessage).toContain("has expired and no refresh token is available");
     expect(err.rawMessage).toContain("Sign in again");
+    expect(reasonOf(err), "an unrenewable sign-in is a refused login").toEqual(LOGIN_REFUSED);
     expect(mockAs.capturedTokenRequests().length, "no renewal attempt reaches the login server").toBe(exchangesBefore);
   });
 });

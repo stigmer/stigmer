@@ -461,6 +461,11 @@ public final class AgentCommandControllerGrpc {
      * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
      *   vaults, or the server needs a sign-in the caller has not made
      * - NOT_FOUND: the agent, or the server in it, does not exist
+     * A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+     * detail (domain "stigmer.ai"):
+     *   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+     *     the caller's sign-in for it expired and could not be renewed: sign in
+     *     again. No metadata.
      * </pre>
      */
     default void listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request,
@@ -641,6 +646,11 @@ public final class AgentCommandControllerGrpc {
      * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
      *   vaults, or the server needs a sign-in the caller has not made
      * - NOT_FOUND: the agent, or the server in it, does not exist
+     * A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+     * detail (domain "stigmer.ai"):
+     *   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+     *     the caller's sign-in for it expired and could not be renewed: sign in
+     *     again. No metadata.
      * </pre>
      */
     public void listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request,
@@ -801,6 +811,11 @@ public final class AgentCommandControllerGrpc {
      * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
      *   vaults, or the server needs a sign-in the caller has not made
      * - NOT_FOUND: the agent, or the server in it, does not exist
+     * A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+     * detail (domain "stigmer.ai"):
+     *   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+     *     the caller's sign-in for it expired and could not be renewed: sign in
+     *     again. No metadata.
      * </pre>
      */
     public ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request) throws io.grpc.StatusException {
@@ -960,6 +975,11 @@ public final class AgentCommandControllerGrpc {
      * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
      *   vaults, or the server needs a sign-in the caller has not made
      * - NOT_FOUND: the agent, or the server in it, does not exist
+     * A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+     * detail (domain "stigmer.ai"):
+     *   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+     *     the caller's sign-in for it expired and could not be renewed: sign in
+     *     again. No metadata.
      * </pre>
      */
     public ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput listServerTools(ai.stigmer.agentic.agent.v1.ListAgentServerToolsInput request) {
@@ -1126,6 +1146,11 @@ public final class AgentCommandControllerGrpc {
      * - FAILED_PRECONDITION: a key the server needs is in none of the caller's
      *   vaults, or the server needs a sign-in the caller has not made
      * - NOT_FOUND: the agent, or the server in it, does not exist
+     * A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+     * detail (domain "stigmer.ai"):
+     *   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+     *     the caller's sign-in for it expired and could not be renewed: sign in
+     *     again. No metadata.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.agent.v1.ListAgentServerToolsOutput> listServerTools(

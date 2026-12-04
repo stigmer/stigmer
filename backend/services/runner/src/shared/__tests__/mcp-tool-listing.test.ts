@@ -6,13 +6,16 @@
  *   - one server's listing (`listServerTools`) marks a tool destructive only
  *     for an explicit `destructiveHint: true` and closes its client even when
  *     the listing fails;
+ *   - a failed HTTP server's refused login (an OAuth challenge or a plain
+ *     401, classified by the probe) is thrown in place of the opaque
+ *     failure, and the listing's own failure when no login was refused;
  *   - the per-transport init bounds and their endpoint-naming messages
  *     (issues #239, #243);
  *   - a local program starts as the agent user on a separating runner.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import { detectOAuthChallenge, OAuthRequiredError } from "../mcp-oauth-detect.js";
+import { detectLoginRefusal, LoginRefusedError, OAuthRequiredError } from "../mcp-oauth-detect.js";
 import type { ResolvedMcpServer } from "../mcp-resolver.js";
 import {
   MAX_RECORDED_SCHEMA_BYTES,
@@ -39,7 +42,7 @@ vi.mock("@langchain/mcp-adapters", () => ({
 
 vi.mock("../mcp-oauth-detect.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../mcp-oauth-detect.js")>()),
-  detectOAuthChallenge: vi.fn().mockResolvedValue(null),
+  detectLoginRefusal: vi.fn().mockResolvedValue(null),
 }));
 
 function pluginServer(slug: string, overrides: Partial<ResolvedMcpServer> = {}): ResolvedMcpServer {
@@ -171,11 +174,26 @@ describe("listServerTools", () => {
 
   it("throws the sign-in failure when a failed HTTP server asks for one", async () => {
     const signIn = new OAuthRequiredError("plugin_a_api");
-    vi.mocked(detectOAuthChallenge).mockResolvedValueOnce(signIn);
+    vi.mocked(detectLoginRefusal).mockResolvedValueOnce(signIn);
     mcp.initializeConnections.mockRejectedValue(new Error("aggregate failure"));
 
     await expect(listServerTools(pluginServer("plugin_a_api"))).rejects.toBe(signIn);
-    expect(detectOAuthChallenge).toHaveBeenCalledWith("https://plugin_a_api.example/mcp", undefined, "plugin_a_api");
+    expect(detectLoginRefusal).toHaveBeenCalledWith("https://plugin_a_api.example/mcp", undefined, "plugin_a_api");
+  });
+
+  it("throws the refused login when a failed HTTP server refused the key it was sent", async () => {
+    const refused = new LoginRefusedError("MCP server 'plugin_a_api' refused its login");
+    vi.mocked(detectLoginRefusal).mockResolvedValueOnce(refused);
+    mcp.initializeConnections.mockRejectedValue(new Error("aggregate failure"));
+
+    await expect(listServerTools(pluginServer("plugin_a_api"))).rejects.toBe(refused);
+  });
+
+  it("rethrows the listing's own failure when the probe finds no refused login", async () => {
+    const unreachable = new Error("fetch failed: ECONNREFUSED");
+    mcp.initializeConnections.mockRejectedValue(unreachable);
+
+    await expect(listServerTools(pluginServer("plugin_a_api"))).rejects.toBe(unreachable);
   });
 
   it("never re-probes a local program for a sign-in", async () => {
@@ -183,7 +201,7 @@ describe("listServerTools", () => {
     const server = pluginServer("plugin_a_cli", { connectionType: "stdio", command: "orders-mcp", env: { A: "1" } });
 
     await expect(listServerTools(server)).rejects.toThrow("spawn ENOENT");
-    expect(detectOAuthChallenge).not.toHaveBeenCalled();
+    expect(detectLoginRefusal).not.toHaveBeenCalled();
   });
 
   it("answers the listing when closing the client fails, and says so", async () => {

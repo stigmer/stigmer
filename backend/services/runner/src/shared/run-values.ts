@@ -31,12 +31,15 @@
  * the run was planned, a vault the run may no longer use, a tool moved to
  * another address, a sign-in that cannot be renewed) is the person's to fix:
  * its message names the key, its declarer and the vault, and the turn ends
- * with it (`RunValuesRefusedError`). Any other failure is the platform's and
+ * with it (`RunValuesRefusedError`). A sign-in that cannot be renewed also
+ * carries the reason {@link SIGN_IN_NOT_RENEWED_REASON}, which a tools
+ * listing answers as a refused login. Any other failure is the platform's and
  * propagates as it is. There is no fallback to a read without a credential:
  * the server answers only a credential bound to the execution.
  */
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import type { ExecutionValues } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/values_pb";
 
 import type { StigmerClient } from "../client/stigmer-client.js";
@@ -79,12 +82,36 @@ export function toolValuesKey(holder: ToolHolderKind, holderId: string, server: 
   return `${holder}\u0000${holderId}\u0000${server}`;
 }
 
-/** The server refused the fetch for a reason the person fixes; `message` is the server's, naming what and where. */
+/**
+ * The reason the server's refusal carries when a sign-in could not be
+ * renewed (`VaultValueController.fetchValues`): no refresh token, the
+ * provider refused the renewal, or its login was removed meanwhile.
+ * Signing in again fixes each.
+ */
+export const SIGN_IN_NOT_RENEWED_REASON = "SIGN_IN_NOT_RENEWED";
+
+/** The domain of every reason the Stigmer server attaches to a refusal. */
+const STIGMER_REASON_DOMAIN = "stigmer.ai";
+
+/**
+ * The server refused the fetch for a reason the person fixes; `message` is
+ * the server's, naming what and where, and `reason` the machine-readable
+ * reason it carried, when it carried one.
+ */
 export class RunValuesRefusedError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    public readonly reason?: string,
+  ) {
     super(message);
     this.name = "RunValuesRefusedError";
   }
+}
+
+/** The Stigmer reason a refusal carries, or undefined when it carries none. */
+function stigmerReasonOf(err: ConnectError): string | undefined {
+  const info = err.findDetails(ErrorInfoSchema).find((detail) => detail.domain === STIGMER_REASON_DOMAIN);
+  return info === undefined || info.reason === "" ? undefined : info.reason;
 }
 
 /** The fetch's answer as the runner keeps it. */
@@ -116,7 +143,8 @@ export function repositoryTokenFor(
 /**
  * Fetches an execution's values (a run's, or a tools listing's with the
  * token its workflow input carries). A FAILED_PRECONDITION becomes
- * {@link RunValuesRefusedError}; every other failure propagates.
+ * {@link RunValuesRefusedError}, keeping its reason; every other failure
+ * propagates.
  */
 export async function fetchRunValues(
   client: StigmerClient,
@@ -128,7 +156,7 @@ export async function fetchRunValues(
     answer = await client.fetchExecutionValues(executionId, token);
   } catch (err) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      throw new RunValuesRefusedError(err.rawMessage);
+      throw new RunValuesRefusedError(err.rawMessage, stigmerReasonOf(err));
     }
     throw err;
   }

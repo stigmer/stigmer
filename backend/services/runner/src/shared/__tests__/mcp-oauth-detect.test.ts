@@ -1,17 +1,21 @@
 /**
- * Unit tests for the HTTP MCP OAuth-challenge classifier.
+ * Unit tests for the HTTP MCP login-refusal classifier.
  *
- * Verifies that `detectOAuthChallenge` recognizes a real MCP OAuth challenge
- * (401 + `WWW-Authenticate: Bearer ...` per RFC 9728), and does NOT misfire on
- * a plain invalid-token 401, a success, a non-OAuth error, or a network fault —
- * so it can only ever turn an opaque failure into a clearer one, never mask a
- * different cause.
+ * Verifies that `detectLoginRefusal` recognizes a real MCP OAuth challenge
+ * (401 + `WWW-Authenticate: Bearer ...` per RFC 9728) as OAuthRequiredError,
+ * any other 401 (a static key or token the server refused) as
+ * LoginRefusedError, and does NOT misfire on a success, a 403 (often a block
+ * in front of the server, not a refused login), another error status, or a
+ * network fault — so it can only ever turn an opaque failure into a clearer
+ * one, never mask a different cause such as an unreachable server
+ * (stigmer/stigmer#3571).
  */
 
 import { afterEach, describe, it, expect, vi } from "vitest";
 import {
+  LoginRefusedError,
   OAuthRequiredError,
-  detectOAuthChallenge,
+  detectLoginRefusal,
   isOAuthChallenge,
   parseResourceMetadataUrl,
 } from "../mcp-oauth-detect.js";
@@ -77,7 +81,7 @@ describe("parseResourceMetadataUrl", () => {
   });
 });
 
-describe("detectOAuthChallenge", () => {
+describe("detectLoginRefusal", () => {
   it("returns an OAuthRequiredError for a 401 OAuth challenge", async () => {
     mockFetchOnce({
       status: 401,
@@ -85,11 +89,12 @@ describe("detectOAuthChallenge", () => {
         'Bearer realm="OAuth", resource_metadata="https://mcp.notion.com/.well-known/oauth-protected-resource/mcp"',
     });
 
-    const result = await detectOAuthChallenge("https://mcp.notion.com/mcp", {}, "notion");
+    const result = await detectLoginRefusal("https://mcp.notion.com/mcp", {}, "notion");
 
     expect(result).toBeInstanceOf(OAuthRequiredError);
-    expect(result?.serverSlug).toBe("notion");
-    expect(result?.resourceMetadataUrl).toBe(
+    if (!(result instanceof OAuthRequiredError)) throw new Error("expected an OAuthRequiredError");
+    expect(result.serverSlug).toBe("notion");
+    expect(result.resourceMetadataUrl).toBe(
       "https://mcp.notion.com/.well-known/oauth-protected-resource/mcp",
     );
     // The message is self-contained and carries the "requires OAuth" marker the
@@ -98,17 +103,29 @@ describe("detectOAuthChallenge", () => {
     expect(result?.message).toContain("notion");
   });
 
-  it("returns null for a 401 that is NOT an OAuth challenge (invalid static token)", async () => {
+  it("returns a LoginRefusedError for a 401 that is NOT an OAuth challenge (invalid static token)", async () => {
     mockFetchOnce({ status: 401, wwwAuthenticate: 'Bearer error="invalid_token"' });
-    expect(
-      await detectOAuthChallenge("https://api.example.com/mcp", {}, "example"),
-    ).toBeNull();
+
+    const result = await detectLoginRefusal("https://api.example.com/mcp", {}, "example");
+
+    expect(result).toBeInstanceOf(LoginRefusedError);
+    expect(result).not.toBeInstanceOf(OAuthRequiredError);
+    expect(result?.name).toBe("LoginRefusedError");
+    expect(result?.message).toContain("example");
+    expect(result?.message).toContain("HTTP 401");
   });
 
-  it("returns null on a non-401 response", async () => {
-    mockFetchOnce({ status: 200 });
+  it("returns a LoginRefusedError for a 401 with no challenge at all", async () => {
+    mockFetchOnce({ status: 401 });
     expect(
-      await detectOAuthChallenge("https://api.example.com/mcp", {}, "example"),
+      await detectLoginRefusal("https://api.example.com/mcp", {}, "example"),
+    ).toBeInstanceOf(LoginRefusedError);
+  });
+
+  it.each([200, 403, 404, 500])("returns null on a %i response: no login was refused", async (status) => {
+    mockFetchOnce({ status });
+    expect(
+      await detectLoginRefusal("https://api.example.com/mcp", {}, "example"),
     ).toBeNull();
   });
 
@@ -120,7 +137,7 @@ describe("detectOAuthChallenge", () => {
       }),
     );
     expect(
-      await detectOAuthChallenge("https://api.example.com/mcp", {}, "example"),
+      await detectLoginRefusal("https://api.example.com/mcp", {}, "example"),
     ).toBeNull();
   });
 
@@ -131,7 +148,7 @@ describe("detectOAuthChallenge", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await detectOAuthChallenge(
+    await detectLoginRefusal(
       "https://api.example.com/mcp",
       { Authorization: "Bearer stale-token" },
       "example",
@@ -152,7 +169,7 @@ describe("detectOAuthChallenge", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await detectOAuthChallenge("https://mcp.example.com/mcp", undefined, "example");
+    await detectLoginRefusal("https://mcp.example.com/mcp", undefined, "example");
 
     const init = fetchMock.mock.calls[0]?.[1];
     const body = JSON.parse(String(init?.body)) as {
