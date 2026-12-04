@@ -16,6 +16,10 @@ import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
 import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
+import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
+import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { PluginQueryController } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/query_pb";
 import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
@@ -90,10 +94,18 @@ export interface AgentPage {
   readonly vaults?: readonly Vault[];
   /** What its Quality tab reads; unanswered unless a scene opens that tab. */
   readonly quality?: AgentQuality;
+  /** What its Evals tab reads beyond the agent; unanswered unless a scene opens that tab. */
+  readonly evals?: AgentEvals;
+}
+
+/** What the Evals tab's Run evals form offers: the organization's evals and plugins; the agent has no eval run yet. */
+export interface AgentEvals {
+  readonly evals: readonly Eval[];
+  readonly plugins: readonly Plugin[];
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals }: AgentPage = {}) {
   return (router: ConnectRouter) => {
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -135,6 +147,11 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         },
       });
       router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
+    }
+    if (evals !== undefined) {
+      router.service(EvalQueryController, { list: () => ({ entries: [...evals.evals], nextPageToken: "" }) });
+      router.service(PluginQueryController, { list: () => ({ entries: [...evals.plugins], nextPageToken: "" }) });
+      if (quality === undefined) router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
     }
   };
 }

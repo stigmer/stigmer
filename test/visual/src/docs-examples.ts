@@ -221,6 +221,67 @@ export const MODEL_KEYS_EXAMPLE = {
   connectLabel: "Connect Anthropic",
 } as const satisfies DocsExample;
 
+/**
+ * `docs/guides/integrations/connect-an-mcp-server.mdx`: the server it adds
+ * by its address, the form's two buttons, and the server's row once it is
+ * signed in, with the login key the probe gave it.
+ */
+export const MCP_SERVER_EXAMPLE = {
+  page: "guides/integrations/connect-an-mcp-server",
+  name: "linear",
+  url: "https://mcp.linear.app/mcp",
+  loginKey: "LINEAR_ACCESS_TOKEN",
+  signedIn: "Signed in",
+  addLabel: "Add MCP server",
+  submitLabel: "Add",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/guides/integrations/oauth-for-tools.mdx`: the same server, so the
+ * two pages share the picture of its row signed in and cannot drift apart.
+ */
+export const OAUTH_SIGN_IN_EXAMPLE = {
+  page: "guides/integrations/oauth-for-tools",
+  name: MCP_SERVER_EXAMPLE.name,
+  url: MCP_SERVER_EXAMPLE.url,
+  loginKey: MCP_SERVER_EXAMPLE.loginKey,
+  signedIn: MCP_SERVER_EXAMPLE.signedIn,
+  signInLabel: "Sign in",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/plugins/use-hooks.mdx`: hookify's hooks as Stigmer records them
+ * (each command as its `hooks/hooks.json` writes it, with its timeout), the
+ * events it leaves out, and the buttons that add the plugin to an Agent.
+ */
+export const HOOKS_EXAMPLE = {
+  page: "plugins/use-hooks",
+  plugin: "hookify",
+  commands: ['python3 "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse.py"', 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/posttooluse.py"'],
+  timeout: "timeout 10s",
+  notRun: ["Stop", "UserPromptSubmit"],
+  addToAgentLabel: "Add to an agent",
+  addLabel: "Add",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/guides/evals/test-with-evals.mdx`: the Agent of the agents page,
+ * its eval, the plugin whose cases it may run beside it, and the controls of
+ * the two console forms the page pictures.
+ */
+export const EVALS_EXAMPLE = {
+  page: "guides/evals/test-with-evals",
+  agent: AGENT_EXAMPLE.name,
+  eval: "variance-reporter-evals",
+  plugin: AGENT_EXAMPLE.plugin,
+  makeLabel: "Make a test case",
+  downloadLabel: "Download the case folder",
+  addLabel: "Add to eval",
+  evalsTabLabel: "Evals",
+  runLabel: "Run evals",
+  whoseLabel: "Whose cases run",
+} as const satisfies DocsExample;
+
 /** Every page's example, for the site's check. */
 export const DOCS_EXAMPLES: readonly DocsExample[] = [
   ROUTINE_EXAMPLE,
@@ -238,4 +299,8 @@ export const DOCS_EXAMPLES: readonly DocsExample[] = [
   COMPOSE_EXAMPLE,
   KUBERNETES_EXAMPLE,
   MODEL_KEYS_EXAMPLE,
+  MCP_SERVER_EXAMPLE,
+  OAUTH_SIGN_IN_EXAMPLE,
+  HOOKS_EXAMPLE,
+  EVALS_EXAMPLE,
 ];

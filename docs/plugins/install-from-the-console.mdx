@@ -28,6 +28,11 @@ each release and curated so that every plugin in it is one Stigmer may ship and
 one whose tools Stigmer can connect to. Any catalogue you add follows. **All
 sources** is chosen by default; choose a chip to see one source alone.
 
+<Screen
+  name="marketplace-sources"
+  alt="The Marketplace: the All sources and stigmer chips with their counts, Manage sources, the search box, and the first row of cards: the Upload a plugin tile, then Atlassian and Cloudflare, each with its author, description, source and Install"
+/>
+
 Below the chips, one search box and one grid of cards across the chosen sources,
 24 to a page; **Previous** and **Next** sit under the grid. A card shows the
 plugin's own logo where its manifest names one and a monogram where it does not,
@@ -62,6 +67,11 @@ Plugins folder installs unchanged. A `.zip` of the folder works too, and a zip
 that wraps everything in one directory (the shape `zip -r` gives a folder) is
 read from inside that directory.
 
+<Screen
+  name="plugin-upload-drop"
+  alt="The Marketplace's Upload a plugin dialog: a drop zone for a plugin folder or a .zip of one, with Choose a folder and Choose a .zip"
+/>
+
 The console rebuilds the archive from the folder's files with the same ignore
 rules and the same deterministic packaging `stigmer push plugin` applies, so the
 preview's digest is the one the CLI prints for the same folder. If the preview
@@ -80,25 +90,44 @@ installed (rules, commands and the other components Stigmer does not read). A
 plugin the reader refuses is shown with every problem named, the way the CLI
 prints it.
 
+<Screen
+  name="plugin-upload-preview"
+  alt="The preview of an uploaded ledger-tools-1.3.0.zip before anything is pushed: Install ledger-tools, its name, version 1.3.0, format and files read, what it installs (one Skill, one MCP server, no subagents, hooks or variables), and Install"
+/>
+
 The preview also states one fact the CLI states only after the act:
 
 - **Already installed**: your Organization holds this exact version. Install is
   not offered; there is nothing to do.
-- **Upgrade**: your Organization holds another version, from whichever source it
-  came. Installing makes this version the installed one: every Agent and
-  conversation that lists the plugin without a version uses it from its next
-  turn.
+- **Already installed at another version**: your Organization holds another
+  version, from whichever source it came. Installing makes this version the
+  installed one: every Agent and conversation that lists the plugin without a
+  version uses it from its next turn.
+
+Over another version, the act names what it does: **Upgrade** in the
+Marketplace, and for an upload **Replace with** the version you chose.
+
+<Screen
+  name="plugin-upload-replace"
+  alt="The same preview over another version the Organization holds: the notice that 'ledger-tools' is already installed at another version, and the act Replace with 1.3.0"
+/>
 
 ## Install, sign in, and start a chat
 
-Choose **Install** (or **Upgrade**). The console pushes the archive and opens
-the plugin's page, which is where the install ends. Install stores the plugin
-and nothing beside it, so the page is where everything it holds is listed: its
-MCP servers; its Skills and agents, by the names a turn uses
-(`<plugin>:<skill>`); its hooks, with every command each runs and, under **Not
-run on Stigmer**, the hooks Stigmer leaves out; the keys it reads; the
-manifest's version, format and author; the push's other warnings; and, last,
-**Change or remove**, which says how this plugin changes and how it is removed.
+Choose **Install** (or **Upgrade**, or **Replace with** the new version). The
+console pushes the archive and opens the plugin's page, which is where the
+install ends. Install stores the plugin and nothing beside it, so the page is
+where everything it holds is listed: its MCP servers; its Skills and agents, by
+the names a turn uses (`<plugin>:<skill>`); its hooks, with every command each
+runs and, under **Not run on Stigmer**, the hooks Stigmer leaves out; the keys
+it reads; the manifest's version, format and author; the push's other warnings;
+and, last, **Change or remove**, which says how this plugin changes and how it
+is removed.
+
+<Screen
+  name="plugin-page"
+  alt="The ledger-tools plugin's page: Use this plugin with Add to an agent; its MCP server's row reading Signed in, with Sign in again, Sign out, Change address and Check tools; and its two keys, LEDGER_COMPANY not in My vault and LEDGER_TOKEN saved there, each with Save to My vault"
+/>
 
 Each MCP server says, on its row, how it is reached and what stands between it
 and its first tool call. A server that signs in with OAuth and has no sign-in in
@@ -110,6 +139,11 @@ the server has expired or revoked. A server that wants an API key names the
 keys. **Check tools** asks the server for its tools right now, as you, and lists
 them, marking the ones the server calls destructive; nothing is stored, so check
 again whenever you want the current list.
+
+<Screen
+  name="plugin-tools"
+  alt="The ledger-tools server's row after Check tools: its tools listed under it, read_postings, and post_adjustment marked Destructive, each with its description"
+/>
 
 Under **Use this plugin**, the page offers the two ways in. **Start a chat**
 opens a conversation with the built-in assistant that lists the plugin, so its
@@ -137,6 +171,11 @@ its server's row, for an admin of the Organization: the form starts from the
 plugin's files, and saving installs a new version at the plugin's visibility.
 Agents and conversations that use it reach the new address from their next
 message. A sign-in is kept per address, so you sign in again at the new one.
+
+<Screen
+  name="plugin-change-address"
+  alt="Change ledger-tools: the form started from the plugin's files, its name fixed, its URL, its description and its two headers to change, and Save"
+/>
 
 Any other plugin's Skills, agents and servers live in its archive: change its
 folder and push it again (`stigmer push plugin <folder>`), or upload the new
