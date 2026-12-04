@@ -456,6 +456,17 @@ test.describe("the readers read a page as a reader sees it", () => {
     expect(await touching(page)).toEqual([]);
   });
 
+  test("a card's header and its list's first row meet at the header's hairline, sections of one card", async ({ page }) => {
+    const row = (words: string): string => `<li style="border-top:1px solid #ddd"><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">${words}</button></li>`;
+    await page.setContent(`<div style="width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><div style="border-bottom:1px solid #ddd;padding:6px 12px">Plan</div><ul style="list-style:none;margin:0;padding:0"><li><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">Find every place invoices round</button></li>${row("Round once, at the invoice total")}</ul></div>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a filled button meeting a field's border inside one card still breaks touching: it shows an edge of its own", async ({ page }) => {
+    await page.setContent(`<div style="display:flex;flex-direction:column;width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;box-sizing:border-box;border:0;border-bottom:1px solid #ddd;padding:8px 12px;margin:0;font:inherit"></textarea><button style="height:32px;border:1px solid transparent;background:#111;color:#fff;font:inherit">Send</button></div>`);
+    expect(await touching(page)).toEqual(['button "Send": 0px from the bottom border of textarea "Message"']);
+  });
+
   test("a bar's tabs meet at the hairline between them", async ({ page }) => {
     const tab = (words: string): string => `<button role="tab" style="height:32px;border:0;border-right:1px solid #ddd;background:transparent;padding:0 12px;font:inherit">${words}</button>`;
     await page.setContent(`<div role="tablist" style="display:flex;height:32px;font:14px/20px sans-serif">${tab("invoice.ts")}${tab("invoice-audit.md")}</div>`);
