@@ -94,13 +94,13 @@ export function CreateServiceAccountKeyForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
       <p className="stg:text-xs stg:text-muted-foreground">
         The key speaks for {serviceAccountName}, not for you: it works only in
         this organization, and it keeps working if you leave.
       </p>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={`${baseId}-name`}
           className={FIELD_LABEL_CLASSES}
