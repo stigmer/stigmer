@@ -278,7 +278,7 @@ pages:
       start a chat with it or add it to an agent.
     medium: screenshot-journey
     why:
-      A console how-to: the reader compares the Marketplace, the upload's
+      A console how-to, whose reader compares the Marketplace, the upload's
       preview and the plugin's page with their own screen at each step.
 
   plugins/use-hooks:
@@ -332,8 +332,8 @@ pages:
       Agent; and how to give one Agent a server of its own in one call.
     medium: screenshot-journey
     why:
-      A console procedure, read at the reader's pace: the filled Add MCP server
-      form, and the server's row once it reads Signed in.
+      A console procedure, read at the reader's pace, whose checks are the
+      filled Add MCP server form and the server's row once it reads Signed in.
 
   guides/integrations/tools-on-your-own-server:
     fate: keep
@@ -447,8 +447,8 @@ pages:
       and turn a conversation that went wrong into a case.
     medium: screenshot-journey
     why:
-      Two of its procedures are console forms the reader fills: Make a test
-      case on a run, and Run evals on an Agent's Evals tab.
+      Two of its procedures are console forms the reader fills, Make a test
+      case on a run and Run evals on an Agent's Evals tab.
 
   # ── Reach an agent ─────────────────────────────────────────────────────
   channels:
