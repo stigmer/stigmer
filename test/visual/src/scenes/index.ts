@@ -306,6 +306,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-finished": () => sessionScene("finished", { inspector: true }),
   "session-finished-make-test-case": () => sessionTestCaseScene(),
   "session-finished-make-test-case-evals": () => sessionTestCaseScene(ORGANIZATION_EVALS),
+  "session-answer-table-row": () => sessionScene("markdown", { inspector: true }),
   "session-inspector": () => sessionScene("finished", { inspector: true }),
   "session-failed": () => sessionScene("failed", { inspector: true }),
   "session-end-user": () => sessionScene("busy", { audience: "endUser" }),

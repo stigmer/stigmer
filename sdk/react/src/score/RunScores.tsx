@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
+import { QUIET_PART_REVEAL } from "../internal/quiet-reveal.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { MakeTestCasePanel } from "./MakeTestCasePanel.js";
 import { useRunScoresData } from "./RunScoresContext.js";
@@ -235,9 +236,7 @@ function ThumbButton({
       onClick={onClick}
       className={cn(
         QUIET_BUTTON_CLASSES,
-        pressed
-          ? "stg:text-foreground"
-          : "stg:text-muted-foreground-subtle stg:opacity-0 stg:group-hover:opacity-100 stg:focus-visible:opacity-100",
+        pressed ? "stg:text-foreground" : cn("stg:text-muted-foreground-subtle", QUIET_PART_REVEAL),
       )}
     >
       <ThumbIcon up={up} />
@@ -398,7 +397,12 @@ function EvalDetail({ view }: { readonly view: Extract<EvalView, { kind: "graded
   );
 }
 
-/** Opens and closes the run's "Make a test case" panel. */
+/**
+ * Opens and closes the run's "Make a test case" panel. Its label is a line a
+ * person reads, so it takes the muted text tone held to 4.5:1, never the
+ * subtle caption tone the thumbs' icons use: shown with the row, and always
+ * on a touch screen, it has to read in both themes.
+ */
 function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
   return (
     <button
@@ -409,10 +413,8 @@ function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
       className={cn(
         "stg:ml-1 stg:inline-flex stg:h-6 stg:items-center stg:rounded-md stg:px-2 stg:text-xs stg:transition",
         "stg:hover:bg-accent-hover stg:hover:text-foreground",
-        "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
-        open
-          ? "stg:text-muted-foreground"
-          : "stg:text-muted-foreground-subtle stg:opacity-0 stg:group-hover:opacity-100 stg:focus-visible:opacity-100",
+        "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:text-muted-foreground",
+        !open && QUIET_PART_REVEAL,
       )}
     >
       Make a test case

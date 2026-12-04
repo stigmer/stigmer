@@ -30,6 +30,7 @@ import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
 import { useConfirmAction } from "../resource-detail/useConfirmAction.js";
 import { EmptyState } from "../empty-state/EmptyState.js";
 import { FieldError, TextInput } from "../internal/form/index.js";
+import { formatDate, formatDateTime } from "../internal/format-date.js";
 
 const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -70,7 +71,7 @@ export interface VaultEntriesEditorProps {
 }
 
 function savedLine(at: VaultSecret["savedAt"]): string {
-  return at ? `Saved ${timestampDate(at).toLocaleDateString()}` : "";
+  return at ? `Saved ${formatDate(timestampDate(at))}` : "";
 }
 
 function connectionLine(connection: VaultConnection): string {
@@ -81,7 +82,7 @@ function connectionLine(connection: VaultConnection): string {
   const expiry =
     expires === 0
       ? "does not expire"
-      : `renewed automatically (expires ${new Date(expires * 1000).toLocaleString()})`;
+      : `renewed automatically (expires ${formatDateTime(new Date(expires * 1000))})`;
   return `Signed in · ${expiry}`;
 }
 
@@ -161,18 +162,21 @@ export function VaultEntriesEditor({
     [vault],
   );
 
+  // Each stack spaces its parts with a flex gap, never space-y: the matching
+  // line and the lists reset their own margins (m-0), which swallowed
+  // space-y's and left them on the next part's border (stigmer/stigmer#3581).
   return (
-    <div className={cn("stg:space-y-5", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-5", className)}>
       {only !== "logins" && (
-      <section aria-label="Secrets" className="stg:space-y-2">
+      <section aria-label="Secrets" className="stg:flex stg:flex-col stg:gap-2">
         {only === undefined && <h3 className="stg:text-xs stg:font-semibold stg:text-foreground">Secrets</h3>}
         <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
           Matched by name, such as OPENAI_API_KEY. Saved values are never shown again.
         </p>
         {secrets.length === 0 ? (
-          <EmptyState variant="first-use" size="inline" title="No secrets saved." className="stg:px-0" />
+          <EmptyState variant="first-use" size="inline" title="No secrets saved." className="stg:px-0 stg:text-xs" />
         ) : (
-          <ul className={cn(UNSTYLED_LIST, "stg:space-y-1.5")}>
+          <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1.5")}>
             {secrets.map(([name, secret]) => (
               <EntryRow
                 key={name}
@@ -200,15 +204,15 @@ export function VaultEntriesEditor({
       )}
 
       {only !== "secrets" && (
-      <section aria-label="Logins" className="stg:space-y-2">
+      <section aria-label="Logins" className="stg:flex stg:flex-col stg:gap-2">
         {only === undefined && <h3 className="stg:text-xs stg:font-semibold stg:text-foreground">Logins</h3>}
         <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
           Matched by the address of the tool or Git host they&apos;re for.
         </p>
         {connections.length === 0 ? (
-          <EmptyState variant="first-use" size="inline" title="No logins saved." className="stg:px-0" />
+          <EmptyState variant="first-use" size="inline" title="No logins saved." className="stg:px-0 stg:text-xs" />
         ) : (
-          <ul className={cn(UNSTYLED_LIST, "stg:space-y-1.5")}>
+          <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1.5")}>
             {connections.map(([address, connection]) => (
               <EntryRow
                 key={address}

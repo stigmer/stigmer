@@ -5,6 +5,7 @@ import { Streamdown } from "streamdown";
 import type { InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { ThreadMessage } from "@stigmer/react-core";
 import { cn } from "@stigmer/design-tokens";
+import { QUIET_ROW_GROUP, QUIET_ROW_REVEAL } from "../internal/quiet-reveal.js";
 import {
   MARKDOWN_COMPONENTS,
   unwrapEnclosingMarkdownFence,
@@ -302,7 +303,7 @@ function AiMessage({
       role="article"
       aria-label="AI response"
       aria-busy={isStreaming}
-      className={cn("stg:group stg:relative stg:py-3", className)}
+      className={cn("stg:group stg:relative stg:pt-3 stg:pb-4", className)}
     >
       <div className="stgm-prose">
         <Streamdown
@@ -316,7 +317,16 @@ function AiMessage({
       {/* The quiet per-message actions (issue #278), at the answer's foot in
           the room the answer's own bottom padding and the thread's gap
           already leave, so they reserve no row and the next part sits where
-          the drawing puts it. Shown on hover or keyboard focus, and always
+          the drawing puts it. The room, from the answer's last line down:
+          its 16px bottom padding and the thread's 16px gap (MessageThread's
+          `gap-4`) hold the 24px row 12px below the answer's edge
+          (`-bottom-3`), so 4px stays clear above the row and 4px below it,
+          the kit's smallest gap between separate things: an answer that
+          ends in a table's border, and a tool card's border after it, sit
+          clear of the row (stigmer/stigmer#3579). A change to the padding,
+          the gap, the offset or the row's 24px moves that room. Each
+          control in the row is the row's 24px, never taller (an `xs` icon
+          button is 28px), so none reaches past it. Shown on hover or keyboard focus, and always
           where there is no hover (a touch screen). They appear only once the
           message settles — a streaming message's text is still changing, so
           a copy would race the content. Copies the display markdown
@@ -348,10 +358,12 @@ const NO_ACTIONS: readonly MessageAction[] = [];
 // as RunScores marks its details), the row leaves its floating strip: it
 // takes real room under the answer, so what opened pushes the next message
 // down instead of covering it, and stays shown while it is read.
+// The states it shows in, and its parts with it, are internal/quiet-reveal.ts's.
 const QUIET_ROW_CLASSES = cn(
-  "stg:absolute stg:-bottom-3 stg:left-0 stg:flex stg:h-6 stg:items-center stg:gap-1 stg:opacity-0 stg:transition-opacity",
-  "stg:group-hover:opacity-100 stg:focus-within:opacity-100 stg:has-[[data-popup-open]]:opacity-100 stg:[@media(hover:none)]:opacity-100",
-  "stg:has-[[data-disclosed]]:static stg:has-[[data-disclosed]]:h-auto stg:has-[[data-disclosed]]:items-start stg:has-[[data-disclosed]]:opacity-100",
+  QUIET_ROW_GROUP,
+  "stg:absolute stg:-bottom-3 stg:left-0 stg:flex stg:h-6 stg:items-center stg:gap-1 stg:transition-opacity",
+  QUIET_ROW_REVEAL,
+  "stg:has-[[data-disclosed]]:static stg:has-[[data-disclosed]]:h-auto stg:has-[[data-disclosed]]:items-start",
 );
 
 // The floating circular action on a human bubble's shoulder — shared by the
@@ -369,7 +381,10 @@ const BUBBLE_ACTION_CLASSES = cn(
 // `muted-foreground` on hover) — findable when wanted, invisible while
 // reading. The same hover/focus reveal keeps both variants keyboard-reachable.
 // Revealed with the row it sits in (the answer's acts), not on its own.
-const QUIET_ACTION_CLASSES = cn("stg:text-muted-foreground-subtle stg:transition", "stg:hover:text-muted-foreground");
+// The row's own controls (Copy, the host's actions and their menu) take the
+// row's 24px, the size the scores' buttons are (RunScores.tsx), so none
+// reaches past the row into the room kept clear above and below it.
+const QUIET_ACTION_CLASSES = cn("stg:size-6 stg:text-muted-foreground-subtle stg:transition", "stg:hover:text-muted-foreground");
 
 /**
  * The per-message copy control: writes the message's text to the clipboard

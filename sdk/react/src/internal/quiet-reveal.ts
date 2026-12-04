@@ -1,0 +1,29 @@
+/**
+ * When the quiet row under an answer shows, and when the quiet parts in it
+ * show: one list of states, read once by the row and once by its parts, so
+ * a part never hides while its row shows (stigmer/stigmer#3580).
+ *
+ * The row shows while the answer (or, alone at a turn's foot, the row
+ * itself: an unnamed `group`) is hovered, while the keyboard's focus is in
+ * it, while one of its menus is open (its trigger marked
+ * `data-popup-open`), while something is open under it (marked
+ * `data-disclosed`), and always on a screen with no hover. A part, such as
+ * an unpressed thumb or an unopened "Make a test case", reads the same
+ * states from the row it sits in, which marks itself the `quiet` group.
+ *
+ * The classes are written out in full here, not built from parts, so the
+ * kit's stylesheet build finds each one.
+ *
+ * @internal Not part of the public API.
+ */
+
+/** Marks the quiet row: the group its parts read their states from. */
+export const QUIET_ROW_GROUP = "stg:group/quiet";
+
+/** The row's own reveal: hidden until one of its states holds. */
+export const QUIET_ROW_REVEAL =
+  "stg:opacity-0 stg:group-hover:opacity-100 stg:focus-within:opacity-100 stg:has-[[data-popup-open]]:opacity-100 stg:has-[[data-disclosed]]:opacity-100 stg:[@media(hover:none)]:opacity-100";
+
+/** A part's reveal: hidden until its row's state holds, read from the `quiet` group. */
+export const QUIET_PART_REVEAL =
+  "stg:opacity-0 stg:group-hover:opacity-100 stg:group-focus-within/quiet:opacity-100 stg:group-has-[[data-popup-open]]/quiet:opacity-100 stg:group-has-[[data-disclosed]]/quiet:opacity-100 stg:[@media(hover:none)]:opacity-100";

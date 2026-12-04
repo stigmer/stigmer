@@ -81,8 +81,10 @@ export async function draw(
     await settled(page);
   }
   // The pointer leaves what it pressed, as a reader's hand does: a picture
-  // shows the part at rest, never the hover shade of the last click.
-  if (acts.length > 0) {
+  // shows the part at rest, never the hover shade of the last click. A
+  // last act that hovers keeps it there: the hover is what is pictured.
+  const last = acts.at(-1);
+  if (acts.length > 0 && !(typeof last === "object" && "hover" in last)) {
     await page.mouse.move(0, 0);
     await settled(page);
   }
@@ -153,6 +155,7 @@ async function perform(page: Page, act: Act): Promise<void> {
     await (await pressTarget(page, act.first === true ? control.first() : control)).click();
   }
   else if ("see" in act) await page.getByText(act.see).first().waitFor({ state: "visible" });
+  else if ("hover" in act) await page.getByRole(act.role, { name: act.hover }).last().hover();
   else await page.getByLabel(act.fill, { exact: act.exact }).fill(act.with);
 }
 

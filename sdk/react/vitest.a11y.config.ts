@@ -1,5 +1,6 @@
 /// <reference types="@vitest/browser/providers/playwright" />
 import { defineConfig } from "vitest/config";
+import type { CDPSession } from "playwright";
 import type { BrowserCommand } from "vitest/node";
 
 /**
@@ -9,6 +10,29 @@ import type { BrowserCommand } from "vitest/node";
  */
 const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = async (context, scheme) => {
   await context.page.emulateMedia({ colorScheme: scheme });
+};
+
+/**
+ * Emulates a touch screen (a phone's: `(hover: none)`, `(pointer: coarse)`)
+ * for the page the tests run in, so a suite can hold what a control shows
+ * where nothing can hover it; `false` restores the browser's own. Playwright's
+ * `emulateMedia` has no hover feature, and Chromium's media emulation leaves
+ * `hover` alone, so this turns on Chromium's touch emulation through the
+ * DevTools protocol, which moves the hover and pointer media with it, in the
+ * test's frame too (measured 2026-12-04).
+ */
+let touchSession: CDPSession | undefined;
+const emulateNoHover: BrowserCommand<[on: boolean]> = async (context, on) => {
+  // An emulation lasts as long as the protocol session that set it, so the
+  // session is held until the suite turns the emulation off again.
+  if (on && touchSession === undefined) {
+    touchSession = await context.page.context().newCDPSession(context.page);
+    await touchSession.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  } else if (!on && touchSession !== undefined) {
+    await touchSession.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await touchSession.detach();
+    touchSession = undefined;
+  }
 };
 
 /**
@@ -59,7 +83,7 @@ export default defineConfig({
       provider: "playwright",
       headless: true,
       instances: [{ browser: "chromium" }],
-      commands: { emulateColorScheme },
+      commands: { emulateColorScheme, emulateNoHover },
     },
   },
 });
