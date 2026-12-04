@@ -30,6 +30,7 @@ import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
 import { useConfirmAction } from "../resource-detail/useConfirmAction.js";
 import { EmptyState } from "../empty-state/EmptyState.js";
 import { FieldError, TextInput } from "../internal/form/index.js";
+import { formatDate, formatDateTime } from "../internal/format-date.js";
 
 const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -70,7 +71,7 @@ export interface VaultEntriesEditorProps {
 }
 
 function savedLine(at: VaultSecret["savedAt"]): string {
-  return at ? `Saved ${timestampDate(at).toLocaleDateString()}` : "";
+  return at ? `Saved ${formatDate(timestampDate(at))}` : "";
 }
 
 function connectionLine(connection: VaultConnection): string {
@@ -81,7 +82,7 @@ function connectionLine(connection: VaultConnection): string {
   const expiry =
     expires === 0
       ? "does not expire"
-      : `renewed automatically (expires ${new Date(expires * 1000).toLocaleString()})`;
+      : `renewed automatically (expires ${formatDateTime(new Date(expires * 1000))})`;
   return `Signed in · ${expiry}`;
 }
 
@@ -170,7 +171,7 @@ export function VaultEntriesEditor({
           Matched by name, such as OPENAI_API_KEY. Saved values are never shown again.
         </p>
         {secrets.length === 0 ? (
-          <EmptyState variant="first-use" size="inline" title="No secrets saved." className="stg:px-0" />
+          <EmptyState variant="first-use" size="inline" title="No secrets saved." className="stg:px-0 stg:text-xs" />
         ) : (
           <ul className={cn(UNSTYLED_LIST, "stg:space-y-1.5")}>
             {secrets.map(([name, secret]) => (
@@ -206,7 +207,7 @@ export function VaultEntriesEditor({
           Matched by the address of the tool or Git host they&apos;re for.
         </p>
         {connections.length === 0 ? (
-          <EmptyState variant="first-use" size="inline" title="No logins saved." className="stg:px-0" />
+          <EmptyState variant="first-use" size="inline" title="No logins saved." className="stg:px-0 stg:text-xs" />
         ) : (
           <ul className={cn(UNSTYLED_LIST, "stg:space-y-1.5")}>
             {connections.map(([address, connection]) => (

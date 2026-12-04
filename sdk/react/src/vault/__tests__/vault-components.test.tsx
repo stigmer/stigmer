@@ -271,15 +271,15 @@ describe("VaultEntriesEditor", () => {
   });
 
   it("dates a saved secret with its month's name, never digits alone that read two ways", () => {
-    // The reader's locale, fixed: en-GB writes a bare date 04/12/2026, which
-    // a reader in the United States takes for 12 April.
+    // The reader's locale and zone, fixed: en-GB writes a bare date
+    // 04/12/2026, which a reader in the United States takes for 12 April.
     const dateOnly = Date.prototype.toLocaleDateString;
     const dateTime = Date.prototype.toLocaleString;
     vi.spyOn(Date.prototype, "toLocaleDateString").mockImplementation(function (this: Date, locales, options) {
-      return dateOnly.call(this, locales ?? "en-GB", options);
+      return dateOnly.call(this, locales ?? "en-GB", { ...options, timeZone: "UTC" });
     });
     vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(function (this: Date, locales, options) {
-      return dateTime.call(this, locales ?? "en-GB", options);
+      return dateTime.call(this, locales ?? "en-GB", { ...options, timeZone: "UTC" });
     });
     try {
       renderEditor();

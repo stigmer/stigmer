@@ -1219,8 +1219,9 @@ export function buildThreadItems(
     // stopped it, or it ran steps and wrote no message at all) still
     // carries its scores (the thumbs, the run-health, judge and eval chips,
     // Make a test case): at its very foot, after its ending note and its
-    // outcome, since no answer leads. Its thumbs show on hover, so the row
-    // must close the turn: above the note it would read as a blank band.
+    // outcome, since no answer leads. Its thumbs show on a hover of their
+    // own row (its own hover group, below), so the row must close the turn:
+    // above the note it would read as a blank band.
     // The run-health chip matters most on exactly these turns
     // (stigmer/stigmer#3299). A final answer carries them itself, so no
     // turn carries them twice.
@@ -1901,7 +1902,9 @@ export function ThreadItemRenderer({
     case "plan":
       return <PlanSteps steps={item.steps} working={item.working} stoppedNote={item.stoppedNote} stoppedTone={item.stoppedTone} />;
     case "turn-scores":
-      return runScoresEnabled ? <RunScores runId={item.runId} /> : null;
+      // Alone at the turn's foot, the scores' row is its own hover group:
+      // no answer holds it, and its quiet buttons show with the group.
+      return runScoresEnabled ? <RunScores runId={item.runId} className="stg:group" /> : null;
     case "how-it-got-there": {
       const fold = (
         <SettledStepsRow toolUses={item.toolUses} prefix="How it got there">
