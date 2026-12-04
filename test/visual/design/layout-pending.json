@@ -786,10 +786,6 @@
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": left 4px from its border": "A run's step cards, stigmer#3564",
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": top 2px from its border": "A run's step cards, stigmer#3564"
   },
-  "settings-vaults-open": {
-    "touching input: 0px from the bottom border of li \"STRIPE_KEY Charges and refunds Replace Remove\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching button \"Add\": 0px from the bottom border of li \"STRIPE_KEY Charges and refunds Replace Remove\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
   "settings-invitations-new": {
     "touching button \"Create invite link\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
     "touching button \"Cancel\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",

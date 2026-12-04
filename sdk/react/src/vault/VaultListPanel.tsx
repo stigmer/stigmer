@@ -228,7 +228,7 @@ function SharedVaultRow({
       }
       open={isExpanded && id !== ""}
       expanded={
-        <div className="stg:space-y-4">
+        <div className="stg:flex stg:flex-col stg:gap-4">
           <SharedVaultEntries vault={vault} org={org} readOnly={readOnly} onChanged={onChanged} />
           {!readOnly && (
             <PermissionGate fail="closed" resource={{ kind: "vault", id }} relation="can_edit">
