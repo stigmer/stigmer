@@ -136,4 +136,18 @@ describe("CLI-11 stigmer run takes how it ends from --until", () => {
     });
     expect(executed).toEqual([]);
   });
+
+  it("refuses --approve-default with --detach, whatever the answer, before anything runs", async () => {
+    for (const answer of ["allow", "deny"]) {
+      await expect(
+        run("reviewer", "-m", "x", "--detach", "--approve-default", answer),
+      ).rejects.toMatchObject({
+        exitCode: 2,
+        message: expect.stringMatching(
+          /^--approve-default answers asks while the CLI follows the turn; --detach does not\n/,
+        ),
+      });
+    }
+    expect(executed).toEqual([]);
+  });
 });
