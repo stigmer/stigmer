@@ -264,6 +264,10 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
  * - `{ see }` waits until these words show: a state the page reaches after
  *   a wait of its own (a search the list reads once typing pauses), which
  *   the settle's quiet window may close before.
+ * - `{ hover, role }` rests the pointer on the element of that role and
+ *   name, and leaves it there for the picture and the audit: a part shown
+ *   only while it is hovered (the row of actions under an answer). Only a
+ *   scene's last act hovers, since any act after it moves the pointer.
  *
  * A name matches as a part of the control's or label's, as Playwright's
  * locators do (a label that wraps its hint names the field with both),
@@ -277,7 +281,8 @@ export type Act =
   | string
   | { readonly press: string; readonly role: AriaRole; readonly exact?: boolean; readonly first?: boolean }
   | { readonly fill: string; readonly with: string; readonly exact?: boolean }
-  | { readonly see: string };
+  | { readonly see: string }
+  | { readonly hover: string; readonly role: AriaRole };
 
 /** One scene and how it is pictured. */
 export interface Scene {
@@ -378,6 +383,12 @@ const SESSION_SCENES = [
     title: "Session: the finished turn with Make a test case pressed, in an organization with no evals",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
+  },
+  {
+    id: "session-answer-table-row",
+    title: "Session: an answer that ends in a table, hovered, its row of actions shown clear of the table's border",
+    widths: ["desktop", "narrow"],
+    opens: [{ hover: "AI response", role: "article" }],
   },
   {
     id: "session-finished-make-test-case-evals",

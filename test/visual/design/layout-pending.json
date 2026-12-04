@@ -785,5 +785,56 @@
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": bottom 1px from its border": "A run's step cards, stigmer#3564",
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": left 4px from its border": "A run's step cards, stigmer#3564",
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": top 2px from its border": "A run's step cards, stigmer#3564"
+  },
+  "settings-members": {
+    "touching a \"Service accounts\": 0px from the bottom border of ul \"A Ada Lovelace You owner G Grace Hopper admin K Katherine Jo\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-vaults-open": {
+    "touching input: 0px from the bottom border of li \"STRIPE_KEY Charges and refunds Replace Remove\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
+    "touching button \"Add\": 0px from the bottom border of li \"STRIPE_KEY Charges and refunds Replace Remove\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-invitations-new": {
+    "touching button \"Create invite link\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
+    "touching button \"Cancel\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
+    "touching button \"Cancel\": 0px from the bottom border of label \"Single use One person only\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-members-remove": {
+    "touching a \"Service accounts\": 0px from the bottom border of ul \"A Ada Lovelace You owner G Grace Hopper admin K Katherine Jo\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-model-catalog-editor": {
+    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-model-catalog-editor-partial": {
+    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-model-catalog-confirm": {
+    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "settings-model-catalog-confirm-step": {
+    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "session-plan-writing": {
+    "touching button: 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592"
+  },
+  "session-plan-attach-failed": {
+    "touching button: 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592"
+  },
+  "session-inspector": {
+    "touching button: 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592"
+  },
+  "environment-new": {
+    "touching button \"Create environment\": 0px from the bottom border of textarea": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
+    "touching button \"Cancel\": 0px from the bottom border of textarea": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "environment-new-taken": {
+    "touching button \"Create environment\": 0px from the bottom border of textarea": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
+    "touching button \"Cancel\": 0px from the bottom border of textarea": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "channel-chat-link": {
+    "touching select \"All vaults selected\": 0px from the bottom border of li \"1. ledger-keys\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
+  },
+  "access-service-account-new": {
+    "touching button \"Create service account\": 0px from the bottom border of label \"Member Start conversations with the agents shared with them,\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
+    "touching button \"Cancel\": 0px from the bottom border of label \"Member Start conversations with the agents shared with them,\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
   }
 }

@@ -11,9 +11,11 @@
 // - `auditLayout` and `auditSteps` hold the kit's type, margin, spacing and
 //   step-column rules; the gallery (`test/visual/tests/design.spec.ts`) runs
 //   them over every scene against its pending list.
-// - `auditTextPlacement` holds the two rules a reader's eye judges first:
+// - `auditTextPlacement` holds the three rules a reader's eye judges first:
 //   no text closer than 12px to the side of the box it sits in (8px above
-//   or below), and no text drawn over other text. The gallery runs it over
+//   or below), no text drawn over other text, and no two neighbours
+//   touching: a control or a bordered box closer than 4px to another box's
+//   border, or over it. The gallery runs it over
 //   every scene, the console's e2e suite over its main pages
 //   (`test/e2e/tests/functional/layout.spec.ts`), and a walk of a flow over
 //   the page it is on.
@@ -148,7 +150,7 @@ export function auditSteps(selector: string): StepBreak[] {
 
 /** One break of where text sits: on its box's border, or drawn over other text. */
 export interface PlacementBreak {
-  readonly rule: "edge-inset" | "overlap";
+  readonly rule: "edge-inset" | "overlap" | "touching";
   readonly where: string;
   readonly detail: string;
 }
@@ -170,6 +172,25 @@ export interface PlacementBreak {
  *   panel with none does not). The page is read as hit everywhere while
  *   the stacks are taken, and the words a modal dialog makes inert (never
  *   hit) count as under it.
+ * - `touching`: a control (a button, a link, a field, an element with a
+ *   control's role) or a box with a border on the side it faces comes
+ *   closer than 4px to another element's visible border side (at least
+ *   1px, not transparent) from outside it, or over it by any amount, while
+ *   running alongside that side by 2px or more. 4px is the kit's smallest
+ *   gap between separate things (`gap-1`); closer, the eye reads the two as
+ *   one. Neither may contain the other: a field in its card, or a tab on
+ *   its own list's line, is where the box puts it, which `edge-inset`
+ *   reads. Two parts of one table share their borders by design, and what
+ *   floats over the page (a menu, a popover, a dialog, anything fixed) is
+ *   not its neighbour. A control drawn with no border and no fill shows no
+ *   edge of its own: a field so drawn is the inside of the box that draws
+ *   it (a composer's text over its toolbar's hairline). A run divided by
+ *   hairlines (a list's rows, a choice's options, a bar's tabs) meets at
+ *   them by design: a neighbour with no border of its own facing a side,
+ *   that spans that side's whole length, is the next part of the run, and
+ *   the side is the one line between them. A field and the button drawn joined to it
+ *   share a border on purpose too, and are reported all the same: a joined
+ *   pair is listed as one, never passed unseen.
  *
  * A line is its text's `Range` rectangle cut by every ancestor that clips
  * its overflow, so a truncated name and the hidden part of a scroll box are
@@ -178,8 +199,10 @@ export interface PlacementBreak {
  * bottom are its line height's, as a row's padding is drawn from them, where
  * two lines cross by their glyphs. Text hidden from
  * sight (not rendered, transparent until a hover reveals it, or visually
- * hidden: one pixel square, or clipped to nothing) is not read. Reported once per box and side, and
- * once per pair of texts.
+ * hidden: one pixel square, or clipped to nothing) is not read, and
+ * neither is an element hidden so, or the part of one its overflow
+ * ancestors cut away. Reported once per box and side, once per pair of
+ * texts, and once per pair of neighbours.
  */
 export function auditTextPlacement(selector: string): PlacementBreak[] {
   const root = document.querySelector(selector) ?? document.body;
@@ -451,6 +474,158 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     }
   } finally {
     hittable.remove();
+  }
+  // Neighbours touching. What can touch: a control, or an element with a
+  // border; what it touches: a side of another element's border. Each is
+  // read by the part of it that shows, after every ancestor that clips its
+  // overflow; an element or a side cut away entirely is not read.
+  const NEIGHBOUR_GAP = 4;
+  const FLOATING_ROLES = new Set(["menu", "listbox", "tooltip", "dialog", "alertdialog"]);
+  const FIELD_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+  const FIELD_ROLES = new Set(["textbox", "combobox"]);
+  type Side = "top" | "right" | "bottom" | "left";
+  interface Neighbour {
+    readonly element: Element;
+    /** The part of the element that shows. */
+    readonly rect: Rect;
+    /** The sides with a visible border, kept only where the clip leaves them. */
+    readonly bordered: ReadonlySet<Side>;
+    /** The sides an overflow ancestor cut: the element goes on out of sight there. */
+    readonly cut: ReadonlySet<Side>;
+    readonly control: boolean;
+    /** The floating layer it is in (a menu, a popover, anything fixed), or the page's (`null`). */
+    readonly layer: Element | null;
+    /** The table it is in or is, if any: a table's parts and contents are drawn as one grid. */
+    readonly table: Element | null;
+  }
+  const layerCache = new Map<Element, Element | null>();
+  const layerOf = (element: Element): Element | null => {
+    const cached = layerCache.get(element);
+    if (cached !== undefined) return cached;
+    const style = styleOf(element);
+    let result: Element | null;
+    if (style.position === "fixed" || FLOATING_ROLES.has(element.getAttribute("role") ?? "") || element.matches(":modal, :popover-open")) result = element;
+    else result = element.parentElement === null || element === root ? null : layerOf(element.parentElement);
+    layerCache.set(element, result);
+    return result;
+  };
+  const neighbours: Neighbour[] = [];
+  for (const element of root.querySelectorAll("*")) {
+    if (element.closest("svg, script, style, [data-layout-audit='skip']") !== null) continue;
+    const style = styleOf(element);
+    const sides = new Set<Side>();
+    for (const [side, width, color, line] of [
+      ["top", style.borderTopWidth, style.borderTopColor, style.borderTopStyle],
+      ["right", style.borderRightWidth, style.borderRightColor, style.borderRightStyle],
+      ["bottom", style.borderBottomWidth, style.borderBottomColor, style.borderBottomStyle],
+      ["left", style.borderLeftWidth, style.borderLeftColor, style.borderLeftStyle],
+    ] as const) {
+      if (px(width) >= 1 && alpha(color) > 0 && line !== "none" && line !== "hidden") sides.add(side);
+    }
+    const control = isControl(element) || (element.tagName === "A" && element.hasAttribute("href"));
+    if (sides.size === 0 && !control) continue;
+    if (!shown(element)) continue;
+    // A control with no border and no fill shows no edge of its own.
+    const plain = sides.size === 0 && alpha(style.backgroundColor) === 0 && style.backgroundImage === "none";
+    // A field so drawn is the inside of the box that draws it.
+    const field = FIELD_TAGS.has(element.tagName) || FIELD_ROLES.has(element.getAttribute("role") ?? "");
+    if (control && plain && field) continue;
+    const outer = element.getBoundingClientRect();
+    const rect: Rect = { left: outer.left, top: outer.top, right: outer.right, bottom: outer.bottom };
+    const cut = new Set<Side>();
+    for (let at = element.parentElement; at !== null && at !== document.documentElement; at = at.parentElement) {
+      const clip = styleOf(at);
+      const clipsX = clip.overflowX !== "visible";
+      const clipsY = clip.overflowY !== "visible";
+      if (!clipsX && !clipsY) continue;
+      const box = at.getBoundingClientRect();
+      const inner = { left: box.left + at.clientLeft, top: box.top + at.clientTop, right: box.left + at.clientLeft + at.clientWidth, bottom: box.top + at.clientTop + at.clientHeight };
+      // A side the clip cuts is out of sight, so it touches nothing, and
+      // nothing touches it.
+      if (clipsX && rect.left < inner.left) {
+        rect.left = inner.left;
+        sides.delete("left");
+        cut.add("left");
+      }
+      if (clipsX && rect.right > inner.right) {
+        rect.right = inner.right;
+        sides.delete("right");
+        cut.add("right");
+      }
+      if (clipsY && rect.top < inner.top) {
+        rect.top = inner.top;
+        sides.delete("top");
+        cut.add("top");
+      }
+      if (clipsY && rect.bottom > inner.bottom) {
+        rect.bottom = inner.bottom;
+        sides.delete("bottom");
+        cut.add("bottom");
+      }
+    }
+    if (rect.right - rect.left < 1 || rect.bottom - rect.top < 1) continue;
+    if (sides.size === 0 && !control) continue;
+    const table = element.closest("table");
+    neighbours.push({ element, rect, bordered: sides, cut, control, layer: layerOf(element), table });
+  }
+  // For each side of a bordered element, how far a neighbour outside it
+  // sits from that side, whether the two run alongside each other there,
+  // whether the neighbour starts beyond the side (outside it), and the
+  // neighbour's own side that faces it.
+  const facing: Readonly<Record<Side, Side>> = { top: "bottom", bottom: "top", left: "right", right: "left" };
+  const reach = (one: Rect, side: Side, other: Rect): { distance: number; alongside: number; outside: boolean } => {
+    switch (side) {
+      case "top":
+        return { distance: one.top - other.bottom, alongside: Math.min(one.right, other.right) - Math.max(one.left, other.left), outside: other.top < one.top };
+      case "bottom":
+        return { distance: other.top - one.bottom, alongside: Math.min(one.right, other.right) - Math.max(one.left, other.left), outside: other.bottom > one.bottom };
+      case "left":
+        return { distance: one.left - other.right, alongside: Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top), outside: other.left < one.left };
+      case "right":
+        return { distance: other.left - one.right, alongside: Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top), outside: other.right > one.right };
+      default: {
+        const unreachable: never = side;
+        throw new Error(`no side ${String(unreachable)}`);
+      }
+    }
+  };
+  const order = (a: Element, b: Element): [Element, Element] => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? [a, b] : [b, a]);
+  for (const box of neighbours) {
+    if (box.bordered.size === 0) continue;
+    for (const other of neighbours) {
+      if (other === box || other.layer !== box.layer) continue;
+      if (box.element.contains(other.element) || other.element.contains(box.element)) continue;
+      if (box.table !== null && box.table === other.table) continue;
+      for (const side of box.bordered) {
+        // A neighbour cut where it faces the side goes on out of sight
+        // there (scrolled under a header): where it ends is not drawn.
+        if (other.cut.has(facing[side])) continue;
+        // A neighbour that is no control touches with its own border only.
+        if (!other.control && !other.bordered.has(facing[side])) continue;
+        // The next part of a run divided by hairlines: no border of its own
+        // facing the side, and as long as the side, so the side is the one
+        // line between them.
+        if (!other.bordered.has(facing[side])) {
+          const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
+          const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
+          if (otherFrom <= from + CROSSING && otherTo >= to - CROSSING) continue;
+        }
+        const { distance, alongside, outside } = reach(box.rect, side, other.rect);
+        if (!outside || alongside < CROSSING || distance >= NEIGHBOUR_GAP) continue;
+        // Far past the side, through the box and out beyond its far side,
+        // is a neighbour of the far side, read there, or of none.
+        const across = side === "top" || side === "bottom" ? box.rect.bottom - box.rect.top : box.rect.right - box.rect.left;
+        if (distance < -across) continue;
+        const rounded = Math.round(distance);
+        if (rounded >= NEIGHBOUR_GAP) continue;
+        // One break per pair. Where both touch each other's border, the
+        // later on the page names it: it sits on the earlier one's border.
+        const [first, second] = order(box.element, other.element);
+        const where = describe(other.element);
+        const rank = rounded + (other.element === first ? 0.5 : 0);
+        note(`touching ${describe(first)} ${describe(second)}`, { rule: "touching", where, detail: `${rounded}px from the ${side} border of ${describe(box.element)}` }, rank);
+      }
+    }
   }
   return [...breaks.values()].map((held) => held.found);
 }
