@@ -839,11 +839,11 @@ pages:
       named backend and run a first Agent; then put a TLS proxy in front and
       turn authentication on from .env — with sign-in off-by-default stated up
       front.
-    medium: diagram
+    medium: screenshot-journey
     why:
-      The four-service topology and which volume holds what state is structure;
-      the compose file's inline comments can't orient a reader the way one
-      flowchart does.
+      A reader follows commands to a console they check against the page, on
+      the first screen and at their Agent after the first run. The
+      four-service flowchart stays as a figure beside them.
 
   guides/self-hosting/kubernetes:
     fate: keep
@@ -858,7 +858,10 @@ pages:
       agent-sandbox or Agent Substrate, Stigmer Enterprise, upgrade, change a
       setting and delete — with the no-sign-in posture without a front door
       stated up front.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A reader follows commands to a console they check against the page, on
+      the first screen and at their Agent after the first run.
 
   guides/self-hosting/authentication:
     fate: keep

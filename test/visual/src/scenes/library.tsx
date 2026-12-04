@@ -11,6 +11,7 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -49,7 +50,7 @@ import {
 } from "@stigmer/react-sdk/console";
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { DATA_ANALYST, DATA_SCIENCE, VARIANCE_REPORT_SKILL, VARIANCE_REPORTER, varianceRoutine } from "../docs-fixtures.ts";
+import { DATA_ANALYST, DATA_SCIENCE, MY_FIRST_AGENT, VARIANCE_REPORT_SKILL, VARIANCE_REPORTER, varianceRoutine } from "../docs-fixtures.ts";
 import { ACCOUNT, LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
 
@@ -173,14 +174,17 @@ interface LibraryData {
   readonly loading?: boolean;
   /** A plugin of the uploaded one's name the organization already holds (another version); none when absent. */
   readonly installedPlugin?: Plugin;
+  /** The organization's agents, in place of the gallery's five; the list and the Library's count both read them. */
+  readonly agents?: readonly Agent[];
 }
 
 /** The calls the Library's pages make, answered from `data`. */
 function libraryRoutes(data: LibraryData) {
   const list = <T,>(entries: readonly T[]) => (data.failed ? down : data.loading ? NEVER : () => ({ entries: data.empty ? [] : [...entries], nextPageToken: "" }));
+  const agents = data.agents ?? AGENTS;
   const counts: Record<string, number> = data.empty
     ? {}
-    : { [ApiResourceKind[ApiResourceKind.agent]]: AGENTS.length, [ApiResourceKind[ApiResourceKind.skill]]: SKILLS.length, [ApiResourceKind[ApiResourceKind.plugin]]: PLUGINS.length };
+    : { [ApiResourceKind[ApiResourceKind.agent]]: agents.length, [ApiResourceKind[ApiResourceKind.skill]]: SKILLS.length, [ApiResourceKind[ApiResourceKind.plugin]]: PLUGINS.length };
   return (router: ConnectRouter) => {
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -188,7 +192,7 @@ function libraryRoutes(data: LibraryData) {
       checkMyPermission: (input) => ({ isAuthorized: !data.member || input.relation === "can_create_file" || input.relation === "can_view" }),
     });
     router.service(PlatformQueryController, { getServerInfo: () => ({}) });
-    router.service(AgentQueryController, { list: list(AGENTS) });
+    router.service(AgentQueryController, { list: list(agents) });
     router.service(SkillQueryController, { list: list(SKILLS) });
     router.service(PluginQueryController, {
       list: list(PLUGINS),
@@ -242,6 +246,19 @@ export function libraryListScene(kind: LibraryKind, state: LibraryListState): Dr
     }),
     uncounted: state === "loading" ? ["list"] : undefined,
     render: () => <ListPage kind={kind} />,
+  };
+}
+
+/**
+ * The Agents list as a self-hosting reader finds it after the page's first
+ * run: their one Agent, `my-first-agent`, in an organization that holds
+ * nothing else yet.
+ */
+export function libraryFirstAgentScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: libraryRoutes({ agents: [MY_FIRST_AGENT] }),
+    render: () => <ListPage kind="agents" />,
   };
 }
 
