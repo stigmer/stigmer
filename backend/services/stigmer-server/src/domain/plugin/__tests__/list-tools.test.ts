@@ -672,7 +672,7 @@ describe("listTools — failure mapping", () => {
     expect(error.rawMessage).toBe(sentence);
   });
 
-  it("maps the budget to DeadlineExceeded, a lost run to Unavailable and anything else to Internal", async () => {
+  it("maps the budget to DeadlineExceeded, a lost run to Unavailable and a fault in Stigmer's own run to Internal in authored words", async () => {
     const timeout = await failure("docs", {
       ok: false,
       failure: { kind: "timeout" },
@@ -689,13 +689,24 @@ describe("listTools — failure mapping", () => {
     });
     expect(lost.code).toBe(Code.Unavailable);
 
+    // Stigmer's own fault: no sign-in advice, and the cause stays in the
+    // server's log, never on the wire (pipeline/errors.ts internalError).
     attempts = new AttemptTable();
     const other = await failure("docs", {
       ok: false,
-      failure: { kind: "other", message: "bad config" },
+      failure: { kind: "other", message: "workflow task failed" },
     });
     expect(other.code).toBe(Code.Internal);
-    expect(other.rawMessage).toContain("failed: bad config");
+    expect(other.rawMessage).toBe("failed to list the tools of plugin:acme:docs");
+  });
+
+  it("gives a local program's internal fault no command advice either", async () => {
+    const error = await failure("db", {
+      ok: false,
+      failure: { kind: "other", message: "connection reset" },
+    });
+    expect(error.code).toBe(Code.Internal);
+    expect(error.rawMessage).toBe("failed to list the tools of plugin:acme:db");
   });
 
   it("maps a run that could not start to Internal", async () => {

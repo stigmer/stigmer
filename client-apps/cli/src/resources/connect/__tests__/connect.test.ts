@@ -290,16 +290,16 @@ describe("connectPlugin: a listing refused for its login", () => {
   const REFUSED =
     "listing the tools of linear failed: 401 Unauthorized. Check that the server's address is reachable and your sign-in or key is valid";
 
-  it("says the server's words and ends with the command that signs in again", async () => {
+  it("leaves a fault inside Stigmer as the internal fault it is, with no advice to sign in again", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
-    listFailure = new ConnectError(REFUSED, Code.Internal);
+    listFailure = new ConnectError("failed to list the tools of linear", Code.Internal);
     const err = await connectPlugin(client, options()).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CliExitError);
-    expect((err as CliExitError).message).toBe(REFUSED);
-    expect((err as CliExitError).hints).toEqual([
+    expect(err).not.toBeInstanceOf(CliExitError);
+    expect(classify(err)?.message).toBe("Internal server error");
+    expect(classify(err)?.hints ?? []).not.toContain(
       "If your login has expired or was revoked, run stigmer connect plugin linear --sign-in-again.",
-    ]);
+    );
   });
 
   it("keeps the exit code and words the CLI gives that refusal's status, adding the command that signs in again", async () => {
@@ -321,11 +321,11 @@ describe("connectPlugin: a listing refused for its login", () => {
   it("matches the runner's sign-in challenge too, and leaves a server that does not sign in alone", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
-    listFailure = new ConnectError("MCP server 'linear' requires OAuth: its endpoint returned an authentication challenge (HTTP 401).", Code.Internal);
+    listFailure = new ConnectError("MCP server 'linear' requires OAuth: its endpoint returned an authentication challenge (HTTP 401).", Code.FailedPrecondition);
     expect(await connectPlugin(client, options()).catch((e: unknown) => e)).toBeInstanceOf(CliExitError);
 
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp")]);
-    listFailure = new ConnectError(REFUSED, Code.Internal);
+    listFailure = new ConnectError(REFUSED, Code.FailedPrecondition);
     expect(await connectPlugin(client, options()).catch((e: unknown) => e)).not.toBeInstanceOf(CliExitError);
   });
 });

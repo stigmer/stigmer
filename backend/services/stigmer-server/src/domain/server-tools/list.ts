@@ -268,8 +268,12 @@ export function listedServerName(server: RunServer): string {
  * Maps a classified listing failure to the gRPC status: the runner's own
  * user-facing message as FAILED_PRECONDITION (the server, its address or
  * its login refused), the budget that fired as DEADLINE_EXCEEDED, a run
- * Temporal lost as UNAVAILABLE, anything else as INTERNAL carrying the
- * runner's classified text (a configuration problem the person debugs).
+ * Temporal lost as UNAVAILABLE. Anything else is a fault in Stigmer's own
+ * run (a workflow task failure, a cancelled or terminated run, a dropped
+ * connection to the engine), answered as INTERNAL in authored words that
+ * name the server: no advice that sends the person to their sign-in or
+ * command, and the cause stays in the server's log (internalError), beside
+ * the workflow id this function logs (stigmer/stigmer#3511).
  */
 export function mapListingFailure(
   logger: Logger,
@@ -296,7 +300,7 @@ export function mapListingFailure(
     case "service-not-found":
       return unavailableError(`listing the tools of ${name} is temporarily unavailable`);
     case "other":
-      return new ConnectError(listingFailureMessage(name, server.entry, failure.message), Code.Internal);
+      return internalError(new Error(failure.message), `failed to list the tools of ${name}`);
     /* v8 ignore next -- @preserve: the exhaustiveness guard over a closed union; no value reaches it */
     default: {
       const exhaustive: never = failure;
