@@ -373,6 +373,55 @@ test.describe("the readers read a page as a reader sees it", () => {
     await page.evaluate(() => document.querySelector("dialog")!.showModal());
     expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
   });
+
+  // Neighbours touching. A card here is a bordered block, padded so its
+  // own words sit clear of its border; what follows it is `gap` away.
+  const card = (words: string): string => `<div style="width:320px;border:1px solid #ddd;padding:8px 12px">${words}</div>`;
+  const column = (gap: number, inner: string): string => `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:${gap}px;font:14px/20px sans-serif">${inner}</div>`;
+  const touching = async (page: Page): Promise<string[]> =>
+    (await page.evaluate(auditTextPlacement, "body")).filter((one) => one.rule === "touching").map((one) => `${one.where}: ${one.detail}`);
+
+  test("a button against a card's border breaks touching", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<button style="height:24px;padding:0 8px;border:0;font:inherit">Copy</button>`));
+    expect(await touching(page)).toEqual(['button "Copy": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("two cards with no room between them break touching, once", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}${card("Add a secret")}`));
+    expect(await touching(page)).toEqual(['div "STRIPE_KEY": 0px from the top border of div "Add a secret"']);
+  });
+
+  test("a row laid over a table's border breaks touching", async ({ page }) => {
+    await page.setContent(
+      `<div style="position:relative;width:320px;padding-bottom:12px;font:14px/20px sans-serif"><table style="border-collapse:collapse;border:1px solid #ddd"><tr><td style="padding:4px 8px">Invoices</td><td style="padding:4px 8px">14</td></tr></table><div style="position:absolute;bottom:-12px;left:0;height:24px;display:flex"><button style="height:24px;border:0;padding:0 8px;font:inherit">Copy</button></div></div>`,
+    );
+    expect(await touching(page)).toEqual([expect.stringMatching(/^button "Copy": -\d+px from the bottom border of table "Invoices 14"$/)]);
+  });
+
+  test("neighbours 4px apart, the kit's smallest gap, are apart", async ({ page }) => {
+    await page.setContent(column(4, `${card("STRIPE_KEY")}${card("Add a secret")}<button style="height:24px;padding:0 8px;border:1px solid #ddd;font:inherit">Copy</button>`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a field inside its card is placement, not a neighbour", async ({ page }) => {
+    await page.setContent(card(`<input aria-label="Secret name" style="display:block;width:100%;box-sizing:border-box;border:1px solid #ddd;margin:0">`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a row hidden until a hover is not read, however close", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<div style="opacity:0"><button style="height:24px;border:0;font:inherit">Copy</button></div>`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a table's own cells share their borders by design", async ({ page }) => {
+    await page.setContent(`<table style="border-collapse:collapse;font:14px/20px sans-serif"><tr><td style="border:1px solid #ddd;padding:4px 8px">Invoices</td><td style="border:1px solid #ddd;padding:4px 8px"><a href="#a">14</a></td></tr><tr><td style="border:1px solid #ddd;padding:4px 8px">Credit notes</td><td style="border:1px solid #ddd;padding:4px 8px">3</td></tr></table>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a menu opened over the page floats above it; it does not touch what it covers", async ({ page }) => {
+    await page.setContent(`${column(0, card("STRIPE_KEY"))}<div role="menu" style="position:fixed;top:20px;left:40px;width:200px;border:1px solid #ddd;background:#fff;padding:4px;font:14px/20px sans-serif"><div role="menuitem" style="padding:4px 8px">Replace</div></div>`);
+    expect(await touching(page)).toEqual([]);
+  });
 });
 
 test.describe("a drawn fact holds as a reader would judge it", () => {

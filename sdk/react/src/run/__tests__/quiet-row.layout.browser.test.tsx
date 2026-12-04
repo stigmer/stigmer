@@ -5,12 +5,20 @@
 // of the message after it meets what opened; and the row stays shown once
 // the pointer and the focus leave it, since what opened is being read.
 // Only a real browser lays the row out, so only one can pin it.
+//
+// The row also keeps clear of its neighbours: shown under an answer that
+// ends in a table, it sits 4px or more below the table's last border and
+// 4px or more above a tool card that follows, the kit's smallest gap
+// between separate things. And its buttons show as one piece with it: an
+// unpressed thumb stays shown while something is open under the answer,
+// shows on a screen with no hover, and shows on hover where the scores sit
+// alone at the foot of a turn with no final answer.
 
 import "../../../dist/styles.css";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { userEvent } from "@vitest/browser/context";
+import { commands, userEvent } from "@vitest/browser/context";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -23,7 +31,16 @@ import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { RunScores } from "../../score/RunScores.js";
 import { RunScoresProvider } from "../../score/RunScoresContext.js";
+import { ThreadItemWrapper } from "../../internal/ThreadItemWrapper.js";
 import { MessageEntry } from "../MessageEntry.js";
+import { ThreadItemRenderer } from "../MessageThread.js";
+
+declare module "@vitest/browser/context" {
+  interface BrowserCommands {
+    /** Emulates a screen with no hover (`vitest.a11y.config.ts`); `false` restores the browser's own. */
+    emulateNoHover: (on: boolean) => Promise<void>;
+  }
+}
 
 const RUN = create(RunSchema, {
   metadata: { id: "run_1", org: "org_acme" },
@@ -57,34 +74,46 @@ function client() {
 const ANSWER = "Fourteen invoices were a cent off, all from rounding each line before the total.";
 const NEXT = "Thanks, that fixed it. Can you check last month's credit notes too?";
 
-/** A settled answer with its scores under it, then the person's next message, as the thread stacks them. */
-function renderThread(): HTMLElement {
+/** An answer that ends in a table, as a model often writes one. */
+const TABLE_ANSWER = [
+  "Fourteen invoices were a cent off, all from rounding each line before the total:",
+  "",
+  "| Month | Invoices off |",
+  "| --- | --- |",
+  "| October | 9 |",
+  "| November | 5 |",
+].join("\n");
+
+/** Renders `thread` in a light kit pane 640px wide, with the scores' client stood in. */
+function renderPane(thread: ReactNode): HTMLElement {
   const pane = document.createElement("div");
   pane.className = "stgm";
   pane.dataset["stgmColorMode"] = "light";
   pane.style.width = "640px";
   document.body.appendChild(pane);
-  const Wrapper = ({ children }: { children: ReactNode }) => (
-    <FetchCacheContext.Provider value={null}>
-      <StigmerContext.Provider value={client() as unknown as Stigmer}>{children}</StigmerContext.Provider>
-    </FetchCacheContext.Provider>
-  );
   render(
-    <Wrapper>
-      <RunScoresProvider runs={[RUN]}>
-        <div className="stg:flex stg:flex-col">
-          <div data-testid="answer">
-            <MessageEntry message={{ kind: "message", id: "m1", text: ANSWER, live: false, processedAt: "" }} actions={<RunScores runId="run_1" />} />
-          </div>
-          <div data-testid="next">
-            <MessageEntry message={{ kind: "user", id: "m2", text: NEXT }} />
-          </div>
-        </div>
-      </RunScoresProvider>
-    </Wrapper>,
+    <FetchCacheContext.Provider value={null}>
+      <StigmerContext.Provider value={client() as unknown as Stigmer}>
+        <RunScoresProvider runs={[RUN]}>{thread}</RunScoresProvider>
+      </StigmerContext.Provider>
+    </FetchCacheContext.Provider>,
     { container: pane },
   );
   return pane;
+}
+
+/** A settled answer with its scores under it, then the person's next message, as the thread stacks them. */
+function renderThread(): HTMLElement {
+  return renderPane(
+    <div className="stg:flex stg:flex-col">
+      <div data-testid="answer">
+        <MessageEntry message={{ kind: "message", id: "m1", text: ANSWER, live: false, processedAt: "" }} actions={<RunScores runId="run_1" />} />
+      </div>
+      <div data-testid="next">
+        <MessageEntry message={{ kind: "user", id: "m2", text: NEXT }} />
+      </div>
+    </div>,
+  );
 }
 
 /** Every visible text line's rectangle under `element`. */
@@ -160,5 +189,98 @@ describe("KIT-15 what opens under an answer covers no text", () => {
     const list = reason.closest("ul");
     if (list === null) throw new Error("the reason is not in its list");
     await expectClear(list, "the flag's reasons");
+  });
+});
+
+/** The computed opacity of `element` once its transition settles at `expected`, or what it read last. */
+async function settledOpacity(element: Element, expected: string): Promise<string> {
+  let last = "";
+  try {
+    await vi.waitFor(
+      () => {
+        last = getComputedStyle(element).opacity;
+        expect(last).toBe(expected);
+      },
+      { timeout: 2000, interval: 50 },
+    );
+  } catch {
+    // The caller's assertion names what it read.
+  }
+  return last;
+}
+
+describe("KIT-15 the row under an answer keeps clear of its neighbours", () => {
+  it("under an answer that ends in a table, the row sits 4px or more from the table's border and the tool card after it", async () => {
+    // The thread's own column: its items 16px apart (MessageThread.tsx).
+    renderPane(
+      <div className="stg:flex stg:flex-col stg:gap-4">
+        <div data-testid="answer">
+          <MessageEntry message={{ kind: "message", id: "m1", text: TABLE_ANSWER, live: false, processedAt: "" }} actions={<RunScores runId="run_1" />} />
+        </div>
+        <div data-testid="card" className="stg:rounded-lg stg:border stg:border-border stg:px-3 stg:py-2 stg:text-sm">
+          Ran post_adjustment
+        </div>
+      </div>,
+    );
+    const article = screen.getByRole("article", { name: "AI response" });
+    const table = await vi.waitFor(() => {
+      const found = article.querySelector("table");
+      if (found === null) throw new Error("the answer drew no table");
+      return found;
+    });
+    await userEvent.hover(article);
+    await vi.waitFor(() => expect(getComputedStyle(quietRow()).opacity).toBe("1"), { timeout: 2000, interval: 50 });
+    // The table's last border: the lowest bottom of the table and of each
+    // element round it inside the answer's words (a scroll frame, a border).
+    const prose = article.querySelector(".stgm-prose");
+    let tableBottom = table.getBoundingClientRect().bottom;
+    for (let at = table.parentElement; at !== null && at !== prose; at = at.parentElement) {
+      tableBottom = Math.max(tableBottom, at.getBoundingClientRect().bottom);
+    }
+    const row = quietRow().getBoundingClientRect();
+    const card = screen.getByTestId("card").getBoundingClientRect();
+    expect(Math.round(row.top - tableBottom), "room between the table's border and the row").toBeGreaterThanOrEqual(4);
+    expect(Math.round(card.top - row.bottom), "room between the row and the tool card").toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("KIT-15 the row's buttons show as one piece with it", () => {
+  afterEach(async () => {
+    await commands.emulateNoHover(false);
+  });
+
+  it("an unpressed thumb stays shown while Make a test case is open, with the pointer and focus away", async () => {
+    renderThread();
+    await userEvent.click(await screen.findByRole("button", { name: "Make a test case" }));
+    await screen.findByRole("group", { name: "Make a test case" });
+    await userEvent.unhover(quietRow());
+    (document.activeElement as HTMLElement | null)?.blur();
+    const thumb = screen.getByRole("button", { name: "Good answer" });
+    expect(await settledOpacity(thumb, "1"), "the unpressed thumb while the panel is open").toBe("1");
+  });
+
+  it("on a screen with no hover, the thumbs and Make a test case are shown", async () => {
+    await commands.emulateNoHover(true);
+    renderThread();
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    expect(await settledOpacity(quietRow(), "1"), "the row").toBe("1");
+    for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
+      expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with no hover`).toBe("1");
+    }
+  });
+
+  it("where the scores sit alone at a turn's foot, a hover on their row shows the thumbs and Make a test case", async () => {
+    renderPane(
+      <div className="stg:flex stg:flex-col stg:gap-4">
+        <ThreadItemWrapper animate={false}>
+          <ThreadItemRenderer item={{ kind: "turn-scores", runId: "run_1", key: "run_1-scores" }} />
+        </ThreadItemWrapper>
+      </div>,
+    );
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    const thumb = screen.getByRole("button", { name: "Good answer" });
+    await userEvent.hover(thumb);
+    expect(await settledOpacity(thumb, "1"), "the thumb under the pointer").toBe("1");
+    expect(await settledOpacity(testCase, "1"), "Make a test case beside it").toBe("1");
   });
 });

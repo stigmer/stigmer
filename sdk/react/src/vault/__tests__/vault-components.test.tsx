@@ -226,7 +226,7 @@ describe("VaultEntriesEditor", () => {
     metadata: { id: "vlt_team" },
     spec: {
       secrets: {
-        ZED: { value: "", savedAt: timestampFromDate(new Date("2026-10-01T00:00:00Z")) },
+        ZED: { value: "", savedAt: timestampFromDate(new Date("2026-12-04T12:00:00Z")) },
         ALPHA: { value: "", description: "first" },
       },
       connections: {
@@ -268,6 +268,28 @@ describe("VaultEntriesEditor", () => {
     expect(logins[0]?.textContent).toContain("https://a.example/mcp");
     expect(logins[0]?.textContent).toContain("renewed automatically");
     expect(logins[1]?.textContent).toContain("Pasted token");
+  });
+
+  it("dates a saved secret with its month's name, never digits alone that read two ways", () => {
+    // The reader's locale, fixed: en-GB writes a bare date 04/12/2026, which
+    // a reader in the United States takes for 12 April.
+    const dateOnly = Date.prototype.toLocaleDateString;
+    const dateTime = Date.prototype.toLocaleString;
+    vi.spyOn(Date.prototype, "toLocaleDateString").mockImplementation(function (this: Date, locales, options) {
+      return dateOnly.call(this, locales ?? "en-GB", options);
+    });
+    vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(function (this: Date, locales, options) {
+      return dateTime.call(this, locales ?? "en-GB", options);
+    });
+    try {
+      renderEditor();
+      const secrets = within(screen.getByRole("region", { name: "Secrets" })).getAllByRole("listitem");
+      expect(secrets[1]?.textContent).toContain("Saved 4 Dec 2026");
+      const logins = within(screen.getByRole("region", { name: "Logins" })).getAllByRole("listitem");
+      expect(logins[0]?.textContent).toMatch(/expires 17 Mar 2030/);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("adds, replaces and removes entries, refusing a malformed name or address", async () => {
