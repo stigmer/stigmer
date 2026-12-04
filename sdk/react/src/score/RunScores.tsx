@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
+import { QUIET_PART_REVEAL } from "../internal/quiet-reveal.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { MakeTestCasePanel } from "./MakeTestCasePanel.js";
 import { useRunScoresData } from "./RunScoresContext.js";
@@ -208,21 +209,6 @@ interface DisclosureProps {
 
 const DETAIL_LIST_CLASSES = "stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-muted-foreground";
 
-/**
- * How an unpressed thumb and the unopened "Make a test case" show: with the
- * row they sit in, as one piece with it. Quiet until wanted, they come up
- * when the row's group is hovered (the answer, or the scores' own row where
- * they sit alone at a turn's foot) or they take the keyboard's focus, stay
- * up while anything is open under the answer (marked `data-disclosed`, the
- * mark the answer's quiet row reads to stay shown), and are always shown
- * where nothing can hover, as the row is on a touch screen
- * (stigmer/stigmer#3580).
- */
-const QUIET_REVEAL_CLASSES = cn(
-  "stg:opacity-0 stg:group-hover:opacity-100 stg:focus-visible:opacity-100",
-  "stg:group-has-[[data-disclosed]]:opacity-100 stg:[@media(hover:none)]:opacity-100",
-);
-
 const QUIET_BUTTON_CLASSES = cn(
   "stg:inline-flex stg:h-6 stg:w-6 stg:items-center stg:justify-center stg:rounded-md stg:transition",
   "stg:hover:text-muted-foreground stg:hover:bg-accent-hover",
@@ -250,7 +236,7 @@ function ThumbButton({
       onClick={onClick}
       className={cn(
         QUIET_BUTTON_CLASSES,
-        pressed ? "stg:text-foreground" : cn("stg:text-muted-foreground-subtle", QUIET_REVEAL_CLASSES),
+        pressed ? "stg:text-foreground" : cn("stg:text-muted-foreground-subtle", QUIET_PART_REVEAL),
       )}
     >
       <ThumbIcon up={up} />
@@ -428,7 +414,7 @@ function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
         "stg:ml-1 stg:inline-flex stg:h-6 stg:items-center stg:rounded-md stg:px-2 stg:text-xs stg:transition",
         "stg:hover:bg-accent-hover stg:hover:text-foreground",
         "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:text-muted-foreground",
-        !open && QUIET_REVEAL_CLASSES,
+        !open && QUIET_PART_REVEAL,
       )}
     >
       Make a test case
