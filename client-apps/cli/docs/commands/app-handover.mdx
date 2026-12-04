@@ -9,6 +9,11 @@ replace its `currentUser` with your app's own sign-in. On a server that trusts
 every caller (`stigmer up`), the handover is the development chat alone, with no
 token, since there is nobody to sign in.
 
+The chat is bare: your users get a message box and Send. Under the agent's name,
+one line each switches off a control the chat would otherwise offer them (the
+Agent/Plan mode toggle, the model picker, the agent's folders and repositories,
+attaching files, and run settings). Delete a line to offer that control.
+
 It prints the files by default. `--write <dir>` writes them under your app's
 folder at their own paths (for Next.js, `app/api/stigmer-token/route.ts`) and
 says what to install. It never overwrites a file unless you pass `--force`.

@@ -209,6 +209,31 @@ export interface AgentChatProps {
    */
   readonly showInteractionModePicker?: boolean;
   /**
+   * Whether the composer offers the agent's folders and repositories, on the
+   * first message and on every reply, when the agent has a computer. Your
+   * users have them by default; `false` hides them, for a host that wants a
+   * bare chat. A chat-link guest never has them.
+   * @default true
+   */
+  readonly enableWorkspace?: boolean;
+  /**
+   * Whether your users can give the agent files: attach, paste and drop, on
+   * the first message and on every reply. Your users can by default; `false`
+   * hides the attach button and ignores a pasted or dropped file, for a host
+   * that wants a bare chat. A chat-link guest never can.
+   * @default true
+   */
+  readonly enableFiles?: boolean;
+  /**
+   * Whether the composer's settings menu offers Run settings (how each turn
+   * runs), on the first message and on every reply. Your users have it by default; `false` hides it, for a host that
+   * wants a bare chat. The menu still opens while the agent needs your
+   * user's answers to its setup, so hiding run settings never blocks it.
+   * A chat-link guest never has it.
+   * @default true
+   */
+  readonly showRunSettings?: boolean;
+  /**
    * Called when the chat could not do what the person asked, with words for
    * you (the developer) and the error:
    *
@@ -267,6 +292,9 @@ export function AgentChat({
   toolTokens,
   showModelSelector,
   showInteractionModePicker,
+  enableWorkspace,
+  enableFiles,
+  showRunSettings,
   onError,
   className,
 }: AgentChatProps) {
@@ -350,6 +378,9 @@ export function AgentChat({
           enableGitHub={enableGitHub}
           showModelSelector={showModelSelector}
           showInteractionModePicker={showInteractionModePicker}
+          enableWorkspace={enableWorkspace}
+          enableFiles={enableFiles}
+          showRunSettings={showRunSettings}
         />
       </ChatActivityReporterContext.Provider>
     ) : (
@@ -367,6 +398,9 @@ export function AgentChat({
         customTools={customTools}
         showModelSelector={showModelSelector}
         showInteractionModePicker={showInteractionModePicker}
+        enableWorkspace={enableWorkspace}
+        enableFiles={enableFiles}
+        showRunSettings={showRunSettings}
         // A panel or popup never takes focus from the host's page by itself.
         autoFocus={variant === "page"}
         onSessionCreated={handleCreated}

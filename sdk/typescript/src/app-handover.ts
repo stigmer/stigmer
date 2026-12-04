@@ -17,6 +17,10 @@
  *     stands, and its one minting call moves into any framework;
  *   - the chat for their React app, `<AgentChat>` behind `createTokenCache`,
  *     in the light or dark of the person's system, as most apps start out.
+ *     It is bare: the builder's users get a message box and Send, and each
+ *     control the kit would otherwise offer them (the mode toggle, the model
+ *     picker, folders and repositories, files, run settings) is one line
+ *     switching it off, which the builder deletes to offer it.
  *
  * Beside them, what the builder needs to see it run: a short page that shows
  * the chat in a box with a height, and the settings file the backend reads
@@ -700,6 +704,25 @@ const CHAT_INSTALL = "npm install @stigmer/client @stigmer/react-sdk @stigmer/ap
 /** A Next.js app's one install: the chat's, and the transport its route runs on `@stigmer/client/node`. */
 const NEXT_APP_INSTALL = `${CHAT_INSTALL} @connectrpc/connect-node`;
 
+/**
+ * The chat element both chat files mount, at its place in them: the agent,
+ * then one line per control the kit offers an app's users by default, each
+ * switched off. Your users get a message box and Send; a developer deletes a
+ * line to offer its control.
+ */
+function bareChat(agentRef: string): string {
+  return `<AgentChat
+        agent={${agentRef}}
+        // Your users get a message box and Send. Each line below hides one of your
+        // own controls from them; delete a line to offer it.
+        showInteractionModePicker={false}
+        showModelSelector={false}
+        enableWorkspace={false}
+        enableFiles={false}
+        showRunSettings={false}
+      />`;
+}
+
 function signInChat({ agentRef, server }: Code, file: string): AppHandoverFile {
   return {
     install: CHAT_INSTALL,
@@ -734,7 +757,7 @@ const stigmer = new Stigmer({
 export function ${APP_CHAT_COMPONENT}() {
   return (
     <StigmerProvider client={stigmer} colorMode="system">
-      <AgentChat agent={${agentRef}} />
+      ${bareChat(agentRef)}
     </StigmerProvider>
   );
 }
@@ -768,7 +791,7 @@ const stigmer = new Stigmer({
 export function ${APP_CHAT_COMPONENT}() {
   return (
     <StigmerProvider client={stigmer} colorMode="system">
-      <AgentChat agent={${agentRef}} />
+      ${bareChat(agentRef)}
     </StigmerProvider>
   );
 }
