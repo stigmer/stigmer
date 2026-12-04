@@ -238,8 +238,9 @@ export const SHOWN: readonly Shown[] = [
     viewport: { width: 1280, height: 1000 },
     // The page's header and the Anthropic card with its form, measured from
     // the drawn screen: the column spans x 216 to 1064, the header starts at
-    // y 56 and the card ends at y 492.
-    clip: { x: 200, y: 40, width: 880, height: 468 },
+    // y 56 and the card ends at y 492, 12 px above the OpenAI card, so 8 px
+    // of the page are kept under it.
+    clip: { x: 200, y: 40, width: 880, height: 460 },
   },
   {
     name: "model-key-saved",
@@ -466,9 +467,10 @@ export const SHOWN: readonly Shown[] = [
  * serving the files of a name `SHOWN` drops, so renaming or dropping one of
  * these would break that page's picture without a signal:
  * `src/__tests__/shown.test.ts` holds every name here to `SHOWN`. To move
- * one, edit the outside page's address in the same change, then this
- * record. The page's own words (its alt text, the names it prints) are not
- * held to the picture.
+ * one, keep the old entry until the new name's files are served, point the
+ * outside page at them, then drop the old entry and move this record. The
+ * page's own words (its alt text, the names it prints) are not held to the
+ * picture.
  */
 export const LINKED_OUTSIDE: Readonly<Record<string, string>> = {
   "model-key-saved": "github.com/stigmer/stigmer/issues/3586, set-up step 2",
