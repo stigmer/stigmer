@@ -512,6 +512,8 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     /** The sides an overflow ancestor cut: the element goes on out of sight there. */
     readonly cut: ReadonlySet<Side>;
     readonly control: boolean;
+    /** A fill of its own, which draws its edge on every side. */
+    readonly filled: boolean;
     /** The floating layer it is in (anything fixed, in the top layer, or portaled), or the page's (`null`). */
     readonly layer: Element | null;
     /** The table it is in or is, if any: a table's parts and contents are drawn as one grid. */
@@ -591,7 +593,8 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     if (rect.right - rect.left < 1 || rect.bottom - rect.top < 1) continue;
     if (sides.size === 0 && !control) continue;
     const table = element.closest("table");
-    neighbours.push({ element, rect, bordered: sides, cut, control, layer: layerOf(element), table });
+    const filled = alpha(style.backgroundColor) > 0 || style.backgroundImage !== "none";
+    neighbours.push({ element, rect, bordered: sides, cut, control, filled, layer: layerOf(element), table });
   }
   // For each side of a bordered element, how far a neighbour outside it
   // sits from that side, whether the two run alongside each other there,
@@ -613,6 +616,21 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         throw new Error(`no side ${String(unreachable)}`);
       }
     }
+  };
+  // The card a box is a section of: its nearest ancestor with a border
+  // all round.
+  const cardOf = (element: Element): Element | null => {
+    for (let at = element.parentElement; at !== null && at !== root.parentElement; at = at.parentElement) {
+      const style = styleOf(at);
+      const ruled = [
+        [style.borderTopWidth, style.borderTopColor, style.borderTopStyle],
+        [style.borderRightWidth, style.borderRightColor, style.borderRightStyle],
+        [style.borderBottomWidth, style.borderBottomColor, style.borderBottomStyle],
+        [style.borderLeftWidth, style.borderLeftColor, style.borderLeftStyle],
+      ].every(([width = "", color = "", line = ""]) => px(width) >= 1 && alpha(color) > 0 && line !== "none" && line !== "hidden");
+      if (ruled) return at;
+    }
+    return null;
   };
   // One break per pair of elements, not per pair of descriptions: two
   // pairs that read alike are two breaks.
@@ -641,19 +659,23 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         const { distance, alongside, outside } = reach(box.rect, side, other.rect);
         if (!outside || alongside < CROSSING || distance >= NEIGHBOUR_GAP) continue;
         // The next part of a run divided by hairlines: it meets the side
-        // (a pixel apart at most), has no border of its own facing it, is
-        // as long as the side, so the side is the one line between them,
-        // and both are parts of one run (one list, tab bar, menu or group,
-        // or siblings of one kind).
-        if (!other.bordered.has(facing[side]) && Math.abs(distance) <= 1) {
+        // (a pixel apart at most), shows no edge of its own there (no
+        // border facing it, no fill), is as long as the side, so the side is the one line
+        // between them, and both are parts of one run: one list, tab bar,
+        // menu or group, siblings of one kind, or sections of one card
+        // (the card that holds the side's box holds it too). A control with
+        // a fill or a border shows its own edge, and that edge touches.
+        if (!other.bordered.has(facing[side]) && !other.filled && Math.abs(distance) <= 1) {
           const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
           const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
           const run = box.element.closest(RUN_CONTAINERS);
+          const card = cardOf(box.element);
           const oneRun =
             (run !== null && run === other.element.closest(RUN_CONTAINERS)) ||
             (box.element.parentElement === other.element.parentElement &&
               box.element.tagName === other.element.tagName &&
-              box.element.getAttribute("role") === other.element.getAttribute("role"));
+              box.element.getAttribute("role") === other.element.getAttribute("role")) ||
+            (card !== null && card.contains(other.element));
           if (oneRun && otherFrom <= from + CROSSING && otherTo >= to - CROSSING) continue;
         }
         // Far past the side, through the box and out beyond its far side,
