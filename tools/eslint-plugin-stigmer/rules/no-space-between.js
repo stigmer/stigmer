@@ -13,17 +13,35 @@
  *
  * Every string in the file is read, not only `className`: classes also live
  * in constants, variant tables and cn() arguments. A class is matched behind
- * any prefix or variant (`stg:`, `sm:`, `[&>p]:`), negative or not.
+ * any prefix or variant (`stg:`, `sm:`, `*:`, `[&>p]:`,
+ * `supports-(display:grid):`), negative or important (`!`) or not, and with
+ * its step or axis interpolated in a template (`stg:space-y-${step}`).
  */
 
-// A whole class: variants (a bracketed one may hold a colon), then the
-// utility. Anchored at the class's start so a CSS selector string that merely
-// mentions one (`:where(.stg\:space-y-2>...)`) is not a class.
-const SPACE_BETWEEN = /^(?:(?:[\w@/.-]|\[[^\]\s]*\])+:)*-?space-[xy]-\S+$/;
+// The variants before a utility: plain, `*`, bracketed or parenthesized (both
+// may hold a colon), each ending in a colon; an important `!` may lead them or
+// the utility.
+const VARIANTS = String.raw`!?(?:(?:[\w@/.*-]|\[[^\]\s]*\]|\([^)\s]*\))+:)*!?-?`;
 
-/** Every space-between class in a string, as written. */
-function spaceBetweenClassesIn(value) {
-  return value.split(/\s+/).filter((cls) => cls !== "" && SPACE_BETWEEN.test(cls));
+// A whole class, anchored at its start so a CSS selector string that merely
+// mentions one (`:where(.stg\:space-y-2>...)`) is not a class.
+const SPACE_BETWEEN = new RegExp(String.raw`^${VARIANTS}space-[xy]-\S+$`);
+
+// The class a template's text runs into an interpolation with: its step
+// (`space-y-${step}`) or its axis (`space-${axis}-2`) is the interpolation's.
+const SPACE_BETWEEN_OPEN = new RegExp(String.raw`^${VARIANTS}space-(?:[xy]-\S*)?$`);
+
+/**
+ * Every space-between class in a string, as written. `open` says the string
+ * runs straight into a template's interpolation, so its last class may be
+ * cut where the interpolation goes on.
+ */
+function spaceBetweenClassesIn(value, open = false) {
+  const classes = value.split(/\s+/);
+  return classes.filter(
+    (cls, at) =>
+      cls !== "" && (SPACE_BETWEEN.test(cls) || (open && at === classes.length - 1 && SPACE_BETWEEN_OPEN.test(cls))),
+  );
 }
 
 module.exports = {
@@ -45,8 +63,8 @@ module.exports = {
   },
 
   create(context) {
-    function checkString(value, node) {
-      for (const cls of spaceBetweenClassesIn(value)) {
+    function checkString(value, node, open = false) {
+      for (const cls of spaceBetweenClassesIn(value, open)) {
         context.report({ node, messageId: "spaceBetween", data: { cls } });
       }
     }
@@ -56,7 +74,7 @@ module.exports = {
         if (typeof node.value === "string") checkString(node.value, node);
       },
       TemplateElement(node) {
-        checkString(node.value.raw, node);
+        checkString(node.value.raw, node, !node.tail);
       },
     };
   },

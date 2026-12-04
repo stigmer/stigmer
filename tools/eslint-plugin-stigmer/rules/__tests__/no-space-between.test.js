@@ -41,6 +41,13 @@ tester.run("no-space-between", rule, {
     { code: 'const css = ":where(.stg\\\\:space-y-2>:not(:last-child)){margin:0}";' },
     // Prose that names the utility without being a class.
     { code: 'const doc = "replaces space-y";' },
+    // An interpolated name that only contains the utility's, and a template
+    // that interpolates a gap, not a margin.
+    { code: "const id = `workspace-${id}`;" },
+    { code: "const cls = `stg:gap-${step}`;" },
+    // A grid's star variant and a supports() variant on a gap, and an
+    // important gap.
+    { code: '<div className="stg:*:gap-2 stg:supports-(display:grid):gap-2 !stg:gap-2" />' },
   ],
   invalid: [
     // The kit's own form, and a bare one.
@@ -67,6 +74,19 @@ tester.run("no-space-between", rule, {
       errors: reported("stg:space-y-2"),
     },
     { code: "<div className={`stg:space-y-2 ${extra}`} />", errors: reported("stg:space-y-2") },
+    // A step or axis interpolated into the name.
+    { code: "<div className={`stg:space-y-${step}`} />", errors: reported("stg:space-y-") },
+    { code: "<div className={`stg:p-2 stg:space-${axis}-2`} />", errors: reported("stg:space-") },
+    // The star and parenthesized variants, and important, before or after
+    // the variants.
+    { code: '<div className="stg:*:space-y-2" />', errors: reported("stg:*:space-y-2") },
+    {
+      code: '<div className="stg:supports-(display:grid):space-y-2" />',
+      errors: reported("stg:supports-(display:grid):space-y-2"),
+    },
+    { code: '<div className="!stg:space-y-2" />', errors: reported("!stg:space-y-2") },
+    { code: '<div className="stg:!space-y-2" />', errors: reported("stg:!space-y-2") },
+    { code: '<div className="stg:space-y-2!" />', errors: reported("stg:space-y-2!") },
     // Both axes in one string are two reports.
     {
       code: '<div className="stg:space-x-2 stg:space-y-2" />',
