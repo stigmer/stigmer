@@ -258,15 +258,18 @@ export function ProviderCard({
               the Connect button on Stigmer Cloud, and for the setup command
               on a laptop. The open form says it in its own row. */}
           {!(editing && keyProvider !== null) && keyingFace(face) && presentation.keysUrl !== null && (
-            <a
-              href={presentation.keysUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="stg:inline-flex stg:self-start stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground stg:hover:text-foreground"
-            >
-              Get a key at {presentation.keysUrlLabel}
-              <ArrowUpRight aria-hidden className="stg:size-3" />
-            </a>
+            // A block around the link keeps its line.
+            <div>
+              <a
+                href={presentation.keysUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="stg:inline-flex stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground stg:hover:text-foreground"
+              >
+                Get a key at {presentation.keysUrlLabel}
+                <ArrowUpRight aria-hidden className="stg:size-3" />
+              </a>
+            </div>
           )}
         </div>
       )}

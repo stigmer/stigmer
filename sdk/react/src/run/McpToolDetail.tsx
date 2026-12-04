@@ -126,7 +126,10 @@ function McpOffloadedOutputView({
     <div className="stg:flex stg:flex-col stg:gap-1">
       <span className="stg:self-start stg:font-medium stg:text-muted-foreground">Result</span>
       {fullOutput.isImage ? (
-        <McpOffloadedImage storageKey={fullOutput.storageKey} />
+        // A block around the link keeps the image on its line, as before.
+        <div>
+          <McpOffloadedImage storageKey={fullOutput.storageKey} />
+        </div>
       ) : (
         <McpOffloadedText fullOutput={fullOutput} preview={preview} />
       )}
@@ -155,7 +158,7 @@ function McpOffloadedImage({ storageKey }: { readonly storageKey: string }) {
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="stg:inline-block stg:self-start stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+      className="stg:inline-block stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
     >
       <img
         src={url}

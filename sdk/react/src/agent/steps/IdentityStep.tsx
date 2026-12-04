@@ -68,12 +68,15 @@ export function IdentityStep({
       <div className="stg:grid stg:gap-4 stg:sm:grid-cols-2">
         {/* Name */}
         <div className="stg:flex stg:flex-col stg:gap-1.5">
-          <label
-            htmlFor={`${baseId}-name`}
-            className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
-          >
-            Name
-          </label>
+          {/* A block around the label keeps its line. */}
+          <div>
+            <label
+              htmlFor={`${baseId}-name`}
+              className="stg:text-sm stg:font-medium stg:text-foreground"
+            >
+              Name
+            </label>
+          </div>
           <TextInput
             id={`${baseId}-name`}
             type="text"
@@ -91,12 +94,14 @@ export function IdentityStep({
 
         {/* Slug */}
         <div className="stg:flex stg:flex-col stg:gap-1.5">
-          <label
-            htmlFor={`${baseId}-slug`}
-            className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
-          >
-            Slug
-          </label>
+          <div>
+            <label
+              htmlFor={`${baseId}-slug`}
+              className="stg:text-sm stg:font-medium stg:text-foreground"
+            >
+              Slug
+            </label>
+          </div>
           <TextInput
             id={`${baseId}-slug`}
             type="text"
@@ -118,12 +123,14 @@ export function IdentityStep({
 
       {/* Description */}
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <label
-          htmlFor={`${baseId}-description`}
-          className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
-        >
-          Description
-        </label>
+        <div>
+          <label
+            htmlFor={`${baseId}-description`}
+            className="stg:text-sm stg:font-medium stg:text-foreground"
+          >
+            Description
+          </label>
+        </div>
         <TextInput
           id={`${baseId}-description`}
           type="text"
@@ -137,12 +144,14 @@ export function IdentityStep({
 
       {/* Icon URL */}
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <label
-          htmlFor={`${baseId}-icon`}
-          className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
-        >
-          Icon URL
-        </label>
+        <div>
+          <label
+            htmlFor={`${baseId}-icon`}
+            className="stg:text-sm stg:font-medium stg:text-foreground"
+          >
+            Icon URL
+          </label>
+        </div>
         <TextInput
           id={`${baseId}-icon`}
           type="url"
@@ -155,12 +164,14 @@ export function IdentityStep({
 
       {/* Instructions */}
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <label
-          htmlFor={`${baseId}-instructions`}
-          className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
-        >
-          Instructions
-        </label>
+        <div>
+          <label
+            htmlFor={`${baseId}-instructions`}
+            className="stg:text-sm stg:font-medium stg:text-foreground"
+          >
+            Instructions
+          </label>
+        </div>
         <p className="stg:text-xs stg:text-muted-foreground">
           The system prompt that defines this agent&apos;s behavior.
         </p>

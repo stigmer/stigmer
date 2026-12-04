@@ -580,19 +580,22 @@ function OutputRefImage({ storageKey, className }: { storageKey: string; classNa
   }
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="stg:inline-block stg:self-start stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
-      >
-        <img
-          src={url}
-          alt="Tool output screenshot"
-          loading="lazy"
-          className="stg:max-h-96 stg:w-auto stg:rounded-md stg:border stg:border-border"
-        />
-      </a>
+      {/* A block around the link keeps the image on its line, as before. */}
+      <div>
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="stg:inline-block stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+        >
+          <img
+            src={url}
+            alt="Tool output screenshot"
+            loading="lazy"
+            className="stg:max-h-96 stg:w-auto stg:rounded-md stg:border stg:border-border"
+          />
+        </a>
+      </div>
     </div>
   );
 }

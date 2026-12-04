@@ -204,9 +204,12 @@ function NameSection({
 
   return (
     <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-2">
-      <label htmlFor={`${baseId}-name`} className={cn(SECTION_HEADING, "stg:self-start")}>
-        Name
-      </label>
+      {/* A block around the label keeps its line. */}
+      <div>
+        <label htmlFor={`${baseId}-name`} className={SECTION_HEADING}>
+          Name
+        </label>
+      </div>
       <TextInput
         id={`${baseId}-name`}
         type="text"

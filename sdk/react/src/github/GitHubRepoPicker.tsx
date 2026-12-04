@@ -399,9 +399,12 @@ export function GitHubRepoPicker({
         </div>
 
         <div className="stg:flex stg:flex-col stg:gap-1.5">
-          <label className="stg:self-start stg:text-2xs stg:text-muted-foreground">
-            Branch
-          </label>
+          {/* A block around the label keeps its line. */}
+          <div>
+            <label className="stg:text-2xs stg:text-muted-foreground">
+              Branch
+            </label>
+          </div>
           {loadingBranches ? (
             <div className="stg:text-xs stg:text-muted-foreground">
               Loading branches...
