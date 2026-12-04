@@ -6,8 +6,10 @@
 // request still held when the server shuts down (the caller threw, or gave
 // up) gets the error page rather than a tab left waiting; a second callback
 // is told nothing is waiting; a callback that already says it failed is
-// answered at once and rejects the wait; and the wait's timeout still ends
-// the sign-in when no browser comes back.
+// answered at once and rejects the wait; the wait's timeout still ends
+// the sign-in when no browser comes back; a browser that leaves while the
+// sign-in finishes never holds up the shutdown; and a reload of the same
+// callback takes over the page the sign-in answers.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { freePort } from "../../__test-utils__/ports.js";
@@ -61,6 +63,44 @@ describe("CallbackServer", () => {
     expect(page).toContain("Sign-in didn't finish");
     expect(page).toContain("The terminal stopped before the sign-in finished.");
     expect(page).not.toContain("signed in to the Stigmer CLI");
+  });
+
+  it("shuts down at once when the browser left before the sign-in answered", async () => {
+    const s = await started();
+    const waiting = s.waitForCallback(5_000);
+    const tab = new AbortController();
+    const browser = fetch(`${s.redirectUri}?code=c1&state=s1`, { signal: tab.signal }).catch(() => "closed");
+    const callback = await waiting;
+    tab.abort();
+    await browser;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    callback.answer("<p>the truth</p>");
+    const ended = await Promise.race([
+      s.shutdown().then(() => "shut down"),
+      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 2_000)),
+    ]);
+    server = undefined;
+    expect(ended).toBe("shut down");
+  });
+
+  it("gives a reload of the same callback the page the sign-in answers", async () => {
+    const s = await started();
+    const waiting = s.waitForCallback(5_000);
+    const tab = new AbortController();
+    const first = fetch(`${s.redirectUri}?code=c1&state=s1`, { signal: tab.signal }).catch(() => "closed");
+    const callback = await waiting;
+    tab.abort();
+    await first;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const reload = fetch(`${s.redirectUri}?code=c1&state=s1`).then((r) => r.text());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    callback.answer("<p>the truth</p>");
+    expect(await reload).toBe("<p>the truth</p>");
+
+    const afterwards = await fetch(`${s.redirectUri}?code=c1&state=s1`).then((r) => r.text());
+    expect(afterwards).toBe("<p>the truth</p>");
   });
 
   it("tells a second callback that nothing is waiting for it", async () => {

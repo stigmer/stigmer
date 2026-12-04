@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { compareVersions, findings, packageSet, refusedTags, SLIM_PACKAGES } from "./npm-dist-tags.mjs";
+import { compareVersions, findings, packageSet, parseDistTagLs, refusedTags, removals, SLIM_PACKAGES } from "./npm-dist-tags.mjs";
 
 test("today's live tags on @stigmer/cli are refused: next on a deprecated 3.1.0, and dev", () => {
   const refused = refusedTags(
@@ -81,4 +81,19 @@ test("each slim name is the one its bundler writes", () => {
 test("a package missing from the registry is reported, not repaired", async () => {
   const found = await findings(["@stigmer/gone"], { read: async () => undefined });
   assert.deepEqual(found, [{ name: "@stigmer/gone", tag: "latest", version: undefined, why: "the package is not on the registry", repairable: false }]);
+});
+
+test("a repair removes a tag only while it still points where the rule refused it", () => {
+  const found = [
+    { name: "@stigmer/cli", tag: "next", version: "3.1.0", why: "", repairable: true },
+    { name: "@stigmer/apis", tag: "dev", version: "0.1.0-dev.1", why: "", repairable: true },
+    { name: "@stigmer/gone", tag: "latest", version: undefined, why: "", repairable: false },
+  ];
+  // The release just moved the CLI's next to its own prerelease; the record read earlier had not caught up.
+  const live = { "@stigmer/cli": { latest: "0.5.0", next: "0.5.1-rc.1" }, "@stigmer/apis": { latest: "0.5.0", dev: "0.1.0-dev.1" } };
+  assert.deepEqual(removals(found, (name) => live[name] ?? {}), [{ name: "@stigmer/apis", tag: "dev", version: "0.1.0-dev.1" }]);
+});
+
+test("npm's own list of a package's tags is read line by line", () => {
+  assert.deepEqual(parseDistTagLs("latest: 0.4.2\nnext: 3.1.0\n\ndev: 0.1.0-dev.20261017\n"), { latest: "0.4.2", next: "3.1.0", dev: "0.1.0-dev.20261017" });
 });

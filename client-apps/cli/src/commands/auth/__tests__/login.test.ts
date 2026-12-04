@@ -50,6 +50,11 @@ describe("loginResult", () => {
     expect(failed.message).toBe("Authenticated with Stigmer Cloud as dana@shop.test, but your account could not be set up: boom");
   });
 
+  it("prints the provider's email with no terminal control characters in it", () => {
+    const result = loginResult({ ...CLOUD, email: "dana@shop.test\u001b[2J\u001b]0;owned\u0007" }, { status: "ensured", created: false });
+    expect(result.message).toBe("Authenticated with Stigmer Cloud as dana@shop.test[2J]0;owned");
+  });
+
   it("a self-hosted server's sign-in names its host and its backend", () => {
     const result = loginResult(
       { backendName: "acme", type: "selfhost", address: "stigmer.acme.test:7234" },

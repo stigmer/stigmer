@@ -7,7 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 import { CliExitError } from "../../errors/index.js";
-import { hostOf, isTrustedEndpoint, providerOnServersSite, readDiscovery, tokenSetOf } from "../oidc.js";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { hostOf, isTrustedEndpoint, postForm, providerOnServersSite, readDiscovery, tokenSetOf } from "../oidc.js";
 
 const ISSUER = "https://id.stigmer.ai/";
 
@@ -113,5 +115,25 @@ describe("tokenSetOf", () => {
     expect(refusal(() => tokenSetOf({ token_type: "Bearer" })).message).toBe(
       "authentication failed: the provider answered no access token",
     );
+  });
+});
+
+describe("postForm", () => {
+  it("gives up on a token endpoint that never answers, rather than leaving the sign-in waiting", async () => {
+    const silent = createServer(() => {
+      // Holds every request open and never answers.
+    });
+    await new Promise<void>((resolve) => silent.listen(0, "127.0.0.1", resolve));
+    const { port } = silent.address() as AddressInfo;
+    try {
+      const err = await postForm(`http://127.0.0.1:${port}/token`, { grant_type: "authorization_code" }, 200).catch(
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(CliExitError);
+      expect((err as CliExitError).message).toContain("the sign-in provider did not answer");
+    } finally {
+      silent.closeAllConnections();
+      await new Promise<void>((resolve) => silent.close(() => resolve()));
+    }
   });
 });
