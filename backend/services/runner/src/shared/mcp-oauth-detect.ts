@@ -112,6 +112,7 @@ export async function detectLoginRefusal(
     case "http-other":
     case "unreachable":
       return null;
+    /* v8 ignore next -- @preserve: the exhaustiveness guard over a closed union; no value reaches it */
     default: {
       const exhaustive: never = outcome;
       throw new Error(`unhandled probe outcome ${String(exhaustive)}`);
