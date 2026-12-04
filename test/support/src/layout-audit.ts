@@ -662,13 +662,18 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
         // (a pixel apart at most), shows no edge of its own there (no
         // border facing it, no fill), is as long as the side, so the side is the one line
         // between them, and both are parts of one run: one list, tab bar,
-        // menu or group, siblings of one kind, or sections of one card
+        // menu or group, rows of one kind side by side (the neighbour's own
+        // row a sibling of the box, like it), or sections of one card
         // (the card that holds the side's box holds it too). A control with
         // a fill or a border shows its own edge, and that edge touches.
         if (!other.bordered.has(facing[side]) && !other.filled && Math.abs(distance) <= 1) {
           const span = side === "top" || side === "bottom" ? [box.rect.left, box.rect.right, other.rect.left, other.rect.right] : [box.rect.top, box.rect.bottom, other.rect.top, other.rect.bottom];
           const [from = 0, to = 0, otherFrom = 0, otherTo = 0] = span;
           const run = box.element.closest(RUN_CONTAINERS);
+          // The neighbour's row among the box's siblings: itself, or the
+          // ancestor of it that is one.
+          let peer: Element | null = other.element;
+          while (peer !== null && peer.parentElement !== box.element.parentElement) peer = peer.parentElement;
           // A section of a card runs across it, so its border divides the
           // card; an inset box inside it is no divider.
           const card = cardOf(box.element);
@@ -683,9 +688,7 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
           })();
           const oneRun =
             (run !== null && run === other.element.closest(RUN_CONTAINERS)) ||
-            (box.element.parentElement === other.element.parentElement &&
-              box.element.tagName === other.element.tagName &&
-              box.element.getAttribute("role") === other.element.getAttribute("role")) ||
+            (peer !== null && peer.tagName === box.element.tagName && peer.getAttribute("role") === box.element.getAttribute("role")) ||
             (card !== null && divides && card.contains(other.element));
           if (oneRun && otherFrom <= from + CROSSING && otherTo >= to - CROSSING) continue;
         }
