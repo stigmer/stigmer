@@ -349,15 +349,15 @@ const PAGE_NAMESPACE = "stigmer";
  * The Kubernetes page's excerpt of `kubectl get stigmer` once Ready (the text
  * block in docs/guides/self-hosting/kubernetes.mdx's Install section), held
  * to what the bundled declaration, the page's own, prints here
- * (lib/table-excerpt.mjs). The version and the age change with each run and
- * the URL is empty without a front door, so they are set aside; the message
- * names this run's namespace where the page's names its own.
+ * (lib/table-excerpt.mjs). The version and the age change with each run, so
+ * they are set aside; the URL is the port-forward's address the page opens,
+ * and the message names this run's namespace where the page's names its own.
  */
 function assertPageReadyRow(namespace) {
   const excerpt = firstFence(readFileSync(join(repoRoot, "docs", "guides", "self-hosting", "kubernetes.mdx"), "utf8"), "Install", "text");
   const printed = kubectl(["-n", namespace, "get", "stigmer"]);
   const asOnThePage = (message) => message.replaceAll(`kubectl -n ${namespace} `, `kubectl -n ${PAGE_NAMESPACE} `);
-  const problems = excerptDiff(excerpt, printed, { key: "NAME", ignore: ["VERSION", "URL", "AGE"], normalize: { MESSAGE: asOnThePage } });
+  const problems = excerptDiff(excerpt, printed, { key: "NAME", ignore: ["VERSION", "AGE"], normalize: { MESSAGE: asOnThePage } });
   if (problems.length > 0) {
     throw new Error(`the Kubernetes page's Ready row is not what \`kubectl get stigmer\` prints:\n  ${problems.join("\n  ")}\nit printed:\n${printed}`);
   }

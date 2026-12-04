@@ -76,4 +76,5 @@ test("the Kubernetes page's excerpt is the Ready row of its Stigmer, in the page
   assert.equal(rows[0].NAME, "stigmer");
   assert.equal(rows[0].PHASE, "Ready");
   assert.match(rows[0].MESSAGE, /kubectl -n stigmer port-forward/);
+  assert.equal(rows[0].URL, "http://localhost:7234");
 });

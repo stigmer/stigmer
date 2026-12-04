@@ -107,8 +107,8 @@ database, brings up Temporal, then the server and its runner, and moves from
 waiting for and names the object. Once it is done, the row reads:
 
 ```text
-NAME      PHASE   VERSION   EDITION       URL   BACKUP   MESSAGE                                                                       AGE
-stigmer   Ready   v0.4.1    open source                  Ready; reach it with: kubectl -n stigmer port-forward svc/stigmer 7234 7235   7m28s
+NAME      PHASE   VERSION   EDITION       URL                     BACKUP   MESSAGE                                                                       AGE
+stigmer   Ready   v0.4.2    open source   http://localhost:7234            Ready; reach it with: kubectl -n stigmer port-forward svc/stigmer 7234 7235   7m28s
 ```
 
 A declaration it cannot carry out is `Refused` with the field and the next step.
