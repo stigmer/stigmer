@@ -160,7 +160,9 @@ function CategoryArgsDispatch({
 // Pre-execution (approval gate) shell view: the command only, in the same
 // terminal chrome the completed call uses — there is no output yet.
 function ShellArgsView({ command }: { command: string }) {
-  return <TerminalSession command={command} />;
+  // In the ask's stack the command sits 12px from the line above and the
+  // part below: the stack's 8px gap and 4px of room.
+  return <TerminalSession command={command} className="stg:my-1" />;
 }
 
 function FileArgsView({
