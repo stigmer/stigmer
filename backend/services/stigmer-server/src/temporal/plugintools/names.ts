@@ -30,3 +30,21 @@ export function listingWorkflowIdFor(attemptId: string): string {
 export function connectTaskQueueFor(connectExecutionId: string): string {
   return `mcpconnect:${connectExecutionId}`;
 }
+
+/**
+ * The failure type the runner's listing activity fails with when a login
+ * was refused: the server's endpoint refused the login or key it was sent,
+ * or the person's sign-in expired and could not be renewed. Pinned by value
+ * on the runner (`runner/src/shared/task-queues.ts`); the listing answers
+ * it with the refusal reason LOGIN_REFUSED (domain/server-tools/list.ts).
+ */
+export const LISTING_LOGIN_REFUSED_FAILURE_TYPE = "ListingLoginRefused";
+
+/**
+ * The failure type a runner released before stigmer/stigmer#3571 sends for
+ * an OAuth challenge: the runner error's class name, which Temporal takes
+ * as an application failure's type. Read as a refused login too, so a
+ * runner one release behind the server (the shared runner, a self-hosted
+ * one) still yields the reason.
+ */
+export const LEGACY_OAUTH_REQUIRED_FAILURE_TYPE = "OAuthRequiredError";

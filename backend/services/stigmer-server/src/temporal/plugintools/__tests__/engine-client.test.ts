@@ -7,7 +7,9 @@
  *     queue or the sandbox's own) as the second argument;
  *   - a run's settle is classified into the seam's taxonomy: the output
  *     (an empty one for a null result), the runner's application message
- *     found anywhere in the cause chain and winning over a timeout, a run
+ *     and its failure type (what a refused login is told by,
+ *     stigmer/stigmer#3571) found anywhere in the cause chain and winning
+ *     over a timeout, a run
  *     timeout, a run Temporal no longer knows, and every other failure by
  *     its own text;
  *   - the race backstop answers "context deadline exceeded" when the
@@ -169,7 +171,34 @@ describe("a listing run's outcome", () => {
     );
     expect(await settle(async () => Promise.reject(failed(activity)))).toEqual({
       ok: false,
-      failure: { kind: "application", message: "orders server is unreachable" },
+      failure: { kind: "application", message: "orders server is unreachable", type: "Error" },
+    });
+  });
+
+  it("carries a refused login's failure type from the runner's activity", async () => {
+    const application = ApplicationFailure.nonRetryable(
+      "MCP server 'orders' refused its login",
+      "ListingLoginRefused",
+    );
+    const activity = new ActivityFailure(
+      "Activity task failed",
+      "DiscoverMcpServerCapabilities",
+      "1",
+      RetryState.NON_RETRYABLE_FAILURE,
+      "runner@host",
+      application,
+    );
+    expect(await settle(async () => Promise.reject(failed(activity)))).toEqual({
+      ok: false,
+      failure: { kind: "application", message: "MCP server 'orders' refused its login", type: "ListingLoginRefused" },
+    });
+  });
+
+  it("carries no type for an application failure that has none", async () => {
+    const application = ApplicationFailure.create({ message: "untyped" });
+    expect(await settle(async () => Promise.reject(failed(application)))).toEqual({
+      ok: false,
+      failure: { kind: "application", message: "untyped" },
     });
   });
 
@@ -186,7 +215,7 @@ describe("a listing run's outcome", () => {
     );
     expect(await settle(async () => Promise.reject(failed(activity)))).toEqual({
       ok: false,
-      failure: { kind: "application", message: "sign-in expired" },
+      failure: { kind: "application", message: "sign-in expired", type: "SignIn" },
     });
   });
 

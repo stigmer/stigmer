@@ -41,7 +41,7 @@ import { MultiServerMCPClient, type Connection } from "@langchain/mcp-adapters";
 import { agentIdentity, setprivArgs, type AgentIdentity } from "./agent-identity.js";
 import type { ResolvedMcpServer } from "./mcp-resolver.js";
 import { toMcpClientConfig } from "./mcp-manager.js";
-import { detectOAuthChallenge } from "./mcp-oauth-detect.js";
+import { detectLoginRefusal } from "./mcp-oauth-detect.js";
 import { withTimeout } from "./with-timeout.js";
 
 const HTTP_INIT_TIMEOUT_MS = 30_000;
@@ -205,8 +205,8 @@ export async function listServerTools(server: ResolvedMcpServer): Promise<Listed
   } catch (err) {
     const connection = connectionConfig[slug];
     if (connection !== undefined && connection.transport === "http" && connection.url) {
-      const oauthError = await detectOAuthChallenge(connection.url, connection.headers, slug);
-      if (oauthError) throw oauthError;
+      const refusal = await detectLoginRefusal(connection.url, connection.headers, slug);
+      if (refusal) throw refusal;
     }
     throw err;
   } finally {

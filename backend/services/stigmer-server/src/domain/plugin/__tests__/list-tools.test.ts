@@ -13,8 +13,10 @@
  * released afterwards, carries the attempt and no credential, since the
  * sandbox holds its own; the tools come back with `destructive` only for an
  * explicit hint; and each failure class maps to its code and copy
- * (application to FailedPrecondition with transport-aware words or the
- * runner's own OAuth sentence, timeout to DeadlineExceeded, a lost run to
+ * (application to FailedPrecondition with transport-aware words, or, for a
+ * refused login told by its failure type, the runner's own sentence with
+ * the reason LOGIN_REFUSED, which an unreachable server never carries,
+ * stigmer/stigmer#3571; timeout to DeadlineExceeded, a lost run to
  * Unavailable, anything else to Internal, a failed start to Internal).
  *
  * The store is a fake that answers only the plugin read and the attempt
@@ -40,6 +42,7 @@ import { ListPluginToolsInputSchema } from "@stigmer/apis/ai/stigmer/agentic/plu
 import { createLogger } from "../../../boot/logger.js";
 import type { CallerIdentity } from "../../../extensions/identity.js";
 import { untouchable } from "../../../pipeline/__tests__/support.js";
+import { errorReasonOf } from "../../../pipeline/errors.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
 import type { RunnerCredentialProvider } from "../../../runnerauth/runner-credential-provider.js";
 import type { SandboxLane } from "../../../sandbox/lane.js";
@@ -49,7 +52,7 @@ import { ResourceNotFoundError } from "../../../store/interface.js";
 import { newVaultResolver } from "../../vault/resolve.js";
 import type { VaultResolver, VaultResolverDeps } from "../../vault/resolve.js";
 import { listTools } from "../list-tools.js";
-import { LIST_TOOLS_TIMEOUT } from "../../server-tools/list.js";
+import { LIST_TOOLS_TIMEOUT, LOGIN_REFUSED_REASON } from "../../server-tools/list.js";
 import type { ServerToolsDeps } from "../../server-tools/list.js";
 import type {
   PluginToolsEngine,
@@ -662,14 +665,46 @@ describe("listTools — failure mapping", () => {
     );
   });
 
-  it("passes the runner's OAuth sentence through as it is", async () => {
-    const sentence = "plugin:acme:docs requires OAuth: sign in to it first";
+  it("gives an unreachable server's refusal no reason: it is no refused login", async () => {
     const error = await failure("docs", {
       ok: false,
-      failure: { kind: "application", message: sentence },
+      failure: { kind: "application", message: "fetch failed", type: "Error" },
+    });
+    expect(error.code).toBe(Code.FailedPrecondition);
+    expect(error.rawMessage).toBe(
+      "listing the tools of plugin:acme:docs failed: fetch failed. Check that the server's address is reachable and your sign-in or key is valid",
+    );
+    expect(errorReasonOf(error)).toBeUndefined();
+  });
+
+  it.each([
+    ["the runner's refused-login type", "ListingLoginRefused", "MCP server 'plugin_acme_docs' refused its login: its endpoint answered HTTP 401"],
+    [
+      "the runner's refused-login type, for a sign-in that could not be renewed",
+      "ListingLoginRefused",
+      "MCP server 'plugin_acme_docs': the sign-in for https://docs.example/mcp in My vault could not be renewed: it has expired and no refresh token is available. Sign in again, then list the tools again",
+    ],
+    ["an older runner's OAuth challenge type", "OAuthRequiredError", "MCP server 'plugin_acme_docs' requires OAuth: its endpoint returned an authentication challenge (HTTP 401)."],
+  ])("answers %s with the runner's sentence and the reason LOGIN_REFUSED", async (_label, type, sentence) => {
+    const error = await failure("docs", {
+      ok: false,
+      failure: { kind: "application", message: sentence, type },
     });
     expect(error.code).toBe(Code.FailedPrecondition);
     expect(error.rawMessage).toBe(sentence);
+    expect(errorReasonOf(error)).toBe(LOGIN_REFUSED_REASON);
+    expect(LOGIN_REFUSED_REASON).toBe("LOGIN_REFUSED");
+  });
+
+  it("no longer reads the OAuth sentence without its type: the words carry no reason", async () => {
+    const sentence = "plugin:acme:docs requires OAuth: sign in to it first";
+    const error = await failure("docs", {
+      ok: false,
+      failure: { kind: "application", message: sentence, type: "Error" },
+    });
+    expect(error.code).toBe(Code.FailedPrecondition);
+    expect(error.rawMessage).toContain("Check that the server's address is reachable");
+    expect(errorReasonOf(error)).toBeUndefined();
   });
 
   it("maps the budget to DeadlineExceeded, a lost run to Unavailable and a fault in Stigmer's own run to Internal in authored words", async () => {

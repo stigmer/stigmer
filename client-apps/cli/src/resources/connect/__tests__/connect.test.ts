@@ -17,8 +17,10 @@
 // read, a problem with the plugin. --sign-in-again runs the sign-in even
 // when My vault holds a login, refuses a server that does not sign in and
 // --dry-run, and off a terminal stops before signing in. A
-// listing refused for its login is said in the server's words, ending with
-// the command that signs in again. The renderer marks destructive tools, says
+// listing refused for its login (the server's reason LOGIN_REFUSED) is said
+// in the server's words, ending with the command that signs in again; the
+// sentence alone, with no reason (an unreachable server), never gets that
+// command (stigmer/stigmer#3571). The renderer marks destructive tools, says
 // where the list came from, shows an empty list, and says how each server is
 // reached.
 
@@ -41,6 +43,7 @@ import {
   StartSignInOutputSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/io_pb";
 import { Stigmer } from "@stigmer/client";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { classify, CliExitError, ExitCode, UsageError } from "../../../errors/index.js";
@@ -287,8 +290,20 @@ describe("connectPlugin --sign-in-again", () => {
 });
 
 describe("connectPlugin: a listing refused for its login", () => {
-  const REFUSED =
-    "listing the tools of linear failed: 401 Unauthorized. Check that the server's address is reachable and your sign-in or key is valid";
+  const REFUSED = "MCP server 'plugin_linear_api' refused its login: its endpoint answered HTTP 401";
+  const UNREACHABLE =
+    "listing the tools of linear failed: fetch failed. Check that the server's address is reachable and your sign-in or key is valid";
+  const HINT = "If your login has expired or was revoked, run stigmer connect plugin linear --sign-in-again.";
+
+  /** A refusal as the server sends it: its code, its sentence and, when given, its reason. */
+  function refusalOf(message: string, code: Code, reason?: string): ConnectError {
+    return new ConnectError(
+      message,
+      code,
+      undefined,
+      reason === undefined ? [] : [{ desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason, domain: "stigmer.ai" }) }],
+    );
+  }
 
   it("leaves a fault inside Stigmer as the internal fault it is, with no advice to sign in again", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
@@ -302,26 +317,30 @@ describe("connectPlugin: a listing refused for its login", () => {
     );
   });
 
-  it("gives a refusal sentence sent as Internal the CLI's Internal words, then the command that signs in again", async () => {
+  it("gives an unreachable server its reachability advice alone: no reason, no command that signs in again", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
-    listFailure = new ConnectError(REFUSED, Code.Internal);
+    listFailure = refusalOf(UNREACHABLE, Code.FailedPrecondition);
     const err = await connectPlugin(client, options()).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CliExitError);
-    const own = classify((err as CliExitError).cause);
-    expect(own?.message).toBe("Internal server error");
-    expect((err as CliExitError).message).toBe(own?.message);
-    expect((err as CliExitError).exitCode).toBe(own?.exitCode);
-    expect((err as CliExitError).hints).toEqual([
-      ...(own?.hints ?? []),
-      "If your login has expired or was revoked, run stigmer connect plugin linear --sign-in-again.",
-    ]);
+    expect(err).not.toBeInstanceOf(CliExitError);
+    expect(classify(err)?.message).toContain(UNREACHABLE);
+    expect(classify(err)?.hints ?? []).not.toContain(HINT);
+  });
+
+  it("reads no sentence: the runner's OAuth words without the reason get no command that signs in again", async () => {
+    served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
+    myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
+    listFailure = refusalOf(
+      "MCP server 'linear' requires OAuth: its endpoint returned an authentication challenge (HTTP 401).",
+      Code.FailedPrecondition,
+    );
+    expect(await connectPlugin(client, options()).catch((e: unknown) => e)).not.toBeInstanceOf(CliExitError);
   });
 
   it("keeps the exit code and words the CLI gives that refusal's status, adding the command that signs in again", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
     myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
-    listFailure = new ConnectError(REFUSED, Code.FailedPrecondition);
+    listFailure = refusalOf(REFUSED, Code.FailedPrecondition, "LOGIN_REFUSED");
     const err = await connectPlugin(client, options()).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(CliExitError);
     const own = classify((err as CliExitError).cause);
@@ -334,14 +353,9 @@ describe("connectPlugin: a listing refused for its login", () => {
     );
   });
 
-  it("matches the runner's sign-in challenge too, and leaves a server that does not sign in alone", async () => {
-    served = pluginWith([http("linear", "https://mcp.linear.app/mcp", { signIn: { oauthOnly: true } })]);
-    myVault = { secrets: [], connections: ["https://mcp.linear.app/mcp"] };
-    listFailure = new ConnectError("MCP server 'linear' requires OAuth: its endpoint returned an authentication challenge (HTTP 401).", Code.FailedPrecondition);
-    expect(await connectPlugin(client, options()).catch((e: unknown) => e)).toBeInstanceOf(CliExitError);
-
+  it("leaves a server that does not sign in alone, even with the reason: it has no sign-in to run again", async () => {
     served = pluginWith([http("linear", "https://mcp.linear.app/mcp")]);
-    listFailure = new ConnectError(REFUSED, Code.FailedPrecondition);
+    listFailure = refusalOf(REFUSED, Code.FailedPrecondition, "LOGIN_REFUSED");
     expect(await connectPlugin(client, options()).catch((e: unknown) => e)).not.toBeInstanceOf(CliExitError);
   });
 });

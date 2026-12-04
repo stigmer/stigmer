@@ -18,7 +18,7 @@ import { listServerTools } from "../mcp-tool-listing.js";
 // A failed HTTP listing re-probes the endpoint for a sign-in challenge; keep
 // it deterministic here (its own behaviour is covered by mcp-oauth-detect's tests).
 vi.mock("../mcp-oauth-detect.js", () => ({
-  detectOAuthChallenge: vi.fn().mockResolvedValue(null),
+  detectLoginRefusal: vi.fn().mockResolvedValue(null),
 }));
 
 describe("a tools listing against a 4xx-then-silent-SSE endpoint (issue #239)", () => {
