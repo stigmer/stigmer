@@ -225,7 +225,7 @@ export interface ModelsHubProps {
 export function ModelsHub({ org, className }: ModelsHubProps) {
   const hub = useModelsHubData(org === "" ? null : org);
   return (
-    <div className={cn("stg:space-y-6", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
       <PageHeader
         title="Models & providers"
         description={
@@ -278,7 +278,7 @@ function HubBody({ hub }: { readonly hub: ModelsHubData }) {
           retry={hub.retryManage}
         />
       )}
-      <section aria-labelledby={providersHeadingId} className="stg:space-y-3">
+      <section aria-labelledby={providersHeadingId} className="stg:flex stg:flex-col stg:gap-3">
         <h2 id={providersHeadingId} className="stg:text-sm stg:font-semibold stg:text-foreground">
           Providers
         </h2>
@@ -303,7 +303,7 @@ function HubBody({ hub }: { readonly hub: ModelsHubData }) {
 
 function HubSkeleton() {
   return (
-    <LoadingRegion label="Loading models and providers" className="stg:space-y-3">
+    <LoadingRegion label="Loading models and providers" className="stg:flex stg:flex-col stg:gap-3">
       <div className="stg:h-28 stg:animate-pulse stg:rounded-xl stg:bg-muted-subtle" />
       <div className="stg:h-28 stg:animate-pulse stg:rounded-xl stg:bg-muted-subtle" />
     </LoadingRegion>
