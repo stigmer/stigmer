@@ -11,13 +11,14 @@
 // 4px or more above a tool card that follows, the kit's smallest gap
 // between separate things. And its buttons show as one piece with it: an
 // unpressed thumb stays shown while something is open under the answer,
-// shows on a screen with no hover, and shows on hover where the scores sit
-// alone at the foot of a turn with no final answer.
+// while the keyboard's focus is in the row, while the row's menu is open,
+// on a screen with no hover, and on hover where the scores sit alone at the
+// foot of a turn with no final answer.
 
 import "../../../dist/styles.css";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { commands, userEvent } from "@vitest/browser/context";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
@@ -266,6 +267,36 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
     expect(await settledOpacity(quietRow(), "1"), "the row").toBe("1");
     for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
       expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with no hover`).toBe("1");
+    }
+  });
+
+  it("with the keyboard's focus on Copy, and the pointer away, the thumbs and Make a test case are shown", async () => {
+    renderThread();
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    const article = screen.getByRole("article", { name: "AI response" });
+    await userEvent.unhover(article);
+    within(article).getByRole("button", { name: "Copy message" }).focus();
+    expect(await settledOpacity(quietRow(), "1"), "the row").toBe("1");
+    for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
+      expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with Copy focused`).toBe("1");
+    }
+  });
+
+  it("while the row's menu is open, the pointer away and the focus in the menu, the thumbs and Make a test case stay shown", async () => {
+    renderPane(
+      <MessageEntry
+        message={{ kind: "message", id: "m1", text: ANSWER, live: false, processedAt: "" }}
+        actions={<RunScores runId="run_1" />}
+        messageActions={[{ id: "share", label: "Share", onAction: () => undefined }]}
+      />,
+    );
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await screen.findByRole("menuitem", { name: "Share" });
+    await userEvent.unhover(screen.getByRole("article", { name: "AI response" }));
+    expect(await settledOpacity(quietRow(), "1"), "the row").toBe("1");
+    for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
+      expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with the menu open`).toBe("1");
     }
   });
 
