@@ -19,6 +19,9 @@ import {
   CHAT_LINK_EXAMPLE,
   EMBED_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
+  EVALS_EXAMPLE,
+  HOOKS_EXAMPLE,
+  MCP_SERVER_EXAMPLE,
   MODEL_KEYS_EXAMPLE,
   OAUTH_APP_EXAMPLE,
   ROUTINE_EXAMPLE,
@@ -99,6 +102,10 @@ export type SceneId =
   | "agent-page-failed"
   | "agent-page-not-found"
   | "plugin-detail"
+  | "plugin-detail-tools"
+  | "plugin-detail-linear"
+  | "plugin-detail-hooks"
+  | "plugin-detail-hooks-added"
   | "plugin-detail-remove"
   | "plugin-detail-evals"
   | "plugin-detail-package"
@@ -116,6 +123,7 @@ export type SceneId =
   | "agent-profile-no-computer"
   | "agent-profile-computer-refused"
   | "agent-profile-variance-reporter"
+  | "agent-profile-variance-reporter-evals"
   | "agent-make-it-yours"
   | "agent-make-it-yours-member"
   | "agent-in-app"
@@ -401,6 +409,13 @@ const SESSION_SCENES = [
     title: "Session: the finished turn with Make a test case pressed, offering the organization's two evals",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
+  },
+  // The evals page's Turn a conversation into a case shows this scene, so the eval offered is the page's.
+  {
+    id: "session-finished-make-test-case-variance-reporter-evals",
+    title: "Session: the finished turn with Make a test case pressed, offering the evals page's variance-reporter-evals",
+    widths: ["desktop"],
+    opens: [{ press: EVALS_EXAMPLE.makeLabel, role: "button" }],
   },
   {
     id: "session-file-review",
@@ -1019,6 +1034,17 @@ const LIBRARY_SCENES = [
   { id: "library-skills-empty-member", title: "Library, Skills: none yet, for a member, told an admin uploads", widths: ["desktop"] },
   { id: "library-skills-failed", title: "Library, Skills: the list could not be read", widths: ["desktop"] },
   { id: "library-plugins", title: "Library, Plugins: the organization's two installed plugins", widths: ["desktop", "narrow"] },
+  // The MCP server page's step 2 shows this scene, so the form holds the page's server.
+  {
+    id: "library-plugins-add-mcp",
+    title: "Library, Plugins: Add MCP server filled with linear at https://mcp.linear.app/mcp, before Add",
+    widths: ["desktop"],
+    opens: [
+      { press: MCP_SERVER_EXAMPLE.addLabel, role: "button", exact: true },
+      { fill: "Name", with: MCP_SERVER_EXAMPLE.name, exact: true },
+      { fill: "URL", with: MCP_SERVER_EXAMPLE.url, exact: true },
+    ],
+  },
   { id: "library-plugins-empty", title: "Library, Plugins: none installed, for an admin", widths: ["desktop"] },
   { id: "library-plugins-empty-member", title: "Library, Plugins: none installed, for a member, told an admin installs", widths: ["desktop"] },
   { id: "library-plugins-failed", title: "Library, Plugins: the list could not be read", widths: ["desktop"] },
@@ -1634,6 +1660,34 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop", "narrow"],
   },
   {
+    id: "plugin-detail-tools",
+    title: "Plugin page: the ledger server's Check tools pressed, listing read_postings and post_adjustment, marked destructive",
+    widths: ["desktop"],
+    opens: [{ press: "Check tools", role: "button" }],
+  },
+  // The MCP server and OAuth pages show this scene: the server they add, signed in.
+  {
+    id: "plugin-detail-linear",
+    title: "Plugin page: linear, added by its address, signed in, its login key LINEAR_ACCESS_TOKEN filled by the sign-in",
+    widths: ["desktop"],
+  },
+  // The hooks page shows these two scenes: its plugin's hooks, and the plugin added to an Agent.
+  {
+    id: "plugin-detail-hooks",
+    title: "Plugin page: hookify's two tool hooks with their commands, and its Stop and UserPromptSubmit hooks under Not run on Stigmer",
+    widths: ["desktop"],
+  },
+  {
+    id: "plugin-detail-hooks-added",
+    title: "Plugin page: hookify added to the variance reporter from Add to an agent",
+    widths: ["desktop"],
+    opens: [
+      { press: HOOKS_EXAMPLE.addToAgentLabel, role: "button", exact: true },
+      { press: "variance-reporter", role: "option" },
+      { press: HOOKS_EXAMPLE.addLabel, role: "button", exact: true },
+    ],
+  },
+  {
     id: "plugin-detail-package",
     title: "Plugin page: the ledger tools pushed from a folder, which change by pushing it again",
     widths: ["desktop", "narrow"],
@@ -1678,6 +1732,13 @@ const LISTED: readonly Scene[] = [
     id: "agent-profile-variance-reporter",
     title: "Agent page: the agents page's variance reporter, each section one of the YAML fields the page prints",
     widths: ["desktop"],
+  },
+  // The evals page's Run an eval on an Agent shows this scene, so the tab offers the page's eval and plugin.
+  {
+    id: "agent-profile-variance-reporter-evals",
+    title: "Agent page, Evals: the variance reporter's Run evals, its ledger plugin and variance-reporter-evals under Whose cases run",
+    widths: ["desktop"],
+    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
   },
   {
     id: "agent-make-it-yours",

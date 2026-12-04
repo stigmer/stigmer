@@ -447,6 +447,125 @@ export const SHOWN: readonly Shown[] = [
     // The form's card: x 152 to 1128, from y 136.
     clip: { x: 144, y: 128, width: 992, height: 1274 },
   },
+  // The console install page (docs/plugins/install-from-the-console.mdx),
+  // which names no plugin in the sections these show, so they draw the
+  // gallery's acme ledger tools.
+  {
+    name: "marketplace-sources",
+    scene: "marketplace-admin",
+    title: "Marketplace: All sources and the official stigmer catalogue as chips, Manage sources, the search, and the first row of cards beside Upload a plugin",
+    viewport: { width: 1280, height: 800 },
+    // The header through the first row of cards, measured from the drawn
+    // screen: the column spans x 152 to 1128, the header starts at y 56 and
+    // the first row ends at y 436.
+    clip: { x: 136, y: 40, width: 1008, height: 404 },
+  },
+  {
+    name: "plugin-upload-drop",
+    scene: "marketplace-upload",
+    title: "The Marketplace's Upload a plugin dialog: the drop zone, Choose a folder and Choose a .zip",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 384 to 896, y 201 to 599.
+    clip: { x: 376, y: 193, width: 528, height: 414 },
+  },
+  {
+    name: "plugin-upload-preview",
+    scene: "plugin-upload-chosen",
+    title: "Install ledger-tools: the preview of ledger-tools-1.3.0.zip, its name, version and format, and what it installs, with Install",
+    viewport: { width: 1280, height: 800 },
+    // From the preview's heading at y 162 to the buttons' foot at y 658.
+    clip: { x: 136, y: 150, width: 1008, height: 524 },
+  },
+  {
+    name: "plugin-upload-replace",
+    scene: "plugin-upload-installed",
+    title: "The same preview over another version acme holds: 'ledger-tools' is already installed at another version, and Replace with 1.3.0",
+    // Tall enough for the buttons under the notice: they end at y 774.
+    viewport: { width: 1280, height: 840 },
+    // The notice from y 622 and the buttons under it.
+    clip: { x: 136, y: 606, width: 1008, height: 184 },
+  },
+  {
+    name: "plugin-page",
+    scene: "plugin-detail",
+    title: "The ledger-tools plugin's page after the install: Use this plugin, its server Signed in with Check tools, and its two keys, one saved in My vault",
+    viewport: { width: 1280, height: 800 },
+    // The header through Keys, measured from the drawn screen: the column
+    // spans x 216 to 1064, the header starts at y 56 and Keys ends at y 648.
+    clip: { x: 200, y: 40, width: 880, height: 624 },
+  },
+  {
+    name: "plugin-tools",
+    scene: "plugin-detail-tools",
+    title: "The ledger-tools server's row after Check tools: read_postings, and post_adjustment marked Destructive",
+    viewport: { width: 1280, height: 800 },
+    // The MCP servers section: x 216 to 1064, y 351 to 582.
+    clip: { x: 200, y: 335, width: 880, height: 263 },
+  },
+  {
+    name: "plugin-change-address",
+    scene: "plugin-detail-change-address",
+    title: "Change ledger-tools: the form started from the plugin's files, its name fixed, its URL, description and headers to change",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 71 to 729.
+    clip: { x: 408, y: 63, width: 464, height: 674 },
+  },
+  // The MCP server page (docs/guides/integrations/connect-an-mcp-server.mdx);
+  // the OAuth page (oauth-for-tools.mdx) shows `plugin-signed-in` too.
+  {
+    name: "mcp-server-add",
+    scene: "library-plugins-add-mcp",
+    title: "Library, Plugins, Add MCP server filled in: Name linear, URL https://mcp.linear.app/mcp, no description or header, and Add",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 133 to 667.
+    clip: { x: 408, y: 125, width: 464, height: 550 },
+  },
+  {
+    name: "plugin-signed-in",
+    scene: "plugin-detail-linear",
+    title: "The linear plugin's server row reading Signed in, and its login key LINEAR_ACCESS_TOKEN saved in My vault by the sign-in",
+    viewport: { width: 1280, height: 800 },
+    // MCP servers and Keys: x 216 to 1064, y 323 to 570.
+    clip: { x: 200, y: 307, width: 880, height: 279 },
+  },
+  // The hooks page (docs/plugins/use-hooks.mdx).
+  {
+    name: "plugin-hooks",
+    scene: "plugin-detail-hooks",
+    title: "hookify's Hooks: Before a tool call and After a tool call on every tool, each command with its timeout, and its Stop and UserPromptSubmit hooks under Not run on Stigmer",
+    // Tall enough for the Hooks section: it ends at y 997.
+    viewport: { width: 1280, height: 1040 },
+    // The Hooks section: x 216 to 1064, y 652 to 997.
+    clip: { x: 200, y: 636, width: 880, height: 377 },
+  },
+  {
+    name: "plugin-added-to-agent",
+    scene: "plugin-detail-hooks-added",
+    title: "Add hookify to an agent, done: Added hookify to variance-reporter.",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 280 to 520.
+    clip: { x: 408, y: 272, width: 464, height: 256 },
+  },
+  // The evals page (docs/guides/evals/test-with-evals.mdx).
+  {
+    name: "eval-make-test-case",
+    scene: "session-finished-make-test-case-variance-reporter-evals",
+    title: "Make a test case under a run's answer: Download the case folder, the eval variance-reporter-evals and Add to eval",
+    viewport: { width: 1280, height: 800 },
+    // The answer's row of actions from y 240 and the panel under it to
+    // y 387; the answer's words above are the gallery's conversation, not
+    // the page's, so they are left out.
+    clip: { x: 272, y: 234, width: 736, height: 161 },
+  },
+  {
+    name: "eval-run-form",
+    scene: "agent-profile-variance-reporter-evals",
+    title: "The variance reporter's Evals tab, Run evals: the agent as it runs, no comparison, and ledger and variance-reporter-evals under Whose cases run",
+    // Tall enough for the whole form: it ends at y 1187.
+    viewport: { width: 1280, height: 1240 },
+    // The Run evals section: x 216 to 1064, y 451 to 1187.
+    clip: { x: 200, y: 435, width: 880, height: 768 },
+  },
   // The tester task's set-up (`LINKED_OUTSIDE`), which no docs page teaches.
   {
     name: "my-vault-secret",

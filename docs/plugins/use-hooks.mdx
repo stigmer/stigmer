@@ -53,8 +53,10 @@ them. For hookify that is two commands:
 ```text
 Before a tool call  PreToolUse  on every tool
   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse.py"
+  timeout 10s
 After a tool call  PostToolUse  on every tool
   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/posttooluse.py"
+  timeout 10s
 ```
 
 A hook runs as code on every call it matches, in the workspace of whoever runs
@@ -67,6 +69,11 @@ hooks on tool calls only. So is any hook that is not a command (an HTTP or
 prompt hook), and a `hooks/` folder in a plugin that has only the open Agent
 Plugins manifest, which defines no hooks.
 
+<Screen
+  name="plugin-hooks"
+  alt="hookify's page, Hooks: Before a tool call (PreToolUse) and After a tool call (PostToolUse), each on every tool, each running its python3 script under ${CLAUDE_PLUGIN_ROOT}/hooks/ with a 10-second timeout; under Not run on Stigmer, its hooks on Stop and on UserPromptSubmit"
+/>
+
 ## Switch the hooks on
 
 A plugin's hooks guard nothing until an Agent or a conversation lists the
@@ -74,7 +81,14 @@ plugin. Listing it switches on the whole plugin: its hooks, with its Skills,
 agents and MCP servers.
 
 In the console, choose **Add to an agent** on the plugin's page, pick the Agent
-and choose **Add**. The plugin is added to the Agent's `plugins`, and the
+and choose **Add**. The dialog says the plugin was added:
+
+<Screen
+  name="plugin-added-to-agent"
+  alt="The Add hookify to an agent dialog after Add: Added hookify to variance-reporter, and Close"
+/>
+
+The plugin is added to the Agent's `plugins`, and the
 variables its hooks read come with it, declared by the plugin; a conversation on
 the Agent finds them in its vaults, and asks for a missing one before the first
 message. To try the hooks in one conversation first, choose **Start a chat** on

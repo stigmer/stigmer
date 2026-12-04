@@ -26,12 +26,27 @@ import { ChannelAppSchema, type ChannelApp } from "@stigmer/apis/ai/stigmer/agen
 import { VaultSchema, type Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { ApiKeySchema, type ApiKey } from "@stigmer/apis/ai/stigmer/iam/apikey/v1/api_pb";
 import { IdentityAccountSchema, type IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
+import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { PluginSchema, type Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { HookConfigSchema, HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
+import {
+  McpServerEntrySchema,
+  McpServerSignInSchema,
+  PluginAgentSchema,
+  PluginSkillSchema,
+  PluginStatusSchema,
+  PluginWarningSchema,
+} from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
+import { EnvVarDeclarationSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import {
   AGENT_EXAMPLE,
   CHAT_LINK_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
+  EVALS_EXAMPLE,
   FIRST_AGENT,
   FIRST_AGENT_INSTRUCTIONS,
+  HOOKS_EXAMPLE,
+  MCP_SERVER_EXAMPLE,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   SKILL_EXAMPLE,
@@ -334,4 +349,115 @@ export const GITHUB_ACTIONS_KEY: ApiKey = create(ApiKeySchema, {
   // The server's fingerprint is the key's last six characters (`fingerprintOf`).
   spec: { fingerprint: DOCS_EXAMPLE_RAW_KEY.slice(-6), expiresAt: timestampFromDate(sampleDate(88 * DAY_MS)), boundOrg: ORG_ID },
   status: { lastUsedAt: timestampFromDate(sampleDate(-60 * MINUTE_MS)), audit: madeBy(2) },
+});
+
+/**
+ * The server the MCP server pages add, as `stigmer mcp add linear <url>`
+ * installs it: a plugin of that one server with no description, completed
+ * at install because its address answered with an OAuth challenge, so it
+ * takes only a sign-in (`sign_in.oauth_only`), its login key named after the
+ * server and sent in the `Authorization` header.
+ */
+export const LINEAR: Plugin = create(PluginSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Plugin",
+  metadata: { id: "plg_00000000000000000000000091", name: MCP_SERVER_EXAMPLE.name, slug: MCP_SERVER_EXAMPLE.name, org: ORG_ID },
+  spec: {},
+  status: create(PluginStatusSchema, {
+    digest: "4c".repeat(32),
+    mcpServers: [
+      create(McpServerEntrySchema, {
+        name: MCP_SERVER_EXAMPLE.name,
+        transport: {
+          case: "http",
+          value: { url: MCP_SERVER_EXAMPLE.url, headers: { Authorization: `Bearer \${${MCP_SERVER_EXAMPLE.loginKey}}` } },
+        },
+        env: [MCP_SERVER_EXAMPLE.loginKey],
+        signIn: create(McpServerSignInSchema, { oauthOnly: true }),
+      }),
+    ],
+    env: { [MCP_SERVER_EXAMPLE.loginKey]: create(EnvVarDeclarationSchema, { isSecret: true }) },
+    audit: madeBy(0),
+  }),
+});
+
+/** The two files `stigmer mcp add` writes for it: the manifest, which names it, and the one server at its address. */
+export const LINEAR_FILES: ReadonlyMap<string, string> = new Map([
+  [".claude-plugin/plugin.json", `${JSON.stringify({ name: MCP_SERVER_EXAMPLE.name }, null, 2)}\n`],
+  [".mcp.json", `${JSON.stringify({ mcpServers: { [MCP_SERVER_EXAMPLE.name]: { type: "http", url: MCP_SERVER_EXAMPLE.url } } }, null, 2)}\n`],
+]);
+
+/**
+ * Anthropic's hookify as the hooks page installs it, recorded as Stigmer's
+ * reader records its folder: its skill and subagent, its two tool hooks with
+ * each command as `hooks/hooks.json` writes it and its 10-second timeout,
+ * and the four warnings `stigmer validate -f` prints for its folder, two of
+ * them the events Stigmer leaves out.
+ */
+export const HOOKIFY: Plugin = create(PluginSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Plugin",
+  metadata: { id: "plg_00000000000000000000000092", name: HOOKS_EXAMPLE.plugin, slug: HOOKS_EXAMPLE.plugin, org: ORG_ID },
+  spec: { description: "Easily create hooks to prevent unwanted behaviors by analyzing conversation patterns" },
+  status: create(PluginStatusSchema, {
+    digest: "6b".repeat(32),
+    skills: [
+      create(PluginSkillSchema, {
+        name: "writing-hookify-rules",
+        description:
+          'This skill should be used when the user asks to "create a hookify rule", "write a hook rule", "configure hookify", "add a hookify rule", or needs guidance on hookify rule syntax and patterns.',
+      }),
+    ],
+    agents: [
+      create(PluginAgentSchema, {
+        name: "conversation-analyzer",
+        description:
+          'Use this agent when analyzing conversation transcripts to find behaviors worth preventing with hooks. Typical triggers include the /hookify command being invoked without arguments, or the user explicitly asking to look back at the current conversation and surface mistakes that should be prevented in the future. See "When to invoke" in the agent body for worked scenarios.',
+      }),
+    ],
+    hooks: create(HookConfigSchema, {
+      format: HookFormat.CLAUDE_CODE,
+      groups: [
+        { event: "PreToolUse", handlers: [{ command: HOOKS_EXAMPLE.commands[0], timeoutSeconds: 10 }] },
+        { event: "PostToolUse", handlers: [{ command: HOOKS_EXAMPLE.commands[1], timeoutSeconds: 10 }] },
+      ],
+    }),
+    warnings: [
+      create(PluginWarningSchema, {
+        kind: "skill-name-differs-from-directory",
+        message: "skill 'writing-hookify-rules' in 'skills/writing-rules/SKILL.md' is named differently from its directory 'writing-rules'",
+        path: "skills/writing-rules/SKILL.md",
+      }),
+      ...HOOKS_EXAMPLE.notRun.map((event) =>
+        create(PluginWarningSchema, {
+          kind: "hook-event-not-run",
+          message: `hooks in 'hooks/hooks.json' on '${event}' are not run on Stigmer, which reads hooks on tool calls only`,
+          path: "hooks/hooks.json",
+        }),
+      ),
+      create(PluginWarningSchema, {
+        kind: "sub-agent-field-ignored",
+        message: "subagent 'conversation-analyzer' in 'agents/conversation-analyzer.md' has a field 'color' Stigmer does not read, ignored",
+        path: "agents/conversation-analyzer.md",
+      }),
+    ],
+    audit: madeBy(0),
+  }),
+});
+
+/** The plugin the agents page's Agent lists: the ledger tools its instructions read the ledger with. */
+export const LEDGER: Plugin = create(PluginSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Plugin",
+  metadata: { id: "plg_00000000000000000000000094", name: AGENT_EXAMPLE.plugin, slug: AGENT_EXAMPLE.plugin, org: ORG_ID },
+  spec: {},
+  status: { audit: madeBy(30) },
+});
+
+/** The Agent's eval the evals page pushes, which its forms offer beside the Agent's plugin. */
+export const VARIANCE_REPORTER_EVALS: Eval = create(EvalSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Eval",
+  metadata: { id: "evl_00000000000000000000000093", name: EVALS_EXAMPLE.eval, slug: EVALS_EXAMPLE.eval, org: ORG_ID },
+  status: { audit: madeBy(2) },
 });

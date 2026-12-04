@@ -276,11 +276,10 @@ pages:
       installs, its hooks, already installed, upgrade); sign in to the plugin's
       MCP servers and check their tools from the plugin's page; read its hooks;
       start a chat with it or add it to an agent.
-    medium: none
+    medium: screenshot-journey
     why:
-      A console how-to is a screenshot journey; the tour follows when the
-      Marketplace and the upload path have settled, and the words here already
-      match the CLI's.
+      A console how-to: the reader compares the Marketplace, the upload's
+      preview and the plugin's page with their own screen at each step.
 
   plugins/use-hooks:
     fate: keep
@@ -290,7 +289,10 @@ pages:
       hooks run and the ones Stigmer does not run, switch the hooks on by
       listing the plugin on an agent or a chat, write hooks in an agent, remove
       a plugin an agent uses, and what differs from Claude Code.
-    medium: none
+    medium: screenshot-journey
+    why:
+      The reader reads a plugin's hooks on its page in the console and adds it
+      to an Agent there; the page shows both screens.
 
   plugins/marketplace-file:
     fate: keep
@@ -328,10 +330,10 @@ pages:
       How to add an MCP server by its address as a plugin of one server, sign in
       to it, list its tools and which ask first, and use it in a chat or an
       Agent; and how to give one Agent a server of its own in one call.
-    medium: animated-tour
+    medium: screenshot-journey
     why:
-      Adding a server, signing in and checking its tools is a sequence the
-      reader must see once to trust.
+      A console procedure, read at the reader's pace: the filled Add MCP server
+      form, and the server's row once it reads Signed in.
 
   guides/integrations/tools-on-your-own-server:
     fate: keep
@@ -352,10 +354,10 @@ pages:
       How a URL-only server is recognized as one you sign in to at install, how
       a person signs in once from the plugin's page or the CLI, and how the
       login is kept and refreshed.
-    medium: animated-tour
+    medium: screenshot-journey
     why:
-      The popup authorize round-trip and the row flipping to Signed in is a
-      sequence; the timing is the lesson.
+      The sign-in is a console procedure whose check is the server's row
+      reading Signed in; the provider's own page is another program's screen.
 
   guides/integrations/oauth-architecture:
     fate: keep
@@ -443,7 +445,10 @@ pages:
       its own; read the table, the exit codes and the result file; know what
       runs, what differs from Claude Code, who sees an eval run and who pays;
       and turn a conversation that went wrong into a case.
-    medium: none
+    medium: screenshot-journey
+    why:
+      Two of its procedures are console forms the reader fills: Make a test
+      case on a run, and Run evals on an Agent's Evals tab.
 
   # ── Reach an agent ─────────────────────────────────────────────────────
   channels:

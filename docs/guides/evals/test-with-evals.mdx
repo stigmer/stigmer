@@ -70,7 +70,15 @@ from a conversation (see
 On the Agent's page in the console, open the **Evals** tab. **Run evals** is
 shown to people who can edit the Agent. Under **Whose cases run** it lists the
 plugins the Agent uses and the evals of the Organization you can see; pick any
-of them. From the CLI, name the Agent and the eval:
+of them. For `variance-reporter`, that is its plugin `ledger` and the eval
+`variance-reporter-evals`:
+
+<Screen
+  name="eval-run-form"
+  alt="The variance-reporter Agent's Evals tab, Run evals: Run the agent as it runs switched on, Compare with a plugin at No comparison, and under Whose cases run, ledger checked and variance-reporter-evals to pick, above the case filters, the tries, the cost limit, the allowed tools and Run evals"
+/>
+
+From the CLI, name the Agent and the eval:
 
 ```bash
 stigmer eval run --agent variance-reporter --eval variance-reporter-evals
@@ -511,7 +519,14 @@ A conversation that went wrong is the best next case. Stigmer builds it from the
 run, the same way from every surface. On a run's score row in the console,
 **Make a test case** opens a panel: **Download the case folder** saves it as a
 zip, and **Add to eval** adds it to one of your Organization's evals as a new
-version. From the CLI, write it into your local folder, or add it to an eval:
+version, such as `variance-reporter-evals`:
+
+<Screen
+  name="eval-make-test-case"
+  alt="Make a test case open under a run's answer: Download the case folder, the eval picker on variance-reporter-evals, and Add to eval"
+/>
+
+From the CLI, write it into your local folder, or add it to an eval:
 
 ```bash
 stigmer runs to-eval-case run_01abc123

@@ -27,7 +27,14 @@ From the console:
 1. Open **Library** in the sidebar and choose **Plugins**.
 2. Choose **Add MCP server**. Give it a name (lowercase letters, digits, dots
    and hyphens; the plugin is named after it), the server's URL, an optional
-   description, and the headers it is sent with.
+   description, and the headers it is sent with. For Linear's server, that is
+   the name `linear` and the URL `https://mcp.linear.app/mcp`:
+
+   <Screen
+     name="mcp-server-add"
+     alt="The Add MCP server form over the Library's Plugins: Name linear, URL https://mcp.linear.app/mcp, an empty optional description, no header, and Add"
+   />
+
 3. Choose **Add**. Stigmer installs the plugin in your Organization and opens
    its page.
 
@@ -64,12 +71,19 @@ program.
 When you add a server whose headers name no key, Stigmer probes its address. A
 server that answers with an OAuth challenge (Linear, Notion, Atlassian, most
 hosted vendors) is recorded as one you sign in to: the plugin gets a login key
-named `<SERVER>_ACCESS_TOKEN` and the `Authorization` header that carries it.
+named `<SERVER>_ACCESS_TOKEN` (`LINEAR_ACCESS_TOKEN` for `linear`) and the
+`Authorization` header that carries it.
 
 On the plugin's page the server's row then carries **Sign in**. Choose it, grant
-access in the window that opens, and the row reads **Signed in**. From the CLI,
-`stigmer connect plugin linear` opens the login page in your browser and waits
-until the sign-in is saved. The login is kept in your own [vault](/docs/vaults)
+access in the window that opens, and the row reads **Signed in**:
+
+<Screen
+  name="plugin-signed-in"
+  alt="The linear plugin's page after the sign-in: its server's row at https://mcp.linear.app/mcp reading Signed in, with Sign in again, Sign out, Change address and Check tools; under Keys, LINEAR_ACCESS_TOKEN, filled when you sign in to linear, saved in My vault"
+/>
+
+From the CLI, `stigmer connect plugin linear` opens the login page in your
+browser and waits until the sign-in is saved. The login is kept in your own [vault](/docs/vaults)
 as a connection at the server's address, so each person signs in once for
 themselves, and it is refreshed before each run.
 
