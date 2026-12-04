@@ -207,13 +207,15 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "self-host-first-screen",
     scene: "launcher-first-question",
-    title: "The console's first screen on a new stack: What should your agent do for your users?, four example jobs, describe your own, or just chat",
-    viewport: { width: 1280, height: 800 },
+    title: "The console's first screen on a new stack: What should your agent do for your users?, four example jobs, describe your own, just chat, and the coding agent's prompt open under them",
+    // Taller than the other pictures: with the prompt open the column is
+    // 802 px, more than an 800-high window holds.
+    viewport: { width: 1280, height: 920 },
     // The first question's column alone, which reads no model readiness, so
     // it is what a self-hosted stack draws too: measured from the drawn
-    // screen, x 260 to 1020, the heading at y 119, the last line ending at
-    // y 705, with 16 px of the page around it.
-    clip: { x: 244, y: 103, width: 792, height: 618 },
+    // screen, x 260 to 1020, the heading at y 88, the open prompt's box
+    // ending at y 890, with 16 px of the page around it.
+    clip: { x: 244, y: 72, width: 792, height: 834 },
   },
   {
     name: "self-host-first-agent",
