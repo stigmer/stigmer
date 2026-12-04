@@ -1457,14 +1457,13 @@ const LISTED: readonly Scene[] = [
   { id: "launcher-connect-local", title: "Launcher: nothing can run on a laptop, with the command", widths: ["desktop"] },
   {
     id: "launcher-first-question",
-    title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat",
+    title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat, and the coding agent's prompt open under them",
     widths: ["desktop", "narrow"],
   },
   {
     id: "launcher-coding-agent",
-    title: "Launcher: the coding-agent door under the first question, its prompt open with this console's address",
+    title: "Launcher: the coding-agent door under the first question, its prompt open on load with this console's address",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Let your coding agent set it up", role: "button", exact: true }],
   },
   {
     id: "launcher-example-connect",
