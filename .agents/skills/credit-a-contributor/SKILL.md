@@ -2,9 +2,10 @@
 name: credit-a-contributor
 description:
   Names a person outside the team for their help, with their yes. Asks once on
-  their own thread, finds an earlier ask by search, adds their CONTRIBUTORS.md
-  line on a yes, and thanks them on a shipped release's page. Invoke by name
-  when a merged pull request, a fixed report or a finished task earns thanks.
+  their own thread, finds an earlier ask on their threads, adds their
+  CONTRIBUTORS.md line on a yes, and thanks them on a shipped release's page.
+  Invoke by name when a merged pull request, a fixed report or a finished task
+  earns thanks.
 disable-model-invocation: true
 ---
 
@@ -44,14 +45,28 @@ kinds, if new) in a small pull request (section 5), and stop.
 
 ## 3. Already asked?
 
+Read the comments on every thread the person is on, and look for the ask's own
+words:
+
 ```bash
-gh search issues --repo stigmer/stigmer --include-prs \
-  "\"We'd like to name you\" involves:<login>" --json number,url
+for n in $(gh search issues --repo stigmer/stigmer --include-prs \
+    "involves:<login>" --limit 100 --json number --jq '.[].number'); do
+  gh api "repos/stigmer/stigmer/issues/$n/comments" --paginate \
+    --jq ".[] | select(.body | contains(\"We'd like to name you\")) | .html_url"
+done
 ```
+
+Never a text search for the words themselves: GitHub's search does not index a
+pull request's conversation comments, so it misses an ask posted on one (#3608).
+`involves:` matches by author, assignee, mention and commenter, which does find
+pull requests, and the comments endpoint serves a pull request's conversation
+too.
 
 The ask's own words, on any thread the person is part of, are the only record of
 an ask. A hit with no yes from them on that thread means they were asked and
-didn't answer: stop. Nobody is asked twice.
+didn't answer: stop. Nobody is asked twice. An ask made in Discord is found in
+the conversation it was made in, and the pull request that adds the line says
+where (section 4).
 
 ## 4. Ask
 
@@ -63,7 +78,7 @@ specific thing they did (the thanks stays its own sentence, written for them):
 Thank you for this. We'd like to name you for it: in [CONTRIBUTORS.md](https://github.com/stigmer/stigmer/blob/main/CONTRIBUTORS.md), and with a thank-you in the notes of the release that ships it. Is that OK? A yes here is enough. If we don't hear from you, we leave your name out and won't ask again.
 ```
 
-Keep the second sentence word for word: section 3 searches for it.
+Keep the second sentence word for word: section 3 looks for it.
 
 Help given outside GitHub (a task finished and reported in Discord, say): a
 maintainer asks in Discord with the same words, in the conversation where the
