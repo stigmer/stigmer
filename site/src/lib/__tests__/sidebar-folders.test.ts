@@ -1,5 +1,5 @@
 /**
- * Every folder in the Docs tab's sidebar opens a page (#3591).
+ * Every folder in the docs sidebar opens a page, on every tab (#3591, #3593).
  *
  * The first case reads the real `docs/` tree, so a folder added without an
  * `index.mdx`, or holding a single page, fails here and names the folder. The
@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("the docs sidebar's folders", () => {
-  it("each open a page and list more under it, anywhere in the Docs tab", () => {
+  it("each open a page and list more under it, on every tab", () => {
     expect(
       foldersThatOnlyExpand(DOCS),
       'give the folder an index.mdx, or list its one page directly (docs/CONTRIBUTING.md, "Content architecture")',
@@ -74,18 +74,29 @@ describe("the docs sidebar's folders", () => {
     expect(foldersThatOnlyExpand(docs)).toEqual([{ folder: "auth/federation", reason: "no index.mdx" }]);
   });
 
-  it("passes a page listed by its path inside a folder, a link entry, and a tab of generated reference", () => {
+  it("passes a page listed by its path inside a folder, and a link entry", () => {
     const docs = tree({
-      "meta.json": meta({ pages: ["[Evals](/docs/guides/evals/test)", "hosting", "sdk"] }),
+      "meta.json": meta({ pages: ["[Evals](/docs/guides/evals/test)", "hosting"] }),
       "guides/evals/test.mdx": page("Test with evals"),
       "hosting/meta.json": meta({ pages: ["reference/resource"] }),
       "hosting/index.mdx": page("Self-hosting"),
       "hosting/reference/resource.mdx": page("The resource"),
-      "sdk/meta.json": meta({ root: true, pages: ["index", "resources"] }),
-      "sdk/index.mdx": page("SDK"),
-      "sdk/resources/meta.json": meta({ title: "Resources", pages: ["agent"] }),
-      "sdk/resources/agent.mdx": page("Agent"),
     });
     expect(foldersThatOnlyExpand(docs)).toEqual([]);
+  });
+
+  it("walks a tab of generated reference like any other folder", () => {
+    const docs = tree({
+      "meta.json": meta({ pages: ["sdk"] }),
+      "sdk/meta.json": meta({ root: true, pages: ["index", "resources", "theme"] }),
+      "sdk/index.mdx": page("SDK"),
+      "sdk/resources/meta.json": meta({ title: "Resources", pages: ["agent"] }),
+      "sdk/resources/index.mdx": page("Resources"),
+      "sdk/resources/agent.mdx": page("Agent"),
+      "sdk/theme/meta.json": meta({ title: "Theme", pages: ["theming", "tokens"] }),
+      "sdk/theme/theming.mdx": page("Theming"),
+      "sdk/theme/tokens.mdx": page("Design tokens"),
+    });
+    expect(foldersThatOnlyExpand(docs)).toEqual([{ folder: "sdk/theme", reason: "no index.mdx" }]);
   });
 });

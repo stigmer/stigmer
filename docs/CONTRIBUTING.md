@@ -61,7 +61,7 @@ explanation page sits at the top of `docs/`; when a topic gains how-tos, it
 becomes a folder whose `index.mdx` is its explanation, shown as the folder's own
 sidebar entry.
 
-Every folder in the Docs tab's sidebar opens a page: clicking its name opens its
+Every folder in the sidebar opens a page: clicking its name opens its
 `index.mdx` and lists its pages under it, the same for every folder, so a reader
 never clicks a name that only expands. So every folder has an `index.mdx` and at
 least one page beside it, and its overview is never listed again as a child. A
@@ -69,8 +69,9 @@ single page needs no folder: list the page itself, or, to show it under a
 shorter name, a link entry to it
 (`"[Evals](/docs/guides/evals/test-with-evals)"`).
 `site/src/lib/__tests__/sidebar-folders.test.ts` fails on a folder with no
-`index.mdx` or with nothing beside it. The SDK and CLI tabs' generated reference
-folders are outside the rule.
+`index.mdx` or with nothing beside it, on every tab: the SDK and CLI tabs'
+folders follow the rule too, and a generated folder gets its `index.mdx` from
+its generator.
 
 Moving a page changes its address, so the same change adds three lines to
 `site/public/_redirects` (the page, its trailing slash and its `.md` twin, each

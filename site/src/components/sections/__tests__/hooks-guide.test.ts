@@ -2,7 +2,7 @@
  * Every line of code the hooks guide shows is a line of the program it
  * builds, and the guide shows all of it.
  *
- * "Build a chat from the hooks" (docs/sdk/react-core/build-a-chat.mdx)
+ * "Build a chat from the hooks" (docs/sdk/react-core/index.mdx)
  * quotes sdk/react-core/examples/chat/Chat.tsx, which the package's
  * typecheck compiles and the gallery draws on the page. Each of its
  * `Chat.tsx` fences must be runs of the program's consecutive lines, every
@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { elidedRuns, firstUnmarkedGap } from "../../../../../test/install/lib/doc-steps.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const GUIDE = readFileSync(resolve(HERE, "../../../../../docs/sdk/react-core/build-a-chat.mdx"), "utf8");
+const GUIDE = readFileSync(resolve(HERE, "../../../../../docs/sdk/react-core/index.mdx"), "utf8");
 const PROGRAM = readFileSync(resolve(HERE, "../../../../../sdk/react-core/examples/chat/Chat.tsx"), "utf8").split("\n");
 
 /** The bodies of the guide's fences titled `Chat.tsx`, as lines. */
