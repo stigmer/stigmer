@@ -64,7 +64,7 @@ export function LicenseDetail({
   const through = expiresAt ? coveredThroughDay(expiresAt) : undefined;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {issued && (
         <Notice tone="plain" headline="License issued and signed.">
           <p className="stg:m-0">

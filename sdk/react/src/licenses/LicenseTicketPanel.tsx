@@ -57,10 +57,10 @@ export function LicenseTicketPanel({
   return (
     <section
       aria-label="Ticket"
-      className={cn(cardClasses(), "stg:space-y-3", className)}
+      className={cn(cardClasses(), "stg:flex stg:flex-col stg:gap-3", className)}
     >
       <div className="stg:flex stg:flex-wrap stg:items-start stg:justify-between stg:gap-3">
-        <div className="stg:min-w-0 stg:space-y-1">
+        <div className="stg:min-w-0 stg:flex stg:flex-col stg:gap-1">
           <h4 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">Ticket</h4>
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
             The signed key the customer installs on their server. Anyone
