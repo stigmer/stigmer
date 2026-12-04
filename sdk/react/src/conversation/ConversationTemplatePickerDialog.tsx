@@ -218,7 +218,7 @@ function TemplateChoiceList({
 }) {
   if (isLoading) {
     return (
-      <div className="stg:space-y-2 stg:p-1">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:p-1">
         {[1, 2, 3].map((i) => (
           <div key={i} className="stg:h-16 stg:animate-pulse stg:rounded-lg stg:bg-muted-faint" />
         ))}
@@ -251,7 +251,7 @@ function TemplateChoiceList({
   }
 
   return (
-    <ul className={cn(UNSTYLED_LIST, "stg:space-y-2")}>
+    <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2")}>
       {templates.map((template) => {
         const unsendable = unsendableReasonOf(template);
         return (
@@ -369,7 +369,7 @@ function TemplateFillForm({
   };
 
   return (
-    <div className="stg:space-y-4">
+    <div className="stg:flex stg:flex-col stg:gap-4">
       {notice && (
         <p className="stg:text-xs stg:text-destructive" role="status">
           {notice.text}
@@ -377,7 +377,7 @@ function TemplateFillForm({
       )}
 
       {parameterKeys.length > 0 && (
-        <div className="stg:space-y-3">
+        <div className="stg:flex stg:flex-col stg:gap-3">
           {parameterKeys.map((key) => (
             <div key={key}>
               <label

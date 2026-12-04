@@ -194,7 +194,7 @@ export function ConversationListPane({
             {/* One context-only provider arms every row's attention
                 tooltip (the WorkspaceSidebar recents-list precedent). */}
             <TooltipProvider>
-              <ul className={cn(UNSTYLED_LIST, "stg:space-y-0.5")}>
+              <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5")}>
                 {conversations.map((conversation) => (
                   <ConversationRow
                     key={`${conversation.channelId}:${conversation.conversationKey}`}
@@ -414,7 +414,7 @@ const ConversationRow = memo(function ConversationRow({
 
 function ListSkeleton() {
   return (
-    <div className="stg:space-y-1 stg:p-1" aria-hidden="true">
+    <div className="stg:flex stg:flex-col stg:gap-1 stg:p-1" aria-hidden="true">
       {[1, 2, 3, 4].map((i) => (
         <div key={i} className="stg:h-11 stg:animate-pulse stg:rounded-md stg:bg-muted-faint" />
       ))}

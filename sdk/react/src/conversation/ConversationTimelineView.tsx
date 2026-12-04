@@ -182,7 +182,7 @@ export function ConversationTimelineView({
                   >
                     {day.label}
                   </div>
-                  <ul className={cn(UNSTYLED_LIST, "stg:space-y-1.5")}>
+                  <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1.5")}>
                     {day.items.map((item) => (
                       <TimelineItemRow
                         key={item.itemId}
@@ -471,7 +471,7 @@ function InternalEventRow({ item }: { readonly item: ConversationTimelineItem })
 
 function TimelineSkeleton() {
   return (
-    <div className="stg:space-y-2" aria-hidden="true">
+    <div className="stg:flex stg:flex-col stg:gap-2" aria-hidden="true">
       <div className="stg:h-10 stg:w-3/5 stg:animate-pulse stg:rounded-lg stg:bg-muted-faint" />
       <div className="stg:ml-auto stg:h-10 stg:w-3/5 stg:animate-pulse stg:rounded-lg stg:bg-muted-faint" />
       <div className="stg:h-10 stg:w-2/5 stg:animate-pulse stg:rounded-lg stg:bg-muted-faint" />

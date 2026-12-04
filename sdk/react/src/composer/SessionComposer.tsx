@@ -2111,7 +2111,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
         {/* Zone 2.5: Upload and file-reference chips */}
         {(showAttach && uploads.hasEntries) || (enableFileReferences && fileRefs.hasRefs) ? (
-          <div className="stg:space-y-1.5 stg:px-3 stg:pb-2">
+          <div className="stg:flex stg:flex-col stg:gap-1.5 stg:px-3 stg:pb-2">
             {showAttach && uploads.hasEntries && (
               <FileChipList
                 entries={uploads.entries}
