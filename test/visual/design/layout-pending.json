@@ -247,7 +247,7 @@
     "type-off-scale th \"Memo\": 14px on 21px lines, its step pairs 20px": "On the scale where its screen is designed and rebuilt"
   },
   "story-in-product": {
-    "edge-inset div \"Read ledger.csv 1s\": bottom 7px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"Read ledger.csv 1s\": bottom 5px from its border": "A run's step cards, stigmer#3564",
     "spacing-off-scale td \"(10,106.30)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(10,106.30)\": paddingTop 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(8,920.40)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
@@ -786,9 +786,6 @@
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": left 4px from its border": "A run's step cards, stigmer#3564",
     "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": top 2px from its border": "A run's step cards, stigmer#3564"
   },
-  "settings-members": {
-    "touching a \"Service accounts\": 0px from the bottom border of ul \"A Ada Lovelace You owner G Grace Hopper admin K Katherine Jo\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
   "settings-vaults-open": {
     "touching input: 0px from the bottom border of li \"STRIPE_KEY Charges and refunds Replace Remove\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
     "touching button \"Add\": 0px from the bottom border of li \"STRIPE_KEY Charges and refunds Replace Remove\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
@@ -797,9 +794,6 @@
     "touching button \"Create invite link\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
     "touching button \"Cancel\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
     "touching button \"Cancel\": 0px from the bottom border of label \"Single use One person only\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "settings-members-remove": {
-    "touching a \"Service accounts\": 0px from the bottom border of ul \"A Ada Lovelace You owner G Grace Hopper admin K Katherine Jo\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
   },
   "settings-model-catalog-editor": {
     "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"

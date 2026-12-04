@@ -179,7 +179,7 @@ export function OrgMembersPanel({
   }
 
   return (
-    <div className={cn("stg:space-y-3", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
       {/* Header */}
       <div className="stg:flex stg:items-center stg:gap-2">
         <span className="stg:text-sm stg:font-semibold stg:text-foreground">People</span>
