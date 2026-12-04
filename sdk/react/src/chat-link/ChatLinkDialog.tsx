@@ -434,7 +434,7 @@ function CreateChatLinkForm({
         <span className="stg:block stg:text-xs stg:font-medium stg:text-foreground">
           Who can chat
         </span>
-        <AudienceSelector audience={audience} onChange={setAudience} disabled={isPending} />
+        <AudienceSelector audience={audience} onChange={setAudience} disabled={isPending} className="stg:self-start" />
         <p className="stg:text-2xs stg:text-muted-foreground">
           {audience === "org"
             ? "Only signed-in members of the organization can chat. You can change this later."

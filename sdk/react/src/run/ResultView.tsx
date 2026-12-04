@@ -510,8 +510,11 @@ function FileResultView({
   }
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
+      {/* A block around the link keeps it at its own width, on its line, as before. */}
       {showFileName && view.path && (
-        <FilePathLink path={view.path} className="stg:text-xs" />
+        <div>
+          <FilePathLink path={view.path} className="stg:text-xs" />
+        </div>
       )}
       <CollapsibleCode label={view.truncated ? "Content (truncated)" : "Content"} content={view.content} />
     </div>

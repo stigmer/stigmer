@@ -77,6 +77,7 @@ export function CadenceField({
       {/* Preset selector: the kit's segmented choice group */}
       <ChoiceGroup
         aria-label="Cadence"
+        className="stg:self-start"
         value={value.kind}
         onChange={switchKind}
         disabled={disabled}
