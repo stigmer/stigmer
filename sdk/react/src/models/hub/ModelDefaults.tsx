@@ -98,7 +98,7 @@ export function ModelDefaults({ readinessOf, className }: ModelDefaultsProps) {
         </p>
       </div>
       {isLoading && !account ? (
-        <LoadingRegion label="Loading your default models" className="stg:space-y-2 stg:px-4 stg:py-3">
+        <LoadingRegion label="Loading your default models" className="stg:flex stg:flex-col stg:gap-2 stg:px-4 stg:py-3">
           <div className="stg:h-8 stg:animate-pulse stg:rounded stg:bg-muted-subtle" />
           <div className="stg:h-8 stg:animate-pulse stg:rounded stg:bg-muted-subtle" />
         </LoadingRegion>

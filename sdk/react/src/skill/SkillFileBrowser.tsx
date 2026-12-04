@@ -96,13 +96,13 @@ export function SkillFileBrowser({
           <div className="stg:h-3 stg:w-32 stg:animate-pulse stg:rounded stg:bg-muted" />
         </div>
         <div className="stg:grid stg:grid-cols-1 stg:md:grid-cols-[200px_1fr] stg:border-t stg:border-border">
-          <div className="stg:space-y-2 stg:p-3 stg:border-b stg:md:border-b-0 stg:md:border-r stg:border-border">
+          <div className="stg:flex stg:flex-col stg:gap-2 stg:p-3 stg:border-b stg:md:border-b-0 stg:md:border-r stg:border-border">
             {[1, 2, 3].map((i) => (
               <div key={i} className="stg:h-4 stg:w-full stg:animate-pulse stg:rounded stg:bg-muted" />
             ))}
           </div>
           <div className="stg:p-4">
-            <div className="stg:space-y-2">
+            <div className="stg:flex stg:flex-col stg:gap-2">
               <div className="stg:h-4 stg:w-3/4 stg:animate-pulse stg:rounded stg:bg-muted" />
               <div className="stg:h-4 stg:w-1/2 stg:animate-pulse stg:rounded stg:bg-muted" />
               <div className="stg:h-4 stg:w-2/3 stg:animate-pulse stg:rounded stg:bg-muted" />

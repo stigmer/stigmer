@@ -140,7 +140,7 @@ function RunRoutineDialogBody({
             : "This starts a real run now, outside its schedule. The run is recorded in this routine's history."}
         </p>
 
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <label htmlFor={`${titleId}-note`} className={labelClasses}>
             Note for this run{" "}
             <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>

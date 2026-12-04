@@ -175,7 +175,7 @@ function TimelineSkeleton({ className }: { readonly className?: string }) {
             <div className="stg:size-2.5 stg:animate-pulse stg:rounded-full stg:bg-muted" />
             {i < 3 && <div className="stg:mt-1 stg:w-px stg:flex-1 stg:bg-border" />}
           </div>
-          <div className="stg:mb-4 stg:flex-1 stg:space-y-2 stg:px-2.5 stg:py-2">
+          <div className="stg:mb-4 stg:flex-1 stg:flex stg:flex-col stg:gap-2 stg:px-2.5 stg:py-2">
             <div className="stg:flex stg:gap-2">
               <div className="stg:h-4 stg:w-20 stg:animate-pulse stg:rounded stg:bg-muted" />
               <div className="stg:h-4 stg:w-12 stg:animate-pulse stg:rounded-full stg:bg-muted" />

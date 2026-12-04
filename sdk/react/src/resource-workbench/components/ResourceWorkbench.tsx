@@ -630,7 +630,7 @@ function SkeletonPlaceholder({
           aria-hidden="true"
         >
           <div className="stg:h-4 stg:w-4 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:flex-1 stg:space-y-2">
+          <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
             <div
               className="stg:h-4 stg:animate-pulse stg:rounded stg:bg-muted"
               style={{ width: `${30 + (i * 7) % 25}%` }}

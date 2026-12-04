@@ -17,8 +17,8 @@
      2. a host's bare element rules (`button {}`, `p {}`, (0,0,1)): they lose,
         on the kit's own controls, to the `revert-layer` rule at the end of
         this file ((0,0,2)), which hands those properties back to rung 1, and
-        to a parent's child utilities (`stg:space-y-*`, `stg:divide-*`),
-        which the build lifts from (0,0,0) to (0,0,3);
+        to a parent's child utilities (`stg:divide-*`), which the build
+        lifts from (0,0,0) to (0,0,3);
      3. the kit's utilities ((0,1,0), unlayered);
      4. what the host aims at the kit on purpose: a Tailwind class through
         `className` (the kit's merge drops the `stg:` class it displaces); a
@@ -150,11 +150,11 @@
      margins. The rule reaches only elements that carry a kit class (`stg:`)
      or sit directly in an element that does, never a host's own paragraphs
      inside `StigmerProvider`, which keep their styling (the worry the note
-     above names). It sits in `base`, so every utility still wins: a
-     `stg:mt-2`, and a parent's `stg:space-y-*`, whose zero-specificity child
-     margins a per-element `stg:m-0` would cancel. `stigmer/require-text-margin`
-     holds every kit `<p>` and `<h1>`-`<h6>` to one of the two, so this rule
-     reaches each of them. */
+     above names). It sits in `base`, so every utility still wins, a
+     `stg:mt-2` among them; a stack spaces its paragraphs with its own flex
+     gap (`stigmer/no-space-between`), which no child margin takes away.
+     `stigmer/require-text-margin` holds every kit `<p>` and `<h1>`-`<h6>`
+     to one of the two, so this rule reaches each of them. */
   .stgm :is(p, h1, h2, h3, h4, h5, h6)[class*="stg:"],
   .stgm [class*="stg:"] > :is(p, h1, h2, h3, h4, h5, h6) {
     margin: 0;
@@ -457,8 +457,8 @@
    its own, so it can never beat a kit utility ((0,1,0)) or a host rule that
    names a class. It reaches only controls the kit drew (a `stg:` class), so
    a host's own controls inside the provider keep the host's styling. A
-   parent's spacing and dividers (`stg:space-y-*`, `stg:divide-*`) still
-   reach a control: the build lifts those child rules to (0,0,3)
+   parent's dividers (`stg:divide-*`) still reach a control: the build
+   lifts those child rules to (0,0,3)
    (`scripts/lib/scope-unprefixed.ts`, `raiseChildUtilities`).
 
    Its edge: a host element rule with a pseudo-class (`button:hover`,

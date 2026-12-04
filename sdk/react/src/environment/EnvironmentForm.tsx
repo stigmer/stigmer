@@ -119,7 +119,7 @@ function EnvironmentFormBody({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:max-w-2xl stg:space-y-5", className)} aria-label="New environment">
+    <form onSubmit={handleSubmit} className={cn("stg:max-w-2xl stg:flex stg:flex-col stg:gap-5", className)} aria-label="New environment">
       <PageHeader
         title="New environment"
         description="The packages and network access the sandboxes of the agents, routines and conversations that use it get."
@@ -128,7 +128,7 @@ function EnvironmentFormBody({
 
       <EnvironmentsNotOnServerNotice />
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-name`} className={labelClasses}>
           Name
         </label>
@@ -147,7 +147,7 @@ function EnvironmentFormBody({
         {nameTaken && <FieldError id={`${baseId}-name-error`}>{getUserMessage(error)}</FieldError>}
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-description`} className={labelClasses}>
           Description <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
         </label>

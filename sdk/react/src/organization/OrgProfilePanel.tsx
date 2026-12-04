@@ -241,7 +241,7 @@ export function OrgProfilePanel({
 
   const readOnlyLook = editDenied && "stg:bg-muted-subtle stg:text-muted-foreground";
   return (
-    <div className={cn("stg:space-y-6", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
       <Section title="Profile">
         <form onSubmit={handleSubmit} className="stg:flex stg:flex-col stg:gap-4">
           <Field id={`${baseId}-name`} label="Name" hint="Shown in the sidebar and across Stigmer.">
@@ -289,7 +289,7 @@ export function OrgProfilePanel({
           <LogoPreview url={logoUrl.trim()} />
 
           {/* Identifiers: the slug is renamable by owners, the ID never changes. */}
-          <div className="stg:space-y-3">
+          <div className="stg:flex stg:flex-col stg:gap-3">
             {canRename ? (
               <OrganizationSlugField
                 orgId={serverOrgId}
@@ -369,8 +369,8 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
 
   return (
     <>
-      <hr className="stg:border-border" />
-      <div className="stg:space-y-2">
+      <hr className="stg:m-0 stg:border-border" />
+      <div className="stg:flex stg:flex-col stg:gap-2">
         <p className="stg:text-2xs stg:font-medium stg:text-muted-foreground stg:uppercase stg:tracking-wider">
           Federation Issuers
         </p>
@@ -391,7 +391,7 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
             )}
           </EmptyState>
         ) : (
-          <div className="stg:space-y-1.5">
+          <div className="stg:flex stg:flex-col stg:gap-1.5">
             {federationIssuers.map((issuer) => {
               const spec = issuer.spec;
               const displayName =
@@ -411,12 +411,15 @@ function FederationIssuersSummary({ orgId }: { orgId: string }) {
                 </div>
               );
             })}
-            <a
-              href="/settings/federation-issuers"
-              className="stg:inline-block stg:text-2xs stg:text-primary stg:hover:text-primary-hover stg:underline stg:underline-offset-2"
-            >
-              Manage
-            </a>
+            {/* A block around the link keeps its line. */}
+            <div>
+              <a
+                href="/settings/federation-issuers"
+                className="stg:inline-block stg:text-2xs stg:text-primary stg:hover:text-primary-hover stg:underline stg:underline-offset-2"
+              >
+                Manage
+              </a>
+            </div>
           </div>
         )}
       </div>
@@ -493,7 +496,7 @@ function ReadOnlyField({
   if (!value) return null;
 
   return (
-    <div className="stg:space-y-0.5">
+    <div className="stg:flex stg:flex-col stg:gap-0.5">
       <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{label}</p>
       <div className="stg:flex stg:items-center stg:gap-2">
         <span

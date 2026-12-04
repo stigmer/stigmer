@@ -118,7 +118,7 @@ export function ServiceAccountsSection() {
       ) : !canManage ? (
         <SettingsSkeleton label="Loading service accounts" rows={3} />
       ) : flow.phase === "creating" ? (
-        <div className="stg:space-y-4">
+        <div className="stg:flex stg:flex-col stg:gap-4">
           <Card>
             <CreateServiceAccountForm
               org={org}

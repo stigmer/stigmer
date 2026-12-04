@@ -22,7 +22,7 @@ export function VerbatimRefusal({ error }: { readonly error: Error }) {
 export function RefusalBox({ children }: { readonly children: ReactNode }) {
   return (
     <Notice tone="failed" role="alert" headline={REFUSAL_HEADLINE}>
-      <div className="stg:space-y-1">{children}</div>
+      <div className="stg:flex stg:flex-col stg:gap-1">{children}</div>
     </Notice>
   );
 }

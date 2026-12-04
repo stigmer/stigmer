@@ -178,7 +178,7 @@ function SourceOutcome({ read }: { readonly read: SourceRead | undefined }) {
           <summary className="stg:cursor-pointer">
             {offers}; {dropped.length === 1 ? "1 entry it lists" : `${dropped.length} entries it lists`} cannot be installed from here.
           </summary>
-          <ul className="stg:mt-1 stg:list-disc stg:space-y-1 stg:pl-5">
+          <ul className="stg:mt-1 stg:list-disc stg:flex stg:flex-col stg:gap-1 stg:pl-5">
             {dropped.map((warning, index) => (
               <li key={`${warning.kind}:${index}`}>{warning.message}</li>
             ))}

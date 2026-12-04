@@ -272,7 +272,7 @@ function EnvVarEditor({
           className="stg:flex stg:flex-col stg:gap-2 stg:rounded-md stg:border stg:border-border stg:p-3"
         >
           <div className="stg:flex stg:items-start stg:gap-2">
-            <div className="stg:flex-1 stg:space-y-1.5">
+            <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-1.5">
               <TextInput
                 type="text"
                 value={entry.key}

@@ -224,7 +224,7 @@ export function OAuthAppDetailPanel({
   const updatedAt = oauthApp.status?.audit?.specAudit?.updatedAt;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {/* Header */}
       <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
         <div className="stg:min-w-0">
@@ -301,7 +301,7 @@ export function OAuthAppDetailPanel({
           </PermissionGate>
         </>
       ) : (
-        <form onSubmit={handleSave} className="stg:space-y-3">
+        <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-3">
           <FieldInput
             id={`${baseId}-provider`}
             label="Provider"
@@ -386,7 +386,7 @@ export function OAuthAppDetailPanel({
             disabled={isUpdating}
           />
 
-          <div className="stg:space-y-1">
+          <div className="stg:flex stg:flex-col stg:gap-1">
             <label
               htmlFor={`${baseId}-token-auth-method`}
               className={FIELD_LABEL_CLASSES}
@@ -416,7 +416,7 @@ export function OAuthAppDetailPanel({
             </Select>
           </div>
 
-          <div className="stg:space-y-1">
+          <div className="stg:flex stg:flex-col stg:gap-1">
             <label
               htmlFor={`${baseId}-approval-status`}
               className={FIELD_LABEL_CLASSES}
@@ -657,7 +657,7 @@ function FieldInput({
   required?: boolean;
 }) {
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <label htmlFor={id} className={FIELD_LABEL_CLASSES}>
         {label}
       </label>

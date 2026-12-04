@@ -75,8 +75,8 @@ export function CreateVaultForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
-      <div className="stg:space-y-1">
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-name`} className={FIELD_LABEL_CLASSES}>
           Name
         </label>
@@ -92,7 +92,7 @@ export function CreateVaultForm({
           autoFocus
         />
       </div>
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-description`} className={FIELD_LABEL_CLASSES}>
           Description <span className="stg:text-muted-foreground">(optional)</span>
         </label>
@@ -104,7 +104,7 @@ export function CreateVaultForm({
           disabled={isCreating}
         />
       </div>
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-external`} className={FIELD_LABEL_CLASSES}>
           External id <span className="stg:text-muted-foreground">(optional, your own id for it)</span>
         </label>

@@ -738,8 +738,8 @@ export function NewSessionViewer({
         className={
           firstOpen
             ? // The first state is a reading-width column whose parts sit closer.
-              "stg:my-auto stg:w-full stg:max-w-[760px] stg:space-y-4"
-            : "stg:my-auto stg:w-full stg:max-w-2xl stg:space-y-6"
+              "stg:my-auto stg:w-full stg:max-w-[760px] stg:flex stg:flex-col stg:gap-4"
+            : "stg:my-auto stg:w-full stg:max-w-2xl stg:flex stg:flex-col stg:gap-6"
         }
       >
         {!isGuest && (hub.readinessLoading || firstWaits) ? (

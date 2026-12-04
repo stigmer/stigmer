@@ -3,8 +3,9 @@
  * picked reference keeps the id the result's org is stored by, and a skill
  * already selected by its org's slug is not offered again by its id; removing
  * one drops every attachment of that skill in its org, and a skill whose
- * target was deleted is shown and removed by id. The search hook is stubbed;
- * the organization list is the mounted OrgProvider's.
+ * target was deleted is shown and removed by id. While the search loads, the
+ * list holds placeholder rows in place of results. The search hook is
+ * stubbed; the organization list is the mounted OrgProvider's.
  */
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
@@ -20,10 +21,12 @@ const RESULT = {
   description: "",
 };
 
+const search = vi.hoisted(() => ({ isLoading: false }));
+
 vi.mock("../useSkillSearch.js", () => ({
   useSkillSearch: () => ({
     results: [RESULT],
-    isLoading: false,
+    isLoading: search.isLoading,
     error: null,
     query: "",
     setQuery: () => {},
@@ -42,7 +45,10 @@ beforeAll(() => {
   }
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  search.isLoading = false;
+});
 
 describe("SkillPicker organizations", () => {
   it("shows a result's org slug and picks the reference by the org's id", async () => {
@@ -102,5 +108,17 @@ describe("SkillPicker removal compares references by org id", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: "Remove deleted skill" }))[0]!);
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith([deleted[1]]);
+  });
+});
+
+describe("SkillPicker while the search loads", () => {
+  it("holds four placeholder rows in the list, and neither results nor the empty line", () => {
+    search.isLoading = true;
+    render(<SkillPicker org={GLOBEX_ID} value={[]} onChange={vi.fn()} />, { wrapper: orgWrapper() });
+
+    const list = screen.getByRole("listbox", { name: "Skills" });
+    expect(list.querySelector('[role="option"]')).toBeNull();
+    expect(list.textContent).toBe("");
+    expect(list.firstElementChild?.children).toHaveLength(4);
   });
 });

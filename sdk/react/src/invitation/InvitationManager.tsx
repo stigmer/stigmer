@@ -174,7 +174,7 @@ export function InvitationManager({
   }
 
   return (
-    <div className={cn("stg:space-y-3", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
       {/* Header */}
       <div className="stg:flex stg:items-center stg:justify-between">
         <div className="stg:flex stg:items-center stg:gap-2">
@@ -244,7 +244,7 @@ export function InvitationManager({
           })}
         </List>
       )}
-      {!error && <LoadMoreFooter hasMore={hasMore} loadMore={loadMore} isLoadingMore={isLoadingMore} loadMoreError={loadMoreError} />}
+      {!error && <LoadMoreFooter className="stg:mt-0" hasMore={hasMore} loadMore={loadMore} isLoadingMore={isLoadingMore} loadMoreError={loadMoreError} />}
       <ConfirmDialog state={confirmState} onConfirm={handleConfirm} onCancel={handleCancel} />
     </div>
   );
@@ -310,9 +310,9 @@ function CreateInvitationForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className="stg:space-y-3">
+    <form onSubmit={handleSubmit} className="stg:flex stg:flex-col stg:gap-3">
       {/* Label */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={`${baseId}-label`}
           className={FIELD_LABEL_CLASSES}
@@ -343,8 +343,8 @@ function CreateInvitationForm({
       />
 
       {/* Expiry */}
-      <fieldset className={cn(UNSTYLED_FIELDSET, "stg:space-y-1.5")}>
-        <legend className="stg:text-xs stg:font-medium stg:text-foreground">
+      <fieldset className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-1.5")}>
+        <legend className="stg:mb-1.5 stg:text-xs stg:font-medium stg:text-foreground">
           Expires in
         </legend>
         <div className="stg:flex stg:flex-wrap stg:gap-2">
@@ -365,8 +365,8 @@ function CreateInvitationForm({
       </fieldset>
 
       {/* Redemption mode */}
-      <fieldset className={cn(UNSTYLED_FIELDSET, "stg:space-y-1.5")}>
-        <legend className="stg:text-xs stg:font-medium stg:text-foreground">
+      <fieldset className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-1.5")}>
+        <legend className="stg:mb-1.5 stg:text-xs stg:font-medium stg:text-foreground">
           Usage limit
         </legend>
         <div className="stg:flex stg:flex-wrap stg:gap-2">

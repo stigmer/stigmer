@@ -524,7 +524,7 @@ function AlreadyServedNote({
   readonly channels: readonly Channel[];
 }) {
   return (
-    <div role="status" className="stg:space-y-0.5 stg:text-xs stg:text-status-degraded">
+    <div role="status" className="stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-status-degraded">
       {channels.map((c) => {
         const whatsapp =
           c.status?.typeStatus?.case === "whatsapp"
@@ -582,7 +582,7 @@ function InstalledSummary({
   const number = whatsapp?.displayPhoneNumber || whatsapp?.phoneNumberId || null;
 
   return (
-    <div className="stg:space-y-2" role="status">
+    <div className="stg:flex stg:flex-col stg:gap-2" role="status">
       <div className="stg:flex stg:items-center stg:gap-2 stg:text-sm stg:font-medium stg:text-foreground">
         <CheckIcon className="stg:size-4 stg:text-status-ready" />
         Connected{number ? ` to ${number}` : ""}

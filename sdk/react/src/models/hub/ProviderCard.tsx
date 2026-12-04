@@ -235,7 +235,7 @@ export function ProviderCard({
       {showBody && (
         <div
           className={cn(
-            "stg:space-y-3 stg:border-t stg:border-border",
+            "stg:flex stg:flex-col stg:gap-3 stg:border-t stg:border-border",
             prominent ? "stg:px-5 stg:py-4" : "stg:px-4 stg:py-3",
           )}
         >
@@ -258,15 +258,18 @@ export function ProviderCard({
               the Connect button on Stigmer Cloud, and for the setup command
               on a laptop. The open form says it in its own row. */}
           {!(editing && keyProvider !== null) && keyingFace(face) && presentation.keysUrl !== null && (
-            <a
-              href={presentation.keysUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="stg:inline-flex stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground stg:hover:text-foreground"
-            >
-              Get a key at {presentation.keysUrlLabel}
-              <ArrowUpRight aria-hidden className="stg:size-3" />
-            </a>
+            // A block around the link keeps its line.
+            <div>
+              <a
+                href={presentation.keysUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="stg:inline-flex stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground stg:hover:text-foreground"
+              >
+                Get a key at {presentation.keysUrlLabel}
+                <ArrowUpRight aria-hidden className="stg:size-3" />
+              </a>
+            </div>
           )}
         </div>
       )}
@@ -373,7 +376,7 @@ export function SetupCommand({ provider }: SetupCommandProps) {
     );
   }
   return (
-    <div className="stg:space-y-1.5">
+    <div className="stg:flex stg:flex-col stg:gap-1.5">
       <p className="stg:text-sm stg:text-foreground">{setup.lead}</p>
       <div className="stg:flex stg:items-start stg:gap-2 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2">
         <CodeBlock className="stg:min-w-0 stg:flex-1">
@@ -407,7 +410,7 @@ function Unlocks({
       <p className="stg:mb-2 stg:text-xs stg:font-medium stg:text-muted-foreground">
         {served ? "Ready to run" : "Unlocks"}
       </p>
-      <dl className="stg:space-y-1.5">
+      <dl className="stg:flex stg:flex-col stg:gap-1.5">
         {engines.map(({ harness, models: engineModels }) => (
           // On a phone the engine's name sits above its models, so the
           // models get the card's whole width.

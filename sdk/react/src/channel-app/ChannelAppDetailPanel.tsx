@@ -123,7 +123,7 @@ export function ChannelAppDetailPanel({
   }, [confirm, deleteApp, appId, name, onDeleted]);
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       <div className="stg:flex stg:items-center stg:justify-between">
         {showName ? (
           <div className="stg:min-w-0">
@@ -267,7 +267,7 @@ function SlackAppDetail({
     <>
       {/* Finish setup: the per-app webhook URL only exists after creation */}
       <Section title="Finish setup in Slack">
-        <div className="stg:space-y-3">
+        <div className="stg:flex stg:flex-col stg:gap-3">
         <p className="stg:text-xs stg:text-muted-foreground">
           On the app&apos;s <span className="stg:font-medium">Event
           Subscriptions</span> page, enable events and set the request URL
@@ -295,7 +295,7 @@ function SlackAppDetail({
         relation="can_edit"
       >
         <Section title="Credentials">
-          <form onSubmit={handleSave} className="stg:space-y-3" aria-label="Credentials">
+          <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-3" aria-label="Credentials">
           <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
             Secrets show as <code className="stg:font-mono">***REDACTED***</code>;
             leave a field untouched to keep its stored value, or paste a new
@@ -338,7 +338,7 @@ function SlackAppDetail({
             </FieldError>
           )}
 
-          <Button type="submit" size="sm" disabled={!canSave} icon={isUpdating ? <SpinnerIcon size={14} /> : undefined}>
+          <Button type="submit" size="sm" className="stg:self-start" disabled={!canSave} icon={isUpdating ? <SpinnerIcon size={14} /> : undefined}>
             Save credentials
           </Button>
         </form>
@@ -426,7 +426,7 @@ function WhatsAppAppDetail({
       {/* Finish setup: the per-app webhook URL only exists after creation,
           and the verify token is only visible in the create handoff. */}
       <Section title="Finish setup in Meta">
-        <div className="stg:space-y-3">
+        <div className="stg:flex stg:flex-col stg:gap-3">
         <p className="stg:text-xs stg:text-muted-foreground">
           On the app&apos;s <span className="stg:font-medium">WhatsApp →
           Configuration</span> page, set the callback URL and verify token
@@ -453,7 +453,7 @@ function WhatsAppAppDetail({
             copyTargetId="stgm-chapp-verify-token-copy"
           />
         ) : (
-          <div className="stg:space-y-1">
+          <div className="stg:flex stg:flex-col stg:gap-1">
             <p className="stg:text-xs stg:font-medium stg:text-foreground">Verify token</p>
             <p className="stg:text-xs stg:text-muted-foreground">
               Shown once at registration. If you no longer have it, paste a
@@ -472,7 +472,7 @@ function WhatsAppAppDetail({
         relation="can_edit"
       >
         <Section title="Credentials">
-          <form onSubmit={handleSave} className="stg:space-y-3" aria-label="Credentials">
+          <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-3" aria-label="Credentials">
           <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
             Secrets show as <code className="stg:font-mono">***REDACTED***</code>;
             leave a field untouched to keep its stored value, or paste a new
@@ -526,7 +526,7 @@ function WhatsAppAppDetail({
             </FieldError>
           )}
 
-          <Button type="submit" size="sm" disabled={!canSave} icon={isUpdating ? <SpinnerIcon size={14} /> : undefined}>
+          <Button type="submit" size="sm" className="stg:self-start" disabled={!canSave} icon={isUpdating ? <SpinnerIcon size={14} /> : undefined}>
             Save credentials
           </Button>
         </form>

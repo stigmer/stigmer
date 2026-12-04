@@ -44,7 +44,7 @@ export function TextContentView({
 }: TextContentViewProps) {
   if (isLoading) {
     return (
-      <LoadingRegion className="stg:space-y-2 stg:p-4" label="Loading content">
+      <LoadingRegion className="stg:flex stg:flex-col stg:gap-2 stg:p-4" label="Loading content">
         {SKELETON_LINE_WIDTHS.map((width, i) => (
           <div
             key={i}

@@ -178,7 +178,7 @@ function ExplorerRootBody({
   if (isLoading) {
     return (
       <LoadingRegion
-        className="stg:space-y-1.5 stg:px-2 stg:py-2"
+        className="stg:flex stg:flex-col stg:gap-1.5 stg:px-2 stg:py-2"
         label={`Loading files for ${entryName}`}
       >
         {[1, 2, 3, 4].map((i) => (

@@ -131,7 +131,7 @@ function AccessHistoryList({ org }: { readonly org: string }) {
   }
 
   return (
-    <div className="stg:space-y-3">
+    <div className="stg:flex stg:flex-col stg:gap-3">
       <div className="stg:flex stg:items-center stg:justify-between stg:gap-3">
         <p className="stg:text-muted-foreground stg:text-xs">{retentionWords(history.retention?.days ?? 0)}</p>
         <Button
@@ -162,6 +162,7 @@ function AccessHistoryList({ org }: { readonly org: string }) {
       )}
 
       <LoadMoreFooter
+        className="stg:mt-0"
         hasMore={history.hasMore}
         loadMore={history.loadMore}
         isLoadingMore={history.isLoadingMore}

@@ -89,7 +89,7 @@ export function OrgUsagePanel({ org, className }: OrgUsagePanelProps) {
   if (!report) return null;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       <div className="stg:flex stg:items-center stg:justify-between stg:gap-3">
         <DateRangeSelector
           activePreset={preset}
@@ -103,7 +103,7 @@ export function OrgUsagePanel({ org, className }: OrgUsagePanelProps) {
         />
       </div>
 
-      <div className="stg:space-y-2">
+      <div className="stg:flex stg:flex-col stg:gap-2">
         <SummaryCards report={report} />
         <ServedByLine rows={report.totalUsage?.servedBy ?? []} showEstimated />
       </div>

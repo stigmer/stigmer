@@ -105,9 +105,9 @@ export function ServiceAccountDetailPanel({
   const name = serviceAccount.metadata?.name || id;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {onBack && (
-        <Button variant="ghost" size="xs" icon={<ArrowLeft className="stg:size-3" aria-hidden="true" />} onClick={onBack}>
+        <Button variant="ghost" size="xs" className="stg:self-start" icon={<ArrowLeft className="stg:size-3" aria-hidden="true" />} onClick={onBack}>
           Service accounts
         </Button>
       )}
@@ -203,10 +203,13 @@ function NameSection({
   }
 
   return (
-    <form onSubmit={handleSave} className="stg:space-y-2">
-      <label htmlFor={`${baseId}-name`} className={SECTION_HEADING}>
-        Name
-      </label>
+    <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-2">
+      {/* A block around the label keeps its line. */}
+      <div>
+        <label htmlFor={`${baseId}-name`} className={SECTION_HEADING}>
+          Name
+        </label>
+      </div>
       <TextInput
         id={`${baseId}-name`}
         type="text"
@@ -291,7 +294,7 @@ function RoleSection({
 
   return (
     <Section title="Organization role">
-      <div className="stg:space-y-3">
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
           {access.isLoading
             ? "Reading its role…"
@@ -367,7 +370,7 @@ function KeysSection({
         )
       }
     >
-      <div className="stg:space-y-3">
+      <div className="stg:flex stg:flex-col stg:gap-3">
         {flow.phase === "creating" && (
           <Card>
             <CreateServiceAccountKeyForm

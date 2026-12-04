@@ -104,7 +104,7 @@ export function CreateServiceAccountForm({
   if (step.phase === "firstKey") {
     const name = step.account.metadata?.name ?? "";
     return (
-      <div className={cn("stg:space-y-3", className)}>
+      <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
         <div>
           <p className="stg:text-sm stg:font-medium stg:text-foreground">
             {name} created with the {iamRoleDisplayName(step.role)} role
@@ -183,8 +183,8 @@ function AccountStep({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
-      <div className="stg:space-y-1">
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={`${baseId}-name`}
           className={FIELD_LABEL_CLASSES}

@@ -142,7 +142,7 @@ function ChannelConversationsDialogBody({
             description="When someone messages this channel, the sessions serving them appear here."
           />
         ) : (
-          <ul className={cn(UNSTYLED_LIST, "stg:space-y-1")}>
+          <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1")}>
             {sessions.map((session) => (
               <ConversationRow
                 key={session.metadata?.id}
@@ -224,7 +224,7 @@ function ConversationRow({
 
 function ConversationsSkeleton() {
   return (
-    <div className="stg:space-y-1 stg:p-1">
+    <div className="stg:flex stg:flex-col stg:gap-1 stg:p-1">
       {[1, 2, 3].map((i) => (
         <div key={i} className="stg:h-12 stg:animate-pulse stg:rounded-md stg:bg-muted-faint" />
       ))}

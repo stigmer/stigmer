@@ -30,12 +30,12 @@ export interface ThreadSkeletonProps {
 export function ThreadSkeleton({ className }: ThreadSkeletonProps) {
   return (
     <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-5 stg:pt-6 stg:pb-4", className)} label="Loading conversation">
-      <div className="stg:space-y-2 stg:border-b stg:border-border stg:px-4 stg:pb-4">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:border-b stg:border-border stg:px-4 stg:pb-4">
         <div className="stg:h-5 stg:w-56 stg:max-w-full stg:animate-pulse stg:rounded-md stg:bg-muted" />
         <div className="stg:h-3 stg:w-36 stg:max-w-full stg:animate-pulse stg:rounded-md stg:bg-muted" />
       </div>
       <div className="stg:mx-4 stg:h-16 stg:w-3/5 stg:self-end stg:animate-pulse stg:rounded-xl stg:bg-muted" />
-      <div className="stg:space-y-2 stg:px-4">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:px-4">
         <div className="stg:h-3 stg:w-[88%] stg:animate-pulse stg:rounded stg:bg-muted" />
         <div className="stg:h-3 stg:w-[72%] stg:animate-pulse stg:rounded stg:bg-muted" />
       </div>

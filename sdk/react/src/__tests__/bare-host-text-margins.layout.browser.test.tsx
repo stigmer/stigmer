@@ -10,8 +10,9 @@
 // The contract (styles.css, the base-layer rule for the kit's text): a
 // paragraph or heading that carries a kit class, or sits directly in an
 // element that does, starts at no margin; a host's own paragraph inside
-// `StigmerProvider` keeps the browser's; and every utility still wins over
-// the reset, a parent's `space-y-*` included.
+// `StigmerProvider` keeps the browser's; every margin utility still wins
+// over the reset; and a stack's paragraphs, at no margin, are spaced by their
+// parent's flex gap alone.
 
 import "../../dist/styles.css";
 
@@ -79,20 +80,23 @@ describe("bare-host margins of the kit's paragraphs and headings", () => {
     expect(block(probe.querySelector("p"))).toEqual([0, 0]);
   });
 
-  it("lets a margin utility and a parent's space-y win over the reset", () => {
+  it("lets a margin utility win over the reset, and spaces a stack's paragraphs by its gap", () => {
     const probe = renderScoped(
       <>
         <p data-testid="spaced" className="stg:mt-2 stg:text-sm">
           Spaced on purpose
         </p>
-        <div className="stg:space-y-2">
+        <div className="stg:flex stg:flex-col stg:gap-2">
           <p data-testid="first">First</p>
           <p data-testid="last">Last</p>
         </div>
       </>,
     );
+    const first = probe.querySelector('[data-testid="first"]');
+    const last = probe.querySelector('[data-testid="last"]');
     expect(block(probe.querySelector('[data-testid="spaced"]'))).toEqual([8, 0]);
-    expect(block(probe.querySelector('[data-testid="first"]'))).toEqual([0, 8]);
-    expect(block(probe.querySelector('[data-testid="last"]'))).toEqual([0, 0]);
+    expect(block(first)).toEqual([0, 0]);
+    expect(block(last)).toEqual([0, 0]);
+    expect(last!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom).toBe(8);
   });
 });

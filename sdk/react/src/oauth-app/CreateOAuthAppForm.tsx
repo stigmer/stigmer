@@ -167,8 +167,8 @@ export function CreateOAuthAppForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
-      <div className="stg:space-y-3">
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <FormField
           id={`${baseId}-name`}
           label="Name"
@@ -258,7 +258,7 @@ export function CreateOAuthAppForm({
           </button>
 
           {showAdvanced && (
-            <div id={`${baseId}-advanced`} className="stg:mt-2 stg:space-y-3 stg:border-l-2 stg:border-border-muted stg:pl-3">
+            <div id={`${baseId}-advanced`} className="stg:mt-2 stg:flex stg:flex-col stg:gap-3 stg:border-l-2 stg:border-border-muted stg:pl-3">
               <FormField
                 id={`${baseId}-scopes`}
                 label="Scopes"
@@ -289,7 +289,7 @@ export function CreateOAuthAppForm({
                 disabled={isCreating}
               />
 
-              <div className="stg:space-y-1">
+              <div className="stg:flex stg:flex-col stg:gap-1">
                 <label
                   htmlFor={`${baseId}-token-auth-method`}
                   className={FIELD_LABEL_CLASSES}
@@ -324,7 +324,7 @@ export function CreateOAuthAppForm({
                 </p>
               </div>
 
-              <div className="stg:space-y-1">
+              <div className="stg:flex stg:flex-col stg:gap-1">
                 <label
                   htmlFor={`${baseId}-approval-status`}
                   className={FIELD_LABEL_CLASSES}

@@ -172,7 +172,7 @@ export function VaultPicker({
   );
 
   return (
-    <div className={cn("stg:space-y-3", className)} role="group" aria-label="Vaults">
+    <div className={cn("stg:flex stg:flex-col stg:gap-3", className)} role="group" aria-label="Vaults">
       {myVault && <MyVaultRow myVault={myVault} disabled={disabled} />}
 
       {value.length > 0 && (
@@ -285,7 +285,7 @@ function SelectedList({
   total,
 }: SelectedListProps) {
   return (
-    <ol className={cn(UNSTYLED_LIST, "stg:space-y-1.5")} aria-label="Selected vaults (in order)">
+    <ol className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1.5")} aria-label="Selected vaults (in order)">
       {value.map((ref, index) => (
         <li
           key={`${ref.org}-${ref.slug}-${index}`}

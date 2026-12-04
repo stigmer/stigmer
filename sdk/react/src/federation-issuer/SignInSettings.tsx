@@ -114,18 +114,18 @@ export function SignInSettingsSection({
 
   return (
     <fieldset
-      className={cn(UNSTYLED_FIELDSET, "stg:space-y-2.5")}
+      className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-2.5")}
       disabled={disabled}
     >
-      <hr className="stg:border-border-muted" />
-      <legend className="stg:text-xs stg:font-medium stg:text-foreground">
+      <hr className="stg:m-0 stg:border-border-muted" />
+      <legend className="stg:mb-2.5 stg:text-xs stg:font-medium stg:text-foreground">
         Sign-in
       </legend>
       <p className="stg:text-2xs stg:text-muted-foreground">
         What happens when someone signs in with a token from this issuer.
       </p>
 
-      <div className="stg:space-y-0.5">
+      <div className="stg:flex stg:flex-col stg:gap-0.5">
         <div className="stg:flex stg:items-center stg:gap-2">
           <button
             type="button"
@@ -160,7 +160,7 @@ export function SignInSettingsSection({
         </p>
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={`${baseId}-role`}
           className={FIELD_LABEL_CLASSES}
@@ -195,7 +195,7 @@ export function SignInSettingsSection({
         </p>
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={`${baseId}-external-id-claim`}
           className={FIELD_LABEL_CLASSES}

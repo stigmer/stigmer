@@ -173,7 +173,7 @@ function ChannelRunConfigDialogBody({
         {/* Engine & model — the composer's own picker, the
             same shape as the routine form's. Nothing is pinned until a
             model is picked. */}
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <span className={labelClasses}>
             Model{" "}
             <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
@@ -215,7 +215,7 @@ function ChannelRunConfigDialogBody({
         {/* Budget — the one run bound that matters for an unattended
             surface. Clamped by the platform profile;
             tool-round bounds stay API-only. */}
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <label htmlFor={`${titleId}-budget`} className={labelClasses}>
             Budget per run (USD){" "}
             <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>

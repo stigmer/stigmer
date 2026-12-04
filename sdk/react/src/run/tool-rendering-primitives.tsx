@@ -44,13 +44,14 @@ export function CollapsibleCode({ label, content, className }: CollapsibleCodePr
       : content;
 
   return (
-    <div className={cn("stg:space-y-1", className)}>
-      <span className="stg:font-medium stg:text-muted-foreground">{label}</span>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
+      <span className="stg:self-start stg:font-medium stg:text-muted-foreground">{label}</span>
       <CodeBlock box wrap className="stg:max-h-80 stg:overflow-y-auto">
         {displayContent}
       </CodeBlock>
       {needsTruncation && (
         <RevealToggle
+          className="stg:mt-0"
           expanded={isExpanded}
           onToggle={() => setIsExpanded((v) => !v)}
           moreLabel={`Show all ${lines.length} lines`}
@@ -70,6 +71,11 @@ export interface CollapsiblePreProps {
   readonly content: string;
   /** Additional CSS class names for the root container. */
   readonly className?: string;
+  /**
+   * Class names for the reveal control. A caller that draws this inside a
+   * flex stack passes `stg:mt-0`, so the stack's gap alone spaces it.
+   */
+  readonly toggleClassName?: string;
 }
 
 /**
@@ -81,7 +87,7 @@ export interface CollapsiblePreProps {
  * `className` when rendering standalone; omit when the parent
  * already provides a styled container (e.g. terminal blocks).
  */
-export function CollapsiblePre({ content, className }: CollapsiblePreProps) {
+export function CollapsiblePre({ content, className, toggleClassName }: CollapsiblePreProps) {
   const lines = content.split("\n");
   const needsTruncation = lines.length > TRUNCATION_LINE_LIMIT;
   const [isExpanded, setIsExpanded] = useState(false);
@@ -98,6 +104,7 @@ export function CollapsiblePre({ content, className }: CollapsiblePreProps) {
       </CodeBlock>
       {needsTruncation && (
         <RevealToggle
+          className={toggleClassName}
           expanded={isExpanded}
           onToggle={() => setIsExpanded((v) => !v)}
           moreLabel={`Show all ${lines.length} lines`}
@@ -131,13 +138,13 @@ export function CollapsibleJsonBlock({ label, content }: CollapsibleJsonBlockPro
   const isLong = lines.length > 3;
 
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <button
         type="button"
         onClick={() => setIsExpanded((v) => !v)}
         aria-expanded={isExpanded}
         aria-controls={contentId}
-        className="stg:flex stg:items-center stg:gap-1 stg:font-medium stg:text-muted-foreground stg:transition-colors stg:hover:text-foreground"
+        className="stg:flex stg:self-start stg:items-center stg:gap-1 stg:font-medium stg:text-muted-foreground stg:transition-colors stg:hover:text-foreground"
       >
         <svg
           width="8"

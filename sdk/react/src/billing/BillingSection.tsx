@@ -134,7 +134,7 @@ function BillingContent({
     account.defaultPaymentMethod != null && account.defaultPaymentMethod.paymentMethodId !== "";
 
   return (
-    <div className="stg:space-y-6">
+    <div className="stg:flex stg:flex-col stg:gap-6">
       <PlanSection
         org={orgId}
         billedToParent={billedToParent}

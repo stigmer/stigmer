@@ -215,7 +215,7 @@ function AgentMcpServerForm({
 
   return (
     <div role="group" aria-label={initial ? `Change ${initial.name}` : "New MCP server"} className="stg:flex stg:flex-col stg:gap-3">
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-name`} className={FIELD_LABEL_CLASSES}>
           Name
         </label>
@@ -233,7 +233,7 @@ function AgentMcpServerForm({
         </p>
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-url`} className={FIELD_LABEL_CLASSES}>
           URL
         </label>

@@ -514,7 +514,7 @@ function LoadingSkeleton({ className }: { readonly className?: string }) {
     <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-6", className)} label="Loading environment details">
       <div className="stg:flex stg:items-start stg:gap-3">
         <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:space-y-2">
+        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
           <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
         </div>

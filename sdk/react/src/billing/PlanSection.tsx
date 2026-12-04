@@ -214,7 +214,7 @@ export function PlanSection({
   const losing = move?.kind === "switch" ? featuresLost(planById(move.fromPlanId), move.to) : [];
 
   return (
-    <section className={cn("stg:space-y-3", className)} aria-label="Plan">
+    <section className={cn("stg:flex stg:flex-col stg:gap-3", className)} aria-label="Plan">
       <PlanCard
         planName={nameInForce}
         standing={standing}
