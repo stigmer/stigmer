@@ -7,7 +7,8 @@
 // provisioned, not left for the server's authorizer to lock out as an unknown
 // principal.
 //
-// The order matters for the result: the tokens are already saved when the
+// The result names who signed in when the provider said (the ID token's
+// email). The order matters for the result: the tokens are already saved when the
 // account step runs, so its failure is a WARNING that says the login stood
 // and how to finish (`auth whoami` runs the same flow), never an error that
 // sends the person back to the browser. Either way the result ends saying
@@ -27,7 +28,7 @@ export type AccountSetup =
   | { readonly status: "failed"; readonly message: string };
 
 /** Where the sign-in landed, as the result names it. */
-export type SignedIn = Pick<LoginOutcome, "backendName" | "type" | "address">;
+export type SignedIn = Pick<LoginOutcome, "backendName" | "type" | "address" | "email">;
 
 /** "Stigmer Cloud" for Cloud's own address, else the server's host. */
 export function serverLabel(signedIn: SignedIn): string {
@@ -37,7 +38,7 @@ export function serverLabel(signedIn: SignedIn): string {
 
 /** Render the login outcome. Pure: the command layer supplies `setup`. */
 export function loginResult(signedIn: SignedIn, setup: AccountSetup): CommandResult {
-  const label = serverLabel(signedIn);
+  const label = `${serverLabel(signedIn)}${signedIn.email === undefined ? "" : ` as ${signedIn.email}`}`;
   switch (setup.status) {
     case "ensured":
       return CommandResult.success(

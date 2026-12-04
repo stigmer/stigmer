@@ -540,7 +540,7 @@ describe("CON-06 a new person's first screen asks what their agent should do for
 describe("CON-11 the console offers the coding-agent door from the first question, with its own address in the prompt", () => {
   const LINK = "Let your coding agent set it up";
   const PROMPT =
-    "Set up Stigmer for this project. Install its command line (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run `stigmer coding-agent`, and follow what it prints.";
+    "Set up Stigmer for this project. Install the latest command line (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`), and if `stigmer version` is older than `npm view @stigmer/cli version`, update it first. Then run `stigmer coding-agent` and follow what it prints.";
 
   it("offers one quiet line under the cards that opens the prompt, naming this console's address", async () => {
     const { client } = setup();

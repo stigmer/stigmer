@@ -7,6 +7,7 @@ import { useInlineDraft } from "./useInlineDraft.js";
 import { Button } from "../button/Button.js";
 import { FieldError, TextArea } from "../internal/form/index.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
+import { BoundedContent } from "../internal/BoundedContent.js";
 
 /** Props for {@link InlineEditTextarea}. */
 export interface InlineEditTextareaProps extends InlineEditBaseProps {
@@ -20,13 +21,23 @@ export interface InlineEditTextareaProps extends InlineEditBaseProps {
   readonly validate?: (value: string) => string | null;
   /** Minimum rows for the textarea. @default 3 */
   readonly minRows?: number;
+  /**
+   * A Tailwind `max-h-*` class that bounds the read view: text taller than it
+   * fades out at the bottom with "Show more" under it, and opens in place.
+   * The fade ends in the card colour, so pass it where the field sits on a
+   * card. Editing is never bounded: the editor grows with the draft.
+   * Omit it to show the whole value.
+   */
+  readonly collapsedHeight?: string;
 }
 
 /**
  * Click-to-edit multiline text field.
  *
- * In read mode, renders the value as preformatted text with expand/collapse.
- * On click, opens a textarea with confirm/cancel. Ctrl+Enter confirms.
+ * In read mode, renders the value as preformatted text; with
+ * `collapsedHeight`, long text is bounded with a fade and "Show more" /
+ * "Show less" (the toggle sits beside the field, never inside it). On click,
+ * opens a textarea with confirm/cancel. Ctrl+Enter confirms.
  *
  * The draft is seeded from `value` when editing opens. While the editor is
  * open, a draft the user has edited keeps their text if `value` changes, and
@@ -38,6 +49,7 @@ export function InlineEditTextarea({
   placeholder = "Click to edit",
   validate,
   minRows = 3,
+  collapsedHeight,
   disabled,
   isSaving,
   error,
@@ -98,33 +110,42 @@ export function InlineEditTextarea({
   const displayError = localError || error;
 
   if (disabled || !isEditing) {
+    const display = (
+      <button
+        type="button"
+        onClick={() => { if (!disabled) handleEdit(); }}
+        disabled={disabled}
+        className={cn(
+          "stg:w-full stg:rounded-md stg:px-2 stg:py-1.5 stg:text-left stg:transition-colors",
+          !disabled && "stg:hover:bg-accent-hover stg:cursor-pointer",
+          disabled && "stg:cursor-default",
+          "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
+        )}
+      >
+        <div className="stg:flex stg:items-start stg:justify-between stg:gap-2">
+          <CodeBlock
+            size="sm"
+         
+            wrap
+            className={cn("stg:min-w-0", !value && "stg:text-muted-foreground stg:italic stg:font-sans")}
+          >
+            {value || placeholder}
+          </CodeBlock>
+          {!disabled && (
+            <PencilIcon className="stg:mt-0.5 stg:size-3 stg:shrink-0 stg:text-muted-foreground stg:opacity-0 stg:transition-opacity stg:group-hover/inline-edit:opacity-100" />
+          )}
+        </div>
+      </button>
+    );
     return (
       <div className={cn("stg:group/inline-edit", className)}>
-        <button
-          type="button"
-          onClick={() => { if (!disabled) handleEdit(); }}
-          disabled={disabled}
-          className={cn(
-            "stg:w-full stg:rounded-md stg:px-2 stg:py-1.5 stg:text-left stg:transition-colors",
-            !disabled && "stg:hover:bg-accent-hover stg:cursor-pointer",
-            disabled && "stg:cursor-default",
-            "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
-          )}
-        >
-          <div className="stg:flex stg:items-start stg:justify-between stg:gap-2">
-            <CodeBlock
-              size="sm"
-             
-              wrap
-              className={cn("stg:min-w-0", !value && "stg:text-muted-foreground stg:italic stg:font-sans")}
-            >
-              {value || placeholder}
-            </CodeBlock>
-            {!disabled && (
-              <PencilIcon className="stg:mt-0.5 stg:size-3 stg:shrink-0 stg:text-muted-foreground stg:opacity-0 stg:transition-opacity stg:group-hover/inline-edit:opacity-100" />
-            )}
-          </div>
-        </button>
+        {collapsedHeight === undefined ? (
+          display
+        ) : (
+          <BoundedContent maxHeightClass={collapsedHeight} surface="card">
+            {display}
+          </BoundedContent>
+        )}
       </div>
     );
   }

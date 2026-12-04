@@ -45,9 +45,10 @@ It needs the Stigmer command line: `npm install -g @stigmer/cli` (or
 
 You don't need the plugin to start. Paste this into your coding agent:
 
-> Set up Stigmer for this project. Install its command line
-> (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run
-> `stigmer coding-agent`, and follow what it prints.
+> Set up Stigmer for this project. Install the latest command line
+> (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`),
+> and if `stigmer version` is older than `npm view @stigmer/cli version`, update
+> it first. Then run `stigmer coding-agent` and follow what it prints.
 
 An app with no terminal, such as Claude Desktop, connects to Stigmer Cloud's
 hosted server instead: https://stigmer.ai/docs/guides/editors/connect-mcp

@@ -529,6 +529,40 @@ jobs:
           done
           node "$GITHUB_WORKSPACE/scripts/lib/publish-once.mjs" dist-slim-pkgs/server-slim --tag "$NPM_TAG"
 
+  # npm's tags on every package this release published (scripts/npm-dist-tags.mjs):
+  # `latest` is the release; `next` stands only on a newer, live prerelease;
+  # `dev` never stands on npm's registry (dev builds publish to Stigmer's own).
+  # A publish moves only the tag it names, so a tag it stopped naming stays
+  # where it was until something removes it: this job removes what the rule
+  # refuses, then checks, so a tag it could not remove fails the release run.
+  npm-dist-tags:
+    needs: [determine-version, publish, publish-runner, publish-server, publish-enterprise, publish-server-slim]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          # No restored npm cache in a release (v5+ caches by default).
+          package-manager-cache: false
+          node-version-file: ".nvmrc"
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Remove the tags the rule refuses
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: node scripts/npm-dist-tags.mjs --repair
+
+      - name: Check every tag
+        run: node scripts/npm-dist-tags.mjs
+
   # ══ The official server Docker image ══
   # Push → prove → promote: the version tag is pushed first, both-arch
   # NATIVE boot smokes run against the PUSHED bytes, and only then does

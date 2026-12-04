@@ -19,7 +19,8 @@
 //     offline_access`, `audience` (Auth0 needs it to mint an access token for
 //     the API; other providers ignore it) and `prompt=login`;
 //   - `postTokenForm`: one form POST to a token or device endpoint, answered as
-//     a token set or as the provider's own error code and words.
+//     a token set or as the provider's own error code and words; the set
+//     names who signed in when the ID token carries an email, for display.
 
 import { getDomain } from "tldts";
 import { CliExitError, ExitCode } from "../errors/index.js";
@@ -46,6 +47,13 @@ export interface TokenSet {
   readonly refreshToken?: string;
   /** Absolute expiry as an RFC 3339 string, derived from `expires_in`. */
   readonly expiresAt?: string;
+  /**
+   * Who signed in, read from the ID token's `email` claim, for display only
+   * (the browser's page and the terminal's result). The token came straight
+   * from the token endpoint, over TLS or this machine's loopback, and nothing
+   * trusts this value; its signature is not checked, and it is never stored.
+   */
+  readonly email?: string;
 }
 
 export const SCOPES = "openid profile email offline_access";
@@ -266,5 +274,21 @@ export function tokenSetOf(body: Record<string, unknown>): TokenSet {
       ? { refreshToken: body.refresh_token }
       : {}),
     ...(expiresIn === undefined ? {} : { expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString() }),
+    ...emailOf(body.id_token),
   };
+}
+
+/** The `email` claim of an ID token's payload, unverified, for display; nothing when it has none. */
+function emailOf(idToken: unknown): { email?: string } {
+  if (typeof idToken !== "string") return {};
+  const payload = idToken.split(".")[1];
+  if (payload === undefined) return {};
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof claims !== "object" || claims === null) return {};
+    const email = (claims as Record<string, unknown>).email;
+    return typeof email === "string" && email !== "" ? { email } : {};
+  } catch {
+    return {};
+  }
 }

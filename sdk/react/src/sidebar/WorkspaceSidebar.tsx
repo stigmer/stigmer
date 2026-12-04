@@ -389,7 +389,7 @@ const ActivityEntry = memo(function ActivityEntry({
         <span className="stg:line-clamp-2 stg:flex-1">{entry.subject}</span>
         {/* Last-activity stamp: the list sorts by activity, so the row
             says when it last moved ("2h"). */}
-        <span className="stg:shrink-0 stg:text-2xs stg:leading-tight stg:text-sidebar-muted-foreground stg:tabular-nums">
+        <span className="stg:shrink-0 stg:text-2xs stg:text-sidebar-muted-foreground stg:tabular-nums">
           {formatRelativeTime(entry.updatedAt, now)}
         </span>
         {renderEntryAccessory?.(entry)}

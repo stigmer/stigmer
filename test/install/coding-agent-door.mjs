@@ -80,6 +80,16 @@
  *     the coding agent installs comes from there too;
  *   - the app's Stigmer packages, installed before the browser step, are
  *     the registry's at <v>, every one checked.
+ * With `--stale-cli=<old>` as well, the walk starts where a developer with an
+ * older CLI starts: @stigmer/cli at <old> is installed globally into the
+ * walk's npm prefix, and the shim runs whatever `stigmer` that prefix holds,
+ * so the coding agent's own update replaces it in place, as on a real
+ * machine. Pass also needs the update before the guide was read
+ * (lib/coding-agent-door.mjs `staleUpdateProblems`), and the prefix's CLI at
+ * <v> after it. `--prompt=checkout` walks this checkout's words instead of
+ * the live page's: the one way to prove a prompt change against published
+ * CLIs before the release that publishes the page. Both need `--published`,
+ * because this checkout's own packs rank below any real release.
  * `--registry=<url>` names where @stigmer/* is read (npm's public registry
  * by default; a dev build lives in Stigmer's own), and every npm read names
  * it on its command line, since a machine's npm config may route the scope
@@ -125,6 +135,7 @@ import {
   runnerLogNotes,
   shellCommands,
   shopStart,
+  staleUpdateProblems,
   stopProcessGroup,
   streamDigest,
   toolResultsSeen,
@@ -141,7 +152,7 @@ const AUDIENCE = "https://door.stigmer.test/api";
 const NATIVE_CLIENT = "stigmer-door";
 /** The console's prompt, as sdk/react's first question writes it (CODING_AGENT_PROMPT); `--published` reads the live page's instead. */
 export const PROMPT =
-  "Set up Stigmer for this project. Install its command line (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run `stigmer coding-agent`, and follow what it prints.";
+  "Set up Stigmer for this project. Install the latest command line (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`), and if `stigmer version` is older than `npm view @stigmer/cli version`, update it first. Then run `stigmer coding-agent` and follow what it prints.";
 const ANSWER =
   "Yes, go ahead with what you suggest. I'm happy with your choices; keep going until you have proven the agent calls our tool and the chat is on the page.";
 
@@ -279,6 +290,22 @@ function installPublishedCli(dir, version, registry) {
   return join(nodeModules, ".bin", "stigmer");
 }
 
+/**
+ * The older published CLI at `version`, installed globally into `npmPrefix`
+ * as `npm install -g` puts it on a developer's machine: the path of the
+ * `stigmer` that prefix holds, which the coding agent's own update replaces.
+ */
+function installStaleCli(npmPrefix, version, registry) {
+  log(`installing the older @stigmer/cli@${version} globally into ${npmPrefix}`);
+  execFileSync("npm", ["install", "-g", "--no-audit", "--no-fund", "--loglevel=error", ...npmRegistryFlags(registry), `@stigmer/cli@${version}`], {
+    stdio: "inherit",
+    env: { ...process.env, npm_config_prefix: npmPrefix, ANTHROPIC_API_KEY: undefined, DOOR_ANTHROPIC_API_KEY: undefined },
+  });
+  const cli = installedVersion(join(npmPrefix, "lib", "node_modules", "@stigmer", "cli"));
+  check(cli === version, `the older @stigmer/cli is ${cli ?? "missing"}, not ${version}`);
+  return join(npmPrefix, "bin", "stigmer");
+}
+
 function filesUnder(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -320,7 +347,9 @@ async function main() {
   const repo = REPOS[args.repo];
   // Read before anything starts, so a page without the prompt leaves nothing to tear down.
   let promptBody = PROMPT;
-  if (args.published) {
+  if (args.published && args.prompt === "checkout") {
+    log(`the prompt, from this checkout (--prompt=checkout): ${promptBody}`);
+  } else if (args.published) {
     promptBody = await fetchPagePrompt();
     log(`the prompt, from the live page${promptBody === PROMPT ? " (the same words as this checkout's)" : " (this checkout's words differ)"}: ${promptBody}`);
   }
@@ -344,7 +373,12 @@ async function main() {
   let pluginWasThere = true;
   let claudeEnv = process.env;
   try {
-    const cliCommand = args.published ? `'${installPublishedCli(join(scratch, "published-cli"), args.version, args.registry)}'` : undefined;
+    const cliCommand =
+      args.staleCli !== ""
+        ? `'${installStaleCli(npmPrefix, args.staleCli, args.registry)}'`
+        : args.published
+          ? `'${installPublishedCli(join(scratch, "published-cli"), args.version, args.registry)}'`
+          : undefined;
     // The server's and runner's logs are kept with the stream (--keep, and a
     // failed walk's digest names them): a run's side of a failure exists
     // nowhere else after teardown.
@@ -366,7 +400,8 @@ async function main() {
       const why = (guide.stderr ?? "").split("\n").find((line) => line.trim() !== "") ?? `exit ${guide.status}`;
       check(guide.status === 0, `the published CLI cannot print its guide (\`stigmer coding-agent\` exits ${guide.status}): ${why}`);
       const header = guide.stdout.split("\n")[0];
-      check(header.startsWith(`Stigmer CLI ${args.version}:`), `the published CLI's guide does not name ${args.version}: ${header}`);
+      const expected = args.staleCli !== "" ? args.staleCli : args.version;
+      check(header.startsWith(`Stigmer CLI ${expected}:`), `the published CLI's guide does not name ${expected}: ${header}`);
       log(`the published CLI prints its guide: ${header}`);
     }
     // Without --published, the app's @stigmer packages are this checkout's, packed and served by a
@@ -416,6 +451,13 @@ async function main() {
     const stream = readFileSync(streamPath, "utf8");
     const problems = orderProblems(shellCommands(stream));
     check(problems.length === 0, `the guide's order did not hold: ${problems.join("; ")}`);
+    if (args.staleCli !== "") {
+      const stale = staleUpdateProblems(shellCommands(stream));
+      check(stale.length === 0, `the older command line was not updated first: ${stale.join("; ")}`);
+      const now = installedVersion(join(npmPrefix, "lib", "node_modules", "@stigmer", "cli"));
+      check(now === args.version, `after the walk the command line is ${now ?? "missing"}, not ${args.version}`);
+      log(`the coding agent updated the command line from ${args.staleCli} to ${now} before it read the guide`);
+    }
     const proofs = toolResultsSeen(seenRequests(fake)).filter(repo.asDeveloper);
     check(proofs.length > 0, `the coding agent's own run never called the app's tool (the tool results the agent saw: ${JSON.stringify(toolResultsSeen(seenRequests(fake)))})`);
     log(`the coding agent's own run called the app's tool, which answered: ${proofs[0]}`);
