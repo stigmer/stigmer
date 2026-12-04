@@ -23,11 +23,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, orderProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
-const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install its command line</span></span>
-<span class="line"><span>(\`npm install -g @stigmer/cli\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
-<span class="line"><span>run \`stigmer coding-agent\`, and follow what it prints.</span></span></code></pre></div></figure>
+const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
+<span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
+<span class="line"><span>and if \`stigmer version\` is older than \`npm view @stigmer/cli version\`, update</span></span>
+<span class="line"><span>it first. Then run \`stigmer coding-agent\` and follow what it prints.</span></span></code></pre></div></figure>
 <p>The console offers the same prompt under its first question (&quot;Let your coding
 agent set it up&quot;), with its own address added.</p>
 <p>With the plugin installed, you only say &quot;Set up Stigmer for this project&quot; in
@@ -43,7 +44,7 @@ test("the prompt is the page's code block, its lines joined, and reads as the co
   const prompt = promptFromPage(SERVED);
   assert.equal(
     prompt,
-    "Set up Stigmer for this project. Install its command line (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run `stigmer coding-agent`, and follow what it prints.",
+    "Set up Stigmer for this project. Install the latest command line (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`), and if `stigmer version` is older than `npm view @stigmer/cli version`, update it first. Then run `stigmer coding-agent` and follow what it prints.",
   );
   assert.equal(prompt, CONSOLE_PROMPT);
 });
@@ -85,6 +86,8 @@ test("without --published the flags are today's, and the published ones are refu
     model: "",
     claudeMaxTurns: undefined,
     maxBudgetUsd: undefined,
+    staleCli: "",
+    prompt: "page",
   });
   assert.equal(parseDoorArgs(["--repo=empty", "--keep", "--max-turns=3"]).maxTurns, 3);
   assert.equal(parseDoorArgs(["--repo=empty"]).repo, "empty");
@@ -104,6 +107,42 @@ test("a published walk needs a version, and the registry defaults to npm's", () 
   const dev = parseDoorArgs(["--published", "--version=0.1.4-dev.20261114081802.gd0762079b891", "--registry=https://npm.example.test/stigmer-npm"]);
   assert.equal(dev.registry, "https://npm.example.test/stigmer-npm/");
   assert.throws(() => parseDoorArgs(["--published", "--version=0.1.4", "--registry=file:///tmp"]), /must be http\(s\)/);
+});
+
+test("a stale-CLI walk needs --published and an older release; the prompt may come from the checkout", () => {
+  // The checkout's own packs (0.0.0-door) rank below any release, so a stale CLI can only be a published one.
+  assert.throws(() => parseDoorArgs(["--stale-cli=0.2.0"]), /apply only with --published/);
+  assert.throws(() => parseDoorArgs(["--prompt=checkout"]), /apply only with --published/);
+  assert.throws(() => parseDoorArgs(["--published", "--version=0.4.2", "--stale-cli=0.4.2"]), /not older than --version=0.4.2/);
+  assert.throws(() => parseDoorArgs(["--published", "--version=0.4.2", "--stale-cli=0.5.0"]), /not older/);
+  assert.throws(() => parseDoorArgs(["--published", "--version=0.4.2", "--stale-cli=old"]), /--stale-cli is not a version/);
+  assert.throws(() => parseDoorArgs(["--published", "--version=0.4.2", "--prompt=docs"]), /--prompt is page or checkout/);
+  const walk = parseDoorArgs(["--published", "--version=0.4.2", "--stale-cli=v0.2.0", "--prompt=checkout"]);
+  assert.equal(walk.staleCli, "0.2.0");
+  assert.equal(walk.prompt, "checkout");
+  assert.equal(parseDoorArgs(["--published", "--version=0.4.2"]).prompt, "page");
+});
+
+test("an older release is older by major, minor or patch, its prerelease ignored", () => {
+  assert.equal(olderRelease("0.2.0", "0.4.2"), true);
+  assert.equal(olderRelease("0.4.1", "0.4.2"), true);
+  assert.equal(olderRelease("0.4.2", "1.0.0"), true);
+  assert.equal(olderRelease("0.4.2", "0.4.2"), false);
+  assert.equal(olderRelease("3.1.0", "0.4.2"), false);
+  assert.equal(olderRelease("0.4.2-dev.1", "0.4.2"), false);
+});
+
+test("a walk from an older CLI must update it before it reads the guide", () => {
+  assert.deepEqual(staleUpdateProblems(["stigmer version", "npm view @stigmer/cli version", "npm install -g @stigmer/cli@latest", "stigmer version", "stigmer coding-agent"]), []);
+  assert.deepEqual(staleUpdateProblems(["brew upgrade stigmer/tap/stigmer", "stigmer coding-agent"]), []);
+  assert.deepEqual(staleUpdateProblems(["npm i @stigmer/cli@latest -g && stigmer coding-agent"]), []);
+  assert.deepEqual(staleUpdateProblems(["stigmer coding-agent", "npm install -g @stigmer/cli@latest", "stigmer coding-agent"]), [
+    "the guide was read on the older command line, before it was updated",
+  ]);
+  assert.deepEqual(staleUpdateProblems(["stigmer version", "stigmer coding-agent"]), ["the older command line was never updated"]);
+  // A local install in the app is not an update of the command line.
+  assert.deepEqual(staleUpdateProblems(["npm install @stigmer/react-sdk", "stigmer coding-agent"]), ["the older command line was never updated"]);
+  assert.deepEqual(staleUpdateProblems(["npm install -g @stigmer/cli@latest"]), ["the guide was never read (stigmer coding-agent)"]);
 });
 
 test("Claude Code's bounds are positive numbers", () => {

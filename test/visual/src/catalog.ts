@@ -109,6 +109,8 @@ export type SceneId =
   | "skill-upload-refused"
   | "agent-profile-manage-access"
   | "agent-profile-viewer"
+  | "agent-profile-owner-long-instructions"
+  | "agent-profile-viewer-long-instructions"
   | "agent-profile-no-computer"
   | "agent-profile-computer-refused"
   | "agent-profile-variance-reporter"
@@ -171,6 +173,7 @@ export type SceneId =
   | "from-hooks-waiting-on-app"
   | "parts"
   | "help"
+  | "sidebar-recents"
   | "help-none"
   | "gate-account-checking"
   | "gate-account-provisioning"
@@ -1544,6 +1547,16 @@ const LISTED: readonly Scene[] = [
   { id: "agent-profile-owner", title: "Agent page: the ledger agent, as its owner sees it", widths: ["desktop", "narrow"] },
   { id: "agent-profile-viewer", title: "Agent page: the ledger agent, as a person who may only read it sees it", widths: ["desktop"] },
   {
+    id: "agent-profile-owner-long-instructions",
+    title: "Agent page: instructions longer than the Overview shows, as the owner sees them (a fade and Show more)",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-profile-viewer-long-instructions",
+    title: "Agent page: instructions longer than the Overview shows, as a reader sees them (a fade and Show more)",
+    widths: ["desktop"],
+  },
+  {
     id: "agent-profile-no-computer",
     title: "Agent page: an agent without a computer, its Environment not applying",
     widths: ["desktop", "narrow"],
@@ -1773,6 +1786,7 @@ const LISTED: readonly Scene[] = [
   },
   { id: "parts", title: "The console's shared parts, each in every variant and state it has", widths: ["desktop", "narrow"] },
   { id: "help", title: "The deployment's help link at the sidebar's foot and under a failure note", widths: ["desktop"] },
+  { id: "sidebar-recents", title: "The sidebar with conversations under Recents, each with when it last moved", widths: ["desktop"] },
   { id: "help-none", title: "A server that names no help link: no row at the sidebar's foot, no line under the failure", widths: ["desktop"] },
   { id: "gate-account-checking", title: "Gate, your account: checked after signing in", widths: ["desktop"] },
   { id: "gate-account-provisioning", title: "Gate, your account: set up on a first sign-in", widths: ["desktop"] },

@@ -233,6 +233,21 @@ describe("the guide", () => {
     expect(guide).toContain("Once the env\n  file holds a key, never open, read or print it");
   });
 
+  it("updates an older command line before anything else, in the front door's words, naming the Node.js versions it runs on", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const frontDoor = files.get("skills/stigmer/SKILL.md") ?? "";
+    const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
+    expect(step0).toContain("compare it with `npm view @stigmer/cli version`");
+    for (const line of ["`brew upgrade stigmer/tap/stigmer`", "`npm install -g @stigmer/cli@latest`"]) {
+      expect(step0).toContain(line);
+      expect(frontDoor).toContain(line);
+    }
+    // The words name the versions the CLI's package accepts.
+    const cli = JSON.parse(readFileSync(join(root, "..", "client-apps", "cli", "package.json"), "utf8")) as { engines: { node: string } };
+    expect(cli.engines.node).toBe(">=22.19.0 <23 || >=24");
+    expect(step0).toContain("Node.js 22 (22.19 or newer) or Node.js 24 or\nnewer");
+  });
+
   it("passes on the help line the command line prints, in the words it prints it", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     expect(guide).toContain("a `Stuck? …` line");

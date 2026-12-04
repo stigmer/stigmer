@@ -78,6 +78,7 @@
     "yaml": "^2.8.2"
   },
   "devDependencies": {
+    "@stigmer/design-tokens": "*",
     "@stigmer/react-sdk": "*",
     "@stryker-mutator/core": "10.0.0",
     "@stryker-mutator/typescript-checker": "10.0.0",

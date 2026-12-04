@@ -164,6 +164,25 @@ export function agentProfileScene(viewer: AgentViewer, page: AgentPage = {}): Dr
 }
 
 /**
+ * The ledger agent's page with instructions far longer than the Overview
+ * shows: they stop at their height with a fade into the card and "Show more"
+ * under them, for its owner (the editable field) and for a person who may
+ * only read it (the reader's view), never running into the card's border.
+ */
+export function agentLongInstructionsScene(viewer: AgentViewer): Drawing {
+  const agent = clone(AgentSchema, LEDGER_AGENT);
+  agent.spec!.instructions = LONG_INSTRUCTIONS;
+  return agentProfileScene(viewer, { agent });
+}
+
+/** Thirty numbered rules, some long enough to wrap: more than any bound shows. */
+const LONG_INSTRUCTIONS = Array.from({ length: 30 }, (_, i) =>
+  i % 3 === 0
+    ? `${i + 1}. Before you post an adjustment, read the ledger line it changes and the invoice it came from, and say in one sentence why the two disagree.`
+    : `${i + 1}. Round each invoice's total once, never its lines.`,
+).join("\n");
+
+/**
  * The ledger agent's page with its computer off, as its owner sees it: the
  * Computer switch off with what that means, the Environment section saying
  * it doesn't apply, and no subagent (one with a computer couldn't be

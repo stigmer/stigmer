@@ -37,7 +37,16 @@ function serverAnnouncing(help: typeof COMPANY_HELP | undefined) {
   };
 }
 
-function HelpScene() {
+/** Three conversations the sidebar's Recents list, one each from minutes, hours and days ago. */
+const RECENTS = {
+  entries: [
+    { id: "ses_1", subject: "Why were fourteen invoices a cent off?", updatedAt: new Date("2026-11-14T09:52:00Z") },
+    { id: "ses_2", subject: "Check last month's credit notes", updatedAt: new Date("2026-11-14T07:10:00Z") },
+    { id: "ses_3", subject: "Draft the reply to the supplier about the late shipment", updatedAt: new Date("2026-11-11T16:30:00Z") },
+  ],
+};
+
+function HelpScene({ recents = { entries: [] } }: { readonly recents?: typeof RECENTS | { readonly entries: readonly [] } }) {
   return (
     <div style={{ display: "flex", gap: "var(--stgm-space-6, 24px)", alignItems: "stretch", minHeight: 480 }}>
       <div style={{ width: 240, flex: "none", display: "flex" }}>
@@ -49,7 +58,7 @@ function HelpScene() {
               {children}
             </a>
           )}
-          recentActivity={{ entries: [] }}
+          recentActivity={recents}
           footer={
             <>
               <HelpLink variant="row" />
@@ -69,6 +78,14 @@ function HelpScene() {
 /** The sidebar's foot and a failure note, on a server that names where to ask. */
 export function helpScene(): Drawing {
   return { render: () => <HelpScene />, routes: serverAnnouncing(COMPANY_HELP), showHelpLink: true };
+}
+
+/**
+ * The sidebar with conversations under Recents: each row's subject and, on
+ * its right, when it last moved ("8m", "3h", "3d"), on the type scale.
+ */
+export function sidebarRecentsScene(): Drawing {
+  return { render: () => <HelpScene recents={RECENTS} />, routes: serverAnnouncing(COMPANY_HELP), showHelpLink: true };
 }
 
 /** The same, on a server that names nowhere: no row, no line. */

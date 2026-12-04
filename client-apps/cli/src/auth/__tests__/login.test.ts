@@ -36,12 +36,13 @@ afterEach(async () => {
   issuer = undefined;
 });
 
-/** A browser that follows the authorize address to the CLI's callback. */
-async function followAuthorize(url: string): Promise<void> {
+/** A browser that follows the authorize address to the CLI's callback, answering the page it lands on. */
+async function followAuthorize(url: string): Promise<string> {
   const authorize = await fetch(url, { redirect: "manual" });
   const location = authorize.headers.get("location");
   if (location === null) throw new Error(`authorize answered ${authorize.status}`);
-  await fetch(location);
+  const landed = await fetch(location);
+  return landed.text();
 }
 
 /** A clock that moves only by what the poll sleeps, with every sleep recorded. */
@@ -62,6 +63,8 @@ interface Harness {
   readonly deps: LoginDeps;
   readonly progress: string[];
   readonly opened: string[];
+  /** The page the browser landed on, with whether the token was on disk when it arrived. */
+  readonly landed: Promise<{ readonly page: string; readonly savedFirst: boolean }>;
 }
 
 async function harness(
@@ -70,12 +73,21 @@ async function harness(
 ): Promise<Harness> {
   const progress: string[] = [];
   const opened: string[] = [];
+  let land: (value: { page: string; savedFirst: boolean }) => void = () => undefined;
+  const landed = new Promise<{ page: string; savedFirst: boolean }>((resolve) => {
+    land = resolve;
+  });
   const deps: LoginDeps = {
     readServerSignIn: async () => answer,
     openBrowser: async (url) => {
       opened.push(url);
       // The browser loads the page after the CLI is already waiting.
-      setTimeout(() => void followAuthorize(url), 0);
+      setTimeout(() => {
+        void followAuthorize(url).then(
+          (page) => land({ page, savedFirst: savedToken() }),
+          (err: unknown) => land({ page: `browser failed: ${String(err)}`, savedFirst: savedToken() }),
+        );
+      }, 0);
     },
     canOpenBrowser: () => true,
     progress: (text) => progress.push(text),
@@ -84,7 +96,12 @@ async function harness(
     timeoutMs: 10_000,
     ...overrides,
   };
-  return { deps, progress, opened };
+  return { deps, progress, opened, landed };
+}
+
+/** Whether any backend entry holds an access token on disk now. */
+function savedToken(): boolean {
+  return Object.values(load().backends ?? {}).some((entry) => typeof entry?.token === "string" && entry.token !== "");
 }
 
 function announced(fake: FakeIssuer): ServerSignIn {
@@ -243,6 +260,102 @@ describe("login through the browser", () => {
     expect(err.message).toBe(
       `STIGMER_SERVER_ADDRESS points at elsewhere.test:443, but the sign-in is for backend "acme" at ${SELFHOST}`,
     );
+  });
+});
+
+describe("the page the browser lands on", () => {
+  it("says signed in, and as whom, only once the tokens are saved", async () => {
+    issuer = await startFakeIssuer({ idTokenClaims: { sub: "auth0|dana", email: "dana@shop.test" } });
+    useSelfhost();
+    const h = await harness(announced(issuer));
+
+    const outcome = await login({}, h.deps);
+    const { page, savedFirst } = await h.landed;
+
+    expect(outcome.email).toBe("dana@shop.test");
+    expect(page).toContain("You're signed in to the Stigmer CLI");
+    expect(page).toContain("Signed in as <strong>dana@shop.test</strong>.");
+    expect(page).toContain("Go back to your terminal; you can close this tab.");
+    expect(savedFirst).toBe(true);
+  });
+
+  it("says signed in without a name when the provider sends no email", async () => {
+    issuer = await startFakeIssuer();
+    useSelfhost();
+    const h = await harness(announced(issuer));
+
+    const outcome = await login({}, h.deps);
+    const { page } = await h.landed;
+
+    expect(outcome.email).toBeUndefined();
+    expect(page).toContain("You're signed in to the Stigmer CLI");
+    expect(page).not.toContain("Signed in as");
+  });
+
+  it("escapes the email it shows", async () => {
+    issuer = await startFakeIssuer({ idTokenClaims: { email: "<img src=x onerror=alert(1)>@shop.test" } });
+    useSelfhost();
+    const h = await harness(announced(issuer));
+
+    await login({}, h.deps);
+    const { page } = await h.landed;
+
+    expect(page).toContain("&lt;img src=x onerror=alert(1)&gt;@shop.test");
+    expect(page).not.toContain("<img");
+  });
+
+  it("never says signed in for a callback that didn't come from this terminal, and saves nothing", async () => {
+    issuer = await startFakeIssuer({ stateOverride: "forged" });
+    useSelfhost();
+    const h = await harness(announced(issuer));
+
+    const err = await refusal(login({}, h.deps));
+    const { page, savedFirst } = await h.landed;
+
+    expect(err.message).toMatch(/state mismatch/);
+    expect(page).toContain("Sign-in didn't finish");
+    expect(page).toContain("This sign-in didn't come from your terminal.");
+    expect(page).not.toContain("signed in to the Stigmer CLI");
+    expect(savedFirst).toBe(false);
+    expect(issuer.forms.filter((f) => f.path === "/token")).toHaveLength(0);
+  });
+
+  it("shows the provider's words when it refuses the code, and saves nothing", async () => {
+    issuer = await startFakeIssuer({
+      codeRefusal: { error: "access_denied", error_description: "this account is blocked" },
+    });
+    useSelfhost();
+    const h = await harness(announced(issuer));
+
+    const err = await refusal(login({}, h.deps));
+    const { page, savedFirst } = await h.landed;
+
+    expect(err.message).toMatch(/this account is blocked/);
+    expect(page).toContain("Sign-in didn't finish");
+    expect(page).toContain("this account is blocked");
+    expect(page).not.toContain("signed in to the Stigmer CLI");
+    expect(savedFirst).toBe(false);
+  });
+
+  it("never says signed in when the tokens can't be saved", async () => {
+    issuer = await startFakeIssuer({ idTokenClaims: { email: "dana@shop.test" } });
+    useSelfhost();
+    let landed: Promise<string> = Promise.resolve("the browser never opened");
+    const h = await harness(announced(issuer), {
+      // The backend is re-pointed while the person signs in, so the save is refused.
+      openBrowser: async (url) => {
+        save({ backend: {}, current_backend: "acme", backends: { acme: { type: "selfhost", endpoint: "elsewhere.test:443" } } });
+        landed = new Promise((resolve) => setTimeout(() => resolve(followAuthorize(url)), 0));
+      },
+    });
+
+    const err = await refusal(login({}, h.deps));
+    const page = await landed;
+
+    expect(err.message).toMatch(/pointed at another server/);
+    expect(page).toContain("Sign-in didn't finish");
+    expect(page).toContain("pointed at another server");
+    expect(page).not.toContain("signed in to the Stigmer CLI");
   });
 });
 
