@@ -7,7 +7,8 @@
 // a scene that draws a product's own page (the story's) docks the panel
 // exactly as these do. A chat that cannot start (its agent not found, an
 // app user signed in with no role) says why under its box, in the end
-// user's words.
+// user's words. The handover's chat is the page as `stigmer app-handover`
+// writes it, with every developer control switched off.
 import type { ReactElement } from "react";
 import { clone } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
@@ -106,6 +107,34 @@ export function agentChatSetupFailedScene(failure: ChatSetupFailure): Drawing {
     render: () => (
       <div style={{ height: "calc(100vh - 48px)" }}>
         <AgentChat agent={`${ORGANIZATION.metadata!.slug}/${AGENT.slug}`} variant="page" />
+      </div>
+    ),
+  };
+}
+
+/**
+ * `<AgentChat>` exactly as `stigmer app-handover` writes it, on a new
+ * conversation: the agent, then the five lines that leave an app's users a
+ * message box and Send (sdk/typescript/src/app-handover.ts).
+ */
+export function agentChatHandoverScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: (router: ConnectRouter) => {
+      launcherRoutes(ANTHROPIC_ONLY, "member")(router);
+      router.service(AgentQueryController, { getByReference: () => samples.agent(), get: () => samples.agent() });
+      router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
+    },
+    render: () => (
+      <div style={{ height: "calc(100vh - 48px)" }}>
+        <AgentChat
+          agent={`${ORGANIZATION.metadata!.slug}/${AGENT.slug}`}
+          showInteractionModePicker={false}
+          showModelSelector={false}
+          enableWorkspace={false}
+          enableFiles={false}
+          showRunSettings={false}
+        />
       </div>
     ),
   };

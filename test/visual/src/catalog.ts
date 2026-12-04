@@ -167,6 +167,7 @@ export type SceneId =
   | "agent-chat-popup"
   | "agent-chat-agent-not-found"
   | "agent-chat-no-access"
+  | "agent-chat-handover"
   | "from-hooks"
   | "from-hooks-busy"
   | "from-hooks-file-review"
@@ -1778,6 +1779,11 @@ const LISTED: readonly Scene[] = [
   {
     id: "agent-chat-no-access",
     title: "AgentChat: the chat cannot start for an app user signed in with no role, saying their account can't use the agent yet",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-chat-handover",
+    title: "AgentChat as the handover writes it: an app's users get a message box and Send, every developer control switched off",
     widths: ["desktop", "narrow"],
   },
   {
