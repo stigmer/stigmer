@@ -186,6 +186,24 @@ export function settingsVaultsScene(): Drawing {
   );
 }
 
+/**
+ * Vaults in a new organization after a person saved their first secret,
+ * `CANARY`, to My vault: the secret listed under My vault, no shared vault
+ * yet. A tester task's set-up has its reader do exactly this.
+ */
+export function settingsMyVaultSecretScene(): Drawing {
+  const mine = samples.vault({ id: "vlt_00000000000000000000000002", name: "My vault", slug: "my-vault", org: ORG_ID });
+  if (mine.spec) mine.spec.secrets = { CANARY: create(VaultSecretSchema, {}) };
+  return settingsScene(
+    () => <VaultsSection />,
+    (router) =>
+      router.service(VaultQueryController, {
+        getMine: () => mine,
+        list: () => ({ entries: [] }),
+      }),
+  );
+}
+
 /** A shared vault with what it is for and the names of the secrets it holds; the values are never read. */
 function sharedVault(n: number, name: string, description: string, secrets: Readonly<Record<string, string>>): Vault {
   const vault = samples.vault({ id: `vlt_0000000000000000000000001${n}`, name, slug: name.toLowerCase().replace(/\s+/g, "-"), org: ORG_ID });

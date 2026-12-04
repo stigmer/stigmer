@@ -33,6 +33,12 @@ was not started. An admin can add one in Models & providers.
    adding, replacing and removing a key needs an admin.
 2. Choose **Connect Anthropic** (or OpenAI, or Google) on the provider's card
    and paste the key.
+
+   <Screen
+     name="model-key-connect"
+     alt="Models & providers with Connect Anthropic open on the Anthropic card: a field for the Anthropic API key, Use your own endpoint folded under it, and the Connect Anthropic button"
+   />
+
 3. To use the provider's own API, go on. For your own endpoint, choose **Use
    your own endpoint** and give its **Base URL** (see below).
 4. Choose **Connect Anthropic** again to save it.
@@ -44,6 +50,14 @@ saved, and its first run tells you whether it works. A saved key is never shown
 again, only its last four characters. **Replace key** saves a new key over it;
 **Remove** deletes it, and runs that need that provider are refused until a key
 serves your Organization again.
+
+<Screen
+  name="model-key-saved"
+  alt="Models & providers after saving the key: the Anthropic card Connected, its line reading Key ending in x7Qa, Checked with Anthropic, the day it was saved and who saved it, not used yet; the OpenAI and Google cards Not connected"
+/>
+
+The card can name who saved the key by an account ID instead of their name or
+email ([#3578](https://github.com/stigmer/stigmer/issues/3578)).
 
 From a terminal, `stigmer provider-key list` shows the same, and an admin saves
 and removes keys with `stigmer provider-key set anthropic` and

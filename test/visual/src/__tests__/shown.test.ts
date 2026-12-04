@@ -1,14 +1,20 @@
 // The pictures the site shows (../shown.ts) against the catalogue: every
 // entry draws a scene the gallery has, in a mode it draws, under a name a
-// page can use, and keeps a part of the screen it actually draws.
+// page can use, and keeps a part of the screen it actually draws; and every
+// name a page outside the site embeds is still one of them.
 import { describe, expect, it } from "vitest";
 import { MODES, SCENES } from "../catalog.ts";
-import { SHOWN, SHOWN_MODE, SHOWN_SCALE, shownSize } from "../shown.ts";
+import { LINKED_OUTSIDE, SHOWN, SHOWN_MODE, SHOWN_SCALE, shownSize } from "../shown.ts";
 
 describe("the shown pictures", () => {
   it("draw only scenes the catalogue lists", () => {
     const ids: readonly string[] = SCENES.map((scene) => scene.id);
     expect(SHOWN.filter((shown) => !ids.includes(shown.scene)).map((shown) => shown.name)).toEqual([]);
+  });
+
+  it("keep every name a page outside the site embeds, so its picture cannot vanish unseen", () => {
+    const names: readonly string[] = SHOWN.map((shown) => shown.name);
+    expect(Object.keys(LINKED_OUTSIDE).filter((name) => !names.includes(name))).toEqual([]);
   });
 
   it("are drawn in a mode the gallery draws, at a whole device scale", () => {

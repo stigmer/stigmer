@@ -133,6 +133,23 @@ export function ownAnthropicKey(savedBy = "ada@acme.example"): ProviderKey {
   });
 }
 
+/**
+ * The organization's Anthropic key the moment an admin saves it: checked
+ * with Anthropic, saved by Ada at the samples' instant and not used yet,
+ * which is the card the model keys page's Add a key steps end on.
+ */
+export function newAnthropicKey(): ProviderKey {
+  return create(ProviderKeySchema, {
+    org: ORG_ID,
+    provider: "anthropic",
+    keyHint: "x7Qa",
+    check: ProviderKeyCheck.checked,
+    createdBy: "ada@acme.example",
+    createdAt: timestampFromDate(sampleDate()),
+    updatedAt: timestampFromDate(sampleDate()),
+  });
+}
+
 /** The organization's own Google key, checked with Google, saved by Ada the day before the samples' instant and not used yet. */
 export function ownGoogleKey(): ProviderKey {
   return create(ProviderKeySchema, {

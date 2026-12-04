@@ -19,6 +19,7 @@ import {
   CHAT_LINK_EXAMPLE,
   EMBED_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
+  MODEL_KEYS_EXAMPLE,
   OAUTH_APP_EXAMPLE,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
@@ -57,6 +58,7 @@ export type SceneId =
   | "models-hub-key-rejected"
   | "models-hub-remove"
   | "models-hub-connect"
+  | "models-hub-key-saved"
   | "models-hub-remove-refused"
   | "models-hub-google-connect"
   | "models-hub-local-google"
@@ -701,6 +703,7 @@ const SETTINGS_SCENES = [
   { id: "settings-members", title: "Settings, Members: the owner and the people the organization holds", widths: ["desktop", "narrow"] },
   { id: "settings-api-keys", title: "Settings, API keys: Stigmer Cloud, before the first key", widths: ["desktop"] },
   { id: "settings-vaults", title: "Settings, Vaults: the organization's vaults", widths: ["desktop", "narrow"] },
+  { id: "settings-vaults-my-secret", title: "Settings, Vaults: My vault holding one secret a person saved, no shared vault yet", widths: ["desktop"] },
   {
     id: "settings-vaults-open",
     title: "Settings, Vaults: eight shared vaults, the first opened to its secrets",
@@ -1404,7 +1407,18 @@ const LISTED: readonly Scene[] = [
     opens: ["Connect Anthropic", { fill: "Anthropic API key", with: "sk-ant-api03-gallery", exact: true }, { press: "Connect Anthropic", role: "button", first: true }],
   },
   { id: "models-hub-remove", title: "Models & providers: Remove asked first, on the organization's Anthropic key", widths: ["desktop"], opens: "Remove" },
-  { id: "models-hub-connect", title: "Models & providers: Connect Anthropic open, its endpoint folded", widths: ["desktop", "narrow"], opens: "Connect Anthropic" },
+  // The model keys page's step 2 shows this scene, so the button is the page's.
+  {
+    id: "models-hub-connect",
+    title: "Models & providers: Connect Anthropic open, its endpoint folded",
+    widths: ["desktop", "narrow"],
+    opens: MODEL_KEYS_EXAMPLE.connectLabel,
+  },
+  {
+    id: "models-hub-key-saved",
+    title: "Models & providers: the organization's Anthropic key just saved, OpenAI and Google still to connect",
+    widths: ["desktop"],
+  },
   {
     id: "models-hub-remove-refused",
     title: "Models & providers: the removal of the Anthropic key refused, said in its dialog",

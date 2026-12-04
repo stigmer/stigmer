@@ -210,6 +210,17 @@ export const KUBERNETES_EXAMPLE = {
   instructions: FIRST_AGENT_INSTRUCTIONS,
 } as const satisfies DocsExample;
 
+/**
+ * `docs/guides/integrations/model-provider-keys.mdx`: the button its Add a
+ * key steps press, which opens the Anthropic card's form and then saves the
+ * key. The card's "Checked with Anthropic" is the kit's own words, drawn by
+ * no fixture, so it is not a value here.
+ */
+export const MODEL_KEYS_EXAMPLE = {
+  page: "guides/integrations/model-provider-keys",
+  connectLabel: "Connect Anthropic",
+} as const satisfies DocsExample;
+
 /** Every page's example, for the site's check. */
 export const DOCS_EXAMPLES: readonly DocsExample[] = [
   ROUTINE_EXAMPLE,
@@ -226,4 +237,5 @@ export const DOCS_EXAMPLES: readonly DocsExample[] = [
   OAUTH_APP_EXAMPLE,
   COMPOSE_EXAMPLE,
   KUBERNETES_EXAMPLE,
+  MODEL_KEYS_EXAMPLE,
 ];
