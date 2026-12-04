@@ -153,11 +153,11 @@ export function RoutineApiPanel({
         run that acts as {creatorLabel}, with the text as its note.
       </p>
 
-      <section className="stg:space-y-2">
+      <section className="stg:flex stg:flex-col stg:gap-2">
         {curl !== null ? (
           <CopyBlock label="Start a run" value={curl} />
         ) : (
-          <div className="stg:space-y-1">
+          <div className="stg:flex stg:flex-col stg:gap-1">
             <p className="stg:text-2xs stg:font-medium stg:text-muted-foreground">
               Start a run
             </p>
@@ -220,11 +220,11 @@ function CallerSetup({
   const [creating, setCreating] = useState(false);
 
   return (
-    <section aria-labelledby={headingId} className="stg:space-y-3">
+    <section aria-labelledby={headingId} className="stg:flex stg:flex-col stg:gap-3">
       <h3 id={headingId} className="stg:text-xs stg:font-semibold stg:text-foreground">
         Who may call it
       </h3>
-      <ol className="stg:m-0 stg:list-none stg:space-y-3 stg:p-0">
+      <ol className="stg:m-0 stg:list-none stg:flex stg:flex-col stg:gap-3 stg:p-0">
         <Step number={1} title="A service account">
           {canCreateAccount ? (
             <>
@@ -288,7 +288,7 @@ function Step({
       >
         {number}
       </span>
-      <div className="stg:min-w-0 stg:flex-1 stg:space-y-1.5">
+      <div className="stg:min-w-0 stg:flex-1 stg:flex stg:flex-col stg:gap-1.5">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">{title}</p>
         {children}
       </div>

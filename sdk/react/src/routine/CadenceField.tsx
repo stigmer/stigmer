@@ -73,7 +73,7 @@ export function CadenceField({
       : null;
 
   return (
-    <div className="stg:space-y-2">
+    <div className="stg:flex stg:flex-col stg:gap-2">
       {/* Preset selector: the kit's segmented choice group */}
       <ChoiceGroup
         aria-label="Cadence"
@@ -116,7 +116,7 @@ export function CadenceField({
       )}
 
       {value.kind === "weekly" && (
-        <div className="stg:space-y-2">
+        <div className="stg:flex stg:flex-col stg:gap-2">
           <div
             role="group"
             aria-label="Days of week"
@@ -179,7 +179,7 @@ export function CadenceField({
       )}
 
       {value.kind === "monthly" && (
-        <div className="stg:space-y-2">
+        <div className="stg:flex stg:flex-col stg:gap-2">
           <div className="stg:flex stg:items-center stg:gap-2 stg:text-xs stg:text-foreground">
             <label htmlFor={`${groupId}-day`}>On day</label>
             <TextInput
@@ -217,7 +217,7 @@ export function CadenceField({
       )}
 
       {value.kind === "custom" && (
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <TextInput
             type="text"
             aria-label="Cron expression"
