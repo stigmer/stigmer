@@ -173,7 +173,7 @@ export function FederationIssuerWizard({
   // -- Render ----------------------------------------------------------
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {/* Step indicator */}
       <StepIndicator current={step} />
 
@@ -352,7 +352,7 @@ function ConfigureStep({
     !isLoading;
 
   return (
-    <div className="stg:space-y-3">
+    <div className="stg:flex stg:flex-col stg:gap-3">
       <p className="stg:text-muted-foreground stg:text-xs">
         {preset.variables.length > 0
           ? `Enter your ${preset.label} details to auto-populate the OIDC configuration.`
@@ -375,7 +375,7 @@ function ConfigureStep({
         />
       ))}
 
-      <hr className="stg:border-border-muted" />
+      <hr className="stg:m-0 stg:border-border-muted" />
 
       {/* Common fields */}
       <FieldInput
@@ -461,7 +461,7 @@ function ReviewStep({
     !isCreating;
 
   return (
-    <form onSubmit={onSubmit} className="stg:space-y-3">
+    <form onSubmit={onSubmit} className="stg:flex stg:flex-col stg:gap-3">
       {discoveryFailed && (
         <div
           className="stg:rounded-md stg:bg-status-degraded-subtle stg:px-3 stg:py-2 stg:text-xs stg:text-status-degraded"
@@ -558,14 +558,14 @@ function SuccessStep({
   const claim = signIn.externalIdClaim.trim();
 
   return (
-    <div className="stg:space-y-4">
+    <div className="stg:flex stg:flex-col stg:gap-4">
       <div className="stg:rounded-md stg:border stg:border-primary/30 stg:bg-primary-subtle stg:px-3 stg:py-2.5">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">
           {displayName} created successfully
         </p>
       </div>
 
-      <div className="stg:space-y-2">
+      <div className="stg:flex stg:flex-col stg:gap-2">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">What happens next</p>
 
         <p className="stg:text-2xs stg:text-muted-foreground">
@@ -603,7 +603,7 @@ function SuccessStep({
         </p>
       </div>
 
-      <Button onClick={onDone}>Done</Button>
+      <Button className="stg:self-start" onClick={onDone}>Done</Button>
     </div>
   );
 }
@@ -636,7 +636,7 @@ function FieldInput({
   options?: readonly { readonly value: string; readonly label: string }[];
 }) {
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <label htmlFor={id} className={FIELD_LABEL_CLASSES}>
         {label}
       </label>
