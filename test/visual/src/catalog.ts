@@ -167,6 +167,7 @@ export type SceneId =
   | "agent-chat-popup"
   | "agent-chat-agent-not-found"
   | "agent-chat-no-access"
+  | "agent-chat-handover"
   | "from-hooks"
   | "from-hooks-busy"
   | "from-hooks-file-review"
@@ -1456,15 +1457,16 @@ const LISTED: readonly Scene[] = [
   { id: "launcher-connect-local", title: "Launcher: nothing can run on a laptop, with the command", widths: ["desktop"] },
   {
     id: "launcher-first-question",
-    title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat",
+    title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat, and the coding agent's prompt open under them",
     widths: ["desktop", "narrow"],
   },
-  {
+  // Pictured whole: the prompt open on load sits under the cards, below the
+  // fold at both widths, and the page does not scroll to it by itself.
+  whole({
     id: "launcher-coding-agent",
-    title: "Launcher: the coding-agent door under the first question, its prompt open with this console's address",
+    title: "Launcher: the coding-agent door under the first question, its prompt open on load with this console's address, the launcher pictured whole",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Let your coding agent set it up", role: "button", exact: true }],
-  },
+  }),
   {
     id: "launcher-example-connect",
     title: "Launcher: an example picked before any key, its agent made and the key step under it",
@@ -1778,6 +1780,11 @@ const LISTED: readonly Scene[] = [
   {
     id: "agent-chat-no-access",
     title: "AgentChat: the chat cannot start for an app user signed in with no role, saying their account can't use the agent yet",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-chat-handover",
+    title: "AgentChat as the handover writes it: an app's users get a message box and Send, every developer control switched off",
     widths: ["desktop", "narrow"],
   },
   {

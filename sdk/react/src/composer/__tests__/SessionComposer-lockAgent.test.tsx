@@ -144,3 +144,35 @@ describe("SessionComposer — lockAgent", () => {
     expect(screen.queryByRole("menuitem", { name: /Agent/ })).toBeNull();
   });
 });
+
+describe("SessionComposer — a bare chat's settings menu", () => {
+  // The handover's chat: a locked agent, and no run settings or other rows.
+  const bare = {
+    lockAgent: true,
+    onSkillRefsChange: undefined,
+    skillRefs: undefined,
+    enableVaultPicker: false,
+    extraSettings: undefined,
+    showModelSelector: false,
+    showInteractionModePicker: false,
+    enableFiles: false,
+  } as const;
+
+  it("still opens while the locked agent needs the person's answers, with the Agent row alone", async () => {
+    mockAgentSetup.state = {
+      status: "needsEnvVars",
+      agentName: "Support Bot",
+      agentRef: { org: "acme", slug: "support-bot" },
+      missingVariables: [{ key: "API_KEY", isSecret: true }],
+      error: null,
+    };
+    renderComposer(bare);
+    await openConfigureMenu();
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([expect.stringContaining("Agent")]);
+  });
+
+  it("draws no settings menu once the agent has resolved", () => {
+    renderComposer({ ...bare, agentRef: { org: "acme", slug: "support-bot" } });
+    expect(screen.queryByRole("button", { name: "Configure agent, tools, and skills" })).toBeNull();
+  });
+});

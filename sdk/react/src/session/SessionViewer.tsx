@@ -65,8 +65,8 @@ import { useSessionGivenFiles } from "./useSessionGivenFiles.js";
 import { useCustomToolUseCallback, type OnCustomToolUse } from "./useCustomToolUseCallback.js";
 import { useCustomToolAnswers } from "../run/CustomToolAnswerContext.js";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import type { SessionAudience } from "./audience.js";
-import { showsRunScores } from "./audience.js";
+import type { ComposerControls, SessionAudience } from "./audience.js";
+import { composerControls, showsRunScores } from "./audience.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { Button } from "../button/Button.js";
 import { FailureHelpLine } from "../help/HelpLink.js";
@@ -153,8 +153,9 @@ export interface SessionViewerProps {
    * configuration in both the composer and the
    * inspector's Setup tab — for product-embedded chat where the agent
    * is configured upstream by the platform. The model selector,
-   * interaction mode, file uploads, and workspace picker remain; the
-   * harness is the session's own, never offered here.
+   * interaction mode, file uploads, workspace picker and run settings
+   * remain unless the host hides them; the harness is the session's own,
+   * never offered here.
    *
    * `"guest"` (anonymous visitor with a guest token) is pure chat: it
    * additionally hides the model/mode pickers, file uploads, the
@@ -216,6 +217,29 @@ export interface SessionViewerProps {
    * @default true
    */
   readonly showInteractionModePicker?: boolean;
+  /**
+   * Whether the composer offers the agent's folders and repositories, where
+   * the audience allows them. `false` hides the workspace picker, for a host
+   * that wants a bare chat; a guest never has it.
+   * @default true
+   */
+  readonly enableWorkspace?: boolean;
+  /**
+   * Whether the composer takes files: attach, paste and drop, where the
+   * audience allows them. `false` hides the attach button and ignores a
+   * pasted or dropped file; a guest never has them.
+   * @default true
+   */
+  readonly enableFiles?: boolean;
+  /**
+   * Whether the composer's configure menu offers the Run settings row, where
+   * the audience allows it. `false` hides the row, for a host that wants a
+   * bare chat; the menu still opens while the agent needs the person's
+   * answers to its setup, so hiding run settings never blocks it. A guest
+   * never has the row.
+   * @default true
+   */
+  readonly showRunSettings?: boolean;
   /**
    * The builder mode: the explorer, editor tabs, search, Changes and Files
    * beside the conversation, with the chip that opens them. The console
@@ -362,6 +386,9 @@ export function SessionViewer({
   accountDefaults,
   showModelSelector = true,
   showInteractionModePicker,
+  enableWorkspace,
+  enableFiles,
+  showRunSettings,
   inspector,
   modelsHubHref = DEFAULT_MODELS_HUB_HREF,
   routineHref,
@@ -398,13 +425,18 @@ export function SessionViewer({
   // turns there (stigmer/stigmer#1580).
   const org = conv.org;
   const isGuest = audience === "guest";
+  // What the composer offers beside its box and Send: the audience's
+  // preset, from which the host's switches can only take away.
+  const controls = composerControls(audience, {
+    interactionModePicker: showInteractionModePicker,
+    modelSelector: showModelSelector,
+    workspace: enableWorkspace,
+    files: enableFiles,
+    runSettings: showRunSettings,
+  });
   // A pinned model makes the picker a dead control (the pin wins over any
-  // choice it could offer), so the pin forces it hidden; the guest strip
-  // and the host's explicit opt-out compose with it.
-  const modelSelectorVisible =
-    showModelSelector && !isGuest && runConfig?.modelName === undefined;
-  // The mode toggle: the host may turn it off, never on for a guest.
-  const modePickerVisible = !isGuest && (showInteractionModePicker ?? true);
+  // choice it could offer), so the pin forces it hidden.
+  const modelSelectorVisible = controls.modelSelector && runConfig?.modelName === undefined;
   // Channel-originated sessions (Slack/WhatsApp conversations owned by the
   // channel runtime) are read-only for every console caller — the server
   // grants channel viewers can_view without can_create_run_in — so the
@@ -785,10 +817,10 @@ export function SessionViewer({
             defaultModelId={modelId}
             agentRunDefaults={flow.agentRunDefaults}
             interactionMode={interactionMode}
-            showInteractionModePicker={modePickerVisible}
+            showInteractionModePicker={controls.interactionModePicker}
             showModelSelector={modelSelectorVisible}
-            enableFiles={!isGuest}
-            workspace={isGuest ? undefined : flow.workspace}
+            enableFiles={controls.files}
+            workspace={controls.workspace ? flow.workspace : undefined}
             agentRef={flow.agentRef}
             lockAgent={isCurated}
             className={cn("stg:py-3", THREAD_GUTTER_CLASS)}
@@ -863,8 +895,8 @@ export function SessionViewer({
           isParticipant={isParticipant}
           creatorName={creatorName}
           runScores={runScores}
+          controls={controls}
           modelSelectorVisible={modelSelectorVisible}
-          modePickerVisible={modePickerVisible}
           threadSlots={threadSlots}
           messageActions={messageActions}
           files={files}
@@ -990,15 +1022,14 @@ interface ConversationColumnProps {
   readonly creatorName: string;
   /** Whether the thread shows run scores (thumbs and run-health flags). */
   readonly runScores: boolean;
+  /** What the composer offers beside its box and Send: the audience's preset after the host's switches. */
+  readonly controls: ComposerControls;
   /**
-   * Whether the composer offers the model picker — the composed result
-   * of the host's `showModelSelector`, the guest strip, and a
-   * `runConfig` model pin (a pinned model makes the picker a dead
-   * control, so the pin forces it hidden).
+   * Whether the composer offers the model picker — the composer's
+   * `modelSelector` control, hidden too by a `runConfig` model pin (a
+   * pinned model makes the picker a dead control).
    */
   readonly modelSelectorVisible: boolean;
-  /** Whether the composer offers the mode toggle: the host's `showInteractionModePicker`, never for a guest. */
-  readonly modePickerVisible: boolean;
   readonly threadSlots?: MessageThreadSlots;
   readonly messageActions?: (message: MessageInfo) => readonly MessageAction[];
   readonly files: readonly StigmerFile[];
@@ -1056,8 +1087,8 @@ const ConversationColumn = memo(function ConversationColumn({
   isParticipant,
   creatorName,
   runScores,
+  controls,
   modelSelectorVisible,
-  modePickerVisible,
   threadSlots,
   messageActions,
   files,
@@ -1073,13 +1104,14 @@ const ConversationColumn = memo(function ConversationColumn({
   const { conv } = flow;
   useReportChatActivity(conv.activeTurn, conv.turns.at(-1), files);
   // How the next turn runs, in the composer's configure menu: never a
-  // guest's (the share policy owns its run), and the auto-approve switch
-  // only for the conversation's owners.
+  // guest's (the share policy owns its run), nor offered where the host
+  // hides it, and the auto-approve switch only for the conversation's
+  // owners.
   const runSettingsRow = useRunSettings(flow, !isParticipant, isCurated);
   // The owner by name for a waiting step; unnamed, the step says "the owner".
   const creator = conv.session?.status?.audit?.specAudit?.createdBy;
   const approverName = creator?.displayName || creator?.email || undefined;
-  const extraSettings = useMemo(() => (isGuest ? undefined : [runSettingsRow]), [isGuest, runSettingsRow]);
+  const extraSettings = useMemo(() => (controls.runSettings ? [runSettingsRow] : undefined), [controls.runSettings, runSettingsRow]);
 
   // Each ended turn closes with what it produced, from the conversation's
   // Files and the turn's own run. Its changed files are the one place a
@@ -1401,10 +1433,10 @@ const ConversationColumn = memo(function ConversationColumn({
             onModelPickCleared={flow.clearModelPick}
             interactionMode={interactionMode}
             onInteractionModeChange={setInteractionMode}
-            showInteractionModePicker={modePickerVisible}
+            showInteractionModePicker={controls.interactionModePicker}
             showModelSelector={modelSelectorVisible}
-            enableFiles={!isGuest}
-            workspace={isGuest ? undefined : flow.workspace}
+            enableFiles={controls.files}
+            workspace={controls.workspace ? flow.workspace : undefined}
             gitHubConnection={isGuest ? undefined : gitHubConnection}
             enableGitHub={enableGitHub && !isGuest}
             enableLocal={enableLocal && !isGuest}

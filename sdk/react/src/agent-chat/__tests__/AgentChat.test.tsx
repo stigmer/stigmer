@@ -195,6 +195,25 @@ describe("AgentChat, the page", () => {
     expect(newSessionViewerProps.at(-1)!.showInteractionModePicker).toBeUndefined();
   });
 
+  it.each(["enableWorkspace", "enableFiles", "showRunSettings"] as const)(
+    "takes %s away in both views when the host turns it off, and leaves it to the views otherwise",
+    async (control) => {
+      const off = { [control]: false };
+      const { unmount } = render(<AgentChat agent="acme/billing-agent" {...off} />);
+      expect(newSessionViewerProps.at(-1)![control]).toBe(false);
+      startConversation();
+      await screen.findByTestId("session-probe");
+      expect(sessionViewerProps.at(-1)![control]).toBe(false);
+      unmount();
+
+      render(<AgentChat agent="acme/billing-agent" defaultSessionId="ses_2" />);
+      await screen.findByTestId("session-probe");
+      expect(sessionViewerProps.at(-1)![control]).toBeUndefined();
+      render(<AgentChat agent="acme/billing-agent" />);
+      expect(newSessionViewerProps.at(-1)![control]).toBeUndefined();
+    },
+  );
+
   it("passes the inspector to the page's views", async () => {
     const inspector = <div />;
     render(<AgentChat agent="acme/billing-agent" inspector={inspector} />);

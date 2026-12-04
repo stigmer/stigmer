@@ -9,9 +9,12 @@
  * - `"endUser"` — a curated, product-embedded chat. The agent (and its
  *   MCP servers, skills, and identity) is configured upstream by the
  *   embedding platform; the end user chats, picks a model, toggles
- *   Agent/Plan mode, and attaches workspaces, but never reconfigures
- *   the agent. The organisms lock the agent and hide the integrator
- *   pickers, in the composer and in the panel's configuration view.
+ *   Agent/Plan mode, attaches files and workspaces, and opens the run
+ *   settings, unless the host hides them (`showModelSelector`,
+ *   `showInteractionModePicker`, `enableFiles`, `enableWorkspace`,
+ *   `showRunSettings`), but never reconfigures the agent. The organisms
+ *   lock the agent and hide the integrator pickers, in the composer and in
+ *   the panel's configuration view.
  *   The harness is never offered to an end user: the conversation runs
  *   on the agent's own harness, and no harness name shows beside the
  *   model, since it names Stigmer's machinery to people who use the
@@ -79,6 +82,69 @@ export function includesMyVaultByDefault(audience: SessionAudience): boolean {
 export function fileReviewByDefault(audience: SessionAudience): boolean {
   return audience === "integrator";
 }
+
+/** A control a composer may offer beside its message box and Send. */
+export type ComposerControl =
+  /** The Agent/Plan mode toggle. */
+  | "interactionModePicker"
+  /** The model picker. */
+  | "modelSelector"
+  /** The agent's folders and repositories. */
+  | "workspace"
+  /** Attach, paste and drop. */
+  | "files"
+  /** The configure menu's Run settings row. */
+  | "runSettings";
+
+/** Whether a composer offers each of its controls. */
+export type ComposerControls = Readonly<Record<ComposerControl, boolean>>;
+
+/**
+ * Which controls a composer offers this audience, after the host's switches.
+ * Each control starts from the audience's preset: the Console's people and
+ * an app's signed-in users have all five, a chat link's guest none. A
+ * host's `false` takes a control away, as a host that wants a bare chat
+ * (a message box and Send) does; its `true`, or no word, leaves the preset,
+ * so no switch gives a guest a control. The three places that assemble a
+ * composer read this one answer; each keeps its own further rules (a pinned
+ * model hides the model picker; an agent without a computer takes no
+ * workspace).
+ */
+export function composerControls(audience: SessionAudience, host: Partial<ComposerControls> = {}): ComposerControls {
+  const preset = COMPOSER_PRESETS[audience];
+  return {
+    interactionModePicker: preset.interactionModePicker && host.interactionModePicker !== false,
+    modelSelector: preset.modelSelector && host.modelSelector !== false,
+    workspace: preset.workspace && host.workspace !== false,
+    files: preset.files && host.files !== false,
+    runSettings: preset.runSettings && host.runSettings !== false,
+  };
+}
+
+const EVERY_CONTROL: ComposerControls = {
+  interactionModePicker: true,
+  modelSelector: true,
+  workspace: true,
+  files: true,
+  runSettings: true,
+};
+
+/**
+ * Keyed by every audience, so the compiler holds the answer exhaustive. An
+ * observer is never drawn a composer; its row keeps the table whole.
+ */
+const COMPOSER_PRESETS: Readonly<Record<SessionAudience, ComposerControls>> = {
+  integrator: EVERY_CONTROL,
+  endUser: EVERY_CONTROL,
+  observer: EVERY_CONTROL,
+  guest: {
+    interactionModePicker: false,
+    modelSelector: false,
+    workspace: false,
+    files: false,
+    runSettings: false,
+  },
+};
 
 /**
  * Whether a thread presented to this audience shows run scores: thumbs on

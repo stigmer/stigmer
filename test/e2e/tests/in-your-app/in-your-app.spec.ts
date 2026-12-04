@@ -12,8 +12,10 @@
 // that text alone (test/e2e/helpers/embed-tutorial.ts `runHandedOverApp`),
 // its route started with the run line its own comment names, which reads
 // the handed-over .env (the key, and STIGMER_DEV_USER set to the person the
-// app signs in). A person in the app
-// attaches the ledger, sends, and sees the report among what the turn made.
+// app signs in). The chat is bare, as handed over: a person in the app has a
+// message box and Send, none of the developer's controls (the mode toggle,
+// the model picker, folders and repositories, attaching files, the settings
+// menu). They send, and see the report among what the turn made.
 // Back in the console, the tab's last row names that person, and the
 // dashboard's card marks "Put it in your app" done.
 //
@@ -23,9 +25,9 @@
 // the development user) at the paths the tab names them by. A stock
 // create-next-app is built from exactly that (`runHandedOverNextApp`), with
 // nothing about Stigmer in its environment. Opened at /agent in a browser
-// whose system is dark, on the template's own near-black page, the chat's
-// first-message heading and the agent's answer read at 4.5:1 or better
-// against what is painted behind them.
+// whose system is dark, on the template's own near-black page, the chat is
+// as bare, and its first-message heading and the agent's answer read at
+// 4.5:1 or better against what is painted behind them.
 //
 // The agent is applied over the API, as the embedding tutorial applies it:
 // the console's own way of making one is the first question's, proven
@@ -84,6 +86,17 @@ const NEXT_ANSWER = "Fourteen invoices were a cent off.";
 /** The key in a settings file the tab handed over. */
 function keyIn(settings: string): string {
   return /^STIGMER_API_KEY=(.*)$/m.exec(settings)?.[1]?.trim() ?? "";
+}
+
+/**
+ * The handed-over chat offers its person a message box and Send alone: none
+ * of the controls the handover switches off is drawn.
+ */
+async function expectBareChat(chat: Page): Promise<void> {
+  const composer = chat.getByRole("form", { name: "Start a new session" });
+  await expect(composer.getByRole("button", { name: "Send message" })).toBeVisible();
+  await expect(composer.getByRole("button")).toHaveCount(1);
+  await expect(composer.locator('input[type="file"]')).toHaveCount(0);
 }
 
 /** The tab's row whose title is `title` (a done row's title also says so to a screen reader). */
@@ -167,19 +180,13 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
     );
     await control.enqueue(anthropicText("The report is saved."));
 
-    // A person in the builder's app: attach, send, receive.
+    // A person in the builder's app: a message box and Send, send, receive.
     const builderApp = await browser.newPage();
     await builderApp.goto(`http://localhost:${APP_PORT}`);
     const message = builderApp.getByRole("textbox").first();
     await expect(message).toBeVisible({ timeout: 60_000 });
-    await builderApp.locator('input[type="file"]').first().setInputFiles({
-      name: "ledger.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(quickstartFile("ledger.csv")),
-    });
+    await expectBareChat(builderApp);
     await message.fill("Review this quarter's ledger.");
-    // Enter while the file still uploads sends nothing (the composer keeps the file
-    // from being dropped): wait for Send, which opens once the upload is done.
     await expect(builderApp.getByRole("button", { name: "Send message" })).toBeEnabled({ timeout: 30_000 });
     await message.press("Enter");
     const outcome = builderApp.getByRole("region", { name: "What this turn produced" });
@@ -239,6 +246,7 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
       // The template's own page is near-black under the chat.
       expect(await chat.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(10, 10, 10)");
       expect(await contrastOf(chat, "What would you like to work on?")).toBeGreaterThanOrEqual(4.5);
+      await expectBareChat(chat);
 
       await message.fill("Audit last month's invoices.");
       await message.press("Enter");

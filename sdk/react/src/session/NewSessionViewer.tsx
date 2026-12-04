@@ -15,7 +15,7 @@ import { useOrgIdForRef } from "../organization/useOrgRefs.js";
 import { useSessionPanel } from "./useSessionPanel.js";
 import { SessionPanelChip } from "./SessionPanelChip.js";
 import { AutoApproveIndicator } from "./AutoApproveIndicator.js";
-import { includesMyVaultByDefault, type SessionAudience } from "./audience.js";
+import { composerControls, includesMyVaultByDefault, type SessionAudience } from "./audience.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { agentHoursUsedUp, DEFAULT_MODELS_HUB_HREF, providerKeyRequired } from "../billing/refusals.js";
 import {
@@ -130,10 +130,11 @@ export interface NewSessionViewerProps {
    * pinned agent (when `initialAgentRef` is set) and hides the
    * plugin, skill, and vault pickers — for product-embedded
    * chat where the agent is configured upstream by the platform. The
-   * model selector, interaction mode, file uploads, and workspace
-   * picker remain; the harness selector is the `"integrator"`
-   * audience's only, so an end user's conversation runs the agent's
-   * own harness and no harness name shows beside the model.
+   * model selector, interaction mode, file uploads, workspace picker
+   * and run settings remain unless the host hides them; the harness
+   * selector is the `"integrator"` audience's only, so an end user's
+   * conversation runs the agent's own harness and no harness name
+   * shows beside the model.
    *
    * `"guest"` (anonymous visitor with a guest token) is pure chat: it
    * additionally hides the model/harness/mode pickers, file uploads,
@@ -177,6 +178,31 @@ export interface NewSessionViewerProps {
    * @default true
    */
   readonly showInteractionModePicker?: boolean;
+
+  /**
+   * Whether the composer offers the agent's folders and repositories. Same
+   * contract as {@link SessionViewerProps.enableWorkspace}: `false` hides
+   * the workspace picker, and a guest never has it.
+   * @default true
+   */
+  readonly enableWorkspace?: boolean;
+
+  /**
+   * Whether the composer takes files: attach, paste and drop. Same contract
+   * as {@link SessionViewerProps.enableFiles}: `false` hides the attach
+   * button and ignores a pasted or dropped file, and a guest never has them.
+   * @default true
+   */
+  readonly enableFiles?: boolean;
+
+  /**
+   * Whether the composer's configure menu offers the Run settings row. Same
+   * contract as {@link SessionViewerProps.showRunSettings}: `false` hides
+   * the row, the menu still opens while the agent needs the person's
+   * answers to its setup, and a guest never has the row.
+   * @default true
+   */
+  readonly showRunSettings?: boolean;
 
   /**
    * Harness pre-selected for new sessions when the user has not made
@@ -360,6 +386,9 @@ export function NewSessionViewer({
   runConfig,
   showModelSelector = true,
   showInteractionModePicker,
+  enableWorkspace,
+  enableFiles,
+  showRunSettings,
   inspector,
   defaultHarness,
   accountDefaults,
@@ -500,12 +529,19 @@ export function NewSessionViewer({
       : !showConnectPanel && shownMissing
       ? connectReason(shownReadiness.provider, shownModelName)
       : undefined;
+  // What the composer offers beside its box and Send: the audience's
+  // preset, from which the host's switches can only take away (the same
+  // rule as SessionViewer).
+  const controls = composerControls(audience, {
+    interactionModePicker: showInteractionModePicker,
+    modelSelector: showModelSelector,
+    workspace: enableWorkspace,
+    files: enableFiles,
+    runSettings: showRunSettings,
+  });
   // A pinned model makes the picker a dead control (the pin wins over any
-  // choice it could offer), so the pin forces it hidden; the guest strip
-  // and the host's explicit opt-out compose with it (the same rule as
-  // SessionViewer).
-  const modelSelectorVisible =
-    showModelSelector && !isGuest && runConfig?.modelName === undefined;
+  // choice it could offer), so the pin forces it hidden.
+  const modelSelectorVisible = controls.modelSelector && runConfig?.modelName === undefined;
   // Both curated audiences (endUser, guest) lock the agent and hide the
   // integrator pickers; guest adds its own restrictions below.
   const isCurated = audience !== "integrator";
@@ -587,10 +623,12 @@ export function NewSessionViewer({
   });
 
   // How the first turn runs, in the composer's configure menu. Never a
-  // guest's: the share policy owns a guest's run.
+  // guest's (the share policy owns a guest's run), nor offered where the
+  // host hides it.
+  const offersRunSettings = controls.runSettings;
   const runSettings = useMemo(
     () =>
-      isGuest
+      !offersRunSettings
         ? undefined
         : [
             runSettingsRow({
@@ -602,7 +640,7 @@ export function NewSessionViewer({
               curated: isCurated,
             }),
           ],
-    [isGuest, isCurated, flow.harness, flow.modelId, flow.autoApproveAll, flow.setAutoApproveAll],
+    [offersRunSettings, isCurated, flow.harness, flow.modelId, flow.autoApproveAll, flow.setAutoApproveAll],
   );
 
   // A refused first message stays in the launcher (his ruling of
@@ -633,7 +671,7 @@ export function NewSessionViewer({
       isSubmitting: flow.isSubmitting,
       org,
       // An agent without a computer takes no repositories or folders.
-      workspace: isGuest || !flow.agentHasComputer ? undefined : flow.workspace,
+      workspace: controls.workspace && flow.agentHasComputer ? flow.workspace : undefined,
       gitHubConnection: enableGitHub && !isGuest ? gitHubConnection : undefined,
       enableGitHub: enableGitHub && !isGuest,
       enableLocal: enableLocal && !isGuest,
@@ -670,9 +708,9 @@ export function NewSessionViewer({
       onHarnessChange: flow.setHarness,
       interactionMode,
       onInteractionModeChange: setInteractionMode,
-      showInteractionModePicker: !isGuest && (showInteractionModePicker ?? true),
+      showInteractionModePicker: controls.interactionModePicker,
       showModelSelector: modelSelectorVisible,
-      enableFiles: !isGuest,
+      enableFiles: controls.files,
       defaultModelId: flow.modelId,
       agentRunDefaults: flow.agentRunDefaults,
       onModelChange: flow.setModelId,

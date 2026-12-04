@@ -1286,7 +1286,14 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
         setIsDragOver(true);
         return;
       }
-      if (!enableFiles || isDisabled) return;
+      if (!enableFiles || isDisabled) {
+        // Refused, but still prevented: an unprevented dragover leaves the
+        // drop to the browser, which opens the file in the tab in place of
+        // the host's page. "none" shows the person this is no drop target.
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "none";
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       setIsDragOverFileRef(false);
