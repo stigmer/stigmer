@@ -18,6 +18,7 @@ const rendered = vi.hoisted(() => ({
   // When set, the view stays up until unmounted; else it leaves at once.
   stayUp: false,
   unmounted: 0,
+  teardown: [] as string[],
 }));
 
 vi.mock("ink", async (importOriginal) => {
@@ -31,7 +32,14 @@ vi.mock("ink", async (importOriginal) => {
       const exited = rendered.stayUp ? new Promise<void>((resolve) => (leave = resolve)) : Promise.resolve();
       return {
         waitUntilExit: () => exited,
+        waitUntilRenderFlush: async () => {
+          rendered.teardown.push("flush");
+        },
+        clear: () => {
+          rendered.teardown.push("clear");
+        },
         unmount: () => {
+          rendered.teardown.push("unmount");
           rendered.unmounted += 1;
           leave();
         },
@@ -70,6 +78,7 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
   afterEach(() => {
     rendered.stayUp = false;
     rendered.unmounted = 0;
+    rendered.teardown.length = 0;
     vi.restoreAllMocks();
   });
 
@@ -97,10 +106,10 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
       ["run_0", true],
       ["run_1", false],
     ]);
-    expect(rendered.unmounted).toBe(1);
+    expect(rendered.teardown).toEqual(["flush", "clear", "unmount"]);
   });
 
-  it("stays a conversation by default, and waits for a turn's action after the person leaves, writing to stderr", async () => {
+  it.each([undefined, "turn"] as const)("waits for a turn's action after the person leaves, writing to stderr (%s)", async (until) => {
     rendered.stayUp = true;
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     let release = (): void => undefined;
@@ -109,14 +118,17 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
       await saving;
       say("  Downloaded q3.md (1 KB)");
     };
-    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", watchRunId: "run_1", afterTurn });
+    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", until, watchRunId: "run_1", afterTurn });
     viewOnTurnEnd()(turn("run_1"), { note: () => undefined, atLoad: false });
     await tick();
     expect(rendered.unmounted, "the turn's end does not leave").toBe(0);
     process.emit("SIGINT");
+    await tick();
     release();
     await done;
     expect(stderr).toHaveBeenCalledWith("  Downloaded q3.md (1 KB)\n");
+    expect(rendered.teardown).not.toContain("clear");
+    expect(rendered.unmounted).toBe(1);
   });
 
   it("says when a turn's outputs could not be saved", async () => {
