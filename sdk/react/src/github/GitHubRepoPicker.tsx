@@ -381,7 +381,7 @@ export function GitHubRepoPicker({
   // --- Branch selection view ---
   if (selectedRepo) {
     return (
-      <div className={["stg:space-y-2", className].filter(Boolean).join(" ")}>
+      <div className={["stg:flex stg:flex-col stg:gap-2", className].filter(Boolean).join(" ")}>
         <div className="stg:flex stg:items-center stg:gap-2 stg:text-xs stg:text-foreground">
           <IconButton
             size="xs"
@@ -398,8 +398,8 @@ export function GitHubRepoPicker({
           </span>
         </div>
 
-        <div className="stg:space-y-1.5">
-          <label className="stg:text-2xs stg:text-muted-foreground">
+        <div className="stg:flex stg:flex-col stg:gap-1.5">
+          <label className="stg:self-start stg:text-2xs stg:text-muted-foreground">
             Branch
           </label>
           {loadingBranches ? (
@@ -433,7 +433,7 @@ export function GitHubRepoPicker({
   // --- Manual URL entry view ---
   if (showManualEntry) {
     return (
-      <div className={["stg:space-y-2", className].filter(Boolean).join(" ")}>
+      <div className={["stg:flex stg:flex-col stg:gap-2", className].filter(Boolean).join(" ")}>
         <div className="stg:flex stg:items-center stg:gap-2 stg:text-xs stg:text-foreground">
           <IconButton
             size="xs"
@@ -485,7 +485,7 @@ export function GitHubRepoPicker({
   // --- Main repo list view ---
   return (
     <div
-      className={["stg:space-y-1.5", className].filter(Boolean).join(" ")}
+      className={["stg:flex stg:flex-col stg:gap-1.5", className].filter(Boolean).join(" ")}
     >
       {/* Mode toggle */}
       <div className="stg:flex stg:rounded-md stg:border stg:border-border stg:bg-muted-faint stg:p-0.5">
@@ -825,7 +825,7 @@ function RepoRow({
 
 function LoadingSkeleton() {
   return (
-    <div className="stg:space-y-1 stg:py-1">
+    <div className="stg:flex stg:flex-col stg:gap-1 stg:py-1">
       <div className="stg:px-2 stg:py-1">
         <div className="stg:h-2.5 stg:w-16 stg:rounded stg:bg-muted stg:animate-pulse" />
       </div>

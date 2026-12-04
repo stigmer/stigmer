@@ -203,13 +203,13 @@ export function OrgMembersPanel({
 
       {/* The product's users: signed in by a mint, not members */}
       {productUsers.length > 0 && (
-        <div className="stg:space-y-2 stg:pt-1">
+        <div className="stg:flex stg:flex-col stg:gap-2 stg:pt-1">
           <button
             type="button"
             onClick={() => setProductUsersOpen((open) => !open)}
             aria-expanded={productUsersOpen}
             aria-controls={productUsersId}
-            className="stg:flex stg:items-center stg:gap-2 stg:rounded stg:text-left stg:hover:text-foreground stg:transition-colors"
+            className="stg:flex stg:self-start stg:items-center stg:gap-2 stg:rounded stg:text-left stg:hover:text-foreground stg:transition-colors"
           >
             <ChevronIcon expanded={productUsersOpen} />
             <span className="stg:text-xs stg:font-medium stg:text-foreground">
@@ -233,13 +233,13 @@ export function OrgMembersPanel({
 
       {/* The organization's automation: service accounts, managed in settings */}
       {serviceAccounts.length > 0 && (
-        <div className="stg:space-y-2 stg:pt-1">
+        <div className="stg:flex stg:flex-col stg:gap-2 stg:pt-1">
           <button
             type="button"
             onClick={() => setServiceAccountsOpen((open) => !open)}
             aria-expanded={serviceAccountsOpen}
             aria-controls={serviceAccountsId}
-            className="stg:flex stg:items-center stg:gap-2 stg:rounded stg:text-left stg:hover:text-foreground stg:transition-colors"
+            className="stg:flex stg:self-start stg:items-center stg:gap-2 stg:rounded stg:text-left stg:hover:text-foreground stg:transition-colors"
           >
             <ChevronIcon expanded={serviceAccountsOpen} />
             <span className="stg:text-xs stg:font-medium stg:text-foreground">
@@ -596,7 +596,7 @@ function ChangeRoleRow({
   ]);
 
   return (
-    <li className={cn(ACTION_ROW, "stg:space-y-2 stg:bg-primary-subtle")}>
+    <li className={cn(ACTION_ROW, "stg:flex stg:flex-col stg:gap-2 stg:bg-primary-subtle")}>
       <p className="stg:text-xs stg:text-foreground">
         Change role for <span className="stg:font-medium">{memberName}</span>
       </p>

@@ -182,8 +182,8 @@ export function GrantAccessForm({
   const roleNote = participantNote(resourceKind, selectedRole);
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
-      <div className="stg:space-y-3">
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <PrincipalPicker
           org={org}
           value={grantee}
