@@ -80,8 +80,8 @@ export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
 /**
  * A story the catalogue tells beside its states, whole: the scripted turn the
- * docs play, the first agent job's ledger turn, or one of the step turns
- * ({@link STEP_STORY_NAMES}).
+ * docs play, the first agent job's ledger turn, the self-hosting pages' first
+ * agent's turn, or one of the step turns ({@link STEP_STORY_NAMES}).
  */
 export type StoryName = "scripted-turn" | "ledger-turn" | "first-agent-turn" | StepStoryName | EndingStoryName;
 

@@ -62,6 +62,10 @@ test("an ignored column is not compared, and a column the output lacks is named"
   ]);
 });
 
+test("an excerpt with no column to match rows by is refused, naming the column", () => {
+  assert.throws(() => excerptDiff("STATUS\nUp", "SERVICE   STATUS\npostgres  Up", { key: "SERVICE" }), /the excerpt has no SERVICE column to match rows by/);
+});
+
 test("the Docker Compose page's excerpt is the two-column table its health check prints, every service healthy or done", () => {
   const { header, rows } = parseTable(firstFence(page("docker-compose"), "Install", "text"));
   assert.deepEqual(header, ["SERVICE", "STATUS"]);

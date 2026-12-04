@@ -187,22 +187,30 @@ export const OAUTH_APP_EXAMPLE = {
   advancedLabel: "Advanced settings",
 } as const satisfies DocsExample;
 
-/** Every page's example, for the site's check. */
 /** The Agent both self-hosting pages apply from `agent.yaml` and run, which the console's Library then lists. */
 export const FIRST_AGENT = "my-first-agent";
+
+/** The first Agent's instructions, line by line as both pages' `agent.yaml` prints them; the Library's row shows them under its name. */
+export const FIRST_AGENT_INSTRUCTIONS = [
+  "You are a helpful assistant. Answer questions clearly",
+  "and concisely. When you don't know something, say so.",
+] as const;
 
 /** `docs/guides/self-hosting/docker-compose.mdx`: the first Agent, found in the Library after its run. */
 export const COMPOSE_EXAMPLE = {
   page: "guides/self-hosting/docker-compose",
   agent: FIRST_AGENT,
+  instructions: FIRST_AGENT_INSTRUCTIONS,
 } as const satisfies DocsExample;
 
 /** `docs/guides/self-hosting/kubernetes.mdx`: the same first Agent, so the two pages share its picture. */
 export const KUBERNETES_EXAMPLE = {
   page: "guides/self-hosting/kubernetes",
   agent: FIRST_AGENT,
+  instructions: FIRST_AGENT_INSTRUCTIONS,
 } as const satisfies DocsExample;
 
+/** Every page's example, for the site's check. */
 export const DOCS_EXAMPLES: readonly DocsExample[] = [
   ROUTINE_EXAMPLE,
   AGENT_EXAMPLE,

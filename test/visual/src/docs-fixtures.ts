@@ -31,6 +31,7 @@ import {
   CHAT_LINK_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
   FIRST_AGENT,
+  FIRST_AGENT_INSTRUCTIONS,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   SKILL_EXAMPLE,
@@ -151,7 +152,8 @@ export const MY_FIRST_AGENT: Agent = create(AgentSchema, {
     visibility: ApiResourceVisibility.visibility_org,
   },
   spec: {
-    instructions: "You are a helpful assistant. Answer questions clearly\nand concisely. When you don't know something, say so.\n",
+    // A YAML block scalar (`|`): each line, then a newline after the last.
+    instructions: `${FIRST_AGENT_INSTRUCTIONS.join("\n")}\n`,
   },
   status: { audit: madeBy(0) },
 });
