@@ -67,10 +67,10 @@ export function IdentityStep({
 
       <div className="stg:grid stg:gap-4 stg:sm:grid-cols-2">
         {/* Name */}
-        <div className="stg:space-y-1.5">
+        <div className="stg:flex stg:flex-col stg:gap-1.5">
           <label
             htmlFor={`${baseId}-name`}
-            className="stg:text-sm stg:font-medium stg:text-foreground"
+            className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
           >
             Name
           </label>
@@ -90,10 +90,10 @@ export function IdentityStep({
         </div>
 
         {/* Slug */}
-        <div className="stg:space-y-1.5">
+        <div className="stg:flex stg:flex-col stg:gap-1.5">
           <label
             htmlFor={`${baseId}-slug`}
-            className="stg:text-sm stg:font-medium stg:text-foreground"
+            className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
           >
             Slug
           </label>
@@ -117,10 +117,10 @@ export function IdentityStep({
       </div>
 
       {/* Description */}
-      <div className="stg:space-y-1.5">
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
         <label
           htmlFor={`${baseId}-description`}
-          className="stg:text-sm stg:font-medium stg:text-foreground"
+          className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
         >
           Description
         </label>
@@ -136,10 +136,10 @@ export function IdentityStep({
       </div>
 
       {/* Icon URL */}
-      <div className="stg:space-y-1.5">
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
         <label
           htmlFor={`${baseId}-icon`}
-          className="stg:text-sm stg:font-medium stg:text-foreground"
+          className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
         >
           Icon URL
         </label>
@@ -154,10 +154,10 @@ export function IdentityStep({
       </div>
 
       {/* Instructions */}
-      <div className="stg:space-y-1.5">
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
         <label
           htmlFor={`${baseId}-instructions`}
-          className="stg:text-sm stg:font-medium stg:text-foreground"
+          className="stg:self-start stg:text-sm stg:font-medium stg:text-foreground"
         >
           Instructions
         </label>

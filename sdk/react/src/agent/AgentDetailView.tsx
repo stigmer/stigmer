@@ -1260,14 +1260,14 @@ function LoadingSkeleton({ className }: { readonly className?: string }) {
     >
       <div className="stg:flex stg:items-start stg:gap-3">
         <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:space-y-2">
+        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
           <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div className="stg:h-4 stg:w-full stg:max-w-md stg:animate-pulse stg:rounded stg:bg-muted" />
         </div>
       </div>
       {[40, 24, 16].map((h) => (
-        <div key={h} className="stg:space-y-2">
+        <div key={h} className="stg:flex stg:flex-col stg:gap-2">
           <div className="stg:h-3 stg:w-24 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div
             className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"

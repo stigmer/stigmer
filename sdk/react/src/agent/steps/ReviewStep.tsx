@@ -97,7 +97,7 @@ export function ReviewStep({
       </div>
 
       {/* YAML preview */}
-      <div className="stg:space-y-2">
+      <div className="stg:flex stg:flex-col stg:gap-2">
         <h3 className="stg:text-xs stg:font-medium stg:uppercase stg:tracking-wider stg:text-muted-foreground">
           YAML Preview
         </h3>
