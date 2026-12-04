@@ -155,11 +155,11 @@ default, a version they must move in step), an Upgrading section follows
 Highlights and says so in one bullet each; omit the section when nothing changes
 for them. A Thanks section follows, naming the people outside the team whose
 work the release ships (below); omit it when nobody listed shipped anything.
-Then the changes grouped by Conventional Commit type, imperative, one
-line each, scope in bold, empty groups omitted, merge commits and maintenance
-noise skipped (repository tooling and agent guidance are chores, whatever their
-commit type). Blank lines are paragraph breaks and reach the release page as
-written; keep them.
+Then the changes grouped by Conventional Commit type, imperative, one line each,
+scope in bold, empty groups omitted, merge commits and maintenance noise skipped
+(repository tooling and agent guidance are chores, whatever their commit type).
+Blank lines are paragraph breaks and reach the release page as written; keep
+them.
 
 ```text
 Release v<X.Y.Z>
@@ -210,10 +210,10 @@ nobody else is named, however much they shipped. Over the release's range:
   line is in this range.
 
 It sits after Upgrading on purpose: the site's releases page shows only
-Highlights and Upgrading (`site/src/lib/releases.ts`), so names stay on
-GitHub's release page, where contributors look. Someone who says yes after
-their release shipped is thanked on that release's page by the credit skill;
-the tag is never rewritten.
+Highlights and Upgrading (`site/src/lib/releases.ts`), so names stay on GitHub's
+release page, where contributors look. Someone who says yes after their release
+shipped is thanked on that release's page by the credit skill; the tag is never
+rewritten.
 
 ## 5. Tag and push
 

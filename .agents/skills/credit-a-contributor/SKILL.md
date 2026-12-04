@@ -1,11 +1,10 @@
 ---
 name: credit-a-contributor
 description:
-  Names a person outside the team for help that made Stigmer better, with their
-  yes. Asks once on their own thread, finds an earlier ask by search, adds their
-  line to CONTRIBUTORS.md on a yes, and thanks them on the page of a release that
-  already shipped their work. Invoke by name when a merged pull request, a fixed
-  report or a finished task earns thanks.
+  Names a person outside the team for their help, with their yes. Asks once on
+  their own thread, finds an earlier ask by search, adds their CONTRIBUTORS.md
+  line on a yes, and thanks them on a shipped release's page. Invoke by name
+  when a merged pull request, a fixed report or a finished task earns thanks.
 disable-model-invocation: true
 ---
 
@@ -27,21 +26,21 @@ Pass `--repo stigmer/stigmer` to every `gh` call.
 Run it when both hold:
 
 - **The person is outside the team**: not a maintainer listed in
-  `CONTRIBUTORS.md`, and not a bot (`dependabot`, `app/…`, `github-actions`).
+  `CONTRIBUTORS.md`, and not a bot (Dependabot, GitHub Actions or any other
+  GitHub app).
 - **The help is real and done**: a merged pull request, a report a merged fix
   closed, a tester task finished, a self-hosted install that showed what the
-  guide got wrong, an idea the product took (cite the pull request or issue
-  that built it). A pitch for another product is not help to Stigmer, however
-  polite.
+  guide got wrong, an idea the product took (cite the pull request or issue that
+  built it). A pitch for another product is not help to Stigmer, however polite.
 
 The kind is one of the file's fixed words: `code`, `docs`, `found a bug`,
 `security report`, `tested`, `self-hosted`, `built with Stigmer`, `ideas`.
 
 ## 2. Already listed?
 
-`grep -n "github.com/<login>)" CONTRIBUTORS.md`. If their line is there, the
-yes is already given: add the new item to the end of their line (and its kind
-to the kinds, if new) in a small pull request (section 5), and stop.
+`grep -n "github.com/<login>)" CONTRIBUTORS.md`. If their line is there, the yes
+is already given: add the new item to the end of their line (and its kind to the
+kinds, if new) in a small pull request (section 5), and stop.
 
 ## 3. Already asked?
 
@@ -50,8 +49,8 @@ gh search issues --repo stigmer/stigmer --include-prs \
   "\"We'd like to name you\" involves:<login>" --json number,url
 ```
 
-The ask's own words, on any thread the person is part of, are the only record
-of an ask. A hit with no yes from them on that thread means they were asked and
+The ask's own words, on any thread the person is part of, are the only record of
+an ask. A hit with no yes from them on that thread means they were asked and
 didn't answer: stop. Nobody is asked twice.
 
 ## 4. Ask
@@ -59,6 +58,7 @@ didn't answer: stop. Nobody is asked twice.
 On their own pull request or issue, as a comment, after the thanks for the
 specific thing they did (the thanks stays its own sentence, written for them):
 
+<!-- prettier-ignore -->
 ```markdown
 Thank you for this. We'd like to name you for it: in [CONTRIBUTORS.md](https://github.com/stigmer/stigmer/blob/main/CONTRIBUTORS.md), and with a thank-you in the notes of the release that ships it. Is that OK? A yes here is enough. If we don't hear from you, we leave your name out and won't ask again.
 ```
@@ -76,9 +76,9 @@ gave it.
 A yes is the person's own reply, on the thread where they were asked. Then:
 
 1. **Their line.** A pull request adding it at the end of `## Contributors`, in
-   the order people said yes (remove the "Nobody yet" paragraph with the
-   first):
+   the order people said yes (remove the "Nobody yet" paragraph with the first):
 
+   <!-- prettier-ignore -->
    ```markdown
    - [@<login>](https://github.com/<login>) (<kinds, first help first>): <what, a few words> (#N), <what> (#N)
    ```
@@ -90,6 +90,7 @@ A yes is the person's own reply, on the thread where they were asked. Then:
    `.agents/skills/commit-stigmer-oss-changes/SKILL.md` and
    `.agents/skills/create-stigmer-oss-pull-request/SKILL.md`; its body links the
    yes.
+
 2. **A release that already shipped their work.** Once the line merges, find
    each release that holds an item of theirs (`git tag --contains <merge sha>`,
    the earliest `v*` tag) and add the release skill's `## Thanks` section to
@@ -106,8 +107,9 @@ A yes is the person's own reply, on the thread where they were asked. Then:
    workflow runs on an edited release. The site shows only a release's
    Highlights and Upgrading, so the names stay on GitHub's page. A release not
    yet cut needs nothing here: its notes read the file.
-3. **Thank them on the thread** with the links to their line and the release.
-   A `@login` in a release's Thanks notifies them, which their yes covers.
+
+3. **Thank them on the thread** with the links to their line and the release. A
+   `@login` in a release's Thanks notifies them, which their yes covers.
 
 ## 6. A private security report
 
@@ -119,6 +121,6 @@ published with the fix, then follow section 5.
 
 ## Report
 
-Who, the help and its kind, and one of: asked (the comment's URL), already
-asked (the earlier URL), listed (the pull request), or thanked on a release
-(the release URL, its body read back).
+Who, the help and its kind, and one of: asked (the comment's URL), already asked
+(the earlier URL), listed (the pull request), or thanked on a release (the
+release URL, its body read back).
