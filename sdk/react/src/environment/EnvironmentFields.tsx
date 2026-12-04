@@ -161,9 +161,9 @@ export function NetworkingFields({ value, onChange, disabled = false, availabili
   const hintId = `${baseId}-limited-hint`;
 
   return (
-    <fieldset className={cn("stg:m-0 stg:min-w-0 stg:space-y-2 stg:border-0 stg:p-0", className)} disabled={disabled}>
+    <fieldset className={cn("stg:m-0 stg:min-w-0 stg:flex stg:flex-col stg:gap-2 stg:border-0 stg:p-0", className)} disabled={disabled}>
       <legend className="stg:mb-1 stg:text-sm stg:font-semibold stg:text-foreground">Network</legend>
-      <div className="stg:space-y-1.5">
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
         <label className="stg:flex stg:items-start stg:gap-2 stg:text-xs stg:text-foreground">
           <Radio
             name={`${baseId}-type`}
@@ -202,8 +202,8 @@ export function NetworkingFields({ value, onChange, disabled = false, availabili
       </div>
 
       {value.type === "limited" && (
-        <div className="stg:space-y-2 stg:pl-5">
-          <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-2 stg:pl-5">
+          <div className="stg:flex stg:flex-col stg:gap-1">
             <label htmlFor={`${baseId}-hosts`} className={labelClasses}>
               Websites
             </label>
@@ -283,7 +283,7 @@ export function PackagesFields({ value, onChange, disabled = false, availability
   const baseId = useId();
 
   return (
-    <fieldset className={cn("stg:m-0 stg:min-w-0 stg:space-y-2 stg:border-0 stg:p-0", className)} disabled={disabled || unavailable}>
+    <fieldset className={cn("stg:m-0 stg:min-w-0 stg:flex stg:flex-col stg:gap-2 stg:border-0 stg:p-0", className)} disabled={disabled || unavailable}>
       <legend className="stg:mb-1 stg:text-sm stg:font-semibold stg:text-foreground">Packages</legend>
       <p className={hintClasses}>
         {unavailable
@@ -292,7 +292,7 @@ export function PackagesFields({ value, onChange, disabled = false, availability
       </p>
       <div className="stg:grid stg:grid-cols-1 stg:gap-2 stg:sm:grid-cols-2">
         {PACKAGE_MANAGERS.map((manager) => (
-          <div key={manager} className="stg:space-y-1">
+          <div key={manager} className="stg:flex stg:flex-col stg:gap-1">
             <label htmlFor={`${baseId}-${manager}`} className={labelClasses}>
               {PACKAGE_MANAGER_HINTS[manager].label}
             </label>
