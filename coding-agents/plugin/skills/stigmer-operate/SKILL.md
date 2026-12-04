@@ -54,7 +54,7 @@ this table, then read its page.
 
 | The person needs | The piece | Never | Page |
 | --- | --- | --- | --- |
-| Stigmer on their own machines | The single image for evaluation; Docker Compose for a team on one machine; the Stigmer operator and one `Stigmer` resource on a cluster | the single image for a team's daily use; hand-written Kubernetes manifests; editing the objects the operator creates | https://stigmer.ai/docs/guides/self-hosting/overview |
+| Stigmer on their own machines | The single image for evaluation; Docker Compose for a team on one machine; the Stigmer operator and one `Stigmer` resource on a cluster | the single image for a team's daily use; hand-written Kubernetes manifests; editing the objects the operator creates | https://stigmer.ai/docs/guides/self-hosting |
 | People signing in | Their own OIDC provider, set with the four `STIGMER_OIDC_` settings on Compose or `spec.identity.oidc` on the operator; or the operator's bundled sign-in | Stigmer's hosted login on their server; editing `docker-compose.yml` or the objects the operator creates | https://stigmer.ai/docs/guides/self-hosting/authentication |
 | A machine calling Stigmer (CI, a script) | A service account's API key, with the smallest role | a person's key | https://stigmer.ai/docs/guides/authentication/service-accounts |
 | Who may run or change what | The Organization's roles; one Agent's Editor on Enterprise and Cloud only | a per-Agent permission on open source; Viewers running Agents | https://stigmer.ai/docs/sharing-and-access |
@@ -72,7 +72,7 @@ The single image (`docker run`) is for evaluation only, and the page says
 why: it has no sign-in, so it trusts every caller and can't be given one,
 and an upgrade ends runs in flight. A team on one machine runs the Docker Compose stack; a team with a
 cluster installs the Stigmer operator and declares one `Stigmer` resource. Page:
-https://stigmer.ai/docs/guides/self-hosting/overview, then the shape's own
+https://stigmer.ai/docs/guides/self-hosting, then the shape's own
 page (https://stigmer.ai/docs/guides/self-hosting/all-in-one,
 https://stigmer.ai/docs/guides/self-hosting/docker-compose,
 https://stigmer.ai/docs/guides/self-hosting/kubernetes).

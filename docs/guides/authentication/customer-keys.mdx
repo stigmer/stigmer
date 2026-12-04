@@ -15,13 +15,13 @@ customer can name, put a key in it, and replace the key when it rotates.
 
 Which setup keeps one customer's keys away from another depends on how your
 customers' people reach Stigmer, which you chose on the
-[authentication overview](/docs/guides/authentication/overview).
+[authentication overview](/docs/guides/authentication).
 
-| Your customers' people                                                                                                                  | Where a customer's keys live                                                | Who can name them                                                                             |
-| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Sign in as themselves: the console, or your own sign-in through an [Federation Issuer](/docs/guides/authentication/federation/overview) | Each person's own My vault; a team's key in a shared vault the team may use | That person alone; for a shared vault, the people granted its use                             |
-| Get a token your backend [mints with a service account's key](/docs/guides/authentication/product-users), all in your Organization      | One private shared vault per customer                                       | On Stigmer Cloud, the customer's accounts you grant **Can use**; on open source, your backend |
-| Each customer is a [child organization](/docs/guides/authentication/federation/child-organizations)                                     | A shared vault in that customer's child, with **Organization** visibility   | The child's members, who are that customer's people, and your Organization's admins           |
+| Your customers' people                                                                                                             | Where a customer's keys live                                                | Who can name them                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Sign in as themselves: the console, or your own sign-in through an [Federation Issuer](/docs/guides/authentication/federation)     | Each person's own My vault; a team's key in a shared vault the team may use | That person alone; for a shared vault, the people granted its use                             |
+| Get a token your backend [mints with a service account's key](/docs/guides/authentication/product-users), all in your Organization | One private shared vault per customer                                       | On Stigmer Cloud, the customer's accounts you grant **Can use**; on open source, your backend |
+| Each customer is a [child organization](/docs/guides/authentication/federation/child-organizations)                                | A shared vault in that customer's child, with **Organization** visibility   | The child's members, who are that customer's people, and your Organization's admins           |
 
 <Callout type="warn">
   In one Organization shared by several customers, never give a customer's vault

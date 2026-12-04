@@ -1,12 +1,10 @@
 {
-  "title": "Self-hosting",
   "pages": [
-    "overview",
     "cloud-vs-self-hosted",
     "all-in-one",
     "docker-compose",
     "kubernetes",
-    "kubernetes-reference",
+    "kubernetes-reference/stigmer",
     "authentication",
     "operations",
     "runners",
