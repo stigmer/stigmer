@@ -203,12 +203,12 @@ export function EnvVarForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className={cn("stg:w-72 stg:space-y-3", className)}
+      className={cn("stg:w-72 stg:flex stg:flex-col stg:gap-3", className)}
       aria-label={resolvedAriaLabel}
     >
       {/* Header */}
       {title && (
-        <div className="stg:space-y-0.5">
+        <div className="stg:flex stg:flex-col stg:gap-0.5">
           <h3 className="stg:text-xs stg:font-medium stg:text-foreground">{title}</h3>
           {description && (
             <p className="stg:text-2xs stg:text-muted-foreground">
@@ -222,7 +222,7 @@ export function EnvVarForm({
       <div className="stg:relative">
         {fields.canScrollUp && <ScrollFade position="top" />}
 
-        <div ref={fields.scrollRef} className="stg:max-h-64 stg:space-y-2.5 stg:overflow-y-auto">
+        <div ref={fields.scrollRef} className="stg:max-h-64 stg:flex stg:flex-col stg:gap-2.5 stg:overflow-y-auto">
           {variables.map((variable, idx) => {
             const inputId = `${instanceId}-env-${variable.key}`;
             const descId = variable.description
@@ -231,7 +231,7 @@ export function EnvVarForm({
             const isRevealed = revealedKeys.has(variable.key);
 
             return (
-              <div key={variable.key} className="stg:space-y-1">
+              <div key={variable.key} className="stg:flex stg:flex-col stg:gap-1">
                 <label
                   htmlFor={inputId}
                   className="stg:flex stg:items-baseline stg:gap-1.5 stg:text-2xs stg:font-medium stg:text-muted-foreground"
