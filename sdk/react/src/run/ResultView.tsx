@@ -249,7 +249,7 @@ function DiffResultView({
   // header (path + ± stats) is this view's own, so the DiffViewer is used
   // without its filePath header to avoid a duplicate path.
   return (
-    <div className={cn("stg:space-y-1", className)} data-cursor-target="file-diff">
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)} data-cursor-target="file-diff">
       {(showPath || showStatsRow) && (
         <div className="stg:flex stg:items-center stg:gap-2 stg:text-muted-foreground">
           {showPath && (
@@ -357,8 +357,8 @@ function SearchResultView({
       : null;
 
   return (
-    <div className={cn("stg:space-y-1", className)}>
-      {header && <span className="stg:font-medium stg:text-muted-foreground">{header}</span>}
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
+      {header && <span className="stg:self-start stg:font-medium stg:text-muted-foreground">{header}</span>}
       {kind === "files" ? (
         <SearchFileList matches={matches} />
       ) : (
@@ -461,9 +461,9 @@ function ListResultView({
     return <p className={cn("stg:text-xs stg:text-muted-foreground", className)}>Empty</p>;
   }
   return (
-    <div className={cn("stg:space-y-1", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
       {showCount && (
-        <span className="stg:font-medium stg:text-muted-foreground">
+        <span className="stg:self-start stg:font-medium stg:text-muted-foreground">
           {count} {count === 1 ? "file" : "files"}
         </span>
       )}
@@ -509,7 +509,7 @@ function FileResultView({
     );
   }
   return (
-    <div className={cn("stg:space-y-1", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
       {showFileName && view.path && (
         <FilePathLink path={view.path} className="stg:text-xs" />
       )}
@@ -579,12 +579,12 @@ function OutputRefImage({ storageKey, className }: { storageKey: string; classNa
     );
   }
   return (
-    <div className={cn("stg:space-y-1", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
       <a
         href={url}
         target="_blank"
         rel="noreferrer"
-        className="stg:inline-block stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+        className="stg:inline-block stg:self-start stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
       >
         <img
           src={url}
@@ -614,17 +614,17 @@ function OutputRefText({ view, className }: { view: OutputRefView; className?: s
   const sizeSuffix = view.sizeBytes ? ` (${formatBytes(view.sizeBytes)})` : "";
 
   return (
-    <div className={cn("stg:space-y-1", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
       {!expanded ? (
         <>
           {view.preview && (
-            <CollapsiblePre content={view.preview} className="stg:text-foreground" />
+            <CollapsiblePre content={view.preview} className="stg:text-foreground" toggleClassName="stg:mt-0" />
           )}
           <button
             type="button"
             onClick={() => setExpanded(true)}
             // eslint-disable-next-line stigmer/no-handrolled-button -- the session viewer's own output controls, which passed as built; their redraw is #3251
-            className="stg:inline-block stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+            className="stg:inline-block stg:self-start stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
           >
             View full output{sizeSuffix}
           </button>
@@ -634,15 +634,15 @@ function OutputRefText({ view, className }: { view: OutputRefView; className?: s
       ) : error ? (
         <p className="stg:text-xs stg:text-destructive">Couldn&apos;t load full output. Try again.</p>
       ) : content !== null ? (
-        <div className="stg:space-y-1">
-          <CollapsiblePre content={content} className="stg:text-foreground" />
+        <div className="stg:flex stg:flex-col stg:gap-1">
+          <CollapsiblePre content={content} className="stg:text-foreground" toggleClassName="stg:mt-0" />
           {isTruncated && (
             <button
               type="button"
               onClick={() => download(view.storageKey)}
               disabled={isDownloading}
               // eslint-disable-next-line stigmer/no-handrolled-button -- the session viewer's own output controls, which passed as built; their redraw is #3251
-              className="stg:inline-block stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:disabled:opacity-50"
+              className="stg:inline-block stg:self-start stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:disabled:opacity-50"
             >
               {isDownloading ? "Preparing download…" : `Output truncated — download full file${sizeSuffix}`}
             </button>
@@ -655,8 +655,8 @@ function OutputRefText({ view, className }: { view: OutputRefView; className?: s
 
 function ErrorResultView({ message, className }: { message: string; className?: string }) {
   return (
-    <div className={cn("stg:space-y-1", className)}>
-      <span className="stg:font-medium stg:text-destructive">Error</span>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
+      <span className="stg:self-start stg:font-medium stg:text-destructive">Error</span>
       <CodeBlock
         wrap
         className="stg:rounded-md stg:border stg:border-destructive/20 stg:bg-destructive-subtle stg:p-2 stg:text-destructive"

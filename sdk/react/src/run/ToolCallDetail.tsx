@@ -100,7 +100,7 @@ export function ToolCallDetail({
   const created = useFileReviewRowFile(toolUse.runId, category === "write" ? primaryArg : null)?.change === "added";
 
   return (
-    <div className={cn("stg:space-y-2 stg:text-xs", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-2 stg:text-xs", className)}>
       <CategoryDetail
         toolUse={toolUse}
         category={category}
@@ -491,8 +491,8 @@ function SearchQueryBlock({
 }) {
   const label = category === "list" ? "Path" : "Query";
   return (
-    <div className="stg:space-y-1">
-      <span className="stg:font-medium stg:text-muted-foreground">{label}</span>
+    <div className="stg:flex stg:flex-col stg:gap-1">
+      <span className="stg:self-start stg:font-medium stg:text-muted-foreground">{label}</span>
       <code className="stg:block stg:whitespace-pre-wrap stg:break-words stg:rounded stg:bg-muted stg:px-1.5 stg:py-0.5 stg:font-mono stg:text-foreground">
         {value}
       </code>

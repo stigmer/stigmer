@@ -63,7 +63,7 @@ export function McpToolDetail({ toolUse, className }: McpToolDetailProps) {
       : null;
 
   return (
-    <div className={cn("stg:space-y-3 stg:text-xs", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-3 stg:text-xs", className)}>
       {/* The app, the tool and the time are on the step's own line; the body
           is the call's fields, and a short answer as the last of them. */}
       {(Object.keys(toolUse.input).length > 0 || shortResult !== null) && (
@@ -79,7 +79,7 @@ export function McpToolDetail({ toolUse, className }: McpToolDetailProps) {
         // A failed call's answer is an error, said as one, never laid out as
         // the tool's fields.
         // The step's line already says it couldn't; the box says why.
-        <pre role="alert" className={cn(STEP_INSET, "stg:whitespace-pre-wrap stg:break-words")}>
+        <pre role="alert" className={cn(STEP_INSET, "stg:m-0 stg:whitespace-pre-wrap stg:break-words")}>
           {result}
         </pre>
       ) : (
@@ -115,8 +115,8 @@ function McpOffloadedOutputView({
   readonly preview: string;
 }) {
   return (
-    <div className="stg:space-y-1">
-      <span className="stg:font-medium stg:text-muted-foreground">Result</span>
+    <div className="stg:flex stg:flex-col stg:gap-1">
+      <span className="stg:self-start stg:font-medium stg:text-muted-foreground">Result</span>
       {fullOutput.isImage ? (
         <McpOffloadedImage storageKey={fullOutput.storageKey} />
       ) : (
@@ -147,7 +147,7 @@ function McpOffloadedImage({ storageKey }: { readonly storageKey: string }) {
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="stg:inline-block stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+      className="stg:inline-block stg:self-start stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
     >
       <img
         src={url}
@@ -179,14 +179,14 @@ function McpOffloadedText({
   const size = Number(fullOutput.sizeBytes);
   const sizeSuffix = size ? ` (${formatBytes(size)})` : "";
   const previewClass = "stg:max-h-80 stg:overflow-auto stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:p-2 stg:text-foreground";
-  const linkClass = "stg:inline-block stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring";
+  const linkClass = "stg:inline-block stg:self-start stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring";
 
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       {!expanded ? (
         <>
           {preview && (
-            <CollapsiblePre content={preview} className={previewClass} />
+            <CollapsiblePre content={preview} className={previewClass} toggleClassName="stg:mt-0" />
           )}
           {/* eslint-disable-next-line stigmer/no-handrolled-button -- the session viewer's own output controls, which passed as built; their redraw is #3251 */}
           <button type="button" onClick={() => setExpanded(true)} className={linkClass}>
@@ -198,8 +198,8 @@ function McpOffloadedText({
       ) : error ? (
         <p className="stg:text-xs stg:text-destructive">Couldn&apos;t load full output. Try again.</p>
       ) : content !== null ? (
-        <div className="stg:space-y-1">
-          <CollapsiblePre content={content} className={previewClass} />
+        <div className="stg:flex stg:flex-col stg:gap-1">
+          <CollapsiblePre content={content} className={previewClass} toggleClassName="stg:mt-0" />
           {isTruncated && (
             <button
               type="button"
@@ -298,11 +298,11 @@ export function McpArgsView({ args, result }: McpArgsViewProps) {
   }
 
   return (
-    <div className="stg:space-y-2">
+    <div className="stg:flex stg:flex-col stg:gap-2">
       {(scalars.length > 0 || result !== undefined) && (
         // The step's one box, in the sans: the app's keys muted, their
         // values at the foreground (the drawing's `.kv`).
-        <dl className="stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-lg stg:border stg:border-border-muted stg:bg-muted-faint stg:px-3 stg:py-2 stg:text-xs">
+        <dl className="stg:m-0 stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-lg stg:border stg:border-border-muted stg:bg-muted-faint stg:px-3 stg:py-2 stg:text-xs">
           {scalars.map(([key, value]) => (
             <ScalarRow key={key} label={key} value={value} />
           ))}
@@ -349,9 +349,9 @@ function McpResultView({ result }: { result: string }) {
   const parsed = parseMcpResult(result);
 
   return (
-    <div className="stg:space-y-1">
-      <span className="stg:text-muted-foreground">result</span>
-      <CollapsiblePre content={parsed} className={cn(STEP_INSET, "stg:max-h-80 stg:overflow-auto stg:whitespace-pre-wrap stg:break-words")} />
+    <div className="stg:flex stg:flex-col stg:gap-1">
+      <span className="stg:self-start stg:text-muted-foreground">result</span>
+      <CollapsiblePre content={parsed} className={cn(STEP_INSET, "stg:max-h-80 stg:overflow-auto stg:whitespace-pre-wrap stg:break-words")} toggleClassName="stg:mt-0" />
     </div>
   );
 }

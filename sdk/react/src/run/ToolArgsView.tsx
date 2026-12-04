@@ -181,7 +181,7 @@ function FileArgsView({
   }, [category, args]);
 
   return (
-    <div className="stg:space-y-1.5">
+    <div className="stg:flex stg:flex-col stg:gap-1.5">
       {showFileName && (
         <div className="stg:flex stg:items-center stg:gap-1.5 stg:text-xs">
           <FilePathIcon />
@@ -216,7 +216,7 @@ function McpArgsPreview({
   mcpServerSlug: string;
 }) {
   return (
-    <div className="stg:space-y-2">
+    <div className="stg:flex stg:flex-col stg:gap-2">
       <McpMetadataRow
         mcpServerSlug={mcpServerSlug}
         toolName={toolName}

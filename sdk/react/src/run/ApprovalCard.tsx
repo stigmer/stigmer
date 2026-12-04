@@ -335,7 +335,7 @@ export function ApprovalCardBody({
   }
 
   return (
-    <div className={cn("stg:px-3 stg:py-2.5 stg:space-y-2", className)}>
+    <div className={cn("stg:px-3 stg:py-2.5 stg:flex stg:flex-col stg:gap-2", className)}>
       {showMessage && (
         <p className="stg:text-xs stg:text-foreground">{message}</p>
       )}

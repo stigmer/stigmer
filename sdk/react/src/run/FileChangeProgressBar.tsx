@@ -76,7 +76,7 @@ export const FileChangeProgressBar = memo(function FileChangeProgressBar({
       expanded={expanded}
       onToggle={() => setExpanded((prev) => !prev)}
       below={
-        <ul className={cn(UNSTYLED_LIST, "stg:max-h-[30vh] stg:space-y-1 stg:overflow-y-auto")}>
+        <ul className={cn(UNSTYLED_LIST, "stg:max-h-[30vh] stg:flex stg:flex-col stg:gap-1 stg:overflow-y-auto")}>
           {entries.map((entry) => {
             const path = entry.pathAfter || entry.pathBefore;
             const at = path.lastIndexOf("/");
