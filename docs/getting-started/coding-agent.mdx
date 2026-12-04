@@ -12,9 +12,10 @@ If you work in a coding agent, it can do the whole setup with you. Open your
 app's folder in Claude Code, Cursor or Codex and paste this:
 
 ```text title="Paste into your coding agent"
-Set up Stigmer for this project. Install its command line
-(`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`),
-run `stigmer coding-agent`, and follow what it prints.
+Set up Stigmer for this project. Install the latest command line
+(`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`),
+and if `stigmer version` is older than `npm view @stigmer/cli version`, update
+it first. Then run `stigmer coding-agent` and follow what it prints.
 ```
 
 The console offers the same prompt under its first question ("Let your coding

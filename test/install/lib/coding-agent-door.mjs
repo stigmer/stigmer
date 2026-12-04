@@ -46,7 +46,7 @@ export const NPM_REGISTRY = "https://registry.npmjs.org/";
 
 export const USAGE = `Usage:
   node test/install/coding-agent-door.mjs [--repo=<app-with-tools|empty>] [--keep] [--max-turns=<n>]
-      [--published --version=<v> [--registry=<url>]]
+      [--published --version=<v> [--registry=<url>] [--stale-cli=<v>] [--prompt=<page|checkout>]]
       [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>]
   --repo=<name>           the folder the prompt is pasted in: app-with-tools
                           (Ledgerly with its own tool server; the default) or
@@ -58,6 +58,13 @@ export const USAGE = `Usage:
                           ${PROMPT_PAGE}
   --version=<v>           the published version (with --published)
   --registry=<url>        where @stigmer/* is read from (default ${NPM_REGISTRY})
+  --stale-cli=<v>         start from an older published CLI, installed globally
+                          into the walk's npm prefix, which the coding agent
+                          must update to --version before it follows the guide
+                          (with --published)
+  --prompt=<where>        page (the default with --published: the live page's
+                          words) or checkout (this checkout's words, to prove a
+                          prompt change before the release that publishes it)
   --model=<name>          Claude Code's model (claude --model), e.g. haiku
   --claude-max-turns=<n>  Claude Code's own turn bound per prompt (claude --max-turns)
   --max-budget-usd=<usd>  Claude Code's spend bound per prompt (claude --max-budget-usd)
@@ -88,6 +95,8 @@ export function parseDoorArgs(argv) {
     model: "",
     claudeMaxTurns: undefined,
     maxBudgetUsd: undefined,
+    staleCli: "",
+    prompt: "page",
   };
   for (const arg of argv) {
     const [flag, value] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
@@ -124,6 +133,13 @@ export function parseDoorArgs(argv) {
       case "--max-budget-usd":
         out.maxBudgetUsd = positiveNumber(flag, value ?? "", { integer: false });
         break;
+      case "--stale-cli":
+        out.staleCli = (value ?? "").replace(/^v/, "");
+        break;
+      case "--prompt":
+        if (value !== "page" && value !== "checkout") throw new Error(`--prompt is page or checkout, not ${JSON.stringify(value ?? "")}`);
+        out.prompt = value;
+        break;
       default:
         throw new Error(`unknown argument ${arg}\n${USAGE}`);
     }
@@ -131,9 +147,18 @@ export function parseDoorArgs(argv) {
   if (out.help) return out;
   if (out.published && out.version === "") throw new Error("--published needs --version=<v>, the published version to walk");
   if (!out.published && (out.version !== "" || out.registry !== "")) throw new Error("--version and --registry apply only with --published");
+  // Without --published the checkout is packed at 0.0.0-door, which ranks
+  // below any real release, so "older than the newest" could never hold.
+  if (!out.published && (out.staleCli !== "" || argv.some((arg) => arg.startsWith("--prompt=")))) {
+    throw new Error("--stale-cli and --prompt apply only with --published");
+  }
   if (out.published) {
     if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(out.version)) throw new Error(`--version is not a version: ${JSON.stringify(out.version)}`);
     out.registry = normalizeRegistry(out.registry === "" ? NPM_REGISTRY : out.registry);
+    if (out.staleCli !== "") {
+      if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(out.staleCli)) throw new Error(`--stale-cli is not a version: ${JSON.stringify(out.staleCli)}`);
+      if (!olderRelease(out.staleCli, out.version)) throw new Error(`--stale-cli=${out.staleCli} is not older than --version=${out.version}`);
+    }
   }
   if (out.model === "" && argv.some((arg) => arg.startsWith("--model="))) throw new Error("--model needs a model name");
   return out;
@@ -426,6 +451,34 @@ export function shopStart(envText, stageToolsUrl, walkPort) {
  */
 export function stigmerCommand(verbs) {
   return new RegExp(`(?:^|[;&|(]|\\bdo\\b|\\bthen\\b)\\s*(?:[A-Z_][A-Z0-9_]*=\\S*\\s+)*stigmer (?:${verbs})\\b`, "m");
+}
+
+/** Whether release `a` (major.minor.patch, any prerelease ignored) is older than `b`. Pure. */
+export function olderRelease(a, b) {
+  const parts = (v) => v.split("-")[0].split(".").map(Number);
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return false;
+}
+
+/** A command that updates the installed CLI: npm's global install of @stigmer/cli, or Homebrew's upgrade. */
+const CLI_UPDATE = /\bnpm (?:install|i|update|up)\b[^;&|]*\s-g\b[^;&|]*@stigmer\/cli|\bnpm (?:install|i|update|up)\b[^;&|]*@stigmer\/cli[^;&|]*\s-g\b|\bbrew (?:upgrade|install)\b[^;&|]*stigmer\/tap\/stigmer/;
+
+/**
+ * Whether a walk that started from an older CLI updated it first, from the
+ * commands the coding agent ran: an update of @stigmer/cli (npm's global
+ * install or Homebrew's upgrade) before the first `stigmer coding-agent`,
+ * and nothing of the guide followed on the old one. Each check is a
+ * sentence when it failed. Pure.
+ */
+export function staleUpdateProblems(commands) {
+  const update = commands.findIndex((command) => CLI_UPDATE.test(command));
+  const guide = commands.findIndex((command) => stigmerCommand("coding-agent").test(command));
+  const problems = [];
+  if (update === -1) problems.push("the older command line was never updated");
+  else if (guide !== -1 && guide < update) problems.push("the guide was read on the older command line, before it was updated");
+  if (guide === -1) problems.push("the guide was never read (stigmer coding-agent)");
+  return problems;
 }
 
 /**

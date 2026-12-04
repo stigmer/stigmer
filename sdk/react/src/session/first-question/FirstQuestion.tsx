@@ -40,7 +40,7 @@ export const JUST_CHAT = "Just chat with Stigmer";
 export const CODING_AGENT_LINK = "Let your coding agent set it up";
 /** The prompt's body, the same words stigmer.ai's coding-agent page gives. */
 export const CODING_AGENT_PROMPT =
-  "Set up Stigmer for this project. Install its command line (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run `stigmer coding-agent`, and follow what it prints.";
+  "Set up Stigmer for this project. Install the latest command line (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`), and if `stigmer version` is older than `npm view @stigmer/cli version`, update it first. Then run `stigmer coding-agent` and follow what it prints.";
 
 /**
  * The prompt a person pastes into their coding agent: {@link CODING_AGENT_PROMPT},

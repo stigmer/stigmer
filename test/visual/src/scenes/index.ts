@@ -6,7 +6,7 @@ import { bringOthersInScene } from "./bring-others-in.tsx";
 import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } from "../catalog.ts";
 import { inheritedOpenAiKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ORGANIZATION_EVALS, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
 import { agentChatScene, agentChatSetupFailedScene } from "./agent-chat.tsx";
-import { agentComputerScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
+import { agentComputerScene, agentLongInstructionsScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
 import {
   agentPageReadScene,
   environmentDetailScene,
@@ -36,7 +36,7 @@ import {
 } from "./settings-pages.tsx";
 import { SETTINGS_ROUTE_DRAWINGS } from "./settings-routes.tsx";
 import { partsScene } from "./parts.tsx";
-import { helpNoneScene, helpScene } from "./help.tsx";
+import { helpNoneScene, helpScene, sidebarRecentsScene } from "./help.tsx";
 import { AROUND_CONSOLE_DRAWINGS } from "./around-console.tsx";
 import { DESKTOP_SCREEN_DRAWINGS } from "./desktop-screens.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -181,6 +181,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   ...SETTINGS_ROUTE_DRAWINGS,
   "agent-profile-owner": () => agentProfileScene("owner"),
   "agent-profile-viewer": () => agentProfileScene("reader"),
+  "agent-profile-owner-long-instructions": () => agentLongInstructionsScene("owner"),
+  "agent-profile-viewer-long-instructions": () => agentLongInstructionsScene("reader"),
   "agent-profile-no-computer": () => agentComputerScene("off"),
   "agent-profile-computer-refused": () => agentComputerScene("refused"),
   "agent-profile-channels": () => agentProfileScene("owner"),
@@ -398,6 +400,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "from-hooks-waiting-on-app": fromHooksWaitingOnAppScene,
   parts: partsScene,
   help: helpScene,
+  "sidebar-recents": sidebarRecentsScene,
   "help-none": helpNoneScene,
   ...AROUND_CONSOLE_DRAWINGS,
   ...DESKTOP_SCREEN_DRAWINGS,

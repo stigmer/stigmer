@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
@@ -18,6 +18,7 @@ import { EmptyState } from "../empty-state/EmptyState.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
+import { BoundedContent } from "../internal/BoundedContent.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -61,7 +62,10 @@ import { MakeItYoursTab, type MakeItYoursLinks } from "../journey/MakeItYoursTab
 import { isJourneyAgentSlug } from "@stigmer/examples/journey";
 import { InAppTab, type InAppLinks } from "../app-handover/InAppTab.js";
 
-const INSTRUCTIONS_COLLAPSED_HEIGHT = "12rem";
+// How much of a long field the Overview shows before "Show more": the same in
+// the owner's and the reader's view.
+const INSTRUCTIONS_COLLAPSED_HEIGHT = "stg:max-h-48";
+const DESCRIPTION_COLLAPSED_HEIGHT = "stg:max-h-20";
 
 const MAKE_IT_YOURS_TAB: TabItem = { id: "make-it-yours", label: "Make it yours" };
 const OVERVIEW_TAB: TabItem = { id: "overview", label: "Overview" };
@@ -900,7 +904,7 @@ function AgentOverview({
       {showDescription && (
         <Section title="Description" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-4">
+            <div className="stg:p-4">
               <InlineEditTextarea
                 value={spec?.description || ""}
                 onSave={(v) => saveField?.("description", v || undefined) ?? Promise.resolve(false)}
@@ -908,6 +912,7 @@ function AgentOverview({
                 error={errorFor("description")}
                 placeholder="Add a description"
                 minRows={2}
+                collapsedHeight={DESCRIPTION_COLLAPSED_HEIGHT}
               />
             </div>
           ) : (
@@ -921,7 +926,7 @@ function AgentOverview({
       {showInstructions && (
         <Section title="Instructions" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-72 stg:overflow-y-auto stg:p-4">
+            <div className="stg:p-4">
               <InlineEditTextarea
                 value={spec?.instructions ?? ""}
                 onSave={handleInstructionsSave}
@@ -929,6 +934,7 @@ function AgentOverview({
                 error={errorFor("instructions")}
                 placeholder="Add instructions for the agent"
                 minRows={4}
+                collapsedHeight={INSTRUCTIONS_COLLAPSED_HEIGHT}
               />
             </div>
           ) : (
@@ -1079,47 +1085,19 @@ function AgentOverview({
 // Internal section components
 // ---------------------------------------------------------------------------
 
-function InstructionsContent({ text }: { readonly text: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const contentId = useId();
-  const contentRef = useRef<HTMLPreElement>(null);
-  const [overflows, setOverflows] = useState(false);
-
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    setOverflows(el.scrollHeight > el.clientHeight);
-  }, [text]);
-
+/**
+ * The reader's view of an agent's instructions: the same bound, fade and
+ * "Show more" as the owner's editable field, ending in the card's colour.
+ *
+ * @internal Exported for the kit's layout test; not part of the public API.
+ */
+export function InstructionsContent({ text }: { readonly text: string }) {
   return (
-    <div className="stg:relative">
-      <CodeBlock
-        id={contentId}
-        ref={contentRef}
-        size="sm"
-       
-        wrap
-        className={cn("stg:overflow-y-auto stg:transition-[max-height] stg:duration-200", !expanded && "stg:overflow-hidden")}
-        style={{ maxHeight: expanded ? "none" : INSTRUCTIONS_COLLAPSED_HEIGHT }}
-      >
+    <BoundedContent maxHeightClass={INSTRUCTIONS_COLLAPSED_HEIGHT} surface="card">
+      <CodeBlock size="sm" wrap>
         {text}
       </CodeBlock>
-      {!expanded && overflows && (
-        <div className="stg:pointer-events-none stg:absolute stg:inset-x-0 stg:bottom-10 stg:h-8 stg:bg-gradient-to-t stg:from-background stg:to-transparent" />
-      )}
-      {overflows && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          aria-controls={contentId}
-          // eslint-disable-next-line stigmer/no-handrolled-button -- a disclosure (aria-expanded) drawn in the link colour on the agent page, which passed as built; the agent page's own redesign owns its look
-          className="stg:mt-2 stg:text-xs stg:font-medium stg:text-primary stg:transition-colors stg:hover:text-primary-muted"
-        >
-          {expanded ? "Show less" : "Show more"}
-        </button>
-      )}
-    </div>
+    </BoundedContent>
   );
 }
 

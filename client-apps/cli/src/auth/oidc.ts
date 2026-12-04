@@ -19,7 +19,8 @@
 //     offline_access`, `audience` (Auth0 needs it to mint an access token for
 //     the API; other providers ignore it) and `prompt=login`;
 //   - `postTokenForm`: one form POST to a token or device endpoint, answered as
-//     a token set or as the provider's own error code and words.
+//     a token set or as the provider's own error code and words; the set
+//     names who signed in when the ID token carries an email, for display.
 
 import { getDomain } from "tldts";
 import { CliExitError, ExitCode } from "../errors/index.js";
@@ -46,6 +47,13 @@ export interface TokenSet {
   readonly refreshToken?: string;
   /** Absolute expiry as an RFC 3339 string, derived from `expires_in`. */
   readonly expiresAt?: string;
+  /**
+   * Who signed in, read from the ID token's `email` claim, for display only
+   * (the browser's page and the terminal's result). The token came straight
+   * from the token endpoint, over TLS or this machine's loopback, and nothing
+   * trusts this value; its signature is not checked, and it is never stored.
+   */
+  readonly email?: string;
 }
 
 export const SCOPES = "openid profile email offline_access";
@@ -216,22 +224,42 @@ export class ProviderError extends Error {
   }
 }
 
-/** POST a form and answer the JSON body; a refusal throws {@link ProviderError}. */
-export async function postForm(endpoint: string, form: Record<string, string>): Promise<Record<string, unknown>> {
+/**
+ * POST a form and answer the JSON body; a refusal throws {@link ProviderError}.
+ * A provider that does not answer within `timeoutMs` fails the call, so a
+ * sign-in never hangs with the browser's tab still waiting on it.
+ */
+export async function postForm(
+  endpoint: string,
+  form: Record<string, string>,
+  timeoutMs = 30_000,
+): Promise<Record<string, unknown>> {
   let response: Response;
+  let body: Record<string, unknown>;
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
     response = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
       body: new URLSearchParams(form).toString(),
+      signal,
     });
+    body = (await response.json().catch((err: unknown) => {
+      if (signal.aborted) throw err;
+      return {};
+    })) as Record<string, unknown>;
   } catch (err) {
+    if (signal.aborted) {
+      throw new CliExitError(
+        `the sign-in provider did not answer within ${Math.round(timeoutMs / 1000)} seconds`,
+        ExitCode.Connection,
+      );
+    }
     throw new CliExitError(
       `failed to reach the sign-in provider: ${(err as Error).message}`,
       ExitCode.Connection,
     );
   }
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
     const code = typeof body.error === "string" ? body.error : `HTTP ${response.status}`;
     const description = typeof body.error_description === "string" ? body.error_description : undefined;
@@ -266,5 +294,21 @@ export function tokenSetOf(body: Record<string, unknown>): TokenSet {
       ? { refreshToken: body.refresh_token }
       : {}),
     ...(expiresIn === undefined ? {} : { expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString() }),
+    ...emailOf(body.id_token),
   };
+}
+
+/** The `email` claim of an ID token's payload, unverified, for display; nothing when it has none. */
+function emailOf(idToken: unknown): { email?: string } {
+  if (typeof idToken !== "string") return {};
+  const payload = idToken.split(".")[1];
+  if (payload === undefined) return {};
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof claims !== "object" || claims === null) return {};
+    const email = (claims as Record<string, unknown>).email;
+    return typeof email === "string" && email !== "" ? { email } : {};
+  } catch {
+    return {};
+  }
 }

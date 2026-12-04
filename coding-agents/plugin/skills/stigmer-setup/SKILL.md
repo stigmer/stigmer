@@ -62,8 +62,18 @@ commands that version has.
 ## 0. The command line and the plugin
 
 Run `stigmer version`. If it is missing, ask the person, then install it with
-`npm install -g @stigmer/cli` (or `brew install stigmer/tap/stigmer` on a Mac
-with Homebrew).
+`npm install -g @stigmer/cli@latest` (or `brew install stigmer/tap/stigmer` on
+a Mac with Homebrew).
+
+If it is there, compare it with `npm view @stigmer/cli version`, the newest
+release. When the installed one is older, say so in one line and update it
+before anything else, for however it was installed:
+`brew upgrade stigmer/tap/stigmer` or `npm install -g @stigmer/cli@latest`. An
+older command line prints an older version of this guide.
+
+When npm warns that the Node.js version is unsupported (`EBADENGINE`), tell the
+person the command line needs Node.js 22 (22.19 or newer) or Node.js 24 or
+newer, and go on: the update still installs.
 
 Then the plugin, whether or not the command line was already there. This is
 your first question to the person: ask it now, before step 1, and wait for

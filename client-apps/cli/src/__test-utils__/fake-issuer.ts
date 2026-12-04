@@ -6,8 +6,11 @@
 // the state, `/token` for the code, refresh and device grants, and
 // `/device/code`. Device polls answer from a script (`deviceAnswers`:
 // `authorization_pending`, `slow_down`, `access_denied`, `expired_token`,
-// then `approve`), so each arm of the poll is reachable. Every form the
-// issuer receives is kept, so a test can assert what the CLI sent.
+// then `approve`), so each arm of the poll is reachable. The code exchange can
+// be refused (`codeRefusal`), and its token set can carry an ID token with
+// chosen claims (`idTokenClaims`, unsigned: the CLI reads it for display
+// only). Every form the issuer receives is kept, so a test can assert what
+// the CLI sent.
 //
 // The shared hermetic issuer (`test/support`'s local-oidc-issuer) proves the
 // same flows against a real server in the install layer; this one lives here
@@ -39,6 +42,10 @@ export interface FakeIssuerOptions {
   readonly deviceCodeAnswer?: { readonly status: number; readonly body: unknown };
   /** The state `/authorize` sends back, in place of the one it was given (a forged callback). */
   readonly stateOverride?: string;
+  /** Refuse every authorization code with this error, as a provider does. */
+  readonly codeRefusal?: { readonly error: string; readonly error_description?: string };
+  /** The claims of an ID token added to every token set. */
+  readonly idTokenClaims?: Readonly<Record<string, unknown>>;
 }
 
 export interface FakeIssuer {
@@ -66,6 +73,7 @@ export async function startFakeIssuer(options: FakeIssuerOptions = {}): Promise<
     refresh_token: `refresh-${randomBytes(6).toString("hex")}`,
     token_type: "Bearer",
     expires_in: 300,
+    ...(options.idTokenClaims === undefined ? {} : { id_token: unsignedJwt(options.idTokenClaims) }),
   });
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -124,6 +132,10 @@ export async function startFakeIssuer(options: FakeIssuerOptions = {}): Promise<
     }
     switch (form.get("grant_type")) {
       case "authorization_code": {
+        if (options.codeRefusal !== undefined) {
+          json(res, 403, options.codeRefusal);
+          return;
+        }
         const pending = codes.get(form.get("code") ?? "");
         const verifier = form.get("code_verifier") ?? "";
         if (
@@ -174,6 +186,11 @@ export async function startFakeIssuer(options: FakeIssuerOptions = {}): Promise<
       await once(server, "close");
     },
   };
+}
+
+function unsignedJwt(claims: Readonly<Record<string, unknown>>): string {
+  const part = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${part({ alg: "none", typ: "JWT" })}.${part(claims)}.`;
 }
 
 function body(req: IncomingMessage): Promise<string> {

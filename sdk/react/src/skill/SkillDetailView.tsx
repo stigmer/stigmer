@@ -383,13 +383,14 @@ function SkillOverview({
       {(editable || spec?.description) && (
         <Section title="Description" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-4">
+            <div className="stg:p-4">
               <InlineEditTextarea
                 value={spec?.description || ""}
                 onSave={async () => false}
                 isSaving={false}
                 placeholder="Add a description"
                 minRows={2}
+                collapsedHeight="stg:max-h-20"
                 disabled
               />
             </div>

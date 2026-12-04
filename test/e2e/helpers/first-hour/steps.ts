@@ -102,7 +102,8 @@ export async function prepareEmbedding(journey: Journey, account = "report-backe
  * The CLI line that signs in through the browser (`stigmer auth login`):
  * each address it opens is opened in the person's browser, where their
  * console session is, and answered as the target's login page asks, until
- * it hands the CLI its sign-in at the CLI's own loopback address.
+ * it hands the CLI its sign-in at the CLI's own loopback address, whose page
+ * then says the person is signed in.
  */
 export async function signInFromCli(journey: Journey, line: string): Promise<CliResult> {
   return journey.cli.line(line, {
@@ -113,6 +114,9 @@ export async function signInFromCli(journey: Journey, line: string): Promise<Cli
         await login.goto(url);
         await journey.target.consentToCli?.(login);
         await login.waitForURL((at) => at.hostname === "127.0.0.1" || at.hostname === "localhost", { timeout: 60_000 });
+        // The CLI answers its own page only once the sign-in is saved, so it
+        // says signed in, never before (client-apps/cli/src/auth/pages.ts).
+        await expect(login.getByRole("heading", { name: "You're signed in to the Stigmer CLI" })).toBeVisible();
       } finally {
         await login.close();
       }

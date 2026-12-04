@@ -60,9 +60,11 @@ describe("BoundedContent", () => {
       </BoundedContent>,
     );
 
-    // Collapsed: clamped, with a "Show more" reveal that owns the disclosure.
+    // Collapsed: clamped, with a "Show more" reveal that owns the disclosure
+    // and names the block it opens.
     const control = screen.getByRole("button", { name: /Show more/ });
     expect(control.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(control.getAttribute("aria-controls") ?? "")?.textContent).toBe("long body");
     expect(clampEl(container)).not.toBeNull();
 
     // Expanding removes the clamp (natural height) and flips the control.
@@ -88,5 +90,28 @@ describe("BoundedContent", () => {
     expect(
       screen.getByRole("button").getAttribute("data-cursor-target"),
     ).toBe("file-diff-expand");
+  });
+
+  it("fades into the page's background by default, and into a card's colour on a card", () => {
+    mockOverflowing = true;
+    const { container, unmount } = render(
+      <BoundedContent>
+        <p>body</p>
+      </BoundedContent>,
+    );
+    const page = container.querySelector("[data-bounded-fade]");
+    expect(page?.getAttribute("data-bounded-fade")).toBe("background");
+    expect(page?.className).toContain("stg:from-background");
+    unmount();
+
+    const { container: onCard } = render(
+      <BoundedContent surface="card">
+        <p>body</p>
+      </BoundedContent>,
+    );
+    const fade = onCard.querySelector("[data-bounded-fade]");
+    expect(fade?.getAttribute("data-bounded-fade")).toBe("card");
+    expect(fade?.className).toContain("stg:from-card");
+    expect(fade?.className).not.toContain("stg:from-background");
   });
 });

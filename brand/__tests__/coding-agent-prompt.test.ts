@@ -3,8 +3,8 @@
  *
  * `CODING_AGENT_PROMPT` (../coding-agent-prompt.ts) is the one home of the
  * words. The docs front page imports it; the setup page, the console's first
- * question and the plugin's README each spell it out, and each is held here to
- * the constant, with whitespace collapsed because prose wraps the sentence
+ * question, the plugin's README, the first question's own test and the door
+ * walk's prompt each spell it out, and each is held here to the constant, with whitespace collapsed because prose wraps the sentence
  * across lines. A copy that moved, or one this test can no longer find, fails
  * naming its file.
  *
@@ -47,6 +47,19 @@ test("the coding-agent plugin's README quotes the prompt", () => {
   const path = "coding-agents/plugin/README.md";
   const quote = /^(?:> ?.*\n)+/m.exec(read(path))?.[0].replace(/^> ?/gm, "");
   holds(path, "the quoted prompt", quote);
+});
+
+test("the console's first-question test expects the prompt", () => {
+  const path = "sdk/react/src/session/__tests__/first-question.test.tsx";
+  const literal = /\bconst PROMPT =\s*("(?:[^"\\\n]|\\.)*");/.exec(read(path))?.[1];
+  holds(path, "the PROMPT string", literal === undefined ? undefined : (JSON.parse(literal) as string));
+});
+
+test("the door walk pastes the prompt", () => {
+  // Read, not imported: importing the walk would start it.
+  const path = "test/install/coding-agent-door.mjs";
+  const literal = /\bexport const PROMPT =\s*("(?:[^"\\\n]|\\.)*");/.exec(read(path))?.[1];
+  holds(path, "the exported PROMPT", literal === undefined ? undefined : (JSON.parse(literal) as string));
 });
 
 test("the prompt opens with the words the release's door walk finds it by", () => {

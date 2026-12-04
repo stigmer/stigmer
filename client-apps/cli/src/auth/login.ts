@@ -13,12 +13,16 @@
 //      refused until the person says `--trust-provider` (oidc.ts says why).
 //   3. Read the issuer's discovery document for its endpoints.
 //   4. Sign in through the person's browser (Authorization Code with S256
-//      PKCE, the callback on 127.0.0.1:17234-17236, the first free), or, with
+//      PKCE, the callback on 127.0.0.1:17234-17236, the first free; the
+//      browser's page waits until the tokens are saved and then says who
+//      signed in, or what went wrong), or, with
 //      `--device` or where no browser can open and the issuer offers it, with
 //      a code typed on any device (device.ts).
 //   5. Store the token set in that backend's entry beside the issuer and the
 //      client it came from, so a refresh goes back to the same provider
-//      (token.ts), and make that backend the active one.
+//      (token.ts), and make that backend the active one. The browser's page
+//      is answered only after this, so it never says signed in before the
+//      tokens are on disk.
 //
 // Progress goes to stderr; the command layer renders the final result. The
 // address is printed before the CLI waits, so a coding agent running this in
@@ -49,6 +53,7 @@ import {
   providerOnServersSite,
   type TokenSet,
 } from "./oidc.js";
+import { renderErrorPage, renderSignedInPage } from "./pages.js";
 import { challengeS256, generateState, generateVerifier } from "./pkce.js";
 
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
@@ -87,6 +92,8 @@ export interface LoginOutcome {
   readonly type: NamedBackendConfig["type"];
   readonly address: string;
   readonly provider: string;
+  /** Who signed in, when the provider said (the ID token's email), for display. */
+  readonly email?: string;
 }
 
 export const defaultLoginDeps: LoginDeps = {
@@ -107,12 +114,18 @@ export async function login(options: LoginOptions = {}, deps: LoginDeps = defaul
 
   const useDevice =
     options.device === true || (!deps.canOpenBrowser() && discovery.deviceAuthorizationEndpoint !== undefined);
+  const keep = (tokens: TokenSet): void => persist(target, signIn, tokens);
   const tokens = useDevice
-    ? await signInWithCode(discovery, signIn, deps)
-    : await signInWithBrowser(discovery, signIn, target.address, deps);
+    ? await signInWithCode(discovery, signIn, deps, keep)
+    : await signInWithBrowser(discovery, signIn, target.address, deps, keep);
 
-  persist(target, signIn, tokens);
-  return { backendName: target.name, type: target.entry.type, address: target.address, provider: hostOf(signIn.issuer) };
+  return {
+    backendName: target.name,
+    type: target.entry.type,
+    address: target.address,
+    provider: hostOf(signIn.issuer),
+    ...(tokens.email === undefined ? {} : { email: tokens.email }),
+  };
 }
 
 interface SignInTarget {
@@ -194,6 +207,7 @@ async function signInWithBrowser(
   signIn: NativeSignIn,
   address: string,
   deps: LoginDeps,
+  keep: (tokens: TokenSet) => void,
 ): Promise<TokenSet> {
   const verifier = generateVerifier();
   const state = generateState();
@@ -216,26 +230,44 @@ async function signInWithBrowser(
       deps.progress("Could not open the browser automatically. Please open the address above.\n");
     }
 
+    // The browser's page waits for the end: it says signed in only once the
+    // tokens are saved, and otherwise what went wrong (callback-server.ts).
     const callback = await server.waitForCallback(deps.timeoutMs);
     if (callback.state !== state) {
+      callback.answer(renderErrorPage("This sign-in didn't come from your terminal."));
       throw new CliExitError("OAuth state mismatch — possible CSRF attack, aborting login", ExitCode.Auth);
     }
-    return await postTokenForm(discovery.tokenEndpoint, {
-      grant_type: "authorization_code",
-      client_id: signIn.clientId,
-      code: callback.code,
-      redirect_uri: server.redirectUri,
-      code_verifier: verifier,
-    });
+    try {
+      const tokens = await postTokenForm(discovery.tokenEndpoint, {
+        grant_type: "authorization_code",
+        client_id: signIn.clientId,
+        code: callback.code,
+        redirect_uri: server.redirectUri,
+        code_verifier: verifier,
+      });
+      keep(tokens);
+      callback.answer(renderSignedInPage(tokens.email));
+      return tokens;
+    } catch (err) {
+      callback.answer(renderErrorPage("The sign-in didn't finish.", err instanceof Error ? err.message : undefined));
+      throw err;
+    }
   } finally {
     await server.shutdown();
   }
 }
 
-async function signInWithCode(discovery: Discovery, signIn: NativeSignIn, deps: LoginDeps): Promise<TokenSet> {
+async function signInWithCode(
+  discovery: Discovery,
+  signIn: NativeSignIn,
+  deps: LoginDeps,
+  keep: (tokens: TokenSet) => void,
+): Promise<TokenSet> {
   const code = await requestDeviceCode(discovery, signIn);
   deps.progress(deviceInstructions(code));
-  return pollDeviceToken(discovery, signIn, code, deps.timing);
+  const tokens = await pollDeviceToken(discovery, signIn, code, deps.timing);
+  keep(tokens);
+  return tokens;
 }
 
 /**
