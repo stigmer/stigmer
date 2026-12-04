@@ -131,7 +131,7 @@ function RunDefaultsSummary({ spec }: { readonly spec: AgentSpec | undefined }) 
   const model = modelName !== "" ? getModel(modelName) : undefined;
 
   return (
-    <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-4 stg:gap-y-1.5 stg:p-3 stg:text-sm">
+    <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-4 stg:gap-y-1.5 stg:text-sm">
       <SummaryRow label="Harness">
         {engine ? HARNESS_META[engine].label : "None (the conversation's harness)"}
       </SummaryRow>
@@ -248,7 +248,7 @@ function RunDefaultsEditor({
   };
 
   return (
-    <div className="stg:flex stg:flex-col stg:gap-3 stg:p-3">
+    <div className="stg:flex stg:flex-col stg:gap-3">
       <div className="stg:flex stg:flex-col stg:gap-1.5">
         <span className="stg:text-xs stg:font-medium stg:text-foreground">Harness and model</span>
         {engine === undefined ? (

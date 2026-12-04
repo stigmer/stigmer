@@ -263,7 +263,7 @@ function DeleteTeam({
 
   return (
     <Section title="Delete this team">
-      <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:p-4">
+      <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{line}</p>
         <Button variant="outline" size="sm" onClick={() => void askToDelete()}>
           Delete team

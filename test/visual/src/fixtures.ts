@@ -54,6 +54,11 @@ import {
 import { SubscriptionState } from "@stigmer/apis/ai/stigmer/billing/subscription/v1/status_pb";
 import { Feature } from "@stigmer/apis/ai/stigmer/platform/v1/entitlement_pb";
 import type { DashboardSummary } from "@stigmer/react-sdk";
+import { ScoreSchema, type Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import { CriterionResult } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
+import { AgentQualityReportSchema, type AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import { ScoringRuleSchema, type ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
+import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
 
 /** The model registry document, as `/v1/proxy/model-registry` serves it. */
@@ -439,3 +444,106 @@ export const TEAM_ESTIMATE: PeriodEstimate = create(PeriodEstimateSchema, {
   lines: [{ kind: PeriodEstimateLineKind.plan, amountMicros: 99n * USD }],
   totalMicros: 99n * USD,
 });
+
+// ---------------------------------------------------------------------------
+// The ledger agent's quality: what its Quality tab reads, and the evals a
+// run's test case may join.
+// ---------------------------------------------------------------------------
+
+/** One metric's tally in a report summary: its passes and fails, and its rubrics' where it has them. */
+interface Tally {
+  readonly metric: "feedback" | "judge" | "run-health";
+  readonly passed: number;
+  readonly failed: number;
+  readonly criteria?: readonly (readonly [name: string, passed: number, failed: number])[];
+}
+
+/** A report summary of `runs` graded runs over `tallies`; the judge grades under "judge-v2", run health under "health-v1". */
+function qualitySummary(runs: number, tallies: readonly Tally[]) {
+  return {
+    runs,
+    metrics: tallies.map((tally) => ({
+      metric: tally.metric,
+      evaluatorVersion: tally.metric === "judge" ? "judge-v2" : tally.metric === "run-health" ? "health-v1" : "",
+      passed: tally.passed,
+      failed: tally.failed,
+      notGraded: 0,
+      pending: 0,
+      criteria: (tally.criteria ?? []).map(([name, passed, failed]) => ({ name, passed, failed, notApplicable: 0 })),
+    })),
+  };
+}
+
+/** The ledger agent's month: three graded days, its last two versions, thumbs, AI grading and run health. */
+export const LEDGER_QUALITY_REPORT: AgentQualityReport = create(AgentQualityReportSchema, {
+  fromDate: reportDay(29),
+  toDate: reportDay(0),
+  total: qualitySummary(14, [
+    { metric: "feedback", passed: 5, failed: 1 },
+    { metric: "judge", passed: 9, failed: 2, criteria: [["did-the-task", 10, 1], ["made-nothing-up", 11, 0], ["acted-only-as-asked", 10, 1]] },
+    { metric: "run-health", passed: 12, failed: 2 },
+  ]),
+  days: [
+    { date: reportDay(12), summary: qualitySummary(5, [{ metric: "judge", passed: 4, failed: 0 }, { metric: "run-health", passed: 5, failed: 0 }]) },
+    { date: reportDay(6), summary: qualitySummary(4, [{ metric: "feedback", passed: 2, failed: 0 }, { metric: "judge", passed: 3, failed: 1 }, { metric: "run-health", passed: 3, failed: 1 }]) },
+    { date: reportDay(1), summary: qualitySummary(5, [{ metric: "feedback", passed: 3, failed: 1 }, { metric: "judge", passed: 2, failed: 1 }, { metric: "run-health", passed: 4, failed: 1 }]) },
+  ],
+  versions: [
+    {
+      agentVersionHash: "9f3c1a7e",
+      firstDate: reportDay(1),
+      lastDate: reportDay(1),
+      summary: qualitySummary(5, [{ metric: "feedback", passed: 3, failed: 1 }, { metric: "judge", passed: 2, failed: 1 }, { metric: "run-health", passed: 4, failed: 1 }]),
+    },
+    {
+      agentVersionHash: "4b82d0c5",
+      firstDate: reportDay(12),
+      lastDate: reportDay(6),
+      summary: qualitySummary(9, [{ metric: "feedback", passed: 2, failed: 0 }, { metric: "judge", passed: 7, failed: 1 }, { metric: "run-health", passed: 8, failed: 1 }]),
+    },
+  ],
+});
+
+/** The ledger agent's month with nothing graded: no run has a score yet. */
+export const LEDGER_QUALITY_EMPTY: AgentQualityReport = create(AgentQualityReportSchema, {
+  fromDate: reportDay(29),
+  toDate: reportDay(0),
+  total: { runs: 0, metrics: [] },
+});
+
+/** A failed score on `runId`: `metric` with `failed` its failed rubrics, stamped `days` before the samples' instant. */
+function flagged(id: string, runId: string, metric: Tally["metric"], failed: readonly string[], days: number): Score {
+  return create(ScoreSchema, {
+    metadata: { id, name: id, org: ORG_ID },
+    spec: {
+      runId,
+      metric,
+      value: { case: "passed", value: false },
+      criteria: failed.map((name) => ({ name, result: CriterionResult.failed, reason: "" })),
+    },
+    status: {
+      agentId: LEDGER_AGENT.metadata?.id ?? "",
+      agentVersionHash: "9f3c1a7e",
+      audit: { specAudit: { createdAt: timestampFromDate(sampleDate(-days * DAY_MS)) } },
+    },
+  });
+}
+
+/** The ledger agent's two flagged runs: one the judge failed for posting an adjustment it wasn't asked to, one a thumbs down. */
+export const LEDGER_FLAGGED: readonly Score[] = [
+  flagged("scr_00000000000000000000000101", "run_00000000000000000000000101", "judge", ["acted-only-as-asked"], 1),
+  flagged("scr_00000000000000000000000102", "run_00000000000000000000000102", "feedback", [], 2),
+];
+
+/** The ledger agent's AI grading: on, one run in four, up to $20 a month, $3.40 spent this month over 11 grades. */
+export const LEDGER_SCORING_RULE: ScoringRule = create(ScoringRuleSchema, {
+  metadata: { id: "srl_00000000000000000000000042", name: "srl_00000000000000000000000042", org: ORG_ID },
+  spec: { agentId: LEDGER_AGENT.metadata?.id ?? "", enabled: true, sampleRate: 0.25, monthlyLimitUsd: 20 },
+  status: { period: reportDay(0).slice(0, 7), spentUsd: 3.4, reservedUsd: 0.2, graded: 11, notGraded: 0 },
+});
+
+/** Two evals in the samples' organization a run's test case may join. */
+export const ORGANIZATION_EVALS: readonly Eval[] = [
+  create(EvalSchema, { metadata: { id: "evl_00000000000000000000000001", name: "invoice-rounding", slug: "invoice-rounding", org: samples.session().metadata?.org ?? "" } }),
+  create(EvalSchema, { metadata: { id: "evl_00000000000000000000000002", name: "month-end-close", slug: "month-end-close", org: samples.session().metadata?.org ?? "" } }),
+];

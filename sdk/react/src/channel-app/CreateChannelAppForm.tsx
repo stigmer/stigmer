@@ -284,7 +284,7 @@ function ProviderPicker({
               key={p.id}
               htmlFor={`stgm-chapp-provider-${p.id}`}
               className={cn(
-                "stg:flex stg:flex-1 stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-md stg:border stg:px-2.5 stg:py-1.5",
+                "stg:flex stg:flex-1 stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-md stg:border stg:px-3 stg:py-2",
                 checked ? "stg:border-ring stg:bg-accent" : "stg:border-border stg:hover:bg-accent-hover",
                 disabled && "stg:pointer-events-none stg:opacity-50",
               )}

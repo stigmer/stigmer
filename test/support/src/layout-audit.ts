@@ -1,0 +1,456 @@
+/// <reference lib="dom" />
+// The layout audits the browser suites share: what breaks the kit's layout
+// rules on a rendered page. Domain: test support (shared assertions).
+//
+// Every function here runs inside a page, through Playwright's
+// `page.evaluate`, so each is one self-contained function: it closes over
+// nothing, imports nothing and calls only what it declares within itself.
+// That is why the DOM library is referenced by this file alone, and why a
+// helper two audits could share is written out in each.
+//
+// - `auditLayout` and `auditSteps` hold the kit's type, margin, spacing and
+//   step-column rules; the gallery (`test/visual/tests/design.spec.ts`) runs
+//   them over every scene against its pending list.
+// - `auditTextPlacement` holds the two rules a reader's eye judges first:
+//   no text closer than 12px to the side of the box it sits in (8px above
+//   or below), and no text drawn over other text. The gallery runs it over
+//   every scene, the console's e2e suite over its main pages
+//   (`test/e2e/tests/functional/layout.spec.ts`), and a walk of a flow over
+//   the page it is on.
+
+/** One break of the kit's layout rules: what broke, and the element's text or tag to find it by. */
+export interface LayoutBreak {
+  readonly rule: "type-off-scale" | "browser-margin" | "spacing-off-scale";
+  readonly where: string;
+  readonly detail: string;
+}
+
+/**
+ * Audits every rendered element under `selector` against the kit's layout
+ * rules (stigmer `sdk/theme/src/tokens.css`):
+ * - `type-off-scale`: a block's text size with a line height its step does
+ *   not pair with, or a size no step has;
+ * - `browser-margin`: a paragraph or heading keeping the browser's own
+ *   margin (the host page's, where no kit class on it or its parent set one);
+ * - `spacing-off-scale`: a padding or a gap that is not a whole number of
+ *   half spacing units (2px), the steps the kit's classes take, or the
+ *   one-pixel hairline.
+ *
+ * Each break is reported once per rule and text, so a list of a hundred
+ * rows with one fault reads as one break.
+ */
+export function auditLayout(selector: string): LayoutBreak[] {
+  const root = document.querySelector(selector) ?? document.body;
+  // The scale: each step's size with its paired line height (tokens.css).
+  const pairs: Readonly<Record<string, number>> = { 11: 16, 12: 16, 14: 20, 16: 24, 18: 28, 20: 28, 24: 32, 30: 36 };
+  // What a browser gives each element when nothing else does, in ems of its font size.
+  const browserMargin: Readonly<Record<string, number>> = { P: 1, H1: 0.67, H2: 0.83, H3: 1, H4: 1.33, H5: 1.67, H6: 2.33 };
+  const breaks = new Map<string, { rule: LayoutBreak["rule"]; where: string; detail: string }>();
+  const note = (rule: LayoutBreak["rule"], element: Element, detail: string): void => {
+    const text = (element as HTMLElement).innerText?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
+    const where = text === "" ? element.tagName.toLowerCase() : `${element.tagName.toLowerCase()} "${text}"`;
+    const key = `${rule} ${where} ${detail}`;
+    if (!breaks.has(key)) breaks.set(key, { rule, where, detail });
+  };
+  const px = (value: string): number => Number.parseFloat(value) || 0;
+  for (const element of root.querySelectorAll("*")) {
+    if (element.closest("svg") !== null || element.closest("[data-layout-audit='skip']") !== null) continue;
+    const style = getComputedStyle(element);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "");
+    if (ownText && !style.display.startsWith("inline")) {
+      const size = px(style.fontSize);
+      const leading = style.lineHeight === "normal" ? undefined : px(style.lineHeight);
+      const paired = pairs[String(size)];
+      if (paired === undefined) note("type-off-scale", element, `${size}px is no step's size`);
+      else if (leading !== undefined && Math.abs(leading - paired) > 0.5) note("type-off-scale", element, `${size}px on ${leading}px lines, its step pairs ${paired}px`);
+    }
+    // A paragraph's or heading's margin is the browser's when it measures
+    // the browser's default and no kit class names a margin on it.
+    const em = browserMargin[element.tagName];
+    // A parent's `stg:space-y-*` sets its children's margins too, and the
+    // kit's base rule takes theirs away (`sdk/react/src/styles.css`), so a
+    // margin there is the kit's even where it measures the browser's.
+    const classOf = (at: Element | null): string => (at !== null && typeof at.className === "string" ? at.className : "");
+    const kitMargin = /(^|\s)stg:(?:[\w-]+:)*-?m[ytb]?-/.test(classOf(element)) || /(^|\s)stg:(?:[\w-]+:)*space-y-/.test(classOf(element.parentElement));
+    if (em !== undefined && !kitMargin) {
+      const expected = Math.round(px(style.fontSize) * em * 100) / 100;
+      for (const side of ["marginTop", "marginBottom"] as const) {
+        const value = px(style[side]);
+        if (value > 0 && Math.abs(value - expected) < 0.5) {
+          note("browser-margin", element, `${side === "marginTop" ? "top" : "bottom"} margin ${value}px is the browser's own`);
+        }
+      }
+    }
+    // Margins are left out: an `auto` one (a centred column, a pushed act,
+    // a placeholder centred in a flex box) resolves to whatever room is
+    // left, which no scale holds, and reads the same as a set one. A
+    // paragraph's or heading's margin is the rule above's. A hairline (one
+    // pixel) is the scale's own `px` step.
+    for (const side of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "rowGap", "columnGap"] as const) {
+      const value = px(style[side]);
+      if (value === 0 || Number.isNaN(value) || Math.abs(value) === 1) continue;
+      if (Math.abs(value / 2 - Math.round(value / 2)) > 0.01) note("spacing-off-scale", element, `${side} ${value}px`);
+    }
+  }
+  return [...breaks.values()];
+}
+
+/** One opened step body that sits out of its step's column: its step's words, and how far off it is. */
+export interface StepBreak {
+  readonly rule: "step-body";
+  readonly where: string;
+  readonly detail: string;
+}
+
+/**
+ * Reads every opened step body under `selector` (the kit marks a step's words
+ * `data-step-title`, its body `data-step-body` with how far it spans, and its
+ * trail `data-step-trail`) and reports each that sits out of its column: its
+ * left edge more than a pixel from its words' left edge, or, for a body
+ * under the words alone (`words`), its right edge past the trail's left edge,
+ * or its line's toggle laid over it.
+ * A body on a rail (`rail`) runs through the trail's column, as the drawing's
+ * rails do. Reported once per step's words and finding.
+ */
+export function auditSteps(selector: string): StepBreak[] {
+  const root = document.querySelector(selector) ?? document.body;
+  const breaks = new Map<string, StepBreak>();
+  for (const body of root.querySelectorAll<HTMLElement>("[data-step-body]")) {
+    const grid = body.parentElement;
+    const title = grid?.querySelector<HTMLElement>(":scope > * > [data-step-title]");
+    if (grid === null || title === null || title === undefined) continue;
+    const box = body.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    const words = title.getBoundingClientRect();
+    const where = `"${(title.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 60)}"`;
+    const note = (detail: string): void => {
+      const key = `${where} ${detail}`;
+      if (!breaks.has(key)) breaks.set(key, { rule: "step-body", where, detail });
+    };
+    if (Math.abs(box.left - words.left) > 1) note(`starts ${Math.round(box.left - words.left)}px from its words`);
+    // The line's toggle covers the line, never the body under it: a body
+    // under the toggle can be neither read by the pointer nor pressed.
+    const toggle = grid.querySelector<HTMLElement>(":scope > button, :scope > * > button[aria-expanded]");
+    if (toggle !== null && toggle.getBoundingClientRect().bottom > box.top + 1) {
+      note(`its toggle covers ${Math.round(toggle.getBoundingClientRect().bottom - box.top)}px of its body`);
+    }
+    const trail = grid.querySelector<HTMLElement>(":scope > [data-step-trail]");
+    if (body.dataset["stepBody"] === "words" && trail !== null) {
+      const edge = trail.getBoundingClientRect().left;
+      if (box.right > edge + 1) note(`runs ${Math.round(box.right - edge)}px into the trail`);
+    }
+  }
+  return [...breaks.values()];
+}
+
+/** One break of where text sits: on its box's border, or drawn over other text. */
+export interface PlacementBreak {
+  readonly rule: "edge-inset" | "overlap";
+  readonly where: string;
+  readonly detail: string;
+}
+
+/**
+ * Audits where the visible text under `selector` sits, line by line:
+ * - `edge-inset`: a line closer than 12px to the left or right inner edge of
+ *   the box it sits in, or closer than 8px to its top or bottom (the kit's
+ *   narrowest row inset is `px-3`, its tightest row `py-2`). A box is the
+ *   nearest ancestor with a visible border on both sides, at least 160px
+ *   wide and taller than a control (32px: a bordered line no taller is a
+ *   pill, a chip or a field), that is not itself a control or a group of
+ *   controls. A control inside a box is measured by its own rectangle,
+ *   unless it spans the room it is laid out in (a full-width row, a menu's
+ *   option), whose lines are measured instead.
+ * - `overlap`: two lines, neither inside the other's element, that cross by
+ *   2px or more each way, with nothing opaque painted between them (a menu,
+ *   a popover or a dialog with a background covers what it opens over; a
+ *   panel with none does not). The page is read as hit everywhere while
+ *   the stacks are taken, and the words a modal dialog makes inert (never
+ *   hit) count as under it.
+ *
+ * A line is its text's `Range` rectangle cut by every ancestor that clips
+ * its overflow, so a truncated name and the hidden part of a scroll box are
+ * not read; a side the box itself cuts, or past which its content scrolls
+ * on out of sight, is not measured. A line's top and
+ * bottom are its line height's, as a row's padding is drawn from them, where
+ * two lines cross by their glyphs. Text hidden from
+ * sight (not rendered, transparent until a hover reveals it, or visually
+ * hidden: one pixel square, or clipped to nothing) is not read. Reported once per box and side, and
+ * once per pair of texts.
+ */
+export function auditTextPlacement(selector: string): PlacementBreak[] {
+  const root = document.querySelector(selector) ?? document.body;
+  const SIDE = 12;
+  const END = 8;
+  const NARROWEST_BOX = 160;
+  // A bordered line no taller than the kit's control (`h-8`) is a pill, a
+  // chip or a field: its words are centred in it by design.
+  const LOWEST_BOX = 32;
+  const CROSSING = 2;
+  const CONTROL_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
+  const CONTROL_ROLES = new Set(["button", "tab", "option", "menuitem", "radio", "switch", "combobox", "textbox"]);
+  const GROUP_ROLES = new Set(["radiogroup", "tablist", "toolbar"]);
+  const styles = new Map<Element, CSSStyleDeclaration>();
+  const styleOf = (element: Element): CSSStyleDeclaration => {
+    let style = styles.get(element);
+    if (style === undefined) {
+      style = getComputedStyle(element);
+      styles.set(element, style);
+    }
+    return style;
+  };
+  const px = (value: string): number => Number.parseFloat(value) || 0;
+  // A colour's alpha: `rgba(…, a)`, `rgb(… / a)`, `transparent`, else opaque.
+  const alpha = (color: string): number => {
+    if (color === "transparent" || color === "") return 0;
+    const slash = /\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
+    if (slash !== null) return Number.parseFloat(slash[1] ?? "1") / (slash[2] === "%" ? 100 : 1);
+    const comma = /^rgba\((?:[^,]+,){3}\s*([\d.]+)\s*\)$/.exec(color);
+    return comma === null ? 1 : Number.parseFloat(comma[1] ?? "1");
+  };
+  const collapse = (text: string): string => text.replace(/\s+/g, " ").trim();
+  const describe = (element: Element): string => {
+    const text = collapse((element as HTMLElement).innerText ?? element.textContent ?? "").slice(0, 60);
+    return text === "" ? element.tagName.toLowerCase() : `${element.tagName.toLowerCase()} "${text}"`;
+  };
+  const shownCache = new Map<Element, boolean>();
+  const shown = (element: Element): boolean => {
+    const cached = shownCache.get(element);
+    if (cached !== undefined) return cached;
+    const style = styleOf(element);
+    const box = element.getBoundingClientRect();
+    // Visually hidden for a screen reader: one pixel square, or clipped to
+    // nothing (`sr-only`'s `clip-path: inset(50%)`, which a table, whose
+    // width follows its cells, keeps where its one pixel does not hold).
+    let result =
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      style.opacity !== "0" &&
+      style.clipPath !== "inset(50%)" &&
+      style.clip !== "rect(0px, 0px, 0px, 0px)" &&
+      !(box.width <= 1 && box.height <= 1 && style.position === "absolute");
+    if (result && element !== root && element.parentElement !== null) result = shown(element.parentElement);
+    shownCache.set(element, result);
+    return result;
+  };
+  const isControl = (element: Element): boolean => CONTROL_TAGS.has(element.tagName) || CONTROL_ROLES.has(element.getAttribute("role") ?? "");
+  const boxCache = new Map<Element, boolean>();
+  const isBox = (element: Element): boolean => {
+    const cached = boxCache.get(element);
+    if (cached !== undefined) return cached;
+    const style = styleOf(element);
+    const bordered = (width: string, color: string, line: string): boolean => px(width) > 0 && alpha(color) > 0 && line !== "none" && line !== "hidden";
+    let result =
+      bordered(style.borderLeftWidth, style.borderLeftColor, style.borderLeftStyle) &&
+      bordered(style.borderRightWidth, style.borderRightColor, style.borderRightStyle) &&
+      element.getBoundingClientRect().width >= NARROWEST_BOX &&
+      element.getBoundingClientRect().height > LOWEST_BOX &&
+      !isControl(element) &&
+      !GROUP_ROLES.has(element.getAttribute("role") ?? "");
+    // A border drawn round a row of controls (a segmented choice) groups
+    // them; it is not a box words sit in.
+    if (result) {
+      const children = [...element.children].filter((child) => styleOf(child).display !== "none");
+      if (children.length > 0 && children.every(isControl)) result = false;
+    }
+    boxCache.set(element, result);
+    return result;
+  };
+  interface Rect {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
+  interface Line {
+    readonly element: Element;
+    readonly rect: Rect;
+    /** For each side, the element whose overflow cut the line there, if one did. */
+    readonly cut: { left?: Element; top?: Element; right?: Element; bottom?: Element };
+  }
+  const lines: Line[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (parent === null || collapse(node.textContent ?? "") === "") continue;
+    if (parent.closest("script, style, svg, textarea, select, option, [data-layout-audit='skip']") !== null) continue;
+    if (!shown(parent) || alpha(styleOf(parent).color) === 0) continue;
+    range.selectNodeContents(node);
+    for (const client of range.getClientRects()) {
+      if (client.width < 1 || client.height < 1) continue;
+      const rect: Rect = { left: client.left, top: client.top, right: client.right, bottom: client.bottom };
+      const cut: Line["cut"] = {};
+      for (let at: Element | null = parent; at !== null && at !== document.documentElement; at = at.parentElement) {
+        const style = styleOf(at);
+        const clipsX = style.overflowX !== "visible";
+        const clipsY = style.overflowY !== "visible";
+        if (!clipsX && !clipsY) continue;
+        const outer = at.getBoundingClientRect();
+        const inner = { left: outer.left + at.clientLeft, top: outer.top + at.clientTop, right: outer.left + at.clientLeft + at.clientWidth, bottom: outer.top + at.clientTop + at.clientHeight };
+        if (clipsX && rect.left < inner.left) [rect.left, cut.left] = [inner.left, at];
+        if (clipsX && rect.right > inner.right) [rect.right, cut.right] = [inner.right, at];
+        if (clipsY && rect.top < inner.top) [rect.top, cut.top] = [inner.top, at];
+        if (clipsY && rect.bottom > inner.bottom) [rect.bottom, cut.bottom] = [inner.bottom, at];
+      }
+      if (rect.right - rect.left < 1 || rect.bottom - rect.top < 1) continue;
+      lines.push({ element: parent, rect, cut });
+    }
+  }
+  range.detach();
+  // One break per box and side, and per pair of texts: the nearest line
+  // names a side's distance.
+  const breaks = new Map<string, { found: PlacementBreak; rank: number }>();
+  const note = (key: string, found: PlacementBreak, rank: number): void => {
+    const held = breaks.get(key);
+    if (held === undefined || rank < held.rank) breaks.set(key, { found, rank });
+  };
+  for (const line of lines) {
+    let box: Element | undefined;
+    let control: Element | undefined;
+    for (let at: Element | null = line.element; at !== null && at !== document.documentElement; at = at.parentElement) {
+      if (isControl(at)) control = at;
+      else if (isBox(at)) {
+        box = at;
+        break;
+      }
+    }
+    if (box === undefined) continue;
+    const outer = box.getBoundingClientRect();
+    const inner = { left: outer.left + box.clientLeft, top: outer.top + box.clientTop, right: outer.left + box.clientLeft + box.clientWidth, bottom: outer.top + box.clientTop + box.clientHeight };
+    // A line's rectangle is its glyphs' height; the row it sets is its line
+    // height, which is what a box's padding is drawn from (a `py-2` row
+    // of 14px words on 20px lines sits 8px from its ends, not 10px).
+    const leading = Number.parseFloat(styleOf(line.element).lineHeight);
+    const spare = Number.isNaN(leading) ? 0 : Math.max(0, (leading - (line.rect.bottom - line.rect.top)) / 2);
+    let measured: Rect = {
+      ...line.rect,
+      top: line.cut.top === undefined ? line.rect.top - spare : line.rect.top,
+      bottom: line.cut.bottom === undefined ? line.rect.bottom + spare : line.rect.bottom,
+    };
+    let cut = line.cut;
+    if (control !== undefined) {
+      const own = control.getBoundingClientRect();
+      // A control that spans the room it is laid out in (a menu's option
+      // in its list's padding, a list's row) is a row; its words are what
+      // sit there.
+      const parent = control.parentElement ?? box;
+      const room = parent.clientWidth - px(styleOf(parent).paddingLeft) - px(styleOf(parent).paddingRight);
+      if (own.width < room - 2) {
+        measured = { left: own.left, top: own.top, right: own.right, bottom: own.bottom };
+        cut = {};
+      }
+    }
+    // A side the box (or anything round it) cuts is where the box scrolls
+    // or ends, not where the line was set.
+    const cutByBox = (by: Element | undefined): boolean => by !== undefined && by.contains(box ?? null);
+    // A side past which the box's content goes on out of sight (a dialog
+    // taller than the window, scrolled to its top) is where it scrolls,
+    // not where anything was set. Only a box that scrolls on that axis:
+    // a box with visible overflow counts spilled words in its scroll size
+    // too, and words spilling past its border are the worst break.
+    const boxStyle = styleOf(box);
+    const scrollsX = boxStyle.overflowX !== "visible";
+    const scrollsY = boxStyle.overflowY !== "visible";
+    const continues = {
+      left: scrollsX && box.scrollLeft > 0,
+      top: scrollsY && box.scrollTop > 0,
+      right: scrollsX && box.scrollLeft + box.clientWidth < box.scrollWidth - 1,
+      bottom: scrollsY && box.scrollTop + box.clientHeight < box.scrollHeight - 1,
+    };
+    const where = describe(box);
+    const sides: [keyof Line["cut"], number, number][] = [
+      ["left", measured.left - inner.left, SIDE],
+      ["right", inner.right - measured.right, SIDE],
+      ["top", measured.top - inner.top, END],
+      ["bottom", inner.bottom - measured.bottom, END],
+    ];
+    for (const [side, distance, least] of sides) {
+      if (cutByBox(cut[side]) || continues[side]) continue;
+      const rounded = Math.round(distance);
+      if (rounded < least) note(`edge-inset ${where} ${side}`, { rule: "edge-inset", where, detail: `${side} ${rounded}px from its border` }, rounded);
+    }
+  }
+  // Pairs of lines that cross. Sorted by top, each line is paired only with
+  // the lines that start above its bottom.
+  const sorted = [...lines].sort((a, b) => a.rect.top - b.rect.top);
+  const scrollX = window.scrollX;
+  const scrollY = window.scrollY;
+  // Everything is hit while the stacks are read: a modal dialog takes the
+  // pointer from the page under it (`pointer-events: none`), and the page's
+  // words must still be found under the dialog that covers them. The rule
+  // is taken away again before the audit returns.
+  const hittable = document.createElement("style");
+  hittable.textContent = "* { pointer-events: auto !important; }";
+  document.head.appendChild(hittable);
+  try {
+    for (let i = 0; i < sorted.length; i += 1) {
+      const one = sorted[i];
+      if (one === undefined) continue;
+      for (let j = i + 1; j < sorted.length; j += 1) {
+        const other = sorted[j];
+        if (other === undefined || other.rect.top > one.rect.bottom - CROSSING) break;
+        if (one.element === other.element || one.element.contains(other.element) || other.element.contains(one.element)) continue;
+        const left = Math.max(one.rect.left, other.rect.left);
+        const right = Math.min(one.rect.right, other.rect.right);
+        const top = Math.max(one.rect.top, other.rect.top);
+        const bottom = Math.min(one.rect.bottom, other.rect.bottom);
+        if (right - left < CROSSING || bottom - top < CROSSING) continue;
+        // What is painted at the crossing, top first. A point outside the
+        // window is brought into it first, since nothing is hit there.
+        let x = (left + right) / 2;
+        let y = (top + bottom) / 2;
+        const outside = x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight;
+        if (outside) {
+          window.scrollTo({ left: scrollX + x - window.innerWidth / 2, top: scrollY + y - window.innerHeight / 2, behavior: "instant" });
+          x -= window.scrollX - scrollX;
+          y -= window.scrollY - scrollY;
+        }
+        const stack = document.elementsFromPoint(x, y);
+        if (outside) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+        const a = stack.indexOf(one.element);
+        const b = stack.indexOf(other.element);
+        const opaque = (element: Element): boolean => {
+          const style = styleOf(element);
+          return alpha(style.backgroundColor) >= 1 || style.backgroundImage !== "none";
+        };
+        let covered = false;
+        if (a !== -1 && b !== -1) {
+          const [upper, lower] = a < b ? [a, b] : [b, a];
+          const below = stack[lower];
+          for (let k = upper + 1; k < lower && !covered; k += 1) {
+            const between = stack[k];
+            if (between === undefined || below === undefined || between.contains(below)) continue;
+            covered = opaque(between);
+          }
+        } else if (a !== -1 || b !== -1) {
+          // A modal dialog makes the page under it inert, and nothing inert
+          // is hit: the page's words are missing from the stack. They are
+          // under the dialog, so an opaque surface under the words that
+          // were found, not round the missing ones, covers them.
+          const [found, missing] = a !== -1 ? [a, other.element] : [b, one.element];
+          const modal = document.querySelector(":modal");
+          const inert = missing.closest("[inert]") !== null || (modal !== null && !modal.contains(missing));
+          for (let k = found + 1; k < stack.length && inert && !covered; k += 1) {
+            const under = stack[k];
+            if (under === undefined || under.contains(missing)) continue;
+            covered = opaque(under);
+          }
+        }
+        // Neither found (outside the window's reach), or one missing that is
+        // not under a modal: nothing proves a cover, so the pair is a break.
+        if (covered) continue;
+        const [upperLine, lowerLine] = a !== -1 && b !== -1 && b < a ? [other, one] : [one, other];
+        const where = describe(upperLine.element);
+        const detail = `over ${describe(lowerLine.element)}`;
+        note(`overlap ${where} ${detail}`, { rule: "overlap", where, detail }, 0);
+      }
+    }
+  } finally {
+    hittable.remove();
+  }
+  return [...breaks.values()].map((held) => held.found);
+}

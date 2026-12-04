@@ -298,7 +298,7 @@ function EnvironmentOverview({
             onCancel={close}
           />
         ) : (
-          <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-foreground">
+          <p className="stg:text-sm stg:text-foreground">
             {spec?.description || <span className="stg:text-muted-foreground">No description</span>}
           </p>
         )}
@@ -314,7 +314,7 @@ function EnvironmentOverview({
             onCancel={close}
           />
         ) : (
-          <div className="stg:flex stg:flex-col stg:gap-1.5 stg:px-3 stg:py-2.5 stg:text-sm">
+          <div className="stg:flex stg:flex-col stg:gap-1.5 stg:text-sm">
             <p className="stg:text-foreground">{limited ? "Limited to listed websites" : "Unrestricted"}</p>
             {limited && (
               <>
@@ -347,6 +347,7 @@ function EnvironmentOverview({
         title="Packages"
         count={packageCount}
         onEdit={canEdit && editing === null ? () => open("packages") : undefined}
+        flush={editing !== "packages" && packageCount > 0}
       >
         {editing === "packages" ? (
           <PackagesEditor
@@ -357,7 +358,7 @@ function EnvironmentOverview({
             onCancel={close}
           />
         ) : packageCount === 0 ? (
-          <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-muted-foreground">No packages.</p>
+          <p className="stg:text-sm stg:text-muted-foreground">No packages.</p>
         ) : (
           <dl className="stg:divide-y stg:divide-border">
             {PACKAGE_MANAGERS.filter((manager) => (spec?.packages?.[manager].length ?? 0) > 0).map((manager) => (
@@ -469,7 +470,7 @@ function EditorFrame({
   readonly onCancel: () => void;
 }) {
   return (
-    <div className="stg:flex stg:flex-col stg:gap-3 stg:px-3 stg:py-3">
+    <div className="stg:flex stg:flex-col stg:gap-3">
       {children}
       {error && (
         <FieldError>

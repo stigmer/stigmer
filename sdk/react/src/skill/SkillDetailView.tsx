@@ -381,9 +381,9 @@ function SkillOverview({
   return (
     <div className="stg:flex stg:flex-col stg:gap-6">
       {(editable || spec?.description) && (
-        <Section title="Description">
+        <Section title="Description" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-3">
+            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-4">
               <InlineEditTextarea
                 value={spec?.description || ""}
                 onSave={async () => false}
@@ -394,11 +394,9 @@ function SkillOverview({
               />
             </div>
           ) : (
-            <div className="stg:p-3">
-              <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
-                {spec?.description}
-              </pre>
-            </div>
+            <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
+              {spec?.description}
+            </pre>
           )}
         </Section>
       )}
@@ -406,17 +404,18 @@ function SkillOverview({
       {(editable || spec?.tag) && (
         <Section title="Tag">
           {editable ? (
-            <div className="stg:p-3">
-              <InlineEditText
-                value={spec?.tag || ""}
-                onSave={async () => false}
-                isSaving={false}
-                placeholder="Add a tag (e.g. stable, latest)"
-                disabled
-              />
-            </div>
+            <InlineEditText
+              value={spec?.tag || ""}
+              onSave={
+                /* v8 ignore next -- @preserve: the field is disabled, so nothing can call its save */
+                async () => false
+              }
+              isSaving={false}
+              placeholder="Add a tag (e.g. stable, latest)"
+              disabled
+            />
           ) : (
-            <div className="stg:flex stg:items-center stg:gap-2 stg:px-3 stg:py-2.5">
+            <div className="stg:flex stg:items-center stg:gap-2">
               <span className="stg:rounded stg:bg-muted stg:px-1.5 stg:py-0.5 stg:font-mono stg:text-xs stg:font-medium stg:text-foreground">
                 {spec?.tag}
               </span>
@@ -541,7 +540,7 @@ function VersionSection({
 
   return (
     <Section title="Version">
-      <div className="stg:flex stg:flex-col stg:gap-3 stg:p-3">
+      <div className="stg:flex stg:flex-col stg:gap-3">
         {truncatedHash && (
           <div className="stg:flex stg:items-baseline stg:gap-2">
             <span className="stg:text-xs stg:font-medium stg:text-muted-foreground">
@@ -644,7 +643,7 @@ function SkillSection({
 }) {
   // The detail page's own section card, so its title takes the page's level.
   return (
-    <Section title={title} headerActions={trailing}>
+    <Section title={title} headerActions={trailing} flush>
       {children}
     </Section>
   );

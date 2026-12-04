@@ -195,76 +195,74 @@ function DailyTokenChart({ entries }: { entries: readonly DailyUsage[] }) {
 
   return (
     <Section title="Tokens each day">
-      <div className="stg:p-4">
-        {/* Tooltip */}
-        <div className="stg:mb-1 stg:h-4">
-          {hovered && (
+      {/* Tooltip */}
+      <div className="stg:mb-1 stg:h-4">
+        {hovered && (
+          <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
+            {formatChartDate(hovered.date)}
+            {" \u00B7 "}
+            {formatTokens(hovered.totalTokens)}
+            {" \u00B7 "}
+            {formatCompactCount(hovered.runCount)} {hovered.runCount === 1 ? "run" : "runs"}
+          </span>
+        )}
+      </div>
+
+      {/* Bars */}
+      <div
+        className="stg:flex stg:items-end stg:gap-px"
+        style={{ height: CHART_HEIGHT_PX }}
+        role="img"
+        aria-label="Daily token bar chart"
+      >
+        {entries.map((entry, i) => {
+          const ratio =
+            maxTokens > 0 ? Number(entry.totalTokens) / maxTokens : 0;
+          const heightPx = Math.max(ratio * CHART_HEIGHT_PX, 2);
+
+          return (
+            <div
+              key={entry.date}
+              className="stg:group stg:relative stg:flex-1"
+              style={{ height: CHART_HEIGHT_PX }}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              data-testid="daily-token-bar"
+            >
+              <div
+                className={cn(
+                  "stg:absolute stg:inset-x-0 stg:bottom-0 stg:rounded-t-sm stg:transition-colors",
+                  hoveredIdx === i
+                    ? "stg:bg-chart-1"
+                    : "stg:bg-chart-1/70",
+                )}
+                style={{ height: heightPx }}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* X-axis labels — show first, middle, and last */}
+      {entries.length > 0 && (
+        <div className="stg:mt-1.5 stg:flex stg:justify-between">
+          <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
+            {formatChartDate(entries[0].date)}
+          </span>
+          {entries.length > 2 && (
             <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
-              {formatChartDate(hovered.date)}
-              {" \u00B7 "}
-              {formatTokens(hovered.totalTokens)}
-              {" \u00B7 "}
-              {formatCompactCount(hovered.runCount)} {hovered.runCount === 1 ? "run" : "runs"}
+              {formatChartDate(
+                entries[Math.floor(entries.length / 2)].date,
+              )}
+            </span>
+          )}
+          {entries.length > 1 && (
+            <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
+              {formatChartDate(entries[entries.length - 1].date)}
             </span>
           )}
         </div>
-
-        {/* Bars */}
-        <div
-          className="stg:flex stg:items-end stg:gap-px"
-          style={{ height: CHART_HEIGHT_PX }}
-          role="img"
-          aria-label="Daily token bar chart"
-        >
-          {entries.map((entry, i) => {
-            const ratio =
-              maxTokens > 0 ? Number(entry.totalTokens) / maxTokens : 0;
-            const heightPx = Math.max(ratio * CHART_HEIGHT_PX, 2);
-
-            return (
-              <div
-                key={entry.date}
-                className="stg:group stg:relative stg:flex-1"
-                style={{ height: CHART_HEIGHT_PX }}
-                onMouseEnter={() => setHoveredIdx(i)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                data-testid="daily-token-bar"
-              >
-                <div
-                  className={cn(
-                    "stg:absolute stg:inset-x-0 stg:bottom-0 stg:rounded-t-sm stg:transition-colors",
-                    hoveredIdx === i
-                      ? "stg:bg-chart-1"
-                      : "stg:bg-chart-1/70",
-                  )}
-                  style={{ height: heightPx }}
-                />
-              </div>
-            );
-          })}
-        </div>
-
-        {/* X-axis labels — show first, middle, and last */}
-        {entries.length > 0 && (
-          <div className="stg:mt-1.5 stg:flex stg:justify-between">
-            <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
-              {formatChartDate(entries[0].date)}
-            </span>
-            {entries.length > 2 && (
-              <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
-                {formatChartDate(
-                  entries[Math.floor(entries.length / 2)].date,
-                )}
-              </span>
-            )}
-            {entries.length > 1 && (
-              <span className="stg:text-xs stg:tabular-nums stg:text-muted-foreground">
-                {formatChartDate(entries[entries.length - 1].date)}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      )}
     </Section>
   );
 }
@@ -299,7 +297,7 @@ const MODEL_COLUMNS: readonly TableColumn<ModelUsage>[] = [
 
 function ModelBreakdownList({ models }: { models: readonly ModelUsage[] }) {
   return (
-    <Section title="By model">
+    <Section title="By model" flush>
       <Table
         bare
         aria-label="Model usage breakdown"

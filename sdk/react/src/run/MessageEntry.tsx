@@ -343,10 +343,15 @@ function AiMessage({
 const NO_ACTIONS: readonly MessageAction[] = [];
 
 // The agent message's quiet row: revealed on hover, on keyboard focus, while
-// one of its menus is open, and always where there is no hover.
+// one of its menus is open, and always where there is no hover. While the
+// host's actions have something open under them (marked `data-disclosed`,
+// as RunScores marks its details), the row leaves its floating strip: it
+// takes real room under the answer, so what opened pushes the next message
+// down instead of covering it, and stays shown while it is read.
 const QUIET_ROW_CLASSES = cn(
   "stg:absolute stg:-bottom-3 stg:left-0 stg:flex stg:h-6 stg:items-center stg:gap-1 stg:opacity-0 stg:transition-opacity",
   "stg:group-hover:opacity-100 stg:focus-within:opacity-100 stg:has-[[data-popup-open]]:opacity-100 stg:[@media(hover:none)]:opacity-100",
+  "stg:has-[[data-disclosed]]:static stg:has-[[data-disclosed]]:h-auto stg:has-[[data-disclosed]]:items-start stg:has-[[data-disclosed]]:opacity-100",
 );
 
 // The floating circular action on a human bubble's shoulder — shared by the

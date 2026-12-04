@@ -56,7 +56,7 @@ export const DashboardFailedRuns = memo(function DashboardFailedRuns({
 }: DashboardFailedRunsProps) {
   if (isLoading) {
     return (
-      <Section title={TITLE} className={className}>
+      <Section title={TITLE} className={className} flush>
         <LoadingRegion label="Loading recent failures">
           <ul className="stg:m-0 stg:list-none stg:divide-y stg:divide-border-muted stg:p-0" aria-hidden="true">
             {Array.from({ length: 3 }, (_, i) => (
@@ -91,7 +91,7 @@ export const DashboardFailedRuns = memo(function DashboardFailedRuns({
   }
 
   return (
-    <Section title={TITLE} count={failedRuns.length} className={className}>
+    <Section title={TITLE} count={failedRuns.length} className={className} flush>
       {failedRuns.length === 0 ? (
         <EmptyState variant="first-use" size="inline" title="No recent failures." description="" />
       ) : (

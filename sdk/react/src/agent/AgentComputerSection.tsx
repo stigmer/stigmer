@@ -81,7 +81,7 @@ export function AgentComputerSection({ spec, warnings = [], editable, error, onS
 
   return (
     <Section title="Computer">
-      <div className="stg:flex stg:flex-col stg:gap-2 stg:p-3">
+      <div className="stg:flex stg:flex-col stg:gap-2">
         <div className="stg:flex stg:items-start stg:gap-3">
           <Switch
             id={`${id}-switch`}

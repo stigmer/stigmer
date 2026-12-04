@@ -91,6 +91,8 @@ export type SceneId =
   | "agent-profile-channels"
   | "agent-profile-evals-failed"
   | "agent-profile-versions"
+  | "agent-profile-quality-empty"
+  | "agent-profile-quality"
   | "agent-page-loading"
   | "agent-page-failed"
   | "agent-page-not-found"
@@ -370,6 +372,18 @@ const SESSION_SCENES = [
     id: "session-finished",
     title: "Session: a finished turn a routine started, with an edit and two Files returned, in the console",
     widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-make-test-case",
+    title: "Session: the finished turn with Make a test case pressed, in an organization with no evals",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Make a test case", role: "button" }],
+  },
+  {
+    id: "session-finished-make-test-case-evals",
+    title: "Session: the finished turn with Make a test case pressed, offering the organization's two evals",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Make a test case", role: "button" }],
   },
   {
     id: "session-file-review",
@@ -1557,6 +1571,18 @@ const LISTED: readonly Scene[] = [
     title: "Agent page, Versions: the ledger agent's three versions",
     widths: ["desktop"],
     opens: [{ press: "Versions", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality-empty",
+    title: "Agent page, Quality: the ledger agent with no graded run yet and AI grading off",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality",
+    title: "Agent page, Quality: the ledger agent's month graded, two flagged runs, AI grading on with this month's spend",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
   },
   { id: "agent-page-loading", title: "Agent page: while the agent is read", widths: ["desktop"] },
   { id: "agent-page-failed", title: "Agent page: the agent could not be read", widths: ["desktop"] },

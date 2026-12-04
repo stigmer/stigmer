@@ -25,7 +25,7 @@ The test draws each scene whole, in light, at its width (`tests/draw.ts`), and r
 - its type holds when a built block whose words are exactly the drawn words has the drawn size, line height and weight (a file's name may show twice, at two weights);
 - a button holds when a built button's name holds the drawn name as whole words (case aside) and one such button has the drawn height, to a pixel.
 
-The layout audit reads every scene: text sizes with the line height their step pairs (`sdk/theme/src/tokens.css`), no paragraph or heading keeping the browser's margin (a margin a kit class on it or its parent sets is the kit's), paddings and gaps in half spacing units, and every opened step's body in its step's column (`auditSteps`: its left edge within a pixel of its words', and a body under the words alone ending before the step's trail). Its known breaks are listed per scene in `layout-pending.json`.
+The layout audit reads every scene: text sizes with the line height their step pairs (`sdk/theme/src/tokens.css`), no paragraph or heading keeping the browser's margin (a margin a kit class on it or its parent sets is the kit's), paddings and gaps in half spacing units, every opened step's body in its step's column (`auditSteps`: its left edge within a pixel of its words', and a body under the words alone ending before the step's trail), and where text sits (`auditTextPlacement`: no line closer than 12px to its box's sides or 8px to its ends, and none drawn over another with nothing opaque between). The audits are `@stigmer/test-support/layout-audit`, which the console's e2e suite runs too. Its known breaks are listed per scene in `layout-pending.json`.
 
 ## One reader for the pages and the test
 

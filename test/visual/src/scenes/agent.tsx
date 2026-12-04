@@ -13,6 +13,12 @@ import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { ChannelQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/query_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
+import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
+import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
+import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
+import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
@@ -29,7 +35,7 @@ import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { AgentDetailView, type DetailAction } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
-import { ACCOUNT, LEDGER_AGENT, LEDGER_AGENT_VERSIONS, ORGANIZATION } from "../fixtures.ts";
+import { ACCOUNT, LEDGER_AGENT, LEDGER_AGENT_VERSIONS, LEDGER_FLAGGED, LEDGER_QUALITY_EMPTY, LEDGER_QUALITY_REPORT, LEDGER_SCORING_RULE, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
 
 /** The sub-agent the ledger agent hands receipts to. */
@@ -69,16 +75,25 @@ const AGENT_ACCESS: readonly PrincipalAccess[] = [
   access("team_finance", "Finance", "team", "viewer"),
 ];
 
+/** What the Quality tab reads: the month's report, the flagged runs, and the AI grading rule (none: grading is off). */
+export interface AgentQuality {
+  readonly report: AgentQualityReport;
+  readonly flagged: readonly Score[];
+  readonly scoringRule?: ScoringRule;
+}
+
 /** The agent a page shows, its versions, its channels and the vaults they bind: the ledger agent's, with none, unless a scene names others. */
 export interface AgentPage {
   readonly agent?: Agent;
   readonly versions?: ListAgentVersionsResponse;
   readonly channels?: readonly Channel[];
   readonly vaults?: readonly Vault[];
+  /** What its Quality tab reads; unanswered unless a scene opens that tab. */
+  readonly quality?: AgentQuality;
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [] }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality }: AgentPage = {}) {
   return (router: ConnectRouter) => {
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -108,16 +123,38 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         throw new ConnectError("no My vault yet", Code.NotFound);
       },
     });
+    if (quality !== undefined) {
+      router.service(ScoreQueryController, {
+        getAgentQualityReport: () => quality.report,
+        listFlaggedByAgent: () => ({ entries: [...quality.flagged], nextPageToken: "" }),
+      });
+      router.service(ScoringRuleQueryController, {
+        getByAgent: () => {
+          if (quality.scoringRule === undefined) throw new ConnectError("the agent has no scoring rule: AI grading is off", Code.NotFound);
+          return quality.scoringRule;
+        },
+      });
+      router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
+    }
   };
 }
 
-/** The ledger agent's page, as `viewer` sees it in the console. */
-export function agentProfileScene(viewer: AgentViewer): Drawing {
+/** The ledger agent's Quality tab: nothing graded and grading off (`empty`), or a graded month with two flagged runs and grading on (`graded`). */
+export function agentQualityScene(state: "empty" | "graded"): Drawing {
+  const quality: AgentQuality =
+    state === "empty"
+      ? { report: LEDGER_QUALITY_EMPTY, flagged: [] }
+      : { report: LEDGER_QUALITY_REPORT, flagged: LEDGER_FLAGGED, scoringRule: LEDGER_SCORING_RULE };
+  return agentProfileScene("owner", { quality });
+}
+
+/** The ledger agent's page, as `viewer` sees it in the console, its server answering `page` beyond the agent. */
+export function agentProfileScene(viewer: AgentViewer, page: AgentPage = {}): Drawing {
   const org = ORGANIZATION.metadata?.slug ?? "";
   const slug = LEDGER_AGENT.metadata?.slug ?? "";
   return {
     inOrganization: true,
-    routes: agentRoutes(viewer),
+    routes: agentRoutes(viewer, page),
     render: () => (
       <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
         <AgentDetailView headingLevel={1} org={org} slug={slug} editable primaryAction={START_SESSION} actions={MENU} />

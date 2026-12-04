@@ -14,8 +14,8 @@
 // returned and, for one opened, its first bytes. Beside them it answers what the console's viewer reads around
 // the conversation, as for its owner: the person and their organization,
 // permission to act in the session (a teammate's framing refuses the
-// owner's `can_edit`), the session's agent, no scores, no My
-// vault yet, and a server that predates the server-info fields (the panel
+// owner's `can_edit`), the session's agent, no scores, the organization's
+// evals (none unless a scene names them), no My vault yet, and a server that predates the server-info fields (the panel
 // asks). A guest skips the organization reads; the router answers only
 // what is asked. A scene that draws more than one conversation (two
 // customers' panels side by side) names the others, and each call is then
@@ -37,6 +37,8 @@ import { GetSessionUsageReportOutputSchema } from "@stigmer/apis/ai/stigmer/agen
 import { RecalledMemoriesSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/spec_pb";
 import { WorkspaceWriteBackPhase, WorkspaceWriteBackSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/writeback_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
+import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { SessionStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/status_pb";
 import { SessionEventSchema, type SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
@@ -188,10 +190,12 @@ export interface Answering {
    * for both (`Drawing.uncounted`).
    */
   readonly stream?: "held" | "drops";
+  /** The organization's evals, as "Make a test case" lists them; none when omitted. */
+  readonly evals?: readonly Eval[];
 }
 
 /** The calls the viewer makes for `scenario`, answered as for the session's owner. */
-export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream }: Answering = {}) {
+export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [] }: Answering = {}) {
   const replays = [scenario, ...others];
   // With one conversation every call is answered from it, whatever id it
   // names, as the scenes always have; with more, from the one it names.
@@ -266,6 +270,7 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
       });
     }
     router.service(ScoreQueryController, { listBySession: () => ({ entries: [] }) });
+    router.service(EvalQueryController, { list: () => ({ entries: [...evals], nextPageToken: "" }) });
     router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList(organizations) });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -285,6 +290,15 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
 /** The session view over the `name` state, framed as given (an embed's by default: the conversation alone). */
 export function sessionScene(name: ScenarioName, framing: Framing = {}): Drawing {
   return sessionDrawing(scenarios[name], framing);
+}
+
+/**
+ * The finished turn with "Make a test case" pressed: the panel open under
+ * the answer's scores, over an organization with no evals, or with two
+ * (`evals`).
+ */
+export function sessionTestCaseScene(evals: readonly Eval[] = []): Drawing {
+  return sessionDrawing(scenarios.finished, { inspector: true }, { evals });
 }
 
 /** A finished session whose next message never reached the server: the scene types it and sends it. */

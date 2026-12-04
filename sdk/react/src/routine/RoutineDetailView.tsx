@@ -555,7 +555,7 @@ export function RoutineDetailView({
           className="stg:max-w-md"
         />
       )}
-      <Section title="Definition">
+      <Section title="Definition" flush>
         <dl className="stg:divide-y stg:divide-border">
           <DetailRow label="Cadence">
             {editable ? (
@@ -738,7 +738,7 @@ export function RoutineDetailView({
         </dl>
       </Section>
 
-      <Section title="Status">
+      <Section title="Status" flush>
         <dl className="stg:divide-y stg:divide-border">
           <DetailRow label="Next fire">
             <span className="stg:text-sm stg:text-foreground">
@@ -787,6 +787,7 @@ export function RoutineDetailView({
             </Button>
           ) : undefined
         }
+        flush
       >
         <RoutineFiresCompactList
           fires={recentFires}

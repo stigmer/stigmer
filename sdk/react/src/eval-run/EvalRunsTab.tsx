@@ -218,6 +218,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
         title="Past eval runs"
         count={evalRuns.length}
         countIsLowerBound={hasMore}
+        flush
       >
         {isLoading ? (
           <p className="stg:px-3 stg:py-2.5 stg:text-xs stg:text-muted-foreground">
@@ -284,7 +285,7 @@ function AboutEvalRunsOnAgent({
 }) {
   return (
     <Section title="About eval runs">
-      <div className="stg:flex stg:flex-col stg:gap-2 stg:px-3 stg:py-2.5 stg:text-xs stg:text-muted-foreground">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
         <p>
           An eval run runs test cases on the agent itself: its instructions,
           its tools and all its plugins, each plugin&apos;s cases at the
@@ -336,7 +337,7 @@ function SuiteSummary({
   ) {
     return (
       <Section title="Test cases">
-        <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-muted-foreground">
+        <p className="stg:text-sm stg:text-muted-foreground">
           This plugin has no evals/ cases. Add test cases to the plugin&apos;s
           evals/ folder in Claude Code&apos;s plugin-eval format and push it
           again.
@@ -349,7 +350,7 @@ function SuiteSummary({
   );
   return (
     <Section title="Test cases" count={suite.caseCount}>
-      <div className="stg:flex stg:flex-col stg:gap-2 stg:px-3 stg:py-2.5 stg:text-sm">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:text-sm">
         <p className="stg:text-muted-foreground">
           {suite.caseCount} {suite.caseCount === 1 ? "case" : "cases"} in{" "}
           <span className="stg:font-mono stg:text-xs">{suite.dir}/</span>
@@ -500,7 +501,7 @@ function RunEvalsForm({
 
   return (
     <Section title="Run evals">
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:px-3 stg:py-2.5">
+      <div className="stg:flex stg:flex-col stg:gap-4">
         <p className="stg:text-xs stg:text-muted-foreground">
           {onAgent
             ? "Every case runs on the agent as it runs, or on each model you pick, on the agent's current version."
@@ -843,7 +844,7 @@ function CompareEvalRuns({
 
   return (
     <Section title="Compare">
-      <div className="stg:flex stg:flex-col stg:gap-3 stg:px-3 stg:py-2.5">
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <div className="stg:grid stg:grid-cols-1 stg:gap-3 stg:sm:grid-cols-2">
           {picker(`${baseId}-before`, "Before", beforeId, setBeforeId)}
           {picker(`${baseId}-after`, "After", afterId, setAfterId)}

@@ -289,7 +289,7 @@ export function OAuthAppDetailPanel({
             relation="can_delete"
           >
             <Section title="Delete this app">
-              <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:p-4">
+              <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
                 <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
                   Sign-ins at its addresses go back to Stigmer&apos;s own app, if there is one.
                 </p>
@@ -542,7 +542,7 @@ function ViewMode({
   return (
     <>
       <Section title="The app">
-        <ReadOnlyFields className="stg:p-4">
+        <ReadOnlyFields>
           <Field label="Provider" value={spec?.provider} />
           <Field label="Client ID" value={spec?.clientId} mono />
           <Field label="Client secret" value="••••••••" />
@@ -604,7 +604,7 @@ function ViewMode({
       {/* A provider's own addresses are the default; the card shows only an override. */}
       {(spec?.authorizationUrl || spec?.tokenUrl) && (
         <Section title="Its endpoints">
-          <ReadOnlyFields className="stg:p-4">
+          <ReadOnlyFields>
             <Field label="Authorization URL" value={spec?.authorizationUrl} mono />
             <Field label="Token URL" value={spec?.tokenUrl} mono />
           </ReadOnlyFields>

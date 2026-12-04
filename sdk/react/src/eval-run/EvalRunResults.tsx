@@ -183,7 +183,7 @@ export function EvalRunResults({
         </>
       }
     >
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:px-3 stg:py-2.5">
+      <div className="stg:flex stg:flex-col stg:gap-4">
         <p role="status" className="stg:text-xs stg:text-muted-foreground">
           {phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}
           {partial !== "" ? ` (${partial})` : ""}{" "}

@@ -238,6 +238,14 @@ passed", "Eval: 1 of 3 failed"), which opens to each check's verdict and
 reason. A run the platform could not grade says so quietly, with the
 reason.
 
+What a chip or "Make a test case" opens is drawn under the chip line, in
+the chips' order, then the note a thumb asks for, then an error: never
+inside the line, so the chips stay on one line. Several may be open at
+once. While anything is open the block under the line is marked
+`data-disclosed`, and the answer's quiet row (MessageEntry.tsx) reads
+the mark to take real room in the conversation and stay shown, so what
+opened pushes the next message down instead of covering it.
+
 "Make a test case", revealed with the thumbs, opens the panel that turns
 the run into a case the server builds (MakeTestCasePanel.tsx): downloaded
 as a case folder, or added to one of the organization's evals as a new
