@@ -62,6 +62,13 @@ type PluginCommandControllerClient interface {
 	//   - FAILED_PRECONDITION: a key the server needs is in none of the caller's
 	//     vaults, or the server needs a sign-in the caller has not made
 	//   - NOT_FOUND: the plugin, or the server in it, does not exist
+	//
+	// A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+	// detail (domain "stigmer.ai"):
+	//
+	//   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+	//     the caller's sign-in for it expired and could not be renewed: sign in
+	//     again. No metadata.
 	ListTools(ctx context.Context, in *ListPluginToolsInput, opts ...grpc.CallOption) (*ListPluginToolsOutput, error)
 }
 
@@ -158,6 +165,13 @@ type PluginCommandControllerServer interface {
 	//   - FAILED_PRECONDITION: a key the server needs is in none of the caller's
 	//     vaults, or the server needs a sign-in the caller has not made
 	//   - NOT_FOUND: the plugin, or the server in it, does not exist
+	//
+	// A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+	// detail (domain "stigmer.ai"):
+	//
+	//   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+	//     the caller's sign-in for it expired and could not be renewed: sign in
+	//     again. No metadata.
 	ListTools(context.Context, *ListPluginToolsInput) (*ListPluginToolsOutput, error)
 }
 

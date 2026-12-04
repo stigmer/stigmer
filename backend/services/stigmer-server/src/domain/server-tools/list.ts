@@ -29,6 +29,13 @@
  * Every listing runs under a workflow id of its own: two people listing one
  * server each get their own run, read with their own vault.
  *
+ * A refused login (the server refused the login or key it was sent, or the
+ * caller's sign-in expired and could not be renewed) reaches the runner's
+ * failure as one type, and the listing answers it with the refusal reason
+ * {@link LOGIN_REFUSED_REASON}: a client offers to sign in again by the
+ * reason, never by the sentence, so an unreachable server is never mistaken
+ * for one (stigmer/stigmer#3571).
+ *
  * Proven by domain/plugin/__tests__/list-tools.test.ts,
  * domain/agent/__tests__/list-server-tools.test.ts, and the execution
  * conformance suites plugin-tools.conformance.test.ts and
@@ -57,6 +64,10 @@ import type { ConnectAttemptHolder, Store } from "../../store/interface.js";
 import type { RunServer } from "../run/run-servers.js";
 import { runPersonOfCaller, toolNameOf, toolRequirements } from "../vault/resolve.js";
 import type { VaultResolver } from "../vault/resolve.js";
+import {
+  LEGACY_OAUTH_REQUIRED_FAILURE_TYPE,
+  LISTING_LOGIN_REFUSED_FAILURE_TYPE,
+} from "../../temporal/plugintools/names.js";
 import { endConnectAttempt, recordConnectAttempt } from "./attempt.js";
 import type {
   PluginToolsEngineStateProvider,
@@ -265,9 +276,25 @@ export function listedServerName(server: RunServer): string {
 }
 
 /**
+ * The reason a tools listing's refused login carries, documented on
+ * PluginCommandController.listTools and AgentCommandController.listServerTools:
+ * the server refused the login or key it was sent, or the caller's sign-in
+ * for it expired and could not be renewed. No metadata.
+ */
+export const LOGIN_REFUSED_REASON = "LOGIN_REFUSED";
+
+/** The failure types a refused login arrives as: the runner's, and the one a runner before it sends. */
+const LOGIN_REFUSED_FAILURE_TYPES: ReadonlySet<string> = new Set([
+  LISTING_LOGIN_REFUSED_FAILURE_TYPE,
+  LEGACY_OAUTH_REQUIRED_FAILURE_TYPE,
+]);
+
+/**
  * Maps a classified listing failure to the gRPC status: the runner's own
  * user-facing message as FAILED_PRECONDITION (the server, its address or
- * its login refused), the budget that fired as DEADLINE_EXCEEDED, a run
+ * its login refused; a refused login, told by the failure's type, passes
+ * the runner's sentence through and carries {@link LOGIN_REFUSED_REASON}),
+ * the budget that fired as DEADLINE_EXCEEDED, a run
  * Temporal lost as UNAVAILABLE. Anything else is a fault in Stigmer's own
  * run (a workflow task failure, a cancelled or terminated run, a dropped
  * connection to the engine), answered as INTERNAL in authored words that
@@ -287,9 +314,13 @@ export function mapListingFailure(
     ...holderLogFields(holderOf(server)),
     server: server.entry.name,
     failure_kind: failure.kind,
+    ...(failure.kind === "application" && failure.type !== undefined ? { failure_type: failure.type } : {}),
   });
   switch (failure.kind) {
     case "application":
+      if (failure.type !== undefined && LOGIN_REFUSED_FAILURE_TYPES.has(failure.type)) {
+        return failedPreconditionError(failure.message, { reason: LOGIN_REFUSED_REASON });
+      }
       return failedPreconditionError(listingFailureMessage(name, server.entry, failure.message));
     case "timeout":
       return new ConnectError(
@@ -310,15 +341,13 @@ export function mapListingFailure(
 }
 
 /**
- * A transport-aware failure message. The runner classifies a sign-in
- * challenge into a self-contained sentence ("requires OAuth"), which is
- * passed through as it is. A local program fails on a missing command or
- * its arguments; a server at an address on reachability or its login.
+ * A transport-aware failure message for a failure that is not a refused
+ * login (those pass the runner's own sentence through, by their type). A
+ * local program fails on a missing command or its arguments; a server at an
+ * address on reachability or its login, which the runner could not tell
+ * apart.
  */
 export function listingFailureMessage(name: string, entry: McpServerEntry, cause: string): string {
-  if (cause.includes("requires OAuth")) {
-    return cause;
-  }
   if (entry.transport.case === "stdio") {
     return (
       `listing the tools of ${name} failed: ${cause}. It is a local program the runner starts — ` +

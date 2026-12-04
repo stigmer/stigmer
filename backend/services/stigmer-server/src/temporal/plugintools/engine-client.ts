@@ -151,8 +151,17 @@ function classifyRunError(error: unknown): ToolsRunFailure {
     }
     // The application arm wins when both match.
     if (application !== undefined) {
-      // The runner's crafted, user-facing message (issue #239 arm).
-      return { kind: "application", message: application.message };
+      // The runner's crafted, user-facing message (issue #239 arm), and
+      // its type, which says what kind of failure it is without the words.
+      return {
+        kind: "application",
+        message: application.message,
+        ...(application.type !== undefined &&
+        application.type !== null &&
+        application.type !== ""
+          ? { type: application.type }
+          : {}),
+      };
     }
     if (timeout !== undefined) {
       // The WorkflowRunTimeout elapsed (issue #243 arm).

@@ -8,7 +8,9 @@
  * the transport guard before any connection, the listing's values (fetched
  * for the attempt with the payload's token, taken only from this server's own
  * group, refused when its URL moved), the credential-delivery failures
- * (issue #239), the anonymous caller sentinel, the platform address fill, and
+ * (issue #239), a refused login typed `ListingLoginRefused` whatever refused
+ * it (the endpoint, or a sign-in the vault could not renew) while every
+ * other failure keeps its own (stigmer/stigmer#3571), the anonymous caller sentinel, the platform address fill, and
  * the heartbeat and idle-watchdog contract.
  */
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
@@ -20,6 +22,7 @@ import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/
 import { PluginSchema, type Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { McpServerEntrySchema, type McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { EnvVarDeclarationSchema, type EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import {
   ExecutionValuesSchema,
   type ExecutionValues,
@@ -29,10 +32,12 @@ import { testConfig } from "../../__test-utils__/config-fixture.js";
 import type { StigmerClient } from "../../client/stigmer-client.js";
 import type { PlatformEndpoints } from "../../shared/platform-server-address.js";
 import { McpTransportError, type McpTransportPosture } from "../../shared/mcp-transport-guard.js";
-import { LISTING_ON_SESSION_QUEUE_FAILURE_TYPE } from "../../shared/task-queues.js";
+import { LoginRefusedError, OAuthRequiredError } from "../../shared/mcp-oauth-detect.js";
+import { LISTING_LOGIN_REFUSED_FAILURE_TYPE, LISTING_ON_SESSION_QUEUE_FAILURE_TYPE } from "../../shared/task-queues.js";
 import {
   createListPluginToolsActivities,
   CredentialResolutionError,
+  listingFailureOf,
   listPluginTools,
   type ListPluginToolsInput,
 } from "../list-plugin-tools.js";
@@ -73,8 +78,9 @@ vi.mock("../../shared/heartbeat.js", () => ({
 
 // A failed HTTP listing re-probes the endpoint for a sign-in challenge; keep
 // that deterministic (its own behaviour is pinned in mcp-oauth-detect's tests).
-vi.mock("../../shared/mcp-oauth-detect.js", () => ({
-  detectOAuthChallenge: vi.fn().mockResolvedValue(null),
+vi.mock("../../shared/mcp-oauth-detect.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../shared/mcp-oauth-detect.js")>()),
+  detectLoginRefusal: vi.fn().mockResolvedValue(null),
 }));
 
 const PLUGIN_ID = "plg-linear";
@@ -225,6 +231,30 @@ describe("the activity factory", () => {
   });
 });
 
+describe("the activity's failure type", () => {
+  it.each([
+    ["an OAuth challenge", new OAuthRequiredError(SLUG)],
+    ["a plain 401", new LoginRefusedError(`MCP server '${SLUG}' refused its login`)],
+    ["a sign-in that could not be renewed", new LoginRefusedError(`MCP server '${SLUG}': the sign-in could not be renewed`)],
+  ])("types %s as a refused login, non-retryably, keeping its sentence", (_label, refusal) => {
+    const failure = listingFailureOf(refusal);
+
+    expect(failure).toBeInstanceOf(ApplicationFailure);
+    expect((failure as ApplicationFailure).type).toBe(LISTING_LOGIN_REFUSED_FAILURE_TYPE);
+    expect((failure as ApplicationFailure).type).toBe("ListingLoginRefused");
+    expect((failure as ApplicationFailure).nonRetryable).toBe(true);
+    expect((failure as ApplicationFailure).message).toBe(refusal.message);
+  });
+
+  it.each([
+    ["an unreachable server", new Error("fetch failed: ECONNREFUSED")],
+    ["a credential the listing could not deliver", new CredentialResolutionError("MCP server 'x' requires KEY")],
+    ["a refused transport", new McpTransportError(`MCP server '${SLUG}' is a local program`)],
+  ])("passes %s through untyped", (_label, err) => {
+    expect(listingFailureOf(err)).toBe(err);
+  });
+});
+
 describe("listing one server of a plugin", () => {
   it("finds the server by its name in the plugin, names it plugin_<plugin>_<server>, and marks only an explicit destructiveHint", async () => {
     // Annotations are untrusted: read only in the direction that adds a
@@ -358,6 +388,22 @@ describe("the listing's values", () => {
     const promise = run(client, { executionContextId: "att-6" });
     await expect(promise).rejects.toThrow(CredentialResolutionError);
     await expect(promise).rejects.toThrow(`MCP server '${SLUG}': linear needs LINEAR_TOKEN: add LINEAR_TOKEN to My vault`);
+  });
+
+  it("carries a sign-in the vault could not renew as a refused login, with the server's own sentence", async () => {
+    const client = fakeClient(requiresToken());
+    const sentence =
+      "the sign-in for https://mcp.linear.app/mcp in My vault could not be renewed: it has expired and no refresh token is available. Sign in again, then list the tools again";
+    client.fetchExecutionValues.mockRejectedValue(
+      new ConnectError(sentence, Code.FailedPrecondition, undefined, [
+        { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: "SIGN_IN_NOT_RENEWED", domain: "stigmer.ai" }) },
+      ]),
+    );
+
+    const failure = await run(client, { executionContextId: "att-7" }).catch((err: unknown) => err);
+    expect(failure).toBeInstanceOf(LoginRefusedError);
+    expect((failure as Error).message).toBe(`MCP server '${SLUG}': ${sentence}`);
+    expect(mcp.initializeConnections).not.toHaveBeenCalled();
   });
 
   it("answers a caller-identity-templating server as the anonymous caller: a listing has no conversation", async () => {

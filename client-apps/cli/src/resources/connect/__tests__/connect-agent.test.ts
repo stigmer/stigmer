@@ -10,8 +10,10 @@
 // address, is listed without one when My vault holds a login there, and off
 // where no sign-in can finish it stops with the command to run where one
 // can, offering no pasted key; an answer recorded at another address asks nothing; a listing
-// refused for its login is said in the server's words, ending with the
-// command that signs in again. The renderer names the agent.
+// refused for its login (the server's reason LOGIN_REFUSED) is said in the
+// server's words, ending with the command that signs in again, and an
+// unreachable server's refusal, which carries no reason, is not
+// (stigmer/stigmer#3571). The renderer names the agent.
 
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
@@ -25,6 +27,7 @@ import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/
 import type { AgentServerSignInSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import { VaultSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { Stigmer } from "@stigmer/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CliExitError, UsageError } from "../../../errors/index.js";
@@ -177,12 +180,26 @@ describe("connectAgent: a server that asked for a sign-in at the agent's save", 
     served = agentWith([{ name: "acme-tools", url: ADDRESS }], [asked(ADDRESS)]);
     myConnections = [ADDRESS];
     listFailure = new ConnectError(
-      "listing the tools of acme-tools failed: 401. Check that the server's address is reachable and your sign-in or key is valid",
+      "MCP server 'acme-tools' refused its login: its endpoint answered HTTP 401",
       Code.FailedPrecondition,
+      undefined,
+      [{ desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: "LOGIN_REFUSED", domain: "stigmer.ai" }) }],
     );
     const err = await connectAgent(client, options()).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(CliExitError);
     expect((err as CliExitError).hints?.at(-1)).toContain("stigmer connect agent support --sign-in-again");
+  });
+
+  it("gives an unreachable server no command that signs in again: its refusal carries no reason", async () => {
+    served = agentWith([{ name: "acme-tools", url: ADDRESS }], [asked(ADDRESS)]);
+    myConnections = [ADDRESS];
+    listFailure = new ConnectError(
+      "listing the tools of acme-tools failed: fetch failed. Check that the server's address is reachable and your sign-in or key is valid",
+      Code.FailedPrecondition,
+    );
+    const err = await connectAgent(client, options()).catch((e: unknown) => e);
+    expect(err).not.toBeInstanceOf(CliExitError);
+    expect(String((err as Error).message)).toContain("Check that the server's address is reachable");
   });
 
   it("passes any other failure on as the server said it, and a login refusal from a server that asked no sign-in too", async () => {
@@ -194,10 +211,12 @@ describe("connectAgent: a server that asked for a sign-in at the agent's save", 
     expect(String((unreachable as Error).message)).toContain("the server did not answer");
 
     served = agentWith([{ name: "acme-tools", url: ADDRESS }]);
-    listFailure = new ConnectError("listing failed: 401. Check that your sign-in or key is valid", Code.FailedPrecondition);
+    listFailure = new ConnectError("MCP server 'acme-tools' refused its login", Code.FailedPrecondition, undefined, [
+      { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: "LOGIN_REFUSED", domain: "stigmer.ai" }) },
+    ]);
     const refused = await connectAgent(client, options()).catch((e: unknown) => e);
     expect(refused).not.toBeInstanceOf(CliExitError);
-    expect(String((refused as Error).message)).toContain("your sign-in or key is valid");
+    expect(String((refused as Error).message)).toContain("refused its login");
   });
 });
 

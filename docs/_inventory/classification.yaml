@@ -314,7 +314,7 @@ pages:
       concept, marketplace pitch, connect procedure, and auth patterns that
       guides/integrations already owns.
 
-  guides/integrations/overview:
+  guides/integrations:
     fate: keep
     diataxis: landing
     teaches:
@@ -601,7 +601,7 @@ pages:
       Both trust models are eight-step sequences already rendered as sequence
       diagrams — their native form.
 
-  guides/authentication/overview:
+  guides/authentication:
     fate: keep
     diataxis: landing
     teaches:
@@ -630,7 +630,7 @@ pages:
       keeps its copy current with --after.
     medium: none
 
-  guides/authentication/federation/overview:
+  guides/authentication/federation:
     fate: keep
     diataxis: landing
     teaches:
@@ -794,7 +794,7 @@ pages:
     why:
       The harness-selection fork is structure; the existing mermaid carries it.
 
-  guides/self-hosting/overview:
+  guides/self-hosting:
     fate: keep
     diataxis: landing
     teaches:

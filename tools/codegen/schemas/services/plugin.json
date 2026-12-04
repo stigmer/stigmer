@@ -46,7 +46,7 @@
           "inputFullType": "ai.stigmer.agentic.plugin.v1.ListPluginToolsInput",
           "outputType": "ListPluginToolsOutput",
           "outputFullType": "ai.stigmer.agentic.plugin.v1.ListPluginToolsOutput",
-          "description": "List the tools one of a plugin's MCP servers offers now, signed in as\n the caller. Nothing is stored.\n\n Errors:\n - FAILED_PRECONDITION: a key the server needs is in none of the caller's\n   vaults, or the server needs a sign-in the caller has not made\n - NOT_FOUND: the plugin, or the server in it, does not exist"
+          "description": "List the tools one of a plugin's MCP servers offers now, signed in as\n the caller. Nothing is stored.\n\n Errors:\n - FAILED_PRECONDITION: a key the server needs is in none of the caller's\n   vaults, or the server needs a sign-in the caller has not made\n - NOT_FOUND: the plugin, or the server in it, does not exist\n\n A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo\n detail (domain \"stigmer.ai\"):\n\n   - LOGIN_REFUSED — the server refused the login or key it was sent, or\n     the caller's sign-in for it expired and could not be renewed: sign in\n     again. No metadata."
         }
       ]
     },

@@ -155,3 +155,15 @@
 /docs/guides/runners/payload-encryption /docs/runners/payload-encryption 301
 /docs/guides/runners/payload-encryption/ /docs/runners/payload-encryption 301
 /docs/guides/runners/payload-encryption.md /docs/runners/payload-encryption.md 301
+/docs/guides/self-hosting/overview /docs/guides/self-hosting 301
+/docs/guides/self-hosting/overview/ /docs/guides/self-hosting 301
+/docs/guides/self-hosting/overview.md /docs/guides/self-hosting.md 301
+/docs/guides/authentication/overview /docs/guides/authentication 301
+/docs/guides/authentication/overview/ /docs/guides/authentication 301
+/docs/guides/authentication/overview.md /docs/guides/authentication.md 301
+/docs/guides/authentication/federation/overview /docs/guides/authentication/federation 301
+/docs/guides/authentication/federation/overview/ /docs/guides/authentication/federation 301
+/docs/guides/authentication/federation/overview.md /docs/guides/authentication/federation.md 301
+/docs/guides/integrations/overview /docs/guides/integrations 301
+/docs/guides/integrations/overview/ /docs/guides/integrations 301
+/docs/guides/integrations/overview.md /docs/guides/integrations.md 301

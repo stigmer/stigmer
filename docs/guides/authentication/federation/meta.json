@@ -1,7 +1,5 @@
 {
-  "title": "Identity federation",
   "pages": [
-    "overview",
     "register-federation-issuer",
     "provision-federated-accounts",
     "grant-access",
