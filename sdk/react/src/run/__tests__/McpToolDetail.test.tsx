@@ -1,13 +1,15 @@
 // Pins McpToolDetail's offloaded output, read from a tool use's
 // `fullOutput`: an image renders from a freshly minted URL, and text shows
 // the result's head (without the offload marker), loads the whole output on
-// demand, and offers it as a download when the read was truncated.
+// demand, and offers it as a download when the read was truncated. The
+// arguments read as fields, an object argument keeps its own JSON block, and
+// mcpArgsAreOneBox says when the fields box is all the view draws.
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { Stigmer } from "@stigmer/client";
 import { StigmerContext } from "@stigmer/react-core";
-import { McpArgsView, McpToolDetail } from "../McpToolDetail";
+import { McpArgsView, McpToolDetail, mcpArgsAreOneBox } from "../McpToolDetail";
 import { toolUse, type ToolUseInit } from "./__fixtures__/fold-values";
 
 afterEach(cleanup);
@@ -159,8 +161,33 @@ describe("McpToolDetail — inline output", () => {
     expect(screen.getByText("title")).toBeTruthy();
   });
 
+  it("keeps an object argument as its own JSON block under its key, out of the fields", () => {
+    const { container } = render(<McpArgsView args={{ title: "Round once", filter: { team: "BILL" } }} />);
+    expect(Array.from(container.querySelectorAll("dt")).map((dt) => dt.textContent)).toEqual(["title"]);
+
+    const block = screen.getByRole("button", { name: "filter" });
+    expect(block.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(block);
+    expect(container.textContent).toContain('"team": "BILL"');
+  });
+
   it("draws nothing for a call with no fields and no short answer", () => {
     const { container } = render(<McpArgsView args={{}} />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe("mcpArgsAreOneBox", () => {
+  it("is false for a call with no fields and no short answer, which draws no box", () => {
+    expect(mcpArgsAreOneBox({})).toBe(false);
+  });
+
+  it("is true when the fields, or a short answer alone, make the one box", () => {
+    expect(mcpArgsAreOneBox({ query: "rounding", labels: ["bug", "rounding"] })).toBe(true);
+    expect(mcpArgsAreOneBox({}, "no open issue")).toBe(true);
+  });
+
+  it("is false when an object argument keeps a JSON block beside the box", () => {
+    expect(mcpArgsAreOneBox({ title: "Round once", filter: { team: "BILL" } })).toBe(false);
   });
 });
