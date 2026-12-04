@@ -77,7 +77,7 @@ export const RECORDINGS: readonly Recording[] = [
     columns: 80,
     rows: 16,
     command: 'stigmer run my-first-agent -m "What can you help me with?" --until turn',
-    title: "stigmer run on a self-hosted stack: the first Agent answers the pages' question in plain words",
+    title: "stigmer run on your own stack: my-first-agent answers What can you help me with? in a few plain sentences",
     endsWith: "Worked for 3s",
     asks: false,
   },
