@@ -124,10 +124,10 @@ export function CreateApiKeyForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-3", className)}>
-      <div className="stg:space-y-3">
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
+      <div className="stg:flex stg:flex-col stg:gap-3">
         {/* Name */}
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <label
             htmlFor={`${baseId}-name`}
             className={FIELD_LABEL_CLASSES}
@@ -154,8 +154,8 @@ export function CreateApiKeyForm({
         />
 
         {/* Organization limit */}
-        <div className="stg:space-y-0.5">
-          <label className="stg:inline-flex stg:cursor-pointer stg:items-center stg:gap-2 stg:text-xs stg:font-medium stg:text-foreground">
+        <div className="stg:flex stg:flex-col stg:gap-0.5">
+          <label className="stg:inline-flex stg:self-start stg:cursor-pointer stg:items-center stg:gap-2 stg:text-xs stg:font-medium stg:text-foreground">
             <Checkbox
               checked={thisOrgOnly}
               disabled={isCreating}

@@ -369,7 +369,7 @@ function CreateChatLinkForm({
       </p>
 
       {/* ---- Name ---- */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={nameId}
           className={FIELD_LABEL_CLASSES}
@@ -400,7 +400,7 @@ function CreateChatLinkForm({
       </div>
 
       {/* ---- Slug ---- */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label
           htmlFor={slugId}
           className={FIELD_LABEL_CLASSES}
@@ -430,7 +430,7 @@ function CreateChatLinkForm({
       </div>
 
       {/* ---- Who can chat ---- */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span className="stg:block stg:text-xs stg:font-medium stg:text-foreground">
           Who can chat
         </span>

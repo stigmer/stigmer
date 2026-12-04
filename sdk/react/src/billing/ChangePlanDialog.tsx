@@ -149,7 +149,7 @@ function body(move: PlanMove, planName: (planId: string) => string, losing: read
   switch (move.kind) {
     case "subscribe":
       return (
-        <div className="stg:space-y-2 stg:text-xs stg:text-muted-foreground">
+        <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
           <p>
             {move.to.metadata?.name} starts now. Each monthly period is billed when it ends:{" "}
             {periodCharge(move.to)}
@@ -159,7 +159,7 @@ function body(move: PlanMove, planName: (planId: string) => string, losing: read
       );
     case "switch":
       return (
-        <div className="stg:space-y-2 stg:text-xs stg:text-muted-foreground">
+        <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
           <p>
             The switch takes effect now. This period closes early and is billed for the time it ran on{" "}
             {planName(move.fromPlanId)}; a new monthly period opens on {move.to.metadata?.name} at{" "}
@@ -180,7 +180,7 @@ function body(move: PlanMove, planName: (planId: string) => string, losing: read
       );
     case "cancel":
       return (
-        <div className="stg:space-y-2 stg:text-xs stg:text-muted-foreground">
+        <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
           <p>
             {planName(move.fromPlanId)} stays in force until {formatDay(move.endsAt)}, then this organization is on
             Free. The period is billed as usual when it closes.
