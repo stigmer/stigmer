@@ -90,7 +90,7 @@ Every visual property of every Stigmer component flows through the \`--stgm-*\`
 CSS custom properties below — no component hardcodes a color, radius, font,
 or shadow. Override any subset of these tokens (globally, per preset class,
 or per \`data-stgm-color-mode\`) to adapt the components to a host design
-system. See the [Theming guide](/docs/sdk/theme/theming) for the scoping
+system. See the [Theming guide](/docs/sdk/theme) for the scoping
 model and override recipes.
 
 Tokens without a **Dark** value inherit their light value in dark mode.
@@ -128,7 +128,7 @@ function fontSentence(presets: readonly PresetDoc[]): string {
   const verbs = names.length === 1 ? "names a font and puts" : "name a font and put";
   return `
 ${list} ${verbs} every piece of text inside the provider in it.
-Your page loads the font; see [Theming](/docs/sdk/theme/theming#start-from-a-preset).
+Your page loads the font; see [Theming](/docs/sdk/theme#start-from-a-preset).
 `;
 }
 

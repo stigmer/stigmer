@@ -224,9 +224,9 @@ through the runner the agent's conversations use: the names the agent sees are
 
 Climb only as far as the ask needs; each level keeps everything below it
 Stigmer's. Pages: https://stigmer.ai/docs/getting-started/make-the-chat-your-own,
-https://stigmer.ai/docs/sdk/theme/theming,
+https://stigmer.ai/docs/sdk/theme,
 https://stigmer.ai/docs/channels/embed-an-agent,
-https://stigmer.ai/docs/sdk/react-core/build-a-chat,
+https://stigmer.ai/docs/sdk/react-core,
 https://stigmer.ai/docs/sdk/streaming.
 
 1. **Their look**: a theme class overriding the `--stgm-*` tokens (color

@@ -1,5 +1,5 @@
 /**
- * Every folder in the Docs tab's sidebar opens a page.
+ * Every folder in the docs sidebar opens a page, on every tab.
  *
  * The docs framework makes a folder's name a link only when the folder has an
  * `index.mdx`; without one, clicking the name only expands it. Self-hosting,
@@ -8,13 +8,13 @@
  * Runners, Routines and Channels opened a page, and the overview showed under
  * the folder with the folder's own name (#3591). Evals, AI tools and the
  * Stigmer resource reference were folders holding a single page, so a click
- * expanded to show one link.
+ * expanded to show one link. On the SDK tab, React core, Theme and Resources
+ * only expanded while React SDK and Ink SDK opened a page (#3593).
  *
  * `foldersThatOnlyExpand` walks the tree the sidebar is built from, from the
- * root `meta.json` down through every folder it lists, and returns each folder
- * with no `index.mdx` or with nothing listed beside it. The SDK and CLI tabs
- * (a folder whose `meta.json` sets `root`) are generated reference sets and
- * are not walked.
+ * root `meta.json` down through every folder it lists, the SDK and CLI tabs
+ * (a folder whose `meta.json` sets `root`) included, and returns each folder
+ * with no `index.mdx` or with nothing listed beside it.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,7 +38,6 @@ function walk(docsDir: string, dir: string, pages: string[]): FolderThatOnlyExpa
     const folder = join(dir, entry);
     if (existsSync(join(docsDir, `${folder}.mdx`)) || !existsSync(join(docsDir, folder, "meta.json"))) continue;
     const meta = readMeta(docsDir, folder);
-    if (meta.root === true) continue;
     const children = (meta.pages ?? []).filter((child) => !isSeparator(child) && child !== "index");
     if (!existsSync(join(docsDir, folder, "index.mdx"))) found.push({ folder, reason: "no index.mdx" });
     else if (children.length === 0) found.push({ folder, reason: "nothing listed beside its index.mdx" });
@@ -48,7 +47,7 @@ function walk(docsDir: string, dir: string, pages: string[]): FolderThatOnlyExpa
 }
 
 /**
- * Every folder in the Docs tab's sidebar, under `docsDir`, whose name would
+ * Every folder in the docs sidebar, on every tab, under `docsDir`, whose name would
  * only expand it or would open a page with nothing under it; empty when every
  * folder opens its own page and lists more.
  */

@@ -244,7 +244,7 @@ describe("a <Live> and the <ThemePlayground> in the export", () => {
 
   it("turn the playground into a line that says what it offers, linked to its page", () => {
     expect(cleanContent("Pick one.\n\n<ThemePlayground />\n\nThen copy.", SITE_URL)).toBe(
-      `Pick one.\n\n[The theme playground: the six presets, light or dark and the corner radius on a live chat panel, with the code to copy](${SITE_URL}/docs/sdk/theme/theming)\n\nThen copy.`,
+      `Pick one.\n\n[The theme playground: the six presets, light or dark and the corner radius on a live chat panel, with the code to copy](${SITE_URL}/docs/sdk/theme)\n\nThen copy.`,
     );
   });
 });

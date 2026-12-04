@@ -32,13 +32,13 @@ export function renderReferencePage(ref: CoreReference): string {
 }
 
 /**
- * The folder's meta.json: the hand-written guide that builds a chat from the
- * hooks (build-a-chat.mdx), then the generated reference. Fumadocs lists only
- * the pages a meta.json names, and this is written whole, so the guide is
- * named here.
+ * The folder's meta.json: the generated reference, listed under the folder's
+ * own page. That page is the hand-written guide that builds a chat from the
+ * hooks (index.mdx), which the docs framework opens on the folder's name
+ * without a listing, so a click on "React core" opens the guide (#3593).
  */
 export function renderMetaJson(): string {
-  return `${JSON.stringify({ title: "React core", pages: ["build-a-chat", "reference"] }, null, 2)}\n`;
+  return `${JSON.stringify({ title: "React core", pages: ["reference"] }, null, 2)}\n`;
 }
 
 function renderExport(exp: CoreExport): string {

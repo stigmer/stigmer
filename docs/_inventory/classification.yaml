@@ -1016,7 +1016,7 @@ pages:
       An embedder judges a chat by using it; the kit's own components answer a
       scripted turn in place.
 
-  sdk/react-core/build-a-chat:
+  sdk/react-core:
     fate: keep
     diataxis: how-to
     teaches:
@@ -1048,7 +1048,7 @@ pages:
       binary, hand it the terminal, and branch on its exit code.
     medium: none
 
-  sdk/theme/theming:
+  sdk/theme:
     fate: keep
     diataxis: how-to
     teaches:

@@ -277,7 +277,7 @@ const PICTURES: readonly PictureTag[] = [
     needs: [],
     block: true,
     rewrite: (_attributes, siteUrl) =>
-      `\n\n[The theme playground: the six presets, light or dark and the corner radius on a live chat panel, with the code to copy](${siteUrl}/docs/sdk/theme/theming)\n\n`,
+      `\n\n[The theme playground: the six presets, light or dark and the corner radius on a live chat panel, with the code to copy](${siteUrl}/docs/sdk/theme)\n\n`,
   },
 ];
 
