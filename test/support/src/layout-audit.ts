@@ -74,7 +74,9 @@ export function auditLayout(selector: string): LayoutBreak[] {
     const em = browserMargin[element.tagName];
     // A parent's `stg:space-y-*` sets its children's margins too, and the
     // kit's base rule takes theirs away (`sdk/react/src/styles.css`), so a
-    // margin there is the kit's even where it measures the browser's.
+    // margin there is the kit's even where it measures the browser's. The
+    // kit's own stacks no longer use it (`stigmer/no-space-between` refuses
+    // it for a flex gap); a page that still does reads as it always has.
     const classOf = (at: Element | null): string => (at !== null && typeof at.className === "string" ? at.className : "");
     const kitMargin = /(^|\s)stg:(?:[\w-]+:)*-?m[ytb]?-/.test(classOf(element)) || /(^|\s)stg:(?:[\w-]+:)*space-y-/.test(classOf(element.parentElement));
     if (em !== undefined && !kitMargin) {
