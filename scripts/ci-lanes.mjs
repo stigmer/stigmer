@@ -833,6 +833,10 @@ export const LANES = {
       // run it, or the drift it exists to catch merges green.
       "docker-compose.yml",
       "test/install/smoke-operator.mjs",
+      // The page whose Ready row the bundled profile holds to what
+      // `kubectl get stigmer` prints: a page edit that changes the row must
+      // run the lane that would show it.
+      "docs/guides/self-hosting/kubernetes.mdx",
       "scripts/lib/**",
       // The install layer's drivers and probes, and the two test/support
       // modules it loads (the fake model and its wire); the rest of

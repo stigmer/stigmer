@@ -13,6 +13,7 @@
 import { RECORDINGS, type RecordedSession } from "../../../sdk/ink/src/recordings";
 import firstJob from "../../../sdk/ink/src/__tests__/__recordings__/first-job.json";
 import runApproval from "../../../sdk/ink/src/__tests__/__recordings__/run-approval.json";
+import selfHostFirstRun from "../../../sdk/ink/src/__tests__/__recordings__/self-host-first-run.json";
 import { plainText } from "./sgr";
 
 export { RECORDINGS, type RecordedSession };
@@ -24,6 +25,7 @@ export const RECORDED_LINE = "Recorded from the terminal kit; no agent is runnin
 const HELD: Readonly<Record<string, RecordedSession>> = {
   "first-job": firstJob as RecordedSession,
   "run-approval": runApproval as RecordedSession,
+  "self-host-first-run": selfHostFirstRun as RecordedSession,
 };
 
 /** The names this module holds a file for; the site's test holds them equal to the list. */

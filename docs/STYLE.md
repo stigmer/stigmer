@@ -210,7 +210,9 @@ An `animated-tour` page about the terminal embeds `<TerminalRecording>` (see
 [TerminalRecording](#terminalrecording)): the terminal kit's own frames, drawn
 over a story of the scenario catalogue one event at a time and held by the kit's
 tests. Never record a terminal by hand for a page. An `animated-tour` page with
-no recording to play stays prose, code, and diagrams until it has one.
+no recording to play stays prose, code, and diagrams until it has one. A page of
+steps of any medium may also play one, right after the step whose output is the
+CLI's session; its other commands are followed by the output to expect, as text.
 
 Generated pages (the `cli/commands/`, `sdk/react/`, `sdk/resources/`,
 `sdk/ink/`, and `sdk/theme/` reference sets) are covered by cohort rules in the

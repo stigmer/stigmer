@@ -83,7 +83,7 @@ export type ScenarioName = (typeof SCENARIO_NAMES)[number];
  * docs play, the first agent job's ledger turn, or one of the step turns
  * ({@link STEP_STORY_NAMES}).
  */
-export type StoryName = "scripted-turn" | "ledger-turn" | StepStoryName | EndingStoryName;
+export type StoryName = "scripted-turn" | "ledger-turn" | "first-agent-turn" | StepStoryName | EndingStoryName;
 
 /** What the session's usage report says, in the few figures the surfaces show. */
 export interface ScenarioUsage {
@@ -920,6 +920,44 @@ export function ledgerStory(): Scenario {
   return loaded("ledger-turn", "the first agent job: the ledger read, the report written, the flagged accounts named", ledgerTurn(), {
     session: samples.session({ subject: "Quarterly variance report" }),
     files: [LEDGER_REPORT],
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The first agent's turn: the self-hosting pages' first run
+// ---------------------------------------------------------------------------
+
+/** What the self-hosting pages' `stigmer run my-first-agent` sends (docs/guides/self-hosting/docker-compose.mdx, kubernetes.mdx). */
+export const FIRST_AGENT_MESSAGE = "What can you help me with?";
+
+/**
+ * The first agent's turn, filed under `runId`: the person asks the pages'
+ * question, and an Agent with instructions and no tools answers in plain
+ * words, 3 seconds after the turn began. No tool, no ask, no File: the
+ * pages' `agent.yaml` gives it nothing to call.
+ */
+export function firstAgentTurn(runId: string = RUN_ID): SessionEvent[] {
+  const o = (atMs: number, id?: string) => ({ runId, processedAt: sampleInstant(atMs), ...(id === undefined ? {} : { id }) });
+  return [
+    samples.userMessageEvent(FIRST_AGENT_MESSAGE, o(0)),
+    samples.runStatusEvent("running", o(400)),
+    samples.agentMessageEvent(
+      "I can answer questions, explain ideas, and help you write, edit or summarize text, such as emails, notes or code. Tell me what you're working on, and I'll keep my answers clear and short. When I don't know something, I'll say so.",
+      o(2_800, `${runId}.root.m0`),
+    ),
+    samples.runStatusEvent("completed", o(3_000)),
+  ];
+}
+
+/**
+ * The first agent's turn as a story, whole, in a conversation whose title
+ * is not picked yet: the console picks it from what was said, so the
+ * recording promises none. The terminal kit's `self-host-first-run`
+ * recording draws it event by event ({@link upTo}).
+ */
+export function firstAgentStory(): Scenario {
+  return loaded("first-agent-turn", "the first agent's turn: the self-hosting pages' question, answered in plain words", firstAgentTurn(), {
+    session: samples.session({ subject: "", agentRef: { org: "demo", slug: "my-first-agent" } }),
   });
 }
 

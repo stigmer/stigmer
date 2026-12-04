@@ -30,6 +30,7 @@ import {
   AGENT_EXAMPLE,
   CHAT_LINK_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
+  FIRST_AGENT,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   SKILL_EXAMPLE,
@@ -132,6 +133,27 @@ export const DATA_ANALYST: Agent = create(AgentSchema, {
     environmentRef: { org: ORG_ID, kind: ApiResourceKind.environment, slug: ENVIRONMENT_EXAMPLE.slug },
   },
   status: { audit: madeBy(30) },
+});
+
+/**
+ * The Agent both self-hosting pages apply from `agent.yaml` and run: a name
+ * and instructions, nothing else, made moments before the reader reloads the
+ * console to find it in the Library.
+ */
+export const MY_FIRST_AGENT: Agent = create(AgentSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Agent",
+  metadata: {
+    id: "agt_00000000000000000000000055",
+    name: FIRST_AGENT,
+    slug: FIRST_AGENT,
+    org: ORG_ID,
+    visibility: ApiResourceVisibility.visibility_org,
+  },
+  spec: {
+    instructions: "You are a helpful assistant. Answer questions clearly\nand concisely. When you don't know something, say so.\n",
+  },
+  status: { audit: madeBy(0) },
 });
 
 /** The variance reporter's one version: the YAML the agents page prints, applied once. */

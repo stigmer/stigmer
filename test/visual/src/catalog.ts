@@ -964,6 +964,7 @@ const LIBRARY_SCENES = [
   },
   { id: "library-landing-failed", title: "Library: the landing when no count could be read", widths: ["desktop"] },
   { id: "library-agents", title: "Library, Agents: the organization's five agents", widths: ["desktop", "narrow"] },
+  { id: "library-agents-first", title: "Library, Agents: a self-hosting reader's first Agent, my-first-agent, alone", widths: ["desktop"] },
   { id: "library-agents-empty", title: "Library, Agents: none yet, for someone who may create one", widths: ["desktop"] },
   { id: "library-agents-empty-member", title: "Library, Agents: none yet, for a member who may not create one", widths: ["desktop"] },
   {

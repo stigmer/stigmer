@@ -104,9 +104,15 @@ kubectl -n stigmer get stigmer --watch
 The operator installs CloudNativePG if the cluster has none, creates the
 database, brings up Temporal, then the server and its runner, and moves from
 `Deploying` to `Ready`. While it works, the message column says what it is
-waiting for and names the object; a declaration it cannot carry out is `Refused`
-with the field and the next step. `kubectl -n stigmer describe stigmer` shows
-every component's standing.
+waiting for and names the object. Once it is done, the row reads:
+
+```text
+NAME      PHASE   VERSION   EDITION       URL   BACKUP   MESSAGE                                                                       AGE
+stigmer   Ready   v0.4.1    open source                  Ready; reach it with: kubectl -n stigmer port-forward svc/stigmer 7234 7235   7m28s
+```
+
+A declaration it cannot carry out is `Refused` with the field and the next step.
+`kubectl -n stigmer describe stigmer` shows every component's standing.
 
 A CloudNativePG someone else installed is used as it is, while its controller
 runs. Uninstalling CloudNativePG's Helm chart keeps its definitions, and a
@@ -131,11 +137,18 @@ kubectl -n stigmer port-forward svc/stigmer 7234:7234 7235:7235
 ```
 
 Open [http://localhost:7234](http://localhost:7234). The console opens ready to
-use, with nothing to create first. With nothing run yet, it opens on a few
-example jobs you can try; this page creates its Agent from the CLI instead.
-Download links the platform mints point at port 7235, which the same
-port-forward carries. Leave the port-forward running in its terminal; it stops
-whenever the server's pod is replaced, and the same command starts it again.
+use, with nothing to create first. With nothing run yet, it opens on a question
+with four example jobs, and a way to just chat:
+
+<Screen
+  name="self-host-first-screen"
+  alt="The console's first screen: What should your agent do for your users?, four example jobs (Variance report, Ticket replies, Contract check, Invoice match), Describe your own, and Just chat with Stigmer"
+/>
+
+This page creates its Agent from the CLI instead. Download links the platform
+mints point at port 7235, which the same port-forward carries. Leave the
+port-forward running in its terminal; it stops whenever the server's pod is
+replaced, and the same command starts it again.
 
 ### Connect the CLI
 
@@ -173,13 +186,24 @@ stigmer apply -f agent.yaml
 stigmer run my-first-agent -m "What can you help me with?" --until turn
 ```
 
-The Agent's answer streams into your terminal. `--until turn` gives you your
-shell back once the Agent has answered; without it the conversation stays open
-for a follow-up until you leave with `/exit`. The run traveled from the CLI
-through the port-forward to the server, through Temporal, and executed in the
-runner on your cluster. Reload the console: your Agent is under **Library →
-Agents**, and its conversation under **Recents**, with a title the console picks
-from what was said.
+The Agent's answer streams into your terminal, in its own words:
+
+<TerminalRecording
+  name="self-host-first-run"
+  alt="stigmer run my-first-agent asks What can you help me with?, the Agent answers in a few plain sentences, and the session shows Worked for 3s"
+/>
+
+`--until turn` gives you your shell back once the Agent has answered; without it
+the conversation stays open for a follow-up until you leave with `/exit`. The
+run traveled from the CLI through the port-forward to the server, through
+Temporal, and executed in the runner on your cluster. Reload the console: your
+Agent is under **Library → Agents**, and its conversation under **Recents**,
+with a title the console picks from what was said.
+
+<Screen
+  name="self-host-first-agent"
+  alt="Library, Agents with one row: my-first-agent, its instructions under its name"
+/>
 
 </Steps>
 

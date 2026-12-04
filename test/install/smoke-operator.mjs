@@ -13,7 +13,9 @@
  *   reaches Ready with no other Secret written by hand: the operator mints
  *   the keys, installs CloudNativePG, runs Postgres and Temporal and the
  *   server with its runner. Every container reaches Ready with zero
- *   restarts. Through a port-forward, the same probes as the compose
+ *   restarts, and `kubectl get stigmer` prints the Ready row the
+ *   Kubernetes page shows (docs/guides/self-hosting/kubernetes.mdx, its
+ *   Install section's text block). Through a port-forward, the same probes as the compose
  *   stack: health SERVING, the console's /config.json contract, the
  *   artifact file server, and one END-TO-END AGENT RUN through the runner,
  *   answered by the fake model on this host
@@ -162,6 +164,8 @@ import {
 } from "./lib/front-door-client.mjs";
 import { ARTIFACT_PORT, SERVER_PORT, createOperator, createStigmer } from "./lib/install-operator.mjs";
 import { PROFILES, parseSmokeOperatorArgs } from "./lib/smoke-operator-args.mjs";
+import { firstFence } from "./lib/doc-steps.mjs";
+import { excerptDiff } from "./lib/table-excerpt.mjs";
 import { createActorReader } from "./lib/substrate.mjs";
 import {
   assertArtifactLane,
@@ -338,6 +342,28 @@ function leftovers(namespace) {
     .sort();
 }
 
+/** The namespace the Kubernetes page installs into, which its excerpt's message names. */
+const PAGE_NAMESPACE = "stigmer";
+
+/**
+ * The Kubernetes page's excerpt of `kubectl get stigmer` once Ready (the text
+ * block in docs/guides/self-hosting/kubernetes.mdx's Install section), held
+ * to what the bundled declaration, the page's own, prints here
+ * (lib/table-excerpt.mjs). The version and the age change with each run and
+ * the URL is empty without a front door, so they are set aside; the message
+ * names this run's namespace where the page's names its own.
+ */
+function assertPageReadyRow(namespace) {
+  const excerpt = firstFence(readFileSync(join(repoRoot, "docs", "guides", "self-hosting", "kubernetes.mdx"), "utf8"), "Install", "text");
+  const printed = kubectl(["-n", namespace, "get", "stigmer"]);
+  const asOnThePage = (message) => message.replaceAll(`kubectl -n ${namespace} `, `kubectl -n ${PAGE_NAMESPACE} `);
+  const problems = excerptDiff(excerpt, printed, { key: "NAME", ignore: ["VERSION", "URL", "AGE"], normalize: { MESSAGE: asOnThePage } });
+  if (problems.length > 0) {
+    throw new Error(`the Kubernetes page's Ready row is not what \`kubectl get stigmer\` prints:\n  ${problems.join("\n  ")}\nit printed:\n${printed}`);
+  }
+  log("the Kubernetes page's Ready row: what kubectl get stigmer prints");
+}
+
 async function runBundled(fake, modelBaseUrl) {
   const namespace = "smoke-bundled";
   log(`=== profile bundled (namespace ${namespace}) ===`);
@@ -349,6 +375,7 @@ async function runBundled(fake, modelBaseUrl) {
   assertZeroRestarts(namespace);
   log("Ready, every container with zero restarts");
   assertRunsExpectedVersion(stigmer);
+  assertPageReadyRow(namespace);
 
   const keysMessage = stigmer.component("keys")?.message ?? "";
   if (!keysMessage.includes("keep a copy outside the cluster")) throw new Error(`the keys component does not say to keep the keys: ${keysMessage}`);

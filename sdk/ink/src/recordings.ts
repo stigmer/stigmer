@@ -20,7 +20,7 @@ export interface Recording {
   /** The handle pages use (`<TerminalRecording name="run-approval">`) and the file's name. */
   readonly name: string;
   /** The catalogue's story it draws, event by event. */
-  readonly story: "scripted-turn" | "ledger-turn";
+  readonly story: "scripted-turn" | "ledger-turn" | "first-agent-turn";
   /** The terminal's width, in columns. */
   readonly columns: number;
   /** The terminal's height, in rows: the player shows a frame's last this many lines. */
@@ -70,6 +70,16 @@ export const RECORDINGS: readonly Recording[] = [
       saved: [{ path: "variance-report.md", bytes: 696 }],
       notes: ["Downloading variance-report.md (696 B)...", "Downloaded variance-report.md (696 B)"],
     },
+  },
+  {
+    name: "self-host-first-run",
+    story: "first-agent-turn",
+    columns: 80,
+    rows: 16,
+    command: 'stigmer run my-first-agent -m "What can you help me with?" --until turn',
+    title: "stigmer run on a self-hosted stack: the first Agent answers the pages' question in plain words",
+    endsWith: "Worked for 3s",
+    asks: false,
   },
 ];
 

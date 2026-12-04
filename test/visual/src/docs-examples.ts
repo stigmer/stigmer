@@ -188,6 +188,21 @@ export const OAUTH_APP_EXAMPLE = {
 } as const satisfies DocsExample;
 
 /** Every page's example, for the site's check. */
+/** The Agent both self-hosting pages apply from `agent.yaml` and run, which the console's Library then lists. */
+export const FIRST_AGENT = "my-first-agent";
+
+/** `docs/guides/self-hosting/docker-compose.mdx`: the first Agent, found in the Library after its run. */
+export const COMPOSE_EXAMPLE = {
+  page: "guides/self-hosting/docker-compose",
+  agent: FIRST_AGENT,
+} as const satisfies DocsExample;
+
+/** `docs/guides/self-hosting/kubernetes.mdx`: the same first Agent, so the two pages share its picture. */
+export const KUBERNETES_EXAMPLE = {
+  page: "guides/self-hosting/kubernetes",
+  agent: FIRST_AGENT,
+} as const satisfies DocsExample;
+
 export const DOCS_EXAMPLES: readonly DocsExample[] = [
   ROUTINE_EXAMPLE,
   AGENT_EXAMPLE,
@@ -201,4 +216,6 @@ export const DOCS_EXAMPLES: readonly DocsExample[] = [
   TAKE_OVER_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   OAUTH_APP_EXAMPLE,
+  COMPOSE_EXAMPLE,
+  KUBERNETES_EXAMPLE,
 ];

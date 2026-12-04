@@ -63,7 +63,7 @@ import { oauthAppsScene, serviceAccountsScene } from "./access.tsx";
 import { conversationsScene, conversationsStateScene } from "./conversations.tsx";
 import { agentEnvironmentScene, environmentNewScene, runSettingsScene } from "./environment.tsx";
 import { routineDetailScene, routineNewFailedScene, routineNewScene } from "./routine.tsx";
-import { agentNewScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
+import { agentNewScene, libraryFirstAgentScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
 import { modelSelectorScene } from "./settings.tsx";
 import {
   endingStoryScene,
@@ -224,6 +224,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "library-landing-member": () => libraryLandingScene("member"),
   "library-landing-failed": () => libraryLandingScene("failed"),
   "library-agents": () => libraryListScene("agents", "full"),
+  "library-agents-first": () => libraryFirstAgentScene(),
   "library-agents-empty": () => libraryListScene("agents", "empty"),
   "library-agents-empty-member": () => libraryListScene("agents", "empty-member"),
   "library-agents-no-match": () => libraryListScene("agents", "no-match"),

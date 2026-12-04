@@ -202,6 +202,29 @@ export const SHOWN: readonly Shown[] = [
     // Instructions ends at y 781.
     clip: { x: 200, y: 40, width: 880, height: 757 },
   },
+  // The self-hosting pages (docs/guides/self-hosting/docker-compose.mdx and
+  // kubernetes.mdx), which share both pictures.
+  {
+    name: "self-host-first-screen",
+    scene: "launcher-first-question",
+    title: "The console's first screen on a new stack: What should your agent do for your users?, four example jobs, describe your own, or just chat",
+    viewport: { width: 1280, height: 800 },
+    // The first question's column alone, which reads no model readiness, so
+    // it is what a self-hosted stack draws too: measured from the drawn
+    // screen, x 260 to 1020, the heading at y 119, the last line ending at
+    // y 705, with 16 px of the page around it.
+    clip: { x: 244, y: 103, width: 792, height: 618 },
+  },
+  {
+    name: "self-host-first-agent",
+    scene: "library-agents-first",
+    title: "Library, Agents after the self-hosting pages' first run: my-first-agent, its instructions under its name",
+    viewport: { width: 1280, height: 800 },
+    // The header, the search and the one row, measured from the drawn
+    // screen: the column spans x 152 to 1128, the header starts at y 56 and
+    // the row ends at y 242.
+    clip: { x: 136, y: 40, width: 1008, height: 218 },
+  },
   // The skills page (docs/skills.mdx).
   {
     name: "skill",

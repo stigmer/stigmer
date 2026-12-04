@@ -55,7 +55,10 @@
  * checkout's, in a home of its own. The page's `stigmer run` line must print
  * the model's reply, and must return by itself, exit 0, when a person types
  * it on a terminal (test/install/lib/pty-run.py; stigmer#2595 is the same
- * bug on the quickstart). Probes 1 to 8 then hold on the page's stack, probe
+ * bug on the quickstart). The page's health check, its `docker compose ps`
+ * line, must print the states its text block shows, elapsed times set aside
+ * (test/install/lib/table-excerpt.mjs), rerun until it does as a reader
+ * would. Probes 1 to 8 then hold on the page's stack, probe
  * 4 against the compose file's default address, which the Install steps
  * leave in place. The published mode skips it: it has no source images to
  * run the page on, and the release's pages are the merged ones.
@@ -97,7 +100,8 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { docSteps, sectionOf } from "./lib/doc-steps.mjs";
+import { docSteps, firstFence, sectionOf } from "./lib/doc-steps.mjs";
+import { composeStatus, excerptDiff, parseTable } from "./lib/table-excerpt.mjs";
 import { spawnCommand } from "./lib/install-cli.mjs";
 import {
   assertArtifactLane,
@@ -133,6 +137,10 @@ const SERVER_HEALTHY_TIMEOUT_MS = 240_000;
 const RUN_COMPLETED_TIMEOUT_MS = 240_000;
 // A page line: `docker compose up -d` on local images, a CLI command.
 const PAGE_COMMAND_TIMEOUT_MS = 300_000;
+/** How long the page's health check may take to print the excerpt's states, rerun as a reader would. */
+const PAGE_STATES_TIMEOUT_MS = 180_000;
+/** The wait between two runs of the page's health check. */
+const PAGE_STATES_POLL_MS = 3_000;
 const PTY_RUN = fileURLToPath(new URL("./lib/pty-run.py", import.meta.url));
 // The address the compose file gives the server when .env sets none, as the Install steps leave it.
 const COMPOSE_DEFAULT_PUBLIC_URL = `http://localhost:${COMPOSE_SERVER_PORT}`;
@@ -175,7 +183,11 @@ async function main() {
   const { release, keep, fakeModel, page } = parseArgs();
   const runsPage = release.kind === "build" && !keep;
   // The page must parse before anything starts: a page the harness cannot run fails here.
-  const pageSteps = runsPage ? docSteps(sectionOf(readFileSync(page, "utf8"), "Install"), { comments: true }) : [];
+  const pageSource = runsPage ? readFileSync(page, "utf8") : "";
+  const pageSteps = runsPage ? docSteps(sectionOf(pageSource, "Install"), { comments: true }) : [];
+  // What the page shows its health check printing: its Install section's one text block.
+  const pageStates = runsPage ? firstFence(pageSource, "Install", "text") : "";
+  if (runsPage) parseTable(pageStates);
 
   await assertPortFree(COMPOSE_SERVER_PORT);
   await assertPortFree(COMPOSE_ARTIFACT_PORT);
@@ -202,7 +214,7 @@ async function main() {
   if (!failed && runsPage) {
     const pageStack = createPageComposeStack({ images: SOURCE_IMAGES, model, log });
     try {
-      await runThePage(pageSteps, pageStack, fake);
+      await runThePage(pageSteps, pageStack, fake, pageStates);
       await probe(pageStack, { publicUrl: COMPOSE_DEFAULT_PUBLIC_URL, fake });
       log("the page's stack: PASS");
     } catch (error) {
@@ -267,8 +279,9 @@ async function probe(stack, { publicUrl, fake }) {
 }
 
 // The page's Install steps, in its order, in the reader's folder: the
-// harness's lines performed, every other line run as written.
-async function runThePage(steps, stack, fake) {
+// harness's lines performed, every other line run as written. Then the
+// page's health check prints what its text block shows (`states`).
+async function runThePage(steps, stack, fake, states) {
   log(`the page's Install steps: ${steps.length} steps, in ${stack.workDir}`);
   const home = join(stack.workDir, "home");
   mkdirSync(home, { recursive: true });
@@ -342,6 +355,8 @@ async function runThePage(steps, stack, fake) {
     }
   }
 
+  await assertPageStates(ran, run, states);
+
   const runLine = [...ran.keys()].find((line) => line.startsWith("stigmer run "));
   if (runLine === undefined) throw new Error("the page's Install steps run no Agent (no `stigmer run` line)");
   if (!ran.get(runLine).includes(fake.replyText)) {
@@ -369,6 +384,29 @@ async function runThePage(steps, stack, fake) {
   }
   if (!typed.stdout.includes(fake.replyText)) throw new Error(`on a terminal, \`${runLine}\` did not show the model's reply`);
   log("on a terminal the run line returned by itself, exit 0, with the model's reply");
+}
+
+/**
+ * The page's health check (its `docker compose ps` line) prints the states
+ * its text block shows, compared by lib/table-excerpt.mjs with the elapsed
+ * times set aside: rerun until it does, as a reader reruns it while the
+ * stack settles, and fail naming each row that never matched.
+ */
+async function assertPageStates(ran, run, states) {
+  const check = [...ran.keys()].find((line) => line.startsWith("docker compose ps"));
+  if (check === undefined) throw new Error("the page's Install steps have no health check (no `docker compose ps` line)");
+  const deadline = Date.now() + PAGE_STATES_TIMEOUT_MS;
+  let printed = ran.get(check);
+  for (;;) {
+    const problems = excerptDiff(states, printed, { key: "SERVICE", normalize: { STATUS: composeStatus } });
+    if (problems.length === 0) break;
+    if (Date.now() > deadline) {
+      throw new Error(`\`${check}\` never printed the page's states:\n  ${problems.join("\n  ")}\nit printed:\n${printed}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, PAGE_STATES_POLL_MS));
+    printed = await run(check);
+  }
+  log(`the page's health check printed the states its text block shows`);
 }
 
 await main();

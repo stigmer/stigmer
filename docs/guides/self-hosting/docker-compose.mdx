@@ -132,20 +132,44 @@ docker compose up -d
 ```
 
 The first start pulls five images and lets Temporal create its databases and its
-namespace, so give it a few minutes. `docker compose ps` is the health check:
-every service shows `Up`, and `postgres` and `stigmer-server` also show
-`(healthy)`. The two setup steps exit once they finish, so `docker compose ps`
-leaves them out; `docker compose ps -a` lists them as `Exited (0)`, which is
-success. A step listed as `Exited (1)` failed, and its log says why: for
-example, `docker compose logs temporal-schema`.
+namespace, so give it a few minutes. Then check every service and setup step:
+
+```bash
+docker compose ps -a --format "table {{.Service}}\t{{.Status}}"
+```
+
+A healthy stack prints:
+
+```text
+SERVICE              STATUS
+postgres             Up 2 minutes (healthy)
+stigmer-runner       Up 2 minutes
+stigmer-server       Up 2 minutes (healthy)
+temporal             Up 2 minutes
+temporal-namespace   Exited (0) 2 minutes ago
+temporal-schema      Exited (0) 2 minutes ago
+```
+
+Every service shows `Up`, and `postgres` and `stigmer-server` also show
+`(healthy)`; while they settle they show `(health: starting)`, so run the line
+again. The two setup steps exit once they finish, and `Exited (0)` is success. A
+step listed as `Exited (1)` failed, and its log says why: for example,
+`docker compose logs temporal-schema`.
 
 ### Open the console
 
 Open [http://localhost:7234](http://localhost:7234). The console opens ready to
 use: the server set up the one place everything on this page lands the first
 time it started, so there is nothing to create first. With nothing run yet, it
-opens on a few example jobs you can try; this page creates its Agent from the
-CLI instead. Download links the platform mints point at port 7235.
+opens on a question with four example jobs, and a way to just chat:
+
+<Screen
+  name="self-host-first-screen"
+  alt="The console's first screen: What should your agent do for your users?, four example jobs (Variance report, Ticket replies, Contract check, Invoice match), Describe your own, and Just chat with Stigmer"
+/>
+
+This page creates its Agent from the CLI instead. Download links the platform
+mints point at port 7235.
 
 ### Connect the CLI
 
@@ -190,13 +214,24 @@ stigmer apply -f agent.yaml
 stigmer run my-first-agent -m "What can you help me with?" --until turn
 ```
 
-The Agent's answer streams into your terminal. `--until turn` gives you your
-shell back once the Agent has answered; without it the conversation stays open
-for a follow-up until you leave with `/exit`. The run traveled from the CLI to
-the server, through Temporal, and executed inside the runner container: your
-whole stack, end to end. Reload the console: your Agent is under **Library →
-Agents**, and its conversation under **Recents**, with a title the console picks
-from what was said.
+The Agent's answer streams into your terminal, in its own words:
+
+<TerminalRecording
+  name="self-host-first-run"
+  alt="stigmer run my-first-agent asks What can you help me with?, the Agent answers in a few plain sentences, and the session shows Worked for 3s"
+/>
+
+`--until turn` gives you your shell back once the Agent has answered; without it
+the conversation stays open for a follow-up until you leave with `/exit`. The
+run traveled from the CLI to the server, through Temporal, and executed inside
+the runner container: your whole stack, end to end. Reload the console: your
+Agent is under **Library → Agents**, and its conversation under **Recents**,
+with a title the console picks from what was said.
+
+<Screen
+  name="self-host-first-agent"
+  alt="Library, Agents with one row: my-first-agent, its instructions under its name"
+/>
 
 </Steps>
 
