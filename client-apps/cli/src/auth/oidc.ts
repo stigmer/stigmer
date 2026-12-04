@@ -224,22 +224,42 @@ export class ProviderError extends Error {
   }
 }
 
-/** POST a form and answer the JSON body; a refusal throws {@link ProviderError}. */
-export async function postForm(endpoint: string, form: Record<string, string>): Promise<Record<string, unknown>> {
+/**
+ * POST a form and answer the JSON body; a refusal throws {@link ProviderError}.
+ * A provider that does not answer within `timeoutMs` fails the call, so a
+ * sign-in never hangs with the browser's tab still waiting on it.
+ */
+export async function postForm(
+  endpoint: string,
+  form: Record<string, string>,
+  timeoutMs = 30_000,
+): Promise<Record<string, unknown>> {
   let response: Response;
+  let body: Record<string, unknown>;
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
     response = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
       body: new URLSearchParams(form).toString(),
+      signal,
     });
+    body = (await response.json().catch((err: unknown) => {
+      if (signal.aborted) throw err;
+      return {};
+    })) as Record<string, unknown>;
   } catch (err) {
+    if (signal.aborted) {
+      throw new CliExitError(
+        `the sign-in provider did not answer within ${Math.round(timeoutMs / 1000)} seconds`,
+        ExitCode.Connection,
+      );
+    }
     throw new CliExitError(
       `failed to reach the sign-in provider: ${(err as Error).message}`,
       ExitCode.Connection,
     );
   }
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
     const code = typeof body.error === "string" ? body.error : `HTTP ${response.status}`;
     const description = typeof body.error_description === "string" ? body.error_description : undefined;

@@ -34,6 +34,8 @@
  *                                              (`npm dist-tag rm`), then report
  * The release lane runs `--repair` with the publish token, then the check as
  * its last step, so a tag that could not be removed fails the release run.
+ * A tag is removed only while `npm dist-tag ls` still shows it on the version
+ * the rule refused, so a tag a publish moved meanwhile is left alone.
  */
 
 import { execFileSync } from "node:child_process";
@@ -150,6 +152,42 @@ export async function findings(names, { read = readRecord } = {}) {
   return out;
 }
 
+/**
+ * `npm dist-tag ls`'s answer as a tag map: one `tag: version` per line. Pure.
+ * @param {string} text
+ * @returns {Record<string, string>}
+ */
+export function parseDistTagLs(text) {
+  const tags = {};
+  for (const raw of text.split("\n")) {
+    const match = /^\s*([^:\s]+):\s*(\S+)\s*$/.exec(raw);
+    if (match !== null) tags[match[1]] = match[2];
+  }
+  return tags;
+}
+
+/**
+ * The refused tags still safe to remove: repairable, and still standing on the
+ * version the rule refused when read again just now (`liveTagsOf(name)`), so a
+ * tag a publish moved since the first read is never removed with it.
+ * @param {{ name: string, tag: string, version: string | undefined, repairable: boolean }[]} found
+ * @param {(name: string) => Record<string, string>} liveTagsOf
+ */
+export function removals(found, liveTagsOf) {
+  const out = [];
+  for (const finding of found) {
+    if (!finding.repairable) continue;
+    if (liveTagsOf(finding.name)[finding.tag] !== finding.version) continue;
+    out.push({ name: finding.name, tag: finding.tag, version: finding.version });
+  }
+  return out;
+}
+
+/** The tags npm holds for `name` now, read with the CLI that removes them. */
+function liveTagsOf(name) {
+  return parseDistTagLs(execFileSync("npm", ["dist-tag", "ls", name, `--registry=${REGISTRY}`], { encoding: "utf8" }));
+}
+
 function line(finding) {
   return `${finding.name}: ${finding.why}`;
 }
@@ -159,9 +197,15 @@ async function main(argv) {
   const names = await packageSet();
   let found = await findings(names);
   if (values.repair) {
+    const remove = removals(found, liveTagsOf);
     for (const finding of found.filter((f) => f.repairable)) {
-      console.log(`removing ${finding.name}@${finding.tag} (${finding.why})`);
-      execFileSync("npm", ["dist-tag", "rm", finding.name, finding.tag, `--registry=${REGISTRY}`], { stdio: "inherit" });
+      if (!remove.some((r) => r.name === finding.name && r.tag === finding.tag)) {
+        console.log(`skipping ${finding.name}@${finding.tag}: it moved since it was read`);
+      }
+    }
+    for (const { name, tag, version } of remove) {
+      console.log(`removing ${name}@${tag} (on ${version})`);
+      execFileSync("npm", ["dist-tag", "rm", name, tag, `--registry=${REGISTRY}`], { stdio: "inherit" });
     }
     // npm serves a tag's removal a little after it answers the removal.
     found = await findings(names);

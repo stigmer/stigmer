@@ -12,6 +12,12 @@
 // the browser's own spinner. A callback that already says it failed (the
 // provider's `error`, or no code) is answered at once.
 //
+// A tab can leave while the sign-in finishes (closed, or reloaded). A held
+// request whose browser has gone takes no page and is never waited on, and a
+// reload of the same callback is held beside it, or gets the page already
+// answered, so it never reads "isn't waiting" for a sign-in that is about to
+// succeed.
+//
 // It binds 127.0.0.1 on the first free port of the list it is given: the
 // loopback callbacks an operator registers for the native client
 // (`http://127.0.0.1:17234-17236/auth/callback`, the same three the desktop
@@ -19,6 +25,7 @@
 // machine takes the next port instead of failing.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { finished } from "node:stream";
 import { CliExitError, ExitCode } from "../errors/index.js";
 import { HOLDING_PAGE, renderErrorPage } from "./pages.js";
 
@@ -38,7 +45,12 @@ export class CallbackServer {
   private server?: Server;
   private settler?: Settler;
   private boundPort?: number;
-  private held?: ServerResponse;
+  /** The browser's requests for the one callback the sign-in waits on: the first, and any reload of it. */
+  private held: ServerResponse[] = [];
+  /** The code the held request carried, so a reload of it is recognised. */
+  private heldCode?: string;
+  /** The page the sign-in answered, for a reload that comes after it. */
+  private answered?: string;
   private sent?: Promise<void>;
 
   constructor(
@@ -144,13 +156,22 @@ export class CallbackServer {
       return;
     }
 
-    if (this.settler === undefined || this.held !== undefined) {
+    if (code === this.heldCode) {
+      // A reload of the held callback: it gets the page the sign-in answered,
+      // or waits for it beside the first request.
+      if (this.answered !== undefined) res.end(this.answered);
+      else this.held.push(res);
+      return;
+    }
+
+    if (this.settler === undefined || this.heldCode !== undefined) {
       // Nobody is waiting for a code (a second callback, or one after the
       // wait ended): nothing will finish this sign-in from here.
       res.end(renderErrorPage("This sign-in isn't waiting in your terminal."));
       return;
     }
-    this.held = res;
+    this.held = [res];
+    this.heldCode = code;
     this.settler.resolve({
       code,
       state: url.searchParams.get("state") ?? "",
@@ -159,13 +180,21 @@ export class CallbackServer {
   }
 
   private answerHeld(html: string): void {
-    const res = this.held;
-    if (res === undefined || res.writableEnded) return;
-    this.sent = new Promise<void>((resolve) => {
-      res.once("finish", resolve);
-      res.once("close", resolve);
-    });
-    res.end(html);
+    if (this.answered !== undefined) return;
+    this.answered = html;
+    // A browser that has gone takes no page: nothing would flush, so nothing is awaited.
+    const live = this.held.filter((res) => !res.writableEnded && !res.destroyed);
+    this.held = [];
+    this.sent = Promise.all(
+      live.map(
+        (res) =>
+          new Promise<void>((resolve) => {
+            // `finished` settles on a stream that closes before it flushes, too.
+            finished(res, () => resolve());
+            res.end(html);
+          }),
+      ),
+    ).then(() => undefined);
   }
 }
 

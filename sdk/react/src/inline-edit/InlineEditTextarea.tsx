@@ -26,7 +26,9 @@ export interface InlineEditTextareaProps extends InlineEditBaseProps {
    * fades out at the bottom with "Show more" under it, and opens in place.
    * The fade ends in the card colour, so pass it where the field sits on a
    * card. Editing is never bounded: the editor grows with the draft.
-   * Omit it to show the whole value.
+   * Omit it to show the whole value. The kit's stylesheet ships the heights
+   * the kit itself uses (`stg:max-h-20`, `stg:max-h-48`, `stg:max-h-80`);
+   * any other class must come from the host's own Tailwind build.
    */
   readonly collapsedHeight?: string;
 }

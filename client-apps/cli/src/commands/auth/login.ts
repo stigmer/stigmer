@@ -38,7 +38,9 @@ export function serverLabel(signedIn: SignedIn): string {
 
 /** Render the login outcome. Pure: the command layer supplies `setup`. */
 export function loginResult(signedIn: SignedIn, setup: AccountSetup): CommandResult {
-  const label = `${serverLabel(signedIn)}${signedIn.email === undefined ? "" : ` as ${signedIn.email}`}`;
+  // The email is the provider's word, printed to a terminal: its control characters are dropped.
+  const email = signedIn.email?.replace(/[\u0000-\u001f\u007f-\u009f]/g, "");
+  const label = `${serverLabel(signedIn)}${email === undefined ? "" : ` as ${email}`}`;
   switch (setup.status) {
     case "ensured":
       return CommandResult.success(
