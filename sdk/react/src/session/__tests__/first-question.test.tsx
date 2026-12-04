@@ -13,10 +13,11 @@
  * created. The composer is a probe that shows what it was mounted with; the
  * real composer's starting message is pinned in useComposer's own suite.
  * The suite's title holds CON-06 on the UX bar (test/ux-bar.json). Under the
- * cards, the coding-agent door (CON-11): one line that opens the prompt a
- * person pastes into Claude Code, Cursor or Codex, with this console's own
- * public address in it, and Copy; a member who may not make agents never
- * meets it, since they never meet the question.
+ * cards, the coding-agent door (CON-11): the prompt a person pastes into
+ * Claude Code, Cursor or Codex, open from the start with this console's own
+ * public address in it, and Copy, under one line that closes and reopens it
+ * (only a reopen scrolls it into view); a member who may not make agents
+ * never meets it, since they never meet the question.
  */
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -542,18 +543,44 @@ describe("CON-11 the console offers the coding-agent door from the first questio
   const PROMPT =
     "Set up Stigmer for this project. Install the latest command line (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`), and if `stigmer version` is older than `npm view @stigmer/cli version`, update it first. Then run `stigmer coding-agent` and follow what it prints.";
 
-  it("offers one quiet line under the cards that opens the prompt, naming this console's address", async () => {
+  it("shows the prompt open under the cards, naming this console's address; its line closes and reopens it", async () => {
     const { client } = setup();
     launch({ ...client, baseUrl: "https://stigmer.acme.test/" });
     const link = await screen.findByRole("button", { name: LINK });
     expect(screen.getByText(/Rather hand it to Claude Code, Cursor or Codex\?/)).toBeTruthy();
+    expect(link.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(`${PROMPT} Use the Stigmer at https://stigmer.acme.test.`)).toBeTruthy();
+    expect(screen.getByText(/Paste this into your coding agent, in your app's folder/)).toBeTruthy();
+
+    fireEvent.click(link);
     expect(link.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText(/stigmer coding-agent/)).toBeNull();
 
     fireEvent.click(link);
     expect(link.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(`${PROMPT} Use the Stigmer at https://stigmer.acme.test.`)).toBeTruthy();
-    expect(screen.getByText(/Paste this into your coding agent, in your app's folder/)).toBeTruthy();
+  });
+
+  it("never scrolls the page to the prompt on load, and brings it into view when the person reopens it", async () => {
+    const scrollIntoView = vi.fn();
+    const was = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", { value: scrollIntoView, configurable: true, writable: true });
+    try {
+      const { client } = setup();
+      launch(client);
+      const link = await screen.findByRole("button", { name: LINK });
+      expect(link.getAttribute("aria-expanded")).toBe("true");
+      expect(scrollIntoView).not.toHaveBeenCalled();
+
+      fireEvent.click(link);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      fireEvent.click(link);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    } finally {
+      if (was) Object.defineProperty(Element.prototype, "scrollIntoView", was);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it("copies the prompt as shown", async () => {
@@ -561,7 +588,7 @@ describe("CON-11 the console offers the coding-agent door from the first questio
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const { client } = setup();
     launch({ ...client, baseUrl: "https://stigmer.acme.test" });
-    fireEvent.click(await screen.findByRole("button", { name: LINK }));
+    await screen.findByRole("button", { name: LINK });
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${PROMPT} Use the Stigmer at https://stigmer.acme.test.`));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
@@ -570,7 +597,7 @@ describe("CON-11 the console offers the coding-agent door from the first questio
   it("leaves the address out when the console does not know its public one", async () => {
     const { client } = setup();
     launch(client);
-    fireEvent.click(await screen.findByRole("button", { name: LINK }));
+    await screen.findByRole("button", { name: LINK });
     expect(screen.getByText(PROMPT)).toBeTruthy();
   });
 
