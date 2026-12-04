@@ -18,8 +18,12 @@ import { HOLDING_PAGE, MARK_FACES, PAGE_TOKENS, renderErrorPage, renderSignedInP
 
 const require = createRequire(import.meta.url);
 const tokensCss = readFileSync(require.resolve("@stigmer/design-tokens/tokens.css"), "utf8");
-const brand = (name: string): string =>
-  readFileSync(fileURLToPath(new URL(`../../../../../brand/${name}`, import.meta.url)), "utf8");
+// Each brand file by its literal path, so turbo's input check sees the read.
+const shadedSvg = readFileSync(fileURLToPath(new URL("../../../../../brand/logo-shaded.svg", import.meta.url)), "utf8");
+const shadedWhiteSvg = readFileSync(
+  fileURLToPath(new URL("../../../../../brand/logo-shaded-white.svg", import.meta.url)),
+  "utf8",
+);
 
 /** The declarations of the first block whose selector is exactly `selector`. */
 function block(css: string, selector: string): Map<string, string> {
@@ -51,8 +55,8 @@ describe("the page's look", () => {
   });
 
   it("draws the brand's shaded mark, face by face, on a light and a dark page", () => {
-    const light = faces(brand("logo-shaded.svg"));
-    const dark = faces(brand("logo-shaded-white.svg"));
+    const light = faces(shadedSvg);
+    const dark = faces(shadedWhiteSvg);
     expect(MARK_FACES.map((f) => f.face)).toEqual([...light.keys()]);
     for (const face of MARK_FACES) {
       expect(face.d).toBe(light.get(face.face)?.d);

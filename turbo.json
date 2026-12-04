@@ -201,7 +201,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/sdk/ink/src/__tests__/__recordings__/**",
         "$TURBO_ROOT$/backend/services/stigmer-server/package.json",
-        "$TURBO_ROOT$/coding-agents/plugin/**"
+        "$TURBO_ROOT$/coding-agents/plugin/**",
+        "$TURBO_ROOT$/brand/**"
       ]
     },
     // The question bank's suite (__tests__/bank.test.ts) reads the bank's
