@@ -791,35 +791,6 @@
     "touching button \"Edited credit-note.ts src/billing, +2 −2\": 0px from the top border of div \"src/billing/credit-note.ts Change Content - return note.line\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look",
     "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 0px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
   },
-  "settings-invitations-new": {
-    "touching button \"Create invite link\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching button \"Cancel\": 0px from the bottom border of label \"Unlimited Anyone with the link can join\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching button \"Cancel\": 0px from the bottom border of label \"Single use One person only\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "settings-model-catalog-editor": {
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache read ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache write ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Input ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Output ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "settings-model-catalog-editor-partial": {
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache read ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache write ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Input ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Output ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "settings-model-catalog-confirm": {
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache read ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache write ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Input ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Output ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "settings-model-catalog-confirm-step": {
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache read ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Cache write ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Input ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching fieldset \"Long prompts (optional) A higher price once a prompt is long\": 0px from the bottom border of input \"Output ($/M)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
   "session-plan-writing": {
     "touching button \"Back to chat\": 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592",
     "touching div \"Plan\": 0px from the right border of button \"Back to chat\"": "Back to chat on the files rail's border: stigmer/stigmer#3592"
@@ -831,21 +802,6 @@
   "session-inspector": {
     "touching button \"Back to chat\": 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592",
     "touching div \"invoice-audit.md\": 0px from the right border of button \"Back to chat\"": "Back to chat on the files rail's border: stigmer/stigmer#3592"
-  },
-  "environment-new": {
-    "touching button \"Cancel\": 0px from the bottom border of textarea \"npm (Node packages)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching button \"Create environment\": 0px from the bottom border of textarea \"npm (Node packages)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "environment-new-taken": {
-    "touching button \"Cancel\": 0px from the bottom border of textarea \"npm (Node packages)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching button \"Create environment\": 0px from the bottom border of textarea \"npm (Node packages)\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "channel-chat-link": {
-    "touching select \"All vaults selected\": 0px from the bottom border of li \"1. ledger-keys\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
-  },
-  "access-service-account-new": {
-    "touching button \"Create service account\": 0px from the bottom border of label \"Member Start conversations with the agents shared with them,\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps",
-    "touching button \"Cancel\": 0px from the bottom border of label \"Member Start conversations with the agents shared with them,\"": "A stack's gap swallowed by a child that resets its own margin: stigmer/stigmer#3581, the kit's stacks moved onto flex gaps"
   },
   "session-steps-opened": {
     "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 2px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
