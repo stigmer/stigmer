@@ -20,7 +20,8 @@ CI) and with `-o json`, the command always returns when the turn ends.
 `--download DIR` saves each turn's outputs as that turn ends, so the files are
 there before you leave; on a terminal the conversation says what it saved.
 `--download` cannot be combined with `--detach`, which returns before the turn
-does.
+does. `--approve-default` cannot be combined with `--detach` either: the CLI
+answers asks while it follows the turn, and a detached run's asks wait for you.
 
 The exit code says how the newest turn of the conversation ended, the same table
 the terminal kit's `stigmer-ink` uses:
@@ -199,7 +200,9 @@ stigmer run my-agent --json -m "Process data" \
 ```
 
 Use `--detach` for a fire-and-forget run. The CLI prints the session ID
-and exits. Check progress with `stigmer get session <id>`.
+and exits. Check progress with `stigmer get session <id>`. Calls that ask wait
+for you: re-attach with `stigmer resume <session-id>` to answer them, or see
+[Approval flows](/docs/approval-flows) for the other ways.
 
 ```bash
 stigmer run my-agent --detach -m "Generate weekly report"
@@ -232,7 +235,7 @@ and `/exit`. Type `@` to mention a file in the session's local folder
 | `--model` | Override the LLM model (e.g., `claude-sonnet-4-6`) |
 | `--harness` | Choose the harness for the new session: `"stigmer"` or `"claude"` (Claude Agent) |
 | `--auto-approve` | Approve all tool executions without prompting (bypasses approval policies) |
-| `--approve-default` | Answer every tool call that asks, in non-interactive mode: `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it |
+| `--approve-default` | Answer every tool call that asks, in non-interactive mode: `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it; not with `--detach` |
 | `--verbose`, `-v` | Show run IDs and phase transitions in the TUI transcript |
 
 ```bash

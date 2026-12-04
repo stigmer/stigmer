@@ -72,6 +72,15 @@ async function runRun(
   if (options.detach === true && (options.download ?? "") !== "") {
     throw new UsageError("--download waits for the turn; --detach does not");
   }
+  // A detached run is followed by nobody, so nothing would apply the default:
+  // its asks wait for the run's owner, as every CLI turn's do.
+  if (options.detach === true && (options.approveDefault ?? "") !== "") {
+    throw new UsageError(
+      "--approve-default answers asks while the CLI follows the turn; --detach does not\n\n" +
+        "A detached run's asks wait for you: answer them by re-attaching with stigmer resume <session-id>, " +
+        "or start the run with --auto-approve to approve every call.",
+    );
+  }
 
   // 0 args → the built-in assistant when a message was given; else the
   // interactive agent picker on a TTY; otherwise actionable guidance.
