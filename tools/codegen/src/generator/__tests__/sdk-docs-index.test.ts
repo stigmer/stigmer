@@ -14,7 +14,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { docFirstSentence, generateResourcesIndexPage, runSDKDocsGeneration } from "../sdk-docs.js";
+import type { ServiceSchemaFile } from "../gen-common.js";
+import { docFirstSentence, docLeadText, generateResourcesIndexPage, runSDKDocsGeneration } from "../sdk-docs.js";
 
 const SCHEMAS = path.resolve(__dirname, "../../../schemas");
 const APIS = path.resolve(__dirname, "../../../../../apis");
@@ -48,6 +49,20 @@ describe("the Resources page", () => {
         { slug: "provider-key", title: "Provider Key", lead: null },
       ]),
     ).toThrow(/the Provider Key page opens with no text/);
+  });
+});
+
+describe("the text a kind's page opens with", () => {
+  const agent = JSON.parse(fs.readFileSync(path.join(SCHEMAS, "services", "agent.json"), "utf8")) as ServiceSchemaFile;
+
+  it("is the overview beside the kind's protos when there is one", () => {
+    const lead = docLeadText(agent, null, APIS);
+    expect(lead?.fromOverview).toBe(true);
+    expect(lead?.text.startsWith("An Agent defines what an AI assistant knows and can do.")).toBe(true);
+  });
+
+  it("is nothing when the kind has no overview and no spec description, so the Resources page refuses it", () => {
+    expect(docLeadText(agent, null, "")).toBeNull();
   });
 });
 
