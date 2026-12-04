@@ -333,10 +333,18 @@ Maintainers handle releases, but here's the process:
 
 ## Recognition
 
-Contributors are recognized in:
-- `CONTRIBUTORS.md` file
-- Release notes for major contributions
-- Annual contributor highlights blog post
+Any help that makes Stigmer better is named, with your yes. When your pull
+request merges or your report is fixed, a maintainer asks you once, on that
+thread, whether we may name you. A yes means:
+
+- your line in [CONTRIBUTORS.md](CONTRIBUTORS.md), whatever the help: code,
+  docs, a bug found, a test task finished, a self-hosted install, an idea;
+- a thank-you by name in the notes of the release that ships your work,
+  including "found by" for a bug you reported.
+
+A security report is credited in its advisory, published with the fix
+([SECURITY.md](SECURITY.md)). For substantial work, ask
+[@whysosuresh](https://github.com/whysosuresh) for a LinkedIn recommendation.
 
 ## License
 

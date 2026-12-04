@@ -1,0 +1,28 @@
+# Contributors
+
+Everyone here made Stigmer better, and any kind of help counts: code, a doc
+fix, a bug found, a test task finished, a self-hosted install that showed what
+the guide got wrong, an idea that changed the product.
+
+A name goes here only with the person's yes. When your help lands, a maintainer
+thanks you on your pull request or issue and asks, once, whether we may name
+you. A yes there adds your line, and the release that ships your work thanks
+you by name in its notes. No answer, and we leave your name out and don't ask
+again. To change or remove your line, open a pull request or write to
+contributors@stigmer.ai.
+
+Each line names the kinds of help, first help first, then what it was:
+`code`, `docs`, `found a bug`, `security report`, `tested`, `self-hosted`,
+`built with Stigmer`, `ideas`. A security report is credited in its advisory,
+and here once the advisory is public.
+
+## Maintainers
+
+- [@whysosuresh](https://github.com/whysosuresh)
+- [@swarupdonepudi](https://github.com/swarupdonepudi)
+
+## Contributors
+
+Nobody yet. The [Beta page](https://stigmer.ai/docs/beta#the-bar-for-lifting-beta)
+has four tasks to be first with, and a bug report, a doc fix or an idea counts
+just as much.
