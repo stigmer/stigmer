@@ -48,7 +48,7 @@ export function StatePanel({ icon, tone, title, headingLevel, description, acts,
         placement === "page" ? "stg:min-h-[60vh] stg:px-4" : "stg:py-16",
       )}
     >
-      <div className="stg:w-full stg:max-w-sm stg:space-y-6 stg:text-center">
+      <div className="stg:w-full stg:max-w-sm stg:flex stg:flex-col stg:gap-6 stg:text-center">
         <div
           className={cn(
             "stg:mx-auto stg:flex stg:size-12 stg:items-center stg:justify-center stg:rounded-full",
@@ -59,7 +59,7 @@ export function StatePanel({ icon, tone, title, headingLevel, description, acts,
             {icon}
           </span>
         </div>
-        <div className="stg:space-y-2">
+        <div className="stg:flex stg:flex-col stg:gap-2">
           <Heading className="stg:m-0 stg:text-lg stg:font-semibold">{title}</Heading>
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{description}</p>
         </div>

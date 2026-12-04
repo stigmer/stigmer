@@ -117,7 +117,7 @@ export function PlanCatalogConsole({ className }: PlanCatalogConsoleProps) {
 
   const plans = catalog.plans ?? [];
   return frame(
-    <div className="stg:space-y-4">
+    <div className="stg:flex stg:flex-col stg:gap-4">
       {creating ? (
         <Card>
           <PlanCreateForm
