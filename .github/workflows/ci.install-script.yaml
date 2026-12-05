@@ -6,7 +6,8 @@
 # goes live on the next website deploy after merging to main, so every change
 # must prove the exact end-user flow: shellcheck, then a real `sh install.sh`
 # run on a Node-less Linux container and on macOS, asserting that the
-# installed `stigmer version` works.
+# installed `stigmer version` works, and that a new terminal finds `stigmer`
+# by name (test/install/install-script-path.sh): the reader's next step.
 # =============================================================================
 
 name: ci.install-script
@@ -77,10 +78,15 @@ jobs:
       - name: Verify installed CLI
         run: '"$HOME/.local/bin/stigmer" version'
 
+      # Linux terminals start non-login bash; the script checks that shell and
+      # a login one.
+      - name: A new bash finds stigmer by name
+        run: sh test/install/install-script-path.sh site/public/install.sh bash
+
   install-macos:
     name: Install on macOS
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -92,3 +98,11 @@ jobs:
 
       - name: Verify installed CLI
         run: '"$HOME/.local/bin/stigmer" version'
+
+      # macOS Terminal opens a zsh login shell, which never has ~/.local/bin on
+      # PATH unless the installer puts it there (stigmer#3622).
+      - name: A new zsh finds stigmer by name
+        run: sh test/install/install-script-path.sh site/public/install.sh zsh
+
+      - name: A new bash finds stigmer by name
+        run: sh test/install/install-script-path.sh site/public/install.sh bash

@@ -2168,8 +2168,8 @@ that define Stigmer's API contracts.
 The gRPC API server that powers the local development experience.
 
 - **Capitalize**: Yes.
-- **CLI**: `stigmer server`, `stigmer server status`, `stigmer server stop`,
-  `stigmer server setup`, `stigmer server reset`.
+- **CLI**: `stigmer up`, `stigmer status`, `stigmer down`, `stigmer setup`,
+  `stigmer reset`.
 - **Context rule**: Quickstart and docs (it's the command they run). Not on the
   sales site.
 

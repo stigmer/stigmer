@@ -729,7 +729,11 @@ export const LANES = {
     ],
   },
   "ci.install-script.yaml": {
-    paths: ["site/public/install.sh", ".github/workflows/ci.install-script.yaml"],
+    paths: [
+      "site/public/install.sh",
+      "test/install/install-script-path.sh",
+      ".github/workflows/ci.install-script.yaml",
+    ],
   },
   "ci.java-sdk.yaml": {
     paths: [
