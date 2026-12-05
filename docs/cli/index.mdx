@@ -20,11 +20,17 @@ brew install stigmer/tap/stigmer
 ### Shell script (macOS / Linux)
 
 No prerequisites — the installer bundles its own Node.js runtime under
-`~/.stigmer` and never touches your system. Re-run it any time to upgrade.
+`~/.stigmer` and needs no `sudo`. Re-run it any time to upgrade.
 
 ```bash
 curl -fsSL https://stigmer.ai/install.sh | sh
 ```
+
+It puts `stigmer` in `~/.local/bin` and, when that folder is not on your `PATH`,
+adds two marked lines to your shell's start-up file (`~/.zshrc` for zsh) and
+says which file. Open a new terminal, or run the `export` line it prints, to use
+`stigmer` right away. To leave your start-up files alone, run it as
+`curl -fsSL https://stigmer.ai/install.sh | STIGMER_NO_MODIFY_PATH=1 sh`.
 
 A running stack keeps the server it started with. After an upgrade, restart it
 so it runs the new version; your data stays where it is:
@@ -74,18 +80,20 @@ stigmer auth login
 ### Starting the local server
 
 ```bash
-stigmer server
+export ANTHROPIC_API_KEY=<your Anthropic API key>
+stigmer up
 ```
 
-On first run, an interactive prompt asks for your Anthropic API key — local Runs
-use Anthropic Claude models. The server starts Temporal for durable execution
-and the runner process that executes your agents.
+`stigmer up` starts the server, the console and the runner (where your Agents
+run) in the background, with Temporal for durable execution. It reads your model
+key from the shell; to save it instead, run `stigmer setup` once. Stop it with
+`stigmer down`.
 
 ## Quick start
 
 ```bash
 # Start the server
-stigmer server
+stigmer up
 
 # Run an agent interactively
 stigmer run

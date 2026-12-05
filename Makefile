@@ -635,6 +635,13 @@ smoke-examples-live: build-runner build-server build-web ## Run every example un
 	@cd $(SERVER_DIR) && node scripts/bundle-slim.mjs
 	node test/install/smoke-examples.mjs --live-model
 
+# The install script leaves `stigmer` ready to type in a new terminal
+# (test/install/smoke-install-script.mjs): real installs into empty homes, then
+# a new shell of each kind found here types `stigmer` by name.
+.PHONY: smoke-install-script
+smoke-install-script: ## Run the install script as a reader does, for each shell found here (zsh, bash, fish, sh): a new terminal finds stigmer by name; re-runs, odd folders, an unwritable start-up file, the opt-out
+	node test/install/smoke-install-script.mjs --installer site/public/install.sh --shared $$(for s in zsh bash fish sh; do command -v $$s >/dev/null 2>&1 && printf '%s ' $$s; done)
+
 # The model key on `stigmer up` and `stigmer setup` from source: a rejected
 # key refused by setup's flag, asked again on a terminal and carried to the
 # runner with no restart, said on the card off a terminal, a key the provider

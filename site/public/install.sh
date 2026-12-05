@@ -18,6 +18,14 @@
 #     formula declares `depends_on "node"` and never uses the user's Node.
 #   - Nothing global is touched: everything lands under $STIGMER_HOME plus a
 #     single launcher in $STIGMER_BIN_DIR. No sudo required.
+#   - A new terminal finds `stigmer` by name. When $STIGMER_BIN_DIR is not on
+#     PATH, one marked block is added to the start-up file the person's shell
+#     ($SHELL) reads when a terminal opens, and the installer says which file.
+#     macOS never puts ~/.local/bin on PATH, so without it the quickstart's
+#     next step answers "command not found" (stigmer#3622). The block is
+#     guarded, so a file read twice adds the folder once, and a file that
+#     already carries the marker is left alone, so a re-run never writes it
+#     twice. rustup, Bun and Deno's installers do the same.
 #   - Re-running the script upgrades in place; it is also the upgrade path.
 #   - .tar.gz is used on every platform (nodejs.org publishes it for both
 #     darwin and linux) so only `tar` + `gzip` are needed — never `xz`,
@@ -29,6 +37,8 @@
 #   STIGMER_VERSION   @stigmer/cli version to install    (default: latest)
 #   STIGMER_HOME      install root                       (default: ~/.stigmer)
 #   STIGMER_BIN_DIR   where the launcher goes            (default: ~/.local/bin)
+#   STIGMER_NO_MODIFY_PATH=1  leave shell start-up files alone; only print
+#                     the line to add
 # =============================================================================
 
 set -eu
@@ -40,6 +50,20 @@ NODE_VERSION="22.20.0"
 STIGMER_HOME="${STIGMER_HOME:-$HOME/.stigmer}"
 STIGMER_BIN_DIR="${STIGMER_BIN_DIR:-$HOME/.local/bin}"
 STIGMER_VERSION="${STIGMER_VERSION:-latest}"
+STIGMER_NO_MODIFY_PATH="${STIGMER_NO_MODIFY_PATH:-}"
+
+# The first line of the block written into a shell start-up file. A file that
+# carries it is never written again, and the uninstall advice names it.
+PATH_MARKER="# Added by the Stigmer installer"
+
+# Start-up files, newline-separated, set by add_to_path: every one that carries
+# the block (named in the uninstall advice), the ones written by this run, and
+# the ones it could not write.
+PATH_FILES=""
+ADDED_FILES=""
+FAILED_FILES=""
+NL='
+'
 
 # Colors only when stdout is a terminal (the script is often piped or logged).
 if [ -t 1 ]; then
@@ -126,7 +150,7 @@ install_cli() {
   info "Installing @stigmer/cli@$STIGMER_VERSION (downloading packages — this can take a minute or two)..."
   PATH="$STIGMER_HOME/node/bin:$PATH" "$STIGMER_HOME/node/bin/npm" install -g \
     --prefix "$STIGMER_HOME/cli" \
-    --no-fund --no-audit --loglevel=error \
+    --no-fund --no-audit --no-update-notifier --loglevel=error \
     "@stigmer/cli@$STIGMER_VERSION"
 }
 
@@ -145,6 +169,92 @@ EOF
   chmod +x "$STIGMER_BIN_DIR/stigmer"
 }
 
+# Prints $1 as one shell word that expands to it, readable when it sits under
+# $HOME ("$HOME/.local/bin"), single-quoted otherwise. sh, bash, zsh and fish
+# all read both forms the same way.
+shell_word() {
+  case "$1" in
+    "$HOME"/*)
+      rest="${1#"$HOME"/}"
+      case "$rest" in
+        *[!A-Za-z0-9._/-]*) ;;
+        *)
+          # The literal $HOME is intended: the word is written into a start-up
+          # file, where the shell expands it.
+          # shellcheck disable=SC2016
+          printf '"$HOME/%s"' "$rest"
+          return 0
+          ;;
+      esac
+      ;;
+  esac
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+# Prints the start-up files a new terminal of the person's shell reads, one a
+# line: the files the block goes into.
+#   zsh:  .zshrc, read by every interactive zsh (macOS Terminal's login shells
+#         and Linux's non-login ones alike).
+#   bash: .bashrc for Linux terminals (non-login shells), and the one login
+#         file bash reads (macOS Terminal): the first of .bash_profile,
+#         .bash_login and .profile that exists, else .profile. Creating a
+#         .bash_profile beside an existing .profile would stop bash reading it.
+#   fish: a file of its own in conf.d.
+#   anything else, or $SHELL unset: .profile.
+path_files() {
+  case "${SHELL:-}" in
+    */zsh) printf '%s\n' "${ZDOTDIR:-$HOME}/.zshrc" ;;
+    */bash)
+      printf '%s\n' "$HOME/.bashrc"
+      for login_file in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [ -f "$login_file" ]; then
+          printf '%s\n' "$login_file"
+          return 0
+        fi
+      done
+      printf '%s\n' "$HOME/.profile"
+      ;;
+    */fish) printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/stigmer.fish" ;;
+    *) printf '%s\n' "$HOME/.profile" ;;
+  esac
+}
+
+# Records in PATH_FILES each of path_files that carries the block, and writes it
+# into those that lack it, unless $STIGMER_BIN_DIR is already on PATH or
+# STIGMER_NO_MODIFY_PATH is set. A file that cannot be written goes to
+# FAILED_FILES, and print_next_steps prints the line to add by hand.
+add_to_path() {
+  dir_word="$(shell_word "$STIGMER_BIN_DIR")"
+  # One file a line, so a home folder with a space in it stays one word.
+  saved_ifs="$IFS"
+  IFS="$NL"
+  for path_file in $(path_files); do
+    IFS="$saved_ifs"
+    if [ -f "$path_file" ] && grep -qF "$PATH_MARKER" "$path_file"; then
+      PATH_FILES="$PATH_FILES$path_file$NL"
+      continue
+    fi
+    case ":$PATH:" in
+      *":$STIGMER_BIN_DIR:"*) continue ;;
+    esac
+    [ -z "$STIGMER_NO_MODIFY_PATH" ] || continue
+    case "$path_file" in
+      *.fish) path_line="contains -- $dir_word \$PATH; or set -gx PATH $dir_word \$PATH" ;;
+      *) path_line="case \":\$PATH:\" in *:$dir_word:*) ;; *) export PATH=$dir_word:\"\$PATH\" ;; esac" ;;
+    esac
+    # The group's own stderr is silenced, so a file that cannot be opened is
+    # skipped without the shell's raw error.
+    if { mkdir -p "$(dirname "$path_file")" &&
+      printf '\n%s\n%s\n' "$PATH_MARKER" "$path_line" >>"$path_file"; } 2>/dev/null; then
+      PATH_FILES="$PATH_FILES$path_file$NL"
+      ADDED_FILES="$ADDED_FILES$path_file$NL"
+    else
+      FAILED_FILES="$FAILED_FILES$path_file$NL"
+    fi
+  done
+  IFS="$saved_ifs"
+}
+
 print_next_steps() {
   installed_version="$("$STIGMER_BIN_DIR/stigmer" version)" ||
     error "installation verification failed: could not run '$STIGMER_BIN_DIR/stigmer version'"
@@ -152,15 +262,29 @@ print_next_steps() {
   printf '\n'
   info "Stigmer CLI v$installed_version installed to $STIGMER_BIN_DIR/stigmer"
 
+  # The literal $PATH is intended: this line is printed for the user to run.
+  # shellcheck disable=SC2016
+  export_line="$(printf 'export PATH="%s:$PATH"' "$STIGMER_BIN_DIR")"
   case ":$PATH:" in
     *":$STIGMER_BIN_DIR:"*) ;;
     *)
       printf '\n'
-      warn "$STIGMER_BIN_DIR is not in your PATH. Add it to your shell profile:"
-      # The literal $PATH is intended: this line is printed for the user to
-      # paste into their shell profile.
-      # shellcheck disable=SC2016
-      printf '\n  export PATH="%s:$PATH"\n' "$STIGMER_BIN_DIR"
+      printf '%s' "$PATH_FILES" | while IFS= read -r path_file; do
+        case "$NL$ADDED_FILES" in
+          *"$NL$path_file$NL"*) info "Added $STIGMER_BIN_DIR to your PATH in $path_file" ;;
+          *) info "Your PATH gets $STIGMER_BIN_DIR from $path_file" ;;
+        esac
+      done
+      if [ -n "$FAILED_FILES" ]; then
+        printf '%s' "$FAILED_FILES" | while IFS= read -r path_file; do
+          warn "Could not write $path_file. Add this line to it yourself:"
+        done
+      elif [ -n "$PATH_FILES" ]; then
+        printf 'A new terminal finds stigmer. To use it in this one, run:\n'
+      else
+        warn "$STIGMER_BIN_DIR is not in your PATH. Add it to your shell profile:"
+      fi
+      printf '\n  %s\n' "$export_line"
       ;;
   esac
 
@@ -171,6 +295,11 @@ print_next_steps() {
   printf '\n'
   printf 'Upgrade any time by re-running this installer.\n'
   printf 'Uninstall with:  rm -rf %s %s/stigmer\n' "$STIGMER_HOME" "$STIGMER_BIN_DIR"
+  if [ -n "$PATH_FILES" ]; then
+    printf '%s' "$PATH_FILES" | while IFS= read -r path_file; do
+      printf '                 and remove the two lines under "%s" in %s\n' "$PATH_MARKER" "$path_file"
+    done
+  fi
 }
 
 main() {
@@ -189,6 +318,7 @@ main() {
   install_node
   install_cli
   write_launcher
+  add_to_path
   print_next_steps
 }
 
