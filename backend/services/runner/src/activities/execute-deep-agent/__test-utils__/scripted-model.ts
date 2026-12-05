@@ -262,6 +262,16 @@ export interface ScriptedModelOptions {
   readonly contextWindow?: number | (() => number | undefined);
   /** Called once per summary call the double answers (see the header), with what the call asked: the compaction count and its prompts. */
   readonly onSummary?: (prompt: string) => void;
+  /**
+   * The model's `provider:model` name, which deepagents places a graph's
+   * harness profile by when the model's class is not one it knows (the
+   * Google model's idiom, `shared/model-client.ts`). The hermetic module
+   * stamps the build's own name ({@link ScriptedModel.named}), so a hermetic
+   * graph resolves Stigmer's profile as production's does
+   * (`deepagents-profiles.ts`); absent, the graph gets deepagents' empty
+   * profile.
+   */
+  readonly modelName?: string;
 }
 
 /** What the double answers every summary call with. */
@@ -315,6 +325,20 @@ export class ScriptedModel extends BaseChatModel {
     const { contextWindow } = this.options;
     const window = typeof contextWindow === "function" ? contextWindow() : contextWindow;
     return window === undefined ? super.profile : { maxInputTokens: window };
+  }
+
+  /** The `provider:model` name the options state ({@link ScriptedModelOptions.modelName}); deepagents reads it for the harness profile. */
+  get modelName(): string | undefined {
+    return this.options.modelName;
+  }
+
+  /**
+   * This model under a `provider:model` name: a clone sharing the script,
+   * the bound tools and every hook, as a `bindTools` clone does, so a test
+   * holding the original still sees what the named one bound and issued.
+   */
+  named(modelName: string): ScriptedModel {
+    return new ScriptedModel(this.select, this.boundTools, { ...this.options, modelName });
   }
 
   bindTools(tools: unknown[]): this {

@@ -188,6 +188,13 @@ export interface MiddlewareStackConfig {
    */
   readonly shell?: ShellMiddlewareConfig | null;
   /**
+   * Whether this graph's backend runs commands (deepagents' `isSandboxBackend`
+   * on it): false, a call to the `execute` deepagents hides is refused as
+   * unbound, before the gate (`unbound-tool.ts`). Required, so no stack can
+   * leave it out.
+   */
+  readonly runsCommands: boolean;
+  /**
    * The person's messages, for the background middleware's round-end wait
    * to hand on (`background-commands.ts`); the root's alone.
    */

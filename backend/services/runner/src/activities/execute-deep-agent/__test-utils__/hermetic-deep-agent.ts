@@ -53,7 +53,12 @@
  * `boot` registers the deepagents harness profiles as production does
  * (found in #1096: the orchestrator-driven runs never did, so deepagents
  * auto-injected its ungated `general-purpose` sub-agent into every earlier
- * scenario; the scripted model never delegated to it).
+ * scenario; the scripted model never delegated to it). Registering is half
+ * of it: deepagents resolves a graph's profile from its model, and the
+ * scripted model reaches it by the build's `provider:model` name, which the
+ * model-client double stamps (`scripted-model-module.ts`, stigmer#3540).
+ * Before that, every hermetic graph was built with no profile and offered
+ * the `delete` production's never builds.
  *
  * Determinism (#1048): the clock ticks once per model turn (the scripted
  * model's `onTurn`), so status timestamps and the persist cadence land on the

@@ -255,15 +255,15 @@ describe("its place in the stacks", () => {
 
   it("sits directly outside truncation on the parent, and only when configured", () => {
     const config = { backend, roots: ROOTS, maxChars: BOUND };
-    const names = buildMiddlewareStack({ folderInstructions: config }).middleware.map((m) => m.name);
+    const names = buildMiddlewareStack({ runsCommands: false, folderInstructions: config }).middleware.map((m) => m.name);
     expect(aroundTruncation(names)).toEqual(["FolderInstructionsMiddleware", "ToolTruncationMiddleware"]);
-    expect(buildMiddlewareStack({}).middleware.map((m) => m.name)).not.toContain("FolderInstructionsMiddleware");
-    expect(buildMiddlewareStack({ folderInstructions: null }).middleware.map((m) => m.name)).not.toContain("FolderInstructionsMiddleware");
+    expect(buildMiddlewareStack({ runsCommands: false }).middleware.map((m) => m.name)).not.toContain("FolderInstructionsMiddleware");
+    expect(buildMiddlewareStack({ runsCommands: false, folderInstructions: null }).middleware.map((m) => m.name)).not.toContain("FolderInstructionsMiddleware");
   });
 
   it("sits directly outside truncation in a sub-agent, and only when configured", () => {
-    const names = buildSubAgentMiddleware({ folderInstructions: { backend, roots: ROOTS, maxChars: BOUND } }).map((m) => m.name);
+    const names = buildSubAgentMiddleware({ runsCommands: false, folderInstructions: { backend, roots: ROOTS, maxChars: BOUND } }).map((m) => m.name);
     expect(aroundTruncation(names)).toEqual(["FolderInstructionsMiddleware", "ToolTruncationMiddleware"]);
-    expect(buildSubAgentMiddleware().map((m) => m.name)).not.toContain("FolderInstructionsMiddleware");
+    expect(buildSubAgentMiddleware({ runsCommands: false }).map((m) => m.name)).not.toContain("FolderInstructionsMiddleware");
   });
 });
