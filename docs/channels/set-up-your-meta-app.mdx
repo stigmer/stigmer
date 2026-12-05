@@ -128,6 +128,12 @@ System users**:
 5. Keep the generated **Verify token** — a strong random value Meta will echo
    back when it verifies your webhook. Replace it only if your Meta app already
    has one configured.
+
+   <Screen
+     name="channel-app-whatsapp-form"
+     alt="The register form under Settings, Channel apps with WhatsApp picked under Provider, Name Acme WhatsApp, the empty App ID, App secret and Access token fields, the generated Verify token, and Register channel app"
+   />
+
 6. Click **Register channel app**.
 
 ## Step 6 — Finish setup in Meta
@@ -144,6 +150,12 @@ Meta**, together with the verify token from registration.
 </Callout>
 
 1. Copy the **Callback URL** and **Verify token** from the detail panel.
+
+   <Screen
+     name="channel-app-finish-meta"
+     alt="Under Finish setup in Meta, the Callback URL https://api.stigmer.ai/webhook/whatsapp/ followed by the app's ID, and the Verify token generated at registration, each with Copy"
+   />
+
 2. In the Meta app's webhook configuration (currently under **Use cases →
    Customize → Production setup → Configure Webhooks**), paste them into the
    **Callback URL** and **Verify token** fields. Leave **Attach a client

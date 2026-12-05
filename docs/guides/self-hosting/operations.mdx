@@ -392,11 +392,18 @@ STIGMER_HELP_URL=https://support.example.com/stigmer
 STIGMER_HELP_LABEL=Ask IT on Slack
 ```
 
-A console shows it as "Stuck? Ask IT on Slack". The server never announces an
-address with another scheme: it drops one at start and says so in its log, and
-does the same for words over 40 characters, which become `Get help`. Apps your
-builders make with the React SDK don't show it to their own users: help there is
-the builder's to give.
+A console shows it as "Stuck? Ask IT on Slack" under a failure, and as its words
+at the foot of the sidebar:
+
+<Screen
+  name="help-link"
+  alt="The console with the help link set: Ask IT on Slack at the foot of the sidebar, above the user menu, and Stuck? Ask IT on Slack under a failure note"
+/>
+
+The server never announces an address with another scheme: it drops one at start
+and says so in its log, and does the same for words over 40 characters, which
+become `Get help`. Apps your builders make with the React SDK don't show it to
+their own users: help there is the builder's to give.
 
 ### Where newcomers stop
 

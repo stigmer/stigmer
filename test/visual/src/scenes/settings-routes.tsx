@@ -89,7 +89,7 @@ import {
   TeamsSection,
   UserMenu,
 } from "@stigmer/react-sdk/console";
-import { DATA_SCIENCE } from "../docs-fixtures.ts";
+import { DATA_SCIENCE, MY_EDITOR_KEY_CREATED, RAJ_REMOVED } from "../docs-fixtures.ts";
 import { ACCOUNT, BILLING_ACCOUNT, BUSY_WEEK_USAGE, EMPTY_USAGE, ORGANIZATION, PLANS, PRICING_BASELINES, TEAM_AGENT_HOURS, TEAM_ESTIMATE, TEAM_SUBSCRIPTION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
 import { serviceAccountsScene } from "./access.tsx";
@@ -212,13 +212,34 @@ const HISTORY: readonly AccessHistoryEntry[] = [
   historyEntry(1, { cause: AccessChangeCause.organization_created, principal: ADA, role: { code: "owner", name: "Owner" } }),
 ];
 
-function accessHistoryScene(answer: "rows" | "none" | "failed", allowed = true, mode?: Drawing["deploymentMode"], lacking?: Feature): Drawing {
+/** One page of the history as the server answers it: its entries, how long it keeps them, and a token when more follow. */
+interface HistoryPage {
+  readonly entries: readonly AccessHistoryEntry[];
+  readonly retentionDays: number;
+  readonly nextPageToken?: string;
+}
+
+/** The gallery's own history: the changes above, kept 90 days, all on one page. */
+const GALLERY_HISTORY: HistoryPage = { entries: HISTORY, retentionDays: 90 };
+
+/**
+ * The access history page's own: the change its export prints, the first
+ * of a page that has more behind it, so Load more shows, kept the 365 days
+ * its export's line names.
+ */
+const DOCS_HISTORY: HistoryPage = { entries: [RAJ_REMOVED], retentionDays: 365, nextPageToken: "page-2" };
+
+function accessHistoryScene(answer: "rows" | "none" | "failed" | HistoryPage, allowed = true, mode?: Drawing["deploymentMode"], lacking?: Feature): Drawing {
+  const page = answer === "rows" ? GALLERY_HISTORY : answer === "none" ? { ...GALLERY_HISTORY, entries: [] } : answer;
   return settingsScene(
     () => <AccessHistorySection />,
     (router) =>
       router.service(GrantQueryController, {
         checkMyPermission: () => ({ isAuthorized: allowed }),
-        listAccessHistory: answer === "failed" ? down : () => ({ entries: answer === "rows" ? [...HISTORY] : [], oldestSequence: BigInt(1), retentionDays: 90 }),
+        listAccessHistory:
+          page === "failed"
+            ? down
+            : () => ({ entries: [...page.entries], oldestSequence: BigInt(1), retentionDays: page.retentionDays, nextPageToken: page.nextPageToken ?? "" }),
       }),
     mode,
     lacking,
@@ -487,12 +508,18 @@ const API_KEYS = [
   samples.apiKey({ id: "key_00000000000000000000000012", name: "Nightly ledger sync", fingerprint: "Mz8r1T", neverExpires: false }),
 ];
 
-function apiKeysScene(answer: "rows" | "failed", create: "works" | "fails" = "works"): Drawing {
+/**
+ * Settings → API keys: the person's keys, or a read that fails. A create
+ * answers with a listed key, fails, or, for the editor page, answers with
+ * the editor's new key, whose raw value is shown once.
+ */
+function apiKeysScene(answer: "rows" | "failed", create: "works" | "fails" | "editor-key" = "works"): Drawing {
+  const created = { works: () => API_KEYS[0], fails: down, "editor-key": () => MY_EDITOR_KEY_CREATED }[create];
   return settingsScene(
     () => <ApiKeysSection />,
     (router) => {
       router.service(ApiKeyQueryController, { list: answer === "failed" ? down : () => samples.apiKeyList([...API_KEYS]) });
-      router.service(ApiKeyCommandController, { create: create === "fails" ? down : () => API_KEYS[0] });
+      router.service(ApiKeyCommandController, { create: created });
     },
   );
 }
@@ -615,6 +642,7 @@ function modelCatalogScene(answer: "rows" | "stepped" | "none" | "failed" | "ref
 export const SETTINGS_ROUTE_DRAWINGS = {
   "settings-sidebar": settingsSidebarScene,
   "settings-access-history": () => accessHistoryScene("rows"),
+  "settings-access-history-docs": () => accessHistoryScene(DOCS_HISTORY),
   "settings-access-history-empty": () => accessHistoryScene("none"),
   "settings-access-history-failed": () => accessHistoryScene("failed"),
   "settings-access-history-denied": () => accessHistoryScene("rows", false),
@@ -695,6 +723,7 @@ export const SETTINGS_ROUTE_DRAWINGS = {
   "settings-api-keys-failed": () => apiKeysScene("failed"),
   "settings-api-keys-revoke": () => apiKeysScene("rows"),
   "settings-api-keys-new-failed": () => apiKeysScene("rows", "fails"),
+  "settings-api-keys-created": () => apiKeysScene("rows", "editor-key"),
   "settings-members-remove": () => membersScene("rows"),
   "settings-members-failed": () => membersScene("failed"),
   "settings-members-member": () => membersScene("rows", false),

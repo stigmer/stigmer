@@ -40,6 +40,29 @@ export const ROUTINE_EXAMPLE = {
   timeZoneLabel: "Time zone",
 } as const satisfies DocsExample;
 
+/**
+ * `docs/routines/start-a-routine-from-another-system.mdx`: the triage
+ * routine an alerting tool starts, the address and ID its call names, the
+ * service account the tool calls as with its first key and its grant, and
+ * the controls of the routine's API and History tabs.
+ */
+export const ROUTINE_API_EXAMPLE = {
+  page: "routines/start-a-routine-from-another-system",
+  routine: "triage-new-alerts",
+  routineId: "rtn_01j9z3k8f2q4m6n7p8r9s0t1v2",
+  message: "Investigate the alert in the note and post what you find in #on-call.",
+  note: "Sentry alert SEN-4521 fired",
+  address: "https://api.stigmer.ai",
+  account: "alerting",
+  role: "Viewer",
+  key: "alerting-tool",
+  grant: "Participant",
+  apiTabLabel: "API",
+  createLabel: "Create a service account",
+  participantLabel: "Give it Participant",
+  historyLabel: "History",
+} as const satisfies DocsExample;
+
 /** `docs/agents.mdx`: the Agent its YAML prints, which its detail page renders field by field. */
 export const AGENT_EXAMPLE = {
   page: "agents",
@@ -120,13 +143,37 @@ export const SLACK_EXAMPLE = {
   slackLabel: "Slack",
 } as const satisfies DocsExample;
 
-/** `docs/channels/connect-whatsapp.mdx`: the WhatsApp channel, its number's ID and the Meta app it answers through. */
+/**
+ * `docs/channels/set-up-your-meta-app.mdx`: the Meta app it registers, by
+ * the name the form takes, and the controls of the register form and of the
+ * Finish setup in Meta panel it opens.
+ */
+export const META_APP_SETUP_EXAMPLE = {
+  page: "channels/set-up-your-meta-app",
+  name: "Acme WhatsApp",
+  newLabel: "New channel app",
+  providerLabel: "Provider",
+  whatsappLabel: "WhatsApp",
+  nameLabel: "Name",
+  registerLabel: "Register channel app",
+  finishLabel: "Finish setup in Meta",
+  callbackLabel: "Callback URL",
+  verifyLabel: "Verify token",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/channels/connect-whatsapp.mdx`: the WhatsApp channel, its number's
+ * ID, and the Meta app it answers through, by its slug as the manifest
+ * names it and by the name the Meta page registered it with, as the
+ * console shows it.
+ */
 export const WHATSAPP_EXAMPLE = {
   page: "channels/connect-whatsapp",
   agent: "variance-reporter",
   channel: "variance-reporter-whatsapp",
   phoneNumberId: "106540352242922",
   app: "acme-whatsapp",
+  appName: META_APP_SETUP_EXAMPLE.name,
   vault: "ledger-keys",
   addLabel: "Add channel",
   whatsappLabel: "WhatsApp",
@@ -140,6 +187,19 @@ export const SLACK_APP_EXAMPLE = {
   name: "Acme Books",
   newLabel: "New channel app",
   nameLabel: "Name",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/channels/send-proactive-messages-with-templates.mdx`: the WhatsApp
+ * channel its manifest turns proactive messaging on for, and where its
+ * reader opens the channel's templates.
+ */
+export const PROACTIVE_EXAMPLE = {
+  page: "channels/send-proactive-messages-with-templates",
+  channel: "isc-whatsapp",
+  app: "isc-whatsapp-app",
+  channelsLabel: "Channels",
+  templatesLabel: "Templates",
 } as const satisfies DocsExample;
 
 /** `docs/channels/take-over-conversations.mdx`: what its pictures show the platform and the controls saying. */
@@ -164,6 +224,31 @@ export const SERVICE_ACCOUNT_EXAMPLE = {
   newLabel: "New service account",
   expiryLabel: "90 days",
   createKeyLabel: "Create key",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/guides/authentication/access-history.mdx`: the change its export
+ * prints as JSON, as the console's list reads it, and how long the server
+ * keeps the history.
+ */
+export const ACCESS_HISTORY_EXAMPLE = {
+  page: "guides/authentication/access-history",
+  actor: "Ana Silva",
+  principal: "Raj Patel",
+  role: "Member",
+  sequence: "42",
+  occurredAt: "2026-10-09T14:03:11.402Z",
+  retention: "365 days",
+  loadMoreLabel: "Load more",
+} as const satisfies DocsExample;
+
+/** `docs/guides/editors/connect-mcp.mdx`: the editor's API key, by the name it gives it, shown once. */
+export const API_KEY_EXAMPLE = {
+  page: "guides/editors/connect-mcp",
+  name: "my-editor",
+  prefix: "stk_",
+  apiKeysLabel: "API keys",
+  newLabel: "New API key",
 } as const satisfies DocsExample;
 
 /** `docs/guides/integrations/bring-your-own-oauth.mdx`: the Slack app its YAML registers, as the form takes it. */
@@ -208,6 +293,23 @@ export const KUBERNETES_EXAMPLE = {
   page: "guides/self-hosting/kubernetes",
   agent: FIRST_AGENT,
   instructions: FIRST_AGENT_INSTRUCTIONS,
+} as const satisfies DocsExample;
+
+/**
+ * `docs/guides/self-hosting/all-in-one.mdx`: the first screen's button its
+ * reader chooses to talk to the built-in assistant. The screen's heading is
+ * the kit's own words, drawn by no fixture, so it is not a value here.
+ */
+export const ALL_IN_ONE_EXAMPLE = {
+  page: "guides/self-hosting/all-in-one",
+  justChatLabel: "Just chat with Stigmer",
+} as const satisfies DocsExample;
+
+/** `docs/guides/self-hosting/operations.mdx`: the help link its `.env` sets, which every console screen then shows. */
+export const HELP_EXAMPLE = {
+  page: "guides/self-hosting/operations",
+  url: "https://support.example.com/stigmer",
+  label: "Ask IT on Slack",
 } as const satisfies DocsExample;
 
 /**
@@ -282,25 +384,60 @@ export const EVALS_EXAMPLE = {
   whoseLabel: "Whose cases run",
 } as const satisfies DocsExample;
 
+/**
+ * `docs/getting-started/embed-agent.mdx`: the embedding settings its first
+ * step turns on, a control and a role its reader picks, and the save.
+ */
+export const EMBED_SIGN_IN_EXAMPLE = {
+  page: "getting-started/embed-agent",
+  embeddingLabel: "Embedding",
+  createLabel: "Create accounts on sign-in",
+  roleLabel: "Member",
+  saveLabel: "Save changes",
+} as const satisfies DocsExample;
+
+/**
+ * `docs/getting-started/one-organization-per-customer.mdx`: the agents
+ * page's Agent, shared with every child organization from its visibility
+ * chip.
+ */
+export const CHILD_ORGS_SHARE_EXAMPLE = {
+  page: "getting-started/one-organization-per-customer",
+  agent: AGENT_EXAMPLE.name,
+  currentLabel: "Organization",
+  manageLabel: "Manage access",
+  generalLabel: "General access",
+  levelLabel: "Child organizations",
+} as const satisfies DocsExample;
+
 /** Every page's example, for the site's check. */
 export const DOCS_EXAMPLES: readonly DocsExample[] = [
   ROUTINE_EXAMPLE,
+  ROUTINE_API_EXAMPLE,
   AGENT_EXAMPLE,
   SKILL_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
   CHAT_LINK_EXAMPLE,
   EMBED_EXAMPLE,
   SLACK_EXAMPLE,
+  META_APP_SETUP_EXAMPLE,
   WHATSAPP_EXAMPLE,
   SLACK_APP_EXAMPLE,
+  PROACTIVE_EXAMPLE,
   TAKE_OVER_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
+  ACCESS_HISTORY_EXAMPLE,
+  API_KEY_EXAMPLE,
   OAUTH_APP_EXAMPLE,
   COMPOSE_EXAMPLE,
   KUBERNETES_EXAMPLE,
+  ALL_IN_ONE_EXAMPLE,
+  HELP_EXAMPLE,
   MODEL_KEYS_EXAMPLE,
   MCP_SERVER_EXAMPLE,
   OAUTH_SIGN_IN_EXAMPLE,
   HOOKS_EXAMPLE,
   EVALS_EXAMPLE,
+  EMBED_SIGN_IN_EXAMPLE,
+  CHILD_ORGS_SHARE_EXAMPLE,
 ];
