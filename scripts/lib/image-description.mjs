@@ -91,6 +91,10 @@ export function stages(text) {
 /**
  * The description the image built from `text` at `target` carries, or
  * `undefined` when it carries none. `buildArgs` are `--build-arg` values.
+ *
+ * @param {string} text
+ * @param {{ target?: string, buildArgs?: Record<string, string> }} [options]
+ * @returns {string | undefined}
  */
 export function imageDescription(text, { target, buildArgs = {} } = {}) {
   const { globalArgs, stages: list } = stages(text);

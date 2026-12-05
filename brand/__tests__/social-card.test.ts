@@ -14,6 +14,7 @@ import {
   SOCIAL_CARD_BADGES,
   SOCIAL_CARDS,
   type SocialCardLayout,
+  type SocialCardWords,
   socialCardSvg,
 } from "../social-card";
 
@@ -21,7 +22,7 @@ import {
 const texts = (svg: string) =>
   [...svg.matchAll(/<path aria-label="([^"]*)"/g)].map((match) => match[1]);
 
-const draw = (layout: SocialCardLayout, words = POSITIONING) =>
+const draw = (layout: SocialCardLayout, words: SocialCardWords = POSITIONING) =>
   socialCardSvg(layout, words, fontkit);
 
 for (const [name, layout] of Object.entries<SocialCardLayout>(SOCIAL_CARDS)) {

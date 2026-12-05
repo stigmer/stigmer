@@ -44,7 +44,9 @@
     "test:scripts": "node scripts/turbo-set.mjs root test:root",
     "test": "npm run test:scripts && node scripts/turbo-set.mjs libs test",
     "generate:brand": "tsx brand/generate.ts",
-    "test:brand": "tsx --tsconfig marketing/tsconfig.json --test brand/__tests__/*.test.ts",
+    "post-picture": "tsx --tsconfig brand/tsconfig.json brand/post-picture-cli.ts",
+    "typecheck:brand": "tsc -p brand/tsconfig.json",
+    "test:brand": "npm run typecheck:brand && tsx --tsconfig brand/tsconfig.json --test brand/__tests__/*.test.ts",
     "test:marketing": "tsx --tsconfig marketing/tsconfig.json --test marketing/src/films/*/__tests__/*.test.ts"
   },
   "lint-staged": {
@@ -65,7 +67,9 @@
     "lint-staged": "^16.4.0",
     "prettier": "^3.8.1",
     "pyright": "1.1.414",
+    "roughjs": "4.6.6",
     "semver": "7.8.5",
+    "sharp": "0.34.5",
     "tsx": "^4.21.0",
     "turbo": "2.10.12",
     "vitest": "3.2.4",
