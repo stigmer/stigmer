@@ -56,8 +56,14 @@ STIGMER_NO_MODIFY_PATH="${STIGMER_NO_MODIFY_PATH:-}"
 # carries it is never written again, and the uninstall advice names it.
 PATH_MARKER="# Added by the Stigmer installer"
 
-# Start-up files that carry the block, newline-separated; set by add_to_path.
+# Start-up files, newline-separated, set by add_to_path: every one that carries
+# the block (named in the uninstall advice), the ones written by this run, and
+# the ones it could not write.
 PATH_FILES=""
+ADDED_FILES=""
+FAILED_FILES=""
+NL='
+'
 
 # Colors only when stdout is a terminal (the script is often piped or logged).
 if [ -t 1 ]; then
@@ -213,36 +219,37 @@ path_files() {
   esac
 }
 
-# Writes the PATH block into each of path_files that lacks it, and records in
-# PATH_FILES every file that carries it. Does nothing when $STIGMER_BIN_DIR is
-# already on PATH or STIGMER_NO_MODIFY_PATH is set. A file that cannot be
-# written is skipped; print_next_steps then prints the line to add by hand.
+# Records in PATH_FILES each of path_files that carries the block, and writes it
+# into those that lack it, unless $STIGMER_BIN_DIR is already on PATH or
+# STIGMER_NO_MODIFY_PATH is set. A file that cannot be written goes to
+# FAILED_FILES, and print_next_steps prints the line to add by hand.
 add_to_path() {
-  case ":$PATH:" in
-    *":$STIGMER_BIN_DIR:"*) return 0 ;;
-  esac
-  [ -z "$STIGMER_NO_MODIFY_PATH" ] || return 0
-
   dir_word="$(shell_word "$STIGMER_BIN_DIR")"
   # One file a line, so a home folder with a space in it stays one word.
   saved_ifs="$IFS"
-  IFS='
-'
+  IFS="$NL"
   for path_file in $(path_files); do
     IFS="$saved_ifs"
     if [ -f "$path_file" ] && grep -qF "$PATH_MARKER" "$path_file"; then
-      PATH_FILES="$PATH_FILES$path_file
-"
+      PATH_FILES="$PATH_FILES$path_file$NL"
       continue
     fi
+    case ":$PATH:" in
+      *":$STIGMER_BIN_DIR:"*) continue ;;
+    esac
+    [ -z "$STIGMER_NO_MODIFY_PATH" ] || continue
     case "$path_file" in
       *.fish) path_line="contains -- $dir_word \$PATH; or set -gx PATH $dir_word \$PATH" ;;
       *) path_line="case \":\$PATH:\" in *:$dir_word:*) ;; *) export PATH=$dir_word:\"\$PATH\" ;; esac" ;;
     esac
-    if mkdir -p "$(dirname "$path_file")" 2>/dev/null &&
-      printf '\n%s\n%s\n' "$PATH_MARKER" "$path_line" >>"$path_file" 2>/dev/null; then
-      PATH_FILES="$PATH_FILES$path_file
-"
+    # The group's own stderr is silenced, so a file that cannot be opened is
+    # skipped without the shell's raw error.
+    if { mkdir -p "$(dirname "$path_file")" &&
+      printf '\n%s\n%s\n' "$PATH_MARKER" "$path_line" >>"$path_file"; } 2>/dev/null; then
+      PATH_FILES="$PATH_FILES$path_file$NL"
+      ADDED_FILES="$ADDED_FILES$path_file$NL"
+    else
+      FAILED_FILES="$FAILED_FILES$path_file$NL"
     fi
   done
   IFS="$saved_ifs"
@@ -262,10 +269,17 @@ print_next_steps() {
     *":$STIGMER_BIN_DIR:"*) ;;
     *)
       printf '\n'
-      if [ -n "$PATH_FILES" ]; then
-        printf '%s' "$PATH_FILES" | while IFS= read -r path_file; do
-          info "Added $STIGMER_BIN_DIR to your PATH in $path_file"
+      printf '%s' "$PATH_FILES" | while IFS= read -r path_file; do
+        case "$NL$ADDED_FILES" in
+          *"$NL$path_file$NL"*) info "Added $STIGMER_BIN_DIR to your PATH in $path_file" ;;
+          *) info "Your PATH gets $STIGMER_BIN_DIR from $path_file" ;;
+        esac
+      done
+      if [ -n "$FAILED_FILES" ]; then
+        printf '%s' "$FAILED_FILES" | while IFS= read -r path_file; do
+          warn "Could not write $path_file. Add this line to it yourself:"
         done
+      elif [ -n "$PATH_FILES" ]; then
         printf 'A new terminal finds stigmer. To use it in this one, run:\n'
       else
         warn "$STIGMER_BIN_DIR is not in your PATH. Add it to your shell profile:"

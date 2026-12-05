@@ -731,7 +731,7 @@ export const LANES = {
   "ci.install-script.yaml": {
     paths: [
       "site/public/install.sh",
-      "test/install/install-script-path.sh",
+      "test/install/smoke-install-script.mjs",
       ".github/workflows/ci.install-script.yaml",
     ],
   },
