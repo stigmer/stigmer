@@ -1,0 +1,345 @@
+/**
+ * Pin what a post picture is: every layout at exactly 1080 × 1350, saying the
+ * spec's words and nothing else but its fixed labels, drawn only in the
+ * card's palette and the mark's own tones, never below 28px, and refusing
+ * words that do not fit their box rather than shrinking them. The spec
+ * parser names the first wrong field, a screen is only ever a one-card
+ * picture the visual suite draws, and the command keeps the file within a
+ * post's byte limit.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as fontkit from "fontkit";
+import sharp from "sharp";
+import { SHADED_TONES } from "../assets.mjs";
+import { breakLines, escapeXml, lineWidth, openFace, TextDoesNotFit, textBlock } from "../outline";
+import {
+  POST_LAYOUTS,
+  POST_PICTURE,
+  parsePostPicture,
+  PostPictureDoesNotFit,
+  type PostPictureSpec,
+  PostPictureSpecError,
+  postPictureAlt,
+  postPictureSvg,
+} from "../post-picture";
+import { POST_PICTURE_MAX_BYTES, renderPostPicture } from "../post-picture-cli";
+import { CARD_COLORS } from "../social-card";
+import { CARD_TYPE } from "../type";
+
+const SPECS = {
+  route: {
+    layout: "route",
+    headline: "Your coding agent sets Stigmer up",
+    steps: [
+      { title: "Paste one prompt", line: "Copy the setup prompt into your coding agent." },
+      { title: "Your coding agent sets it up", line: "It adds the agent and its tools to your app." },
+      { title: "Your app's agent calls your tool", line: "Your users talk to an agent that does the work." },
+    ],
+  },
+  change: {
+    layout: "change",
+    headline: "Each user reaches their own tools",
+    before: { title: "One shared key", line: "Every user's agent called your tools as one account." },
+    after: { title: "Each user signs in once", line: "The agent calls your tools as the person it talks to." },
+  },
+  number: {
+    layout: "number",
+    headline: "More models for your agents",
+    figure: "4",
+    line: "new models your agents can run on, with your own key.",
+  },
+  screen: {
+    layout: "screen",
+    headline: "Your agent asks before it acts",
+    screen: "asks-first",
+    caption: "A tool marked for approval waits for a person's yes.",
+  },
+} as const satisfies Record<PostPictureSpec["layout"], PostPictureSpec>;
+
+const unescape = (text: string) =>
+  text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+/** Each field's outlined lines, joined back into its words. */
+function fieldWords(svg: string): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const group of svg.matchAll(/<g data-field="([^"]+)">(.*?)<\/g>/g)) {
+    fields[group[1]] = [...group[2].matchAll(/<path aria-label="([^"]*)"/g)]
+      .map((match) => unescape(match[1]))
+      .join(" ");
+  }
+  return fields;
+}
+
+/** The words each layout's spec should put on the picture, by field, plus the fixed labels and the address. */
+function expectedWords(spec: PostPictureSpec): Record<string, string> {
+  const common = { headline: spec.headline, footer: "stigmer.ai" };
+  switch (spec.layout) {
+    case "route":
+      return {
+        ...common,
+        ...Object.fromEntries(
+          spec.steps.flatMap((step, index) => [
+            [`steps[${index}].title`, step.title],
+            [`steps[${index}].line`, step.line],
+          ]),
+        ),
+      };
+    case "change":
+      return {
+        ...common,
+        "before.label": "Before",
+        "before.title": spec.before.title,
+        "before.line": spec.before.line,
+        "after.label": "After",
+        "after.title": spec.after.title,
+        "after.line": spec.after.line,
+      };
+    case "number":
+      return { ...common, figure: spec.figure, line: spec.line };
+    case "screen":
+      return { ...common, caption: spec.caption };
+  }
+}
+
+const ALLOWED_COLOURS = new Set<string>([
+  ...Object.values(CARD_COLORS),
+  ...Object.values(SHADED_TONES.dark),
+  "none",
+  "url(#vignette)",
+]);
+
+for (const spec of Object.values<PostPictureSpec>(SPECS)) {
+  test(`the ${spec.layout} picture rasterises to exactly 1080 × 1350`, async () => {
+    const { svg } = await postPictureSvg(spec, fontkit);
+    const metadata = await sharp(Buffer.from(svg)).metadata();
+    assert.deepEqual([metadata.width, metadata.height], [POST_PICTURE.width, POST_PICTURE.height]);
+  });
+
+  test(`the ${spec.layout} picture says the spec's words, and nothing else but its labels and stigmer.ai`, async () => {
+    const { svg } = await postPictureSvg(spec, fontkit);
+    assert.deepEqual(fieldWords(svg), expectedWords(spec));
+    const fieldPaths = [...svg.matchAll(/<g data-field="[^"]+">(.*?)<\/g>/g)]
+      .map((group) => [...group[1].matchAll(/<path aria-label/g)].length)
+      .reduce((sum, count) => sum + count, 0);
+    const stopLabels = spec.layout === "route" ? 3 : 0;
+    assert.equal(
+      [...svg.matchAll(/<path aria-label/g)].length,
+      fieldPaths + stopLabels,
+      "every outlined line belongs to a field, but the route's stop numbers",
+    );
+    assert.doesNotMatch(svg, /<text\b|font-family/);
+  });
+
+  test(`the ${spec.layout} picture draws only in the card's palette and the mark's tones`, async () => {
+    const { svg } = await postPictureSvg(spec, fontkit);
+    const colours = [...svg.matchAll(/(?:fill|stroke|stop-color)="([^"]*)"/g)].map((match) => match[1]);
+    assert.ok(colours.length > 0);
+    for (const colour of colours) {
+      assert.ok(ALLOWED_COLOURS.has(colour.toLowerCase()), `${colour} is not a brand colour`);
+    }
+  });
+
+  test(`the ${spec.layout} picture's alt text carries every word`, async () => {
+    const alt = postPictureAlt(spec);
+    for (const [field, words] of Object.entries(expectedWords(spec))) {
+      if (field === "footer" || field.endsWith(".label")) continue;
+      assert.ok(alt.includes(words), `the alt text leaves out ${field}`);
+    }
+    const { svg } = await postPictureSvg(spec, fontkit);
+    assert.ok(svg.includes(`<title>${escapeXml(alt)}</title>`), "the picture's title is its alt text");
+  });
+}
+
+test("the screen picture's alt text names what the screen shows", () => {
+  assert.match(postPictureAlt(SPECS.screen), /Screenshot: Northwind's ledger agent asks/);
+});
+
+test("every size in the layout tables is at least 28px", () => {
+  const sizes: [string, number][] = [];
+  const walk = (value: unknown, path: string) => {
+    if (typeof value !== "object" || value === null) return;
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "size" && typeof child === "number") sizes.push([path, child]);
+      walk(child, `${path}.${key}`);
+    }
+  };
+  walk(POST_PICTURE, "POST_PICTURE");
+  walk(POST_LAYOUTS, "POST_LAYOUTS");
+  assert.ok(sizes.length >= 10);
+  for (const [path, size] of sizes) assert.ok(size >= 28, `${path} is ${size}px`);
+});
+
+test("textBlock breaks where lineWidth says, and refuses one word past maxLines", async () => {
+  const font = await openFace(fontkit, CARD_TYPE.sentence);
+  const text = "Your users talk to an agent that does the work in your product, every day.";
+  const size = 32;
+  const maxWidth = 420;
+  const lines = breakLines(font, text, size, 0, maxWidth);
+  assert.ok(lines.length >= 2);
+  assert.equal(lines.join(" "), text);
+  lines.forEach((line, index) => {
+    assert.ok(lineWidth(font, line, size) <= maxWidth, `line ${index} fits`);
+    const next = lines[index + 1];
+    if (next !== undefined) {
+      const withNextWord = `${line} ${next.split(" ")[0]}`;
+      assert.ok(lineWidth(font, withNextWord, size) > maxWidth, `line ${index} breaks as late as it can`);
+    }
+  });
+  const box = { x: 0, top: 0, size, lineHeight: 40, maxWidth, fill: CARD_COLORS.muted };
+  const drawn = textBlock(font, text, { ...box, maxLines: lines.length });
+  assert.deepEqual(drawn.lines, lines);
+  assert.throws(
+    () => textBlock(font, text, { ...box, maxLines: lines.length - 1 }),
+    (error: unknown) =>
+      error instanceof TextDoesNotFit && error.lines === lines.length && error.maxLines === lines.length - 1,
+  );
+});
+
+const refusedFor = (field: string) => (error: unknown) =>
+  error instanceof PostPictureDoesNotFit && error.field === field;
+
+test("an overlong headline, step line or caption is refused, naming its field", async () => {
+  const long = "words that keep going well past anything a box of this size could ever hold ".repeat(3).trim();
+  await assert.rejects(postPictureSvg({ ...SPECS.number, headline: long }, fontkit), refusedFor("headline"));
+  await assert.rejects(
+    postPictureSvg(
+      {
+        ...SPECS.route,
+        steps: [SPECS.route.steps[0], { title: "Set up", line: long }, SPECS.route.steps[2]],
+      },
+      fontkit,
+    ),
+    refusedFor("steps[1].line"),
+  );
+  await assert.rejects(postPictureSvg({ ...SPECS.screen, caption: long }, fontkit), refusedFor("caption"));
+});
+
+test("any six-digit figure the parser takes fits its one line", async () => {
+  for (const figure of ["123456", "10,000", "$1,240", "99.9%"]) {
+    await postPictureSvg({ ...SPECS.number, figure }, fontkit);
+  }
+});
+
+const namesField = (field: string) => (error: unknown) =>
+  error instanceof PostPictureSpecError && error.field === field;
+
+test("the parser names the first wrong field", () => {
+  assert.deepEqual(parsePostPicture(JSON.parse(JSON.stringify(SPECS.route))), SPECS.route);
+  assert.throws(() => parsePostPicture({ ...SPECS.route, layout: "carousel" }), namesField("layout"));
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.route, steps: SPECS.route.steps.slice(0, 2) }),
+    namesField("steps"),
+  );
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.route, steps: [...SPECS.route.steps, SPECS.route.steps[0]] }),
+    namesField("steps"),
+  );
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.route, steps: [SPECS.route.steps[0], { title: "x" }, SPECS.route.steps[2]] }),
+    namesField("steps[1].line"),
+  );
+  assert.throws(() => parsePostPicture({ ...SPECS.change, after: undefined }), namesField("after"));
+  assert.throws(() => parsePostPicture({ ...SPECS.number, figure: "1,000,000" }), namesField("figure"));
+  assert.throws(() => parsePostPicture({ ...SPECS.number, colour: "#ff0000" }), namesField("colour"));
+  assert.throws(() => parsePostPicture({ ...SPECS.number, headline: "   " }), namesField("headline"));
+});
+
+test("the parser collapses whitespace in the words", () => {
+  const spec = parsePostPicture({ ...SPECS.number, headline: "  More   models\nfor your agents " });
+  assert.equal(spec.headline, "More models for your agents");
+});
+
+test("a screen is only a one-card picture the visual suite draws", () => {
+  assert.throws(() => parsePostPicture({ ...SPECS.screen, screen: "made-up" }), namesField("screen"));
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.screen, screen: "approval" }),
+    (error: unknown) => error instanceof PostPictureSpecError && /1280 × 800/.test(error.message),
+  );
+});
+
+test("the screen's slot keeps the picture at 1.25 times its CSS size or more, inside the picture", async () => {
+  const { screenSlot } = await postPictureSvg(SPECS.screen, fontkit);
+  assert.ok(screenSlot);
+  assert.ok(screenSlot.width / 736 >= POST_LAYOUTS.screen.minScale);
+  assert.ok(screenSlot.x >= POST_PICTURE.margin && screenSlot.x + screenSlot.width <= POST_PICTURE.width - POST_PICTURE.margin);
+});
+
+test("the command draws every layout as a PNG within a post's byte limit", async () => {
+  for (const spec of Object.values<PostPictureSpec>(SPECS)) {
+    const { png, alt } = await renderPostPicture(JSON.parse(JSON.stringify(spec)));
+    const metadata = await sharp(png).metadata();
+    assert.equal(metadata.format, "png");
+    assert.deepEqual([metadata.width, metadata.height], [POST_PICTURE.width, POST_PICTURE.height]);
+    assert.ok(png.length <= POST_PICTURE_MAX_BYTES, `${spec.layout} is ${png.length} bytes`);
+    assert.equal(alt, postPictureAlt(spec));
+  }
+});
+
+/** The lowest point any outline of `field` reaches. */
+function fieldBottom(svg: string, field: string): number {
+  const group = svg.match(new RegExp(`<g data-field="${field.replace(/[[\]]/g, "\\$&")}">(.*?)</g>`));
+  assert.ok(group, `${field} is drawn`);
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const path of group[1].matchAll(/ d="([^"]*)"/g)) {
+    const numbers = [...path[1].matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+    for (let index = 1; index < numbers.length; index += 2) bottom = Math.max(bottom, numbers[index]);
+  }
+  return bottom;
+}
+
+/** Words that fill exactly `maxLines` lines of `style` across `maxWidth`. */
+async function filling(style: { size: number; maxLines: number; tracking?: number }, maxWidth: number): Promise<string> {
+  const font = await openFace(fontkit, CARD_TYPE.sentence);
+  const words = "agents tools keys users product setup approval workspace".split(" ");
+  let text = "Begin";
+  for (let index = 0; ; index++) {
+    const next = `${text} ${words[index % words.length]}`;
+    if (breakLines(font, next, style.size, style.tracking ?? 0, maxWidth).length > style.maxLines) return text;
+    text = next;
+  }
+}
+
+test("every layout filled to its last line stays clear of what comes next and of the footer", async () => {
+  const headlineFont = await openFace(fontkit, CARD_TYPE.headline);
+  const measure = POST_PICTURE.width - 2 * POST_PICTURE.margin;
+  let headline = "Begin";
+  while (breakLines(headlineFont, `${headline} agents`, POST_PICTURE.headline.size, POST_PICTURE.headline.tracking, measure).length <= 2) {
+    headline = `${headline} agents`;
+  }
+  const footerTop = POST_PICTURE.height - POST_PICTURE.footer.bottom - POST_PICTURE.footer.markSize;
+  const { route, change, number, screen } = POST_LAYOUTS;
+  const stepWidth = POST_PICTURE.width - POST_PICTURE.margin - route.textX;
+  const step = { title: await filling(route.title, stepWidth), line: await filling(route.line, stepWidth) };
+  const routeSvg = (await postPictureSvg({ layout: "route", headline, steps: [step, step, step] }, fontkit)).svg;
+  assert.ok(fieldBottom(routeSvg, "headline") < route.stepTops[0] - 40);
+  for (const index of [0, 1, 2]) {
+    const limit = index < 2 ? route.stepTops[index + 1] - 40 : footerTop - 40;
+    assert.ok(fieldBottom(routeSvg, `steps[${index}].line`) < limit, `step ${index} ends before what follows`);
+  }
+
+  const panelWidth = measure - 2 * change.padding;
+  const side = { title: await filling(change.title, panelWidth), line: await filling(change.line, panelWidth) };
+  const changeSvg = (await postPictureSvg({ layout: "change", headline, before: side, after: side }, fontkit)).svg;
+  assert.ok(fieldBottom(changeSvg, "headline") < change.panels[0].top - 40);
+  for (const [index, name] of (["before", "after"] as const).entries()) {
+    const panel = change.panels[index];
+    assert.ok(fieldBottom(changeSvg, `${name}.line`) < panel.top + panel.height - 24, `${name} stays inside its panel`);
+  }
+  assert.ok(change.panels[1].top + change.panels[1].height < footerTop - 24);
+
+  const numberSvg = (
+    await postPictureSvg({ layout: "number", headline, figure: "123456", line: await filling(number.line, measure) }, fontkit)
+  ).svg;
+  assert.ok(fieldBottom(numberSvg, "headline") < number.figure.top - 40);
+  assert.ok(fieldBottom(numberSvg, "figure") < number.lineTop - 24);
+  assert.ok(fieldBottom(numberSvg, "line") < footerTop - 40);
+
+  const drawn = await postPictureSvg(
+    { layout: "screen", headline, screen: "asks-first", caption: await filling(screen.caption, measure) },
+    fontkit,
+  );
+  assert.ok(drawn.screenSlot);
+  assert.ok(fieldBottom(drawn.svg, "headline") < drawn.screenSlot.y - 24);
+  assert.ok(fieldBottom(drawn.svg, "caption") < footerTop - 40);
+});

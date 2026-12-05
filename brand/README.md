@@ -147,6 +147,56 @@ Sans (`fonts/README.md` says why).
 The job film (`marketing/`) uses the same three faces, loaded from Google Fonts
 when it is rendered by hand; its test holds the families to `type.ts`.
 
+## Post pictures
+
+`post-picture.ts` draws the one picture a product post carries: a release, a
+new feature. It is 1080 × 1350, the tallest shape LinkedIn's feed shows
+uncropped and one Bluesky shows whole, in the social card's look: its vignette,
+its palette (`CARD_COLORS`), its three faces and the shaded mark in the lower
+corner beside `stigmer.ai`. Every picture is one of four layouts, filled with
+words:
+
+| Layout   | For                                      | Says                                                         |
+| -------- | ---------------------------------------- | ------------------------------------------------------------ |
+| `route`  | a new flow                               | a headline and exactly three steps, each a title and a line  |
+| `change` | something that used to be manual         | a headline, then before and after, each a title and a line   |
+| `number` | news that is a count                     | a headline, a figure of at most 6 characters, what it counts |
+| `screen` | a feature the visual suite already draws | a headline, a `SHOWN` picture's name, a caption              |
+
+A screen is always a picture the visual suite draws and approves
+(`test/visual/src/shown.ts`), never one captured by hand, and only a one-card
+picture: one drawn below 1.25 times its CSS size, such as a whole 1280px
+screen, is refused, because its words could not be read in a feed.
+
+Every element sits in a box the layout states (`POST_LAYOUTS`), and nothing
+shrinks to fit: words that need more lines than their box holds are refused,
+naming the field (`steps[1].line needs 4 lines; its box holds 3`), so they are
+said shorter and every picture of a layout looks like the last. No size is
+below 28px. A spec is JSON:
+
+```json
+{
+  "layout": "route",
+  "headline": "Your coding agent sets Stigmer up",
+  "steps": [
+    { "title": "Paste one prompt", "line": "Copy the setup prompt into your coding agent." },
+    { "title": "Your coding agent sets it up", "line": "It adds the agent and its tools to your app." },
+    { "title": "Your app's agent calls your tool", "line": "Your users talk to an agent that does the work." }
+  ]
+}
+```
+
+Draw it from the repository root:
+
+```sh
+npm run post-picture -- --spec route.json --out route.png
+```
+
+The command names the first wrong field of a spec before it draws, writes a
+PNG of at most 2,000,000 bytes (Bluesky's limit for a post's image, so no app
+re-encodes it into a softer JPEG), and prints the picture's alt text, which goes
+on the post with it. The pictures are posted, not committed.
+
 ## Maintenance
 
 Edit `logo.svg`, then run `npm run generate:brand` from the repository root. The
@@ -190,6 +240,8 @@ npm run generate-images -w web
 npm run generate:icons -w desktop
 ```
 
+`outline.ts` is the text engine both pictures draw their words with: each line
+an outline laid out from `fonts/`, measured and drawn by the same arithmetic.
 `social-card.ts` holds the social card's three layouts: the website's Open Graph
 image, which the website generator draws, and the two LinkedIn covers, which
 `npm run generate:brand` draws. Each layout states where its mark, words and
@@ -197,7 +249,8 @@ badges sit; change a layout there, not in a generator.
 
 Desktop ICNS generation requires macOS's `iconutil`. The desktop generator also
 refreshes the monochrome tray icon. The website generator refreshes the README
-banner. Test the pipeline with `npm run test:brand`.
+banner. Test the pipeline with `npm run test:brand`, which first typechecks every
+file here (`tsconfig.json`).
 
 ## Artwork provenance
 
