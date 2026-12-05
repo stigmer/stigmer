@@ -4,7 +4,9 @@
 //
 // A scene is drawn at the scenario catalogue's clock, so no duration moves
 // (one reached by time passing is held ten seconds past it, then run on by its
-// `elapse`),
+// `elapse`), drawn from a fixed random seed, as from a fixed clock, so a
+// value the kit generates (a WhatsApp app's verify token) reads the same on
+// every run,
 // with every request off the machine refused, and pictured once its calls
 // have settled, the page's own requests (a part's code loaded on demand
 // after a send, a font) have stopped, and its fonts have loaded. A scene reached by acts (a
@@ -45,6 +47,7 @@ export async function draw(
     (url) => url.hostname !== "localhost" && url.hostname !== "127.0.0.1",
     (route) => route.abort("blockedbyclient"),
   );
+  await seedRandom(page);
   if (scene.elapse === undefined) await page.clock.setFixedTime(new Date(SCENARIO_CLOCK));
   else await page.clock.install({ time: new Date(SCENARIO_CLOCK) });
   await page.setViewportSize(size);
@@ -89,6 +92,54 @@ export async function draw(
     await settled(page);
   }
   if (options.whole === true && scene.whole === true) await growWhole(page, size);
+}
+
+/** The seed every drawn page's random values start from, on every load. */
+const RANDOM_SEED = 0x5713_6e72;
+
+/** The pages whose random values are already seeded: an init script runs on every load, so it is added once. */
+const SEEDED = new WeakSet<Page>();
+
+/**
+ * Seeds the page's random values: `crypto.getRandomValues` fills from a
+ * small generator started at RANDOM_SEED on every load, and
+ * `crypto.randomUUID` builds a version-4 id from the same bytes, the two
+ * ways the kit generates a value it draws. `Math.random` is left alone: the
+ * kit's one use is a reconnect's jitter, a timing the fixed clock already
+ * holds, not a value on screen. The values are random enough for a picture
+ * and for nothing else; the suite never draws a secret.
+ */
+async function seedRandom(page: Page): Promise<void> {
+  if (SEEDED.has(page)) return;
+  SEEDED.add(page);
+  await page.addInitScript((seed: number) => {
+    // mulberry32: four bytes a step from a 32-bit state.
+    let state = seed >>> 0;
+    const nextWord = (): number => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return (t ^ (t >>> 14)) >>> 0;
+    };
+    const fill = (bytes: Uint8Array): void => {
+      for (let i = 0; i < bytes.length; i += 1) bytes[i] = nextWord() & 0xff;
+    };
+    const getRandomValues = <T extends ArrayBufferView | null>(array: T): T => {
+      if (array !== null) fill(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
+      return array;
+    };
+    const randomUUID = (): `${string}-${string}-${string}-${string}-${string}` => {
+      const bytes = new Uint8Array(16);
+      fill(bytes);
+      bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+      bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    };
+    Object.defineProperty(crypto, "getRandomValues", { value: getRandomValues, configurable: true });
+    Object.defineProperty(crypto, "randomUUID", { value: randomUUID, configurable: true });
+  }, RANDOM_SEED);
 }
 
 /** What a scrolling region may hide and still count as whole, in CSS pixels. */

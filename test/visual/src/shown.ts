@@ -203,9 +203,10 @@ export const SHOWN: readonly Shown[] = [
     clip: { x: 200, y: 40, width: 880, height: 757 },
   },
   // The self-hosting pages (docs/guides/self-hosting/docker-compose.mdx and
-  // kubernetes.mdx), which share both pictures. The first screen is also the
-  // one a new Organization on Stigmer Cloud opens on, so a tester task embeds
-  // it too (`LINKED_OUTSIDE`), and its name says neither audience.
+  // kubernetes.mdx), which share both pictures; all-in-one.mdx shows the
+  // first screen too. The first screen is also the one a new Organization on
+  // Stigmer Cloud opens on, so a tester task embeds it too (`LINKED_OUTSIDE`),
+  // and its name says neither audience.
   {
     name: "first-screen",
     scene: "launcher-first-question",
@@ -350,13 +351,13 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app",
     viewport: { width: 1280, height: 800 },
-    // The second card: x 216 to 1064, y 427 to 538.
-    clip: { x: 208, y: 419, width: 864, height: 127 },
+    // The second card: x 216 to 1064, y 385 to 475; the clip stops in the gaps between the cards.
+    clip: { x: 208, y: 377, width: 864, height: 106 },
   },
   {
     name: "connect-whatsapp",
     scene: "channel-connect-whatsapp",
-    title: "Connect to WhatsApp: variance-reporter-whatsapp, phone number ID 106540352242922, Connect as acme-whatsapp, and Tool credentials",
+    title: "Connect to WhatsApp: variance-reporter-whatsapp, phone number ID 106540352242922, Connect as Acme WhatsApp, and Tool credentials",
     viewport: { width: 1280, height: 1000 },
     // The dialog: x 416 to 864, y 51 to 949.
     clip: { x: 408, y: 43, width: 464, height: 914 },
@@ -364,10 +365,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "whatsapp-card",
     scene: "channel-list",
-    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through acme-whatsapp",
+    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The third card: x 216 to 1064, y 547 to 658.
-    clip: { x: 208, y: 539, width: 864, height: 127 },
+    // The third card: x 216 to 1064, y 483 to 573; the clip stops in the gaps round the card.
+    clip: { x: 208, y: 475, width: 864, height: 106 },
   },
   {
     name: "channel-app-new",
@@ -565,6 +566,115 @@ export const SHOWN: readonly Shown[] = [
     viewport: { width: 1280, height: 1240 },
     // The Run evals section: x 216 to 1064, y 451 to 1187.
     clip: { x: 200, y: 435, width: 880, height: 768 },
+  },
+  // The start-from-another-system page (docs/routines/start-a-routine-from-another-system.mdx).
+  {
+    name: "routine-api-call",
+    scene: "routine-api-triage",
+    title: "triage-new-alerts' API tab: the call to api.stigmer.ai with the routine's ID and a note, and Who may call it with Create a service account and Give it Participant",
+    viewport: { width: 1280, height: 800 },
+    // The tabs and the API tab: x 216 to 1064, the tabs from y 140, the last line ending at y 681.
+    clip: { x: 200, y: 132, width: 880, height: 566 },
+  },
+  {
+    name: "routine-service-account-key",
+    scene: "routine-api-service-account-created",
+    title: "Create a service account, done: API key created: alerting-tool, shown once, with Copy",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 282 to 518.
+    clip: { x: 408, y: 274, width: 464, height: 252 },
+  },
+  {
+    name: "routine-participant",
+    scene: "routine-api-participant",
+    title: "Manage access on triage-new-alerts: Ada Lovelace its owner, and the alerting service account as Participant",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 228 to 573.
+    clip: { x: 408, y: 220, width: 464, height: 361 },
+  },
+  {
+    name: "routine-history-call",
+    scene: "routine-history-alerting",
+    title: "triage-new-alerts' History: one start, Started, by alerting",
+    viewport: { width: 1280, height: 800 },
+    // The routine's header and its History: x 216 to 1064, y 56 to 267.
+    clip: { x: 200, y: 40, width: 880, height: 243 },
+  },
+  // The Meta app page (docs/channels/set-up-your-meta-app.mdx).
+  {
+    name: "channel-app-whatsapp-form",
+    scene: "channel-app-new-whatsapp",
+    title: "Channel apps, the register form on WhatsApp: Name Acme WhatsApp, App ID, App secret and Access token to paste, and the Verify token generated for you",
+    // Tall enough for the whole form: it ends at y 899.
+    viewport: { width: 1280, height: 960 },
+    // The page's heading and the form: x 152 to 1128, y 56 to 899.
+    clip: { x: 136, y: 40, width: 1008, height: 876 },
+  },
+  {
+    name: "channel-app-finish-meta",
+    scene: "channel-app-whatsapp-registered",
+    title: "Acme WhatsApp registered: the Callback URL and the Verify token to copy into Meta, each with Copy",
+    viewport: { width: 1280, height: 800 },
+    // The window scrolls to the panel once the app is registered. The two
+    // rows under Finish setup in Meta (its card x 152 to 1128, ending at
+    // y 403), from the Callback URL's label at y 259: the hint above them,
+    // ending at y 240, names an older place in Meta's dashboard than the
+    // page does, so it is left out until the kit's words follow Meta's.
+    clip: { x: 144, y: 249, width: 992, height: 162 },
+  },
+  // The proactive messaging page (docs/channels/send-proactive-messages-with-templates.mdx).
+  {
+    name: "channel-templates",
+    scene: "channel-templates",
+    title: "Templates for isc-whatsapp: fee_reminder approved and ready to send, and an approved video-header template not sendable yet",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 304 to 976, y 226 to 575.
+    clip: { x: 296, y: 218, width: 688, height: 365 },
+  },
+  // The access history page (docs/guides/authentication/access-history.mdx).
+  {
+    name: "access-history",
+    scene: "settings-access-history-docs",
+    title: "Settings, Access history: Ana Silva removed Raj Patel's Member role on organization acme, entries older than 365 days removed, and Load more",
+    viewport: { width: 1280, height: 800 },
+    // The page: x 152 to 1128, its heading from y 56, Load more ending at y 292.
+    clip: { x: 136, y: 40, width: 1008, height: 268 },
+  },
+  // The embed page (docs/getting-started/embed-agent.mdx).
+  {
+    name: "embedding-sign-in",
+    scene: "settings-org-embedding",
+    title: "Settings, Embedding: Sign-in from your product, Create accounts on sign-in on and the sign-in role Member",
+    viewport: { width: 1280, height: 800 },
+    // The page's heading and its first card: x 152 to 1128, y 56 to 395.
+    clip: { x: 136, y: 40, width: 1008, height: 371 },
+  },
+  // The one-organization-per-customer page (docs/getting-started/one-organization-per-customer.mdx).
+  {
+    name: "share-with-child-organizations",
+    scene: "agent-profile-variance-reporter-share-children",
+    title: "The variance reporter's Manage access after Make Child organizations: General access reads Child organizations",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864 from y 179; its General access ends at the divider, y 348.
+    clip: { x: 408, y: 171, width: 464, height: 177 },
+  },
+  // The operations page (docs/guides/self-hosting/operations.mdx).
+  {
+    name: "help-link",
+    scene: "help",
+    title: "The deployment's help link, Ask IT on Slack, at the sidebar's foot, and Stuck? Ask IT on Slack under a failure note",
+    viewport: { width: 1280, height: 800 },
+    // The sidebar, x 24 to 231 and y 24 to 556, and the failure note beside it, to x 1256.
+    clip: { x: 16, y: 16, width: 1248, height: 548 },
+  },
+  // The editor page (docs/guides/editors/connect-mcp.mdx).
+  {
+    name: "api-key-created",
+    scene: "settings-api-keys-created",
+    title: "Settings, API keys: API key created: my-editor, its key starting with stk_, shown once, with Copy",
+    viewport: { width: 1280, height: 800 },
+    // The page's heading and the alert: x 152 to 1128, y 56 to 270.
+    clip: { x: 136, y: 40, width: 1008, height: 246 },
   },
   // The tester task's set-up (`LINKED_OUTSIDE`), which no docs page teaches.
   {

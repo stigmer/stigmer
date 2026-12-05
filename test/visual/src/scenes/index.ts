@@ -70,7 +70,7 @@ import { channelAppsScene } from "./channel-app.tsx";
 import { oauthAppsScene, serviceAccountsScene } from "./access.tsx";
 import { conversationsScene, conversationsStateScene } from "./conversations.tsx";
 import { agentEnvironmentScene, environmentNewScene, runSettingsScene } from "./environment.tsx";
-import { routineDetailScene, routineNewFailedScene, routineNewScene } from "./routine.tsx";
+import { routineDetailScene, routineNewFailedScene, routineNewScene, triageRoutineScene } from "./routine.tsx";
 import { agentNewScene, libraryFirstAgentScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
 import { modelSelectorScene } from "./settings.tsx";
 import {
@@ -220,6 +220,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "skill-upload-refused": () => skillUploadDropScene("not-a-skill"),
   "agent-profile-manage-access": () => agentProfileScene("owner"),
   "agent-profile-variance-reporter": () => varianceReporterScene(),
+  "agent-profile-variance-reporter-share-children": () => varianceReporterScene("shares"),
   "agent-profile-variance-reporter-evals": () => varianceReporterScene("evals"),
   "agent-make-it-yours": () => agentMakeItYoursScene(true),
   "agent-make-it-yours-member": () => agentMakeItYoursScene(false),
@@ -384,6 +385,10 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "routine-history-none": () => routineDetailScene("history-none"),
   "routine-history-failed": () => routineDetailScene("history-failed"),
   "routine-api": () => routineDetailScene("api"),
+  "routine-api-triage": () => triageRoutineScene("api"),
+  "routine-api-service-account-created": () => triageRoutineScene("api"),
+  "routine-api-participant": () => triageRoutineScene("api"),
+  "routine-history-alerting": () => triageRoutineScene("history"),
   "routine-new-message-empty": () => routineNewScene(),
   "routine-new-failed": routineNewFailedScene,
   "routine-edit-cadence": () => routineDetailScene("disabled"),
@@ -399,8 +404,11 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "channel-chat-link-embed": () => agentChannelsScene("all"),
   "channel-connect-slack": () => agentChannelsScene("chat-link"),
   "channel-connect-whatsapp": () => agentChannelsScene("chat-link"),
-  "channel-app-new": () => channelAppsScene(false),
-  "channel-app-setup": () => channelAppsScene(true),
+  "channel-app-new": () => channelAppsScene("none"),
+  "channel-app-setup": () => channelAppsScene("slack-registered"),
+  "channel-app-new-whatsapp": () => channelAppsScene("whatsapp-registers"),
+  "channel-app-whatsapp-registered": () => channelAppsScene("whatsapp-registers"),
+  "channel-templates": () => agentChannelsScene("proactive"),
   "channel-conversations-needs-human": () => conversationsScene("agent"),
   "channel-conversation-taken-over": () => conversationsScene("ada"),
   "access-service-account-new": () => serviceAccountsScene("not-yet"),

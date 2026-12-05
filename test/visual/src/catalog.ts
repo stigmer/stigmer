@@ -16,14 +16,19 @@ import type { Page } from "@playwright/test";
 import type { ScenarioName } from "@stigmer/react-sdk/test";
 import type { ThemePresetId } from "@stigmer/design-tokens";
 import {
+  API_KEY_EXAMPLE,
   CHAT_LINK_EXAMPLE,
+  CHILD_ORGS_SHARE_EXAMPLE,
   EMBED_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
   EVALS_EXAMPLE,
   HOOKS_EXAMPLE,
   MCP_SERVER_EXAMPLE,
+  META_APP_SETUP_EXAMPLE,
   MODEL_KEYS_EXAMPLE,
   OAUTH_APP_EXAMPLE,
+  PROACTIVE_EXAMPLE,
+  ROUTINE_API_EXAMPLE,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   SLACK_APP_EXAMPLE,
@@ -124,6 +129,7 @@ export type SceneId =
   | "agent-profile-computer-refused"
   | "agent-profile-variance-reporter"
   | "agent-profile-variance-reporter-evals"
+  | "agent-profile-variance-reporter-share-children"
   | "agent-make-it-yours"
   | "agent-make-it-yours-member"
   | "agent-in-app"
@@ -734,6 +740,12 @@ const SETTINGS_SCENES = [
   { id: "settings-loading", title: "Settings, any page while its rows are read", widths: ["desktop"] },
   { id: "settings-sidebar", title: "Settings sidebar: every group an owner sees, Members the page open", widths: ["desktop"] },
   { id: "settings-access-history", title: "Settings, Access history: an organization's access changes, newest first", widths: ["desktop", "narrow"] },
+  // The access history page shows this scene, so its one change is the one the page's export prints.
+  {
+    id: "settings-access-history-docs",
+    title: "Settings, Access history: Ana Silva removed Raj Patel's Member role on acme, kept 365 days, with Load more",
+    widths: ["desktop"],
+  },
   { id: "settings-access-history-empty", title: "Settings, Access history: no change recorded yet", widths: ["desktop"] },
   { id: "settings-access-history-failed", title: "Settings, Access history: the history could not be read", widths: ["desktop"] },
   { id: "settings-access-history-denied", title: "Settings, Access history: a person who may not read it", widths: ["desktop"] },
@@ -838,6 +850,17 @@ const SETTINGS_SCENES = [
     widths: ["desktop"],
     opens: [{ press: "New API key", role: "button", first: true }, { fill: "Name", with: "Release pipeline", exact: true }, "Create API key"],
   },
+  // The editor page's Get your API key shows this scene, so the key is the one it names.
+  {
+    id: "settings-api-keys-created",
+    title: "Settings, API keys: the new my-editor key shown once, with Copy",
+    widths: ["desktop"],
+    opens: [
+      { press: API_KEY_EXAMPLE.newLabel, role: "button", exact: true, first: true },
+      { fill: "Name", with: API_KEY_EXAMPLE.name, exact: true },
+      { press: "Create API key", role: "button", exact: true },
+    ],
+  },
   { id: "settings-members-remove", title: "Settings, Members: Remove asked first, in Katherine Johnson's row", widths: ["desktop"], opens: "Remove Katherine Johnson" },
   { id: "settings-members-failed", title: "Settings, Members: the people could not be read", widths: ["desktop"] },
   { id: "settings-members-member", title: "Settings, Members: as a member, who may not change roles", widths: ["desktop"] },
@@ -936,6 +959,42 @@ const ROUTINE_SCENES = [
   { id: "routine-history-none", title: "Routine page, History: the daily variance report before its first run", widths: ["desktop"] },
   { id: "routine-history-failed", title: "Routine page, History: the runs could not be read", widths: ["desktop"] },
   { id: "routine-api", title: "Routine page, API: the call that starts the daily variance report from another system", widths: ["desktop"] },
+  // The start-from-another-system page shows these four, so they draw its triage routine, its address and its alerting account.
+  {
+    id: "routine-api-triage",
+    title: "Routine page, API: the call that starts triage-new-alerts at api.stigmer.ai with its ID and a note, and Who may call it",
+    widths: ["desktop"],
+  },
+  {
+    id: "routine-api-service-account-created",
+    title: "Routine page, API: Create a service account done, alerting as Viewer and its first key alerting-tool shown once",
+    widths: ["desktop"],
+    opens: [
+      { press: ROUTINE_API_EXAMPLE.createLabel, role: "button", exact: true },
+      { fill: "Name", with: ROUTINE_API_EXAMPLE.account, exact: true },
+      { press: "Create service account", role: "button", exact: true },
+      { fill: "Key name", with: ROUTINE_API_EXAMPLE.key, exact: true },
+      { press: "Create key", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "routine-api-participant",
+    title: "Routine page, API: Give it Participant done, the alerting service account listed as Participant on triage-new-alerts",
+    widths: ["desktop"],
+    opens: [
+      { press: ROUTINE_API_EXAMPLE.participantLabel, role: "button", exact: true },
+      { press: "Add people", role: "button" },
+      { fill: "Person", with: ROUTINE_API_EXAMPLE.account },
+      { press: ROUTINE_API_EXAMPLE.account, role: "option" },
+      { press: ROUTINE_API_EXAMPLE.grant, role: "radio" },
+      { press: "Grant access", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "routine-history-alerting",
+    title: "Routine page, History: triage-new-alerts started by hand once, by the alerting service account",
+    widths: ["desktop"],
+  },
   {
     id: "routine-new-message-empty",
     title: "New routine: named and its agent picked, the message left empty, so Create waits",
@@ -1211,6 +1270,13 @@ const ENVIRONMENT_SCENES = [
  */
 export type ChannelSceneName = (typeof CHANNEL_SCENES)[number]["id"] extends `channel-${infer Name}` ? Name : never;
 
+/** The register form on WhatsApp with the Meta page's app name: the page's Step 5 before its credentials. */
+const META_APP_NEW: readonly Act[] = [
+  { press: META_APP_SETUP_EXAMPLE.newLabel, role: "button", exact: true, first: true },
+  { press: META_APP_SETUP_EXAMPLE.whatsappLabel, role: "radio", exact: true },
+  { fill: META_APP_SETUP_EXAMPLE.nameLabel, with: META_APP_SETUP_EXAMPLE.name, exact: true },
+];
+
 const CHANNEL_SCENES = [
   { id: "channel-list", title: "Agent page, Channels: the variance reporter's chat link, Slack workspace and WhatsApp number", widths: ["desktop"] },
   {
@@ -1274,6 +1340,36 @@ const CHANNEL_SCENES = [
     title: "Settings, Channel Apps: the registered Acme Books app's panel, Finish setup in Slack with its events request URL",
     widths: ["desktop"],
     opens: [SLACK_APP_EXAMPLE.name],
+  },
+  // The Meta app page shows these two, so the form is on WhatsApp and names the page's app.
+  {
+    id: "channel-app-new-whatsapp",
+    title: "Settings, Channel Apps: Register channel app on WhatsApp, named Acme WhatsApp, its credentials empty and its verify token generated",
+    widths: ["desktop"],
+    opens: META_APP_NEW,
+  },
+  {
+    id: "channel-app-whatsapp-registered",
+    title: "Settings, Channel Apps: Acme WhatsApp registered, its Finish setup in Meta with the callback URL and the verify token the form generated",
+    widths: ["desktop"],
+    opens: [
+      ...META_APP_NEW,
+      // The page prints no credentials: these are typed only so the form registers, and the picture leaves them out.
+      { fill: "App ID", with: "1234567890123456", exact: true },
+      { fill: "App secret", with: "8f2c41d09a", exact: true },
+      { fill: "Access token", with: "4be1c07f22", exact: true },
+      { press: META_APP_SETUP_EXAMPLE.registerLabel, role: "button", exact: true },
+    ],
+  },
+  // The proactive messaging page shows this one: its channel's templates, opened from the card's menu.
+  {
+    id: "channel-templates",
+    title: "Channels tab, Templates: isc-whatsapp's two approved templates, the fee reminder ready to send and a video-header one not sendable yet",
+    widths: ["desktop"],
+    opens: [
+      { press: `Actions for ${PROACTIVE_EXAMPLE.channel}`, role: "button", exact: true },
+      { press: PROACTIVE_EXAMPLE.templatesLabel, role: "menuitem", exact: true },
+    ],
   },
   {
     id: "channel-conversations-needs-human",
@@ -1739,6 +1835,18 @@ const LISTED: readonly Scene[] = [
     title: "Agent page, Evals: the variance reporter's Run evals, its ledger plugin and variance-reporter-evals under Whose cases run",
     widths: ["desktop"],
     opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  // The one-organization-per-customer page shows this scene: the chip opens Manage access, Child organizations asks first, and the confirm (the kit's "Make <level>") shares it.
+  {
+    id: "agent-profile-variance-reporter-share-children",
+    title: "Agent page: the variance reporter's Manage access after sharing it with child organizations, General access reading Child organizations",
+    widths: ["desktop"],
+    opens: [
+      { press: `${CHILD_ORGS_SHARE_EXAMPLE.currentLabel} visibility`, role: "button" },
+      { press: `Resource visibility: ${CHILD_ORGS_SHARE_EXAMPLE.currentLabel}`, role: "button", exact: true },
+      { press: CHILD_ORGS_SHARE_EXAMPLE.levelLabel, role: "option" },
+      { press: `Make ${CHILD_ORGS_SHARE_EXAMPLE.levelLabel}`, role: "button" },
+    ],
   },
   {
     id: "agent-make-it-yours",

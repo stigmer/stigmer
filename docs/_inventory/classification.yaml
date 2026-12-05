@@ -115,11 +115,10 @@ pages:
       Mint a user token from your backend with a service account's key, and give
       the signed-in user a pinned-Agent chat with file uploads through
       NewSessionViewer and SessionViewer in a React app.
-    medium: animated-tour
+    medium: screenshot-journey
     why:
-      The payoff is the chat streaming inside a third-party product; the motion
-      is the demonstration (a deliberate deviation from the screenshot-journey
-      default for getting-started pages, 2026-08-23).
+      A tutorial whose console step, the embedding settings, its reader checks
+      against the page; the rest is their own backend and app.
 
   getting-started/one-organization-per-customer:
     fate: keep
@@ -127,7 +126,10 @@ pages:
     teaches:
       Share an Agent with child organizations, create a child organization per
       customer, and mint each customer's users into their own.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A tutorial whose first step shares the Agent with Child organizations in
+      the console and confirms what the console asks.
 
   getting-started/make-the-chat-your-own:
     fate: keep
@@ -410,7 +412,10 @@ pages:
       agent with a terminal (Claude Code, Codex, Cursor) on any Stigmer, the
       hosted connector for an app without one (Claude Desktop), or an API key
       in a header.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose reader creates an API key in the console and copies it from
+      the screen that shows it once.
 
   approval-flows:
     fate: keep
@@ -522,7 +527,10 @@ pages:
       Enable proactive messaging on a WhatsApp channel, author an approved
       template in WhatsApp Manager, and have the Agent send reminders and
       invoices with it.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose reader opens the channel's Templates and compares the list
+      with the templates WhatsApp approved.
 
   channels/set-up-your-meta-app:
     fate: keep
@@ -530,7 +538,10 @@ pages:
     teaches:
       The full Meta prerequisite chain — WABA, app, permanent token, Channel App
       registration, webhook verification.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose reader fills the console's register form and copies the
+      Callback URL and Verify token from the screen it opens.
 
   channels/take-over-conversations:
     fate: keep
@@ -573,7 +584,10 @@ pages:
       Let another system start a routine with one HTTP call and a note, through
       a service account holding Participant on it; what the key reaches, the
       hourly limit, and the open-source path with the owner's own key.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose reader compares the routine's API tab, the key shown once,
+      the Participant grant and the History row with their own screen.
 
   # ── Access and organizations ───────────────────────────────────────────
   sharing-and-access:
@@ -636,7 +650,10 @@ pages:
       Read an Organization's access history in the Console and with the CLI,
       what each entry and cause says, and export it as JSON Lines to a tool that
       keeps its copy current with --after.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose console step, Settings > Access history, its reader checks
+      against the page's own change and Load more.
 
   guides/authentication/federation:
     fate: keep
@@ -835,7 +852,10 @@ pages:
       the console, stopping and upgrading, looking inside with the CLI, what
       runs where — with the evaluation-only label, the no-auth trust model and
       the laptop sibling (`stigmer up`) named up front.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose reader opens the console on its first screen and starts a
+      chat from it.
 
   guides/self-hosting/docker-compose:
     fate: keep
@@ -898,7 +918,10 @@ pages:
       dump without a bucket; restore (to a point in time with recoverFrom, or
       from a dump), move between shapes, upgrade (the operator's backup first),
       change a setting or rotate the runner's key, uninstall, each per shape.
-    medium: none
+    medium: screenshot-journey
+    why:
+      A how-to whose help-link section says what every console screen shows once
+      it is set.
 
   guides/self-hosting/runners:
     fate: keep

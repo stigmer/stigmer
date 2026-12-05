@@ -96,6 +96,8 @@ export interface AgentPage {
   readonly quality?: AgentQuality;
   /** What its Evals tab reads beyond the agent; unanswered unless a scene opens that tab. */
   readonly evals?: AgentEvals;
+  /** Whether its server takes a new visibility, the page then reading the agent at it; unanswered unless a scene sets one. */
+  readonly takesVisibility?: boolean;
 }
 
 /** What the Evals tab's Run evals form offers: the organization's evals and plugins; the agent has no eval run yet. */
@@ -105,8 +107,9 @@ export interface AgentEvals {
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false }: AgentPage = {}) {
   return (router: ConnectRouter) => {
+    let current = agent;
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
     router.service(GrantQueryController, {
@@ -114,10 +117,20 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       listResourceAccessByPrincipal: () => ({ entries: [...AGENT_ACCESS] }),
     });
     router.service(AgentQueryController, {
-      getByReference: (input) => (input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : agent),
-      get: () => agent,
+      getByReference: (input) => (input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : current),
+      get: () => current,
       listVersions: () => versions,
     });
+    if (takesVisibility) {
+      router.service(AgentCommandController, {
+        updateVisibility: (input) => {
+          const next = clone(AgentSchema, current);
+          if (next.metadata !== undefined) next.metadata.visibility = input.visibility;
+          current = next;
+          return next;
+        },
+      });
+    }
     router.service(EnvironmentQueryController, { list: () => ({ entries: [] }) });
     router.service(ChannelQueryController, {
       listByAgent: () => ({ entries: [...channels] }),

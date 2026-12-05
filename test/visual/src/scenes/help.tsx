@@ -14,10 +14,11 @@ import {
 } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { ErrorMessage } from "@stigmer/react-sdk";
 import { HelpLink, UserMenu, WorkspaceSidebar } from "@stigmer/react-sdk/console";
+import { HELP_EXAMPLE } from "../docs-examples.ts";
 import type { Drawing } from "./drawing.ts";
 
-/** A self-hosting company's help: its own words and its own desk. */
-const COMPANY_HELP = { url: "https://support.example.com/stigmer", label: "Ask IT on Slack" };
+/** A self-hosting company's help: its own words and its own desk, as the operations page's `.env` sets them. */
+const COMPANY_HELP = { url: HELP_EXAMPLE.url, label: HELP_EXAMPLE.label };
 
 const UNAVAILABLE = new ConnectError("the agent store did not answer", Code.Unavailable);
 

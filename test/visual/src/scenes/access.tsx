@@ -20,6 +20,8 @@ import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/ide
 import { OAuthAppQueryController } from "@stigmer/apis/ai/stigmer/iam/oauthapp/v1/query_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { OAuthAppsSection, ServiceAccountsSection } from "@stigmer/react-sdk/console";
+import type { ApiKey } from "@stigmer/apis/ai/stigmer/iam/apikey/v1/api_pb";
+import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { CI_DEPLOY, GITHUB_ACTIONS_KEY, GITHUB_ACTIONS_KEY_CREATED } from "../docs-fixtures.ts";
 import { ACCOUNT } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
@@ -37,32 +39,53 @@ const ORG_ACCESS: readonly PrincipalAccess[] = [
 ];
 
 /**
+ * A service account's create as the server answers it: the account the
+ * form's create returns, its first key, and whether the account exists yet,
+ * for the reads that list it once it does. Shared as handlers, not routes:
+ * a scene registers each service once, with these beside its own methods,
+ * since registering a service again replaces it whole.
+ */
+export interface ServiceAccountServer {
+  readonly exists: () => boolean;
+  readonly createServiceAccount: () => IdentityAccount;
+  readonly createForServiceAccount: () => ApiKey;
+}
+
+/** The server for `account`, made before the scene (`made`) or by the form's create, whose first key is `key`. */
+export function serviceAccountServer(account: IdentityAccount, key: ApiKey, made = false): ServiceAccountServer {
+  let exists = made;
+  return {
+    exists: () => exists,
+    createServiceAccount: () => {
+      exists = true;
+      return account;
+    },
+    createForServiceAccount: () => key,
+  };
+}
+
+/**
  * Settings → Service accounts: before the CI account exists (the create
  * flow), or after (its own page). A server that answers without saying it
  * trusts every request checks keys, so the section offers New service
  * account.
  */
 export function serviceAccountsScene(made: "not-yet" | "made"): Drawing {
-  let exists = made === "made";
+  const server = serviceAccountServer(CI_DEPLOY, GITHUB_ACTIONS_KEY_CREATED, made === "made");
   return settingsScene(
     () => <ServiceAccountsSection />,
     (router: ConnectRouter) => {
       router.service(PlatformQueryController, { getServerInfo: () => ({}) });
       router.service(IdentityAccountQueryController, {
         whoAmI: () => ACCOUNT,
-        listServiceAccounts: () => ({ entries: exists ? [CI_DEPLOY] : [] }),
+        listServiceAccounts: () => ({ entries: server.exists() ? [CI_DEPLOY] : [] }),
       });
-      router.service(IdentityAccountCommandController, {
-        createServiceAccount: () => {
-          exists = true;
-          return CI_DEPLOY;
-        },
-      });
+      router.service(IdentityAccountCommandController, { createServiceAccount: server.createServiceAccount });
       router.service(GrantQueryController, {
         checkMyPermission: () => ({ isAuthorized: true }),
-        listResourceAccessByPrincipal: () => ({ entries: exists ? [...ORG_ACCESS] : ORG_ACCESS.slice(0, 1) }),
+        listResourceAccessByPrincipal: () => ({ entries: server.exists() ? [...ORG_ACCESS] : ORG_ACCESS.slice(0, 1) }),
       });
-      router.service(ApiKeyCommandController, { createForServiceAccount: () => GITHUB_ACTIONS_KEY_CREATED });
+      router.service(ApiKeyCommandController, { createForServiceAccount: server.createForServiceAccount });
       router.service(ApiKeyQueryController, { listByAccount: () => ({ entries: [GITHUB_ACTIONS_KEY] }) });
     },
   );

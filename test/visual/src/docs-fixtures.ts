@@ -38,8 +38,20 @@ import {
   PluginWarningSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { EnvVarDeclarationSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
+import { ChannelTemplatesSchema, type ChannelTemplates } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/message_io_pb";
 import {
+  AccessChange,
+  AccessChangeCause,
+  AccessHistoryEntrySchema,
+  PrincipalAccessSchema,
+  type AccessHistoryEntry,
+  type PrincipalAccess,
+} from "@stigmer/apis/ai/stigmer/iam/grant/v1/io_pb";
+import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
+import {
+  ACCESS_HISTORY_EXAMPLE,
   AGENT_EXAMPLE,
+  API_KEY_EXAMPLE,
   CHAT_LINK_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
   EVALS_EXAMPLE,
@@ -47,6 +59,9 @@ import {
   FIRST_AGENT_INSTRUCTIONS,
   HOOKS_EXAMPLE,
   MCP_SERVER_EXAMPLE,
+  META_APP_SETUP_EXAMPLE,
+  PROACTIVE_EXAMPLE,
+  ROUTINE_API_EXAMPLE,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   SKILL_EXAMPLE,
@@ -57,6 +72,7 @@ import {
 import { ORGANIZATION } from "./fixtures.ts";
 
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
+const ORG_SLUG = ORGANIZATION.metadata?.slug ?? "";
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
@@ -229,6 +245,76 @@ export function firstRunHistory(): RoutineFireList {
   });
 }
 
+/**
+ * The routine the start-from-another-system page sets up for its alerting
+ * tool: made from a manifest with no schedule, switched on, running the
+ * agents page's Agent (the page names none) with the page's message, and
+ * started once by the tool five minutes ago.
+ */
+export const TRIAGE_ROUTINE: Routine = create(RoutineSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Routine",
+  metadata: {
+    id: ROUTINE_API_EXAMPLE.routineId,
+    name: ROUTINE_API_EXAMPLE.routine,
+    slug: ROUTINE_API_EXAMPLE.routine,
+    org: ORG_ID,
+  },
+  spec: {
+    enabled: true,
+    agent: {
+      agentRef: { org: ORG_ID, kind: ApiResourceKind.agent, slug: AGENT_EXAMPLE.name },
+      message: ROUTINE_API_EXAMPLE.message,
+    },
+  },
+  status: {
+    lastFireAt: timestampFromDate(sampleDate(-5 * MINUTE_MS)),
+    lastRunId: "run_00000000000000000000000065",
+    audit: madeBy(1),
+  },
+});
+
+/** The service account the page's alerting tool calls as: created by Ada as Viewer, as the routine's API tab offers. */
+export const ALERTING: IdentityAccount = create(IdentityAccountSchema, {
+  apiVersion: "iam.stigmer.ai/v1",
+  kind: "IdentityAccount",
+  metadata: { id: "ia_00000000000000000000000083", name: ROUTINE_API_EXAMPLE.account, slug: ROUTINE_API_EXAMPLE.account, org: ORG_ID },
+  spec: { provisioningMode: IdentityAccountProvisioningMode.service_account },
+  status: { audit: madeBy(0) },
+});
+
+/** The alerting account as an access list names it: a service account, so the grant's picker files it under Service accounts. */
+export function alertingAccess(role: string): PrincipalAccess {
+  return create(PrincipalAccessSchema, {
+    principal: {
+      kind: "identity_account",
+      id: ALERTING.metadata?.id ?? "",
+      name: ROUTINE_API_EXAMPLE.account,
+      identityOrigin: { provisioningMode: IdentityAccountProvisioningMode.service_account },
+    },
+    roles: [{ role: { code: role.toLowerCase(), name: role } }],
+  });
+}
+
+/** The routine's history after the tool's call: one start, by hand, by the alerting account, five minutes ago. */
+export function alertingFire(): RoutineFireList {
+  return create(RoutineFireListSchema, {
+    entries: [
+      {
+        routineId: ROUTINE_API_EXAMPLE.routineId,
+        org: ORG_ID,
+        nominalFireTime: timestampFromDate(sampleDate(-5 * MINUTE_MS)),
+        origin: RoutineFireOrigin.MANUAL,
+        outcome: RoutineFireOutcome.STARTED,
+        runId: "run_00000000000000000000000065",
+        recordedAt: timestampFromDate(sampleDate(-5 * MINUTE_MS)),
+        fireId: "fire_00000000000000000000000066",
+        firedBy: { id: ALERTING.metadata?.id ?? "", displayName: ROUTINE_API_EXAMPLE.account },
+      },
+    ],
+  });
+}
+
 /** The variance reporter, as the Agent a channel serves. */
 const REPORTER_REF = { org: ORG_ID, kind: ApiResourceKind.agent, slug: AGENT_EXAMPLE.name } as const;
 
@@ -246,12 +332,14 @@ const LEDGER_KEYS_REF = { org: ORG_ID, kind: ApiResourceKind.vault, slug: SLACK_
 
 /**
  * The Meta app the WhatsApp channel answers through: the Channel App the
- * WhatsApp page's manifest names.
+ * Meta page registers by its name, which the WhatsApp page's manifest names
+ * by its slug, so a reader who follows one page and then the other sees one
+ * app.
  */
 export const META_APP: ChannelApp = create(ChannelAppSchema, {
   apiVersion: "agentic.stigmer.ai/v1",
   kind: "ChannelApp",
-  metadata: { id: "cha_00000000000000000000000071", name: WHATSAPP_EXAMPLE.app, slug: WHATSAPP_EXAMPLE.app, org: ORG_ID },
+  metadata: { id: "cha_00000000000000000000000071", name: META_APP_SETUP_EXAMPLE.name, slug: WHATSAPP_EXAMPLE.app, org: ORG_ID },
   spec: { providerConfig: { case: "whatsapp", value: { appId: "1234567890123456" } } },
   status: { audit: madeBy(7) },
 });
@@ -313,6 +401,69 @@ export const WHATSAPP_CHANNEL: Channel = create(ChannelSchema, {
   },
 });
 
+/**
+ * The proactive messaging page's channel, as its manifest makes it: on
+ * WhatsApp through its own Meta app, switched on, and allowed to send
+ * first. Its Agent is the agents page's, since the channel's own Agent is
+ * on no picture.
+ */
+export const ISC_WHATSAPP: Channel = create(ChannelSchema, {
+  apiVersion: "agentic.stigmer.ai/v1",
+  kind: "Channel",
+  metadata: { id: "chn_01j9z3k8f2q4m6n7p8r9s0t1v5", name: PROACTIVE_EXAMPLE.channel, slug: PROACTIVE_EXAMPLE.channel, org: ORG_ID },
+  spec: {
+    agentRef: REPORTER_REF,
+    enabled: true,
+    type: {
+      case: "whatsapp",
+      value: {
+        phoneNumberId: WHATSAPP_EXAMPLE.phoneNumberId,
+        appRef: { org: ORG_ID, kind: ApiResourceKind.channel_app, slug: PROACTIVE_EXAMPLE.app },
+        proactiveMessagingEnabled: true,
+      },
+    },
+  },
+  status: {
+    installState: ChannelInstallState.installed,
+    typeStatus: {
+      case: "whatsapp",
+      value: { phoneNumberId: WHATSAPP_EXAMPLE.phoneNumberId, displayPhoneNumber: "+1 555-010-0199", verifiedName: "ISC", installedAt: timestampFromDate(sampleDate(-DAY_MS)) },
+    },
+    audit: madeBy(1),
+  },
+});
+
+/**
+ * The channel's templates as WhatsApp reports them, in the provider's own
+ * words: the page's fee reminder, a Utility template of body placeholders,
+ * approved and sendable; and an approved template with a video header, a
+ * shape the page says Stigmer cannot send yet, with the reason the server
+ * gives it.
+ */
+export const ISC_TEMPLATES: ChannelTemplates = create(ChannelTemplatesSchema, {
+  entries: [
+    {
+      name: "fee_reminder",
+      language: "en",
+      category: "UTILITY",
+      status: "APPROVED",
+      parameterFormat: "POSITIONAL",
+      parameterNames: ["1", "2", "3"],
+      bodyText: "Hi {{1}}, your {{2}} fee of {{3}} is due today.",
+    },
+    {
+      name: "term_welcome_video",
+      language: "en",
+      category: "MARKETING",
+      status: "APPROVED",
+      parameterFormat: "POSITIONAL",
+      parameterNames: ["1"],
+      bodyText: "Welcome to the new term, {{1}}! Watch this short video to see what's ahead.",
+      headerFormat: "VIDEO",
+      unsupportedReason: "this template requires a video header asset at send time, which this platform version cannot supply",
+    },
+  ],
+});
 
 /** The service accounts page's CI account, made by Ada at the samples' instant. */
 export const CI_DEPLOY: IdentityAccount = create(IdentityAccountSchema, {
@@ -323,13 +474,18 @@ export const CI_DEPLOY: IdentityAccount = create(IdentityAccountSchema, {
 });
 
 /**
- * The key the "shown once" picture prints. A real key is `stk_` and 32
- * random bytes in base64url, 43 characters (the server's
+ * A key a "shown once" picture prints, named for what it is for. A real key
+ * is `stk_` and 32 random bytes in base64url, 43 characters (the server's
  * `domain/apikey/keymaterial.ts`); this one has that length and shape, and
  * its body reads as an example, so a public picture of it never looks like
  * a leaked key.
  */
-export const DOCS_EXAMPLE_RAW_KEY = `stk_${"docs-example-key-for-ci-deploy".padEnd(43, "0")}`;
+function docsRawKey(purpose: string): string {
+  return `stk_${`docs-example-key-for-${purpose}`.padEnd(43, "0")}`;
+}
+
+/** The service accounts page's key, shown once. */
+export const DOCS_EXAMPLE_RAW_KEY = docsRawKey(SERVICE_ACCOUNT_EXAMPLE.name);
 
 /** The key the create returns: its raw value in `spec.keyHash` this once, expiring in 90 days. */
 export const GITHUB_ACTIONS_KEY_CREATED: ApiKey = create(ApiKeySchema, {
@@ -338,6 +494,24 @@ export const GITHUB_ACTIONS_KEY_CREATED: ApiKey = create(ApiKeySchema, {
   metadata: { id: "ak_00000000000000000000000082", name: SERVICE_ACCOUNT_EXAMPLE.key, org: ORG_ID },
   // A service account's key is bound to its organization, as the server's create stores it.
   spec: { keyHash: DOCS_EXAMPLE_RAW_KEY, expiresAt: timestampFromDate(sampleDate(90 * DAY_MS)), boundOrg: ORG_ID },
+  status: { audit: madeBy(0) },
+});
+
+/** The alerting tool's key as the create returns it: its raw value this once, expiring in the form's default 90 days. */
+export const ALERTING_TOOL_KEY_CREATED: ApiKey = create(ApiKeySchema, {
+  apiVersion: "iam.stigmer.ai/v1",
+  kind: "ApiKey",
+  metadata: { id: "ak_00000000000000000000000084", name: ROUTINE_API_EXAMPLE.key, org: ORG_ID },
+  spec: { keyHash: docsRawKey(ROUTINE_API_EXAMPLE.key), expiresAt: timestampFromDate(sampleDate(90 * DAY_MS)), boundOrg: ORG_ID },
+  status: { audit: madeBy(0) },
+});
+
+/** The editor's own API key as the create returns it: the person's key, its raw value this once. */
+export const MY_EDITOR_KEY_CREATED: ApiKey = create(ApiKeySchema, {
+  apiVersion: "iam.stigmer.ai/v1",
+  kind: "ApiKey",
+  metadata: { id: "ak_00000000000000000000000085", name: API_KEY_EXAMPLE.name, org: ORG_ID },
+  spec: { keyHash: docsRawKey(API_KEY_EXAMPLE.name), expiresAt: timestampFromDate(sampleDate(90 * DAY_MS)) },
   status: { audit: madeBy(0) },
 });
 
@@ -460,4 +634,20 @@ export const VARIANCE_REPORTER_EVALS: Eval = create(EvalSchema, {
   kind: "Eval",
   metadata: { id: "evl_00000000000000000000000093", name: EVALS_EXAMPLE.eval, slug: EVALS_EXAMPLE.eval, org: ORG_ID },
   status: { audit: madeBy(2) },
+});
+
+/**
+ * The change the access history page's export prints as JSON: Ana Silva
+ * removed Raj Patel's Member role on the organization, entry 42.
+ */
+export const RAJ_REMOVED: AccessHistoryEntry = create(AccessHistoryEntrySchema, {
+  sequence: BigInt(ACCESS_HISTORY_EXAMPLE.sequence),
+  occurredAt: timestampFromDate(new Date(ACCESS_HISTORY_EXAMPLE.occurredAt)),
+  change: AccessChange.revoked,
+  cause: AccessChangeCause.organization_access_revoked,
+  actor: { kind: "identity_account", id: "ida_ana", name: ACCESS_HISTORY_EXAMPLE.actor, email: "ana@acme.example" },
+  actorClass: "user",
+  principal: { kind: "identity_account", id: "ida_raj", name: ACCESS_HISTORY_EXAMPLE.principal, email: "raj@acme.example" },
+  role: { id: "member", code: "member", name: ACCESS_HISTORY_EXAMPLE.role },
+  resource: { org: ORG_ID, kind: ApiResourceKind.organization, id: ORG_ID, slug: ORG_SLUG },
 });
