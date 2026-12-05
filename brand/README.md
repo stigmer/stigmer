@@ -151,45 +151,55 @@ when it is rendered by hand; its test holds the families to `type.ts`.
 
 `post-picture.ts` draws the one picture a product post carries: a release, a
 new feature. It is 1080 × 1350, the tallest shape LinkedIn's feed shows
-uncropped and one Bluesky shows whole, in the social card's look: its vignette,
-its palette (`CARD_COLORS`), its three faces and the shaded mark in the lower
-corner beside `stigmer.ai`. Every picture is one of four layouts, filled with
-words:
+uncropped and one Bluesky shows whole. It is drawn the way someone explains a
+thing on a whiteboard: a few boxes with short labels, hand-drawn arrows,
+handwritten words, in chalk white on the brand's black. The words are written
+in Virgil (`fonts/`, named `HAND_TYPE` in `type.ts`), the strokes come from
+`sketch.ts`, and the shaded mark and `stigmer.ai` sit in the lower corner. It
+stays black and white: the card's palette and one darker grey to hatch with.
+Every picture is one of five layouts, filled with words:
 
-| Layout   | For                                      | Says                                                         |
-| -------- | ---------------------------------------- | ------------------------------------------------------------ |
-| `route`  | a new flow                               | a headline and exactly three steps, each a title and a line  |
-| `change` | something that used to be manual         | a headline, then before and after, each a title and a line   |
-| `number` | news that is a count                     | a headline, a number of at most 6 characters, what it counts |
-| `screen` | a feature the visual suite already draws | a headline, a `SHOWN` picture's name, a caption              |
+| Layout   | For                                      | Says                                                                           |
+| -------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `flow`   | how the parts connect                    | a headline, 2 to 4 boxes with labelled arrows, and maybe a crossed/ticked fork |
+| `route`  | a new flow, step by step                 | a headline and exactly three numbered steps, each a title and a note           |
+| `change` | something that used to be manual         | a headline, then before and after, each a title and a line                     |
+| `number` | news that is a count                     | a headline, a number of at most 6 characters, what it counts                   |
+| `screen` | a feature the visual suite already draws | a headline, a `SHOWN` picture's name, a caption                                |
 
-A screen is always a picture the visual suite draws and approves
-(`test/visual/src/shown.ts`), never one captured by hand, and only a one-card
-picture: one drawn below 1.25 times its CSS size, such as a whole 1280px
-screen, is refused, because its words could not be read in a feed.
+A phrase of the headline in `*asterisks*` is underlined by hand; no other
+field takes them. A screen is always a picture the visual suite draws and
+approves (`test/visual/src/shown.ts`), never one captured by hand, and only a
+one-card picture: one drawn below 1.25 times its CSS size, such as a whole
+1280px screen, is refused, because its words could not be read in a feed.
 
-Every element sits in a box the layout states (`POST_LAYOUTS`), and nothing
+Every element sits where the layout states (`POST_LAYOUTS`), and nothing
 shrinks to fit: words that need more lines than their box holds are refused,
-naming the field (`steps[1].line needs 4 lines; its box holds 3`), so they are
+naming the field (`steps[1].line needs 3 lines; its box holds 2`), so they are
 said shorter and every picture of a layout looks like the last. No size is
-below 28px. A spec is JSON:
+below 28px. The strokes are seeded by the headline, so a spec draws the same
+picture every time. A spec is JSON:
 
 ```json
 {
-  "layout": "route",
-  "headline": "Your coding agent sets Stigmer up",
+  "layout": "flow",
+  "headline": "How do you know your agent *really* called your tool?",
   "steps": [
-    { "title": "Paste one prompt", "line": "Copy the setup prompt into your coding agent." },
-    { "title": "Your coding agent sets it up", "line": "It adds the agent and its tools to your app." },
-    { "title": "Your app's agent calls your tool", "line": "Your users talk to an agent that does the work." }
-  ]
+    { "title": "Your coding agent", "arrow": "sets it up" },
+    { "title": "An agent in your app", "arrow": "calls" },
+    { "title": "Your tool" }
+  ],
+  "fork": {
+    "crossed": { "title": "It says \"done!\"", "note": "not proof" },
+    "ticked": { "title": "Its events show the call + result", "note": "setup ends here" }
+  }
 }
 ```
 
 Draw it from the repository root:
 
 ```sh
-npm run post-picture -- --spec route.json --out route.png
+npm run post-picture -- --spec flow.json --out flow.png
 ```
 
 The command names the first wrong field of a spec before it draws, writes a

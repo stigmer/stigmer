@@ -1,11 +1,11 @@
 /**
  * Pin what a post picture is: every layout at exactly 1080 × 1350, saying the
  * spec's words and nothing else but its fixed labels, drawn only in the
- * card's palette and the mark's own tones, never below 28px, and refusing
- * words that do not fit their box rather than shrinking them. The spec
- * parser names the first wrong field, a screen is only ever a one-card
- * picture the visual suite draws, and the command keeps the file within a
- * post's byte limit.
+ * card's palette and the mark's own tones, never below 28px, the same
+ * picture every time a spec is drawn, and refusing words that do not fit
+ * their box rather than shrinking them. The spec parser names the first
+ * wrong field, a screen is only ever a one-card picture the visual suite
+ * draws, and the command keeps the file within a post's byte limit.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -14,6 +14,7 @@ import sharp from "sharp";
 import { SHADED_TONES } from "../assets.mjs";
 import { breakLines, escapeXml, lineWidth, openFace, TextDoesNotFit, textBlock } from "../outline";
 import {
+  headlineWords,
   POST_LAYOUTS,
   POST_PICTURE,
   parsePostPicture,
@@ -25,7 +26,7 @@ import {
 } from "../post-picture";
 import { POST_PICTURE_MAX_BYTES, renderPostPicture } from "../post-picture-cli";
 import { CARD_COLORS } from "../social-card";
-import { CARD_TYPE } from "../type";
+import { CARD_TYPE, HAND_TYPE } from "../type";
 
 const SPECS = {
   route: {
@@ -37,9 +38,22 @@ const SPECS = {
       { title: "Your app's agent calls your tool", line: "Your users talk to an agent that does the work." },
     ],
   },
+  flow: {
+    layout: "flow",
+    headline: "How do you know your agent *really* called your tool?",
+    steps: [
+      { title: "Your coding agent", arrow: "sets it up" },
+      { title: "An agent in your app", arrow: "calls" },
+      { title: "Your tool" },
+    ],
+    fork: {
+      crossed: { title: "It says it is done", note: "not proof" },
+      ticked: { title: "Its events show the call", note: "setup ends here" },
+    },
+  },
   change: {
     layout: "change",
-    headline: "Each user reaches their own tools",
+    headline: "Each user reaches their *own tools*",
     before: { title: "One shared key", line: "Every user's agent called your tools as one account." },
     after: { title: "Each user signs in once", line: "The agent calls your tools as the person it talks to." },
   },
@@ -73,7 +87,7 @@ function fieldWords(svg: string): Record<string, string> {
 
 /** The words each layout's spec should put on the picture, by field, plus the fixed labels and the address. */
 function expectedWords(spec: PostPictureSpec): Record<string, string> {
-  const common = { headline: spec.headline, footer: "stigmer.ai" };
+  const common = { headline: headlineWords(spec.headline).plain, footer: "stigmer.ai" };
   switch (spec.layout) {
     case "route":
       return {
@@ -88,12 +102,30 @@ function expectedWords(spec: PostPictureSpec): Record<string, string> {
     case "change":
       return {
         ...common,
-        "before.label": "Before",
+        "before.label": "before",
         "before.title": spec.before.title,
         "before.line": spec.before.line,
-        "after.label": "After",
+        "after.label": "after",
         "after.title": spec.after.title,
         "after.line": spec.after.line,
+      };
+    case "flow":
+      return {
+        ...common,
+        ...Object.fromEntries(
+          spec.steps.flatMap((step, index) => [
+            [`steps[${index}].title`, step.title],
+            ...(step.arrow === undefined ? [] : [[`steps[${index}].arrow`, step.arrow]]),
+          ]),
+        ),
+        ...(spec.fork === undefined
+          ? {}
+          : {
+              "fork.crossed.title": spec.fork.crossed.title,
+              "fork.crossed.note": spec.fork.crossed.note,
+              "fork.ticked.title": spec.fork.ticked.title,
+              "fork.ticked.note": spec.fork.ticked.note,
+            }),
       };
     case "number":
       return { ...common, figure: spec.figure, line: spec.line };
@@ -296,7 +328,7 @@ function fieldBottom(svg: string, field: string): number {
 
 /** Words that fill exactly `maxLines` lines of `style` across `maxWidth`. */
 async function filling(style: { size: number; maxLines: number; tracking?: number }, maxWidth: number): Promise<string> {
-  const font = await openFace(fontkit, CARD_TYPE.sentence);
+  const font = await openFace(fontkit, HAND_TYPE);
   const words = "agents tools keys users product setup approval workspace".split(" ");
   let text = "Begin";
   for (let index = 0; ; index++) {
@@ -307,37 +339,70 @@ async function filling(style: { size: number; maxLines: number; tracking?: numbe
 }
 
 test("every layout filled to its last line stays clear of what comes next and of the footer", async () => {
-  const headlineFont = await openFace(fontkit, CARD_TYPE.headline);
+  const hand = await openFace(fontkit, HAND_TYPE);
   const measure = POST_PICTURE.width - 2 * POST_PICTURE.margin;
   let headline = "Begin";
-  while (breakLines(headlineFont, `${headline} agents`, POST_PICTURE.headline.size, POST_PICTURE.headline.tracking, measure).length <= 2) {
+  while (breakLines(hand, `${headline} agents`, POST_PICTURE.headline.size, 0, measure).length <= 2) {
     headline = `${headline} agents`;
   }
   const footerTop = POST_PICTURE.height - POST_PICTURE.footer.bottom - POST_PICTURE.footer.markSize;
-  const { route, change, number, screen } = POST_LAYOUTS;
-  const stepWidth = POST_PICTURE.width - POST_PICTURE.margin - route.textX;
-  const step = { title: await filling(route.title, stepWidth), line: await filling(route.line, stepWidth) };
+  const { route, flow, change, number, screen } = POST_LAYOUTS;
+
+  const step = {
+    title: await filling(route.title, route.box.width - 48),
+    line: await filling(route.note, route.box.width - 16),
+  };
   const routeSvg = (await postPictureSvg({ layout: "route", headline, steps: [step, step, step] }, fontkit)).svg;
-  assert.ok(fieldBottom(routeSvg, "headline") < route.stepTops[0] - 40);
+  assert.ok(fieldBottom(routeSvg, "headline") < route.tops[0] - 40);
   for (const index of [0, 1, 2]) {
-    const limit = index < 2 ? route.stepTops[index + 1] - 40 : footerTop - 40;
-    assert.ok(fieldBottom(routeSvg, `steps[${index}].line`) < limit, `step ${index} ends before what follows`);
+    assert.ok(fieldBottom(routeSvg, `steps[${index}].title`) < route.tops[index] + route.box.height, `step ${index}'s title stays in its box`);
+    const limit = index < 2 ? route.tops[index + 1] - 24 : footerTop - 40;
+    assert.ok(fieldBottom(routeSvg, `steps[${index}].line`) < limit, `step ${index}'s note ends before what follows`);
   }
+
+  const box = { title: await filling(flow.title, flow.box.width - 48) };
+  const end = {
+    title: await filling(flow.fork.title, flow.fork.box.width - 48),
+    note: await filling(flow.fork.note, flow.fork.box.width),
+  };
+  const arrow = await filling(flow.arrowLabel, POST_PICTURE.width / 2 - POST_PICTURE.margin - 30);
+  const forked = (
+    await postPictureSvg(
+      {
+        layout: "flow",
+        headline,
+        steps: [{ ...box, arrow }, { ...box, arrow }, box],
+        fork: { crossed: end, ticked: end },
+      },
+      fontkit,
+    )
+  ).svg;
+  assert.ok(fieldBottom(forked, "headline") < flow.firstTop - 40);
+  const forkTop = flow.firstTop + 2 * flow.stride + flow.box.height + flow.fork.gap;
+  for (const name of ["fork.crossed", "fork.ticked"]) {
+    assert.ok(fieldBottom(forked, `${name}.title`) < forkTop + flow.fork.box.height, `${name}'s title stays in its box`);
+    assert.ok(fieldBottom(forked, `${name}.note`) < footerTop - 24, `${name}'s note ends before the footer`);
+  }
+  const longest = (
+    await postPictureSvg({ layout: "flow", headline, steps: [{ ...box, arrow }, { ...box, arrow }, { ...box, arrow }, box] }, fontkit)
+  ).svg;
+  assert.ok(fieldBottom(longest, "steps[3].title") < footerTop - 40);
 
   const panelWidth = measure - 2 * change.padding;
   const side = { title: await filling(change.title, panelWidth), line: await filling(change.line, panelWidth) };
   const changeSvg = (await postPictureSvg({ layout: "change", headline, before: side, after: side }, fontkit)).svg;
-  assert.ok(fieldBottom(changeSvg, "headline") < change.panels[0].top - 40);
+  assert.ok(fieldBottom(changeSvg, "headline") < change.panels[0].labelTop - 24);
   for (const [index, name] of (["before", "after"] as const).entries()) {
     const panel = change.panels[index];
-    assert.ok(fieldBottom(changeSvg, `${name}.line`) < panel.top + panel.height - 24, `${name} stays inside its panel`);
+    assert.ok(fieldBottom(changeSvg, `${name}.label`) < panel.top - 12, `${name}'s label sits above its box`);
+    assert.ok(fieldBottom(changeSvg, `${name}.line`) < panel.top + panel.height - 16, `${name} stays inside its panel`);
   }
   assert.ok(change.panels[1].top + change.panels[1].height < footerTop - 24);
 
   const numberSvg = (
     await postPictureSvg({ layout: "number", headline, figure: "123456", line: await filling(number.line, measure) }, fontkit)
   ).svg;
-  assert.ok(fieldBottom(numberSvg, "headline") < number.figure.top - 40);
+  assert.ok(fieldBottom(numberSvg, "headline") < number.figure.top - number.ring.padY - 24);
   assert.ok(fieldBottom(numberSvg, "figure") < number.lineTop - 24);
   assert.ok(fieldBottom(numberSvg, "line") < footerTop - 40);
 
@@ -346,8 +411,51 @@ test("every layout filled to its last line stays clear of what comes next and of
     fontkit,
   );
   assert.ok(drawn.screenSlot);
-  assert.ok(fieldBottom(drawn.svg, "headline") < drawn.screenSlot.y - 24);
+  assert.ok(fieldBottom(drawn.svg, "headline") < drawn.screenSlot.y - screen.frameGap - 24);
   assert.ok(fieldBottom(drawn.svg, "caption") < footerTop - 40);
+});
+
+test("a spec draws the same picture every time, and other words wobble differently", async () => {
+  const first = (await postPictureSvg(SPECS.flow, fontkit)).svg;
+  assert.equal((await postPictureSvg(SPECS.flow, fontkit)).svg, first);
+  const strokes = (svg: string) => [...svg.matchAll(/<path d="([^"]*)"/g)].map((match) => match[1]);
+  const other = (await postPictureSvg({ ...SPECS.flow, headline: "How do you *know* it called your tool?" }, fontkit)).svg;
+  assert.notDeepEqual(strokes(other), strokes(first));
+});
+
+test("a phrase in asterisks is underlined, and only the headline takes them", async () => {
+  assert.deepEqual(headlineWords("How do you *really* know").underlined, [false, false, false, true, false]);
+  assert.deepEqual(headlineWords("Each user reaches their *own tools*").underlined, [false, false, false, false, true, true]);
+  const strokes = (svg: string) => [...svg.matchAll(/<path d=/g)].length;
+  const plain = (await postPictureSvg({ ...SPECS.change, headline: "Each user reaches their own tools" }, fontkit)).svg;
+  const marked = (await postPictureSvg(SPECS.change, fontkit)).svg;
+  assert.ok(strokes(marked) > strokes(plain), "the marked phrase gets its underline");
+  assert.throws(() => parsePostPicture({ ...SPECS.change, headline: "Each *user reaches" }), namesField("headline"));
+  assert.throws(() => parsePostPicture({ ...SPECS.change, headline: "Each us*er reaches*" }), namesField("headline"));
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.change, before: { title: "*One* key", line: "x" } }),
+    namesField("before.title"),
+  );
+});
+
+test("a flow takes two to four boxes, three when it forks, and no arrow after its last box", () => {
+  assert.deepEqual(parsePostPicture(JSON.parse(JSON.stringify(SPECS.flow))), SPECS.flow);
+  const box = { title: "A box" };
+  assert.throws(() => parsePostPicture({ ...SPECS.flow, steps: [box] }), namesField("steps"));
+  assert.throws(() => parsePostPicture({ ...SPECS.flow, steps: [box, box, box, box] }), namesField("steps"));
+  assert.doesNotThrow(() => parsePostPicture({ layout: "flow", headline: "x", steps: [box, box, box, box] }));
+  assert.throws(
+    () => parsePostPicture({ layout: "flow", headline: "x", steps: [box, { title: "Last", arrow: "goes" }] }),
+    namesField("steps[1].arrow"),
+  );
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.flow, fork: { crossed: SPECS.flow.fork.crossed } }),
+    namesField("fork.ticked"),
+  );
+  assert.throws(
+    () => parsePostPicture({ ...SPECS.flow, fork: { ...SPECS.flow.fork, maybe: SPECS.flow.fork.crossed } }),
+    namesField("fork.maybe"),
+  );
 });
 
 test("a picture over the byte limit falls back to a palette PNG, then is refused naming its size", async () => {

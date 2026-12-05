@@ -67,6 +67,7 @@
     "lint-staged": "^16.4.0",
     "prettier": "^3.8.1",
     "pyright": "1.1.414",
+    "roughjs": "4.6.6",
     "semver": "7.8.5",
     "sharp": "0.34.5",
     "tsx": "^4.21.0",
