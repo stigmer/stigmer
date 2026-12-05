@@ -107,7 +107,7 @@ export interface MiddlewareStackResult {
 }
 
 export function buildMiddlewareStack(
-  config: MiddlewareStackConfig = {},
+  config: MiddlewareStackConfig,
 ): MiddlewareStackResult {
   const stack: StigmerMiddleware[] = [];
 
@@ -134,7 +134,7 @@ export function buildMiddlewareStack(
   stack.push(createToolIntentMiddleware());
   if (config.folderInstructions) stack.push(createFolderInstructionsMiddleware(config.folderInstructions));
   stack.push(createToolTruncationMiddleware(config.toolTruncation));
-  stack.push(createUnboundToolMiddleware());
+  stack.push(createUnboundToolMiddleware({ runsCommands: config.runsCommands }));
 
   if (config.toolScope?.scope.restricted) {
     stack.push(createToolScopeMiddleware(config.toolScope));

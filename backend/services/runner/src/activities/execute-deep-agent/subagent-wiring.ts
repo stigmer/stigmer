@@ -22,7 +22,8 @@
  * - Unbound tool (`middleware/unbound-tool.ts`), always, right after
  *   truncation and ahead of the scope and the gate, exactly as on the
  *   parent: a call naming a tool this graph does not have is refused and its
- *   row fails
+ *   row fails, and so is a call to the `execute` deepagents hides when this
+ *   sub-agent's own backend runs no commands
  * - Tool scope (`middleware/tool-scope.ts`) with THIS sub-agent's scope —
  *   the parent's narrowed by the sub-agent's own lists, never widened —
  *   installed whenever that scope carries a list, independent of the gate,
@@ -128,6 +129,13 @@ export interface SubAgentMiddlewareOptions {
   readonly otelSpans?: Partial<OtelSpansConfig>;
   /** This sub-agent's shell (`middleware/shell.ts`), over its own backend; absent when it has none (plan mode). */
   readonly shell?: ShellMiddlewareConfig;
+  /**
+   * Whether this sub-agent's backend runs commands (deepagents'
+   * `isSandboxBackend` on it): false, a call to the `execute` deepagents
+   * hides is refused as unbound (`middleware/unbound-tool.ts`). Required, as
+   * on the parent.
+   */
+  readonly runsCommands: boolean;
   /** The turn's stop, taken at this sub-agent's model calls (`middleware/turn-boundary.ts`); absent, nothing is checked (unit tests). */
   readonly turnBoundary?: TurnBoundarySignals;
 }
@@ -147,7 +155,7 @@ export interface SubAgentMiddlewareOptions {
  * which keeps the gate's HITL interrupt outside the hints' try/catch.
  */
 export function buildSubAgentMiddleware(
-  options: SubAgentMiddlewareOptions = {},
+  options: SubAgentMiddlewareOptions,
 ): StigmerMiddleware[] {
   const stack: StigmerMiddleware[] = [];
 
@@ -183,7 +191,7 @@ export function buildSubAgentMiddleware(
 
   if (options.folderInstructions) stack.push(createFolderInstructionsMiddleware(options.folderInstructions));
   stack.push(createToolTruncationMiddleware(options.toolTruncation));
-  stack.push(createUnboundToolMiddleware());
+  stack.push(createUnboundToolMiddleware({ runsCommands: options.runsCommands }));
 
   if (options.toolScope?.scope.restricted) {
     stack.push(createToolScopeMiddleware(options.toolScope));

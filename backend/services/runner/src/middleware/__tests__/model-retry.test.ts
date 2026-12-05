@@ -47,7 +47,7 @@ function failingThen(...failures: Error[]) {
 
 describe("model retry middleware", () => {
   it("is last in the parent's stack, inside the span: a retry re-runs none of Stigmer's bookkeeping", () => {
-    const names = buildMiddlewareStack({}).middleware.map((m) => m.name);
+    const names = buildMiddlewareStack({ runsCommands: false }).middleware.map((m) => m.name);
     expect(names.slice(-2)).toEqual(["OtelSpansMiddleware", "ModelRetryMiddleware"]);
   });
 

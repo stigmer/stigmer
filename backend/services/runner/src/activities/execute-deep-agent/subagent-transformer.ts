@@ -46,7 +46,7 @@
 
 import type { TurnArchiveFiles } from "../../shared/archive-reader.js";
 import { randomUUID } from "node:crypto";
-import { createDeepAgent, FilesystemBackend, LocalShellBackend, DEFAULT_SUBAGENT_PROMPT } from "deepagents";
+import { createDeepAgent, FilesystemBackend, LocalShellBackend, DEFAULT_SUBAGENT_PROMPT, isSandboxBackend } from "deepagents";
 import type { AnyBackendProtocol, CompiledSubAgent, FilesystemPermission } from "deepagents";
 import type { StructuredTool } from "@langchain/core/tools";
 import type { RunnableConfig } from "@langchain/core/runnables";
@@ -671,6 +671,9 @@ export async function compileSubagents(
           ...(opts.scopeBase ? { toolScope: { ...opts.scopeBase, scope: spec.scope } } : {}),
           otelSpans: { mcpIndex: opts.mcpIndex ?? McpToolIndex.EMPTY },
           ...(shell ? { shell } : {}),
+          // deepagents' own test on this graph's backend: where it hides
+          // `execute`, a call to it is refused as unbound (`unbound-tool.ts`).
+          runsCommands: isSandboxBackend(backend),
         })] as unknown[],
         backend,
         // Enforced inside this graph's own filesystem tools — and inherited by

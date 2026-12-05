@@ -23,6 +23,22 @@
  * as `shell.ts` does, must sit further out than this one, or every one of its
  * calls would be refused here.
  *
+ * The one bound tool it also refuses is deepagents' `execute` on a graph whose
+ * backend runs no commands (plan mode, a conversation without a computer, a
+ * saved sub-agent with no shell of its own; stigmer#3541). deepagents builds
+ * `execute` on every graph and hides it from the model when the backend runs
+ * none (its filesystem middleware's `wrapModelCall`, by `isSandboxBackend`),
+ * so `request.tool` is set though the model was never shown the tool, and a
+ * call that names it anyway went on to the approval gate: a person was asked
+ * to approve a command that could only answer "execution not available". To
+ * the model it is a tool it was not given, so it is refused as one, with the
+ * same message, before any gate or hook. The flag is deepagents' own test on
+ * the graph's own backend (`runsCommands`, set by `turn-setup.ts` and
+ * `subagent-transformer.ts`), so the refusal holds exactly where deepagents
+ * hides the tool. deepagents takes no per-graph tool list, so the tool
+ * cannot simply be left unbuilt there. Required at every install site, so
+ * none can forget it.
+ *
  * Where it sits: always installed, right after tool truncation and ahead of
  * the tool scope, on the root stack (`index.ts`) and on every sub-agent's
  * (`execute-deep-agent/subagent-wiring.ts`). Ahead of the scope, so a name
@@ -38,12 +54,15 @@
  * tool scope hides the ones the agent's lists exclude.
  *
  * Pinned by `__tests__/unbound-tool.test.ts` (the check, its place on the
- * root stack, `delete` on a real graph under Stigmer's profile) and the
- * hermetic `execute-deep-agent/__tests__/hermetic/unbound-tool.test.ts` (the
- * row, what the model read, the session log, a sub-agent's call).
+ * root stack, `delete` and a hidden `execute` on a real graph under
+ * Stigmer's profile) and the hermetic
+ * `execute-deep-agent/__tests__/hermetic/unbound-tool.test.ts` (the row, what
+ * the model read, the session log, a sub-agent's call, the plan-mode and
+ * no-computer `execute` with no card).
  */
 
 import { ToolMessage } from "@langchain/core/messages";
+import { ENGINE_TOOL } from "../activities/execute-deep-agent/engine-tools.js";
 import { writeToolRefused } from "./tool-scope.js";
 import type { StigmerMiddleware } from "./types.js";
 
@@ -52,14 +71,24 @@ export function unboundToolMessage(name: string): string {
   return `Error: ${name} is not a valid tool. Call only the tools you were given.`;
 }
 
+export interface UnboundToolConfig {
+  /**
+   * Whether this graph's backend runs commands: deepagents' `isSandboxBackend`
+   * on the backend handed to `createDeepAgent`. False, a call to the hidden
+   * `execute` is refused as unbound; see the module header.
+   */
+  readonly runsCommands: boolean;
+}
+
 /** The middleware; see the module header. */
-export function createUnboundToolMiddleware(): StigmerMiddleware {
+export function createUnboundToolMiddleware(config: UnboundToolConfig): StigmerMiddleware {
   return {
     name: "UnboundToolMiddleware",
 
     wrapToolCall(request, handler) {
-      if (request.tool !== undefined) return handler(request);
       const { id, name } = request.toolCall;
+      const hidden = name === ENGINE_TOOL.execute && !config.runsCommands;
+      if (request.tool !== undefined && !hidden) return handler(request);
       const message = unboundToolMessage(name);
       writeToolRefused(request, { message });
       return new ToolMessage({ content: message, tool_call_id: id ?? "", name, status: "error" });

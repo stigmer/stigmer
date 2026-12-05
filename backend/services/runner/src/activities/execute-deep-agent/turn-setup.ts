@@ -42,7 +42,7 @@ import { offeredCustomTools } from "../../shared/custom-tools.js";
 import { createCustomTools } from "./custom-tools.js";
 import type { DynamicStructuredTool } from "@langchain/core/tools";
 import type { Command } from "@langchain/langgraph";
-import { createDeepAgent, type AnyBackendProtocol } from "deepagents";
+import { createDeepAgent, isSandboxBackend, type AnyBackendProtocol } from "deepagents";
 import { InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { hasComputer } from "../../shared/computer.js";
 import { credentialForTurn, turnCredentialRef } from "../../shared/run-credential-store.js";
@@ -794,6 +794,9 @@ export async function buildEngine(
   const { middleware, costAdvisory } = buildMiddlewareStack({
     turnBoundary,
     shell,
+    // deepagents' own test on the backend it is handed, so the hidden
+    // `execute` is refused exactly where deepagents hides it (`unbound-tool.ts`).
+    runsCommands: isSandboxBackend(fileBackend),
     turnInput: { channel: sink.input, barriers: inputBarriers },
     loopDetection: { historySize: 20, consecutiveThreshold: 7, totalThreshold: 20 },
     executionBudget: { maxToolRounds: toolRoundLimit, warningPct: 80 },
