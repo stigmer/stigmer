@@ -276,6 +276,10 @@ export function parsePostPicture(json: unknown): PostPictureSpec {
       shownForPost(screen);
       return { layout: "screen", headline, screen, caption: words(json, "caption") };
     }
+    default: {
+      const exhaustive: never = layout as never;
+      throw new PostPictureSpecError("layout", `unknown layout ${String(exhaustive)}`);
+    }
   }
 }
 
@@ -298,6 +302,10 @@ export function postPictureAlt(spec: PostPictureSpec): string {
       return `${sentence(spec.headline)} ${spec.figure}: ${sentence(spec.line)}`;
     case "screen":
       return `${sentence(spec.headline)} Screenshot: ${sentence(shownForPost(spec.screen).title)} ${sentence(spec.caption)}`;
+    default: {
+      const exhaustive: never = spec;
+      return exhaustive;
+    }
   }
 }
 
@@ -489,14 +497,6 @@ export async function postPictureSvg(spec: PostPictureSpec, engine: FontEngine):
   );
   const faces: Faces = { headline: headlineFont, sentence: sentenceFont, badge: badgeFont };
   const alt = postPictureAlt(spec);
-  const screenSlot =
-    spec.layout === "screen"
-      ? screenSlotFor(
-          spec.screen,
-          breakLines(faces.sentence, spec.caption, POST_LAYOUTS.screen.caption.size, 0, MEASURE).length,
-          faces.sentence,
-        )
-      : undefined;
 
   const drawnHeadline = field("headline", faces.headline, spec.headline, headline, {
     x: margin,
@@ -504,14 +504,31 @@ export async function postPictureSvg(spec: PostPictureSpec, engine: FontEngine):
     maxWidth: MEASURE,
     fill: CARD_COLORS.headline,
   });
-  const body =
-    spec.layout === "route"
-      ? routeSvg(spec, faces)
-      : spec.layout === "change"
-        ? changeSvg(spec, faces)
-        : spec.layout === "number"
-          ? numberSvg(spec, faces)
-          : screenSvg(spec, faces, screenSlot as ScreenSlot);
+  let body: string;
+  let screenSlot: ScreenSlot | undefined;
+  switch (spec.layout) {
+    case "route":
+      body = routeSvg(spec, faces);
+      break;
+    case "change":
+      body = changeSvg(spec, faces);
+      break;
+    case "number":
+      body = numberSvg(spec, faces);
+      break;
+    case "screen":
+      screenSlot = screenSlotFor(
+        spec.screen,
+        breakLines(faces.sentence, spec.caption, POST_LAYOUTS.screen.caption.size, 0, MEASURE).length,
+        faces.sentence,
+      );
+      body = screenSvg(spec, faces, screenSlot);
+      break;
+    default: {
+      const exhaustive: never = spec;
+      throw new Error(`unknown layout ${JSON.stringify(exhaustive)}`);
+    }
+  }
 
   const markTop = height - footer.bottom - footer.markSize;
   const mark = (await brandShadedSvg({ size: footer.markSize, on: "dark" })).replace(

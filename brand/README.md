@@ -160,7 +160,7 @@ words:
 | -------- | ---------------------------------------- | ------------------------------------------------------------ |
 | `route`  | a new flow                               | a headline and exactly three steps, each a title and a line  |
 | `change` | something that used to be manual         | a headline, then before and after, each a title and a line   |
-| `number` | news that is a count                     | a headline, a figure of at most 6 characters, what it counts |
+| `number` | news that is a count                     | a headline, a number of at most 6 characters, what it counts |
 | `screen` | a feature the visual suite already draws | a headline, a `SHOWN` picture's name, a caption              |
 
 A screen is always a picture the visual suite draws and approves

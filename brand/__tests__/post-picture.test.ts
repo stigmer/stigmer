@@ -99,6 +99,10 @@ function expectedWords(spec: PostPictureSpec): Record<string, string> {
       return { ...common, figure: spec.figure, line: spec.line };
     case "screen":
       return { ...common, caption: spec.caption };
+    default: {
+      const exhaustive: never = spec;
+      return exhaustive;
+    }
   }
 }
 
@@ -215,7 +219,7 @@ test("an overlong headline, step line or caption is refused, naming its field", 
   await assert.rejects(postPictureSvg({ ...SPECS.screen, caption: long }, fontkit), refusedFor("caption"));
 });
 
-test("any six-digit figure the parser takes fits its one line", async () => {
+test("six-character figures as numbers are written fit their one line", async () => {
   for (const figure of ["123456", "10,000", "$1,240", "99.9%"]) {
     await postPictureSvg({ ...SPECS.number, figure }, fontkit);
   }
@@ -342,4 +346,16 @@ test("every layout filled to its last line stays clear of what comes next and of
   assert.ok(drawn.screenSlot);
   assert.ok(fieldBottom(drawn.svg, "headline") < drawn.screenSlot.y - 24);
   assert.ok(fieldBottom(drawn.svg, "caption") < footerTop - 40);
+});
+
+test("a picture over the byte limit falls back to a palette PNG, then is refused naming its size", async () => {
+  const json = JSON.parse(JSON.stringify(SPECS.screen));
+  const full = await renderPostPicture(json);
+  assert.equal(full.palette, false);
+  const reduced = await renderPostPicture(json, full.png.length - 1);
+  assert.equal(reduced.palette, true);
+  assert.ok(reduced.png.length < full.png.length);
+  const metadata = await sharp(reduced.png).metadata();
+  assert.deepEqual([metadata.format, metadata.width, metadata.height], ["png", POST_PICTURE.width, POST_PICTURE.height]);
+  await assert.rejects(renderPostPicture(json, 1000), /bytes, over the 1000 a post's image may be/);
 });

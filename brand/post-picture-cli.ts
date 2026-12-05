@@ -33,7 +33,21 @@ async function screenLayer(slot: ScreenSlot): Promise<sharp.OverlayOptions> {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${slot.width}" height="${slot.height}">` +
       `<rect width="${slot.width}" height="${slot.height}" rx="${slot.radius}" fill="#000"/></svg>`,
   );
-  const picture = await sharp(await readFile(new URL(`${slot.name}.png`, SHOWN_PICTURES)))
+  const file = new URL(`${slot.name}.png`, SHOWN_PICTURES);
+  let source: Buffer;
+  try {
+    source = await readFile(file);
+  } catch {
+    throw new Error(`screen "${slot.name}": no approved picture at ${fileURLToPath(file)}`);
+  }
+  const { width = 0, height = 0 } = await sharp(source).metadata();
+  // The slot has the SHOWN entry's proportions; a picture that no longer has them would be stretched.
+  if (Math.abs(width / height - slot.width / slot.height) > 0.01) {
+    throw new Error(
+      `screen "${slot.name}": the approved picture is ${width} × ${height}, not the proportions its SHOWN entry states`,
+    );
+  }
+  const picture = await sharp(source)
     .resize(slot.width, slot.height, { fit: "fill" })
     .composite([{ input: corners, blend: "dest-in" }])
     .png()
@@ -41,24 +55,29 @@ async function screenLayer(slot: ScreenSlot): Promise<sharp.OverlayOptions> {
   return { input: picture, left: slot.x, top: slot.y };
 }
 
-/** Rasterise, place the screen, and encode within the byte limit, or refuse naming the size. */
-export async function renderPostPicture(json: unknown): Promise<{ readonly png: Buffer; readonly alt: string }> {
+/**
+ * Rasterise, place the screen, and encode within the byte limit, or refuse
+ * naming the size. The palette PNG, tried second, keeps the outlined words
+ * sharp, where a re-encode to JPEG would soften them; only its colours are
+ * reduced, and the drawn layouts never reach it.
+ */
+export async function renderPostPicture(
+  json: unknown,
+  maxBytes = POST_PICTURE_MAX_BYTES,
+): Promise<{ readonly png: Buffer; readonly alt: string; readonly palette: boolean }> {
   const spec = parsePostPicture(json);
   const { svg, alt, screenSlot } = await postPictureSvg(spec, fontkit);
   const flat = await sharp(Buffer.from(svg))
     .composite(screenSlot === undefined ? [] : [await screenLayer(screenSlot)])
     .png()
     .toBuffer();
-  let png = await sharp(flat).png({ compressionLevel: 9 }).toBuffer();
-  if (png.length > POST_PICTURE_MAX_BYTES) {
-    png = await sharp(flat).png({ compressionLevel: 9, palette: true }).toBuffer();
-  }
-  if (png.length > POST_PICTURE_MAX_BYTES) {
-    throw new Error(
-      `the picture is ${png.length} bytes, over the ${POST_PICTURE_MAX_BYTES} a post's image may be; a smaller screen picture would fit`,
-    );
-  }
-  return { png, alt };
+  const full = await sharp(flat).png({ compressionLevel: 9 }).toBuffer();
+  if (full.length <= maxBytes) return { png: full, alt, palette: false };
+  const reduced = await sharp(flat).png({ compressionLevel: 9, palette: true }).toBuffer();
+  if (reduced.length <= maxBytes) return { png: reduced, alt, palette: true };
+  throw new Error(
+    `the picture is ${reduced.length} bytes, over the ${maxBytes} a post's image may be; a smaller screen picture would fit`,
+  );
 }
 
 async function main(): Promise<void> {
