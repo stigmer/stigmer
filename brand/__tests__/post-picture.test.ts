@@ -282,10 +282,12 @@ test("the command draws every layout as a PNG within a post's byte limit", async
 
 /** The lowest point any outline of `field` reaches. */
 function fieldBottom(svg: string, field: string): number {
-  const group = svg.match(new RegExp(`<g data-field="${field.replace(/[[\]]/g, "\\$&")}">(.*?)</g>`));
-  assert.ok(group, `${field} is drawn`);
+  const open = `<g data-field="${field}">`;
+  const start = svg.indexOf(open);
+  assert.ok(start >= 0, `${field} is drawn`);
+  const group = svg.slice(start + open.length, svg.indexOf("</g>", start));
   let bottom = Number.NEGATIVE_INFINITY;
-  for (const path of group[1].matchAll(/ d="([^"]*)"/g)) {
+  for (const path of group.matchAll(/ d="([^"]*)"/g)) {
     const numbers = [...path[1].matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
     for (let index = 1; index < numbers.length; index += 2) bottom = Math.max(bottom, numbers[index]);
   }
