@@ -220,7 +220,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "skill-upload-refused": () => skillUploadDropScene("not-a-skill"),
   "agent-profile-manage-access": () => agentProfileScene("owner"),
   "agent-profile-variance-reporter": () => varianceReporterScene(),
-  "agent-profile-variance-reporter-share-children": () => varianceReporterScene(),
+  "agent-profile-variance-reporter-share-children": () => varianceReporterScene("shares"),
   "agent-profile-variance-reporter-evals": () => varianceReporterScene("evals"),
   "agent-make-it-yours": () => agentMakeItYoursScene(true),
   "agent-make-it-yours-member": () => agentMakeItYoursScene(false),

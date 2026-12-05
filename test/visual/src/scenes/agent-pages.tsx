@@ -14,14 +14,20 @@ import type { Drawing } from "./drawing.ts";
 /** What the evals page's Run evals form offers on the variance reporter: its eval, and its ledger plugin. */
 const VARIANCE_REPORTER_EVAL_SOURCES: AgentEvals = { evals: [VARIANCE_REPORTER_EVALS], plugins: [LEDGER] };
 
-/** The variance reporter's page, as its owner sees it in the console; with `evals`, its Evals tab answered. */
-export function varianceReporterScene(evals?: "evals"): Drawing {
+/**
+ * The variance reporter's page, as its owner sees it in the console; with
+ * `evals`, its Evals tab answered; with `shares`, its server taking a new
+ * visibility (the one-organization-per-customer page shares it with every
+ * child organization).
+ */
+export function varianceReporterScene(answers?: "evals" | "shares"): Drawing {
   return {
     inOrganization: true,
     routes: agentRoutes("owner", {
       agent: VARIANCE_REPORTER,
       versions: VARIANCE_REPORTER_VERSIONS,
-      ...(evals === undefined ? {} : { evals: VARIANCE_REPORTER_EVAL_SOURCES }),
+      ...(answers === "evals" ? { evals: VARIANCE_REPORTER_EVAL_SOURCES } : {}),
+      takesVisibility: answers === "shares",
     }),
     render: () => (
       <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>

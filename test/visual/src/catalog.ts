@@ -1836,15 +1836,16 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
     opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
   },
-  // The one-organization-per-customer page shows this scene: the chip opens Manage access, and Child organizations asks first.
+  // The one-organization-per-customer page shows this scene: the chip opens Manage access, Child organizations asks first, and the confirm (the kit's "Make <level>") shares it.
   {
     id: "agent-profile-variance-reporter-share-children",
-    title: "Agent page: the variance reporter's Manage access, Child organizations chosen under General access, its confirm naming every child organization, later ones too",
+    title: "Agent page: the variance reporter's Manage access after sharing it with child organizations, General access reading Child organizations",
     widths: ["desktop"],
     opens: [
       { press: `${CHILD_ORGS_SHARE_EXAMPLE.currentLabel} visibility`, role: "button" },
       { press: `Resource visibility: ${CHILD_ORGS_SHARE_EXAMPLE.currentLabel}`, role: "button", exact: true },
       { press: CHILD_ORGS_SHARE_EXAMPLE.levelLabel, role: "option" },
+      { press: `Make ${CHILD_ORGS_SHARE_EXAMPLE.levelLabel}`, role: "button" },
     ],
   },
   {

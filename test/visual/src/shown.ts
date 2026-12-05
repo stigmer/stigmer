@@ -351,8 +351,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app",
     viewport: { width: 1280, height: 800 },
-    // The second card: x 216 to 1064, y 427 to 538.
-    clip: { x: 208, y: 419, width: 864, height: 127 },
+    // The second card: x 216 to 1064, y 385 to 475; the clip stops in the gaps between the cards.
+    clip: { x: 208, y: 377, width: 864, height: 106 },
   },
   {
     name: "connect-whatsapp",
@@ -367,8 +367,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The third card: x 216 to 1064, y 547 to 658.
-    clip: { x: 208, y: 539, width: 864, height: 127 },
+    // The third card: x 216 to 1064, y 483 to 573; the clip stops in the gaps round the card.
+    clip: { x: 208, y: 475, width: 864, height: 106 },
   },
   {
     name: "channel-app-new",
@@ -615,11 +615,12 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-app-whatsapp-registered",
     title: "Acme WhatsApp registered: the Callback URL and the Verify token to copy into Meta, each with Copy",
     viewport: { width: 1280, height: 800 },
-    // The two rows under Finish setup in Meta, from the Callback URL's label
-    // at y 412 to the Verify token's box at y 542: the hint above them names
-    // an older place in Meta's dashboard than the page does, so it is left
-    // out until the kit's words follow Meta's.
-    clip: { x: 160, y: 404, width: 960, height: 150 },
+    // The window scrolls to the panel once the app is registered. The two
+    // rows under Finish setup in Meta (its card x 152 to 1128, ending at
+    // y 403), from the Callback URL's label at y 259: the hint above them,
+    // ending at y 240, names an older place in Meta's dashboard than the
+    // page does, so it is left out until the kit's words follow Meta's.
+    clip: { x: 144, y: 249, width: 992, height: 162 },
   },
   // The proactive messaging page (docs/channels/send-proactive-messages-with-templates.mdx).
   {
@@ -652,10 +653,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "share-with-child-organizations",
     scene: "agent-profile-variance-reporter-share-children",
-    title: "Share with every child organization?, asked over the variance reporter's Manage access: child organizations created later included, and Make Child organizations",
+    title: "The variance reporter's Manage access after Make Child organizations: General access reads Child organizations",
     viewport: { width: 1280, height: 800 },
-    // The confirm: x 448 to 832, y 291 to 509.
-    clip: { x: 440, y: 283, width: 400, height: 234 },
+    // The dialog: x 416 to 864 from y 179; its General access ends at the divider, y 348.
+    clip: { x: 408, y: 171, width: 464, height: 177 },
   },
   // The operations page (docs/guides/self-hosting/operations.mdx).
   {
