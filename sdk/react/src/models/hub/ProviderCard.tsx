@@ -32,8 +32,11 @@ import type { ModelReadiness, ProviderAvailability, ProviderReadiness } from "..
 import { ProviderKeyForm } from "./ProviderKeyForm.js";
 import { ProviderMark } from "./ProviderMark.js";
 
-/** A model's readiness with the name the registry gives it. */
-export type NamedModelReadiness = ModelReadiness & { readonly displayName: string };
+/**
+ * A model's readiness with the name the registry gives it, and whether the
+ * registry features it (its curated list, the one the model picker opens on).
+ */
+export type NamedModelReadiness = ModelReadiness & { readonly displayName: string; readonly featured?: boolean };
 
 /**
  * What a card offers for its provider, from the server's report and who is
@@ -391,6 +394,26 @@ export function SetupCommand({ provider }: SetupCommandProps) {
 /** How many models a card names per engine before it counts the rest. */
 const MODELS_NAMED = 5;
 
+/** Version numbers compare as numbers ("Sonnet 5.5" after "Sonnet 5", "4.10" after "4.9"). */
+const BY_NAME = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+/**
+ * The order a card names a provider's models in, so the five it shows are
+ * the ones a person adding a key came for (stigmer#3631): the registry's
+ * featured models first, then the rest; within each, names in descending
+ * order with their version numbers compared as numbers, so each family's
+ * newest leads (Sonnet 5.5, Sonnet 5, Sonnet 4.6, then Opus 5.5, …). The
+ * registry lists models alphabetically by id and carries no release date,
+ * so a name's version is the newest-first signal it has. Pure.
+ *
+ * @internal
+ */
+export function unlocksOrder(models: readonly NamedModelReadiness[]): NamedModelReadiness[] {
+  return [...models].sort(
+    (a, b) => Number(b.featured === true) - Number(a.featured === true) || BY_NAME.compare(b.displayName, a.displayName),
+  );
+}
+
 /** The models a provider unlocks, by engine. */
 function Unlocks({
   models,
@@ -401,7 +424,7 @@ function Unlocks({
 }) {
   const engines = HARNESS_OPTIONS.map((harness) => ({
     harness,
-    models: models.filter((model) => model.harness === harness),
+    models: unlocksOrder(models.filter((model) => model.harness === harness)),
   })).filter((engine) => engine.models.length > 0);
   if (engines.length === 0) return null;
   const named = MODELS_NAMED;

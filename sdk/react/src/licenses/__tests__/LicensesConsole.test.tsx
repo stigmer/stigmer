@@ -198,6 +198,7 @@ describe("LicensesConsole detail", () => {
   it.each([
     ["a name and an address", "Ada Lovelace", "ada@stigmer.test", "by Ada Lovelace (ada@stigmer.test)"],
     ["an account called by its address", "ada@stigmer.test", "ada@stigmer.test", "by ada@stigmer.test"],
+    ["an account called by its address in another case", "Ada@Stigmer.test", "ada@stigmer.test", "by ada@stigmer.test"],
     ["an address alone", "", "ada@stigmer.test", "by ada@stigmer.test"],
   ])("names the issuer once: %s", async (_case, displayName, email, line) => {
     const user = userEvent.setup();

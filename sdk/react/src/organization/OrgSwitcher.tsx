@@ -23,6 +23,7 @@ import {
 import { findOrgByRef, useOrg } from "./OrgProvider.js";
 import { CreateOrganizationForm } from "./CreateOrganizationForm.js";
 import { IconButton } from "../button/IconButton.js";
+import { TruncatedText } from "../internal/truncated-text.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -150,7 +151,9 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
           <ChevronsUpDown className="stg:text-sidebar-muted-foreground stg:ml-auto stg:mt-0.5 stg:size-3.5 stg:shrink-0 stg:self-start" />
         </MenuTrigger>
 
-        <MenuContent align="start" side="bottom" sideOffset={4}>
+        {/* Its own reading width, never narrower than the trigger: at the trigger's width a long name wrapped a word
+            to a line beside the sidebar's other controls (stigmer#3630). */}
+        <MenuContent align="start" side="bottom" sideOffset={4} className="stg:w-64 stg:min-w-(--anchor-width) stg:max-w-(--available-width)">
           {hasOrgs && (
             <MenuRadioGroup
               value={activeOrg.metadata?.id ?? ""}
@@ -163,7 +166,7 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
                     className="stg:items-start"
                   >
                     <Building2 className="stg:mt-0.5 stg:size-3.5 stg:shrink-0" />
-                    <OrgLabel org={opened} detail={childOfLabel(opened, orgs)} />
+                    <OrgLabel org={opened} detail={childOfLabel(opened, orgs)} wrap />
                   </MenuRadioItem>
                   <MenuSeparator />
                 </>
@@ -175,7 +178,7 @@ export function OrgSwitcher({ onOrgChanged, className }: OrgSwitcherProps) {
                   className="stg:items-start"
                 >
                   <Building2 className="stg:mt-0.5 stg:size-3.5 stg:shrink-0" />
-                  <OrgLabel org={org} />
+                  <OrgLabel org={org} wrap />
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>
@@ -241,37 +244,51 @@ function childOfLabel(org: Organization, orgs: readonly Organization[]): string 
 
 /**
  * Two-line org label: name (bold) + slug (muted), or `detail` in place of
- * the slug. Used in the trigger (sidebar context → pass
- * `slugClassName="text-sidebar-muted-foreground"`) and in dropdown radio
- * items (popover context → default `text-muted-foreground`).
+ * the slug; a slug that only repeats the name (an organization named from
+ * its address, as a sign-up names one) is drawn once. Used in the trigger
+ * (sidebar context → pass `slugClassName="text-sidebar-muted-foreground"`)
+ * and in dropdown radio items (popover context → default
+ * `text-muted-foreground`).
+ *
+ * A long name is never unreadable (stigmer#3630): in the trigger each line
+ * keeps to one row and shows its whole text on hover when it is cut; in the
+ * menu (`wrap`) each line wraps, so the full name is read where a person
+ * chooses, which is also how keyboard and touch reach it (the hover tooltip
+ * is a pointer's convenience, `TruncatedText`).
  */
 function OrgLabel({
   org,
   slugClassName,
   detail,
+  wrap = false,
 }: {
   org: Organization;
   slugClassName?: string;
   detail?: string;
+  wrap?: boolean;
 }) {
-  const name = org.metadata?.name || org.metadata?.slug;
-  const slug = detail ?? org.metadata?.slug;
+  const name = org.metadata?.name || org.metadata?.slug || "";
+  const second = detail ?? org.metadata?.slug;
+  const slug = second && second !== name ? second : undefined;
+  const nameClass = "stg:text-sm stg:font-medium";
+  const slugClass = cn(
+    "stg:text-xs",
+    // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- OrgLabel renders inside portaled dropdown content (popover context)
+    slugClassName ?? "stg:text-muted-foreground",
+  );
 
   return (
     <span className="stg:min-w-0 stg:flex-1">
-      <span className="stg:block stg:truncate stg:text-sm stg:font-medium">
-        {name}
-      </span>
-      {slug && (
-        <span
-          className={cn(
-            "stg:block stg:truncate stg:text-xs",
-            // eslint-disable-next-line stigmer/no-main-tokens-in-sidebar -- OrgLabel renders inside portaled dropdown content (popover context)
-            slugClassName ?? "stg:text-muted-foreground",
-          )}
-        >
-          {slug}
-        </span>
+      {wrap ? (
+        <>
+          <span className={cn("stg:block stg:break-words", nameClass)}>{name}</span>
+          {slug && <span className={cn("stg:block stg:break-words", slugClass)}>{slug}</span>}
+        </>
+      ) : (
+        <>
+          <TruncatedText text={name} className={nameClass} side="right" />
+          {slug && <TruncatedText text={slug} className={slugClass} side="right" />}
+        </>
       )}
     </span>
   );

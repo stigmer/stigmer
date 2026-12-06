@@ -192,6 +192,9 @@ export type SceneId =
   | "help"
   | "sidebar-recents"
   | "help-none"
+  | "sidebar-org-long"
+  | "sidebar-org-long-open"
+  | "sidebar-account-email-only"
   | "gate-account-checking"
   | "gate-account-provisioning"
   | "gate-account-failed"
@@ -1990,6 +1993,14 @@ const LISTED: readonly Scene[] = [
   { id: "help", title: "The deployment's help link at the sidebar's foot and under a failure note", widths: ["desktop"] },
   { id: "sidebar-recents", title: "The sidebar with conversations under Recents, each with when it last moved", widths: ["desktop"] },
   { id: "help-none", title: "A server that names no help link: no row at the sidebar's foot, no line under the failure", widths: ["desktop"] },
+  { id: "sidebar-org-long", title: "The organization switcher with a long name and slug, each kept to one line in the sidebar", widths: ["desktop"] },
+  {
+    id: "sidebar-org-long-open",
+    title: "The organization menu open: a long name and slug wrapped in full, and a name from an address drawn once",
+    widths: ["desktop"],
+    opens: [{ press: "Organization menu", role: "button" }],
+  },
+  { id: "sidebar-account-email-only", title: "The account chip of a person whose name is their email: the email once", widths: ["desktop"] },
   { id: "gate-account-checking", title: "Gate, your account: checked after signing in", widths: ["desktop"] },
   { id: "gate-account-provisioning", title: "Gate, your account: set up on a first sign-in", widths: ["desktop"] },
   { id: "gate-account-failed", title: "Gate, your account: it could not be set up", widths: ["desktop", "narrow"] },
