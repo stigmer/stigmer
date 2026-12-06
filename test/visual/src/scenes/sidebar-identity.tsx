@@ -21,7 +21,7 @@ const LONG = samples.organization({
 });
 
 /** An organization a sign-up named from the person's address: its name is its slug, cut to 15 characters. */
-const FROM_ADDRESS = samples.organization({ id: "org_00000000000000000000000002", name: "dana-reyes-walk", slug: "dana-reyes-walk" });
+const FROM_ADDRESS = samples.organization({ id: "org_00000000000000000000000002", name: "dana-reyes", slug: "dana-reyes" });
 
 function routes(router: ConnectRouter): void {
   // Several organizations: the sidebar shows the switcher.
@@ -64,6 +64,6 @@ export function sidebarAccountEmailOnlyScene(): Drawing {
   return {
     inOrganization: true,
     routes,
-    render: () => <Sidebar user={{ name: "dana.reyes+walk@example.com", email: "dana.reyes+walk@example.com" }} />,
+    render: () => <Sidebar user={{ name: "dana.reyes@example.com", email: "dana.reyes@example.com" }} />,
   };
 }
