@@ -45,6 +45,7 @@ import {
 import { SETTINGS_ROUTE_DRAWINGS } from "./settings-routes.tsx";
 import { partsScene } from "./parts.tsx";
 import { helpNoneScene, helpScene, sidebarRecentsScene } from "./help.tsx";
+import { sidebarAccountEmailOnlyScene, sidebarOrgLongScene } from "./sidebar-identity.tsx";
 import { AROUND_CONSOLE_DRAWINGS } from "./around-console.tsx";
 import { DESKTOP_SCREEN_DRAWINGS } from "./desktop-screens.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -430,6 +431,9 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   help: helpScene,
   "sidebar-recents": sidebarRecentsScene,
   "help-none": helpNoneScene,
+  "sidebar-org-long": sidebarOrgLongScene,
+  "sidebar-org-long-open": sidebarOrgLongScene,
+  "sidebar-account-email-only": sidebarAccountEmailOnlyScene,
   ...AROUND_CONSOLE_DRAWINGS,
   ...DESKTOP_SCREEN_DRAWINGS,
   ...HOST_CUSTOMIZATION_DRAWINGS,

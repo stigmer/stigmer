@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { ColorMode } from "../color-mode.js";
+import { distinctName } from "./distinct-name.js";
 import {
   Menu,
   MenuContent,
@@ -34,7 +35,7 @@ export interface UserMenuProps {
    */
   readonly user:
     | {
-        /** Display name shown in the trigger and menu header when available. */
+        /** Display name shown in the trigger, above the email, when it is not the email itself. */
         readonly name?: string;
         /** Email shown as secondary identity text. */
         readonly email?: string;
@@ -131,7 +132,10 @@ export function UserMenu({
 
   const hasContentBeforeSignOut = showSettings || showColorScheme || extraItems;
 
-  const displayName = user?.name ?? user?.email;
+  // A name that only repeats the email (an account with no name of its own)
+  // is not shown: the email stands alone, once.
+  const name = distinctName(user?.name, user?.email);
+  const displayName = name ?? user?.email;
   const triggerLabel = user ? "User menu" : "Settings";
 
   return (
@@ -146,12 +150,18 @@ export function UserMenu({
         <UserAvatar name={displayName} />
         {user ? (
           <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:text-left">
-            {user.name && (
+            {name !== undefined && (
               <span className="stg:truncate stg:text-sm stg:font-medium">
-                {user.name}
+                {name}
               </span>
             )}
-            <span className="stg:text-sidebar-muted-foreground stg:truncate stg:text-xs">
+            {/* Alone, the email is the person's one line, drawn as the name would be. */}
+            <span
+              className={cn(
+                "stg:truncate",
+                name !== undefined ? "stg:text-sidebar-muted-foreground stg:text-xs" : "stg:text-sm stg:font-medium",
+              )}
+            >
               {user.email}
             </span>
           </div>

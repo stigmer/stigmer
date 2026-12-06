@@ -116,10 +116,10 @@ export function useModelsHubData(org: string | null): ModelsHubData {
     () =>
       readiness.models === null
         ? null
-        : readiness.models.map((model) => ({
-            ...model,
-            displayName: getByKey(modelKey(model.harness, model.modelId))?.displayName || model.modelId,
-          })),
+        : readiness.models.map((model) => {
+            const info = getByKey(modelKey(model.harness, model.modelId));
+            return { ...model, displayName: info?.displayName || model.modelId, featured: info?.featured === true };
+          }),
     [readiness.models, getByKey],
   );
 
