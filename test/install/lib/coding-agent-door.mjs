@@ -200,8 +200,9 @@ export function normalizeRegistry(url) {
 /**
  * The walk's `npm`, a stand-in first on the coding agent's PATH after the
  * stage's `stigmer` shim: a global install (or any global command) goes to
- * the walk's own `prefix`, named on its command line; every other command
- * runs `realNpm` unchanged. The walk's environment names the prefix too
+ * the walk's own `prefix`, named on its command line ahead of the command's
+ * own arguments, so an end-of-options `--` cannot swallow it; every other
+ * command runs `realNpm` unchanged. The walk's environment names the prefix too
  * (`npm_config_prefix`), but Claude Code's CLAUDE_CODE_SUBPROCESS_ENV_SCRUB,
  * on by default on GitHub Actions, strips every npm setting from the
  * commands it runs, lower and upper case, and an update would then land in
@@ -213,7 +214,7 @@ export function npmStandIn(realNpm, prefix) {
     "#!/bin/sh",
     'for arg in "$@"; do',
     '  case "$arg" in',
-    `    -g|--global|--location=global) exec ${quoted(realNpm)} "$@" --prefix ${quoted(prefix)} ;;`,
+    `    -g|--global|--location=global) exec ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@" ;;`,
     "  esac",
     "done",
     `exec ${quoted(realNpm)} "$@"`,

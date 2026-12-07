@@ -86,9 +86,9 @@
  * so the coding agent's own update replaces it in place, as on a real
  * machine. The coding agent's `npm` is a stand-in that names that prefix on
  * a global command's line (lib/coding-agent-door.mjs `npmStandIn`), since
- * the scrub below strips every npm setting from the environment. Pass also needs the update before the guide was read
- * (lib/coding-agent-door.mjs `staleUpdateProblems`), and the prefix's CLI at
- * <v> after it. `--prompt=checkout` walks this checkout's words instead of
+ * the scrub below strips every npm setting from the environment. Pass also
+ * needs the update before the guide was read (lib/coding-agent-door.mjs
+ * `staleUpdateProblems`), and the prefix's CLI at <v> after it. `--prompt=checkout` walks this checkout's words instead of
  * the live page's: the one way to prove a prompt change against published
  * CLIs before the release that publishes the page. Both need `--published`,
  * because this checkout's own packs rank below any real release.

@@ -511,10 +511,12 @@ test("the walk's npm sends a global install to the walk's prefix, and passes eve
     writeFileSync(standIn, npmStandIn(fakeNpm, prefix), { mode: 0o755 });
     const args = (...given) => execFileSync(standIn, given, { encoding: "utf-8", env: { PATH: "/usr/bin:/bin" } }).trimEnd().split("\n");
 
-    assert.deepEqual(args("install", "-g", "@stigmer/cli@latest"), ["install", "-g", "@stigmer/cli@latest", "--prefix", prefix]);
-    assert.deepEqual(args("i", "--global", "@stigmer/cli"), ["i", "--global", "@stigmer/cli", "--prefix", prefix]);
-    assert.deepEqual(args("install", "--location=global", "@stigmer/cli"), ["install", "--location=global", "@stigmer/cli", "--prefix", prefix]);
-    assert.deepEqual(args("ls", "-g", "--depth=0"), ["ls", "-g", "--depth=0", "--prefix", prefix]);
+    assert.deepEqual(args("install", "-g", "@stigmer/cli@latest"), ["--prefix", prefix, "install", "-g", "@stigmer/cli@latest"]);
+    assert.deepEqual(args("i", "--global", "@stigmer/cli"), ["--prefix", prefix, "i", "--global", "@stigmer/cli"]);
+    assert.deepEqual(args("install", "--location=global", "@stigmer/cli"), ["--prefix", prefix, "install", "--location=global", "@stigmer/cli"]);
+    assert.deepEqual(args("ls", "-g", "--depth=0"), ["--prefix", prefix, "ls", "-g", "--depth=0"]);
+    // An end-of-options `--` never swallows the prefix: it comes first.
+    assert.deepEqual(args("exec", "-g", "--", "stigmer", "--version"), ["--prefix", prefix, "exec", "-g", "--", "stigmer", "--version"]);
     // The walk's own installs of the app's packages, and every read, are local.
     assert.deepEqual(args("install", "--no-audit", "--no-fund", "--loglevel=error"), ["install", "--no-audit", "--no-fund", "--loglevel=error"]);
     assert.deepEqual(args("view", "@stigmer/cli", "version"), ["view", "@stigmer/cli", "version"]);

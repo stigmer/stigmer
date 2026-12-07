@@ -14,8 +14,8 @@
 // token route), so their My vault holds no login at the server's address and
 // the chat must offer one. The app is the tutorial's, as step three runs it,
 // with the reader's two edits: the agent's name and their user. Its chat
-// under `#root` is measured for text placement once the tool call is drawn
-// (helpers/text-placement.ts).
+// under `#root` is measured for text placement while it offers the sign-in,
+// and again once the tool call is drawn (helpers/text-placement.ts).
 //
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -103,6 +103,7 @@ test.describe("a tool server in an agent's own file signs its app user in", () =
         await app.goto(`http://localhost:${APP_PORT}`);
         const signIn = app.getByRole("button", { name: `Sign in to ${OWN_SERVER}`, exact: true });
         await expect(signIn, "the chat offers the agent's own server's sign-in").toBeVisible({ timeout: 60_000 });
+        await expectTextPlaced(app, "#root");
 
         const opened = appContext.waitForEvent("page");
         await signIn.click();

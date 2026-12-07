@@ -40,8 +40,8 @@
 // started, as that user: one started without the agent fails naming that,
 // before the tool's result is awaited (stigmer/stigmer#3550).
 //
-// Dana's chat under `#root` is measured for text placement once her tool
-// call is drawn (helpers/text-placement.ts).
+// Dana's chat and Omar's under `#root` are each measured for text placement
+// once their tool call is drawn (helpers/text-placement.ts).
 //
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -331,6 +331,7 @@ test.describe("an app's signed-in users reach its own tool server with their own
         expect(result).not.toContain(DANA.id);
         await expect(omar.getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
         await drainModel(target.model);
+        await expectTextPlaced(omar, "#root");
       });
 
       await test.step("Dana's answer to an approval sends her token as it is then, not as it was at her message", async () => {

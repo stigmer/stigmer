@@ -37,7 +37,7 @@ const PRERELEASE_TAG = /^v\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/;
 const ON_MAIN = new Set(["identical", "behind"]);
 /**
  * The older CLI the door's empty-folder walk starts from. 0.2.0 is the
- * version a bare `npm install -g @stigmer/cli` picks on Node 23 (0.3.0 on
+ * version a bare `npm install -g @stigmer/cli` picks on Node 23 (0.3.0 onward
  * declare `node >=22.19.0 <23 || >=24`), so it is what a developer on that
  * Node holds. Its guide is the oldest the update must replace: it has no
  * step that reads the developer's app or wires its tools, so followed as

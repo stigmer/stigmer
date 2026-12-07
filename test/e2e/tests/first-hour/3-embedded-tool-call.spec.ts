@@ -22,7 +22,8 @@
 // app keeps the template's own stylesheet, which centers everything under
 // `#root`, and the chat's text still starts at the start edge (#3491). The
 // chat under `#root` is measured for text placement there, and again once
-// the tool call is drawn (helpers/text-placement.ts); the page around it is
+// the tool call is drawn, and so is the page the login returns to, when its
+// window stays open (helpers/text-placement.ts); the page around the chat is
 // the app's own.
 //
 // The earlier pages' state (the `report-backend` service account and its
@@ -112,6 +113,7 @@ test.describe("a developer's app, on its own address, signs its user in to the t
         if (!popup.isClosed()) {
           await expect(popup.getByRole("heading", { name: /^You're signed in at / })).toBeVisible();
           await expect(popup.getByText("Connected")).toHaveCount(0);
+          await expectTextPlaced(popup);
         }
       });
 
