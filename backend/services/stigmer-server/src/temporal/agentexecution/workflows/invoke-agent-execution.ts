@@ -74,10 +74,20 @@
  *     immediately (buffered signal semantics).
  *   - HITL loop: while the runner reports WAITING_FOR_APPROVAL, persist
  *     the phase, count the turn's open gates in its session's log
- *     (CountOpenGates), and either wait for approvalGateResolved or fail fast after
- *     MAX_ZERO_GATE_CYCLES empty-gate cycles. File review never holds a
- *     turn (stigmer#1471): a turn with review on ends with its edits
- *     applied, and its change sets are decided after it.
+ *     (CountOpenGates), and either wait for approvalGateResolved or, on
+ *     an empty gate, carry on. An empty gate is the fast path when an
+ *     answer arrived since the last cycle (a person, or
+ *     `--approve-default`, answered before the workflow looked:
+ *     stigmer#3637); with no answer it is an inconsistency, failed fast
+ *     after MAX_ZERO_GATE_CYCLES such cycles. The signal buffer is also an
+ *     answer ledger (every approvalGateResolved received, never taken
+ *     back), and a wait takes only an answer that arrived after its read
+ *     began, so a quick answer's signal never lets a later ask skip its
+ *     wait; that wait is behind `patched()` (HITL_FRESH_ANSWER_PATCH_ID),
+ *     and the fast path changes no command a history recorded, so it
+ *     needs none. File review never holds a turn (stigmer#1471): a turn
+ *     with review on ends with its edits applied, and its change sets are
+ *     decided after it.
  *   - The previous turn's file review closes first: a message turn's
  *     workflow runs the CloseFileReview local activity before the runner,
  *     keeping the previous turn's undecided edits now that this message
@@ -213,15 +223,26 @@ import type { InvokeAgentExecutionWorkflowInput } from "../workflow-input.js";
 const MAX_APPROVAL_CYCLES = 100;
 
 /**
- * Bounds consecutive HITL cycles tolerated with phase=WAITING_FOR_APPROVAL
- * but an EMPTY gate. Once the runner↔backend finalize contract holds
- * this state is unreachable; if it
- * occurs the workflow fails fast rather than tight-looping the full agent
- * activity to MAX_APPROVAL_CYCLES (the production "RUNNING↔WAITING"
- * churn). The small tolerance absorbs a transient read race between the
- * runner's WAITING persist and this workflow's DB read.
+ * Bounds consecutive HITL cycles tolerated with phase=WAITING_FOR_APPROVAL,
+ * an EMPTY gate and no answer since the last cycle. A gate answered before
+ * the workflow read it is empty because it was answered, and resets the
+ * count (stigmer#3637); an answer that lands during the read counts on the
+ * next cycle. With no answer, the state is unreachable once the
+ * runner↔backend finalize contract holds; if it occurs the workflow fails
+ * fast rather than tight-looping the full agent activity to
+ * MAX_APPROVAL_CYCLES (the production "RUNNING↔WAITING" churn). The small
+ * tolerance absorbs a transient read race between the runner's WAITING
+ * persist and this workflow's DB read.
  */
 const MAX_ZERO_GATE_CYCLES = 3;
+
+/**
+ * The `patched()` id that gates a HITL wait taking only an answer that
+ * arrived after its read began (module header), instead of any signal the
+ * buffer holds. Wire constant: a history that took the patched path
+ * records it.
+ */
+export const HITL_FRESH_ANSWER_PATCH_ID = "hitl-wait-for-fresh-answer";
 
 /** Maximum pause/resume cycles — prevents infinite loops. */
 const MAX_PAUSE_CYCLES = 100;
@@ -617,13 +638,29 @@ interface SignalBuffers {
   /** Pending pause reasons; each monitor consumes exactly one. */
   readonly pauseQueue: string[];
   consumeResume(): Promise<void>;
+  /**
+   * Takes one buffered approvalGateResolved, waiting for one if none is
+   * buffered: the wait a history recorded before HITL_FRESH_ANSWER_PATCH_ID.
+   */
   consumeApprovalGateResolved(): Promise<void>;
+  /** The approvalGateResolved signals received so far: the answer ledger, never taken back. */
+  answers(): number;
+  /** Resolves once the ledger holds more than `after` answers. */
+  waitForAnswer(after: number): Promise<void>;
 }
 
+/**
+ * The workflow's signal buffers, installed once per workflow so they span
+ * its attempts (pause, recovery). approvalGateResolved is kept twice: as
+ * a count each recorded wait takes one from, and as a ledger the HITL
+ * loop reads by position, so it can tell an answer that arrived since it
+ * last looked from one an earlier ask already had.
+ */
 function installSignalBuffers(): SignalBuffers {
   const pauseQueue: string[] = [];
   let resumePending = 0;
   let approvalPending = 0;
+  let approvalsReceived = 0;
   setHandler(pauseSignal, (reason?: string) => {
     pauseQueue.push(reason ?? "");
   });
@@ -632,6 +669,7 @@ function installSignalBuffers(): SignalBuffers {
   });
   setHandler(approvalGateResolvedSignal, () => {
     approvalPending++;
+    approvalsReceived++;
   });
   return {
     pauseQueue,
@@ -642,6 +680,12 @@ function installSignalBuffers(): SignalBuffers {
     async consumeApprovalGateResolved() {
       await condition(() => approvalPending > 0);
       approvalPending--;
+    },
+    answers() {
+      return approvalsReceived;
+    },
+    async waitForAnswer(after: number) {
+      await condition(() => approvalsReceived > after);
     },
   };
 }
@@ -1396,12 +1440,21 @@ interface HitlLoopOptions {
  * log alone: file review never holds a turn (filereview/gate.ts). TurnSeq is the approvalCycle:
  * the runner mints the deterministic change-set id `executionId:turnSeq`
  * from it, so the file record stays idempotent across Temporal retries.
+ *
+ * The loop keeps its own position in the answer ledger (`answersCounted`):
+ * an empty gate with an answer past it was answered before the workflow
+ * looked, and an open gate waits for an answer past the read's own
+ * position. Both rest on the one signal the answer pipeline sends, once the
+ * run's last open ask is answered (domain/session/hitl/answer.ts,
+ * `signalWhenResolved`): the runner has stopped when the loop reads, so if
+ * the read finds an ask open, every answer before it was an earlier ask's.
  */
 async function executeWithHitlLoop(
   options: HitlLoopOptions,
 ): Promise<RunnerActivityResult> {
   const { executionId, signals } = options;
 
+  let answersCounted = signals.answers();
   let result = await options.firstInvoke();
   if (result === null || result === undefined) {
     log.error("Agent activity returned NULL status", { executionId });
@@ -1433,46 +1486,67 @@ async function executeWithHitlLoop(
       "Failed to persist WAITING_FOR_APPROVAL status before signal wait (non-fatal)",
     );
 
-    // Re-read the gate from the system of record; a read failure
-    // defaults to 1 (wait for the signal — failing open would re-invoke
+    // Re-read the gate from the system of record; a read failure counts
+    // as an open gate (wait for the signal — failing open would re-invoke
     // against an undecided gate).
+    const answersBeforeRead = signals.answers();
     const gateCount = await readGateCount(executionId, options.sessionId);
 
     log.info("Execution waiting at HITL gate — waiting for approvalGateResolved signal", {
       executionId,
       cycle: approvalCycle,
-      gateCount,
+      gateCount: gateCount ?? 1,
     });
 
     if (gateCount === 0) {
-      // WAITING_FOR_APPROVAL with an empty gate is an inconsistency the
-      // finalize contract should make impossible. Tolerate a few
-      // consecutive occurrences (transient read race) then fail fast,
-      // rather than tight-looping the full activity to
-      // MAX_APPROVAL_CYCLES.
-      zeroGateCycles++;
-      if (zeroGateCycles > MAX_ZERO_GATE_CYCLES) {
-        log.error(
-          "WAITING_FOR_APPROVAL with empty HITL gate across consecutive cycles — failing fast to avoid a tight re-invocation loop",
+      if (signals.answers() > answersCounted) {
+        // Answered before the turn waited (stigmer#3637): the gate is
+        // empty because its asks were answered, which is the fast path.
+        log.info("The gate was answered before the turn waited", {
+          executionId,
+          cycle: approvalCycle,
+        });
+        zeroGateCycles = 0;
+      } else {
+        // WAITING_FOR_APPROVAL with an empty gate and no answer is an
+        // inconsistency the finalize contract should make impossible.
+        // Tolerate a few consecutive occurrences (transient read race)
+        // then fail fast, rather than tight-looping the full activity to
+        // MAX_APPROVAL_CYCLES.
+        zeroGateCycles++;
+        if (zeroGateCycles > MAX_ZERO_GATE_CYCLES) {
+          log.error(
+            "WAITING_FOR_APPROVAL with empty HITL gate across consecutive cycles — failing fast to avoid a tight re-invocation loop",
+            { executionId, cycle: approvalCycle, zeroGateCycles },
+          );
+          throw new Error(
+            `execution stuck in WAITING_FOR_APPROVAL with an empty HITL gate after ${zeroGateCycles} consecutive cycles - gate propagation is broken`,
+          );
+        }
+        log.warn(
+          "HITL gate is empty but phase is WAITING_FOR_APPROVAL — re-invoking (bounded) to resolve inconsistency",
           { executionId, cycle: approvalCycle, zeroGateCycles },
         );
-        throw new Error(
-          `execution stuck in WAITING_FOR_APPROVAL with an empty HITL gate after ${zeroGateCycles} consecutive cycles - gate propagation is broken`,
-        );
       }
-      log.warn(
-        "HITL gate is empty but phase is WAITING_FOR_APPROVAL — re-invoking (bounded) to resolve inconsistency",
-        { executionId, cycle: approvalCycle, zeroGateCycles },
-      );
     } else {
       zeroGateCycles = 0;
       await options.onPark();
-      await signals.consumeApprovalGateResolved();
+      if (!patched(HITL_FRESH_ANSWER_PATCH_ID)) {
+        await signals.consumeApprovalGateResolved();
+      } else if (gateCount === undefined) {
+        // An unread gate may have been answered before the read: an
+        // answer since the last cycle is taken, not waited for again.
+        await signals.waitForAnswer(answersCounted);
+      } else {
+        // An open ask: every answer before the read was an earlier ask's.
+        await signals.waitForAnswer(answersBeforeRead);
+      }
       log.info("Received approvalGateResolved signal", {
         executionId,
         cycle: approvalCycle,
       });
     }
+    answersCounted = signals.answers();
 
     log.info("Re-invoking agent after HITL gate resolved", {
       executionId,
@@ -1727,9 +1801,13 @@ async function persistResumedStatus(executionId: string): Promise<void> {
 /**
  * The turn's open gates (module header, HITL loop), counted from the
  * session's log by CountOpenGates (filereview/gate.ts). A failed count is
- * 1, so the turn waits for the signal.
+ * undefined, which the loop treats as an open gate, so the turn waits for
+ * the signal.
  */
-async function readGateCount(executionId: string, sessionId: string): Promise<number> {
+async function readGateCount(
+  executionId: string,
+  sessionId: string,
+): Promise<number | undefined> {
   try {
     return await localActivities[COUNT_OPEN_GATES_ACTIVITY_NAME](executionId, sessionId);
   } catch (error) {
@@ -1740,7 +1818,7 @@ async function readGateCount(executionId: string, sessionId: string): Promise<nu
       "Failed to count the turn's open gates (non-fatal, will wait for signal)",
       { executionId, error: errorMessage(error) },
     );
-    return 1;
+    return undefined;
   }
 }
 
