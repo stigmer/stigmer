@@ -48,7 +48,7 @@ const DOCS = join(ROOT, "docs");
 /** The line that marks output left out: doc-steps.mjs's `// …` without the comment syntax output has no use for. */
 const CUT = "…";
 
-/** The page kinds whose readers follow steps (T03's compare steps). */
+/** The page kinds whose readers follow steps and compare what they see with the page. */
 const STEP_KINDS: readonly string[] = ["how-to", "tutorial"];
 
 /** The attributes a `text` fence on a step page carries exactly one of. */
