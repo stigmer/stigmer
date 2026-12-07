@@ -805,10 +805,5 @@
   },
   "session-steps-opened": {
     "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 2px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
-  },
-  "plugin-detail-tools": {
-    "edge-inset ul \"read_postings Reads an account's postings for a period. post\": left 10px from its border": "The Check tools listing's rows on its border, stigmer#3617",
-    "edge-inset ul \"read_postings Reads an account's postings for a period. post\": top 6px from its border": "The Check tools listing's rows on its border, stigmer#3617",
-    "edge-inset ul \"read_postings Reads an account's postings for a period. post\": bottom 6px from its border": "The Check tools listing's rows on its border, stigmer#3617"
   }
 }

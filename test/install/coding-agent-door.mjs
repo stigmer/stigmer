@@ -84,9 +84,11 @@
  * older CLI starts: @stigmer/cli at <old> is installed globally into the
  * walk's npm prefix, and the shim runs whatever `stigmer` that prefix holds,
  * so the coding agent's own update replaces it in place, as on a real
- * machine. Pass also needs the update before the guide was read
- * (lib/coding-agent-door.mjs `staleUpdateProblems`), and the prefix's CLI at
- * <v> after it. `--prompt=checkout` walks this checkout's words instead of
+ * machine. The coding agent's `npm` is a stand-in that names that prefix on
+ * a global command's line (lib/coding-agent-door.mjs `npmStandIn`), since
+ * the scrub below strips every npm setting from the environment. Pass also
+ * needs the update before the guide was read (lib/coding-agent-door.mjs
+ * `staleUpdateProblems`), and the prefix's CLI at <v> after it. `--prompt=checkout` walks this checkout's words instead of
  * the live page's: the one way to prove a prompt change against published
  * CLIs before the release that publishes the page. Both need `--published`,
  * because this checkout's own packs rank below any real release.
@@ -118,7 +120,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
@@ -134,6 +136,7 @@ import {
   fetchPagePrompt,
   freePort,
   npmRegistryFlags,
+  npmStandIn,
   orderProblems,
   parseDoorArgs,
   runClaude,
@@ -364,8 +367,12 @@ async function main() {
   const scratch = mkdtempSync(join(tmpdir(), "stigmer-door-"));
   const appDir = join(scratch, DOOR_APP_FOLDERS[args.repo]);
   const npmPrefix = join(scratch, "npm-global");
+  const npmBin = join(scratch, "npm-bin");
   const streamPath = join(scratch, "stream.jsonl");
-  for (const dir of [appDir, npmPrefix]) mkdirSync(dir, { recursive: true });
+  for (const dir of [appDir, npmPrefix, npmBin]) mkdirSync(dir, { recursive: true });
+  const realNpm = join(dirname(process.execPath), "npm");
+  check(existsSync(realNpm), `no npm beside this Node: ${realNpm}`);
+  writeFileSync(join(npmBin, "npm"), npmStandIn(realNpm, npmPrefix), { mode: 0o755 });
   log(`scratch=${scratch}; the folder: ${args.repo}`);
 
   // Stopped by hand (Ctrl-C, a kill), the run still tears its stack down.
@@ -430,7 +437,7 @@ async function main() {
       writeFileSync(join(appDir, ".npmrc"), npmrc);
     }
 
-    const env = { ...stage.env(process.env, [join(npmPrefix, "bin")]), npm_config_prefix: npmPrefix };
+    const env = { ...stage.env(process.env, [npmBin, join(npmPrefix, "bin")]), npm_config_prefix: npmPrefix };
     // The shop's one tool-server setting names the stage's copy, as it names Stigmer's public copy on Cloud.
     if (args.repo === "empty") Object.assign(env, { PORT: String(appPort), ORDER_DESK_TOOLS_URL: stage.orderDesk.mcpUrl });
     delete env.DOOR_ANTHROPIC_API_KEY;

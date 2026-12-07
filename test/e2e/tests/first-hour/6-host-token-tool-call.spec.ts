@@ -40,6 +40,9 @@
 // started, as that user: one started without the agent fails naming that,
 // before the tool's result is awaited (stigmer/stigmer#3550).
 //
+// Dana's chat and Omar's under `#root` are each measured for text placement
+// once their tool call is drawn (helpers/text-placement.ts).
+//
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -50,6 +53,7 @@ import { TOOL, expect, journeySkipReason, test } from "../../fixtures/first-hour
 import { diagEnabled, diagLogPath } from "../../fixtures/diag";
 import { anthropicText, anthropicToolUses } from "../../fixtures/mock-llm";
 import { APP_PORT, packKit, runTutorial, type TutorialRun } from "../../helpers/embed-tutorial";
+import { expectTextPlaced } from "../../helpers/text-placement";
 import { MockControl } from "../../helpers/mock-llm-control";
 import {
   appUserClient,
@@ -302,6 +306,7 @@ test.describe("an app's signed-in users reach its own tool server with their own
         await expect(dana.getByRole("button", { name: /^Sign in/ }), "no sign-in is offered").toHaveCount(0);
         await expect(dana.getByText(new RegExp(`needs ${LOGIN_KEY}`)), "the message is never refused for the login").toHaveCount(0);
         await drainModel(target.model);
+        await expectTextPlaced(dana, "#root");
       });
 
       await test.step("Omar, signed in to the same app, calls it as himself, and a message he sends while the turn works waits in its queue", async () => {
@@ -326,6 +331,7 @@ test.describe("an app's signed-in users reach its own tool server with their own
         expect(result).not.toContain(DANA.id);
         await expect(omar.getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
         await drainModel(target.model);
+        await expectTextPlaced(omar, "#root");
       });
 
       await test.step("Dana's answer to an approval sends her token as it is then, not as it was at her message", async () => {

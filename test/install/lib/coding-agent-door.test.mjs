@@ -21,13 +21,13 @@
 // prose beside it.
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, copyEvidence, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, copyEvidence, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -495,5 +495,32 @@ test("the evidence copy keeps each file's path, skips any file holding the model
     assert.deepEqual(copyEvidence(scratch, join(root, "on-a-sign-in"), "").skipped, [], "no key (Claude Code's own sign-in): nothing to look for");
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Claude Code's CLAUDE_CODE_SUBPROCESS_ENV_SCRUB (on by default on GitHub
+// Actions) strips every npm_config_* from the commands the coding agent runs,
+// so the walk's prefix reaches a global install on its command line instead.
+test("the walk's npm sends a global install to the walk's prefix, and passes everything else through unchanged", () => {
+  const dir = mkdtempSync(join(tmpdir(), "door-npm-"));
+  try {
+    const fakeNpm = join(dir, "real-npm");
+    writeFileSync(fakeNpm, '#!/bin/sh\nfor arg in "$@"; do printf "%s\\n" "$arg"; done\n', { mode: 0o755 });
+    const prefix = join(dir, "it's npm-global");
+    const standIn = join(dir, "npm");
+    writeFileSync(standIn, npmStandIn(fakeNpm, prefix), { mode: 0o755 });
+    const args = (...given) => execFileSync(standIn, given, { encoding: "utf-8", env: { PATH: "/usr/bin:/bin" } }).trimEnd().split("\n");
+
+    assert.deepEqual(args("install", "-g", "@stigmer/cli@latest"), ["--prefix", prefix, "install", "-g", "@stigmer/cli@latest"]);
+    assert.deepEqual(args("i", "--global", "@stigmer/cli"), ["--prefix", prefix, "i", "--global", "@stigmer/cli"]);
+    assert.deepEqual(args("install", "--location=global", "@stigmer/cli"), ["--prefix", prefix, "install", "--location=global", "@stigmer/cli"]);
+    assert.deepEqual(args("ls", "-g", "--depth=0"), ["--prefix", prefix, "ls", "-g", "--depth=0"]);
+    // An end-of-options `--` never swallows the prefix: it comes first.
+    assert.deepEqual(args("exec", "-g", "--", "stigmer", "--version"), ["--prefix", prefix, "exec", "-g", "--", "stigmer", "--version"]);
+    // The walk's own installs of the app's packages, and every read, are local.
+    assert.deepEqual(args("install", "--no-audit", "--no-fund", "--loglevel=error"), ["install", "--no-audit", "--no-fund", "--loglevel=error"]);
+    assert.deepEqual(args("view", "@stigmer/cli", "version"), ["view", "@stigmer/cli", "version"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

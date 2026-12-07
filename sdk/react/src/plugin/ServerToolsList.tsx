@@ -31,7 +31,7 @@ export function ServerToolsList({ serverName, tools }: { readonly serverName: st
             aria-label={`Tools of ${serverName}`}
           >
             {tools.tools.map((tool) => (
-              <li key={tool.name} className="stg:flex stg:flex-col stg:gap-0.5 stg:px-2.5 stg:py-1.5">
+              <li key={tool.name} className="stg:flex stg:flex-col stg:gap-0.5 stg:px-3 stg:py-2">
                 <span className="stg:flex stg:items-center stg:gap-2">
                   <span className="stg:font-mono stg:text-xs stg:text-foreground">{tool.name}</span>
                   {tool.destructive && <Tag>Destructive</Tag>}

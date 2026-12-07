@@ -198,6 +198,31 @@ export function normalizeRegistry(url) {
 }
 
 /**
+ * The walk's `npm`, a stand-in first on the coding agent's PATH after the
+ * stage's `stigmer` shim: a global install (or any global command) goes to
+ * the walk's own `prefix`, named on its command line ahead of the command's
+ * own arguments, so an end-of-options `--` cannot swallow it; every other
+ * command runs `realNpm` unchanged. The walk's environment names the prefix too
+ * (`npm_config_prefix`), but Claude Code's CLAUDE_CODE_SUBPROCESS_ENV_SCRUB,
+ * on by default on GitHub Actions, strips every npm setting from the
+ * commands it runs, lower and upper case, and an update would then land in
+ * the runner's own Node and leave the walk's older CLI in place.
+ */
+export function npmStandIn(realNpm, prefix) {
+  const quoted = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+  return [
+    "#!/bin/sh",
+    'for arg in "$@"; do',
+    '  case "$arg" in',
+    `    -g|--global|--location=global) exec ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@" ;;`,
+    "  esac",
+    "done",
+    `exec ${quoted(realNpm)} "$@"`,
+    "",
+  ].join("\n");
+}
+
+/**
  * The npm flags that name both registries for one command: @stigmer/* from
  * `registry`, everything else from npm's public registry. Flags outrank every
  * npmrc, so the machine's own config cannot reroute the read.

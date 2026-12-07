@@ -1,8 +1,7 @@
-import { auditTextPlacement, type PlacementBreak } from "@stigmer/test-support/layout-audit";
-import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures";
 import { createTestAgent } from "../../fixtures/seed-helpers";
 import { PAGE_BUDGET_MS, openSettingsPage, openSettingsPages, settled } from "../../helpers/console-pages";
+import { placementBreaks } from "../../helpers/text-placement";
 
 /**
  * The console's own pages, read for text placement: no text line or control
@@ -13,19 +12,14 @@ import { PAGE_BUDGET_MS, openSettingsPage, openSettingsPages, settled } from "..
  * kit, on the dashboard, the Library, an agent's page and each of its tabs,
  * the marketplace and every settings page the navigation links.
  *
- * The rules are test/support's `layout-audit`, run in the page; the gallery's
- * three older rules (type scale, step rhythm, spacing tokens) stay the
- * gallery's, with its pending list.
+ * The rules are test/support's `layout-audit`, run in the page through
+ * helpers/text-placement.ts, which the first-hour journey shares to measure
+ * every page it opens; the gallery's three older rules (type scale, step
+ * rhythm, spacing tokens) stay the gallery's, with its pending list.
  *
  * Prerequisites:
  * - Local dev server (auto-started by Playwright config)
  */
-
-/** The page's placement breaks, one per line. */
-async function placementBreaks(page: Page): Promise<string[]> {
-  const found: readonly PlacementBreak[] = await page.evaluate(auditTextPlacement, "body");
-  return found.map((one) => `${one.rule} ${one.where}: ${one.detail}`);
-}
 
 test.describe("KIT-15 the console's pages keep text off borders and apart", () => {
   test("the dashboard", async ({ page }) => {
