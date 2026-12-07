@@ -53,7 +53,7 @@ env:
   # smallest related set of tests and no engine, chosen because it has
   # not-noticed changes for the confirm step to apply (seven, all confirmed,
   # 2026-10-02), so the check reaches every stage up to the issue body.
-  SELF_TEST_TARGET: runner-middleware-pricing-guards
+  SELF_TEST_TARGET: runner-budgets
   SELF_TEST_PACKAGE: backend/services/runner
   SELF_TEST_FILE: backend/services/runner/src/shared/model-pricing.ts
 

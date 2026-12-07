@@ -21,12 +21,16 @@
  *         "title": "the server's authorization decisions",
  *         "package": "backend/services/stigmer-server",
  *         "mutate": ["src/authorization/**\/*.ts", "!src/authorization/**\/__tests__/**"],
- *         "concurrency": 2
+ *         "concurrency": 2,
+ *         "priority": 1
  *       }
  *     },
  *     "check": "make sweep TARGET={target} ONLY=<file>"
  *   }
- * `mutate` is relative to the package, as Stryker reads it. The engines a
+ * `mutate` is relative to the package, as Stryker reads it. `priority`,
+ * required, says how dangerous an unchecked line in the target is, from 1 to
+ * 4 (`PRIORITIES` says what each means); the issue carries it, hidden and in
+ * words, and the findings are worked in that order. The engines a
  * target's tests need (Postgres, OpenFGA) are the caller's to provide, with
  * `STIGMER_TEST_GATE=1` so a missing one fails instead of skipping: a sweep
  * whose database suites skipped would report every line only they check as
@@ -125,6 +129,18 @@ export const FAILURE_LABEL = "mutation-sweep-failure";
 
 const TARGET_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
+/**
+ * What each target priority means, most dangerous first. A target names one,
+ * its issue shows it in these words, and the findings are worked 1 before 2
+ * before 3 before 4. A target that mixes two is split, so its issue has one.
+ */
+export const PRIORITIES = Object.freeze({
+  1: "access and agent safety",
+  2: "money and usage",
+  3: "the engine's other decisions",
+  4: "what users see",
+});
+
 /** Where a `check` command puts the target's name. */
 export const TARGET_PLACEHOLDER = "{target}";
 
@@ -159,6 +175,9 @@ export function readTargets(text) {
     }
     if (target?.concurrency !== undefined && !(Number.isInteger(target.concurrency) && target.concurrency >= 1)) {
       problems.push(`target "${name}": "concurrency" is a whole number of test workers, at least 1`);
+    }
+    if (!(Number.isInteger(target?.priority) && Object.hasOwn(PRIORITIES, target.priority))) {
+      problems.push(`target "${name}": "priority" is a whole number from 1 (most dangerous) to 4: ${Object.entries(PRIORITIES).map(([n, meaning]) => `${n} ${meaning}`).join(", ")}`);
     }
   }
   return { targets, check, problems };
@@ -603,6 +622,17 @@ export function targetOfBody(body) {
   return match ? match[1] : undefined;
 }
 
+/** The hidden line that names an issue's priority, from its target's `priority`. */
+export function priorityMarker(priority) {
+  return `<!-- ${MARKER}:priority=${priority} -->`;
+}
+
+/** The priority an issue body's marker names, or undefined for a body that names none (one written before priorities). */
+export function priorityOfBody(body) {
+  const match = new RegExp(`<!-- ${MARKER}:priority=([1-9]) -->`).exec(body ?? "");
+  return match && Object.hasOwn(PRIORITIES, match[1]) ? Number(match[1]) : undefined;
+}
+
 /**
  * The open issues whose target `targets` no longer names: a target removed
  * from the file, or renamed, which no run will rewrite again. A closed one is
@@ -675,7 +705,8 @@ function byFileEntries(findings) {
 
 /**
  * The issue for one target: its title, and a body a person can act on that
- * also carries, hidden, the target's name and this run's finding keys.
+ * also carries, hidden, the target's name, its priority and this run's
+ * finding keys.
  */
 export function renderIssue({ name, target, check, summary, change, commit, runUrl }) {
   const notNoticed = summary.findings.filter((f) => f.status === "Survived" && !f.harmless);
@@ -684,6 +715,7 @@ export function renderIssue({ name, target, check, summary, change, commit, runU
   const title = `Mutation sweep: ${target.title} -- ${notNoticed.length} change${notNoticed.length === 1 ? "" : "s"} no test notices`;
   const c = summary.counts;
   const facts = [
+    `priority ${target.priority} of 4: ${PRIORITIES[target.priority]}`,
     runUrl ? `[run](${runUrl})` : undefined,
     commit ? `at \`${commit.slice(0, 9)}\`` : undefined,
     `${c.killed + c.timeout + c.refuted} of ${c.total} changes caught${summary.score === undefined ? "" : ` (${summary.score}%)`}`,
@@ -692,6 +724,7 @@ export function renderIssue({ name, target, check, summary, change, commit, runU
   ].filter(Boolean);
   const body = [
     targetMarker(name),
+    priorityMarker(target.priority),
     `The weekly mutation sweep planted ${c.total} small changes, one at a time, in ${target.title} (\`${target.package}\`: ${target.mutate.map((g) => `\`${g}\``).join(", ")}), and ran every test that imports the file. The changes under "Not noticed" were **not noticed**: every one of those tests still passed with the change in place. Each was applied again for real, outside Stryker, with the same result, except those marked "(not re-checked)", which are Stryker's verdict alone.`,
     "",
     "A finding is closed by a test that fails when the code is changed that way. When the change truly makes no difference (two ways of writing the same thing), the line above it carries `// Stryker disable next-line <rule>: <why it makes no difference>`, and the reviewer judges the reason. To check a fix locally:",
