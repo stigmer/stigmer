@@ -18,7 +18,12 @@
 #                its coding-agent plugin and the app's Stigmer packages from
 #                npm at the released version; the server, runner and fake
 #                model from the tagged checkout
-#                (test/install/coding-agent-door.mjs --published).
+#                (test/install/coding-agent-door.mjs --published). A red
+#                walk uploads what it saw as the `door-walk-evidence`
+#                artifact (the coding agent's stream, the server, runner,
+#                tool-server and app logs, the app's source), with no file
+#                that holds the model key; this repository's artifacts are
+#                public.
 #
 # Runs:
 # - after `release.npm-libs` completes on a pushed `v*` release tag
@@ -321,8 +326,25 @@ jobs:
           echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Sonnet, in an app with its own tools and in an empty folder, at most 9 prompts a walk of 40 turns and \$3 each" >> "$GITHUB_STEP_SUMMARY"
           for repo in app-with-tools empty; do
             node test/install/coding-agent-door.mjs --published --version="$VERSION" --registry="$REGISTRY" --repo="$repo" \
-              --model=sonnet --max-turns=8 --claude-max-turns=40 --max-budget-usd=3
+              --model=sonnet --max-turns=8 --claude-max-turns=40 --max-budget-usd=3 \
+              --evidence-dir="$RUNNER_TEMP/door-evidence"
           done
+
+      # Read a red walk without paying for another: the walk chose these
+      # files and left out any that holds the model key. A walk stopped at
+      # the job's timeout copies its evidence too (its SIGTERM handler tears
+      # down through the same path), so a cancelled job uploads as well. The
+      # app's dot-files (.npmrc, .mcp.json, .claude/) are its source; the walk
+      # already left .env* and .git out.
+      - name: Upload the red walk's evidence
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: door-walk-evidence
+          path: ${{ runner.temp }}/door-evidence/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # An unattended run's red announces itself (#477); a dispatch is watched by
   # whoever dispatched it. A skipped release job (the release itself failed,

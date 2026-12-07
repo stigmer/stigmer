@@ -42,7 +42,12 @@
  *     HOME, with no other override) and a stand-in `BROWSER` that follows
  *     the authorize address, so the issuer's auto-consent finishes a
  *     sign-in. The shim drops ANTHROPIC_API_KEY: a coding agent's own model
- *     key is never the CLI's.
+ *     key is never the CLI's. It drops `CI` too: the stage stands in for a
+ *     person's computer, which carries no CI marker, and under `CI` with no
+ *     terminal the CLI refuses a tool server's browser sign-in
+ *     (client-apps/cli/src/commands/connect.ts, signInCanFinishHere) that
+ *     the stand-in BROWSER would finish. Only the CLI loses it; a coding
+ *     agent's own environment keeps it.
  *
  * The shim also works inside `claude plugin eval`'s sandbox, where a coding
  * agent's shell commands may read only the directories on PATH (and below
@@ -319,7 +324,7 @@ export function stageShim({ cliHome, follower, preload, node, cliCommand }) {
   }
   return [
     "#!/bin/sh",
-    "unset ANTHROPIC_API_KEY",
+    "unset ANTHROPIC_API_KEY CI",
     `home='${cliHome}'`,
     `if ( : > "$home/.stigmer-write-check" ) 2>/dev/null; then rm -f "$home/.stigmer-write-check"; else`,
     `  copy="$HOME/${SANDBOX_HOME}"`,

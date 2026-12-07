@@ -25,6 +25,18 @@
  * run, so without them a red in CI says only which check failed, not what
  * the coding agent or the run did.
  *
+ * With `--evidence-dir`, a walk that did not pass also copies what a reader
+ * of the red needs out of the scratch before it is removed (copyEvidence):
+ * the stream, every log and the browser's picture at the scratch's top, and
+ * the app's own source. It is an allow-list (evidenceFiles), so the stage's
+ * sign-in (`cli-home`), the npm trees, `node_modules`, `.next` and every
+ * `.env*` stay out, as does anything a later change adds to the scratch.
+ * The live lane uploads that folder, and a public repository's artifacts
+ * are public: any file holding the coding agent's own model key is skipped
+ * and named, never redacted, because a key in the walk's own files is a
+ * finding. The stage's own secrets end with the run (its runner key is
+ * random per run and its issuer signs with a key pair made at start).
+ *
  * One `claude -p` turn (runClaude) and a free port (freePort) live here too,
  * shared with the app walk (test/install/coding-agent-app.mjs) and the build
  * walk (test/install/coding-agent-build.mjs), which walk the same coding
@@ -34,8 +46,9 @@
  */
 
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { dirname, join, posix } from "node:path";
 
 /** The page a person copies the prompt from (docs/getting-started/coding-agent.mdx). */
 export const PROMPT_PAGE = "https://stigmer.ai/docs/getting-started/coding-agent";
@@ -47,7 +60,7 @@ export const NPM_REGISTRY = "https://registry.npmjs.org/";
 export const USAGE = `Usage:
   node test/install/coding-agent-door.mjs [--repo=<app-with-tools|empty>] [--keep] [--max-turns=<n>]
       [--published --version=<v> [--registry=<url>] [--stale-cli=<v>] [--prompt=<page|checkout>]]
-      [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>]
+      [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>] [--evidence-dir=<dir>]
   --repo=<name>           the folder the prompt is pasted in: app-with-tools
                           (Ledgerly with its own tool server; the default) or
                           empty (an empty git folder: the sample product)
@@ -68,6 +81,9 @@ export const USAGE = `Usage:
   --model=<name>          Claude Code's model (claude --model), e.g. haiku
   --claude-max-turns=<n>  Claude Code's own turn bound per prompt (claude --max-turns)
   --max-budget-usd=<usd>  Claude Code's spend bound per prompt (claude --max-budget-usd)
+  --evidence-dir=<dir>    a walk that does not pass copies its stream, logs and
+                          the app's source (no node_modules, .env* or sign-in,
+                          no file holding the model key) into <dir>/<repo>/
 Claude Code runs on its own sign-in, or on DOOR_ANTHROPIC_API_KEY when set.`;
 
 function positiveNumber(flag, text, { integer }) {
@@ -97,6 +113,7 @@ export function parseDoorArgs(argv) {
     maxBudgetUsd: undefined,
     staleCli: "",
     prompt: "page",
+    evidenceDir: "",
   };
   for (const arg of argv) {
     const [flag, value] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
@@ -139,6 +156,10 @@ export function parseDoorArgs(argv) {
       case "--prompt":
         if (value !== "page" && value !== "checkout") throw new Error(`--prompt is page or checkout, not ${JSON.stringify(value ?? "")}`);
         out.prompt = value;
+        break;
+      case "--evidence-dir":
+        if ((value ?? "") === "") throw new Error("--evidence-dir needs a folder");
+        out.evidenceDir = value;
         break;
       default:
         throw new Error(`unknown argument ${arg}\n${USAGE}`);
@@ -348,6 +369,81 @@ export function runnerLogNotes(logText, { last = 20 } = {}) {
     .filter((line) => !/ExperimentalWarning|--trace-warnings|model registry|No workflows registered/.test(line))
     .map((line) => oneLine(line));
   return notes.slice(-last);
+}
+
+/** The folder under the scratch each walkable repository's app is written in. */
+export const DOOR_APP_FOLDERS = { "app-with-tools": "ledgerly", empty: "shop" };
+
+/** The scratch's top-level files a red walk's reader needs: the stream, every log, the browser's picture. */
+const EVIDENCE_TOP = /^(stream\.jsonl|[^/]+\.log|browser-failure\.png)$/;
+/** Folders inside the app that are installed or built, never written by the coding agent. */
+const EVIDENCE_SKIPPED_FOLDERS = new Set(["node_modules", ".next", ".git"]);
+
+/**
+ * Whether a path under the scratch (`/`-separated, relative) is evidence:
+ * a top-level file EVIDENCE_TOP names, or a file of the app's own source,
+ * with no installed or built folder on its way and no `.env*` name. Pure.
+ */
+function isEvidence(path) {
+  const parts = path.split("/");
+  if (parts.length === 1) return EVIDENCE_TOP.test(path);
+  if (!Object.values(DOOR_APP_FOLDERS).includes(parts[0])) return false;
+  if (parts.slice(1, -1).some((part) => EVIDENCE_SKIPPED_FOLDERS.has(part))) return false;
+  return !parts.at(-1).startsWith(".env");
+}
+
+/** The paths of `relativePaths` (under the scratch, `/`-separated) a red walk keeps: an allow-list (isEvidence). Pure. */
+export function evidenceFiles(relativePaths) {
+  return relativePaths.filter(isEvidence);
+}
+
+/** Whether a folder under the scratch can hold evidence, so the copy never walks the npm trees or node_modules. Pure. */
+function evidenceEnters(folder) {
+  const parts = folder.split("/");
+  return Object.values(DOOR_APP_FOLDERS).includes(parts[0]) && !parts.slice(1).some((part) => EVIDENCE_SKIPPED_FOLDERS.has(part));
+}
+
+/** Every regular file under `root`, `/`-separated and relative; links are not followed, and folders evidenceEnters refuses are not read. */
+function evidenceCandidates(root, folder = "") {
+  const found = [];
+  for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+    const path = folder === "" ? entry.name : posix.join(folder, entry.name);
+    if (entry.isDirectory()) {
+      if (evidenceEnters(path)) found.push(...evidenceCandidates(root, path));
+    } else if (entry.isFile()) {
+      found.push(path);
+    }
+  }
+  return found;
+}
+
+/**
+ * Copy a red walk's evidence (evidenceFiles) from `scratch` into `to`,
+ * keeping each file's path, into a `to` emptied first, so an earlier red's
+ * files never sit beside this one's. A file holding `secret` (the coding agent's own
+ * model key; empty when it runs on its own sign-in) is skipped, never
+ * redacted, and returned in `skipped`. The one read of a file serves both
+ * the check and the copy. Both lists are in path order.
+ * @returns {{ kept: string[], skipped: string[] }}
+ */
+export function copyEvidence(scratch, to, secret) {
+  const kept = [];
+  const skipped = [];
+  const needle = secret === "" ? undefined : Buffer.from(secret);
+  rmSync(to, { recursive: true, force: true });
+  mkdirSync(to, { recursive: true });
+  for (const path of evidenceFiles(evidenceCandidates(scratch)).sort()) {
+    const bytes = readFileSync(join(scratch, path));
+    if (needle !== undefined && bytes.includes(needle)) {
+      skipped.push(path);
+      continue;
+    }
+    const target = join(to, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, bytes);
+    kept.push(path);
+  }
+  return { kept, skipped };
 }
 
 /**
