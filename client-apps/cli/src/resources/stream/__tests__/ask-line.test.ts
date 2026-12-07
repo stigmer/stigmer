@@ -6,8 +6,10 @@
 // denies, so nothing runs that the person did not approve; a line typed while
 // no question is open never answers the next question, nor does text
 // half-typed when it opens; Ctrl-C hands the run its interrupt and leaves the
-// ask unanswered; an aborted question ends its line; Ctrl-Z suspends and the
-// question is asked again on resume; a backspace edits the answer; the
+// ask unanswered; an aborted question ends its line, and an ask already
+// aborted asks nothing; Ctrl-Z suspends the process group and the question is
+// asked again on resume, unless the asker closed meanwhile; a backspace edits
+// the answer; the
 // "[a]ll" words name what the grant covers; closing gives the terminal back.
 
 import { PassThrough } from "node:stream";
@@ -37,7 +39,7 @@ interface Terminal {
   suspended: number;
 }
 
-function terminal(): Terminal {
+function terminal(options: { defaultSuspend?: boolean } = {}): Terminal {
   const input = Object.assign(new PassThrough(), {
     isTTY: true,
     setRawMode(mode: boolean) {
@@ -58,10 +60,14 @@ function terminal(): Terminal {
       input: input as unknown as NodeJS.ReadStream,
       output,
       onInterrupt,
-      suspend: (onResume) => {
-        t.suspended += 1;
-        resume = onResume;
-      },
+      ...(options.defaultSuspend === true
+        ? {}
+        : {
+            suspend: (onResume: () => void) => {
+              t.suspended += 1;
+              resume = onResume;
+            },
+          }),
     }),
     text: () => written,
     async type(keys: string) {
@@ -90,8 +96,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function start(): Terminal {
-  open = terminal();
+function start(options: { defaultSuspend?: boolean } = {}): Terminal {
+  open = terminal(options);
   return open;
 }
 
@@ -130,7 +136,7 @@ describe("the line asker", () => {
     });
   });
 
-  it.each(["", "maybe", "y please", "yy"])("denies on %j: an empty or unclear answer is no", async (line) => {
+  it.each(["", "maybe", "y please", "yy", "a please"])("denies on %j: an empty or unclear answer is no", async (line) => {
     expect(await answer(`${line}\r`)).toEqual({ kind: "deny", reason: PERSON_DENY_REASON });
   });
 
@@ -214,6 +220,41 @@ describe("the line asker", () => {
     expect(t.text().match(/Allow\?/g)).toHaveLength(2);
     await t.type("y\r");
     expect(await pending).toEqual({ kind: "allow" });
+  });
+
+  it("asks nothing when its signal is already aborted", async () => {
+    const t = start();
+    const controller = new AbortController();
+    controller.abort();
+    expect(await t.asker.ask(shellAsk(), controller.signal)).toBeUndefined();
+    expect(t.text()).toBe("");
+  });
+
+  it("stays closed when the process resumes after the asker was closed", async () => {
+    const t = start();
+    void t.asker.ask(shellAsk(), new AbortController().signal);
+    await settle();
+    await t.type("\x1a");
+    t.asker.close();
+    const raw = t.raw.length;
+    t.resume();
+    expect(t.raw).toHaveLength(raw);
+  });
+
+  it("suspends the whole process group by default, as the terminal's Ctrl-Z does", async () => {
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    try {
+      const t = start({ defaultSuspend: true });
+      void t.asker.ask(shellAsk(), new AbortController().signal);
+      await settle();
+      await t.type("\x1a");
+      expect(kill).toHaveBeenCalledWith(0, "SIGTSTP");
+      expect(t.raw.at(-1)).toBe(false);
+      process.emit("SIGCONT");
+      expect(t.raw.at(-1)).toBe(true);
+    } finally {
+      kill.mockRestore();
+    }
   });
 
   it.each([

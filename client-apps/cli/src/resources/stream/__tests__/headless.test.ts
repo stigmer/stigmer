@@ -17,7 +17,9 @@
 // never asked); the stream is read while the person thinks, so a question
 // answered from the console steps aside and the turn's end closes it; folds
 // that arrive while a question is open are drawn when it closes; the flag, or
-// a closed asker, answers as before.
+// a closed asker, answers as before (its failures and its wait on the host app
+// included); the turn ending while an answer is in flight asks nothing more;
+// anything the questions throw ends the drive with its message.
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
@@ -486,6 +488,72 @@ describe("runHeadlessStream with a person at the terminal", () => {
       [`${R}.c2`, { kind: "deny", reason: DENY_REASON }],
     ]);
     expect(renderer.answered.map((a) => a.choice)).toEqual(["person", ""]);
+  });
+
+  it("ends with the re-attach message when a closed asker's flag answer fails for good", async () => {
+    const stream = feed();
+    const asker = Object.assign(new FakeAsker(), { closed: true });
+    const running = runHeadlessStream(
+      deps({
+        follow: (signal) => stream.follow(signal),
+        asker,
+        sessionId: "ses_9",
+        answer: async () => {
+          throw new ConnectError("nope", Code.PermissionDenied);
+        },
+      }),
+    );
+    stream.push(...waitingTurn());
+    const result = await running;
+    expect(result.error).toContain("Failed to answer the shell call");
+    expect(result.error).toContain("stigmer resume ses_9");
+  });
+
+  it("ends waiting on the host app after a closed asker's flag answers", async () => {
+    const stream = feed();
+    const asker = Object.assign(new FakeAsker(), { closed: true });
+    const answers: string[] = [];
+    const running = runHeadlessStream(deps({ follow: (signal) => stream.follow(signal), asker, answer: async (id) => void answers.push(id) }));
+    stream.push(
+      user(R, "register"),
+      phase(R, "running"),
+      use(R, "c1", "shell", { permission: "ask" }),
+      asked(R, "c1"),
+      customUse(R, "c2", "show_registration_form"),
+      idle("requires_action", [`${R}.c1`, `${R}.c2`]),
+    );
+    const result = await running;
+    expect(answers).toEqual([`${R}.c1`]);
+    expect([result.phase, result.waitingOnHost.map((call) => call.id)]).toEqual(["waiting", [`${R}.c2`]]);
+  });
+
+  it("asks nothing more when the turn ends while the person's answer is in flight", async () => {
+    let release = (): void => {};
+    const { stream, asker, running } = person({ answer: () => new Promise<void>((resolve) => (release = resolve)) });
+    stream.push(...waitingTurn());
+    await turns();
+    asker.last().reply({ kind: "allow" });
+    await turns();
+    stream.push(confirmed(R, "c1", "allow"), idle("requires_action", [`${R}.c2`]), phase(R, "cancelled"));
+    expect((await running).phase).toBe("cancelled");
+    release();
+    await turns();
+    expect(asker.ids()).toEqual([`${R}.c1`]);
+  });
+
+  it("ends the drive with the message when answering throws", async () => {
+    const renderer = Object.assign(new RecordingRenderer(), {
+      answering(): void {
+        throw new Error("the renderer broke");
+      },
+    });
+    const { stream, asker, running } = person({ renderer });
+    stream.push(...waitingTurn());
+    await turns();
+    asker.last().reply({ kind: "allow" });
+    const result = await running;
+    expect(result.error).toBe("the renderer broke");
+    expect(stream.seen.signal?.aborted).toBe(true);
   });
 
   it("withdraws a question answered from the console, and asks the next", async () => {

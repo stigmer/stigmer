@@ -56,7 +56,7 @@ export interface LineAskerOptions {
   readonly output: NodeJS.WritableStream;
   /** Ctrl-C: the run's own interrupt. */
   readonly onInterrupt: () => void;
-  /** Suspend the process, calling `onResume` when it continues; the process's own SIGTSTP by default. */
+  /** Suspend the process, calling `onResume` when it continues; SIGTSTP to the process group by default. */
   readonly suspend?: (onResume: () => void) => void;
 }
 
@@ -182,8 +182,10 @@ function clean(line: string): string {
   return chars.join("");
 }
 
-// Suspend as the terminal's own Ctrl-Z would, and call back on `fg`.
+// Suspend as the terminal's own Ctrl-Z would: SIGTSTP to the whole process
+// group (pid 0), so a launcher or `tsx` wrapping this process stops with it
+// and the shell sees the job stop; call back on `fg`.
 function suspendProcess(onResume: () => void): void {
   process.once("SIGCONT", onResume);
-  process.kill(process.pid, "SIGTSTP");
+  process.kill(0, "SIGTSTP");
 }
