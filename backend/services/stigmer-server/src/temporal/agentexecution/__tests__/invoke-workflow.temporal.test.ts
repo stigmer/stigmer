@@ -18,6 +18,15 @@
  *   - the zero-gate fail-fast bound (MAX_ZERO_GATE_CYCLES): file review
  *     never holds a turn, so a gate with no pending approval is empty
  *     whatever its change sets say (stigmer#1471);
+ *   - asks answered at once (stigmer#3637): a gate answered before the
+ *     workflow reads it is empty because it was answered, so a turn whose
+ *     every ask is answered at once runs to the end, whether the answer
+ *     lands before the read or during it; the bound counts only empty
+ *     reads with no answer since the last cycle, so a turn that stops
+ *     being answered still fails on the fourth; a wait takes only an
+ *     answer that arrived after its read began, so a slow ask after quick
+ *     ones waits for its own answer, while a failed read takes a quick
+ *     answer that arrived before it;
  *   - a message turn closes the previous turn's file review first
  *     (CloseFileReview, with the run and its session, before the runner),
  *     and a failing close never fails the turn; a reconcile turn
@@ -205,6 +214,8 @@ interface ActivityScript {
   executeSealed: Array<string | undefined>;
   /** Consumed per CountOpenGates call, in order; last one sticks. An Error fails the call. */
   openGateCounts: Array<number | Error>;
+  /** Consumed per CountOpenGates call, in order: run inside the read, before it answers. */
+  duringGateReads: Array<() => Promise<void>>;
   /** Each CountOpenGates call's (execution id, session id), in order. */
   gateCalls: Array<[string, string]>;
   persistedStatuses: RecordedStatus[];
@@ -254,6 +265,7 @@ function resetScript(): void {
     releaseCalls: [],
     executeSealed: [],
     openGateCounts: [],
+    duringGateReads: [],
     gateCalls: [],
     persistedStatuses: [],
     ensureThreadResult: "thread-1",
@@ -369,6 +381,7 @@ function scriptedActivities(): Record<string, (...args: never[]) => Promise<unkn
     },
     CountOpenGates: async (executionId: string, sessionId: string): Promise<number> => {
       script.gateCalls.push([executionId, sessionId]);
+      await script.duringGateReads.shift()?.();
       const entry =
         script.openGateCounts.length > 1
           ? script.openGateCounts.shift()!
@@ -437,6 +450,46 @@ async function waitForPersistedPhase(
     `no persisted status reached phase ${RunPhase[phase]} within ${timeoutMs}ms; ` +
       `saw [${script.persistedStatuses.map((entry) => RunPhase[entry.status.phase]).join(", ")}]`,
   );
+}
+
+/** Polls until the workflow has counted its open gates `reads` times. */
+async function waitForGateReads(reads: number, timeoutMs = 15_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (script.gateCalls.length >= reads) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`the gate was read ${script.gateCalls.length} times within ${timeoutMs}ms, not ${reads}`);
+}
+
+/**
+ * A run whose activity doubles can answer its asks the way a person who
+ * clicks at once does: `answer` sends approvalGateResolved to the run and
+ * returns once the server has it. A double may run before `start`
+ * returns, so `answer` waits for the handle.
+ */
+function answerableRun(): {
+  answer: () => Promise<void>;
+  start: (
+    input: InvokeAgentExecutionWorkflowInput,
+  ) => Promise<import("@temporalio/client").WorkflowHandle>;
+} {
+  let resolveHandle: (handle: import("@temporalio/client").WorkflowHandle) => void = () => {};
+  const handle = new Promise<import("@temporalio/client").WorkflowHandle>((resolve) => {
+    resolveHandle = resolve;
+  });
+  return {
+    answer: async () => {
+      await (await handle).signal(SIGNAL_APPROVAL_GATE_RESOLVED);
+    },
+    start: async (input) => {
+      const started = await startWorkflow(input);
+      resolveHandle(started);
+      return started;
+    },
+  };
 }
 
 describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
@@ -625,6 +678,128 @@ describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
       "gate propagation is broken",
     );
   }, 60_000);
+
+  it("runs to the end when every ask is answered before the turn reads its gate (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // `--approve-default allow`: each ask is answered while the runner
+    // is still returning, so its signal is in the history before the
+    // read, and every read finds the gate empty because it was answered.
+    const run = answerableRun();
+    const askAnsweredAtOnce = async (): Promise<Record<string, unknown>> => {
+      await run.answer();
+      return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+    };
+    script.executeBehaviors = [
+      ...Array.from({ length: 5 }, () => askAnsweredAtOnce),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2, 3, 4, 5]);
+  }, 60_000);
+
+  it("runs to the end when every answer lands while the turn reads its gate (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // The read is a local activity: an answer that reaches the server
+    // during it is delivered after the read's branch has run, and counts
+    // on the next cycle.
+    const run = answerableRun();
+    script.executeBehaviors = [
+      ...Array.from({ length: 5 }, () => async () => slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL)),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [0];
+    script.duringGateReads = Array.from({ length: 5 }, () => run.answer);
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2, 3, 4, 5]);
+  }, 60_000);
+
+  it("waits for its own answer on a slow ask after a quick one (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    const run = answerableRun();
+    script.executeBehaviors = [
+      async () => {
+        await run.answer();
+        return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+      },
+      async () => slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    // The quick ask's read finds it answered; the slow one's finds it open.
+    script.openGateCounts = [0, 1];
+
+    const handle = await run.start(workflowInput());
+    await waitForGateReads(2);
+    // A turn that skipped its wait has run on, and may have ended: the
+    // history below says which.
+    await run.answer().catch(() => undefined);
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2]);
+    const { EventType } = proto.temporal.api.enums.v1;
+    const events = (await handle.fetchHistory()).events ?? [];
+    const answers = events.flatMap((event, at) =>
+      event.eventType === EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED ? [at] : [],
+    );
+    const invocations = events.flatMap((event, at) =>
+      event.activityTaskScheduledEventAttributes?.activityType?.name ===
+      EXECUTE_DEEP_AGENT_ACTIVITY_NAME
+        ? [at]
+        : [],
+    );
+    expect(answers, "the quick answer and the slow one").toHaveLength(2);
+    expect(
+      invocations[2]! > answers[1]!,
+      "the run is not invoked again until the slow ask is answered",
+    ).toBe(true);
+  }, 60_000);
+
+  it("still fails on the fourth empty read after the last answer (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // One quick answer, then a runner that keeps saying it waits with
+    // nothing open and nobody answering: truly stuck.
+    const run = answerableRun();
+    script.executeBehaviors = [
+      async () => {
+        await run.answer();
+        return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+      },
+      ...Array.from({ length: 8 }, () => async () => slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL)),
+    ];
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await expect(handle.result()).rejects.toThrow(/Workflow execution failed/);
+
+    // The answered read, then 3 tolerated empty ones, then fail-fast.
+    expect(script.executeCalls).toHaveLength(5);
+    expect(
+      script.persistedStatuses.filter((entry) => entry.status.phase === RunPhase.RUN_FAILED).at(-1)!
+        .status.error,
+    ).toContain("gate propagation is broken");
+  }, 60_000);
+
+  it("goes on at once when the gate cannot be counted after a quick answer (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // A failed read is counted as one open gate, and the answer that
+    // closed it arrived before the read: the turn does not wait for it
+    // again.
+    const run = answerableRun();
+    script.executeBehaviors = [
+      async () => {
+        await run.answer();
+        return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+      },
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [new Error("store unavailable")];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1]);
+  }, 30_000);
 
   it("closes the previous turn's file review first, with the run and its session, before the runner", async (testCtx) => {    if (!envReady) return testCtx.skip();
     script.executeBehaviors = [
