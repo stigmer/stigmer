@@ -28,7 +28,10 @@
 //   stigmer.permission.asked naming why (policy_source, the plugin whose hook
 //   asked, the message), and the session goes idle with stop_reason
 //   requires_action whose event_ids name every call still waiting, oldest
-//   first; answering one of two re-states the idle with the remainder.
+//   first; answering one of two re-states the idle with the remainder. A
+//   turn whose asks follow one another, each answered the moment the idle
+//   names it, runs to the end however soon its answers come
+//   (stigmer#3637).
 // - SessionCommandController.confirmToolUse answers a call by that id with
 //   allow or deny, recorded as one user.tool_confirmation; a deny's
 //   deny_message is what the agent reads on its next request, and the
@@ -101,6 +104,7 @@ import { toolServerSegment } from "../support/plugins";
 import { answersOf, awaitIdleWith, awaitRequiresAction, confirmPerContract, newestIdle, sessionLog } from "../support/answers";
 import { toolUseByCallId, toolUsesOf, turnById, turnOfRun } from "../support/turn";
 import { uniqueName } from "../support/naming";
+import { pollUntil } from "../support/run-poll";
 import { EXECUTE_CLAUDE_ACTIVITY_NAME } from "../../../../backend/libs/ts/temporal-codecs/src/activity-names/names";
 import { invokeWorkflowIdFor, showWorkflow } from "../benchmark/temporal-history";
 import { CLAUDE_ARM, type ArmStep, claudeTurnsOnly } from "../support/engine-arms";
@@ -392,6 +396,53 @@ describe("the session answers a waiting call, and stops its turns", () => {
       answer: () => clients.sessionCommand.confirmToolUse({ sessionId, toolUseId: second!, result: "allow" }),
     });
     expect((await awaitTerminal(clients, executionId)).status?.phase).toBe(RunPhase.RUN_COMPLETED);
+  });
+
+  it("[rpc:SessionCommandController.confirmToolUse] five asks in one turn, each allowed the moment the idle names it: the turn runs all five and completes", async () => {
+    // What `stigmer run --approve-default allow` does: the answer comes
+    // while the turn is still parking, so the workflow often finds the gate
+    // already answered. Five asks is past the empty-gate bound of three.
+    const { org } = await target.provisionTenancy();
+    const { agentRef, mcpSlug } = await provisionGatedAgent(org);
+    const callIds = ["call_quick_1", "call_quick_2", "call_quick_3", "call_quick_4", "call_quick_5"];
+    const { executionId, sessionId } = await runToGate(org, agentRef, [echoBlock(mcpSlug, callIds[0]!, "one")], {
+      turnsBeforeDone: callIds
+        .slice(1)
+        .map((callId, at) => anthropicToolUses([echoBlock(mcpSlug, callId, `next ${at + 2}`)])),
+    });
+
+    for (const callId of callIds) {
+      const toolUseId = `${executionId}.${callId}`;
+      await pollUntil(
+        () => sessionLog(clients, sessionId),
+        (got) => {
+          const idle = newestIdle(got);
+          return idle?.type === "requires_action" && idle.eventIds.join() === toolUseId;
+        },
+        (last, timeoutMs) =>
+          `session ${sessionId} did not go idle naming ${toolUseId} within ${timeoutMs}ms ` +
+          `(newest status: ${JSON.stringify(newestIdle(last ?? []) ?? "running or none")})`,
+        { pollMs: 10 },
+      );
+      await confirmPerContract({
+        clients,
+        sessionId,
+        runId: executionId,
+        expectedRemaining: 0,
+        label: `the allow clears ${callId}`,
+        answer: () => clients.sessionCommand.confirmToolUse({ sessionId, toolUseId, result: "allow" }),
+      });
+    }
+
+    const final = await awaitTerminal(clients, executionId);
+    expect(final.status?.phase, `run ${executionId}: the quickly answered turn completes`).toBe(RunPhase.RUN_COMPLETED);
+    const turn = await turnOfRun(clients, final);
+    expect(
+      callIds.map((callId) => requireToolUse(turn, callId).state),
+      "every allowed call ran",
+    ).toEqual(callIds.map(() => "completed"));
+    expect(mock.remaining(), "every scripted request was consumed").toBe(0);
+    expect(mock.consumed(), "each exactly once").toBe(callIds.length + 1);
   });
 
   it("[rpc:SessionCommandController.confirmToolUse] a deny's message is what the agent reads, and the denied call's result is an error", async () => {
