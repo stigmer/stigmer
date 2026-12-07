@@ -31,6 +31,25 @@ there before you leave; on a terminal the conversation says what it saved.
 does. `--approve-default` cannot be combined with `--detach` either: the CLI
 answers asks while it follows the turn, and a detached run's asks wait for you.
 
+### When a tool call asks first
+
+On a terminal, a call that needs your OK (a shell command, say) asks you in the
+view. A terminal that can't draw the view (`TERM=dumb`: Emacs's shell, some IDE
+consoles) asks on a line instead:
+
+```text
+  ⚠ Approval needed: touch notes.txt
+    Allow? [y]es  [n]o  [a]ll shell commands this turn  (default no):
+```
+
+Type `y`, `n` or `a` and press Enter. `a` allows this call and every call of its
+kind for the rest of the turn. `n use the staging database instead` says no and
+tells the agent why. An empty line, Ctrl+D, or anything else says no, and keys
+typed before the question appeared never answer it. Answer from the console or
+`stigmer runs approve` and the question steps aside. Where nobody can be asked
+(piped, in CI, with `-o json`), `--approve-default` answers instead, and an
+unset flag says no.
+
 The exit code says how the newest turn of the conversation ended, the same table
 the terminal kit's `stigmer-ink` uses:
 
@@ -75,31 +94,31 @@ stigmer run my-agent -m "Summarize the Q4 earnings report"
 
 ## Options
 
-| Flag                | Type     | Default | Description                                                                                                                                                                                                  |
-| ------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--approve-default` | `string` |         | answer every tool call that asks, in headless mode: allow, deny, or allow-all (allow it and every waiting call of its kind for the rest of the turn); unset denies each one (not with --detach)              |
-| `--attach`          | `string` |         | a file sent with the message (at most 20), or a folder whose files the conversation keeps under .stigmer/uploads/; a file inside a --workspace folder is pointed to where it is (repeatable)                 |
-| `--auto-approve`    | `bool`   |         | automatically approve all tool executions                                                                                                                                                                    |
-| `--branch`          | `string` |         | git branch to clone (single git workspace only)                                                                                                                                                              |
-| `--commit`          | `string` |         | git commit SHA to checkout (single git workspace only)                                                                                                                                                       |
-| `--detach`          | `bool`   |         | start the run and return immediately without streaming                                                                                                                                                       |
-| `--download`        | `string` |         | save each turn's outputs to directory as the turn ends                                                                                                                                                       |
-| `--environment`     | `string` |         | the environment the conversation's sandbox runs in, by id, org/slug or slug: its packages and network access, in place of the agent's or the organization's default                                          |
-| `--file-id`         | `string` |         | a File already uploaded (stigmer file upload, or the console's Library) sent with the message, counted with --attach toward its 20 (repeatable)                                                              |
-| `--harness`         | `string` |         | the harness for the new session: "stigmer" or "claude" (Claude Agent); unset, the agent's harness, else your account default, else "stigmer"                                                                 |
-| `--json`            | `bool`   |         | stream events as newline-delimited JSON                                                                                                                                                                      |
-| `--message`, `-m`   | `string` |         | initial message/prompt for the run                                                                                                                                                                           |
-| `--mode`            | `string` |         | interaction mode: "agent" (default) or "plan" (read-only)                                                                                                                                                    |
-| `--model`           | `string` |         | LLM model to use (e.g. claude-sonnet-4-6); with no --harness it runs on "stigmer", so pass --harness claude for a model on "claude" (Claude Agent); unset, the agent's default model for the harness applies |
-| `--no-my-vault`     | `bool`   |         | leave your own My vault out of the conversation: it uses only the vaults named with --vault                                                                                                                  |
-| `--output`, `-o`    | `string` |         | output format: table (the live view), json or ndjson (newline-delimited JSON events)                                                                                                                         |
-| `--plugin`          | `string` |         | a plugin the conversation uses, by id, org/slug or slug: its skills, agents, MCP servers and hooks join the agent's, or the assistant's with no agent (repeatable)                                           |
-| `--service-tier`    | `string` |         | model service tier: "standard" or "fast" (the model, from --model or the agent's defaults, must have a fast tier; billed at fast rates); unset keeps the agent's default                                     |
-| `--thinking`        | `string` |         | extended reasoning: "disabled" or "enabled" (the model, from --model or the agent's defaults, must be thinking-capable; billed at base rates, uses more output tokens); unset keeps the agent's default      |
-| `--until`           | `string` |         | on a terminal, return when the turn ends (turn) or when you leave (exit, the default)                                                                                                                        |
-| `--vault`           | `string` |         | a shared vault the conversation uses, by id, org/slug or slug, after your My vault, in the order given (repeatable)                                                                                          |
-| `--verbose`, `-v`   | `bool`   |         | show run IDs and phase transitions                                                                                                                                                                           |
-| `--workspace`, `-w` | `string` |         | workspace: HTTPS git URL or local path (repeatable)                                                                                                                                                          |
+| Flag                | Type     | Default | Description                                                                                                                                                                                                          |
+| ------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--approve-default` | `string` |         | answer every tool call that asks when no one at a terminal can be asked: allow, deny, or allow-all (allow it and every waiting call of its kind for the rest of the turn); unset denies each one (not with --detach) |
+| `--attach`          | `string` |         | a file sent with the message (at most 20), or a folder whose files the conversation keeps under .stigmer/uploads/; a file inside a --workspace folder is pointed to where it is (repeatable)                         |
+| `--auto-approve`    | `bool`   |         | automatically approve all tool executions                                                                                                                                                                            |
+| `--branch`          | `string` |         | git branch to clone (single git workspace only)                                                                                                                                                                      |
+| `--commit`          | `string` |         | git commit SHA to checkout (single git workspace only)                                                                                                                                                               |
+| `--detach`          | `bool`   |         | start the run and return immediately without streaming                                                                                                                                                               |
+| `--download`        | `string` |         | save each turn's outputs to directory as the turn ends                                                                                                                                                               |
+| `--environment`     | `string` |         | the environment the conversation's sandbox runs in, by id, org/slug or slug: its packages and network access, in place of the agent's or the organization's default                                                  |
+| `--file-id`         | `string` |         | a File already uploaded (stigmer file upload, or the console's Library) sent with the message, counted with --attach toward its 20 (repeatable)                                                                      |
+| `--harness`         | `string` |         | the harness for the new session: "stigmer" or "claude" (Claude Agent); unset, the agent's harness, else your account default, else "stigmer"                                                                         |
+| `--json`            | `bool`   |         | stream events as newline-delimited JSON                                                                                                                                                                              |
+| `--message`, `-m`   | `string` |         | initial message/prompt for the run                                                                                                                                                                                   |
+| `--mode`            | `string` |         | interaction mode: "agent" (default) or "plan" (read-only)                                                                                                                                                            |
+| `--model`           | `string` |         | LLM model to use (e.g. claude-sonnet-4-6); with no --harness it runs on "stigmer", so pass --harness claude for a model on "claude" (Claude Agent); unset, the agent's default model for the harness applies         |
+| `--no-my-vault`     | `bool`   |         | leave your own My vault out of the conversation: it uses only the vaults named with --vault                                                                                                                          |
+| `--output`, `-o`    | `string` |         | output format: table (the live view), json or ndjson (newline-delimited JSON events)                                                                                                                                 |
+| `--plugin`          | `string` |         | a plugin the conversation uses, by id, org/slug or slug: its skills, agents, MCP servers and hooks join the agent's, or the assistant's with no agent (repeatable)                                                   |
+| `--service-tier`    | `string` |         | model service tier: "standard" or "fast" (the model, from --model or the agent's defaults, must have a fast tier; billed at fast rates); unset keeps the agent's default                                             |
+| `--thinking`        | `string` |         | extended reasoning: "disabled" or "enabled" (the model, from --model or the agent's defaults, must be thinking-capable; billed at base rates, uses more output tokens); unset keeps the agent's default              |
+| `--until`           | `string` |         | on a terminal, return when the turn ends (turn) or when you leave (exit, the default)                                                                                                                                |
+| `--vault`           | `string` |         | a shared vault the conversation uses, by id, org/slug or slug, after your My vault, in the order given (repeatable)                                                                                                  |
+| `--verbose`, `-v`   | `bool`   |         | show run IDs and phase transitions                                                                                                                                                                                   |
+| `--workspace`, `-w` | `string` |         | workspace: HTTPS git URL or local path (repeatable)                                                                                                                                                                  |
 
 ### Vaults this conversation uses
 
@@ -267,13 +286,13 @@ Type `/` for the commands: `/help`, `/mode plan` or `/mode agent`, `/stop` and
 
 ### Run options
 
-| Flag                | Purpose                                                                                                                                                                                                                                            |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--model`           | Override the LLM model (e.g., `claude-sonnet-4-6`)                                                                                                                                                                                                 |
-| `--harness`         | Choose the harness for the new session: `"stigmer"` or `"claude"` (Claude Agent)                                                                                                                                                                   |
-| `--auto-approve`    | Approve all tool executions without prompting (bypasses approval policies)                                                                                                                                                                         |
-| `--approve-default` | Answer every tool call that asks, in non-interactive mode: `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it; not with `--detach` |
-| `--verbose`, `-v`   | Show run IDs and phase transitions in the TUI transcript                                                                                                                                                                                           |
+| Flag                | Purpose                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--model`           | Override the LLM model (e.g., `claude-sonnet-4-6`)                                                                                                                                                                                                                                                                                     |
+| `--harness`         | Choose the harness for the new session: `"stigmer"` or `"claude"` (Claude Agent)                                                                                                                                                                                                                                                       |
+| `--auto-approve`    | Approve all tool executions without prompting (bypasses approval policies)                                                                                                                                                                                                                                                             |
+| `--approve-default` | Answer every tool call that asks when no one at a terminal can be asked (piped, in CI, with `-o json`): `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it; set, it answers instead of asking you; not with `--detach` |
+| `--verbose`, `-v`   | Show run IDs and phase transitions in the TUI transcript                                                                                                                                                                                                                                                                               |
 
 ```bash
 # Use a specific model

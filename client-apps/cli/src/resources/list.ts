@@ -467,7 +467,7 @@ export const SESSION_TABLE: TableShape = {
     str(obj(json, "status"), "state") || "-",
     sessionAgent(json, orgLabel),
     oneLine(str(obj(json, "spec"), "subject")) || "-",
-    date(str(obj(json, "metadata"), "created_at")),
+    date(str(obj(obj(obj(json, "status"), "audit"), "spec_audit"), "created_at")),
   ],
 };
 

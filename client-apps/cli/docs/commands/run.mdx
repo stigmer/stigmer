@@ -23,6 +23,25 @@ there before you leave; on a terminal the conversation says what it saved.
 does. `--approve-default` cannot be combined with `--detach` either: the CLI
 answers asks while it follows the turn, and a detached run's asks wait for you.
 
+### When a tool call asks first
+
+On a terminal, a call that needs your OK (a shell command, say) asks you in the
+view. A terminal that can't draw the view (`TERM=dumb`: Emacs's shell, some IDE
+consoles) asks on a line instead:
+
+```text
+  ⚠ Approval needed: touch notes.txt
+    Allow? [y]es  [n]o  [a]ll shell commands this turn  (default no):
+```
+
+Type `y`, `n` or `a` and press Enter. `a` allows this call and every call of its
+kind for the rest of the turn. `n use the staging database instead` says no and
+tells the agent why. An empty line, Ctrl+D, or anything else says no, and keys
+typed before the question appeared never answer it. Answer from the console or
+`stigmer runs approve` and the question steps aside. Where nobody can be asked
+(piped, in CI, with `-o json`), `--approve-default` answers instead, and an
+unset flag says no.
+
 The exit code says how the newest turn of the conversation ended, the same table
 the terminal kit's `stigmer-ink` uses:
 
@@ -235,7 +254,7 @@ and `/exit`. Type `@` to mention a file in the session's local folder
 | `--model` | Override the LLM model (e.g., `claude-sonnet-4-6`) |
 | `--harness` | Choose the harness for the new session: `"stigmer"` or `"claude"` (Claude Agent) |
 | `--auto-approve` | Approve all tool executions without prompting (bypasses approval policies) |
-| `--approve-default` | Answer every tool call that asks, in non-interactive mode: `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it; not with `--detach` |
+| `--approve-default` | Answer every tool call that asks when no one at a terminal can be asked (piped, in CI, with `-o json`): `allow`, `deny`, or `allow-all` (allow it and every waiting call of its kind for the rest of the turn); unset denies each one, and the agent carries on without it; set, it answers instead of asking you; not with `--detach` |
 | `--verbose`, `-v` | Show run IDs and phase transitions in the TUI transcript |
 
 ```bash

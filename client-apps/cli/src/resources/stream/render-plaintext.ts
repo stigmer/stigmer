@@ -1,5 +1,5 @@
-// Plaintext headless renderer for non-TTY output (piped stdout), drawn from
-// the session's fold.
+// Plaintext headless renderer for output the full view cannot draw on (piped
+// stdout, or a dumb terminal), drawn from the session's fold.
 //
 // The agent's messages on its primary thread go to the data sink (stdout);
 // terse status lines go to the status sink (stderr): the person's message,
@@ -9,7 +9,9 @@
 // console reads), a subagent's start and
 // end with its tool uses indented beneath (its task call's line, once the
 // call returns, carries its span: "✓ task (1m 4s)"), the platform's notes, a context
-// compaction, the turn's errors, how each ask was answered, a call of one of
+// compaction, the turn's errors, how each ask was answered (by the flag, or
+// by the person at the terminal: "(you)") and a question that stepped aside
+// because the ask was answered elsewhere, a call of one of
 // the host app's own tools waiting for that app ("… Waiting for the app"), and one line
 // each time the turn starts waiting for a sandbox with room ("… Waiting
 // for a sandbox", from the turn's liveness, which the stream asks for). No ANSI, no
@@ -17,8 +19,8 @@
 // touched is not walked again, and everything already written stays written.
 
 import { backgroundEndingLine, extractShellIntent, formatElapsed, SANDBOX_WAIT_PHRASE, type SessionFold, type ToolUse, type Turn, type TurnItem } from "@stigmer/client";
-import { answerWord, type ApproveDefault, type AskAnswer } from "./answer.js";
-import type { HeadlessRenderer } from "./headless.js";
+import { answerWord, type AskAnswer } from "./answer.js";
+import type { AnswerSource, HeadlessRenderer } from "./headless.js";
 import type { LineWriter } from "./render-ndjson.js";
 
 export interface PlaintextRendererOptions {
@@ -52,9 +54,13 @@ export class PlaintextRenderer implements HeadlessRenderer {
     }
   }
 
-  answering(_ask: ToolUse, choice: ApproveDefault, answer: AskAnswer): void {
-    const why = choice === "" ? "no --approve-default" : `--approve-default ${choice}`;
+  answering(_ask: ToolUse, choice: AnswerSource, answer: AskAnswer): void {
+    const why = choice === "person" ? "you" : choice === "" ? "no --approve-default" : `--approve-default ${choice}`;
     this.opts.status.write(`    → ${answerWord(answer)} (${why})\n`);
+  }
+
+  withdrawn(): void {
+    this.opts.status.write("    → answered elsewhere\n");
   }
 
   private renderTurn(turn: Turn): void {

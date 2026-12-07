@@ -439,6 +439,7 @@ export {
   type ToolContentBlock,
 } from "./run/tool-view.js";
 export {
+  approveAllSubject,
   describeApprovalPolicySource,
   hookApproveAllLabel,
   isInformativePolicySource,
