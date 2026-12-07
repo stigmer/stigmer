@@ -71,7 +71,16 @@ export function providerModelId(row: RealRegistryRow): string {
   return row.apiModelId ?? row.id;
 }
 
-/** The Stigmer harness's rows: every model a Stigmer turn may be sent to Anthropic as. */
+/** The Stigmer harness's rows: every model a Stigmer turn may be sent to, whatever its provider. */
 export function stigmerRows(document: RealRegistryDocument): readonly RealRegistryRow[] {
   return document.models.filter((m) => m.harness === "stigmer");
+}
+
+/**
+ * The Stigmer rows one provider serves (`anthropic`, `google`, ...): what a
+ * live case asks that provider about. A provider knows only its own ids, so
+ * a case that asked one about another's rows would fail on every one of them.
+ */
+export function stigmerRowsAt(document: RealRegistryDocument, provider: string): readonly RealRegistryRow[] {
+  return stigmerRows(document).filter((m) => m.provider === provider);
 }
