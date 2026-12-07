@@ -18,6 +18,12 @@
  *   - both protocol stacks serve the lane (the demux routes browsers to
  *     HTTP/1.1, but HTTP/2 clients share the same lane router);
  *   - asset discovery models "not bundled" as absence, not an error.
+ *
+ * The body the self-hosting authentication page shows
+ * (docs/guides/self-hosting/authentication.mdx) is a golden written here,
+ * `__goldens__/docs-self-hosting-authentication-config.txt`: the served
+ * body under the page's issuer, client and audience, which the docs site
+ * holds the page's JSON to as data.
  */
 import { createClient } from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
@@ -225,11 +231,14 @@ describe("/config.json synthesis", () => {
     const ISSUER = "https://auth.example.com/realms/main";
     const AUDIENCE = "https://stigmer.example.com/";
 
-    async function configUnder(consoleClientId: string): Promise<unknown> {
+    async function configBodyUnder(
+      consoleClientId: string,
+      audience = AUDIENCE,
+    ): Promise<string> {
       const oidcServer = await startServer({
         posture: "oidc",
         issuer: ISSUER,
-        audience: AUDIENCE,
+        audience,
         consoleClientId,
       });
       const oidcPort = await oidcServer.listen(0, "127.0.0.1");
@@ -238,10 +247,14 @@ describe("/config.json synthesis", () => {
           `http://127.0.0.1:${oidcPort}/config.json`,
         );
         expect(response.status).toBe(200);
-        return await response.json();
+        return await response.text();
       } finally {
         await oidcServer.shutdown();
       }
+    }
+
+    async function configUnder(consoleClientId: string): Promise<unknown> {
+      return JSON.parse(await configBodyUnder(consoleClientId));
     }
 
     it("tells the console the issuer, the audience and its client id", async () => {
@@ -253,6 +266,16 @@ describe("/config.json synthesis", () => {
         oidcClientId: "stigmer-console",
         oidcAudience: AUDIENCE,
       });
+    });
+
+    it("serves the self-hosting authentication page's body, as curl prints it", async () => {
+      const body = await configBodyUnder(
+        "stigmer-console",
+        "https://stigmer.example.com",
+      );
+      await expect(`${body}\n`).toMatchFileSnapshot(
+        "__goldens__/docs-self-hosting-authentication-config.txt",
+      );
     });
 
     it("keeps authMode honest when no console client is registered — the client id is empty, never a disabled lie", async () => {

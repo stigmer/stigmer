@@ -70,7 +70,9 @@ by `make check-docs-yaml` (CI-enforced). A block must be one of:
 
 Anything else fails the build. Consequences for authors: use full proto enum
 names, never invent fields. Content that is markdown-with-frontmatter (like a
-`SKILL.md` listing) belongs in a ` ```md ` fence, not ` ```yaml `.
+`SKILL.md` listing) belongs in a ` ```md ` fence, not ` ```yaml `. Output fences
+on step pages have the same gate: see
+[Output is held to what Stigmer prints](#output-is-held-to-what-stigmer-prints).
 
 Manifests are additionally held to **platform-parity protovalidate rules**
 (stigmer/stigmer#305): the rules the platform itself evaluates when the resource
@@ -78,6 +80,36 @@ is applied — required fields, value lists, name patterns. Anchored fragments a
 never rule-checked — partial-by-intent is their point. Run
 `make report-docs-yaml-rules` for the rule findings as a report that never
 fails.
+
+### Output is held to what Stigmer prints
+
+Output on a page is what Stigmer prints, never typed by hand. A ` ```text `
+fence of output names the golden that the test beside the printing code writes
+by running it (the CLI's command suites, the runner's, the server's, a plugin's
+hook), as a path from the repository root:
+` ```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-a-plugin-push.txt" `.
+`site/src/lib/__tests__/docs-output.test.ts` holds the two equal, so a change to
+what Stigmer prints fails until the page moves in the same pull request. Name a
+new golden `docs-<page>-<what>.txt`, write it with `npx vitest run -u` in its
+package, and paste it in; a golden outside the docs lane's paths fails until
+`scripts/ci-lanes.mjs` watches it.
+
+On a `how-to` or `tutorial` page, every ` ```text ` fence carries exactly one
+of:
+
+1. `output="<golden>"`: output, held by equality with that file;
+2. `held-by="<file>"`: output another test already holds, such as an install
+   smoke that reads the fence with `firstFence`; the file must name the page;
+3. `not-output="<reason>"`: not output at all (a prompt to paste, hosts to type,
+   the form of an id). The reason is mandatory.
+
+A titled fence is a file the reader writes and needs none, and a fence with no
+language fails: give output `text`. To show part of the output, keep runs of its
+consecutive lines and put a line that is only `…` wherever lines are left out,
+first and last lines included: a fence that starts or ends mid-output marks it.
+Blank lines and trailing spaces are not compared. A ` ```json ` fence with
+`output=` is compared as data, so a body the server sends on one line can be
+shown readable.
 
 ### Code examples compile
 
@@ -212,7 +244,8 @@ over a story of the scenario catalogue one event at a time and held by the kit's
 tests. Never record a terminal by hand for a page. An `animated-tour` page with
 no recording to play stays prose, code, and diagrams until it has one. A page of
 steps of any medium may also play one, right after the step whose output is the
-CLI's session; its other commands are followed by the output to expect, as text.
+CLI's session; its other commands are followed by the output to expect, as text
+([Output is held to what Stigmer prints](#output-is-held-to-what-stigmer-prints)).
 
 Generated pages (the `cli/commands/`, `sdk/react/`, `sdk/resources/`,
 `sdk/ink/`, and `sdk/theme/` reference sets) are covered by cohort rules in the

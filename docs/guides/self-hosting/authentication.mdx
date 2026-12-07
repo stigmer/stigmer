@@ -173,8 +173,10 @@ curl -s https://stigmer.example.com/config.json
 Through a port-forward, the address is `http://localhost:7234/config.json`. With
 authentication on, the answer names your provider:
 
-```json
+```json output="backend/services/stigmer-server/src/transport/console/__tests__/__goldens__/docs-self-hosting-authentication-config.txt"
 {
+  "apiUrl": "",
+  "appUrl": "",
   "authMode": "oidc",
   "oidcIssuer": "https://auth.example.com/realms/main",
   "oidcClientId": "stigmer-console",
@@ -182,8 +184,10 @@ authentication on, the answer names your provider:
 }
 ```
 
-`"authMode": "disabled"` means the values never reached the server: check the
-file you edited and that the service was recreated.
+The empty `apiUrl` and `appUrl` tell the console to use the address it was
+loaded from. `curl` prints the answer on one line. `"authMode": "disabled"`
+means the values never reached the server: check the file you edited and that
+the service was recreated.
 
 ### Sign in
 

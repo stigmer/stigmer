@@ -1,0 +1,92 @@
+✓ Marketplace 'stigmer' offers 80 plugins
+
+Marketplace:
+  Name           stigmer
+  Source         built in
+  Description    Stigmer's official plugin catalogue: the plugins you add by name.
+  Owner          Stigmer
+  Format         marketplace.json
+
+Plugins:
+  - advisor@1.0.0  Consult a stronger model at key checkpoints: before major decisions, when stuck on an error, and before declaring a task done. The advisor gets a full briefing plus the conversation transcript, returns guidance, and the main model keeps doing the work.
+  - ahrefs@1.0.0  Research keywords, backlinks, rankings, and site health.
+  - airtable@1.0.0  Airtable's hosted MCP server: read and update the bases, tables and records your account can see. Sign in with your Airtable account.
+  - amplemarket@1.0.0  Search people and companies, enrich leads, run sequences.
+  - ashby@1.0.0  Search candidates, prep interviews, and manage pipeline tasks.
+  - atlassian@1.0.0  Atlassian's Rovo MCP server: Jira issues and Confluence pages across your Atlassian site. Sign in with your Atlassian account.
+  - attio@1.0.0  Search and update CRM records, lists, notes, and tasks.
+  - boltz-api-cli@0.1.1  Predict structures, screen molecules and proteins, and design binders.
+  - brevo@1.0.0  Manage contacts, email and SMS campaigns, and CRM deals.
+  - brex@1.0.0  Query expenses, receipts, bills, cards, and travel.
+  - calendly@1.0.0  Check availability and book, cancel, or reschedule.
+  - canva@1.0.0  Canva's hosted MCP server: find, create and export designs in your Canva account. Sign in with your Canva account.
+  - circleback@1.0.0  Search meetings, transcripts, action items, and emails.
+  - clay@1.0.0  Enrich people and companies, run AI research agents.
+  - cli-for-agent@1.0.0  Patterns for designing CLIs that coding agents can run reliably: non-interactive flags, layered help with examples, pipelines, actionable errors, idempotency, and dry-run.
+  - clickup@1.0.0  ClickUp's hosted MCP server: tasks, lists, docs and comments in your workspace. Sign in with your ClickUp account.
+  - cloudflare@1.0.0  Cloudflare's hosted MCP server: the zones, Workers, DNS and settings of your Cloudflare account. Sign in with your Cloudflare account.
+  - coda@1.0.0  Search docs, read pages, and update tables.
+  - consensus@1.0.0  Consensus's hosted MCP server: search peer-reviewed research and summarise what the papers found. Sign in with your Consensus account.
+  - continual-learning@1.0.0  Incrementally learns durable user preferences and workspace facts from transcript changes and keeps AGENTS.md up to date with plain bullet points.
+  - craft@1.0.0  Search, create, and update documents and daily notes.
+  - create-plugin@1.0.0  Scaffold and validate new agent plugins. Handles directory setup, manifest generation, and pre-submission quality checks for the marketplace.
+  - cursor-sdk@1.0.0  Build apps, scripts, and automations with the TypeScript SDK.
+  - cursor-team-kit@1.2.0  Internal engineering team workflows for CI, code review, shipping, control-cli, control-ui, verify-this, test reliability, code cleanup, and work summaries. Designed to work without requiring third-party service integrations.
+  - customer-io@1.0.0  Build campaigns, manage segments, and query people.
+  - daloopa@1.0.0  Pull source-linked fundamentals, KPIs, filings, and prices.
+  - docs-canvas@0.1.0  Render documentation as a navigable canvas.
+  - dropbox@1.0.0  Dropbox's hosted MCP server: search, read and organise the files and folders in your Dropbox. Sign in with your Dropbox account.
+  - excalidraw@1.0.0  Draw and export hand-drawn diagrams from chat.
+  - expo@1.0.2  Official Expo skills for building, deploying, upgrading, and debugging Expo and React Native apps.
+  - fathom@1.0.0  Search meetings and pull transcripts and summaries.
+  - figma@1.0.0  Figma's hosted MCP server: read design files, components, variables and comments. Sign in with your Figma account.
+  - fireflies@1.0.0  Search meeting transcripts, summaries, and action items.
+  - format-on-edit@1.0.0  Runs the project's own formatter (Prettier, Biome, gofmt, Ruff, rustfmt and others) on every file the agent writes or edits, and tells the agent which lines moved. Nothing is downloaded: a formatter runs only when the project uses it and it is installed.
+  - gamma@1.0.0  Generate presentations, documents, and webpages.
+  - github@1.0.0  Manage repos, issues, pull requests, and Actions.
+  - godaddy@1.0.0  Brainstorm domain names and check availability.
+  - gong@1.0.0  Gong's hosted MCP server: account summaries, deal insights and call briefs from your Gong workspace. Sign in with your Gong account.
+  - granola@1.0.0  Granola's hosted MCP server: your meeting notes and transcripts. Sign in with your Granola account.
+  - grok-voice@0.1.0  Add Grok voice to an app: realtime speech-to-speech, speech-to-text dictation, text-to-speech read-aloud, and a log-driven fix loop for voice sessions.
+  - guru@1.0.0  Search company knowledge and draft verified answers.
+  - higgsfield@1.0.0  Higgsfield's hosted MCP server: generate images and video from prompts in your Higgsfield account. Sign in with your Higgsfield account.
+  - hunter@1.0.0  Find and verify emails, discover companies, and save leads.
+  - interactive-brokers@1.0.0  Review positions, balances, P&L, and draft trade instructions.
+  - intercom@1.0.0  Search conversations, contacts, and Help Center articles.
+  - juicebox@1.0.0  Query recruiting analytics, shortlists, and sourcing agents.
+  - klaviyo@1.0.0  Manage profiles, segments, campaigns, and flows.
+  - linear@1.0.0  Linear's hosted MCP server: issues, projects, cycles and comments in your Linear workspace. Sign in with your Linear account.
+  - mailerlite@1.0.0  Manage subscribers, groups, campaigns, and automations.
+  - meltwater@1.0.0  Search media and social mentions and pull analytics.
+  - mem@1.0.0  Capture, search, and organize notes and collections.
+  - mixpanel-headless@0.1.2  Analyze Mixpanel data with the mixpanel_headless Python SDK and Codex skills.
+  - monday@1.0.0  monday.com's hosted MCP server: boards, items and updates in your monday.com workspace. Sign in with your monday.com account.
+  - navan@1.0.0  Query expenses, travel bookings, policies, and cards.
+  - notion@1.0.0  Notion's hosted MCP server: search, read and write the pages and databases your account can reach. Sign in with your Notion account.
+  - otter@1.0.0  Search meeting history and pull full transcripts.
+  - outreach@1.0.0  Search sequences, prospects, and Kaia meetings.
+  - posthog@1.0.0  PostHog's hosted MCP server: insights, feature flags, experiments and error tracking for your projects. Sign in with your PostHog account.
+  - pr-review-canvas@0.1.0  Render PR diffs as review canvases grouped by importance.
+  - profound@1.0.0  Track AI visibility, sentiment, and citations.
+  - ralph-loop@1.0.0  Continuous self-referential AI loops for iterative development, implementing the Ralph Wiggum technique. Run the agent in a while-true loop with the same prompt until task completion.
+  - readwise@1.0.0  Search highlights and Reader documents, save articles.
+  - semrush@1.0.0  Research keywords, backlinks, traffic, and competitors.
+  - sentry@1.0.0  Sentry's hosted MCP server: issues, events and projects in your Sentry organization. Sign in with your Sentry account.
+  - similarweb@1.0.0  Analyze website traffic, audiences, and competitors.
+  - smartsheet@1.0.0  Query and update sheets, rows, and workspaces.
+  - sp-global@1.0.0  Query S&P Capital IQ financials, prices, and transcripts.
+  - statsig@1.0.0  Inspect and manage feature gates, experiments, dynamic configs, and metrics.
+  - stripe@1.0.0  Stripe's hosted MCP server: customers, payments, subscriptions and the Stripe documentation. Sign in with your Stripe account.
+  - supabase@1.0.0  Manage Supabase projects directly through ChatGPT. Execute SQL queries on PostgreSQL databases, design and modify table schemas, deploy serverless edge functions, and configure user authentication. Access real-time logs for debugging, create and apply database migrations, and manage development branches through natural language.
+  - superpowers@6.3.0  An agentic skills framework & software development methodology that works: planning, TDD, debugging, and collaboration workflows.
+  - teaching@1.0.0  Skill mapping, practice plans, and learning retrospectives. Builds personalized roadmaps with milestones and practice checkpoints, and runs periodic reviews to adjust based on progress.
+  - temporal@0.4.0  Comprehensive skill for the entire Temporal lifecycle — developing applications, using the Temporal CLI, running and managing Temporal Server, and working with Temporal Cloud.
+  - thermos@1.0.0  Thermo-nuclear branch review: deep correctness and security audits plus harsh code-quality rubrics, parallel subagents, thermos orchestration, and optional take-the-wheel and FSD merge-ready flows.
+  - todoist@1.0.0  Create, find, and complete tasks and projects.
+  - typeform@1.0.0  Build forms, analyze responses, and manage contacts.
+  - upwork@1.0.0  Search talent, post jobs, and manage contracts.
+  - vercel@1.0.0  Vercel's hosted MCP server: projects, deployments and logs in your Vercel team. Sign in with your Vercel account.
+  - workable@1.0.0  Search candidates, move pipelines, and manage HR records.
+  - wrike@1.0.0  Search projects, create tasks, and post comments.
+
+  Install one with: stigmer install stigmer/<plugin>

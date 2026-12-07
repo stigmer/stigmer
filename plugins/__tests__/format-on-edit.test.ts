@@ -25,6 +25,10 @@
  * are the only cases of its entry lines. The reader takes the folder as an
  * open-format plugin with no warnings and exactly one Claude Code
  * `PostToolUse` group on `Write|Edit` running the script in exec form.
+ *
+ * The note the hooks page shows (docs/plugins/use-hooks.mdx) is a golden
+ * written here from a real hook run, `__goldens__/docs-use-hooks-format-note.txt`,
+ * which the docs site holds the page's fence to.
  */
 
 import { spawnSync } from "node:child_process";
@@ -508,6 +512,20 @@ describe("the script as a hook runs it", SPAWNS, () => {
 
     expect(run(hookInput(file), env)).toEqual({ stdout: notice("Prettier", "src/app.ts", "lines 1-3"), stderr: "", status: 0 });
     expect(readFileSync(file, "utf8")).toBe(FORMATTED);
+  });
+
+  it("writes the hooks page's note: Prettier reformatting src/app.ts lines 12-18", async () => {
+    const { root, env } = workspace();
+    put(root, "package.json", JSON.stringify({ devDependencies: { prettier: "3" } }));
+    fake(join(root, "node_modules", ".bin", "prettier"), join(root, "..", "calls"));
+    const above = Array.from({ length: 11 }, (_, i) => `// line ${i + 1}`);
+    const edited = ["export function add(a, b) { return a + b; }", "export function twice(a) { const b = a;", "  return add(a, b); }", "// end"];
+    const file = put(root, "src/app.ts", `${[...above, ...edited].join("\n")}\n`);
+
+    const { stdout, status } = run(hookInput(file), env);
+    expect(status).toBe(0);
+    const note = (JSON.parse(stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
+    await expect(`${note}\n`).toMatchFileSnapshot("__goldens__/docs-use-hooks-format-note.txt");
   });
 
   it("exits 1 with its stderr line when the formatter fails", () => {
