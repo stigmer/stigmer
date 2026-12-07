@@ -1,0 +1,7 @@
+
+thermos@c0ffee123456 · stigmer/claude-sonnet-4-6
+CASE           WITH   W/OUT   Δ       PASS^k   RUNS   COST    NOTES
+------------   ----   -----   -----   ------   ----   -----   -----
+review-fires   1.00   0.33    +0.67   yes      6      $0.41
+
+1 case(s) · mean Δ +0.67 · 74s · $0.41

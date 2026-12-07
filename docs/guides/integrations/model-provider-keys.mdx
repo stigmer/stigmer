@@ -22,9 +22,8 @@ picker marks a model whose provider is not connected ("Needs an Anthropic key"),
 and the new-conversation screen holds **Send** until it is. A run that still
 needs a provider your Organization has no key for is refused before it starts:
 
-```
-This organization has no Anthropic key for model 'claude-sonnet-4-6', so the run
-was not started. An admin can add one in Models & providers.
+```text output="backend/services/stigmer-server/src/domain/run/__tests__/__goldens__/docs-model-provider-keys-organization.txt"
+This organization has no Anthropic key for model 'claude-sonnet-4-6', so the run was not started. An admin can add one in Models & providers.
 ```
 
 ## Add a key
@@ -174,10 +173,8 @@ reaches, whether by a key, a cloud backend (Vertex, Bedrock, Foundry) or a
 gateway. **Models & providers** then shows them, and a run whose provider the
 runner cannot reach is refused before it starts:
 
-```
-This server's runners have no Anthropic key for model 'claude-sonnet-4-6', so the
-run was not started. On your own machine, run `stigmer setup`, then
-`stigmer down && stigmer up`.
+```text output="backend/services/stigmer-server/src/domain/run/__tests__/__goldens__/docs-model-provider-keys-runners.txt"
+This server's runners have no Anthropic key for model 'claude-sonnet-4-6', so the run was not started. On your own machine, run `stigmer setup`, then `stigmer down && stigmer up`.
 ```
 
 For an OpenAI model the refusal says to set `OPENAI_API_KEY` instead, and for a

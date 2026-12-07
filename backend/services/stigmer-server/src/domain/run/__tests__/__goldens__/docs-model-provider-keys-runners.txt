@@ -1,0 +1,1 @@
+This server's runners have no Anthropic key for model 'claude-sonnet-4-6', so the run was not started. On your own machine, run `stigmer setup`, then `stigmer down && stigmer up`.

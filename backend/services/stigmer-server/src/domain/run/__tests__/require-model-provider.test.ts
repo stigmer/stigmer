@@ -7,7 +7,10 @@
  * pass, as do a model-less turn, a chain with no placement and a
  * Stigmer-harness model whose provider no key serves; an availability that
  * cannot be read is Unavailable. The provider is a fake, so each arm reads
- * one answer.
+ * one answer. The two refusals the model provider keys page shows
+ * (docs/guides/integrations/model-provider-keys.mdx) are goldens written
+ * here, `__goldens__/docs-model-provider-keys-*.txt`, which the docs site
+ * holds the page's fences to.
  */
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -36,7 +39,8 @@ import { RUN_CONFIG_PLACEMENT_KEY, type RunConfigPlacement } from "../resolve-ru
 
 const catalog: ProviderNeedCatalog = {
   providerOf: (_harness, model) =>
-    ({ "claude-sonnet-4.6": "anthropic", "gpt-5.2": "openai", "gemini-3-pro": "google", "mistral-large": "mistral" })[model],
+    // `claude-sonnet-4-6` is the form the docs' example names (the protos' form).
+    ({ "claude-sonnet-4.6": "anthropic", "claude-sonnet-4-6": "anthropic", "gpt-5.2": "openai", "gemini-3-pro": "google", "mistral-large": "mistral" })[model],
   defaultModel: () => "claude-sonnet-4.6",
 };
 
@@ -197,5 +201,20 @@ describe("RequireModelProvider", () => {
     const refused = await refusal(stepAnswering(new Error("store down")), turn({ engine: Harness.STIGMER }));
     expect(refused.code).toBe(Code.Unavailable);
     expect(refused.rawMessage).toBe(PROVIDER_AVAILABILITY_UNAVAILABLE_COPY);
+  });
+});
+
+describe("the model provider keys page's refusals", () => {
+  it("writes each scope's refusal of a run on claude-sonnet-4-6, as a member reads it", async () => {
+    const organization = await refusal(
+      stepAnswering({ state: "missing", scope: "organization" }),
+      turn({ engine: Harness.STIGMER, model: "claude-sonnet-4-6" }),
+    );
+    await expect(`${organization.rawMessage}\n`).toMatchFileSnapshot("__goldens__/docs-model-provider-keys-organization.txt");
+    const runners = await refusal(
+      stepAnswering({ state: "missing", scope: "runners" }),
+      turn({ engine: Harness.STIGMER, model: "claude-sonnet-4-6" }),
+    );
+    await expect(`${runners.rawMessage}\n`).toMatchFileSnapshot("__goldens__/docs-model-provider-keys-runners.txt");
   });
 });

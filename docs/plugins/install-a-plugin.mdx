@@ -33,24 +33,24 @@ tells you what would install, and refuses anything Stigmer cannot run:
 stigmer validate -f ./thermos
 ```
 
-```text
-✓ Plugin 'thermos' is valid with 1 warning
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-a-plugin-validate.txt"
+⚠ Plugin 'thermos' is valid with 1 warning
 
-Plugin
-  Name       thermos
-  Version    1.2.0
-  Format     Cursor plugin
-  Manifests  .cursor-plugin/plugin.json, mcp.json
-  Files      14 read, 3 excluded by ignore rules
+Plugin:
+  Name         thermos
+  Version      1.2.0
+  Format       Cursor plugin
+  Manifests    .cursor-plugin/plugin.json
+  Files        7 read, 1 excluded by ignore rules
 
-Installs
-  Skills       2: code-review, triage
-  MCP servers  1: github (http)
-  Subagents    1: reviewer
-  Hooks        none
-  Variables    1: GITHUB_TOKEN
+Installs:
+  Skills         2: code-review, triage
+  MCP servers    1: github (http)
+  Subagents      1: reviewer
+  Hooks          none
+  Variables      1: GITHUB_TOKEN
 
-Warnings
+Warnings:
   - subagent 'reviewer' in 'agents/reviewer.md' names model 'grok-4.6', which is not a model alias Stigmer knows; the subagent runs on it only where the conversation's harness lists it as a model, else on the conversation's model
 ```
 
@@ -63,29 +63,33 @@ sentences come back from the server, so a folder that validates installs.
 stigmer push plugin ./thermos
 ```
 
-```text
-✓ Installed plugin 'thermos' (2 skills, 1 MCP server, 1 agent) with 1 warning
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-a-plugin-push.txt"
+⚠ Installed plugin 'thermos' (2 skills, 1 MCP server, 1 agent) with 1 warning
 
-Plugin
-  ID       plg_01j9...
-  Slug     thermos
-  Version  1.2.0
-  Digest   3f9a2c1e
-  Format   Cursor plugin
-  Size     12.4 KB
+Plugin:
+  ID         plg_01kbx3m7q9t2v5w8y0z4c6d1fh
+  Slug       thermos
+  Version    1.2.0
+  Digest     sha256:ca603068e1aa
+  Format     Cursor plugin
+  Size       1.6 KB
 
-Installed
-  Skills       code-review, triage
-  MCP servers  github (http)
-  Agents       reviewer
+Installed:
+  Skills         code-review, triage
+  MCP servers    github (http)
+  Agents         reviewer
 
-Next
+Warnings:
+  - subagent 'reviewer' in 'agents/reviewer.md' names model 'grok-4.6', which is not a model alias Stigmer knows; the subagent runs on it only where the conversation's harness lists it as a model, else on the conversation's model
+
+Next:
   - Save GITHUB_TOKEN in your vault:  stigmer vault set-secret GITHUB_TOKEN --mine
   - Use it in a conversation:  stigmer run --plugin thermos
   - Give it to an agent: add '- slug: thermos' under spec.plugins in the agent's YAML, or from the plugin's page in the console
 ```
 
-The summary names only the kinds the plugin holds, and `Next` says what stands
+The summary names only the kinds the plugin holds. `Warnings` repeats what
+`validate` warned about, here the subagent's model, and `Next` says what stands
 between the plugin and its first tool call: a key its servers read, a sign-in a
 server needs (with the command that runs it), then the two ways to use it.
 Install writes the plugin and nothing else, and no other resource appears beside

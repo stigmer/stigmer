@@ -91,7 +91,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { configuredRegistry, installGap, waitForRegistry } from "../../scripts/publish-standalone.mjs";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
-import { docSteps, registryPackagesOf } from "./lib/doc-steps.mjs";
+import { docSteps, firstFence, registryPackagesOf } from "./lib/doc-steps.mjs";
 import { LIVE_MODEL, fakeModelEnv, isTitleCall, liveModelEnv, startFakeModel } from "./lib/fake-model.mjs";
 import { CLI_SERVER_PORT, createCliInstall, spawnCommand } from "./lib/install-cli.mjs";
 import { assertPortFree } from "./lib/stigmer-smoke.mjs";
@@ -241,8 +241,8 @@ const release = args.published ? { kind: "published", version: args.version } : 
 
 // Every page must parse before anything starts: a page the harness cannot run fails here.
 const pages = PAGES.map((name) => {
-  const path = join(args.docs, `${name}.mdx`);
-  return { name, steps: docSteps(readFileSync(path, "utf8")) };
+  const source = readFileSync(join(args.docs, `${name}.mdx`), "utf8");
+  return { name, source, steps: docSteps(source) };
 });
 
 try {
@@ -349,8 +349,11 @@ try {
   if (!(args.live ? shown.toLowerCase().includes(ACCOUNTS[0].toLowerCase()) : shown.includes(REPORT.split("\n")[0]))) {
     throw new Error(`\`cat ${REPORT_PATH}\` did not print the report`);
   }
-  if (!outputs.get("npx tsx variance-report.ts")?.includes(`Saved ${REPORT_PATH}`)) {
-    throw new Error(`variance-report.ts did not print that it saved ${REPORT_PATH}`);
+  // What the program prints is the page's "Run it" fence, which names this
+  // smoke as what holds it (site/src/lib/__tests__/docs-output.test.ts).
+  const said = firstFence(pages.find((page) => page.name === "call-from-your-app").source, "Run it", "text").trimEnd();
+  if (!outputs.get("npx tsx variance-report.ts")?.includes(said)) {
+    throw new Error(`variance-report.ts did not print what call-from-your-app.mdx's "Run it" shows: ${said}`);
   }
   log(`PASS (${fake !== undefined ? `${fake.requests()} model calls` : `live, ${LIVE_MODEL}`})`);
 

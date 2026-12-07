@@ -14,7 +14,9 @@
 //   - retention: the table is followed by how long the server keeps the
 //     history (JSON and YAML stay pure), and an export whose start the
 //     server removed says which entries on stderr, stdout still pure JSON
-//     Lines.
+//     Lines; the access history page's example of that line is a golden
+//     (`__goldens__/docs-access-history-export.txt`), which the docs site
+//     holds the page's fence to.
 //
 // The backend client is stubbed at its module seam; the config file is real
 // (HOME redirected).
@@ -36,6 +38,7 @@ import {
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectGolden } from "../../../__test-utils__/golden.js";
 import { CliExitError } from "../../../errors/cli-exit-error.js";
 import { ExitCode } from "@stigmer/client/exit-codes";
 import { registerAccessHistory } from "../index.js";
@@ -47,6 +50,8 @@ const backend = vi.hoisted(() => ({
   /** The oldest entry the server keeps; the ones before it were removed. */
   oldest: 1n,
   retentionDays: 0,
+  /** Entries the server holds after the four, by sequence: the access history page's example keeps 101 on. */
+  later: [] as number[],
 }));
 
 function entry(sequence: number, change = AccessChange.granted) {
@@ -85,7 +90,8 @@ vi.mock("../../../backend.js", async () => {
               );
             }
             // Two entries a page, so every walk follows a token.
-            const kept = backend.empty ? [] : ALL.filter((e) => e.sequence >= backend.oldest);
+            const history = [...ALL, ...backend.later.map((sequence) => entry(sequence))];
+            const kept = backend.empty ? [] : history.filter((e) => e.sequence >= backend.oldest);
             const ordered =
               input.afterSequence === undefined
                 ? [...kept].reverse()
@@ -147,6 +153,7 @@ describe("stigmer access-history", () => {
     backend.empty = false;
     backend.oldest = 1n;
     backend.retentionDays = 0;
+    backend.later = [];
     originalHome = process.env.HOME;
     home = mkdtempSync(join(tmpdir(), "stigmer-access-history-"));
     process.env.HOME = home;
@@ -250,6 +257,15 @@ describe("stigmer access-history", () => {
     expect(caughtUp.stderr).toBe("");
     const single = await run(["access-history", "export", "--after", "1"]);
     expect(single.stderr).toBe("entry 2 is no longer kept: this server removes entries older than 365 days\n");
+  });
+
+  it("prints the access history page's line: --after 42 on a server that kept from 101 for 365 days", async () => {
+    backend.later = [101, 102];
+    backend.oldest = 101n;
+    backend.retentionDays = 365;
+    const { stdout, stderr } = await run(["access-history", "export", "--after", "42"]);
+    expect(stdout.trimEnd().split("\n").map((line) => (JSON.parse(line) as { sequence: string }).sequence)).toEqual(["101", "102"]);
+    await expectGolden(stderr, "docs-access-history-export");
   });
 
   it("passes an open-source server's refusal through as the server wrote it", async () => {

@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { HARNESS_LINES, TARGET_TABS, docSteps, firstFence, parseInfo, registryPackagesOf, sectionOf } from "./doc-steps.mjs";
+import { HARNESS_LINES, TARGET_TABS, docSteps, elidedRuns, fencesOf, firstFence, parseInfo, registryPackagesOf, sectionOf } from "./doc-steps.mjs";
 import { requiredComposeSettings, settingNamedBy } from "./install-compose.mjs";
 
 const fence = (info, body) => ["```" + info, ...body, "```"].join("\n");
@@ -118,8 +118,19 @@ test("a fence left open refuses the parse, naming its line", () => {
 });
 
 test("a fence's title is read beside other attributes", () => {
-  assert.deepEqual(parseInfo('yaml validate-as="Agent" title="a.yaml"'), { language: "yaml", title: "a.yaml" });
-  assert.deepEqual(parseInfo("bash"), { language: "bash", title: undefined });
+  assert.deepEqual(parseInfo('yaml validate-as="Agent" title="a.yaml"'), {
+    language: "yaml",
+    title: "a.yaml",
+    attributes: { "validate-as": "Agent", title: "a.yaml" },
+  });
+  assert.deepEqual(parseInfo("bash"), { language: "bash", title: undefined, attributes: {} });
+});
+
+test("a fence's attributes are read by name, hyphens and empty values included", () => {
+  assert.deepEqual(parseInfo('text output="client-apps/cli/a.txt"').attributes, { output: "client-apps/cli/a.txt" });
+  assert.deepEqual(parseInfo('text not-output="a prompt to paste"').attributes, { "not-output": "a prompt to paste" });
+  assert.deepEqual(parseInfo('text held-by=""').attributes, { "held-by": "" });
+  assert.equal(parseInfo("").language, "");
 });
 
 test("the path pages parse, run on the machine tab, and hand the harness its lines", () => {
@@ -202,6 +213,13 @@ test("firstFence reads the first fence of a language under a heading, and names 
   assert.throws(() => firstFence(md, "Missing", "go"), /no "## Missing" section/);
 });
 
+test("firstFence reads a fence whose language carries attributes, and not a longer language", () => {
+  const md = '## Install\n\n```textual\nno\n```\n\n```text held-by="test/install/smoke-compose.mjs"\nyes\n```\n';
+  assert.equal(firstFence(md, "Install", "text"), "yes\n");
+  assert.equal(firstFence("## Install\n\n```text\nbare\n```\n", "Install", "text"), "bare\n");
+  assert.throws(() => firstFence("## Install\n\n```textual\nno\n```\n", "Install", "text"), /no ```text fence/);
+});
+
 test("sectionOf cuts a page at its next level-two heading and keeps the steps inside", () => {
   const md = "# T\n\n## Install\n\n### Start it\n\nA.\n\n## Reach it\n\nB.\n";
   assert.equal(sectionOf(md, "Install"), "\n### Start it\n\nA.\n\n");
@@ -239,4 +257,18 @@ test("the Docker Compose page's Install section parses into the clone, the keys 
   // The sections after Install (a proxy's host, sign-in) are not the task: the CLI points only at the stack just started.
   const endpoints = steps.flatMap((step) => (step.kind === "command" ? [...step.line.matchAll(/--endpoint (\S+)/g)].map((m) => m[1]) : []));
   assert.deepEqual(endpoints, ["localhost:7234"]);
+});
+
+test("elidedRuns splits at the marker it is given, and at `// …` when given none", () => {
+  assert.deepEqual(elidedRuns(["a", "…", "b", "// …", "c"], "…"), [["a"], ["b", "// …", "c"]]);
+  assert.deepEqual(elidedRuns(["a", "…", "b", "// …", "c"]), [["a", "…", "b"], ["c"]]);
+});
+
+test("fencesOf lists every fence with its line, info, unindented body and the tabs around it", () => {
+  const md = ['<Tab value="On your machine">', "  ```text output=\"a.txt\"", "  one", "    two", "  ```", "</Tab>", "", "```", "bare", "```"].join("\n");
+  assert.deepEqual(fencesOf(md), [
+    { line: 2, info: 'text output="a.txt"', body: ["one", "  two"], tabs: ["On your machine"] },
+    { line: 8, info: "", body: ["bare"], tabs: [] },
+  ]);
+  assert.throws(() => fencesOf("```text\nopen"), /line 1 never closes/);
 });
