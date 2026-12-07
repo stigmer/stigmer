@@ -39,13 +39,23 @@ export function askWithRewriteMessage(hook: string): string {
   return `${hookLabel(hook)} asked for approval of this call and rewrote it too. An approval here would show the call as written, not as rewritten, so the call was refused.`;
 }
 
-/** What the model reads when a call a person skipped or rejected is tried again. */
+/** Text that ends a sentence: its own ".", "!" or "?", or a "." added; the same rule as the server's `withStop` (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`). */
+function withStop(text: string): string {
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
+/**
+ * What the model reads when a call a person skipped or rejected is tried
+ * again. Their comment is used as they typed it, trimmed, and ended with a
+ * stop only when it has none; a blank comment counts as none.
+ */
 export function personDecisionSentence(toolName: string, action: "skip" | "reject", comment: string): string {
+  const said = comment.trim();
   return action === "skip"
-    ? comment
-      ? `Tool '${toolName}' was skipped by user: ${comment}. Please proceed without this operation.`
+    ? said
+      ? `Tool '${toolName}' was skipped by user: ${withStop(said)} Please proceed without this operation.`
       : `Tool '${toolName}' was skipped by user. Please proceed without this operation.`
-    : comment
-      ? `Tool '${toolName}' was rejected by the user: ${comment}. Do not retry it; proceed by taking their objection into account.`
+    : said
+      ? `Tool '${toolName}' was rejected by the user: ${withStop(said)} Do not retry it; proceed by taking their objection into account.`
       : `Tool '${toolName}' was rejected by the user. Do not retry it; proceed by taking their objection into account.`;
 }
