@@ -15,10 +15,14 @@ describe("getSummarizationModel", () => {
   beforeEach(() => {
     _resetRegistryCache();
     vi.restoreAllMocks();
+    // Direct mode on OpenAI's own address unless a case says otherwise.
+    vi.stubEnv("STIGMER_PROXY_ENDPOINT", "");
+    vi.stubEnv("OPENAI_BASE_URL", "");
   });
 
   afterEach(() => {
     _resetRegistryCache();
+    vi.unstubAllEnvs();
   });
 
   it("returns gpt-4o-mini for an OpenAI model", async () => {
@@ -73,13 +77,44 @@ describe("getSummarizationModel", () => {
     expect(await getSummarizationModel("default")).toBe("claude-haiku-4.5");
   });
 
-  it("places a model the registry does not list by its name, and picks its provider's economy row", async () => {
+  it("keeps a model the registry does not list as its own economy model, even when its provider has an economy row (#2549)", async () => {
+    // An unlisted name is most often a model on the team's own endpoint,
+    // which serves none of the catalog's rows; in proxy mode the runner
+    // cannot tell it from a new provider model the catalog has not listed
+    // yet. The turn's own model is the one its slot is known to serve; the
+    // cost is a pricier title for a new provider model until it is listed.
     mockRegistryResponse([
       { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
       { id: "gemini-3-flash-lite", provider: "google", costTier: "economy", harness: "stigmer" },
+      { id: "gpt-3.5-turbo", provider: "openai", costTier: "economy", harness: "stigmer" },
     ]);
 
-    expect(await getSummarizationModel("google:gemini-3-pro")).toBe("gemini-3-flash-lite");
+    expect(await getSummarizationModel("google:gemini-3-pro")).toBe("google:gemini-3-pro");
+    expect(await getSummarizationModel("openai:llama-3.3-70b"), "a team's own model never asks its endpoint for gpt-3.5-turbo").toBe(
+      "openai:llama-3.3-70b",
+    );
+    vi.stubEnv("STIGMER_PROXY_ENDPOINT", "https://api.stigmer.ai");
+    expect(await getSummarizationModel("openai:llama-3.3-70b"), "the same under the platform's proxy").toBe("openai:llama-3.3-70b");
+  });
+
+  it("keeps a listed OpenAI model as its own economy model when the runner's OpenAI slot is the team's own endpoint", async () => {
+    mockRegistryResponse([
+      { id: "gpt-4.1", provider: "openai", costTier: "standard", harness: "stigmer" },
+      { id: "gpt-4o-mini", provider: "openai", costTier: "economy", harness: "stigmer" },
+      { id: "claude-sonnet-4.6", provider: "anthropic", costTier: "standard", harness: "stigmer" },
+      { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
+    ]);
+    vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1");
+
+    expect(await getSummarizationModel("gpt-4.1"), "the team's endpoint serves what the team named").toBe("gpt-4.1");
+    expect(await getSummarizationModel("claude-sonnet-4.6"), "another provider's slot is untouched").toBe("claude-haiku-4.5");
+
+    vi.stubEnv("OPENAI_BASE_URL", "https://api.openai.com/v1");
+    expect(await getSummarizationModel("gpt-4.1"), "OpenAI's own address keeps the economy row").toBe("gpt-4o-mini");
+
+    vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1");
+    vi.stubEnv("STIGMER_PROXY_ENDPOINT", "https://api.stigmer.ai");
+    expect(await getSummarizationModel("gpt-4.1"), "the proxy routes the slot, so the variable is inert").toBe("gpt-4o-mini");
   });
 
   it("returns the primary model when registry fetch fails", async () => {

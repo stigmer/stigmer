@@ -29,7 +29,7 @@ import {
 } from "./registry-endpoint.js";
 import { fetchWithRetry } from "./http-retry.js";
 import { catalogName } from "./catalog-name.js";
-import { tryInferProvider } from "./llm-proxy.js";
+import { openAiSlotIsOwnEndpoint } from "./llm-backend.js";
 
 const CACHE_TTL_MS = 3_600_000;
 // Failed fetches are cached much shorter than successes: a transient failure
@@ -236,17 +236,27 @@ export async function getSummarizationModel(primaryModel: string): Promise<strin
  * the registry for costTier=economy + same provider + harness=stigmer.
  *
  * Resolution order:
- * 1. Find the primary model's provider: its registry row's, else the one its
- *    name places (`llm-proxy.ts` `inferProvider`); a turn that names no
- *    model is placed by the harness's default model
- * 2. Find an economy-tier Stigmer-harness model from that provider
- * 3. Last resort: return the primary model itself
+ * 1. A turn that names no model is placed by the harness's default model
+ * 2. A name the registry does not list is its own economy model
+ * 3. An OpenAI model on a runner whose OpenAI slot is the team's own
+ *    endpoint (`OPENAI_BASE_URL` in direct mode, `llm-backend.ts`
+ *    `openAiSlotIsOwnEndpoint`) is its own economy model
+ * 4. Otherwise an economy-tier Stigmer-harness model of the primary's
+ *    provider, else the primary model itself
+ *
+ * The background work this model does (session titles, structured answers)
+ * goes through the same slot as the turn, so the pick must be a model that
+ * slot serves. The turn's own model is the one model it is known to serve:
+ * an unlisted name is most often a model on the team's own endpoint
+ * (`openai:llama-3.3-70b`), which serves none of the catalog's rows, and in
+ * proxy mode the runner cannot tell it from a new provider model the catalog
+ * has not listed yet. The cost is a pricier title for such a new model until
+ * the catalog lists it.
  *
  * Never another provider's model: a runner holds a key for the providers it
  * runs, and a turn on a provider whose economy row is missing would
  * otherwise send its titles and summaries to one the runner may hold no key
- * for (a Gemini-only runner's to Anthropic). The turn's own model always
- * answers.
+ * for (a Gemini-only runner's to Anthropic).
  */
 export async function getEconomyModel(primaryModel: string): Promise<string> {
   // A turn that names no model runs the harness's default (`getDefaultModel`).
@@ -264,19 +274,13 @@ export async function getEconomyModel(primaryModel: string): Promise<string> {
 
   const listed = listedName(registry, named);
   const primary = registry.find((m) => m.id === listed || m.apiModelId === listed);
-  const targetProvider = primary?.provider ?? tryInferProvider(named);
+  if (primary === undefined) return named;
+  if (primary.provider === "openai" && openAiSlotIsOwnEndpoint()) return named;
 
-  const sameProviderEconomy = targetProvider === null
-    ? undefined
-    : registry.find((m) => m.provider === targetProvider && m.costTier === "economy" && m.harness === "stigmer");
-  if (sameProviderEconomy) return sameProviderEconomy.id;
-
-  if (!primary) {
-    console.warn(
-      `Model "${named}" not found in registry and no economy model of its provider; using it for the economy tier`,
-    );
-  }
-  return named;
+  const sameProviderEconomy = registry.find(
+    (m) => m.provider === primary.provider && m.costTier === "economy" && m.harness === "stigmer",
+  );
+  return sameProviderEconomy?.id ?? named;
 }
 
 /**
