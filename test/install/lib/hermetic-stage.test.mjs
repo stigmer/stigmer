@@ -7,15 +7,19 @@
 // servers: the settings that put the app's tool server behind its tunnels
 // (toolServerEnv), and the `node` that turns on Node's proxy support where
 // a proxy is named (nodeLauncher), run here against a stand-in Node.
+// And the `stigmer` shim (stageShim), run against a stand-in CLI: it hands
+// the CLI a person's computer, so neither a coding agent's model key nor a
+// CI machine's `CI` marker reaches it (the CLI refuses a tool server's
+// browser sign-in under `CI` with no terminal).
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { SIGN_IN_CALLBACK_PATH, handBackOf, nodeLauncher, toolServerEnv } from "./hermetic-stage.mjs";
+import { SIGN_IN_CALLBACK_PATH, handBackOf, nodeLauncher, stageShim, toolServerEnv } from "./hermetic-stage.mjs";
 
 test("hands back a code with its state, as the console's callback page does", () => {
   assert.deepEqual(handBackOf(new URLSearchParams("code=mock-authorization-code-1&state=st_1")), {
@@ -79,4 +83,29 @@ test("the stage's node turns on Node's proxy support only where a proxy is named
     rmSync(dir, { recursive: true, force: true });
   }
   assert.throws(() => nodeLauncher({ node: "/it's/node" }), /single quote/);
+});
+
+test("the stage's stigmer hands the CLI a person's computer: no CI marker, no model key, the stage's HOME and BROWSER", () => {
+  const dir = mkdtempSync(join(tmpdir(), "stage-shim-"));
+  try {
+    const cliHome = join(dir, "cli-home");
+    mkdirSync(cliHome);
+    const cli = join(dir, "cli");
+    writeFileSync(cli, '#!/bin/sh\necho "args=$* ci=${CI-unset} key=${ANTHROPIC_API_KEY-unset} home=$HOME browser=$BROWSER"\n');
+    chmodSync(cli, 0o755);
+    const shim = join(dir, "stigmer");
+    writeFileSync(
+      shim,
+      stageShim({ cliHome, follower: join(dir, "follow.mjs"), preload: join(dir, "preload.mjs"), node: join(dir, "node"), cliCommand: `'${cli}'` }),
+    );
+    chmodSync(shim, 0o755);
+
+    const seen = execFileSync(shim, ["connect", "agent"], {
+      env: { PATH: process.env.PATH, HOME: dir, CI: "true", ANTHROPIC_API_KEY: "sk-ant-test-not-a-key" },
+      encoding: "utf8",
+    }).trim();
+    assert.equal(seen, `args=connect agent ci=unset key=unset home=${cliHome} browser="${join(dir, "node")}" "${join(dir, "follow.mjs")}"`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
