@@ -137,7 +137,10 @@ spec:
 Stigmer accepts the form wherever a model on the Stigmer harness is named,
 subagents included. Settings that depend on what Stigmer knows about a model,
 the fast service tier and explicit thinking, stay limited to the catalog's
-models, and a model the catalog does not list has no catalog price.
+models. A model the catalog does not list also titles its own Sessions and
+writes its own structured output, where a catalog model hands that work to a
+cheaper model of its provider, and it has no catalog price: a cost cap counts it
+at a [default rate](/docs/billing#set-a-cost-cap).
 
 A Gemini model the catalog does not list runs on the Google slot, named
 `google:<name>` (see [Use a Google key](#use-a-google-key)). A model family with
