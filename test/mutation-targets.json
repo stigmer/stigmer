@@ -8,7 +8,8 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
     },
     "server-iam-policy": {
       "title": "the server's grant rules",
@@ -24,7 +25,8 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
     },
     "server-request-checks": {
       "title": "the server's request checks",
@@ -42,15 +44,13 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
     },
-    "server-schedules-secrets-archives": {
-      "title": "the server's schedules, secrets at rest and archive limits",
+    "server-secrets-archives": {
+      "title": "the server's secrets at rest, platform tokens and archive limits",
       "package": "backend/services/stigmer-server",
       "mutate": [
-        "src/domain/routine/cron.ts",
-        "src/domain/routine/clock.ts",
-        "src/domain/routine/fire.ts",
         "src/encryption/codec.ts",
         "src/encryption/v1-codec.ts",
         "src/encryption/scope.ts",
@@ -62,7 +62,21 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
+    },
+    "server-routines": {
+      "title": "the server's routine schedule: cron, clock and firing",
+      "package": "backend/services/stigmer-server",
+      "mutate": [
+        "src/domain/routine/cron.ts",
+        "src/domain/routine/clock.ts",
+        "src/domain/routine/fire.ts",
+        "!src/**/__tests__/**",
+        "!src/**/*.test.ts"
+      ],
+      "concurrency": 4,
+      "priority": 3
     },
     "ee-provider-validation": {
       "title": "Stigmer Enterprise's federation issuer validation",
@@ -72,7 +86,8 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
     },
     "ee-federation-verifier": {
       "title": "Stigmer Enterprise's federated token verification",
@@ -82,24 +97,46 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
     },
-    "runner-middleware-pricing-guards": {
-      "title": "the runner's middleware, pricing and guards",
+    "runner-guards": {
+      "title": "the runner's approval gate, path guard and URL guard",
       "package": "backend/services/runner",
       "mutate": [
         "src/middleware/approval-gate.ts",
-        "src/middleware/loop-detection.ts",
-        "src/middleware/execution-budget.ts",
-        "src/middleware/tool-truncation.ts",
         "src/middleware/path-normalization.ts",
-        "src/shared/model-pricing.ts",
-        "src/shared/cost-guard.ts",
         "src/tools/url-guard.ts",
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
+    },
+    "runner-budgets": {
+      "title": "the runner's execution budget, cost guard and model pricing",
+      "package": "backend/services/runner",
+      "mutate": [
+        "src/middleware/execution-budget.ts",
+        "src/shared/cost-guard.ts",
+        "src/shared/model-pricing.ts",
+        "!src/**/__tests__/**",
+        "!src/**/*.test.ts"
+      ],
+      "concurrency": 4,
+      "priority": 2
+    },
+    "runner-turn-limits": {
+      "title": "the runner's loop detection and tool-output truncation",
+      "package": "backend/services/runner",
+      "mutate": [
+        "src/middleware/loop-detection.ts",
+        "src/middleware/tool-truncation.ts",
+        "!src/**/__tests__/**",
+        "!src/**/*.test.ts"
+      ],
+      "concurrency": 4,
+      "priority": 3
     },
     "cli-output": {
       "title": "the CLI's output, errors and run rendering",
@@ -115,7 +152,8 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "cli-provider-reach": {
       "title": "which model providers the laptop's runner reaches",
@@ -123,7 +161,8 @@
       "mutate": [
         "src/local/provider-reach.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "desktop-shell": {
       "title": "the desktop app's runner state, its PATH for tools, notification clicks, and the server it connects to",
@@ -137,7 +176,8 @@
         "src/hooks/useDesktopAttentionNotifications.ts",
         "src/shell/RunnerStatus.tsx"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "client-turn-activity": {
       "title": "what a working turn is doing, for how long and how far",
@@ -145,7 +185,8 @@
       "mutate": [
         "src/run/turn-activity.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "client-exit-codes": {
       "title": "the exit code a turn's outcome or an error gives a command-line tool, and a run's phase in a turn's words",
@@ -155,7 +196,8 @@
         "src/exit-code-table.ts",
         "src/run/run-phases.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "client-token-cache": {
       "title": "a signed-in embed's token, fetched once until it nears expiry",
@@ -164,7 +206,8 @@
         "src/internal/expiring-token.ts",
         "src/token-cache.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 1
     },
     "react-agent-chat": {
       "title": "the chat's frames: which conversation shows, and what the closed popup says",
@@ -173,7 +216,8 @@
         "src/agent-chat/agent-chat-state.ts",
         "src/agent-chat/chat-activity-of.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "react-session-outcome": {
       "title": "what closes a turn: its Files, changes, time and cost",
@@ -181,7 +225,8 @@
       "mutate": [
         "src/session/turn-outcome.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "react-acts": {
       "title": "the React kit's rule that an act appears only on the server's yes",
@@ -190,7 +235,8 @@
         "src/grant/useCheckPermissions.ts",
         "src/resource-detail/ResourceActionBar.tsx"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "react-model-readiness": {
       "title": "the React kit's reading of which models can run",
@@ -199,7 +245,8 @@
         "src/models/useModelReadiness.ts",
         "src/models/readiness.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     },
     "ink-logic": {
       "title": "the terminal kit's file review, markdown blocks, thread split, working line, background detection, text editing, composer logic, key ownership, run API, failure wording, terminal mode and command line",
@@ -221,7 +268,8 @@
         "!src/**/__tests__/**",
         "!src/**/*.test.ts"
       ],
-      "concurrency": 4
+      "concurrency": 4,
+      "priority": 4
     }
   }
 }

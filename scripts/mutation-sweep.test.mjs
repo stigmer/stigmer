@@ -12,8 +12,9 @@
 // line, so a line moved by an edit above it keeps its name and two identical
 // changes in one file stay two; only the changes no test noticed and the lines
 // no test runs are findings, listed apart; a `// Stryker disable` comment
-// without a reason is listed; the issue body carries its target and its keys
-// back to the next run; the confirm step applies a change for real, keeps
+// without a reason is listed; every target names a priority from 1 to 4,
+// which its issue carries hidden and in words; the issue body carries its
+// target and its keys back to the next run; the confirm step applies a change for real, keeps
 // Stryker's verdict only when every related test stays green, always restores
 // the file and refuses one with uncommitted changes, and its cached verdicts
 // drop a refuted finding; blanked strings and emptied objects are listed apart
@@ -59,6 +60,9 @@ import {
   modeChanges,
   oneLine,
   orphanedIssues,
+  PRIORITIES,
+  priorityMarker,
+  priorityOfBody,
   publishPlan,
   readTargets,
   reasonlessDisables,
@@ -81,6 +85,7 @@ const TARGET = {
   package: "backend/services/example",
   mutate: ["src/gate/**/*.ts", "!src/gate/**/__tests__/**"],
   concurrency: 2,
+  priority: 2,
 };
 
 /** The command a body gives when its targets file names none. */
@@ -130,10 +135,24 @@ test("a targets file of the wrong shape names every problem", () => {
   const { problems } = readTargets(
     JSON.stringify({ targets: { Bad_Name: { title: "", package: "../escape", mutate: ["!only/excludes/**"], concurrency: 0 } } }),
   );
-  assert.equal(problems.length, 5);
+  assert.equal(problems.length, 6);
   assert.ok(problems.some((p) => p.includes('"package"')));
+  assert.ok(problems.some((p) => p.includes('"priority"')));
   assert.ok(problems.some((p) => p.includes('"mutate"')));
   assert.ok(problems.some((p) => p.includes('"concurrency"')));
+});
+
+test("every target names a priority from 1 to 4, and the refusal says what each means", () => {
+  assert.deepEqual(Object.keys(PRIORITIES), ["1", "2", "3", "4"]);
+  for (const priority of [1, 2, 3, 4]) {
+    assert.deepEqual(readTargets(JSON.stringify({ targets: { "credit-gate": { ...TARGET, priority } } })).problems, [], String(priority));
+  }
+  const { priority: _dropped, ...unprioritized } = TARGET;
+  for (const target of [unprioritized, { ...TARGET, priority: 0 }, { ...TARGET, priority: 5 }, { ...TARGET, priority: 1.5 }, { ...TARGET, priority: "1" }, { ...TARGET, priority: null }]) {
+    const { problems } = readTargets(JSON.stringify({ targets: { "credit-gate": target } }));
+    assert.equal(problems.length, 1, JSON.stringify(target.priority));
+    assert.match(problems[0], /target "credit-gate": "priority" is a whole number from 1 \(most dangerous\) to 4: 1 access and agent safety, 2 money and usage, 3 the engine's other decisions, 4 what users see/);
+  }
 });
 
 test("the committed targets file names real code: every package exists, and every glob matches a tracked file", () => {
@@ -611,7 +630,9 @@ test("the body names its target and carries this run's keys back to the next run
   );
   const { title, body } = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary, change: { added: ["x"], gone: [] }, commit: "0123456789abcdef", runUrl: "https://example.test/run/1" });
   assert.equal(title, "Mutation sweep: the credit gate -- 1 change no test notices");
-  assert.ok(body.startsWith(targetMarker("credit-gate")));
+  assert.ok(body.startsWith(`${targetMarker("credit-gate")}\n${priorityMarker(2)}\n`));
+  assert.equal(priorityOfBody(body), 2);
+  assert.match(body, /priority 2 of 4: money and usage · \[run\]\(https:\/\/example\.test\/run\/1\)/);
   assert.deepEqual(keysFromBody(body), summary.findings.map((f) => f.key));
   assert.match(body, /### Not noticed \(1\)/);
   assert.match(body, /### Never run by any test \(1\)/);
@@ -709,6 +730,13 @@ test("an open issue whose target left the targets file is an orphan; a listed, c
   ];
   assert.deepEqual(orphanedIssues(issues, { "credit-gate": TARGET }).map((i) => i.number), [2, 5]);
   assert.deepEqual(orphanedIssues(issues, { "credit-gate": TARGET, "removed-area": TARGET, constructor: TARGET }).map((i) => i.number), []);
+});
+
+test("an issue's priority is read back from its body; a body written before priorities, or naming none of the four, has none", () => {
+  for (const priority of [1, 2, 3, 4]) assert.equal(priorityOfBody(`${targetMarker("credit-gate")}\n${priorityMarker(priority)}\nThe weekly …`), priority);
+  assert.equal(priorityOfBody(`${targetMarker("credit-gate")}\nThe weekly …`), undefined);
+  assert.equal(priorityOfBody(priorityMarker(7)), undefined);
+  assert.equal(priorityOfBody(undefined), undefined);
 });
 
 test("an issue body with no keys marker reads as no previous findings", () => {
