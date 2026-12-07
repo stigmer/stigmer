@@ -25,40 +25,44 @@ assistant, and you install the plugins you want.
 stigmer marketplace show stigmer
 ```
 
-```text
-✓ Marketplace 'stigmer' offers 79 plugins
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-from-a-marketplace-show-stigmer.txt"
+✓ Marketplace 'stigmer' offers 80 plugins
 
-Marketplace
-  Name      stigmer
-  Source    built in
-  Format    marketplace.json
+Marketplace:
+  Name           stigmer
+  Source         built in
+  Description    Stigmer's official plugin catalogue: the plugins you add by name.
+  Owner          Stigmer
+  Format         marketplace.json
 
-Plugins
-  - linear@1.0.0     Linear's hosted MCP server: issues, projects, cycles and comments in your Linear workspace. Sign in with your Linear account.
-  - notion@1.0.0     Notion's hosted MCP server: search, read and write the pages and databases your account can reach. Sign in with your Notion account.
-  ...
+Plugins:
+…
+  - linear@1.0.0  Linear's hosted MCP server: issues, projects, cycles and comments in your Linear workspace. Sign in with your Linear account.
+…
+  - notion@1.0.0  Notion's hosted MCP server: search, read and write the pages and databases your account can reach. Sign in with your Notion account.
+…
 ```
 
 ```bash
 stigmer install linear
 ```
 
-```text
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-from-a-marketplace-install-linear.txt"
 ✓ Installed plugin 'linear' (1 MCP server)
 
-Plugin
-  ID           plg_01j9...
-  Slug         linear
-  Version      1.0.0
-  Digest       9c41e7b2
-  Format       Agent Plugins 1.0
-  Size         1.1 KB
-  Marketplace  stigmer (built in)
+Plugin:
+  ID             plg_01kbx3n2r8s4t6v9w1y3z5a7c9
+  Slug           linear
+  Version        1.0.0
+  Digest         sha256:98030c3621ad
+  Format         Agent Plugins 1.0
+  Size           688 B
+  Marketplace    stigmer (built in)
 
-Installed
-  MCP servers  linear (http)
+Installed:
+  MCP servers    linear (http)
 
-Next
+Next:
   - Sign in to linear:  stigmer connect plugin linear
   - Use it in a conversation:  stigmer run --plugin linear
   - Give it to an agent: add '- slug: linear' under spec.plugins in the agent's YAML, or from the plugin's page in the console
@@ -82,7 +86,7 @@ publishes, as `owner/repo` or as the URL a browser shows:
 stigmer marketplace add acme/agent-plugins
 ```
 
-```text
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-from-a-marketplace-add.txt"
 ✓ Added source 'acme-plugins' (github.com/acme/agent-plugins), offering 12 plugins
 
   See what it offers with: stigmer marketplace show acme-plugins
@@ -108,20 +112,20 @@ stigmer marketplace add ./my-plugins
 stigmer marketplace show acme-plugins
 ```
 
-```text
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-from-a-marketplace-show-acme.txt"
 ✓ Marketplace 'acme-plugins' offers 12 plugins
 
-Marketplace
-  Name         acme-plugins
-  Source       github.com/acme/agent-plugins
-  Description  Acme's agent plugins
-  Owner        Acme
-  Format       .cursor-plugin/marketplace.json
+Marketplace:
+  Name           acme-plugins
+  Source         github.com/acme/agent-plugins
+  Description    Acme's agent plugins
+  Owner          Acme
+  Format         .cursor-plugin/marketplace.json
 
-Plugins
+Plugins:
   - thermos@1.0.0  Keeps long-running agent sessions warm
-  - ledger@1.0.0   Reads a customer's ledger and proposes entries
-  ...
+  - ledger@1.0.0  Reads a customer's ledger and proposes entries
+…
 ```
 
 `show` reads the marketplace's source every time (nothing is cached), so what it
@@ -134,21 +138,25 @@ shows the sources you have configured.
 stigmer install acme-plugins/thermos
 ```
 
-```text
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-install-from-a-marketplace-install-thermos.txt"
 ✓ Installed plugin 'thermos' (2 skills, 1 agent)
 
-Plugin
-  ID           plg_01j9...
-  Slug         thermos
-  Version      1.0.0
-  Digest       3f9a2c1e
-  Format       Cursor plugin
-  Size         12.4 KB
-  Marketplace  acme-plugins (github.com/acme/agent-plugins)
+Plugin:
+  ID             plg_01kbx3p5k7m9n1q3r5s7t9v1w3
+  Slug           thermos
+  Version        1.0.0
+  Digest         sha256:f8e82cc3f2eb
+  Format         Cursor plugin
+  Size           982 B
+  Marketplace    acme-plugins (github.com/acme/agent-plugins)
 
-Installed
-  Skills   thermos-warmup, thermos-checkin
-  Agents   thermos
+Installed:
+  Skills    thermos-checkin, thermos-warmup
+  Agents    thermos
+
+Next:
+  - Use it in a conversation:  stigmer run --plugin thermos
+  - Give it to an agent: add '- slug: thermos' under spec.plugins in the agent's YAML, or from the plugin's page in the console
 ```
 
 The plugin's folder is read from the marketplace's tree and pushed as one

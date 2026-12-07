@@ -194,6 +194,9 @@
     // writing to its own words, reading the terminal kit's held recordings,
     // and holds its stated server Node range to the server's own `engines`,
     // and the coding-agent plugin's guide, front door and guard to its commands.
+    // Its marketplace tests and the docs' goldens read the official catalogue,
+    // which from a checkout is the repository's plugins/ tree, so a catalogue
+    // change reruns them rather than replaying a pass that predates it.
     "@stigmer/cli#test": {
       "dependsOn": ["^build"],
       "outputs": [],
@@ -202,7 +205,8 @@
         "$TURBO_ROOT$/sdk/ink/src/__tests__/__recordings__/**",
         "$TURBO_ROOT$/backend/services/stigmer-server/package.json",
         "$TURBO_ROOT$/coding-agents/plugin/**",
-        "$TURBO_ROOT$/brand/**"
+        "$TURBO_ROOT$/brand/**",
+        "$TURBO_ROOT$/plugins/**"
       ]
     },
     // The question bank's suite (__tests__/bank.test.ts) reads the bank's

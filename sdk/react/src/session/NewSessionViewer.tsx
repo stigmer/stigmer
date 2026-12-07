@@ -883,7 +883,7 @@ export function NewSessionViewer({
             refusal reaches the host's onError. */}
         {flow.submitFailure !== null && providerKeyRequired(flow.submitFailure) !== null && (
           <Suspense fallback={null}>
-            <ProviderKeyNotice error={flow.submitFailure} modelsHubHref={modelsHubHref} />
+            <ProviderKeyNotice error={flow.submitFailure} modelsHubHref={modelsHubHref} audience={audience} />
           </Suspense>
         )}
         {flow.submitFailure !== null && agentHoursUsedUp(flow.submitFailure) !== null && (

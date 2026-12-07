@@ -8,7 +8,11 @@
 // exactly as these do. A chat that cannot start (its agent not found, an
 // app user signed in with no role) says why under its box, in the end
 // user's words. The handover's chat is the page as `stigmer app-handover`
-// writes it, with every developer control switched off.
+// writes it, with every developer control switched off; the customer's chat
+// is that chat on a conversation, in a panel beside the app's page, with no
+// summary and no download (stigmer/stigmer#3628), finished or at work; and a
+// customer's first message refused for the organization's missing model key
+// reads that the assistant can't answer yet (stigmer/stigmer#3633).
 import type { ReactElement } from "react";
 import { clone } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
@@ -17,7 +21,9 @@ import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityacco
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
-import { AgentChat } from "@stigmer/react-sdk";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
+import { StigmerError } from "@stigmer/client";
+import { AgentChat, ProviderKeyNotice } from "@stigmer/react-sdk";
 import { samples, scenarios, type ScenarioName } from "@stigmer/react-sdk/test";
 import { LiveConversation } from "../live-server.ts";
 import type { Drawing } from "./drawing.ts";
@@ -114,8 +120,8 @@ export function agentChatSetupFailedScene(failure: ChatSetupFailure): Drawing {
 
 /**
  * `<AgentChat>` exactly as `stigmer app-handover` writes it, on a new
- * conversation: the agent, then the five lines that leave an app's users a
- * message box and Send (sdk/typescript/src/app-handover.ts).
+ * conversation: the agent, then the seven lines that leave an app's users the
+ * conversation, a message box and Send (sdk/typescript/src/app-handover.ts).
  */
 export function agentChatHandoverScene(): Drawing {
   return {
@@ -134,7 +140,69 @@ export function agentChatHandoverScene(): Drawing {
           enableWorkspace={false}
           enableFiles={false}
           showRunSettings={false}
+          showSessionSummary={false}
+          transcriptExport={false}
         />
+      </div>
+    ),
+  };
+}
+
+/**
+ * The handover's chat on a conversation an app's customer had: the bare
+ * composer, and none of the run screen's summary or download, in a panel
+ * docked beside the app's page. "How it got there" stays, as the handover
+ * leaves it.
+ */
+export function agentChatCustomerScene(name: ScenarioName): Drawing {
+  const scenario = scenarios[name];
+  const session = scenario.session ?? samples.session();
+  return {
+    inOrganization: true,
+    routes: sessionRoutes(scenario),
+    liveRoutes: () => new LiveConversation(scenario).routes(),
+    render: () =>
+      productPage(
+        <AgentChat
+          agent={`${AGENT.org}/${AGENT.slug}`}
+          org={session.metadata!.org}
+          audience="endUser"
+          variant="panel"
+          defaultSessionId={session.metadata!.id}
+          showInteractionModePicker={false}
+          showModelSelector={false}
+          enableWorkspace={false}
+          enableFiles={false}
+          showRunSettings={false}
+          showSessionSummary={false}
+          transcriptExport={false}
+        />,
+        true,
+      ),
+  };
+}
+
+/** The refusal a run gets when its organization has no key for its provider, as the server sends it: its reason names the organization and provider. */
+const MISSING_KEY_COPY = "This organization has no Anthropic key, so the run was not started.";
+const MISSING_KEY_REFUSAL = new StigmerError("failed-precondition", MISSING_KEY_COPY, Code.FailedPrecondition, {
+  cause: new ConnectError(MISSING_KEY_COPY, Code.FailedPrecondition, undefined, [
+    { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "PROVIDER_KEY_REQUIRED", metadata: { org: "acme", provider: "anthropic" } } },
+  ]),
+});
+
+/**
+ * A missing model key, as the two kinds of reader see it: the Console's
+ * people are asked to add one, with the way to Models & providers; an app's
+ * customer reads that the assistant can't answer yet, with no link.
+ */
+export function providerKeyNoticeAudiencesScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: () => {},
+    render: () => (
+      <div className="stg:mx-auto stg:flex stg:max-w-xl stg:flex-col stg:gap-6 stg:p-6">
+        <ProviderKeyNotice error={MISSING_KEY_REFUSAL} />
+        <ProviderKeyNotice error={MISSING_KEY_REFUSAL} audience="endUser" />
       </div>
     ),
   };

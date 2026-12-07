@@ -6,7 +6,13 @@ import { bringOthersInScene } from "./bring-others-in.tsx";
 import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } from "../catalog.ts";
 import { VARIANCE_REPORTER_EVALS } from "../docs-fixtures.ts";
 import { inheritedOpenAiKey, newAnthropicKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ORGANIZATION_EVALS, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
-import { agentChatHandoverScene, agentChatScene, agentChatSetupFailedScene } from "./agent-chat.tsx";
+import {
+  agentChatCustomerScene,
+  agentChatHandoverScene,
+  agentChatScene,
+  agentChatSetupFailedScene,
+  providerKeyNoticeAudiencesScene,
+} from "./agent-chat.tsx";
 import { agentComputerScene, agentLongInstructionsScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
 import {
   agentPageReadScene,
@@ -423,6 +429,9 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-chat-agent-not-found": () => agentChatSetupFailedScene("agent-not-found"),
   "agent-chat-no-access": () => agentChatSetupFailedScene("no-access"),
   "agent-chat-handover": () => agentChatHandoverScene(),
+  "agent-chat-customer": () => agentChatCustomerScene("finished"),
+  "agent-chat-customer-busy": () => agentChatCustomerScene("busy"),
+  "provider-key-notice-audiences": () => providerKeyNoticeAudiencesScene(),
   "from-hooks": fromHooksScene,
   "from-hooks-busy": fromHooksBusyScene,
   "from-hooks-file-review": fromHooksFileReviewScene,

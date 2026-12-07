@@ -66,7 +66,7 @@ import { useCustomToolUseCallback, type OnCustomToolUse } from "./useCustomToolU
 import { useCustomToolAnswers } from "../run/CustomToolAnswerContext.js";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import type { ComposerControls, SessionAudience } from "./audience.js";
-import { composerControls, showsRunScores } from "./audience.js";
+import { composerControls, sessionChrome, showsRunScores } from "./audience.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { Button } from "../button/Button.js";
 import { FailureHelpLine } from "../help/HelpLink.js";
@@ -280,11 +280,27 @@ export interface SessionViewerProps {
    * for every audience, so wherever a conversation can be viewed its
    * transcript stays reachable. The export carries only
    * what the current caller can already read (`can_view`-scoped). Hosts
-   * that own their export surface (or inert demo scenes) opt out.
+   * that own their export surface (or inert demo scenes) opt out, as does
+   * an app showing a conversation to its own customers.
    *
    * @default true
    */
   readonly transcriptExport?: boolean;
+  /**
+   * Whether the conversation's summary shows above the thread: its title,
+   * the status pill ("Done · 7s") and the facts after it. `false` hides it,
+   * for an app whose users see a conversation rather than a run; the thread
+   * still says when the agent works or waits (stigmer/stigmer#3628).
+   * @default true
+   */
+  readonly showSessionSummary?: boolean;
+  /**
+   * Whether a finished answer is followed by the "How it got there" line
+   * that opens to its steps. `false` hides the line; a host's own tool cards
+   * still show (stigmer/stigmer#3628).
+   * @default true
+   */
+  readonly showWorkingSteps?: boolean;
   /**
    * Host-injected access management control (e.g. the Console's
    * `ManageAccessButton` with its own permission gating), rendered in the
@@ -394,7 +410,9 @@ export function SessionViewer({
   routineHref,
   agentHref,
   headerActions,
-  transcriptExport = true,
+  transcriptExport,
+  showSessionSummary,
+  showWorkingSteps,
   accessSlot,
   nextStep,
   onApplied,
@@ -433,6 +451,13 @@ export function SessionViewer({
     workspace: enableWorkspace,
     files: enableFiles,
     runSettings: showRunSettings,
+  });
+  // What the view draws around the messages: the audience's preset, from
+  // which the host's switches can only take away.
+  const chrome = sessionChrome(audience, {
+    summary: showSessionSummary,
+    transcriptExport,
+    workingSteps: showWorkingSteps,
   });
   // A pinned model makes the picker a dead control (the pin wins over any
   // choice it could offer), so the pin forces it hidden.
@@ -836,15 +861,18 @@ export function SessionViewer({
   // on the title's line (SessionSummary). A viewer without an inspector (an
   // embed, or a guest) has no toggle: it is simply absent. Access and the
   // transcript export are header actions for every viewer, inspector or
-  // not.
-  const headerCorner = (
+  // not. A corner with nothing in it is no corner (undefined), so a view
+  // that hides the summary and the export draws no empty row above the
+  // thread.
+  // Observers cannot manage access (no can_grant_access / can_view_access on
+  // a channel session): withheld rather than left to fail server-side.
+  const cornerAccess = isObserver ? undefined : accessSlot;
+  const hasCorner = headerActions != null || cornerAccess != null || chrome.transcriptExport || panelEnabled;
+  const headerCorner = hasCorner ? (
     <>
       {headerActions}
-      {/* Observers cannot manage access (no can_grant_access /
-          can_view_access on a channel session): withheld rather than
-          left to fail server-side. */}
-      {!isObserver && accessSlot}
-      {transcriptExport && <TranscriptExportMenu sessionId={sessionId} />}
+      {cornerAccess}
+      {chrome.transcriptExport && <TranscriptExportMenu sessionId={sessionId} />}
       {panelEnabled && (
         <SessionPanelChip
           isOpen={panel.isOpen}
@@ -853,12 +881,12 @@ export function SessionViewer({
         />
       )}
     </>
-  );
+  ) : undefined;
   // They ride the conversation's title row once it has one, so they stay
   // with the conversation column and never cover the thread or the
   // inspector (stigmer#2709, #2726); before that, the layout gives them a
   // row of their own.
-  const summaryShows = conv.session !== null && conv.turns.length > 0;
+  const summaryShows = chrome.summary && conv.session !== null && conv.turns.length > 0;
 
   return (
     <OutputFileContext.Provider value={outputFileOpener}>
@@ -907,6 +935,9 @@ export function SessionViewer({
           routineHref={routineHref}
           agentHref={agentHref}
           summaryActions={summaryShows ? headerCorner : undefined}
+          showSummary={chrome.summary}
+          showWorkingSteps={chrome.workingSteps}
+          audience={audience}
           nextStep={nextStep}
         />
       }
@@ -1044,6 +1075,12 @@ interface ConversationColumnProps {
   readonly agentHref?: (agent: SessionAgentRef) => string;
   /** The header's controls, drawn on the summary's title row. */
   readonly summaryActions?: ReactNode;
+  /** Whether the summary shows above the thread ({@link SessionViewerProps.showSessionSummary}). */
+  readonly showSummary: boolean;
+  /** Whether a finished answer has its "How it got there" line ({@link SessionViewerProps.showWorkingSteps}). */
+  readonly showWorkingSteps: boolean;
+  /** Who is reading: a refusal for a missing model key speaks to them. */
+  readonly audience: SessionAudience;
   /** The host's next step, drawn under a settled turn (see {@link SessionViewerProps.nextStep}). */
   readonly nextStep?: (session: SessionNextStepContext) => ReactNode;
 }
@@ -1099,6 +1136,9 @@ const ConversationColumn = memo(function ConversationColumn({
   routineHref,
   agentHref,
   summaryActions,
+  showSummary,
+  showWorkingSteps,
+  audience,
   nextStep,
 }: ConversationColumnProps) {
   const { conv } = flow;
@@ -1276,7 +1316,7 @@ const ConversationColumn = memo(function ConversationColumn({
 
   return (
     <div ref={columnRef} className="stg:@container/session stg:flex stg:h-full stg:min-w-0 stg:flex-col">
-      {conv.session !== null && hasTurns && (
+      {showSummary && conv.session !== null && hasTurns && (
         <div className={cn(CONVERSATION_COLUMN_CLASS, THREAD_GUTTER_CLASS)}>
           <SessionSummary
             session={conv.session}
@@ -1356,16 +1396,18 @@ const ConversationColumn = memo(function ConversationColumn({
         sessionId={sessionId}
         messageActions={messageActions}
         turnOutcome={renderTurnOutcome}
+        showWorkingSteps={showWorkingSteps}
         // The header's pill and the plan say what the turn does; the
         // thread's tail speaks only for the background commands a turn
-        // waits on.
-        ambientLiveness={false}
+        // waits on. With no summary there is no pill, so the tail says
+        // "Thinking…" itself.
+        ambientLiveness={!showSummary}
         className="stg:flex-1"
       />
       <div className={CONVERSATION_COLUMN_CLASS}>
         {nextStep !== undefined && !isObserver && !isGuest && !isParticipant && settled && nextStep({ agentRef: sessionAgentRef ?? undefined })}
         {!isObserver && sendError && !(unsentInThread && sendError === conv.sendError && isPlainSendError(sendError)) && (
-          <SendErrorBanner error={sendError} modelsHubHref={modelsHubHref} />
+          <SendErrorBanner error={sendError} modelsHubHref={modelsHubHref} audience={audience} />
         )}
         {/* The strips: shaded cards stacked 8px apart on the composer's
             gutter, so their edges are the reply box's (S18, S53). */}
@@ -1601,12 +1643,27 @@ function isPlainSendError(error: Error): boolean {
   return !isSecretFlowError(error) && providerKeyRequired(error) === null && agentHoursUsedUp(error) === null;
 }
 
-function SendErrorBanner({ error, modelsHubHref }: { readonly error: Error; readonly modelsHubHref: string }) {
+function SendErrorBanner({
+  error,
+  modelsHubHref,
+  audience,
+}: {
+  readonly error: Error;
+  readonly modelsHubHref: string;
+  readonly audience: SessionAudience;
+}) {
   if (isSecretFlowError(error)) {
     return <SecretFlowErrorGuide error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
   }
   if (providerKeyRequired(error) !== null) {
-    return <ProviderKeyNotice error={error} modelsHubHref={modelsHubHref} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
+    return (
+      <ProviderKeyNotice
+        error={error}
+        modelsHubHref={modelsHubHref}
+        audience={audience}
+        className={cn("stg:my-2", THREAD_GUTTER_CLASS)}
+      />
+    );
   }
   if (agentHoursUsedUp(error) !== null) {
     return <AgentHoursNotice error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;

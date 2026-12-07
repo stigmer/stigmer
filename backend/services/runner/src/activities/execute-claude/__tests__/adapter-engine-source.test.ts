@@ -15,6 +15,13 @@
  *   its agent host sees itself (uid 10001, where `agentIdentity()` is null,
  *   so that rule could not have kept it from fetching); nor does a runner
  *   without a pin, or with a broken one.
+ *
+ * The two lines the Claude harness page shows (docs/runners/claude-harness.mdx)
+ * are goldens written here, `__goldens__/docs-claude-harness-*.txt`, which the
+ * docs site holds the page's fences to: the download failure, and the line a
+ * runner without the engine logs at boot, with the page's placeholders
+ * (`<reason>`, `<version>`) passed in and its engines root
+ * (`/home/you/.stigmer/engines`) named through `STIGMER_ENGINES_DIR`.
  */
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, utimesSync } from "node:fs";
@@ -187,6 +194,13 @@ describe("a local runner without the engine", () => {
     expect(downloadFailedMessage("x")).toBe("The Claude Agent SDK could not be downloaded to this computer (x). Check the connection and try again, or run this turn on another harness.");
     await expect(adapter.runTurn(turnInputFixture(), new RecordingTurnSink())).resolves.toEqual({ kind: "completed" });
     expect(attempt).toBe(2);
+  });
+
+  it("writes the Claude harness page's lines: the download failure, and the boot line naming the pin and the root", async () => {
+    const { downloadFailedMessage } = await import("../adapter.js");
+    await expect(`${downloadFailedMessage("<reason>")}\n`).toMatchFileSnapshot("__goldens__/docs-claude-harness-download-failed.txt");
+    await adapterWith({ env: { [ENGINES_DIR_ENV]: "/home/you/.stigmer/engines" }, readPin: () => ({ ...PIN, version: "<version>" }), find: () => MISSING });
+    await expect(`${logged("log").at(-1)}\n`).toMatchFileSnapshot("__goldens__/docs-claude-harness-engine-missing.txt");
   });
 
   it("ends the turn interrupted when it is stopped during the download, and before it starts", async () => {

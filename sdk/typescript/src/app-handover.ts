@@ -706,22 +706,35 @@ const NEXT_APP_INSTALL = `${CHAT_INSTALL} @connectrpc/connect-node`;
 
 /**
  * The chat element both chat files mount, at its place in them: the agent,
- * then one line per control the kit offers an app's users by default, each
- * switched off. Your users get a message box and Send; a developer deletes a
- * line to offer its control.
+ * then one line per part the kit offers an app's users by default, each
+ * switched off: the composer's controls, then the run screen's summary and
+ * download (stigmer/stigmer#3628). "How it got there" stays: it shows the
+ * app's own tools at work. Your users get the conversation, a message box
+ * and Send; a developer deletes a line to offer its part.
  */
 function bareChat(agentRef: string): string {
   return `<AgentChat
         agent={${agentRef}}
-        // Your users get a message box and Send. Each line below hides one of your
-        // own controls from them; delete a line to offer it.
+        // Your users get the conversation, a message box and Send. Each line below
+        // hides one part of the chat from them; delete a line to offer it.
         showInteractionModePicker={false}
         showModelSelector={false}
         enableWorkspace={false}
         enableFiles={false}
         showRunSettings={false}
+        showSessionSummary={false}
+        transcriptExport={false}
       />`;
 }
+
+/**
+ * The provider's look, written once for both chat files: light, the kit's own
+ * default, because this writer never sees the app (stigmer/stigmer#3627). The
+ * setup guide sets the app's own mode when the app has a dark theme.
+ */
+const COLOR_MODE = `// "light" fits most apps. Use "dark", "system" to follow the person's
+    // computer, or your app's own theme value if it switches.
+    <StigmerProvider client={stigmer} colorMode="light">`;
 
 function signInChat({ agentRef, server }: Code, file: string): AppHandoverFile {
   return {
@@ -756,7 +769,7 @@ const stigmer = new Stigmer({
 
 export function ${APP_CHAT_COMPONENT}() {
   return (
-    <StigmerProvider client={stigmer} colorMode="system">
+    ${COLOR_MODE}
       ${bareChat(agentRef)}
     </StigmerProvider>
   );
@@ -790,7 +803,7 @@ const stigmer = new Stigmer({
 
 export function ${APP_CHAT_COMPONENT}() {
   return (
-    <StigmerProvider client={stigmer} colorMode="system">
+    ${COLOR_MODE}
       ${bareChat(agentRef)}
     </StigmerProvider>
   );

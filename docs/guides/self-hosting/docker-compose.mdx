@@ -140,7 +140,7 @@ docker compose ps -a --format "table {{.Service}}\t{{.Status}}"
 
 A healthy stack prints:
 
-```text
+```text held-by="test/install/smoke-compose.mjs"
 SERVICE              STATUS
 postgres             Up 2 minutes (healthy)
 stigmer-runner       Up 2 minutes
@@ -268,7 +268,7 @@ Compose recreates the services whose settings changed. A worked example with
 [Caddy](https://caddyserver.com), which fetches and renews its certificates
 itself when the hostnames resolve to this machine:
 
-```text
+```text title="Caddyfile"
 stigmer.example.com {
     reverse_proxy h2c://127.0.0.1:7234
 }

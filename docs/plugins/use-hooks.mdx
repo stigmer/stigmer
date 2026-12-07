@@ -29,13 +29,15 @@ stigmer install claude-plugins-official/hookify
 The install output, and `stigmer validate -f` on a plugin folder, has a `Hooks`
 line that counts the plugin's hooks per event:
 
-```text
-Installs
-  Skills       1: writing-hookify-rules
-  MCP servers  none
-  Subagents    1: conversation-analyzer
-  Hooks        Claude Code format: PreToolUse 1, PostToolUse 1
-  Variables    none
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-use-hooks-validate.txt"
+…
+Installs:
+  Skills         1: writing-hookify-rules
+  MCP servers    none
+  Subagents      1: conversation-analyzer
+  Hooks          Claude Code format: PreToolUse 1, PostToolUse 1
+  Variables      none
+…
 ```
 
 The console's install preview shows the same line, whether you install from the
@@ -50,7 +52,7 @@ call** for `PreToolUse`), which tools it matches (**every tool** when it names
 none), and the exact command it runs, with its timeout and condition when it has
 them. For hookify that is two commands:
 
-```text
+```text held-by="test/visual/src/docs-examples.ts"
 Before a tool call  PreToolUse  on every tool
   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse.py"
   timeout 10s
@@ -181,7 +183,7 @@ has the whole table.
 When the formatter changed the file, the Agent reads one line after the tool's
 result, so its next edit quotes the formatted text:
 
-```text
+```text output="plugins/__tests__/__goldens__/docs-use-hooks-format-note.txt"
 Prettier reformatted src/app.ts after this change (lines 12-18 now differ from what you wrote). Read those lines again before quoting them in another edit.
 ```
 

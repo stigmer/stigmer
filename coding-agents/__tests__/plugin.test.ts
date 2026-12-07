@@ -300,6 +300,45 @@ describe("the guide", () => {
     const page = join(root, "..", "client-apps", "web", "src", "app", ...(path ?? "").split("/").filter(Boolean), "page.tsx");
     expect(statSync(page).isFile()).toBe(true);
   });
+
+  it("says where the model key goes once, in step 1, and stays quiet when no key will be asked for (stigmer#3633)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step1 = guide.slice(guide.indexOf("## 1."), guide.indexOf("## 2."));
+    expect(step1).toContain("You'll paste your model key once, at the end,\nin a page I open, never here.");
+    // Silent where step 6 will ask nothing: a ready provider, runners with their own keys, a piped key.
+    expect(step1).toContain("Say nothing about the key when\na provider is ready, when it reads \"not known\"");
+    expect(step1).toContain("`ANTHROPIC_API_KEY`");
+  });
+
+  it("asks for the model key last, once, and on \"skip\" leaves out the run and says what is left (stigmer#3633)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step6 = guide.slice(guide.indexOf("## 6."), guide.indexOf("## 7."));
+    expect(step6).toContain("this is the only\nstep that asks for it");
+    expect(step6).toContain('Say "done" and I\'ll test it, or\n"skip" to finish now.');
+    const skip = step6.slice(step6.indexOf('- **"skip"**'), step6.indexOf("The key is checked"));
+    expect(skip).toContain("leave out step 7");
+    expect(skip).toContain("Then go to step 8.");
+    // What is left is named for the person, not run: no ndjson run line, which is step 7's.
+    expect(skip).not.toContain("-o ndjson");
+    expect(skip).toContain("`stigmer run <slug> -m");
+    // Every earlier step leaves the key alone: no key is set before step 6.
+    expect(guide.slice(0, guide.indexOf("## 6.")).match(/stigmer provider-key set|stigmer setup --api-key/g)).toBeNull();
+  });
+
+  it("tells the person before Claude Code asks to turn the plugin on, and that either answer is fine (stigmer#3632)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
+    const claudeCode = step0.slice(step0.indexOf("- Claude Code:"), step0.indexOf("- Codex:"));
+    expect(claudeCode).toContain("ask whether to turn the plugin on");
+    expect(claudeCode).toContain("Either answer is fine: this setup doesn't need it in this session.");
+  });
+
+  it("has the app's own look set where the app is dark, since the handover writes light (stigmer#3627)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step4 = guide.slice(guide.indexOf("## 4."), guide.indexOf("## 5."));
+    expect(step4).toContain('The handover writes `colorMode="light"`');
+    expect(step4).toContain("when the app has a dark\n   theme");
+  });
 });
 
 describe("npmCommand", () => {

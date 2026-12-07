@@ -120,8 +120,36 @@ const TAB_CLOSE = /<\/Tab>/;
 export function docSteps(mdx, { target = DEFAULT_TARGET, comments = false } = {}) {
   if (!TARGET_TABS.includes(target)) throw new Error(`no target tab "${target}": one of ${TARGET_TABS.join(", ")}`);
   const skipped = TARGET_TABS.filter((tab) => tab !== target);
-  const lines = mdx.split("\n");
   const steps = [];
+  for (const { info, body, tabs } of fencesOf(mdx)) {
+    if (tabs.some((tab) => skipped.includes(tab))) continue;
+    const { language, title } = parseInfo(info);
+    if (title !== undefined) {
+      // The reader copies what the page shows: a hidden setup above the
+      // `---cut---` line is the docs snippet gate's, never the reader's.
+      steps.push({ kind: "file", path: title, content: `${splitSnippetSetup(language, body.join("\n")).body}\n` });
+    } else if (language === "bash") {
+      body.forEach((line, at) => {
+        const above = body[at - 1]?.trim() ?? "";
+        const comment = comments && above.startsWith("#") ? above.replace(/^#+\s*/, "") : undefined;
+        steps.push(...commandStep(line).map((step) => (comment === undefined || step.kind !== "command" ? step : { ...step, comment })));
+      });
+    }
+  }
+  return steps;
+}
+
+/**
+ * Every fenced block of `mdx` in document order, as `{ line, info, body,
+ * tabs }`: the 1-based line its opening fence sits on, its info string, its
+ * lines with the fence's indent taken off, and the `<Tab>` values open
+ * around it, outermost first. Throws on a fence left open. How a page is
+ * read as fences, by `docSteps` and by the docs' output hold
+ * (site/src/lib/__tests__/docs-output.test.ts).
+ */
+export function fencesOf(mdx) {
+  const lines = mdx.split("\n");
+  const fences = [];
   const tabs = [];
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i];
@@ -142,29 +170,22 @@ export function docSteps(mdx, { target = DEFAULT_TARGET, comments = false } = {}
       body.push(lines[i].startsWith(indent) ? lines[i].slice(indent.length) : lines[i]);
     }
     if (!closed) throw new Error(`the fence opened at line ${opened} never closes`);
-    if (tabs.some((tab) => skipped.includes(tab))) continue;
-    const { language, title } = parseInfo(info);
-    if (title !== undefined) {
-      // The reader copies what the page shows: a hidden setup above the
-      // `---cut---` line is the docs snippet gate's, never the reader's.
-      steps.push({ kind: "file", path: title, content: `${splitSnippetSetup(language, body.join("\n")).body}\n` });
-    } else if (language === "bash") {
-      body.forEach((line, at) => {
-        const above = body[at - 1]?.trim() ?? "";
-        const comment = comments && above.startsWith("#") ? above.replace(/^#+\s*/, "") : undefined;
-        steps.push(...commandStep(line).map((step) => (comment === undefined || step.kind !== "command" ? step : { ...step, comment })));
-      });
-    }
+    fences.push({ line: opened, info, body, tabs: [...tabs] });
   }
-  return steps;
+  return fences;
 }
 
-/** The fence's language and its `title` attribute, from its info string. */
+/**
+ * The fence's language, its `title` attribute, and every `name="value"`
+ * attribute it carries (title included), from its info string. The docs'
+ * output hold reads `output=`, `held-by=` and `not-output=` from here.
+ */
 export function parseInfo(info) {
   const trimmed = info.trim();
   const language = trimmed.split(/\s+/)[0] ?? "";
   const title = /(?:^|\s)title="([^"]+)"/.exec(trimmed)?.[1];
-  return { language, title };
+  const attributes = Object.fromEntries([...trimmed.matchAll(/(?:^|\s)([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
+  return { language, title, attributes };
 }
 
 function commandStep(raw) {
@@ -202,11 +223,14 @@ function trackTabs(text, tabs) {
 /** The line that marks lines left out of a quoted run. */
 export const ELISION = "// …";
 
-/** The runs of code lines between `// …` lines, blank lines left out. */
-export function elidedRuns(lines) {
+/**
+ * The runs of lines between `marker` lines (`// …` for code), blank lines
+ * left out. Output fences pass `…`, the same mark without comment syntax.
+ */
+export function elidedRuns(lines, marker = ELISION) {
   const runs = [[]];
   for (const line of lines) {
-    if (line.trim() === ELISION) runs.push([]);
+    if (line.trim() === marker) runs.push([]);
     else if (line.trim() !== "") runs.at(-1).push(line);
   }
   return runs.filter((run) => run.length > 0);
@@ -255,11 +279,12 @@ export function sectionOf(markdown, heading) {
 /**
  * The body of the first fence of `language` in `markdown`'s section under
  * `## <heading>` (`sectionOf`); throws naming what is missing. How a pin
- * test reads the code a README or a page shows.
+ * test reads the code a README or a page shows. The language may be followed
+ * by attributes (`text held-by="…"`), which are not read here.
  */
 export function firstFence(markdown, heading, language) {
   const section = sectionOf(markdown, heading);
-  const body = new RegExp(`^\`\`\`${language}\\n([\\s\\S]*?)^\`\`\`$`, "m").exec(section)?.[1];
+  const body = new RegExp(`^\`\`\`${language}(?:[ \\t][^\\n]*)?\\n([\\s\\S]*?)^\`\`\`$`, "m").exec(section)?.[1];
   if (body === undefined) throw new Error(`no \`\`\`${language} fence under "## ${heading}"`);
   return body;
 }

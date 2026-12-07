@@ -82,7 +82,10 @@ can help with Stigmer next time too. It goes in your own settings for this
 tool, not this repository. Install it?" On a yes, run the line for the tool you
 are in:
 
-- Claude Code: `claude plugin install stigmer --marketplace stigmer/coding-agent-plugin`
+- Claude Code: `claude plugin install stigmer --marketplace stigmer/coding-agent-plugin`.
+  Claude Code may then ask whether to turn the plugin on. Tell the person
+  first, in one line: "Claude Code may now ask whether to turn the plugin on.
+  Either answer is fine: this setup doesn't need it in this session."
 - Codex: `codex plugin marketplace add stigmer/coding-agent-plugin`, then
   `codex plugin add stigmer@stigmer`
 - Cursor: `git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local/stigmer`,
@@ -120,6 +123,15 @@ and which organization the CLI uses, and ends with a `Stuck? …` line when the
 server names a place to ask for help: keep it for when something fails. If it
 says none is set and they belong to several, ask which and run
 `stigmer config context set --org <slug>`.
+
+Then tell the person once where their model key will go, so nothing later
+surprises them. Run `stigmer provider-key list`. Say nothing about the key when
+a provider is ready, when it reads "not known" (the runners bring their own
+keys), or when `ANTHROPIC_API_KEY` is set in your environment (step 6 pipes
+it). Otherwise say, in one line: "You'll paste your model key once, at the end,
+in a page I open, never here." On this computer the key goes in a terminal
+window of their own instead: "You'll enter your model key once, at the end, in
+a terminal window of your own, never here."
 
 ## 2. Read their app
 
@@ -195,7 +207,9 @@ with that slug already exists, ask before applying over it.
 3. Fit them into the app: in the route, replace `currentUser` with the app's own
    session read (step 2 found where it is); put `<StigmerAgentChat />` on the
    page where their users would use the agent, and install what the handover
-   said.
+   said. The handover writes `colorMode="light"`: when the app has a dark
+   theme (step 2 read it), set it to the app's own mode, or to `"system"` when
+   the app itself follows the computer's setting.
 4. **On this computer** (`stigmer up`), the handover is the development chat
    alone, with no token: there is nobody to sign in. Say that going live means
    running the agent on Stigmer Cloud or a server that signs people in, and
@@ -237,9 +251,10 @@ actions go through `customTools`. Say this before wiring a local address.
 
 ## 6. The model key
 
-The agent needs a model key just before its first run. Step 7 checks it with
-`stigmer provider-key list` in the same command line as that run; what it says
-then decides this step. If a provider is ready, this step is done.
+The agent needs a model key just before its first run, and this is the only
+step that asks for it. Run `stigmer provider-key list`. When a provider is
+ready, or it reads "not known" (the runners, below), say nothing about the key
+and go on to step 7.
 
 If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
 `printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`
@@ -258,17 +273,29 @@ With nothing to read it asks for nothing and sends nothing, and says where:
   a terminal window of their own, outside this coding agent, where it asks for
   the key at a hidden prompt; or paste it on that page, which you can open for
   them with the system's opener (`open` on a Mac, `xdg-open` on Linux, `start`
-  on Windows). Wait for them to say it is saved, then run
-  `stigmer provider-key list` and go on when it reads "connected".
+  on Windows).
 - **This computer**: it names `stigmer setup`. Ask the person to run
   `stigmer setup` in a terminal window of their own, outside this coding agent:
-  it asks for the key at a hidden prompt. When they say it is done, run
-  `stigmer down` and `stigmer up`, so the runner takes the key.
+  it asks for the key at a hidden prompt.
 - **The runners**: it says "This server's runners use the keys whoever runs them gives them".
   The server keeps no keys. Say so, and who runs them. When
   `stigmer provider-key list` reads "not known", the server cannot see its
   runners' keys: that is not a missing key. Go on to step 7 without asking the
   person for one; its run shows whether a runner has one.
+
+For the console and this computer, ask once, in one line, after opening the
+page or naming the terminal: "Everything's in place. One step left so it can
+answer: add your model key (page opened). Say "done" and I'll test it, or
+"skip" to finish now." On this computer, name `stigmer setup` in place of the
+page.
+
+- **"done"**: run `stigmer provider-key list`, and go on to step 7 when it
+  reads "connected". On this computer, first run `stigmer down` and
+  `stigmer up`, so the runner takes the key.
+- **"skip"**: leave out step 7: nothing in it can answer without a key.
+  Say in one line what is left: "Done for now. Left: add the key, then run
+  `stigmer run <slug> -m "<the request step 7 would send>"`. Until then your
+  app's chat says it isn't set up yet." Then go to step 8.
 
 The key is checked with the provider. A key it rejects: quote the words the
 person saw, and send them back to the same place.

@@ -504,6 +504,21 @@ export const LANES = {
       "test/visual/vite.config.ts",
       "test/visual/package.json",
       "client-apps/web/src/app/fonts/**",
+      // The goldens the docs' output fences name outside the paths above:
+      // the Claude runner's lines and the server's refusals and
+      // /config.json, written by those packages' own tests. The site's
+      // docs-output test holds each page's fence to its golden, and fails
+      // naming any golden this lane would not rerun for.
+      "backend/services/runner/src/activities/execute-claude/__tests__/__goldens__/**",
+      "backend/services/stigmer-server/src/domain/run/__tests__/__goldens__/**",
+      "backend/services/stigmer-server/src/transport/console/__tests__/__goldens__/**",
+      // The rest of what that test reads: the smokes its held-by fences name,
+      // which it holds to name their page, and this lane map, which it asks
+      // whether each of those files reruns this lane.
+      "test/install/smoke-compose.mjs",
+      "test/install/smoke-operator.mjs",
+      "test/install/smoke-getting-started.mjs",
+      "scripts/ci-lanes.mjs",
       // The terminal recordings the site plays: the kit's list and its frames
       // (sdk/ink/** above already holds them; named here as the site's reads).
       "sdk/ink/src/recordings.ts",

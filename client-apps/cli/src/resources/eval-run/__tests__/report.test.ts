@@ -9,31 +9,39 @@
 // suite writes, kept on one line everywhere it is printed; why a partial
 // eval run stopped; and the exit codes 0, 1, 2 and 130, a case whose
 // with-plugin tries were all not graded never a 0. report-agent.test.ts
-// pins the views of an eval run about an agent.
+// pins the views of an eval run about an agent. The report the evals page
+// shows (docs/guides/evals/test-with-evals.mdx, "Read the table") is a
+// golden, `__goldens__/docs-test-with-evals-report.txt`, which the docs site
+// holds the page's fence to: no command harness runs `eval`, so it is
+// written from the report's outermost printer, `renderEvalReport`.
 
 import { create } from "@bufbuild/protobuf";
 import { EvalRunAblation, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import {
   EvalRunAbortSchema,
+  EvalRunCaseSchema,
   EvalRunCaseTargetSchema,
   EvalRunMockedServerSchema,
   EvalRunPartialReason,
   EvalRunPhase,
   EvalRunTryState,
+  EvalRunTrySchema,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { describe, expect, it } from "vitest";
+import { expectGolden } from "../../../__test-utils__/golden.js";
 import {
   EvalExit,
   evalExitCode,
   finishedTries,
   isSettled,
   partialLine,
+  renderEvalReport,
   renderEvalTables,
   renderNotRun,
   renderSummaryLine,
 } from "../report.js";
-import { casesOf, finishedEval } from "./fixtures.js";
+import { casesOf, finishedEval, SONNET } from "./fixtures.js";
 
 describe("finishedTries", () => {
   it("prints each finished try once, with its score, its not-graded reason or its error, and skips running tries", () => {
@@ -107,6 +115,41 @@ describe("renderEvalTables", () => {
     const evalRun = finishedEval();
     casesOf(evalRun)[0]!.targets[0]!.withPlugin!.tries[0]!.error = "model said\n\u001b[31mno";
     expect(renderEvalTables(evalRun, "")).toContain("model said [31mno");
+  });
+});
+
+describe("the evals page's report", () => {
+  it("prints the page's table and summary: thermos@c0ffee123456, one case, six runs, 74 s, $0.41", async () => {
+    const evalRun = finishedEval();
+    const status = evalRun.status!;
+    status.triesTotal = 6;
+    status.triesFinished = 6;
+    status.aggregates!.casesNotRun = 0;
+    const plugin = status.plugins[0]!;
+    plugin.pluginDigest = "c0ffee123456".padEnd(64, "0");
+    plugin.aggregates!.casesNotRun = 0;
+    const tries = (arm: string, scores: readonly number[], costs: readonly number[]) =>
+      scores.map((score, i) =>
+        create(EvalRunTrySchema, { index: i + 1, state: EvalRunTryState.graded, score, runId: `run_${arm}${i + 1}`, costUsd: costs[i]! }),
+      );
+    plugin.cases = [
+      create(EvalRunCaseSchema, {
+        caseName: "review-fires",
+        path: "evals/review-fires",
+        targets: [
+          create(EvalRunCaseTargetSchema, {
+            target: SONNET,
+            withPlugin: { score: 1, gradedTries: 3, perfectRuns: 3, tries: tries("w", [1, 1, 1], [0.08, 0.07, 0.07]) },
+            withoutPlugin: { score: 0.33, gradedTries: 3, perfectRuns: 1, tries: tries("o", [1, 0, 0], [0.07, 0.06, 0.06]) },
+            delta: 0.67,
+            passed: true,
+            passK: true,
+          }),
+        ],
+      }),
+    ];
+    const report = renderEvalReport(evalRun, { subjectSlug: "", interrupted: false, durationSeconds: 74, stillRunning: "" }, { isTTY: false });
+    await expectGolden(report, "docs-test-with-evals-report");
   });
 });
 

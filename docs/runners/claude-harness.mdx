@@ -66,9 +66,8 @@ version no runner has used for 30 days is removed.
 
 If the download fails, the turn ends with:
 
-```text
-The Claude Agent SDK could not be downloaded to this computer (<reason>).
-Check the connection and try again, or run this turn on another harness.
+```text output="backend/services/runner/src/activities/execute-claude/__tests__/__goldens__/docs-claude-harness-download-failed.txt"
+The Claude Agent SDK could not be downloaded to this computer (<reason>). Check the connection and try again, or run this turn on another harness.
 ```
 
 Nothing is left half-installed, and the next Claude turn tries again.
@@ -88,7 +87,7 @@ and from `~/.stigmer/engines` otherwise. On a machine without access to
 `registry.npmjs.org`, install the two packages there yourself, exactly as npm
 publishes them:
 
-```text
+```text not-output="the directory layout the reader fills"
 $STIGMER_ENGINES_DIR/claude/<version>/node_modules/@anthropic-ai/claude-agent-sdk/
 $STIGMER_ENGINES_DIR/claude/<version>/node_modules/@anthropic-ai/claude-agent-sdk-<platform>/
 ```
@@ -96,7 +95,7 @@ $STIGMER_ENGINES_DIR/claude/<version>/node_modules/@anthropic-ai/claude-agent-sd
 The runner names the version it pins when it starts, and that is the `<version>`
 the directory holds:
 
-```text
+```text output="backend/services/runner/src/activities/execute-claude/__tests__/__goldens__/docs-claude-harness-engine-missing.txt"
 [claude] the Claude engine is not on this runner; the first Claude turn downloads <version> into /home/you/.stigmer/engines
 ```
 
