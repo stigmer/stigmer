@@ -463,7 +463,7 @@ test("a red walk's evidence is the stream, the logs, the picture and the app's o
   );
 });
 
-test("the evidence copy keeps each file's path, skips any file holding the model key, and follows no link out of the scratch", () => {
+test("the evidence copy keeps each file's path, skips any file holding the model key, follows no link out of the scratch, and leaves no earlier red's files", () => {
   const root = mkdtempSync(join(tmpdir(), "door-evidence-"));
   const key = "sk-ant-api03-planted-not-a-real-key";
   try {
@@ -483,6 +483,8 @@ test("the evidence copy keeps each file's path, skips any file holding the model
     symlinkSync(join(scratch, "outside"), join(scratch, "ledgerly", "linked"));
 
     const to = join(root, "evidence", "app-with-tools");
+    mkdirSync(to, { recursive: true });
+    writeFileSync(join(to, "browser-failure.png"), "an earlier red's picture");
     assert.deepEqual(copyEvidence(scratch, to, key), {
       kept: ["ledgerly/app/page.tsx", "server.log", "stream.jsonl"],
       skipped: ["runner.log"],

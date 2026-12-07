@@ -331,13 +331,18 @@ jobs:
           done
 
       # Read a red walk without paying for another: the walk chose these
-      # files and left out any that holds the model key.
+      # files and left out any that holds the model key. A walk stopped at
+      # the job's timeout copies its evidence too (its SIGTERM handler tears
+      # down through the same path), so a cancelled job uploads as well. The
+      # app's dot-files (.npmrc, .mcp.json, .claude/) are its source; the walk
+      # already left .env* and .git out.
       - name: Upload the red walk's evidence
-        if: ${{ failure() }}
+        if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: door-walk-evidence
           path: ${{ runner.temp }}/door-evidence/
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
 

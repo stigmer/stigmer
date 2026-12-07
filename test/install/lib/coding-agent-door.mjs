@@ -46,7 +46,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, posix } from "node:path";
 
@@ -419,7 +419,8 @@ function evidenceCandidates(root, folder = "") {
 
 /**
  * Copy a red walk's evidence (evidenceFiles) from `scratch` into `to`,
- * keeping each file's path. A file holding `secret` (the coding agent's own
+ * keeping each file's path, into a `to` emptied first, so an earlier red's
+ * files never sit beside this one's. A file holding `secret` (the coding agent's own
  * model key; empty when it runs on its own sign-in) is skipped, never
  * redacted, and returned in `skipped`. The one read of a file serves both
  * the check and the copy. Both lists are in path order.
@@ -429,6 +430,7 @@ export function copyEvidence(scratch, to, secret) {
   const kept = [];
   const skipped = [];
   const needle = secret === "" ? undefined : Buffer.from(secret);
+  rmSync(to, { recursive: true, force: true });
   mkdirSync(to, { recursive: true });
   for (const path of evidenceFiles(evidenceCandidates(scratch)).sort()) {
     const bytes = readFileSync(join(scratch, path));
