@@ -49,8 +49,12 @@ describe("invoke-agent-execution replay determinism", () => {
     // past the fourth marker (sandbox-out-of-memory), asked again at its
     // first ask (sandbox-out-of-memory-asked-again), and gone on to the
     // runner on the workflow before that end existed
-    // (sandbox-out-of-memory-went-on).
-    expect(historyFiles.length).toBeGreaterThanOrEqual(18);
+    // (sandbox-out-of-memory-went-on). And a quick answer then a slow one
+    // (stigmer#3637): recorded on the workflow before a wait took only an
+    // answer that arrived after its read began, where the slow ask skipped
+    // its wait (hitl-quick-then-slow), and past the fifth marker, where it
+    // waits for its own answer (hitl-quick-then-slow-fresh).
+    expect(historyFiles.length).toBeGreaterThanOrEqual(20);
   });
 
   it("replays every committed history deterministically", async () => {

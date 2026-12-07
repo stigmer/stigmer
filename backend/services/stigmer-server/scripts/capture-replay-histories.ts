@@ -489,6 +489,13 @@ async function main(): Promise<void> {
   quickThenSlow("hitl-quick-then-slow");
   await capture("hitl-quick-then-slow", RUN_INPUT, answerSlowly);
 
+  // 18. The same drive past the fifth patch marker: the quick ask's empty
+  //     read is the fast path, the slow ask waits for an answer past its
+  //     read, and the late answer re-invokes the run (TurnSeq 2), which
+  //     completes.
+  quickThenSlow("hitl-quick-then-slow-fresh");
+  await capture("hitl-quick-then-slow-fresh", RUN_INPUT, answerSlowly);
+
   worker.shutdown();
   await runPromise.catch(() => {});
   await env.teardown();
