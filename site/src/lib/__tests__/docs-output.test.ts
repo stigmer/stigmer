@@ -30,8 +30,9 @@
  * fence is compared as data, so the page keeps readable JSON for a body the
  * server sends on one line.
  *
- * A golden in a package the docs lane does not watch would go stale with
- * this test green, so each golden must select the docs lane
+ * Beyond docs/, this test reads only the files the pages name: the goldens
+ * and the held-by files. One the docs lane does not watch would go stale
+ * with this test green, so each must select the docs lane
  * (scripts/ci-lanes.mjs `selectLanes`).
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -42,8 +43,9 @@ import { selectLanes } from "../../../../scripts/ci-lanes.mjs";
 import { elidedRuns, fencesOf, firstUnmarkedGap, parseInfo } from "../../../../test/install/lib/doc-steps.mjs";
 import { parseClassification } from "../docs-inventory";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
-const DOCS = join(ROOT, "docs");
+const DOCS = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../docs");
+/** The repository root, which the pages' output= and held-by= paths start from; the lane hold below watches each file they name. */
+const ROOT = dirname(DOCS);
 
 /** The line that marks output left out: doc-steps.mjs's `// …` without the comment syntax output has no use for. */
 const CUT = "…";
@@ -209,11 +211,13 @@ describe("the docs' terminal output is what Stigmer prints", () => {
     expect(problems).toEqual([]);
   });
 
-  it("reruns the docs lane when any golden changes", () => {
-    const unwatched = [...new Set(held.map((fence) => fence.attributes.output!))].filter(
-      (golden) => !docsLaneRunsFor(golden),
-    );
-    expect(unwatched, "add each golden's directory to ci.docs.yaml's paths in scripts/ci-lanes.mjs").toEqual([]);
+  it("reruns the docs lane when any golden or held-by file changes", () => {
+    const named = [
+      ...held.map((fence) => fence.attributes.output!),
+      ...stepFences.flatMap((fence) => fence.attributes["held-by"] ?? []),
+    ];
+    const unwatched = [...new Set(named)].filter((path) => !docsLaneRunsFor(path));
+    expect(unwatched, "add each file, or its golden's directory, to ci.docs.yaml's paths in scripts/ci-lanes.mjs").toEqual([]);
   });
 });
 

@@ -512,6 +512,13 @@ export const LANES = {
       "backend/services/runner/src/activities/execute-claude/__tests__/__goldens__/**",
       "backend/services/stigmer-server/src/domain/run/__tests__/__goldens__/**",
       "backend/services/stigmer-server/src/transport/console/__tests__/__goldens__/**",
+      // The rest of what that test reads: the smokes its held-by fences name,
+      // which it holds to name their page, and this lane map, which it asks
+      // whether each of those files reruns this lane.
+      "test/install/smoke-compose.mjs",
+      "test/install/smoke-operator.mjs",
+      "test/install/smoke-getting-started.mjs",
+      "scripts/ci-lanes.mjs",
       // The terminal recordings the site plays: the kit's list and its frames
       // (sdk/ink/** above already holds them; named here as the site's reads).
       "sdk/ink/src/recordings.ts",
