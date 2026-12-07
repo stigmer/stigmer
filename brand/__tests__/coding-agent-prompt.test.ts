@@ -33,7 +33,7 @@ function holds(path: string, where: string, found: string | undefined): void {
 
 test("the setup page's code block is the prompt", () => {
   const path = "docs/getting-started/coding-agent.mdx";
-  const block = /^```text title="Paste into your coding agent"\n([\s\S]*?)\n```$/m.exec(read(path))?.[1];
+  const block = /^```text title="Paste into your coding agent"(?: [^\n]*)?\n([\s\S]*?)\n```$/m.exec(read(path))?.[1];
   holds(path, 'the block titled "Paste into your coding agent"', block);
 });
 
