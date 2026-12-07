@@ -5,18 +5,25 @@
 // the development chat alone on a server that trusts every caller, the files
 // at the handover's own paths, one install for a Next.js app (one app) and
 // one per file otherwise, the settings file the key goes in, and no file
-// overwritten without `--force`.
+// overwritten without `--force`. On a server that signs people in, both the
+// printed and the written handover say so first, and the written one says
+// whether the env file sets the key yet, by `stigmer apikey create`'s own rule
+// (any STIGMER_API_KEY line, the SDK's placeholder included), so it never asks
+// for a key that command would refuse to save; the key's value is never shown.
 
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildAppHandover } from "@stigmer/client";
-import { describe, expect, it } from "vitest";
+import { APP_API_KEY_PLACEHOLDER, buildAppHandover } from "@stigmer/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CliExitError, UsageError } from "../../errors/index.js";
 import { browserBaseUrl, parseStack, printedHandover, writeHandover } from "../app-handover.js";
 
 const signIn = buildAppHandover({ mode: "sign-in", stack: "nextjs", baseUrl: "https://api.stigmer.ai", org: "acme", agent: "invoice-matcher" });
 const local = buildAppHandover({ mode: "local", stack: "nextjs", baseUrl: "http://localhost:7234", org: "stigmer", agent: "invoice-matcher" });
+const SIGNS_IN = "This server signs people in: your backend's route mints each user's token with an admin service account's key.";
+const notSet = (envFile: string): string =>
+  `No STIGMER_API_KEY in ${envFile} yet: make the admin service account's key there with stigmer apikey create --service-account <the app's admin account> --name <your app> --save-to-env ${envFile} (stigmer service-account list names the account), and keep that file out of git.`;
 
 describe("parseStack", () => {
   it.each([["nextjs", "nextjs"], ["Next.js", "nextjs"], ["next", "nextjs"], ["PYTHON", "python"], ["go", "go"]])("%s -> %s", (word, stack) => {
@@ -58,6 +65,10 @@ describe("printedHandover", () => {
       "# install: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf",
     ]);
   });
+  it("says first that a server signs people in, before the route", () => {
+    const text = printedHandover(signIn, "sign-in");
+    expect(text.startsWith("This server signs people in: your backend's route mints each user's token with an admin service account's key.\n")).toBe(true);
+  });
   it("says the local handover is the development chat, with no route", () => {
     const text = printedHandover(local, "local");
     expect(text.startsWith("This server trusts every caller, so this is the development chat")).toBe(true);
@@ -75,7 +86,7 @@ describe("writeHandover", () => {
     expect(result.hints).toContain("Replace currentUser in the route with your app's own sign-in.");
     expect(result.hints).toContain("Install, once: npm install @stigmer/client @stigmer/react-sdk @stigmer/apis @bufbuild/protobuf @connectrpc/connect-node");
     expect(result.hints.filter((hint) => hint.startsWith("For "))).toEqual([]);
-    expect(result.hints).toContain("Put the admin service account's key in STIGMER_API_KEY in .env.local, and keep that file out of git.");
+    expect(result.hints).toContain(notSet(join(root, ".env.local")));
   });
   it("tells a Python, Go or Java backend how its settings reach it, and a Next.js or Node one nothing", () => {
     const how = "Your backend reads these from its environment: load .env the way your framework does, or export them in the shell you start it from.";
@@ -100,5 +111,47 @@ describe("writeHandover", () => {
     expect(readFileSync(join(root, signIn.chat.file), "utf8")).toBe("the builder's edit\n");
     writeHandover(signIn, "sign-in", root, true);
     expect(readFileSync(join(root, signIn.chat.file), "utf8")).toBe(signIn.chat.code);
+  });
+});
+
+describe("writeHandover on a server that signs people in", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("says first that the server signs people in, and that the env file has no key yet", () => {
+    const root = mkdtempSync(join(tmpdir(), "stigmer-handover-"));
+    const result = writeHandover(signIn, "sign-in", root, false);
+    expect(result.hints[0]).toBe(SIGNS_IN);
+    expect(result.hints).toContain(notSet(join(root, ".env.local")));
+    expect(result.hints.some((hint) => hint.includes("is set in"))).toBe(false);
+    expect(result.data).toEqual(expect.objectContaining({ mode: "sign-in", keySet: false }));
+  });
+  it("says the key is set when the env file sets it, and never shows its value", () => {
+    const root = mkdtempSync(join(tmpdir(), "stigmer-handover-"));
+    writeFileSync(join(root, ".env.local"), "OTHER=1\nSTIGMER_API_KEY=sk_test_x\n");
+    const result = writeHandover(signIn, "sign-in", root, false);
+    expect(result.hints).toContain(`STIGMER_API_KEY is set in ${join(root, ".env.local")}: keep that file out of git.`);
+    expect(result.hints.some((hint) => hint.startsWith("No STIGMER_API_KEY"))).toBe(false);
+    expect(result.data).toEqual(expect.objectContaining({ keySet: true }));
+    expect(JSON.stringify({ hints: result.hints, data: result.data })).not.toContain("sk_test_x");
+  });
+  it("counts the SDK's placeholder line as set, as stigmer apikey create's refusal does", () => {
+    const root = mkdtempSync(join(tmpdir(), "stigmer-handover-"));
+    writeFileSync(join(root, ".env.local"), `STIGMER_API_KEY=${APP_API_KEY_PLACEHOLDER}\n`);
+    expect(writeHandover(signIn, "sign-in", root, false).data).toEqual(expect.objectContaining({ keySet: true }));
+  });
+  it("names the env file from the working folder, so its command pastes as printed", () => {
+    const folder = mkdtempSync(join(tmpdir(), "stigmer-handover-"));
+    const root = join(folder, "app");
+    mkdirSync(root);
+    vi.spyOn(process, "cwd").mockReturnValue(folder);
+    const result = writeHandover(signIn, "sign-in", root, false);
+    expect(result.hints).toContain(notSet(join("app", ".env.local")));
+  });
+  it("says none of it for the development chat", () => {
+    const result = writeHandover(local, "local", mkdtempSync(join(tmpdir(), "stigmer-handover-")), false);
+    expect(result.hints.some((hint) => hint.includes("STIGMER_API_KEY") || hint.startsWith("This server signs people in"))).toBe(false);
+    expect(result.data).toEqual({ mode: "local", files: [expect.any(String)] });
   });
 });
