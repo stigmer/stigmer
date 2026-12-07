@@ -6,9 +6,8 @@
 import React, { useMemo, useState } from "react";
 import { Box, Text, useInput } from "ink";
 import {
-  resolveToolKind,
+  approveAllSubject,
   describeApprovalPolicySource,
-  hookApproveAllLabel,
   type ToolUse,
 } from "@stigmer/client";
 import {
@@ -52,55 +51,6 @@ interface ActionOption {
 }
 
 /**
- * Builds the truthful "Approve all" option label for a tool use's grant class —
- * the terminal mirror of the React card's buildApproveAllLabel.
- *
- * A grant is scoped to ONE class: when a hook asked, that hook's asks on that
- * one tool (`hookApproveAllLabel`); otherwise the MCP server for an MCP tool,
- * or the approval category (write/delete/shell), where FILE_WRITE and
- * FILE_EDIT collapse to one "file edits" class exactly as the runner's
- * toolApprovalCategory collapses them. The label names that class so it never
- * implies a broader bypass.
- */
-function buildApproveAllLabel(toolUse: ToolUse): string {
-  const { mcpServerName } = toolUse;
-  if (toolUse.ask?.policySource === "hook") {
-    return hookApproveAllLabel(hookLeaseSubject(toolUse), toolUse.ask?.policyHook ?? "");
-  }
-  if (mcpServerName) {
-    return `Approve all ${mcpServerName} tools`;
-  }
-  switch (resolveToolKind(toolUse)) {
-    case "shell":
-      return "Approve all shell commands";
-    case "file_delete":
-      return "Approve all file deletions";
-    case "file_write":
-    case "file_edit":
-      return "Approve all file edits";
-    default:
-      return "Approve all of this kind";
-  }
-}
-
-/** What a hook grant covers, in words: one tool's calls, so a write and an edit stay apart. */
-function hookLeaseSubject(toolUse: ToolUse): string {
-  if (toolUse.mcpServerName) return `${toolUse.name} calls`;
-  switch (resolveToolKind(toolUse)) {
-    case "shell":
-      return "shell commands";
-    case "file_delete":
-      return "file deletions";
-    case "file_write":
-      return "file writes";
-    case "file_edit":
-      return "file edits";
-    default:
-      return `${toolUse.name} calls`;
-  }
-}
-
-/**
  * HITL approval prompt for a tool use that waits for a person.
  *
  * Displays the tool, its intent and sanitized arguments, then presents
@@ -108,8 +58,9 @@ function hookLeaseSubject(toolUse: ToolUse): string {
  * (y/a/n). Enter confirms the highlighted option. Approve all (a) grants the
  * call's CLASS for the rest of the turn (its MCP server, or its file edit /
  * delete / shell category) — other classes keep asking; the label names that
- * class. Deny (n) opens a one-line reason the agent reads: Enter sends it
- * (empty sends none), Esc goes back.
+ * class, in the words `approveAllSubject` gives every surface. Deny (n)
+ * opens a one-line reason the agent reads: Enter sends it (empty sends none),
+ * Esc goes back.
  */
 export function ApprovalPrompt({
   toolUse,
@@ -129,7 +80,7 @@ export function ApprovalPrompt({
   const options = useMemo<readonly ActionOption[]>(
     () => [
       { label: "Approve", answer: "allow", role: "success", shortcut: "y" },
-      { label: buildApproveAllLabel(toolUse), answer: "grant", role: "success", shortcut: "a" },
+      { label: `Approve all ${approveAllSubject(toolUse)}`, answer: "grant", role: "success", shortcut: "a" },
       { label: "Deny", answer: "deny", role: "danger", shortcut: "n" },
     ],
     [toolUse],

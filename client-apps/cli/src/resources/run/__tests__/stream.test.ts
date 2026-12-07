@@ -5,8 +5,11 @@
 // followed and returns the epilogue's final run. The headless driver is wired
 // to the run: it follows the run's session from the start of its log, follows
 // the run's turn, carries the run's --approve-default, and answers through the
-// session's confirmToolUse. The driver, Ink, the terminal probe and the
-// epilogue are doubles.
+// session's confirmToolUse. Off a terminal that cannot draw the view but can
+// be asked (a dumb terminal), an inline run with no --approve-default hands
+// the driver a line asker, closed when the drive returns or throws; with the
+// flag, in JSON mode, or where no one can be asked, it opens none. The
+// driver, Ink, the terminal probes, the asker and the epilogue are doubles.
 //
 // How a run ends (CLI-11): `--until` reaches the view with the run to watch;
 // under --download each turn the view sees end is saved as it ends (a turn
@@ -30,13 +33,15 @@ import type { StreamDeps } from "../stream.js";
 
 const headless = vi.hoisted(() => ({ runHeadlessStream: vi.fn() }));
 const ink = vi.hoisted(() => ({ runInkSession: vi.fn() }));
-const tty = vi.hoisted(() => ({ supported: false }));
+const tty = vi.hoisted(() => ({ supported: false, canAsk: false }));
+const asker = vi.hoisted(() => ({ openLineAsker: vi.fn() }));
 const epilogue = vi.hoisted(() => ({ runEpilogue: vi.fn() }));
 const download = vi.hoisted(() => ({ downloadRunOutputs: vi.fn() }));
 
 vi.mock("../../stream/headless.js", () => headless);
 vi.mock("../../stream/ink.js", () => ink);
-vi.mock("../../stream/tty.js", () => ({ isInkSupported: () => tty.supported }));
+vi.mock("../../stream/tty.js", () => ({ isInkSupported: () => tty.supported, canAskByLine: () => tty.canAsk }));
+vi.mock("../../stream/ask-line.js", () => asker);
 vi.mock("../epilogue.js", () => epilogue);
 vi.mock("../../download.js", () => download);
 
@@ -87,6 +92,8 @@ beforeEach(() => {
   followed = [];
   confirms = [];
   tty.supported = false;
+  tty.canAsk = false;
+  asker.openLineAsker.mockImplementation(() => ({ ask: vi.fn(), closed: false, close: vi.fn() }));
   vi.spyOn(process.stderr, "write").mockReturnValue(true);
   headless.runHeadlessStream.mockImplementation(async (d: HeadlessStreamDeps) => {
     // Exercise the session-bound callbacks the way the driver does: open the
@@ -179,6 +186,55 @@ describe("streamAgentRun", () => {
     expect(epilogue.runEpilogue).toHaveBeenCalledWith(client, "ses_1", "run_1", DONE);
     expect(result).toBe(FINAL);
     expect(ink.runInkSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("a terminal that cannot draw the view asks by line", () => {
+  function opened() {
+    const result = asker.openLineAsker.mock.results.at(-1);
+    if (result === undefined) throw new Error("no asker was opened");
+    return result.value as { close: ReturnType<typeof vi.fn> };
+  }
+
+  it("hands the driver a line asker over stdin and stderr when no --approve-default is set, and closes it after", async () => {
+    tty.canAsk = true;
+    await streamAgentRun(deps({ approveDefault: "" }));
+    expect(asker.openLineAsker).toHaveBeenCalledTimes(1);
+    const options = asker.openLineAsker.mock.calls[0]?.[0] as { input: unknown; output: unknown };
+    expect([options.input, options.output]).toEqual([process.stdin, process.stderr]);
+    expect(driverDeps().asker).toBe(opened());
+    expect(opened().close).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands Ctrl-C at the asker to the run's own stop", async () => {
+    tty.canAsk = true;
+    let stopped: boolean | undefined;
+    headless.runHeadlessStream.mockImplementation(async (d: HeadlessStreamDeps) => {
+      const options = asker.openLineAsker.mock.calls[0]?.[0] as { onInterrupt: () => void };
+      options.onInterrupt();
+      stopped = d.signal.aborted;
+      return DONE;
+    });
+    await streamAgentRun(deps({ approveDefault: "" }));
+    expect(stopped).toBe(true);
+  });
+
+  it("closes the asker when the drive throws", async () => {
+    tty.canAsk = true;
+    headless.runHeadlessStream.mockRejectedValue(new Error("boom"));
+    await expect(streamAgentRun(deps({ approveDefault: "" }))).rejects.toThrow("boom");
+    expect(opened().close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { what: "--approve-default is set", overrides: { approveDefault: "deny" as const }, canAsk: true },
+    { what: "the output is JSON", overrides: { approveDefault: "" as const, outputMode: "json" as const }, canAsk: true },
+    { what: "no one can be asked", overrides: { approveDefault: "" as const }, canAsk: false },
+  ])("opens no asker when $what", async ({ overrides, canAsk }) => {
+    tty.canAsk = canAsk;
+    await streamAgentRun(deps(overrides));
+    expect(asker.openLineAsker).not.toHaveBeenCalled();
+    expect(driverDeps().asker).toBeUndefined();
   });
 });
 

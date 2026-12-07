@@ -38,7 +38,7 @@ export function addAgentExecFlags(command: Command): Command {
     .option("-m, --message <text>", "initial message/prompt for the run")
     .option("--attach <path>", "a file sent with the message (at most 20), or a folder whose files the conversation keeps under .stigmer/uploads/; a file inside a --workspace folder is pointed to where it is (repeatable)", collect, [])
     .option("--file-id <id>", "a File already uploaded (stigmer file upload, or the console's Library) sent with the message, counted with --attach toward its 20 (repeatable)", collect, [])
-    .option("--approve-default <action>", "answer every tool call that asks, in headless mode: allow, deny, or allow-all (allow it and every waiting call of its kind for the rest of the turn); unset denies each one (not with --detach)")
+    .option("--approve-default <action>", "answer every tool call that asks when no one at a terminal can be asked: allow, deny, or allow-all (allow it and every waiting call of its kind for the rest of the turn); unset denies each one (not with --detach)")
     .option("-v, --verbose", "show run IDs and phase transitions")
     .option("--detach", "start the run and return immediately without streaming")
     .option("-w, --workspace <source>", "workspace: HTTPS git URL or local path (repeatable)", collect, [])

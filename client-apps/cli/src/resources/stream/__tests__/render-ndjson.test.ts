@@ -2,7 +2,7 @@
 // sink, its Managed Agents JSON and nothing else, Stigmer's own events under
 // their stigmer.* type; the fold writes nothing; an ask answered with no
 // --approve-default is noted on the status sink, one answered by the flag is
-// not.
+// not; a question stepping aside writes nothing (JSON mode never asks).
 
 import { foldSession, toManagedAgentsJson, type ToolUse } from "@stigmer/client";
 import { describe, expect, it } from "vitest";
@@ -44,5 +44,11 @@ describe("NdjsonRenderer", () => {
     const set = renderer();
     set.r.answering(ask, "allow");
     expect(set.status()).toBe("");
+  });
+
+  it("writes nothing when a question steps aside", () => {
+    const ctx = renderer();
+    ctx.r.withdrawn();
+    expect([ctx.data(), ctx.status()]).toEqual(["", ""]);
   });
 });

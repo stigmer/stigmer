@@ -3,12 +3,16 @@
 //
 //   --json            → headless NDJSON (stdout): each session event as Managed Agents JSON
 //   inline + TTY      → in-process Ink (SessionView), lazily imported
-//   inline + non-TTY  → headless plaintext (piped stdout), drawn from the fold
+//   inline + non-TTY  → headless plaintext (piped stdout, or a terminal the
+//                       view cannot draw on: TERM=dumb), drawn from the fold
 //
 // All three converge on the same epilogue (final Get + usage summary). The
 // headless paths share one driver (runHeadlessStream) over the SDK's
 // followSession, folded by SessionLog; asks are answered through the
-// session's confirmToolUse / grantPermission.
+// session's confirmToolUse / grantPermission. On the plaintext path with no
+// `--approve-default`, where a person can see a question and type its answer
+// (`canAskByLine`: a dumb terminal), the person is asked by line
+// (ask-line.ts); everywhere else the flag answers, deny when unset.
 //
 // How it ends (the CLI's rule, client-apps/AGENTS.md):
 // - Off a terminal and with -o json the stream returns when the run's turn
@@ -35,10 +39,11 @@ import { runEpilogue } from "./epilogue.js";
 import { renderSessionHeader, type SessionHeaderInfo } from "./header.js";
 import type { RunMode } from "./prepare.js";
 import { submitAnswer, type ApproveDefault } from "../stream/answer.js";
+import { openLineAsker } from "../stream/ask-line.js";
 import { runHeadlessStream, type HeadlessRenderer, type HeadlessResult } from "../stream/headless.js";
 import { NdjsonRenderer } from "../stream/render-ndjson.js";
 import { PlaintextRenderer } from "../stream/render-plaintext.js";
-import { isInkSupported } from "../stream/tty.js";
+import { canAskByLine, isInkSupported } from "../stream/tty.js";
 
 /** The user-selected output mode for a streaming command. */
 export type RunOutputMode = "inline" | "json";
@@ -93,7 +98,7 @@ export async function streamAgentRun(deps: StreamDeps): Promise<Run> {
   }
 
   renderSessionHeader(process.stderr, deps.header);
-  const result = await runHeadless(deps, new PlaintextRenderer({ data: process.stdout, status: process.stderr }));
+  const result = await runHeadless(deps, new PlaintextRenderer({ data: process.stdout, status: process.stderr }), true);
   return downloadHeadless(deps, await runEpilogue(deps.client, deps.sessionId, deps.runId, result));
 }
 
@@ -129,12 +134,19 @@ export async function saveTurnOutputs(client: Stigmer, runId: string, outputDir:
 
 // Drive a headless renderer over the session's log, with Ctrl-C wired to stop
 // the follow cleanly (the driver treats an aborted signal as a clean exit and
-// the epilogue prints the phase).
-async function runHeadless(deps: StreamDeps, renderer: HeadlessRenderer): Promise<HeadlessResult> {
+// the epilogue prints the phase). With `ask`, a person who can be asked by
+// line answers when no `--approve-default` is set; the asker holds stdin
+// for the drive's life, so Ctrl-C reaches it rather than the process, and it
+// hands it to the same stop.
+async function runHeadless(deps: StreamDeps, renderer: HeadlessRenderer, ask = false): Promise<HeadlessResult> {
   const controller = new AbortController();
   const onSignal = (): void => controller.abort();
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
+  const asker =
+    ask && deps.approveDefault === "" && canAskByLine()
+      ? openLineAsker({ input: process.stdin, output: process.stderr, onInterrupt: onSignal })
+      : undefined;
 
   try {
     return await runHeadlessStream({
@@ -143,11 +155,13 @@ async function runHeadless(deps: StreamDeps, renderer: HeadlessRenderer): Promis
       answer: (toolUseId, answer) => submitAnswer(deps.client, deps.sessionId, toolUseId, answer),
       approveDefault: deps.approveDefault,
       renderer,
+      asker,
       sessionId: deps.sessionId,
       runId: deps.runId,
       signal: controller.signal,
     });
   } finally {
+    asker?.close();
     process.removeListener("SIGINT", onSignal);
     process.removeListener("SIGTERM", onSignal);
   }

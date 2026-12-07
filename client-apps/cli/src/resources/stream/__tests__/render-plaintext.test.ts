@@ -6,7 +6,8 @@
 // its tool uses indented beneath, and its end, its messages left out, and its
 // span on its task call's line once the call returns; notes,
 // compactions and the turn's errors once each; a background command's line
-// each time its state changes; how an ask was answered; one line when a
+// each time its state changes; how an ask was answered, by the flag or by
+// the person ("(you)"), and a question that stepped aside; one line when a
 // turn starts waiting for a sandbox, again only for a later wait; a
 // turn the fold did not touch is not written again; thinking is silent.
 
@@ -211,6 +212,18 @@ describe("PlaintextRenderer", () => {
     ctx.r.answering(ask, "allow-all", answerFor("allow-all"));
     expect(ctx.status()).toBe(
       "    → denied (no --approve-default)\n    → allowed for the rest of the turn (--approve-default allow-all)\n",
+    );
+  });
+
+  it("says when the person answered, and when a question stepped aside", () => {
+    const ask = {} as ToolUse;
+    const ctx = renderer();
+    ctx.r.answering(ask, "person", { kind: "allow" });
+    ctx.r.answering(ask, "person", { kind: "deny", reason: "no" });
+    ctx.r.answering(ask, "person", { kind: "grant" });
+    ctx.r.withdrawn();
+    expect(ctx.status()).toBe(
+      "    → allowed (you)\n    → denied (you)\n    → allowed for the rest of the turn (you)\n    → answered elsewhere\n",
     );
   });
 });
