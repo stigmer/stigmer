@@ -26,7 +26,10 @@ attaching files, and run settings). Delete a line to offer that control.
 
 It prints the files by default. `--write <dir>` writes them under your app's
 folder at their own paths (for Next.js, `app/api/stigmer-token/route.ts`) and
-says what to install. It never overwrites a file unless you pass `--force`.
+says what to install. It never overwrites a file unless you pass `--force`. On a
+server that signs people in, it also says whether your env file sets
+`STIGMER_API_KEY` yet, and if not, the `stigmer apikey create` line that saves
+the key there.
 
 ## Usage
 

@@ -98,22 +98,22 @@ either way; a plugin installed now serves your tool from its next session.
 ## 1. Where it runs, and signing in
 
 If the prompt named a Stigmer address, use it: `https://api.stigmer.ai` is
-Stigmer Cloud; `localhost:7234` is this computer; any other is a server at its
-own address. Otherwise ask: Stigmer Cloud, their own Stigmer server (its
-address), or this computer.
+Stigmer Cloud; `localhost:7234` is `stigmer up`; any other, another `localhost`
+port included, is a server at its own address. Otherwise ask: Stigmer Cloud,
+their own Stigmer server (its address), or `stigmer up` on this computer.
 
 Later steps send the person to pages of Stigmer's console, written here as
 `<console>`. Its address is the console the prompt named ("its console is
 …"); otherwise `https://app.stigmer.ai` on Stigmer Cloud,
-`http://localhost:7234` on this computer, and the server's own address for a
+`http://localhost:7234` on `stigmer up`, and the server's own address for a
 server at its own address.
 
 - **Stigmer Cloud**: `stigmer config backend set cloud`.
 - **A server at its own address**: `stigmer config backend add <name> --endpoint <host:port>`
   (port 443 for https), then `stigmer config backend use <name>`.
-- **This computer**: `stigmer up` (it starts Stigmer locally, with a console at
-  http://localhost:7234). Nothing to sign in to: skip to choosing the
-  organization below.
+- **`stigmer up` on this computer**: run `stigmer up` (it starts Stigmer
+  locally, with a console at http://localhost:7234). Nothing to sign in to:
+  skip to choosing the organization below.
 
 Then sign in: `stigmer auth login`. It prints an address and opens the browser;
 the person signs in there. Where no browser can open (an SSH session, a remote
@@ -129,7 +129,7 @@ surprises them. Run `stigmer provider-key list`. Say nothing about the key when
 a provider is ready, when it reads "not known" (the runners bring their own
 keys), or when `ANTHROPIC_API_KEY` is set in your environment (step 6 pipes
 it). Otherwise say, in one line: "You'll paste your model key once, at the end,
-in a page I open, never here." On this computer the key goes in a terminal
+in a page I open, never here." On `stigmer up` the key goes in a terminal
 window of their own instead: "You'll enter your model key once, at the end, in
 a terminal window of your own, never here."
 
@@ -189,8 +189,9 @@ with that slug already exists, ask before applying over it.
 
 ## 4. Into their app
 
-1. **On Stigmer Cloud or their own server**, the app's backend signs its users
-   in to Stigmer with an admin service account's key:
+1. **When step 1 signed the person in** (Stigmer Cloud, or their own server at
+   any address, `localhost` included), the app's backend signs its users in to
+   Stigmer with an admin service account's key:
    - `stigmer service-account list`. If an admin account for the app exists
      (`app-backend`), use it; never make a second without asking. Otherwise
      `stigmer service-account create app-backend --role admin`.
@@ -204,14 +205,17 @@ with that slug already exists, ask before applying over it.
      so a user's Stigmer account is made the first time the app signs them in.
 2. `stigmer app-handover --stack <nextjs|node|python|go|java> --agent <slug> --write .`
    writes the token route and the chat component, and says what to install.
+   The handover asks the server which chat it needs. When it wrote a token
+   route, the server signs people in: keep the route, and make the key as in
+   item 1 if you have not. Never rewrite the chat to send no token.
 3. Fit them into the app: in the route, replace `currentUser` with the app's own
    session read (step 2 found where it is); put `<StigmerAgentChat />` on the
    page where their users would use the agent, and install what the handover
    said. The handover writes `colorMode="light"`: when the app has a dark
    theme (step 2 read it), set it to the app's own mode, or to `"system"` when
    the app itself follows the computer's setting.
-4. **On this computer** (`stigmer up`), the handover is the development chat
-   alone, with no token: there is nobody to sign in. Say that going live means
+4. **On `stigmer up`**, which has nothing to sign in to, the handover is the
+   development chat alone, with no token. Say that going live means
    running the agent on Stigmer Cloud or a server that signs people in, and
    running this step again there.
 
@@ -243,11 +247,12 @@ reached from anywhere. A server on this computer or a private network
 (`localhost`, `127.0.0.1`, a `10.x` or `192.168.x` address) is reached only by
 an agent with a computer, and only by runners on that same network: set
 `computer: COMPUTER_REQUIRED` under `spec:` in the manifest, and say in one line
-that the agent now has a computer to run in, which is free on this computer and
-counts as agent time on Stigmer Cloud. Stigmer Cloud's runners never reach the
-person's own computer: on Cloud such a server needs a public address (its
-deployment, or a quick tunnel started only with their yes), or the page's own
-actions go through `customTools`. Say this before wiring a local address.
+that the agent now has a computer to run in, which counts as agent time on
+Stigmer Cloud, and costs nothing extra on `stigmer up` or their own server.
+Stigmer Cloud's runners never reach the person's own computer: on Cloud such a
+server needs a public address (its deployment, or a quick tunnel started only
+with their yes), or the page's own actions go through `customTools`. Say this
+before wiring a local address.
 
 ## 6. The model key
 
@@ -258,7 +263,7 @@ and go on to step 7.
 
 If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
 `printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`
-(on this computer, `printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin`,
+(on `stigmer up`, `printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin`,
 then `stigmer down` and `stigmer up`, so the runner takes the key).
 
 Otherwise the person enters the key themselves, where you never see it. Never
@@ -274,7 +279,7 @@ With nothing to read it asks for nothing and sends nothing, and says where:
   the key at a hidden prompt; or paste it on that page, which you can open for
   them with the system's opener (`open` on a Mac, `xdg-open` on Linux, `start`
   on Windows).
-- **This computer**: it names `stigmer setup`. Ask the person to run
+- **`stigmer up`**: it names `stigmer setup`. Ask the person to run
   `stigmer setup` in a terminal window of their own, outside this coding agent:
   it asks for the key at a hidden prompt.
 - **The runners**: it says "This server's runners use the keys whoever runs them gives them".
@@ -283,14 +288,14 @@ With nothing to read it asks for nothing and sends nothing, and says where:
   runners' keys: that is not a missing key. Go on to step 7 without asking the
   person for one; its run shows whether a runner has one.
 
-For the console and this computer, ask once, in one line, after opening the
+For the console and `stigmer up`, ask once, in one line, after opening the
 page or naming the terminal: "Everything's in place. One step left so it can
 answer: add your model key (page opened). Say "done" and I'll test it, or
-"skip" to finish now." On this computer, name `stigmer setup` in place of the
+"skip" to finish now." On `stigmer up`, name `stigmer setup` in place of the
 page.
 
 - **"done"**: run `stigmer provider-key list`, and go on to step 7 when it
-  reads "connected". On this computer, first run `stigmer down` and
+  reads "connected". On `stigmer up`, first run `stigmer down` and
   `stigmer up`, so the runner takes the key.
 - **"skip"**: leave out step 7: nothing in it can answer without a key.
   Say in one line what is left: "Done for now. Left: add the key, then run
@@ -363,9 +368,9 @@ The last step is the person's, in the console: send them to
 `<console>/settings/bring-others-in` (`<console>` is from step 1). There
 they name their organization (Stigmer Cloud named it from their email), then
 copy an invite link for their team and send it in their own chat or email. The
-team sees the same agent, its runs and the files it made. On this computer
-(`stigmer up`) nobody else can reach Stigmer, so say that bringing others in
-needs Stigmer Cloud or a server that signs people in.
+team sees the same agent, its runs and the files it made. On `stigmer up`,
+nobody else can reach Stigmer, so say that bringing others in needs Stigmer
+Cloud or a server that signs people in.
 
 ## After setup
 

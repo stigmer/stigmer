@@ -20,6 +20,14 @@
 // one app, else for each file. The page the console offers to try the chat
 // is not written: for a React app of its own it is `src/App.tsx`, which the
 // app already has.
+//
+// Both modes say which they are first, so a reader never infers the mode from
+// what the other leaves out: a coding agent once took a sign-in server on
+// `127.0.0.1` for `stigmer up` and rewrote the chat to send no token. On a
+// sign-in server `--write` also says whether the env file sets
+// `STIGMER_API_KEY` yet (`keySet` in the data), by `stigmer apikey create`'s
+// own rule (`envFileSetsKey`), so it never asks for a key that command would
+// refuse to save; the file is read, its value never returned or printed.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -29,6 +37,7 @@ import { ensureAuthenticated, resolveOrganization, resolveServerAddress } from "
 import { CliExitError, ExitCode, UsageError } from "../errors/index.js";
 import { type OutputFlags, CommandResult, renderResult } from "../output/index.js";
 import { VERSION } from "../version.js";
+import { ENV_FILE_VARIABLE, envFileSetsKey } from "./apikey/index.js";
 import { addResultFlags, globalOrg, resultFormat } from "./shared.js";
 
 interface HandoverFlags extends OutputFlags {
@@ -41,6 +50,7 @@ interface HandoverFlags extends OutputFlags {
 const STACKS: readonly AppHandoverStack[] = ["nextjs", "node", "python", "go", "java"];
 const SET_ORG_WITH = ["stigmer app-handover ... --org <org>", "stigmer config context set --org <org>"];
 const RELEASE = /^\d+\.\d+\.\d+$/;
+const SIGNS_IN = "This server signs people in: your backend's route mints each user's token with an admin service account's key.";
 
 export function registerAppHandover(program: Command): void {
   const command = program
@@ -114,7 +124,9 @@ export function browserBaseUrl(endpoint: string): string {
 /** The handover as text to read or paste: each file under its path, with what to install. Pure. */
 export function printedHandover(handover: AppHandover, mode: AppHandoverMode): string {
   const parts: string[] = [];
-  if (mode === "local") {
+  if (mode === "sign-in") {
+    parts.push(SIGNS_IN, "");
+  } else {
     parts.push(
       "This server trusts every caller, so this is the development chat: it sends no token.",
       "To go live, run the agent on a server that signs people in, and run this again there.",
@@ -132,6 +144,8 @@ export function printedHandover(handover: AppHandover, mode: AppHandoverMode): s
 export function writeHandover(handover: AppHandover, mode: AppHandoverMode, root: string, force: boolean): CommandResult {
   const files = filesOf(handover);
   const target = resolve(root);
+  const envPath = join(target, handover.settingsFile ?? ".env");
+  const keySet = mode === "sign-in" && envFileSetsKey(envPath);
   const existing = files.map((f) => join(target, f.file)).filter((path) => existsSync(path));
   if (existing.length > 0 && !force) {
     throw new CliExitError(
@@ -146,7 +160,10 @@ export function writeHandover(handover: AppHandover, mode: AppHandoverMode, root
     writeFileSync(path, file.code);
   }
   const written = files.map((f) => shown(join(target, f.file)));
-  const result = CommandResult.success(`Wrote ${written.join(" and ")}`).withData({ mode, files: written });
+  const result = CommandResult.success(`Wrote ${written.join(" and ")}`).withData(
+    mode === "sign-in" ? { mode, files: written, keySet } : { mode, files: written },
+  );
+  if (mode === "sign-in") result.hint(SIGNS_IN);
   if (handover.oneApp) {
     result.hint(`Install, once: ${files[0].install}`);
   } else {
@@ -161,7 +178,11 @@ export function writeHandover(handover: AppHandover, mode: AppHandoverMode, root
   if (mode === "sign-in") {
     result
       .hint("Replace currentUser in the route with your app's own sign-in.")
-      .hint(`Put the admin service account's key in STIGMER_API_KEY in ${handover.settingsFile ?? ".env"}, and keep that file out of git.`);
+      .hint(
+        keySet
+          ? `${ENV_FILE_VARIABLE} is set in ${shown(envPath)}: keep that file out of git.`
+          : `No ${ENV_FILE_VARIABLE} in ${shown(envPath)} yet: make the admin service account's key there with stigmer apikey create --service-account <the app's admin account> --name <your app> --save-to-env ${shown(envPath)} (stigmer service-account list names the account), and keep that file out of git.`,
+      );
     if (handover.readsSettingsFile === false) {
       result.hint(
         `Your backend reads these from its environment: load ${handover.settingsFile ?? ".env"} the way your framework does, or export them in the shell you start it from.`,
