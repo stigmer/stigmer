@@ -184,6 +184,9 @@ export type SceneId =
   | "agent-chat-agent-not-found"
   | "agent-chat-no-access"
   | "agent-chat-handover"
+  | "agent-chat-customer"
+  | "agent-chat-customer-busy"
+  | "provider-key-notice-audiences"
   | "from-hooks"
   | "from-hooks-busy"
   | "from-hooks-file-review"
@@ -1971,6 +1974,21 @@ const LISTED: readonly Scene[] = [
   {
     id: "agent-chat-handover",
     title: "AgentChat as the handover writes it: an app's users get a message box and Send, every developer control switched off",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-chat-customer",
+    title: "AgentChat as the handover writes it, on a finished conversation beside the app's page: the conversation alone, no summary or download, How it got there kept",
+    widths: ["desktop"],
+  },
+  {
+    id: "agent-chat-customer-busy",
+    title: "AgentChat as the handover writes it, on a turn at work beside the app's page: the thread itself says the agent is working",
+    widths: ["desktop"],
+  },
+  {
+    id: "provider-key-notice-audiences",
+    title: "A missing model key: the Console's people are asked to add one; an app's customer reads that the assistant can't answer yet",
     widths: ["desktop", "narrow"],
   },
   {
