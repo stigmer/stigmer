@@ -227,8 +227,11 @@ export async function isModelListedFor(modelId: string, harness: RegistryHarness
  * the choice; no model names are hardcoded here. See getEconomyModel for the
  * resolution order.
  */
-export async function getSummarizationModel(primaryModel: string): Promise<string> {
-  return getEconomyModel(primaryModel);
+export async function getSummarizationModel(
+  primaryModel: string,
+  proxyEndpoint: string | null | undefined,
+): Promise<string> {
+  return getEconomyModel(primaryModel, proxyEndpoint);
 }
 
 /**
@@ -240,7 +243,10 @@ export async function getSummarizationModel(primaryModel: string): Promise<strin
  * 2. A name the registry does not list is its own economy model
  * 3. An OpenAI model on a runner whose OpenAI slot is the team's own
  *    endpoint (`OPENAI_BASE_URL` in direct mode, `llm-backend.ts`
- *    `openAiSlotIsOwnEndpoint`) is its own economy model
+ *    `openAiSlotIsOwnEndpoint`) is its own economy model. `proxyEndpoint`
+ *    is the runner's effective proxy, the caller's config, which an
+ *    embedder may set without `STIGMER_PROXY_ENDPOINT` (as
+ *    `preflight.ts` `assertLlmBackendsPreflight` threads it)
  * 4. Otherwise an economy-tier Stigmer-harness model of the primary's
  *    provider, else the primary model itself
  *
@@ -258,7 +264,10 @@ export async function getSummarizationModel(primaryModel: string): Promise<strin
  * otherwise send its titles and summaries to one the runner may hold no key
  * for (a Gemini-only runner's to Anthropic).
  */
-export async function getEconomyModel(primaryModel: string): Promise<string> {
+export async function getEconomyModel(
+  primaryModel: string,
+  proxyEndpoint: string | null | undefined,
+): Promise<string> {
   // A turn that names no model runs the harness's default (`getDefaultModel`).
   const named = primaryModel === "" || primaryModel === "default" ? await getDefaultModel("stigmer") : primaryModel;
   const registry = await getRegistry();
@@ -275,7 +284,7 @@ export async function getEconomyModel(primaryModel: string): Promise<string> {
   const listed = listedName(registry, named);
   const primary = registry.find((m) => m.id === listed || m.apiModelId === listed);
   if (primary === undefined) return named;
-  if (primary.provider === "openai" && openAiSlotIsOwnEndpoint()) return named;
+  if (primary.provider === "openai" && !proxyEndpoint && openAiSlotIsOwnEndpoint()) return named;
 
   const sameProviderEconomy = registry.find(
     (m) => m.provider === primary.provider && m.costTier === "economy" && m.harness === "stigmer",

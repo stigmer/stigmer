@@ -11,6 +11,9 @@ import {
   registryIdOf,
 } from "../model-registry.js";
 
+/** The platform proxy a runner may be given, as config or as `STIGMER_PROXY_ENDPOINT`. */
+const PROXY = "https://api.stigmer.ai";
+
 describe("getSummarizationModel", () => {
   beforeEach(() => {
     _resetRegistryCache();
@@ -31,7 +34,7 @@ describe("getSummarizationModel", () => {
       { id: "gpt-4o-mini", provider: "openai", costTier: "economy", harness: "stigmer" },
     ]);
 
-    const result = await getSummarizationModel("gpt-4.1");
+    const result = await getSummarizationModel("gpt-4.1", null);
     expect(result).toBe("gpt-4o-mini");
   });
 
@@ -41,7 +44,7 @@ describe("getSummarizationModel", () => {
       { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
     ]);
 
-    const result = await getSummarizationModel("claude-opus-4");
+    const result = await getSummarizationModel("claude-opus-4", null);
     expect(result).toBe("claude-haiku-4.5");
   });
 
@@ -52,7 +55,7 @@ describe("getSummarizationModel", () => {
       { id: "solo-model-1", provider: "someprovider", costTier: "economy", harness: "stigmer" },
     ]);
 
-    const result = await getSummarizationModel("solo-model-1");
+    const result = await getSummarizationModel("solo-model-1", null);
     expect(result).toBe("solo-model-1");
   });
 
@@ -62,9 +65,9 @@ describe("getSummarizationModel", () => {
       { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
     ]);
 
-    expect(await getSummarizationModel("gpt-4.1"), "an OpenAI-only runner keeps its titles on OpenAI").toBe("gpt-4.1");
-    expect(await getSummarizationModel("google:gemini-3-flash"), "a Gemini-only runner keeps them on Google").toBe("google:gemini-3-flash");
-    expect(await getSummarizationModel("unknown-model-xyz")).toBe("unknown-model-xyz");
+    expect(await getSummarizationModel("gpt-4.1", null), "an OpenAI-only runner keeps its titles on OpenAI").toBe("gpt-4.1");
+    expect(await getSummarizationModel("google:gemini-3-flash", null), "a Gemini-only runner keeps them on Google").toBe("google:gemini-3-flash");
+    expect(await getSummarizationModel("unknown-model-xyz", null)).toBe("unknown-model-xyz");
   });
 
   it("places a turn that names no model by the harness's default model", async () => {
@@ -73,8 +76,8 @@ describe("getSummarizationModel", () => {
       { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
     ]);
 
-    expect(await getSummarizationModel("")).toBe("claude-haiku-4.5");
-    expect(await getSummarizationModel("default")).toBe("claude-haiku-4.5");
+    expect(await getSummarizationModel("", null)).toBe("claude-haiku-4.5");
+    expect(await getSummarizationModel("default", null)).toBe("claude-haiku-4.5");
   });
 
   it("keeps a model the registry does not list as its own economy model, even when its provider has an economy row (#2549)", async () => {
@@ -89,12 +92,11 @@ describe("getSummarizationModel", () => {
       { id: "gpt-3.5-turbo", provider: "openai", costTier: "economy", harness: "stigmer" },
     ]);
 
-    expect(await getSummarizationModel("google:gemini-3-pro")).toBe("google:gemini-3-pro");
-    expect(await getSummarizationModel("openai:llama-3.3-70b"), "a team's own model never asks its endpoint for gpt-3.5-turbo").toBe(
+    expect(await getSummarizationModel("google:gemini-3-pro", null)).toBe("google:gemini-3-pro");
+    expect(await getSummarizationModel("openai:llama-3.3-70b", null), "a team's own model never asks its endpoint for gpt-3.5-turbo").toBe(
       "openai:llama-3.3-70b",
     );
-    vi.stubEnv("STIGMER_PROXY_ENDPOINT", "https://api.stigmer.ai");
-    expect(await getSummarizationModel("openai:llama-3.3-70b"), "the same under the platform's proxy").toBe("openai:llama-3.3-70b");
+    expect(await getSummarizationModel("openai:llama-3.3-70b", PROXY), "the same under the platform's proxy").toBe("openai:llama-3.3-70b");
   });
 
   it("keeps a listed OpenAI model as its own economy model when the runner's OpenAI slot is the team's own endpoint", async () => {
@@ -106,21 +108,22 @@ describe("getSummarizationModel", () => {
     ]);
     vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1");
 
-    expect(await getSummarizationModel("gpt-4.1"), "the team's endpoint serves what the team named").toBe("gpt-4.1");
-    expect(await getSummarizationModel("claude-sonnet-4.6"), "another provider's slot is untouched").toBe("claude-haiku-4.5");
+    expect(await getSummarizationModel("gpt-4.1", null), "the team's endpoint serves what the team named").toBe("gpt-4.1");
+    expect(await getSummarizationModel("claude-sonnet-4.6", null), "another provider's slot is untouched").toBe("claude-haiku-4.5");
 
     vi.stubEnv("OPENAI_BASE_URL", "https://api.openai.com/v1");
-    expect(await getSummarizationModel("gpt-4.1"), "OpenAI's own address keeps the economy row").toBe("gpt-4o-mini");
+    expect(await getSummarizationModel("gpt-4.1", null), "OpenAI's own address keeps the economy row").toBe("gpt-4o-mini");
 
     vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1");
-    vi.stubEnv("STIGMER_PROXY_ENDPOINT", "https://api.stigmer.ai");
-    expect(await getSummarizationModel("gpt-4.1"), "the proxy routes the slot, so the variable is inert").toBe("gpt-4o-mini");
+    expect(await getSummarizationModel("gpt-4.1", PROXY), "a proxy the runner was given routes the slot, so the variable is inert").toBe("gpt-4o-mini");
+    vi.stubEnv("STIGMER_PROXY_ENDPOINT", PROXY);
+    expect(await getSummarizationModel("gpt-4.1", null), "and so does the proxy variable").toBe("gpt-4o-mini");
   });
 
   it("returns the primary model when registry fetch fails", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("network error"));
 
-    const result = await getSummarizationModel("gpt-4.1");
+    const result = await getSummarizationModel("gpt-4.1", null);
     expect(result).toBe("gpt-4.1");
   });
 
@@ -130,9 +133,9 @@ describe("getSummarizationModel", () => {
       { id: "gpt-4o-mini", provider: "openai", costTier: "economy", harness: "stigmer" },
     ]);
 
-    await getSummarizationModel("gpt-4.1");
-    await getSummarizationModel("gpt-4.1");
-    await getSummarizationModel("gpt-4.1");
+    await getSummarizationModel("gpt-4.1", null);
+    await getSummarizationModel("gpt-4.1", null);
+    await getSummarizationModel("gpt-4.1", null);
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
@@ -144,7 +147,7 @@ describe("getSummarizationModel", () => {
       { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
     ]);
 
-    const result = await getEconomyModel("gpt-4.1");
+    const result = await getEconomyModel("gpt-4.1", null);
     expect(result).toBe("gpt-4o-mini");
   });
 
@@ -155,7 +158,7 @@ describe("getSummarizationModel", () => {
       { id: "claude-haiku-4.5", provider: "anthropic", costTier: "economy", harness: "stigmer" },
     ]);
 
-    const result = await getEconomyModel("claude-sonnet-4");
+    const result = await getEconomyModel("claude-sonnet-4", null);
     expect(result).toBe("claude-haiku-4.5");
   });
 });
@@ -624,7 +627,7 @@ describe("a prefixed name is the row it names (catalog-name.ts)", () => {
     mockRegistryResponse(ROWS);
     expect(await isModelListedFor("anthropic:claude-haiku-4.5", "claude")).toBe(true);
     expect(await isModelListedFor("google:gemini-4-hydrogen", "claude")).toBe(false);
-    expect(await getEconomyModel("google:gemini-4-hydrogen")).toBe("gemini-3.5-flash-lite");
+    expect(await getEconomyModel("google:gemini-4-hydrogen", null)).toBe("gemini-3.5-flash-lite");
   });
 
   it("leaves a prefix of another provider than the row's, and a rest no row lists, unmatched", async () => {

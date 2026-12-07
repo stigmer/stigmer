@@ -56,8 +56,8 @@ export async function extractStructuredOutput(
   primaryModel: string,
   executionId: string,
 ): Promise<unknown | null> {
-  const extractionModel = await getEconomyModel(primaryModel);
   const proxyEndpoint = config.proxyEndpoint ?? undefined;
+  const extractionModel = await getEconomyModel(primaryModel, proxyEndpoint);
 
   if (!proxyEndpoint) {
     const provider = tryInferProvider(extractionModel);
