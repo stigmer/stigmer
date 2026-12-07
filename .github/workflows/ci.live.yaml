@@ -14,7 +14,7 @@
 #                Claude Haiku (test/install/smoke-cli-cutover.mjs --live-model).
 #   door-live    the coding-agent door as a person meets it after the release:
 #                the prompt read from stigmer.ai's coding-agent page, pasted
-#                into Claude Code (on Haiku) in a scratch app, with the CLI,
+#                into Claude Code (on Sonnet) in a scratch app, with the CLI,
 #                its coding-agent plugin and the app's Stigmer packages from
 #                npm at the released version; the server, runner and fake
 #                model from the tagged checkout
@@ -37,8 +37,13 @@
 # summary lists the estimated spend of every case that has an estimate (the
 # Stigmer turns, the llm_call cases). The CLI's one turn has no product cap and
 # no estimate; it takes at most one short turn. door-live's Claude Code runs on
-# Haiku under its own bounds on every prompt (turns and dollars), at most nine
-# prompts; Stigmer's side of the door is the fake model and costs nothing.
+# Sonnet under its own bounds on every prompt (turns and dollars), at most nine
+# prompts in each of its two walks; Stigmer's side of the door is the fake
+# model and costs nothing. door-live is the one job not on the cheapest model
+# (#3530): it exists to go red when the door breaks, and on Haiku the coding
+# agent skipped steps the setup guide spells out, so the walk went red for the
+# model's reasons. The model is named, never Claude Code's default, which moves
+# with Claude Code's releases and the account's plan.
 #
 # Keys: ANTHROPIC_API_KEY, and GEMINI_API_KEY for the runner's Gemini
 # suites, from the `provider-integration` environment, which
@@ -313,10 +318,10 @@ jobs:
           REGISTRY: ${{ needs.release.outputs.registry }}
           DOOR_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Haiku, in an app with its own tools and in an empty folder, at most 9 prompts of 40 turns and \$1 each" >> "$GITHUB_STEP_SUMMARY"
+          echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Sonnet, in an app with its own tools and in an empty folder, at most 9 prompts a walk of 40 turns and \$3 each" >> "$GITHUB_STEP_SUMMARY"
           for repo in app-with-tools empty; do
             node test/install/coding-agent-door.mjs --published --version="$VERSION" --registry="$REGISTRY" --repo="$repo" \
-              --model=haiku --max-turns=8 --claude-max-turns=40 --max-budget-usd=1
+              --model=sonnet --max-turns=8 --claude-max-turns=40 --max-budget-usd=3
           done
 
   # An unattended run's red announces itself (#477); a dispatch is watched by
