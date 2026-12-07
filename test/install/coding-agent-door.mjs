@@ -104,6 +104,9 @@
  * is on there by default), and the stream must never show it. `--model`,
  * `--claude-max-turns` and `--max-budget-usd` pass through to each
  * `claude -p`, so an unattended walk runs on a cheap model under a bound.
+ * `--evidence-dir` keeps a red walk readable after its scratch is gone
+ * (lib/coding-agent-door.mjs, copyEvidence): the live lane uploads it, and
+ * any file holding DOOR_ANTHROPIC_API_KEY is left out of it.
  *
  * Usage: lib/coding-agent-door.mjs, USAGE (`--help` prints it).
  * Needs `claude` signed in (or DOOR_ANTHROPIC_API_KEY), and
@@ -120,11 +123,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
 import {
+  DOOR_APP_FOLDERS,
   DOOR_REPLY,
   DOOR_TOOLS,
   NPM_REGISTRY,
   PROOF_TEXT,
   USAGE,
+  copyEvidence,
   doorAnswer,
   fetchPagePrompt,
   freePort,
@@ -357,7 +362,7 @@ async function main() {
     check(existsSync(path), `${what} not built: ${path} (make build-server build-runner build-libs)`);
   }
   const scratch = mkdtempSync(join(tmpdir(), "stigmer-door-"));
-  const appDir = join(scratch, args.repo === "empty" ? "shop" : "ledgerly");
+  const appDir = join(scratch, DOOR_APP_FOLDERS[args.repo]);
   const npmPrefix = join(scratch, "npm-global");
   const streamPath = join(scratch, "stream.jsonl");
   for (const dir of [appDir, npmPrefix]) mkdirSync(dir, { recursive: true });
@@ -372,6 +377,8 @@ async function main() {
   let passed = false;
   let pluginWasThere = true;
   let claudeEnv = process.env;
+  // Read here, not inside the walk, so the evidence copy below knows the key to keep out.
+  const claudeKey = process.env.DOOR_ANTHROPIC_API_KEY ?? "";
   try {
     const cliCommand =
       args.staleCli !== ""
@@ -426,7 +433,6 @@ async function main() {
     const env = { ...stage.env(process.env, [join(npmPrefix, "bin")]), npm_config_prefix: npmPrefix };
     // The shop's one tool-server setting names the stage's copy, as it names Stigmer's public copy on Cloud.
     if (args.repo === "empty") Object.assign(env, { PORT: String(appPort), ORDER_DESK_TOOLS_URL: stage.orderDesk.mcpUrl });
-    const claudeKey = process.env.DOOR_ANTHROPIC_API_KEY ?? "";
     delete env.DOOR_ANTHROPIC_API_KEY;
     if (claudeKey !== "") env.ANTHROPIC_API_KEY = claudeKey;
     claudeEnv = env;
@@ -576,6 +582,17 @@ async function main() {
     await stopProcessGroup(app);
     await registry?.close();
     await stage?.stop();
+    // After the stage stops, so the server's and runner's logs are whole.
+    if (!passed && args.evidenceDir !== "") {
+      const to = join(args.evidenceDir, args.repo);
+      try {
+        const { kept, skipped } = copyEvidence(scratch, to, claudeKey);
+        log(`a red walk's evidence: ${kept.length} file(s) in ${to}`);
+        for (const path of skipped) log(`left out of the evidence, since it holds the coding agent's model key: ${path}`);
+      } catch (error) {
+        log(`the evidence could not be copied to ${to}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     if (!args.keep) rmSync(scratch, { recursive: true, force: true });
   }
 }

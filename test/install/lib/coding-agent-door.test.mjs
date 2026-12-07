@@ -11,19 +11,23 @@
 // the agent the walk plays on the fake model calls the app's tool by its own
 // name whatever the server is called and answers once the result is back;
 // and the guide's order is read from the coding agent's own commands, a
-// `stigmer` verb only where it starts a command.
+// `stigmer` verb only where it starts a command; and a red walk's evidence
+// is an allow-list (the stream, the logs, the picture and the app's own
+// source, never its installs, its `.env*`, the stage's sign-in or the npm
+// trees), and a file holding the coding agent's model key is skipped, not
+// copied, since the live lane publishes the folder.
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
 // prose beside it.
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_REPLY, DOOR_TOOLS, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, copyEvidence, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -88,7 +92,10 @@ test("without --published the flags are today's, and the published ones are refu
     maxBudgetUsd: undefined,
     staleCli: "",
     prompt: "page",
+    evidenceDir: "",
   });
+  assert.equal(parseDoorArgs(["--evidence-dir=/tmp/door-evidence"]).evidenceDir, "/tmp/door-evidence");
+  assert.throws(() => parseDoorArgs(["--evidence-dir="]), /--evidence-dir needs a folder/);
   assert.equal(parseDoorArgs(["--repo=empty", "--keep", "--max-turns=3"]).maxTurns, 3);
   assert.equal(parseDoorArgs(["--repo=empty"]).repo, "empty");
   assert.throws(() => parseDoorArgs(["--repo=ledgerly"]), /--repo is app-with-tools or empty/);
@@ -405,4 +412,86 @@ test("the walk starts the shop as the coding agent wired it: on its own tools' p
   assert.deepEqual(shopStart("ORDER_DESK_TOOLS_URL=https://order-desk.stigmer.ai/mcp", stage, 51000), { port: 51000, toolsUrl: stage });
   assert.deepEqual(shopStart("", stage, 51000), { port: 51000, toolsUrl: stage });
   assert.deepEqual(shopStart(`ORDER_DESK_TOOLS_URL=${stage}`, stage, 51000), { port: 51000, toolsUrl: stage }, "the stage's copy is never the shop's own");
+});
+
+test("a red walk's evidence is the stream, the logs, the picture and the app's own source, and nothing else", () => {
+  assert.deepEqual(DOOR_APP_FOLDERS, { "app-with-tools": "ledgerly", empty: "shop" });
+  assert.deepEqual(
+    evidenceFiles([
+      "stream.jsonl",
+      "server.log",
+      "runner.log",
+      "tool-server.log",
+      "order-desk.log",
+      "app.log",
+      "tunnel-mcp.log",
+      "browser-failure.png",
+      "ledgerly/package.json",
+      "ledgerly/app/page.tsx",
+      "ledgerly/stigmer/agent.yaml",
+      "shop/.npmrc",
+      "shop/app/api/stigmer-token/route.ts",
+      "ledgerly/.env.local",
+      "shop/.env",
+      "ledgerly/app/.env.production",
+      "ledgerly/node_modules/@stigmer/react-sdk/package.json",
+      "ledgerly/.next/server/app.js",
+      "shop/.git/config",
+      "cli-home/.stigmer/config.yaml",
+      "npm-global/lib/node_modules/@stigmer/cli/package.json",
+      "published-cli/node_modules/@stigmer/cli/package.json",
+      "bin/stigmer",
+      "packs/stigmer-react-sdk-0.0.0-door.tgz",
+      "logs/server.log",
+      "notes.txt",
+    ]),
+    [
+      "stream.jsonl",
+      "server.log",
+      "runner.log",
+      "tool-server.log",
+      "order-desk.log",
+      "app.log",
+      "tunnel-mcp.log",
+      "browser-failure.png",
+      "ledgerly/package.json",
+      "ledgerly/app/page.tsx",
+      "ledgerly/stigmer/agent.yaml",
+      "shop/.npmrc",
+      "shop/app/api/stigmer-token/route.ts",
+    ],
+  );
+});
+
+test("the evidence copy keeps each file's path, skips any file holding the model key, and follows no link out of the scratch", () => {
+  const root = mkdtempSync(join(tmpdir(), "door-evidence-"));
+  const key = "sk-ant-api03-planted-not-a-real-key";
+  try {
+    const scratch = join(root, "scratch");
+    const write = (path, text) => {
+      mkdirSync(dirname(join(scratch, path)), { recursive: true });
+      writeFileSync(join(scratch, path), text);
+    };
+    write("stream.jsonl", '{"type":"result"}\n');
+    write("runner.log", `started with ANTHROPIC_API_KEY=${key}\n`);
+    write("server.log", "serving\n");
+    write("ledgerly/app/page.tsx", "export default function Page() {}\n");
+    write("ledgerly/.env.local", "STIGMER_API_KEY=sk_live_x\n");
+    write("ledgerly/node_modules/x/index.js", "module.exports = 1;\n");
+    write("cli-home/.stigmer/config.yaml", "token: t\n");
+    write("outside/secret.txt", "not evidence\n");
+    symlinkSync(join(scratch, "outside"), join(scratch, "ledgerly", "linked"));
+
+    const to = join(root, "evidence", "app-with-tools");
+    assert.deepEqual(copyEvidence(scratch, to, key), {
+      kept: ["ledgerly/app/page.tsx", "server.log", "stream.jsonl"],
+      skipped: ["runner.log"],
+    });
+    assert.equal(readFileSync(join(to, "ledgerly", "app", "page.tsx"), "utf8"), "export default function Page() {}\n");
+    assert.deepEqual(readdirSync(to, { recursive: true }).sort(), ["ledgerly", "ledgerly/app", "ledgerly/app/page.tsx", "server.log", "stream.jsonl"]);
+
+    assert.deepEqual(copyEvidence(scratch, join(root, "on-a-sign-in"), "").skipped, [], "no key (Claude Code's own sign-in): nothing to look for");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
