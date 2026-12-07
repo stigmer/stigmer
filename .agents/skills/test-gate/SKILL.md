@@ -78,6 +78,11 @@ rules, each held by what is named:
   something (`test/e2e/helpers/first-hour/steps.ts`). A step the product cannot
   yet finish is held as a known gap on its issue
   (`test/support/src/known-gap.ts`), which fails the day the issue is fixed.
+- **Every page measured.** Each page a step opens that Stigmer draws (the
+  console's, the CLI's signed-in page, the chat under the app's `#root`) is
+  held to the text-placement rules once the step's own assertion holds
+  (`test/e2e/helpers/text-placement.ts`, `expectTextPlaced`); a login server's
+  own pages are a third party's and are not measured.
 - **A quarantine has an owner and an end date.**
   `// quarantined: <repo>#<issue> owner=<login> until=<YYYY-MM-DD>`, at most 14
   days out (`scripts/test-integrity.mjs`, rule `quarantine-terms`;

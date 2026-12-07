@@ -17,8 +17,9 @@
 //   touching: a control or a bordered box closer than 4px to another box's
 //   border, or over it. The gallery runs it over
 //   every scene, the console's e2e suite over its main pages
-//   (`test/e2e/tests/functional/layout.spec.ts`), and a walk of a flow over
-//   the page it is on.
+//   (`test/e2e/tests/functional/layout.spec.ts`) and over every page the
+//   first-hour journey opens (`test/e2e/helpers/text-placement.ts`), and a
+//   walk of a flow over the page it is on.
 
 /** One break of the kit's layout rules: what broke, and the element's text or tag to find it by. */
 export interface LayoutBreak {

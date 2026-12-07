@@ -118,6 +118,7 @@ jobs:
       ref: ${{ steps.resolve.outputs.ref }}
       version: ${{ steps.resolve.outputs.version }}
       registry: ${{ steps.resolve.outputs.registry }}
+      stale-cli: ${{ steps.resolve.outputs.stale-cli }}
     steps:
       # The default checkout: main after a release (a workflow_run runs on the
       # default branch), the dispatched ref on a dispatch. A dispatch from any
@@ -130,9 +131,11 @@ jobs:
           persist-credentials: false
 
       # The rule lives in scripts/live-release.mjs, with its tests: run only a
-      # commit main already carries, skip a prerelease, name the CLI version.
+      # commit main already carries, skip a prerelease, name the CLI version
+      # and the older published CLI the door's empty-folder walk starts from.
       # A dev build dispatched for the door is the one prerelease walked: it
-      # names its own registry, and only door-live reads it.
+      # names its own registry, and only door-live reads it. It names no older
+      # CLI: that registry is not known to hold one.
       - name: The commit to test and the CLI version to install
         id: resolve
         env:
@@ -202,7 +205,8 @@ jobs:
             echo "$decision"
             echo "registry=https://registry.npmjs.org/"
           } >> "$GITHUB_OUTPUT"
-          echo "Testing $ref against the published CLI ${decision#version=}" >> "$GITHUB_STEP_SUMMARY"
+          version=$(printf '%s\n' "$decision" | sed -n 's/^version=//p')
+          echo "Testing $ref against the published CLI $version" >> "$GITHUB_STEP_SUMMARY"
 
   runner-live:
     name: Runner live suites
@@ -317,16 +321,28 @@ jobs:
       - name: Install Claude Code
         run: npm install -g --registry=https://registry.npmjs.org/ @anthropic-ai/claude-code@2.1.311 # zizmor: ignore[adhoc-packages]
 
+      # A release's empty-folder walk starts from an older CLI (STALE_CLI):
+      # the coding agent must update it before it reads the guide, and the
+      # walk keeps every goal check besides.
       - name: Walk the coding-agent door against what was published
         env:
           VERSION: ${{ needs.release.outputs.version }}
           REGISTRY: ${{ needs.release.outputs.registry }}
+          STALE_CLI: ${{ needs.release.outputs.stale-cli }}
           DOOR_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Sonnet, in an app with its own tools and in an empty folder, at most 9 prompts a walk of 40 turns and \$3 each" >> "$GITHUB_STEP_SUMMARY"
+          empty="in an empty folder"
+          if [ -n "$STALE_CLI" ]; then
+            empty="in an empty folder from CLI ${STALE_CLI}"
+          fi
+          echo "### The coding-agent door, ${VERSION} from ${REGISTRY}: Claude Code on Sonnet, in an app with its own tools and ${empty}, at most 9 prompts a walk of 40 turns and \$3 each" >> "$GITHUB_STEP_SUMMARY"
           for repo in app-with-tools empty; do
+            stale=()
+            if [ "$repo" = empty ] && [ -n "$STALE_CLI" ]; then
+              stale=(--stale-cli="$STALE_CLI")
+            fi
             node test/install/coding-agent-door.mjs --published --version="$VERSION" --registry="$REGISTRY" --repo="$repo" \
-              --model=sonnet --max-turns=8 --claude-max-turns=40 --max-budget-usd=3 \
+              "${stale[@]}" --model=sonnet --max-turns=8 --claude-max-turns=40 --max-budget-usd=3 \
               --evidence-dir="$RUNNER_TEMP/door-evidence"
           done
 

@@ -26,6 +26,7 @@ import { AGENT, TOOL, TOOL_AS_CALLED, TOOL_SERVER, type Journey } from "../../fi
 import type { CliResult } from "../cli";
 import { BACKEND_PORT } from "../embed-tutorial";
 import { MockControl } from "../mock-llm-control";
+import { expectTextPlaced } from "../text-placement";
 import type { JourneyModel, JourneyToolServer } from "./target";
 
 /** Fails naming the command and what it printed, unless it exited 0. */
@@ -103,7 +104,8 @@ export async function prepareEmbedding(journey: Journey, account = "report-backe
  * each address it opens is opened in the person's browser, where their
  * console session is, and answered as the target's login page asks, until
  * it hands the CLI its sign-in at the CLI's own loopback address, whose page
- * then says the person is signed in.
+ * then says the person is signed in. That page is the CLI's own HTML, not a
+ * kit view, so its text placement is measured here, where a browser is on it.
  */
 export async function signInFromCli(journey: Journey, line: string): Promise<CliResult> {
   return journey.cli.line(line, {
@@ -117,6 +119,7 @@ export async function signInFromCli(journey: Journey, line: string): Promise<Cli
         // The CLI answers its own page only once the sign-in is saved, so it
         // says signed in, never before (client-apps/cli/src/auth/pages.ts).
         await expect(login.getByRole("heading", { name: "You're signed in to the Stigmer CLI" })).toBeVisible();
+        await expectTextPlaced(login);
       } finally {
         await login.close();
       }
@@ -127,17 +130,20 @@ export async function signInFromCli(journey: Journey, line: string): Promise<Cli
 /**
  * Adds the tool server as the console adds one ("Add MCP server": a plugin
  * of that one server, named for it), and waits for its page to offer the
- * sign-in its install found it needs.
+ * sign-in its install found it needs. The dialog and the plugin's page are
+ * each measured for text placement once drawn.
  */
 export async function addToolServer(page: Page, toolServer: JourneyToolServer): Promise<void> {
   await page.goto("/library/plugins?add=mcp-server");
   const add = page.getByRole("dialog", { name: "Add MCP server" });
   await expect(add).toBeVisible({ timeout: 30_000 });
+  await expectTextPlaced(page);
   await add.getByLabel("Name").fill(TOOL_SERVER);
   await add.getByLabel("URL").fill(toolServer.mcpUrl);
   await add.getByRole("button", { name: "Add", exact: true }).click();
   await page.waitForURL(new RegExp(`/library/plugins/[^/]+/${TOOL_SERVER}$`), { timeout: 60_000 });
   await expect(page.getByRole("button", { name: `Sign in to ${TOOL_SERVER}`, exact: true })).toBeVisible({ timeout: 30_000 });
+  await expectTextPlaced(page);
 }
 
 /**

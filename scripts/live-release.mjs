@@ -17,8 +17,14 @@
  * (`v1.2.3-rc.1`) is not a release the live check reads: `skip` says so, and
  * the workflow ends green with nothing run instead of filing a failure.
  *
- * Usage (prints `version=<X.Y.Z>` for the workflow's output, or the reason on
- * stderr):
+ * A run also names the older published CLI the coding-agent door's
+ * empty-folder walk starts from (`--stale-cli`, test/install/coding-agent-door.mjs):
+ * a developer whose CLI predates the guide must be updated by their coding
+ * agent before it reads the guide, and the release proves that on every run.
+ * The door itself refuses a stale version that is not older than the release.
+ *
+ * Usage (prints `version=<X.Y.Z>` and `stale-cli=<X.Y.Z>`, one per line, for
+ * the workflow's outputs, or the reason on stderr):
  *   node scripts/live-release.mjs --tag <tag> --compare <status>
  * Exit 0 to run, 3 to skip, 1 to refuse.
  */
@@ -29,10 +35,19 @@ const RELEASE_TAG = /^v(\d+\.\d+\.\d+)$/;
 const PRERELEASE_TAG = /^v\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/;
 /** The compare statuses of a commit `main` carries. */
 const ON_MAIN = new Set(["identical", "behind"]);
+/**
+ * The older CLI the door's empty-folder walk starts from. 0.2.0 is the
+ * version a bare `npm install -g @stigmer/cli` picks on Node 23 (0.3.0 on
+ * declare `node >=22.19.0 <23 || >=24`), so it is what a developer on that
+ * Node holds. Its guide is the oldest the update must replace: it has no
+ * step that reads the developer's app or wires its tools, so followed as
+ * written it never reaches the tool call.
+ */
+export const STALE_CLI = "0.2.0";
 
 /**
- * The decision for one run: `{ action: "run", version }`, `{ action: "skip", reason }`
- * or `{ action: "refuse", reason }`.
+ * The decision for one run: `{ action: "run", version, staleCli }`,
+ * `{ action: "skip", reason }` or `{ action: "refuse", reason }`.
  */
 export function admitLiveRun({ tag, compareStatus }) {
   if (PRERELEASE_TAG.test(tag)) return { action: "skip", reason: `${tag} is a prerelease; the live check reads releases` };
@@ -41,7 +56,7 @@ export function admitLiveRun({ tag, compareStatus }) {
   if (!ON_MAIN.has(compareStatus)) {
     return { action: "refuse", reason: `the commit is not on main (${JSON.stringify(compareStatus)} against main); the live check runs only code main carries` };
   }
-  return { action: "run", version: release[1] };
+  return { action: "run", version: release[1], staleCli: STALE_CLI };
 }
 
 function parseArgs(argv) {
@@ -59,6 +74,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const decision = admitLiveRun(parseArgs(process.argv.slice(2)));
     if (decision.action === "run") {
       console.log(`version=${decision.version}`);
+      console.log(`stale-cli=${decision.staleCli}`);
     } else {
       console.error(`live-release: ${decision.reason}`);
       process.exitCode = decision.action === "skip" ? 3 : 1;
