@@ -39,11 +39,14 @@ your app's own tools, and it shows you that call.
 
 1. **It installs the command line** if it's missing, then asks once to add
    Stigmer's plugin to your coding agent (below), so it can help with Stigmer
-   next time too.
+   next time too. Claude Code may then ask whether to turn the plugin on:
+   either answer is fine, because this setup doesn't need it in this session.
 2. **It asks where Stigmer runs**: Stigmer Cloud, your own server, or this
    computer (`stigmer up`). Then it signs you in: your browser opens, or, where
    no browser can open (an SSH session, a remote sandbox), it shows an address
-   and a short code to enter on any device.
+   and a short code to enter on any device. If your model key will be needed,
+   it says so now: you'll paste it once, at the end, in a page it opens, never
+   in the chat.
 3. **It reads your app before asking anything**: how your users sign in, and the
    tools your app already has (an MCP server, API routes, things only the page
    can do). In an empty folder, it offers a small sample shop with its own
@@ -54,22 +57,27 @@ your app's own tools, and it shows you that call.
 5. **It puts the agent in your app**: an admin service account's key saved to
    your app's env file (never printed), accounts made on your users' first
    sign-in, then the token route and the chat component, fitted to your app's
-   own sign-in.
+   own sign-in. The chat is light; in an app with a dark theme, it takes the
+   app's own.
 6. **It connects your tools the simplest way for them.** A tool server that
    already accepts your users' tokens gets them from your app's session, with no
    second sign-in; one with its own sign-in is signed in to once; actions only
    your page can do are answered by the page. A tool server on your own computer
    is reached only by an agent with a computer, on Stigmer running there too:
    Stigmer Cloud never reaches your laptop, so there it needs a public address.
-7. **It asks for your model key only now**, just before the first run, typed
-   into a terminal of your own at a hidden prompt (or on the console's Models &
-   providers page), never into the chat.
+7. **It asks for your model key last**, just before the first run, and only
+   when none is ready: on the console's Models & providers page, which it opens
+   for you, or in a terminal of your own at a hidden prompt, never into the
+   chat. Say "done" and it goes on to test it. Say "skip" to finish without the
+   test: it tells you what is left, and until then your app's chat tells your
+   users it isn't set up yet.
 8. **It proves the agent calls your tool**: one run, as you, that only your tool
    can answer, read from the run's own events, not from what the model says.
    Then it starts your app and gives you the page and one message to send as one
    of your users.
 
-Bringing your team in stays in the console, under **Settings → Members**.
+Then it sends you to the console's **Bring others in** page, where you name
+your organization and copy an invite link for your team.
 
 ## Keep it in your coding agent
 
