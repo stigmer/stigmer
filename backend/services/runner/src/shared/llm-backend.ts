@@ -137,7 +137,7 @@ export function resolveAnthropicBackend(
  */
 export const ANTHROPIC_BASE_URL_ENV = "ANTHROPIC_BASE_URL";
 
-/** Result of parsing {@link ANTHROPIC_BASE_URL_ENV}; `undefined` is Anthropic's own address. */
+/** Result of parsing a provider's base URL variable; `undefined` is the provider's own address. */
 export type BaseUrlParseResult =
   | { readonly ok: true; readonly baseUrl: string | undefined }
   | { readonly ok: false; readonly message: string };
@@ -152,7 +152,22 @@ export type BaseUrlParseResult =
 export function parseAnthropicBaseUrl(
   env: NodeJS.ProcessEnv = process.env,
 ): BaseUrlParseResult {
-  const raw = env[ANTHROPIC_BASE_URL_ENV]?.trim() ?? "";
+  return parseBaseUrl(ANTHROPIC_BASE_URL_ENV, env, "Anthropic", "https://llm-gateway.internal");
+}
+
+/**
+ * One API root from `envVar`: unset or blank is the provider's own address
+ * (`undefined`), a trailing slash is dropped, and anything that is not an
+ * absolute http(s) URL is refused with the operator message naming the
+ * variable, the provider and an example.
+ */
+function parseBaseUrl(
+  envVar: string,
+  env: NodeJS.ProcessEnv,
+  provider: string,
+  example: string,
+): BaseUrlParseResult {
+  const raw = env[envVar]?.trim() ?? "";
   if (raw === "") return { ok: true, baseUrl: undefined };
   let url: URL | undefined;
   try {
@@ -164,9 +179,9 @@ export function parseAnthropicBaseUrl(
     return {
       ok: false,
       message:
-        `${ANTHROPIC_BASE_URL_ENV}="${raw}" is not an http(s) URL. Set it to the ` +
-        `address that serves Anthropic's API (for example https://llm-gateway.internal), ` +
-        `or unset it to use Anthropic's own. See ${BACKEND_DOC_URL}.`,
+        `${envVar}="${raw}" is not an http(s) URL. Set it to the ` +
+        `address that serves ${provider}'s API (for example ${example}), ` +
+        `or unset it to use ${provider}'s own. See ${BACKEND_DOC_URL}.`,
     };
   }
   return { ok: true, baseUrl: raw.replace(/\/+$/, "") };
@@ -183,6 +198,49 @@ export function resolveAnthropicBaseUrl(
   const parsed = parseAnthropicBaseUrl(env);
   if (!parsed.ok) throw new Error(parsed.message);
   return parsed.baseUrl;
+}
+
+/**
+ * Env var naming where the runner reaches OpenAI's API: an endpoint the team
+ * serves itself (a company gateway, a vLLM server, a router) or OpenAI's own.
+ * It is the OpenAI SDK's own variable, which the runner's model client leaves
+ * to the SDK (`model-client.ts`); every other OpenAI call the runner makes
+ * (the agent proxy's OpenAI lane, memory selection's embedder) reads it
+ * through {@link parseOpenAiBaseUrl}, and the economy pick asks
+ * {@link openAiSlotIsOwnEndpoint}, so all of them reach the one address.
+ * Under `STIGMER_PROXY_ENDPOINT` it is inert: the platform's proxy routes.
+ */
+export const OPENAI_BASE_URL_ENV = "OPENAI_BASE_URL";
+
+/** OpenAI's own API root, the SDK's default; the runner's single copy of it. */
+export const OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1";
+
+/**
+ * Parse `OPENAI_BASE_URL` (unset or blank → OpenAI's own address). The value
+ * is the API root including its `/v1`, which callers append `/embeddings` or
+ * `/chat/completions` to; the rules are {@link parseAnthropicBaseUrl}'s.
+ */
+export function parseOpenAiBaseUrl(
+  env: NodeJS.ProcessEnv = process.env,
+): BaseUrlParseResult {
+  return parseBaseUrl(OPENAI_BASE_URL_ENV, env, "OpenAI", "https://llm-gateway.internal/v1");
+}
+
+/**
+ * Whether the runner's OpenAI slot points at an endpoint other than OpenAI's
+ * own, so a model named `openai:<name>` is served by the team and not by
+ * OpenAI. False under `STIGMER_PROXY_ENDPOINT`, where the platform's proxy
+ * routes and the runner cannot see the organization's endpoint setting (the
+ * proxy precedence {@link preflightLlmBackends} applies), and false for a
+ * malformed value, which preflight refuses at startup.
+ */
+export function openAiSlotIsOwnEndpoint(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (env.STIGMER_PROXY_ENDPOINT?.trim()) return false;
+  const parsed = parseOpenAiBaseUrl(env);
+  if (!parsed.ok || parsed.baseUrl === undefined) return false;
+  return new URL(parsed.baseUrl).hostname !== new URL(OPENAI_DEFAULT_BASE_URL).hostname;
 }
 
 /**
@@ -450,9 +508,9 @@ export interface LlmBackendPreflight {
  * provider routing and backend vars are inert, so they downgrade to
  * warnings (never silence, but never fail a proxied fleet over an ignored
  * var either). Without a proxy, invalid values and missing prerequisites
- * are fatal. `ANTHROPIC_BASE_URL` follows the same rule, and is also inert
- * (a warning) under a non-public Anthropic backend, which has its own
- * endpoint.
+ * are fatal. `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL` follow the same
+ * rule; `ANTHROPIC_BASE_URL` is also inert (a warning) under a non-public
+ * Anthropic backend, which has its own endpoint.
  */
 export function preflightLlmBackends(
   env: NodeJS.ProcessEnv = process.env,
@@ -470,12 +528,14 @@ export function preflightLlmBackends(
         );
       }
     }
-    const baseUrl = env[ANTHROPIC_BASE_URL_ENV]?.trim();
-    if (baseUrl) {
-      warnings.push(
-        `STIGMER_PROXY_ENDPOINT is set; ${ANTHROPIC_BASE_URL_ENV}=${baseUrl} is ignored — ` +
-        `the proxy owns provider routing.`,
-      );
+    for (const envVar of [ANTHROPIC_BASE_URL_ENV, OPENAI_BASE_URL_ENV]) {
+      const baseUrl = env[envVar]?.trim();
+      if (baseUrl) {
+        warnings.push(
+          `STIGMER_PROXY_ENDPOINT is set; ${envVar}=${baseUrl} is ignored — ` +
+          `the proxy owns provider routing.`,
+        );
+      }
     }
     return { error: null, warnings };
   }
@@ -505,6 +565,8 @@ export function preflightLlmBackends(
   }
   const openai = parseOpenAiBackend(env);
   if (!openai.ok) errors.push(openai.message);
+  const openAiBaseUrl = parseOpenAiBaseUrl(env);
+  if (!openAiBaseUrl.ok) errors.push(openAiBaseUrl.message);
 
   return { error: errors.length > 0 ? errors.join("\n") : null, warnings };
 }

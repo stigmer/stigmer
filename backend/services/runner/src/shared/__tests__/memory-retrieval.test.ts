@@ -16,6 +16,9 @@
  *    different subset than the first invocation did.
  *  - The report contract: a report exists exactly when facts are injected;
  *    no injection, no report (absent report = wholesale by construction).
+ *  - The direct embedder's address (#2547): the operator's key goes to the
+ *    root `OPENAI_BASE_URL` names, never to OpenAI's host when the slot
+ *    points elsewhere, and a failure there is logged with its host.
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -253,6 +256,76 @@ describe("selectRecalledFacts — failure posture (never worse than wholesale in
     });
 
     expect(result.content?.facts).toHaveLength(RETRIEVAL_K + 1);
+    expect(result.report?.selectionActive).toBe(false);
+  });
+});
+
+describe("selectRecalledFacts — the direct embedder follows the OpenAI slot (#2547)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Answers every embeddings call with the angular vectors, recording where each went and with which key. */
+  function fakeEmbeddingsEndpoint(): Array<{ url: string; authorization: string | null }> {
+    const calls: Array<{ url: string; authorization: string | null }> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      calls.push({ url, authorization: new Headers(init?.headers).get("authorization") });
+      const { input: inputs } = JSON.parse(String(init?.body)) as { input: string[] };
+      const vectors = await angularEmbedder()(inputs);
+      return new Response(JSON.stringify({ data: vectors.map((embedding, index) => ({ index, embedding })) }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    return calls;
+  }
+
+  const direct = { proxyEndpoint: null, stigmerToken: null, executionId: "exec_test" };
+
+  it("posts to the team's own endpoint with the team's key, never to OpenAI's host", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-team");
+    vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1/");
+    const calls = fakeEmbeddingsEndpoint();
+
+    const result = await selectRecalledFacts(snapshot(RETRIEVAL_K + 1), QUERY, direct);
+
+    expect(calls).toEqual([{ url: "http://vllm.internal:8000/v1/embeddings", authorization: "Bearer sk-team" }]);
+    expect(result.report?.selectionActive).toBe(true);
+  });
+
+  it("posts to OpenAI's own host when the slot names no endpoint", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-team");
+    vi.stubEnv("OPENAI_BASE_URL", "");
+    const calls = fakeEmbeddingsEndpoint();
+
+    await selectRecalledFacts(snapshot(RETRIEVAL_K + 1), QUERY, direct);
+
+    expect(calls.map((c) => c.url)).toEqual(["https://api.openai.com/v1/embeddings"]);
+  });
+
+  it("injects wholesale, naming the host, when the team's endpoint serves no embeddings", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-team");
+    vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("not found", { status: 404 }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await selectRecalledFacts(snapshot(RETRIEVAL_K + 1), QUERY, direct);
+
+    expect(result.content?.facts).toHaveLength(RETRIEVAL_K + 1);
+    expect(result.report?.selectionActive).toBe(false);
+    expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toContain("embeddings request to vllm.internal:8000 failed: HTTP 404");
+  });
+
+  it("makes no call and injects wholesale for a malformed OPENAI_BASE_URL, never failing the turn", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-team");
+    vi.stubEnv("OPENAI_BASE_URL", "not a url");
+    const calls = fakeEmbeddingsEndpoint();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await selectRecalledFacts(snapshot(RETRIEVAL_K + 1), QUERY, direct);
+
+    expect(calls).toEqual([]);
     expect(result.report?.selectionActive).toBe(false);
   });
 });

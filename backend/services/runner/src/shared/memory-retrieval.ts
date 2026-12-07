@@ -50,7 +50,7 @@ import { create } from "@bufbuild/protobuf";
 import type { RecalledMemories } from "@stigmer/apis/ai/stigmer/agentic/run/v1/spec_pb";
 import type { RecalledMemoriesContent } from "./recalled-memories.js";
 import { resolveProxyBaseUrl, buildProxyHeaders } from "./llm-proxy.js";
-import { checkDirectCredentials } from "./llm-backend.js";
+import { OPENAI_DEFAULT_BASE_URL, checkDirectCredentials, parseOpenAiBaseUrl } from "./llm-backend.js";
 import { getRunnerSecret } from "./runner-credential-store.js";
 import { RecalledMemoriesReportSchema, type RecalledMemoriesReport } from "../gen/turn/ai/stigmer/runner/turn/v1/rows_pb.js";
 
@@ -68,7 +68,8 @@ export const RETRIEVAL_K = 20;
 /**
  * The v1 embedder. OpenAI-only: resolved through the Stigmer
  * proxy when one is configured (cloud — platform key, metered), else the
- * operator's direct OpenAI key (OSS). NOTE: llm-proxy's `inferProvider`
+ * operator's direct OpenAI key at the address the runner's OpenAI slot names
+ * (`OPENAI_BASE_URL`, OSS). NOTE: llm-proxy's `inferProvider`
  * does not know the `text-*` prefix — this module never infers; the
  * provider is fixed alongside the model.
  */
@@ -92,9 +93,6 @@ export const QUERY_MAX_CHARS = 20_000;
  * connection from stalling prompt build, not to race the provider.
  */
 const EMBED_TIMEOUT_MS = 15_000;
-
-/** The OpenAI SDK-default base, used only in direct (unproxied) mode. */
-const DIRECT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 
 /**
  * One batched embeddings call: one vector per input, in input order.
@@ -273,7 +271,12 @@ function wholesale(candidates: Candidate[]): MemorySelectionResult {
  * The credential lanes, in the platform's standing precedence (the
  * titling-lane idiom): proxy when configured — the runner authenticates
  * with its Stigmer token and the proxy owns the provider key — else the
- * operator's direct OpenAI key, else no embedder.
+ * operator's direct OpenAI key, sent to the address the OpenAI slot names
+ * (`OPENAI_BASE_URL`, the team's own endpoint, or OpenAI's), else no
+ * embedder. The key goes only where the slot points: an own endpoint that
+ * serves no embeddings fails the call, and selection degrades to wholesale.
+ * A malformed `OPENAI_BASE_URL`, which preflight refuses at startup, is no
+ * embedder rather than a throw, since this runs outside selection's `try`.
  */
 function resolveEmbedder(options: MemoryRetrievalOptions): EmbedFn | undefined {
   if (options.proxyEndpoint) {
@@ -285,7 +288,12 @@ function resolveEmbedder(options: MemoryRetrievalOptions): EmbedFn | undefined {
     );
   }
   if (checkDirectCredentials("openai") === null) {
-    return fetchEmbedder(DIRECT_OPENAI_BASE_URL, {
+    const base = parseOpenAiBaseUrl();
+    if (!base.ok) {
+      log(`no embedder: ${base.message}`);
+      return undefined;
+    }
+    return fetchEmbedder(base.baseUrl ?? OPENAI_DEFAULT_BASE_URL, {
       Authorization: `Bearer ${getRunnerSecret("OPENAI_API_KEY") ?? ""}`,
     });
   }
@@ -299,24 +307,38 @@ function resolveEmbedder(options: MemoryRetrievalOptions): EmbedFn | undefined {
  * metering reads the JSON usage from the relayed body.
  */
 function fetchEmbedder(baseUrl: string, headers: Record<string, string>): EmbedFn {
+  // Every failure names the host the request went to, so an operator whose
+  // OpenAI slot is an endpoint without embeddings sees where it was sent.
+  const host = new URL(baseUrl).host;
   return async (inputs) => {
-    const response = await fetch(`${baseUrl}/embeddings`, {
-      method: "POST",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: EMBEDDING_MODEL, input: inputs }),
-      signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl}/embeddings`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: EMBEDDING_MODEL, input: inputs }),
+        signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new Error(
+        `embeddings request to ${host} failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
     if (!response.ok) {
       const body = await response.text().catch(() => "");
       throw new Error(
-        `embeddings request failed: HTTP ${response.status} ${body.slice(0, 300)}`,
+        `embeddings request to ${host} failed: HTTP ${response.status} ${body.slice(0, 300)}`,
       );
     }
-    const parsed = (await response.json()) as {
+    const parsed = (await response.json().catch((err: unknown) => {
+      throw new Error(
+        `embeddings response from ${host} is not JSON: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    })) as {
       data?: Array<{ index?: number; embedding?: number[] }>;
     };
     if (!Array.isArray(parsed.data)) {
-      throw new Error("embeddings response carries no data array");
+      throw new Error(`embeddings response from ${host} carries no data array`);
     }
     // Place by the response's own index field — the API documents input
     // order, but the contract names the index as authoritative.
@@ -324,12 +346,12 @@ function fetchEmbedder(baseUrl: string, headers: Record<string, string>): EmbedF
     for (const item of parsed.data) {
       const index = item.index ?? -1;
       if (index < 0 || index >= inputs.length || !Array.isArray(item.embedding)) {
-        throw new Error("embeddings response entry is malformed");
+        throw new Error(`embeddings response from ${host} has a malformed entry`);
       }
       vectors[index] = item.embedding;
     }
     if (vectors.some((v) => v === undefined)) {
-      throw new Error("embeddings response is missing entries");
+      throw new Error(`embeddings response from ${host} is missing entries`);
     }
     return vectors;
   };

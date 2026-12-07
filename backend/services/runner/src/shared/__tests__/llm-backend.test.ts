@@ -7,6 +7,9 @@ import {
   parseAnthropicBackend,
   parseAnthropicBaseUrl,
   parseOpenAiBackend,
+  parseOpenAiBaseUrl,
+  openAiSlotIsOwnEndpoint,
+  OPENAI_DEFAULT_BASE_URL,
   parseBedrockModelMap,
   parseFoundryDeploymentMap,
   resolveAnthropicBackend,
@@ -119,6 +122,58 @@ describe("parseAnthropicBaseUrl", () => {
       }
     },
   );
+});
+
+describe("parseOpenAiBaseUrl", () => {
+  it.each([
+    // Unset / blank → OpenAI's own address.
+    [undefined, undefined],
+    ["", undefined],
+    ["   ", undefined],
+    // The team's own endpoint, trimmed and without a trailing slash.
+    ["https://llm-gateway.internal/v1", "https://llm-gateway.internal/v1"],
+    ["  http://127.0.0.1:8000/v1/  ", "http://127.0.0.1:8000/v1"],
+  ])("%j -> %j", (raw, expected) => {
+    expect(parseOpenAiBaseUrl({ OPENAI_BASE_URL: raw })).toEqual({ ok: true, baseUrl: expected });
+  });
+
+  it.each(["llm-gateway.internal/v1", "ftp://llm-gateway.internal/v1", "not a url"])(
+    "refuses %j, naming the variable, the value and the guide",
+    (raw) => {
+      const result = parseOpenAiBaseUrl({ OPENAI_BASE_URL: raw });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.message).toContain(`OPENAI_BASE_URL="${raw}" is not an http(s) URL`);
+        expect(result.message).toContain("OpenAI's API");
+        expect(result.message).toContain("https://stigmer.ai/docs/runners/model-backends");
+      }
+    },
+  );
+
+  it("names OpenAI's own root as the default", () => {
+    expect(OPENAI_DEFAULT_BASE_URL).toBe("https://api.openai.com/v1");
+  });
+});
+
+describe("openAiSlotIsOwnEndpoint", () => {
+  it("is false for OpenAI's own address, set or unset", () => {
+    expect(openAiSlotIsOwnEndpoint({})).toBe(false);
+    expect(openAiSlotIsOwnEndpoint({ OPENAI_BASE_URL: "https://api.openai.com/v1/" })).toBe(false);
+  });
+
+  it("is true for another host", () => {
+    expect(openAiSlotIsOwnEndpoint({ OPENAI_BASE_URL: "http://vllm.internal:8000/v1" })).toBe(true);
+  });
+
+  it("is false under the platform's proxy, which routes the slot itself", () => {
+    expect(
+      openAiSlotIsOwnEndpoint({ STIGMER_PROXY_ENDPOINT: "https://api.stigmer.ai", OPENAI_BASE_URL: "http://vllm.internal:8000/v1" }),
+    ).toBe(false);
+  });
+
+  it("is false for a malformed value, which preflight refuses at startup", () => {
+    expect(openAiSlotIsOwnEndpoint({ OPENAI_BASE_URL: "not a url" })).toBe(false);
+  });
 });
 
 describe("parseOpenAiBackend", () => {
@@ -569,6 +624,27 @@ describe("preflightLlmBackends", () => {
     expect(result.error).toBeNull();
     expect(result.warnings).toEqual([
       "STIGMER_PROXY_ENDPOINT is set; ANTHROPIC_BASE_URL=not a url is ignored — the proxy owns provider routing.",
+    ]);
+  });
+
+  it("fails an OPENAI_BASE_URL that is not an http(s) URL", () => {
+    const result = preflightLlmBackends({ OPENAI_BASE_URL: "vllm.internal:8000/v1" });
+    expect(result.error).toContain('OPENAI_BASE_URL="vllm.internal:8000/v1" is not an http(s) URL');
+  });
+
+  it("is clean for a direct deployment whose OpenAI slot is the team's own endpoint", () => {
+    expect(preflightLlmBackends({ OPENAI_BASE_URL: "http://vllm.internal:8000/v1" }))
+      .toEqual({ error: null, warnings: [] });
+  });
+
+  it("warns that OPENAI_BASE_URL is ignored under the proxy, and never fails over it", () => {
+    const result = preflightLlmBackends({
+      STIGMER_PROXY_ENDPOINT: "https://api.stigmer.ai",
+      OPENAI_BASE_URL: "not a url",
+    });
+    expect(result.error).toBeNull();
+    expect(result.warnings).toEqual([
+      "STIGMER_PROXY_ENDPOINT is set; OPENAI_BASE_URL=not a url is ignored — the proxy owns provider routing.",
     ]);
   });
 

@@ -8,7 +8,8 @@
  * Pinned, through the server (`agent-proxy/server.ts`) against a fake
  * provider:
  *  - a setting a lane needs is missing or malformed (the Anthropic gateway,
- *    the Bedrock and Vertex regions, the Foundry resource): 500 naming it;
+ *    the OpenAI endpoint, the Bedrock and Vertex regions, the Foundry
+ *    resource): 500 naming it;
  *  - each lane serves its provider's model calls and nothing else under
  *    its root (files, batches, fine-tuning, another API of the cloud
  *    project): 404, with nothing sent;
@@ -118,6 +119,14 @@ describe("a lane the runner's settings cannot serve", () => {
     const { status, message } = await ask("/v1/proxy/llm/anthropic/v1/messages");
     expect(status).toBe(500);
     expect(message).toMatch(/ANTHROPIC_BASE_URL="not a url" is not an http\(s\) URL/);
+  });
+
+  it("names a malformed OpenAI endpoint", async () => {
+    setEnv({ OPENAI_BASE_URL: "not a url", OPENAI_API_KEY: "sk-openai" });
+    const { status, message } = await ask("/v1/proxy/llm/openai/v1/chat/completions");
+    expect(status).toBe(500);
+    expect(message).toMatch(/OPENAI_BASE_URL="not a url" is not an http\(s\) URL/);
+    expect(upstream.received).toEqual([]);
   });
 
   it("serves each provider's model calls and nothing else under its root", async () => {
