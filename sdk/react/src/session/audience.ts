@@ -147,6 +147,73 @@ const COMPOSER_PRESETS: Readonly<Record<SessionAudience, ComposerControls>> = {
 };
 
 /**
+ * The parts of a conversation's view around its messages, each of which a
+ * host can take away for its own users (stigmer/stigmer#3628): the summary
+ * at the top (the title, the status pill and its facts), the download of the
+ * whole conversation, and the "How it got there" line under a finished
+ * answer.
+ */
+export type SessionChromePart =
+  /** The title row and status line above the thread (`SessionSummary`). */
+  | "summary"
+  /** The header's download of the whole conversation (`TranscriptExportMenu`). */
+  | "transcriptExport"
+  /** The line under a finished answer that opens to the steps it took. */
+  | "workingSteps";
+
+/** Whether a conversation's view draws each of its parts. */
+export type SessionChrome = Readonly<Record<SessionChromePart, boolean>>;
+
+/**
+ * Which parts a conversation's view draws for this audience, after the
+ * host's switches: the composer's rule ({@link composerControls}) for the
+ * view around the messages. Every audience starts from today's view, all
+ * three parts; a host's `false` takes one away, as an app showing a
+ * conversation to its own customers does, and its `true`, or no word,
+ * leaves the preset. The thread still says when the agent works or waits
+ * ("Thinking…", "Waiting for you"), so no state a person needs lives only
+ * in the summary.
+ */
+export function sessionChrome(audience: SessionAudience, host: Partial<SessionChrome> = {}): SessionChrome {
+  const preset = CHROME_PRESETS[audience];
+  return {
+    summary: preset.summary && host.summary !== false,
+    transcriptExport: preset.transcriptExport && host.transcriptExport !== false,
+    workingSteps: preset.workingSteps && host.workingSteps !== false,
+  };
+}
+
+const EVERY_PART: SessionChrome = { summary: true, transcriptExport: true, workingSteps: true };
+
+/** Keyed by every audience, so the compiler holds the answer exhaustive. */
+const CHROME_PRESETS: Readonly<Record<SessionAudience, SessionChrome>> = {
+  integrator: EVERY_PART,
+  endUser: EVERY_PART,
+  observer: EVERY_PART,
+  guest: EVERY_PART,
+};
+
+/**
+ * Whether a refusal for a missing model key asks this reader to add one
+ * (stigmer/stigmer#3633). The Console's people can: the notice names the
+ * provider and links Models & providers. An app's users, a chat link's
+ * guests and a conversation's reviewers cannot, and the link would open a
+ * page their app does not have, so they read that the assistant cannot
+ * answer yet, and the developer reads the cause in the browser console.
+ */
+export function asksForProviderKey(audience: SessionAudience): boolean {
+  return ASKS_FOR_PROVIDER_KEY[audience];
+}
+
+/** Keyed by every audience, so the compiler holds the answer exhaustive. */
+const ASKS_FOR_PROVIDER_KEY: Readonly<Record<SessionAudience, boolean>> = {
+  integrator: true,
+  endUser: false,
+  observer: false,
+  guest: false,
+};
+
+/**
  * Whether a thread presented to this audience shows run scores: thumbs on
  * a completed run's final answer and the run-health flags. The Console's
  * people and a conversation's reviewers grade runs; that is part of what
