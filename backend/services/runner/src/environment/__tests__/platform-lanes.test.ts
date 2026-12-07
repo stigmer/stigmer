@@ -3,10 +3,11 @@
  * (`stigmer-server/src/sandbox/runner-lanes.ts`) to the runner's own: a
  * sandbox whose Environment limits networking keeps those hosts open beside
  * its listed ones, so a copy that drifts from the runner's lanes closes a
- * host a turn needs: `ANTHROPIC_DEFAULT_ROOT` and `OPENAI_DEFAULT_ROOT`
- * equal the roots the runner's terminate-mode lanes fall back to
- * (`agent-proxy/lanes.ts`, read from the file's text), and
- * `GEMINI_DEFAULT_ROOT` the runner's Google endpoint
+ * host a turn needs: `ANTHROPIC_DEFAULT_ROOT` equals the root the runner's
+ * terminate-mode Anthropic lane falls back to (`agent-proxy/lanes.ts`, read
+ * from the file's text), `OPENAI_DEFAULT_ROOT` the runner's OpenAI default
+ * (`shared/llm-backend.ts`, which every OpenAI caller in the runner reads),
+ * and `GEMINI_DEFAULT_ROOT` the runner's Google endpoint
  * (`shared/google-transport.ts`, which has no base-URL override).
  *
  * The server module is loaded by URL, as `attach/__tests__/push.test.ts`
@@ -19,6 +20,7 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { GEMINI_API_ENDPOINT } from "../../shared/google-transport.js";
+import { OPENAI_DEFAULT_BASE_URL } from "../../shared/llm-backend.js";
 
 interface ServerRunnerLanes {
   readonly ANTHROPIC_DEFAULT_ROOT: string;
@@ -55,8 +57,7 @@ describe("the server's copy of the runner's platform lanes", () => {
 
   it("names the runner's default OpenAI root", async () => {
     const { OPENAI_DEFAULT_ROOT } = await serverRunnerLanes();
-    expect(OPENAI_DEFAULT_ROOT).toBe(laneDefault("openAiBase", /\|\| "([^"]+)"/));
-    expect(OPENAI_DEFAULT_ROOT).toBe("https://api.openai.com/v1");
+    expect(OPENAI_DEFAULT_ROOT).toBe(OPENAI_DEFAULT_BASE_URL);
   });
 
   it("names the runner's Google root", async () => {

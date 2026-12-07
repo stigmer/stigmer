@@ -42,7 +42,7 @@ import type { IncomingMessage } from "node:http";
 
 import type { Config } from "../config.js";
 import { GEMINI_API_ENDPOINT, GOOGLE_API_KEY_HEADER } from "../shared/google-transport.js";
-import { parseAnthropicBaseUrl } from "../shared/llm-backend.js";
+import { OPENAI_DEFAULT_BASE_URL, parseAnthropicBaseUrl, parseOpenAiBaseUrl } from "../shared/llm-backend.js";
 import { isLlmProvider } from "../shared/llm-proxy.js";
 import { MODEL_LANE_PATHS, type ModelLane } from "../shared/model-lanes.js";
 import { buildRegistryHeaders, resolveModelRegistryUrl } from "../shared/registry-endpoint.js";
@@ -189,9 +189,11 @@ function anthropicBase(): string {
   return parsed.baseUrl ?? "https://api.anthropic.com";
 }
 
-/** The OpenAI API root the SDK would use in the runner: `OPENAI_BASE_URL`, or OpenAI's own. */
+/** The OpenAI API root the SDK would use in the runner: the team's own endpoint (`OPENAI_BASE_URL`) or OpenAI's own. */
 function openAiBase(): string {
-  return trimSlash(process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1");
+  const parsed = parseOpenAiBaseUrl();
+  if (!parsed.ok) throw new LaneRefusal(500, parsed.message);
+  return parsed.baseUrl ?? OPENAI_DEFAULT_BASE_URL;
 }
 
 /** The OpenAI lane's path carries the SDK's `/v1` (`MODEL_CALL_PATHS`); the root above already ends in it. */

@@ -271,7 +271,7 @@ Where the Stigmer harness's models are served when the runner talks to providers
 | Variable | Applies to | Required | Default | Purpose |
 |----------|-----------|----------|---------|---------|
 | `STIGMER_ANTHROPIC_BACKEND` | Anthropic models | No | `public` | Where Anthropic models are served: `public` (Anthropic's API), `vertex`, `bedrock` or `foundry`. An unknown value stops the runner at startup. |
-| `OPENAI_BASE_URL` | OpenAI models | No | `https://api.openai.com/v1` | The OpenAI SDK's own variable: an OpenAI-compatible endpoint, including its `/v1`. |
+| `OPENAI_BASE_URL` | Direct mode, OpenAI models | No | `https://api.openai.com/v1` | The OpenAI SDK's own variable: your own OpenAI-compatible endpoint, including its `/v1`. The Agent's model calls, memory selection's embeddings and the background title and structured-output calls all go there ([guide](https://stigmer.ai/docs/runners/model-backends#point-the-openai-slot-at-your-own-endpoint)). A value that is not an http(s) URL stops the runner at startup; ignored, with a warning, under the proxy. |
 | `CLOUD_ML_REGION` | `vertex` | Yes (vertex) | _(none)_ | The Vertex AI region, or `global`. Credentials come from Application Default Credentials. |
 | `ANTHROPIC_VERTEX_PROJECT_ID` | `vertex` | No | _(the credentials' project)_ | The Google Cloud project the Vertex calls are billed to. |
 | `ANTHROPIC_VERTEX_BASE_URL` | `vertex` | No | _(the region's endpoint)_ | A Vertex endpoint instead of the one the region names. |
