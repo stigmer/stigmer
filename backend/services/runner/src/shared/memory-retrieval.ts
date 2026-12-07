@@ -342,7 +342,9 @@ function fetchEmbedder(baseUrl: string, headers: Record<string, string>): EmbedF
     }
     // Place by the response's own index field — the API documents input
     // order, but the contract names the index as authoritative.
-    const vectors: number[][] = new Array(inputs.length);
+    // Filled, not sparse: `some` and `filter` skip a sparse array's holes,
+    // so a short answer would pass the completeness check below.
+    const vectors = new Array<number[] | undefined>(inputs.length).fill(undefined);
     for (const item of parsed.data) {
       const index = item.index ?? -1;
       if (index < 0 || index >= inputs.length || !Array.isArray(item.embedding)) {
@@ -350,10 +352,11 @@ function fetchEmbedder(baseUrl: string, headers: Record<string, string>): EmbedF
       }
       vectors[index] = item.embedding;
     }
-    if (vectors.some((v) => v === undefined)) {
+    const complete = vectors.filter((v): v is number[] => v !== undefined);
+    if (complete.length !== inputs.length) {
       throw new Error(`embeddings response from ${host} is missing entries`);
     }
-    return vectors;
+    return complete;
   };
 }
 

@@ -317,6 +317,24 @@ describe("selectRecalledFacts — the direct embedder follows the OpenAI slot (#
     expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toContain("embeddings request to vllm.internal:8000 failed: HTTP 404");
   });
 
+  it.each([
+    ["the endpoint cannot be reached", () => Promise.reject(new Error("connect ECONNREFUSED")), "embeddings request to vllm.internal:8000 failed: connect ECONNREFUSED"],
+    ["an answer that is not JSON", () => Promise.resolve(new Response("<html>gateway</html>", { status: 200 })), "embeddings response from vllm.internal:8000 is not JSON"],
+    ["an answer with no data array", () => Promise.resolve(Response.json({ object: "list" })), "embeddings response from vllm.internal:8000 carries no data array"],
+    ["an entry out of range", () => Promise.resolve(Response.json({ data: [{ index: 99, embedding: [1, 0] }] })), "embeddings response from vllm.internal:8000 has a malformed entry"],
+    ["too few entries", () => Promise.resolve(Response.json({ data: [{ index: 0, embedding: [1, 0] }] })), "embeddings response from vllm.internal:8000 is missing entries"],
+  ])("injects wholesale on %s, naming the host", async (_label, answer, logged) => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-team");
+    vi.stubEnv("OPENAI_BASE_URL", "http://vllm.internal:8000/v1");
+    vi.spyOn(globalThis, "fetch").mockImplementation(answer);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await selectRecalledFacts(snapshot(RETRIEVAL_K + 1), QUERY, direct);
+
+    expect(result.report?.selectionActive).toBe(false);
+    expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toContain(logged);
+  });
+
   it("makes no call and injects wholesale for a malformed OPENAI_BASE_URL, never failing the turn", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-team");
     vi.stubEnv("OPENAI_BASE_URL", "not a url");
