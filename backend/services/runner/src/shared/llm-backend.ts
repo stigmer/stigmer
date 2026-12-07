@@ -152,22 +152,24 @@ export type BaseUrlParseResult =
 export function parseAnthropicBaseUrl(
   env: NodeJS.ProcessEnv = process.env,
 ): BaseUrlParseResult {
-  return parseBaseUrl(ANTHROPIC_BASE_URL_ENV, env, "Anthropic", "https://llm-gateway.internal");
+  return parseBaseUrl(ANTHROPIC_BASE_URL_ENV, env[ANTHROPIC_BASE_URL_ENV], "Anthropic", "https://llm-gateway.internal");
 }
 
 /**
- * One API root from `envVar`: unset or blank is the provider's own address
+ * One API root, `value` as read from `envVar` (each caller reads its own
+ * named variable, so the runner README's guard can tell which setting it is):
+ * unset or blank is the provider's own address
  * (`undefined`), a trailing slash is dropped, and anything that is not an
  * absolute http(s) URL is refused with the operator message naming the
  * variable, the provider and an example.
  */
 function parseBaseUrl(
   envVar: string,
-  env: NodeJS.ProcessEnv,
+  value: string | undefined,
   provider: string,
   example: string,
 ): BaseUrlParseResult {
-  const raw = env[envVar]?.trim() ?? "";
+  const raw = value?.trim() ?? "";
   if (raw === "") return { ok: true, baseUrl: undefined };
   let url: URL | undefined;
   try {
@@ -223,7 +225,7 @@ export const OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1";
 export function parseOpenAiBaseUrl(
   env: NodeJS.ProcessEnv = process.env,
 ): BaseUrlParseResult {
-  return parseBaseUrl(OPENAI_BASE_URL_ENV, env, "OpenAI", "https://llm-gateway.internal/v1");
+  return parseBaseUrl(OPENAI_BASE_URL_ENV, env[OPENAI_BASE_URL_ENV], "OpenAI", "https://llm-gateway.internal/v1");
 }
 
 /**
