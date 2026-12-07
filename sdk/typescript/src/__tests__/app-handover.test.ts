@@ -31,16 +31,18 @@ import {
 const CLOUD = { mode: "sign-in", baseUrl: "https://api.stigmer.ai", org: "acme", agent: "variance-reporter" } as const;
 const STACKS: readonly AppHandoverStack[] = APP_HANDOVER_STACKS.map((s) => s.id);
 
-/** The chat as the handover writes it: the agent, then a message box and Send for the app's users. */
+/** The chat as the handover writes it: the agent, then the conversation, a message box and Send for the app's users. */
 const BARE_CHAT = `      <AgentChat
         agent={"acme/variance-reporter"}
-        // Your users get a message box and Send. Each line below hides one of your
-        // own controls from them; delete a line to offer it.
+        // Your users get the conversation, a message box and Send. Each line below
+        // hides one part of the chat from them; delete a line to offer it.
         showInteractionModePicker={false}
         showModelSelector={false}
         enableWorkspace={false}
         enableFiles={false}
         showRunSettings={false}
+        showSessionSummary={false}
+        transcriptExport={false}
       />`;
 
 function backend(stack: AppHandoverStack, overrides: Partial<Parameters<typeof buildAppHandover>[0]> = {}) {
@@ -146,7 +148,7 @@ describe("buildAppHandover, sign-in", () => {
     expect(chat.code).toContain(`export function ${APP_CHAT_COMPONENT}()`);
   });
 
-  it.each(STACKS)("%s: the chat is bare, one line per control a developer deletes to offer it", (stack) => {
+  it.each(STACKS)("%s: the chat is bare, one line per part a developer deletes to offer it", (stack) => {
     for (const mode of ["sign-in", "local"] as const) {
       const { chat } = buildAppHandover({ ...CLOUD, mode, stack, baseUrl: mode === "local" ? "http://localhost:7234" : CLOUD.baseUrl });
       const lines = chat.code.split("\n").map((line) => line.trim());
@@ -156,18 +158,27 @@ describe("buildAppHandover, sign-in", () => {
         "enableWorkspace={false}",
         "enableFiles={false}",
         "showRunSettings={false}",
+        "showSessionSummary={false}",
+        "transcriptExport={false}",
       ]) {
         expect(lines.filter((line) => line === prop)).toHaveLength(1);
       }
-      expect(chat.code).toContain("// Your users get a message box and Send. Each line below hides one of your\n");
-      expect(chat.code).toContain("// own controls from them; delete a line to offer it.\n");
+      // "How it got there" stays: it shows the app's own tools at work (stigmer/stigmer#3628).
+      expect(chat.code).not.toContain("showWorkingSteps");
+      expect(chat.code).toContain("// Your users get the conversation, a message box and Send. Each line below\n");
+      expect(chat.code).toContain("// hides one part of the chat from them; delete a line to offer it.\n");
     }
   });
 
-  it("the chat follows the person's system light or dark, in both kinds of server", () => {
+  it("the chat is light, the kit's default, with the line that says how to change it, in both kinds of server", () => {
     const signedIn = buildAppHandover({ ...CLOUD, stack: "nextjs" }).chat.code;
     const local = buildAppHandover({ ...CLOUD, mode: "local", stack: "nextjs", baseUrl: "http://localhost:7234" }).chat.code;
-    for (const code of [signedIn, local]) expect(code).toContain('<StigmerProvider client={stigmer} colorMode="system">');
+    for (const code of [signedIn, local]) {
+      expect(code).toContain(
+        `    // "light" fits most apps. Use "dark", "system" to follow the person's\n    // computer, or your app's own theme value if it switches.\n    <StigmerProvider client={stigmer} colorMode="light">`,
+      );
+      expect(code).not.toContain('colorMode="system"');
+    }
   });
 
   it("the chat is the same for every stack", () => {

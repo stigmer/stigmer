@@ -26,8 +26,10 @@
 // create-next-app is built from exactly that (`runHandedOverNextApp`), with
 // nothing about Stigmer in its environment. Opened at /agent in a browser
 // whose system is dark, on the template's own near-black page, the chat is
-// as bare, and its first-message heading and the agent's answer read at
-// 4.5:1 or better against what is painted behind them.
+// as bare and stays light, the look the handover writes (stigmer/stigmer#3627:
+// it cannot see the app, and the setup guide sets an app's own mode), and its
+// first-message heading and the agent's answer read at 4.5:1 or better
+// against what is painted behind them.
 //
 // The agent is applied over the API, as the embedding tutorial applies it:
 // the console's own way of making one is the first question's, proven
@@ -228,7 +230,7 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
       files[path] = (await page.getByRole("region", { name: path }).textContent()) ?? "";
       expect(files[path], path).not.toBe("");
     }
-    expect(files["components/StigmerAgentChat.tsx"]).toContain('colorMode="system"');
+    expect(files["components/StigmerAgentChat.tsx"]).toContain('colorMode="light"');
 
     nextApp = await runHandedOverNextApp(folder, packKit(join(folder, "next-tarballs")), install, files);
 
@@ -252,6 +254,10 @@ test.describe("CON-10 a scratch app built from exactly what the In your app tab 
       await message.press("Enter");
       await expect(chat.getByText(NEXT_ANSWER)).toBeVisible({ timeout: 120_000 });
       expect(await contrastOf(chat, NEXT_ANSWER)).toBeGreaterThanOrEqual(4.5);
+      // A conversation, not a run screen: no made-up title, status pill or
+      // download above it (stigmer/stigmer#3628).
+      await expect(chat.getByRole("heading", { level: 1 })).toHaveCount(0);
+      await expect(chat.getByRole("button", { name: "Export transcript" })).toHaveCount(0);
     } finally {
       await dark.close();
     }

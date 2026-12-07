@@ -2,7 +2,9 @@
  * Proves <AgentChat> (../AgentChat.tsx): the launcher until a conversation
  * exists, then the conversation, in every frame; the agent named by
  * "org/slug" and its organization by default; the first message's refusal
- * shown under its box; the app's own tools declared on the first message's
+ * shown under its box, except one the launcher draws in place (a missing
+ * model key, the month's agent hours), which reads once; the conversation's
+ * summary, download and "How it got there" switches; the app's own tools declared on the first message's
  * view and heard on the conversation's; a controlled conversation; the panel's header, new
  * conversation and host-owned close; and the popup's corner button, which
  * opens a non-modal chat, takes focus into it, closes on Escape only from
@@ -75,6 +77,7 @@ vi.mock("../../agent/useAgent", () => ({
 
 import { AgentChat } from "../AgentChat";
 import { AgentChatSetupError } from "../setup-error";
+import { refusal } from "../../billing/__tests__/fixtures";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -169,6 +172,31 @@ describe("AgentChat, the page", () => {
     expect(screen.getByRole("alert").textContent).toBe("Agent hours used up");
     expect(onError).toHaveBeenCalledWith("Agent hours used up", error);
   });
+
+  it.each([
+    ["a missing model key", refusal("This organization has no Anthropic key.", "PROVIDER_KEY_REQUIRED", { org: "acme", provider: "anthropic" })],
+    ["the month's agent hours", refusal("Your organization has used its agent hours.", "AGENT_HOURS_USED_UP", { plan: "team" })],
+  ])("leaves a refusal for %s to the launcher's notice, so it reads once, and tells the host", (_name, error) => {
+    const onError = vi.fn();
+    render(<AgentChat agent="acme/billing-agent" onError={onError} />);
+    act(() => (newSessionViewerProps.at(-1)!.onError as (m: string, e: Error) => void)(error.message, error));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onError).toHaveBeenCalledWith(error.message, error);
+  });
+
+  it.each(["showSessionSummary", "transcriptExport", "showWorkingSteps"] as const)(
+    "takes %s away from the conversation when the host turns it off, and leaves it to the view otherwise",
+    async (part) => {
+      const { unmount } = render(<AgentChat agent="acme/billing-agent" defaultSessionId="ses_2" {...{ [part]: false }} />);
+      await screen.findByTestId("session-probe");
+      expect(sessionViewerProps.at(-1)![part]).toBe(false);
+      unmount();
+
+      render(<AgentChat agent="acme/billing-agent" defaultSessionId="ses_3" />);
+      await screen.findByTestId("session-probe");
+      expect(sessionViewerProps.at(-1)![part]).toBeUndefined();
+    },
+  );
 
   it("hides the model picker in both views when the host asks for a bare chat, and leaves it to the views otherwise", async () => {
     const { unmount } = render(<AgentChat agent="acme/billing-agent" showModelSelector={false} />);

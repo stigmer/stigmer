@@ -533,6 +533,15 @@ export interface MessageThreadProps {
    * @default true
    */
   readonly ambientLiveness?: boolean;
+  /**
+   * Whether a finished answer is followed by the "How it got there" line
+   * that opens to its steps. `false` hides the line, for an app whose users
+   * see a conversation rather than a run; a host's own tool cards still
+   * show under the answer (stigmer/stigmer#3628).
+   *
+   * @default true
+   */
+  readonly showWorkingSteps?: boolean;
 }
 
 /** Reading-column alignment for {@link MessageThread} content. */
@@ -619,6 +628,8 @@ export type ThreadItem =
        * draw the kit's body.
        */
       readonly cards: readonly ToolUse[];
+      /** Whether the line itself shows; without it only the cards do. */
+      readonly fold: boolean;
     }
   | { readonly kind: "subagent"; readonly toolUse: ToolUse; readonly thread: Thread; readonly key: string }
   /** A completed turn's scores where no final answer carries them: it ended on a step, or Stigmer stopped it. */
@@ -718,6 +729,12 @@ export interface BuildThreadItemsOptions {
    * row would draw nothing and still take a row's space.
    */
   readonly includeScores?: boolean;
+  /**
+   * Fold a finished turn's working under its "How it got there" line
+   * (default true). Off, the line and its steps are left out, and the
+   * host's own tool cards still come out under the answer.
+   */
+  readonly includeWorkingSteps?: boolean;
   /** The optimistic message shown before the session's events carry it. */
   readonly pendingUserMessage?: string | null;
   /** Emit a bottom approval card for a waiting tool use that has no row of its own. */
@@ -881,6 +898,7 @@ export function buildThreadItems(
     includeOutcomes = false,
     includeLiveness = true,
     includeScores = true,
+    includeWorkingSteps = true,
     planSteps = true,
     endingViewer = DEFAULT_ENDING_VIEWER,
     endingNames,
@@ -1205,13 +1223,17 @@ export function buildThreadItems(
       items.push(...lead);
       if (includeOutcomes) items.push({ kind: "outcome", turn, key: `outcome-${turn.runId}` });
       items.push(...kept);
-      if (working.length > 0) {
+      // Without the line, only the host's cards stay: they are the app's
+      // own tools at work, drawn as the app chose.
+      const cards = working.length > 0 ? toolCardCalls(turn.items, hasToolCard) : [];
+      if (working.length > 0 && (includeWorkingSteps || cards.length > 0)) {
         items.push({
           kind: "how-it-got-there",
           key: `${runId}-how`,
           toolUses: turn.items.filter((item): item is ToolUse => item.kind === "tool_use" && item.threadId === "" && !isInternalTool(item.name)),
           items: working,
-          cards: toolCardCalls(turn.items, hasToolCard),
+          cards,
+          fold: includeWorkingSteps,
         });
       }
     }
@@ -1463,6 +1485,7 @@ export function MessageThread({
   turnOutcome,
   turnEnding,
   ambientLiveness = true,
+  showWorkingSteps = true,
   sessionId,
   messageActions,
 }: MessageThreadProps) {
@@ -1495,6 +1518,7 @@ export function MessageThread({
         includeOutcomes: turnOutcome !== undefined,
         includeLiveness: ambientLiveness,
         includeScores: runScores,
+        includeWorkingSteps: showWorkingSteps,
         // A host that draws its own to-do card or row keeps today's card,
         // with the steps in time order: its card and row take only the list.
         planSteps: slots?.TodoCard === undefined && slots?.TodoRow === undefined,
@@ -1502,7 +1526,7 @@ export function MessageThread({
         ...(turnEnding?.names !== undefined ? { endingNames: turnEnding.names } : {}),
         hasToolCard,
       }),
-    [turns, runs, pendingUserMessage, includeApprovals, resources, pendingMessageFailed, editableActiveTurn, collapseStreamingPlan, pendingFiles, queued, agentVersionLabel, planFiles, turnOutcome, ambientLiveness, runScores, slots?.TodoCard, slots?.TodoRow, turnEnding?.viewer, turnEnding?.names, hasToolCard],
+    [turns, runs, pendingUserMessage, includeApprovals, resources, pendingMessageFailed, editableActiveTurn, collapseStreamingPlan, pendingFiles, queued, agentVersionLabel, planFiles, turnOutcome, ambientLiveness, showWorkingSteps, runScores, slots?.TodoCard, slots?.TodoRow, turnEnding?.viewer, turnEnding?.names, hasToolCard],
   );
   // The asks answered in their own card, for the rows that would otherwise
   // offer the same decision. Keyed on the ids themselves: `items` is a new
@@ -1938,6 +1962,15 @@ export function ThreadItemRenderer({
       );
       // The host's cards come out of the fold, once each, in the order they
       // were made; inside it their steps draw the kit's body.
+      if (!item.fold) {
+        return (
+          <div className="stg:flex stg:flex-col stg:gap-4">
+            {item.cards.map((toolUse) => (
+              <LiftedToolCard key={toolUse.id} toolUse={toolUse} />
+            ))}
+          </div>
+        );
+      }
       return item.cards.length === 0 ? (
         <CardsLiftedContext.Provider value={true}>{fold}</CardsLiftedContext.Provider>
       ) : (
