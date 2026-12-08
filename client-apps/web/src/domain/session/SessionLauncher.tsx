@@ -21,6 +21,7 @@ import { useSessionNavigation } from "@/domain/session/session-navigation";
 import { useJourneyLinks } from "@/domain/journey/journey-links";
 import { JoinedWelcome } from "@/domain/session/JoinedWelcome";
 import { forgetJoinedOrg, readJoinedOrg, subscribeJoinedOrg } from "@/domain/session/joined-org";
+import { forgetLinkedStart, readLinkedStart, rememberLinkedStart } from "@/domain/session/linked-start";
 
 /**
  * Console-specific session launcher — thin shell that composes the SDK
@@ -38,6 +39,10 @@ import { forgetJoinedOrg, readJoinedOrg, subscribeJoinedOrg } from "@/domain/ses
  * or a later visit greets no more. The welcome is forgotten once a
  * conversation starts, and stands aside while a link sends the person to
  * an agent, a plugin or a launch (one of its own agent links included).
+ *
+ * The agent or plugin a link named is kept for this tab until a
+ * conversation starts (`linked-start.ts`), so a launcher mounted again after
+ * the address was cleaned still opens on it (stigmer#3666).
  */
 export function SessionLauncher() {
   const rawSearchParams = useSearchParams();
@@ -54,7 +59,8 @@ export function SessionLauncher() {
 
   // -------------------------------------------------------------------------
   // Explicit agent capture ("Start session" from an agent). Captured once so
-  // the URL can be cleaned without losing intent.
+  // the URL can be cleaned without losing intent, and kept for this tab, so
+  // a launcher mounted again after the cleaning reads it back.
   // -------------------------------------------------------------------------
 
   const liveAgentParam = rawSearchParams.get("agent");
@@ -64,11 +70,11 @@ export function SessionLauncher() {
   const launch = useLinkedLaunch({ agent: liveAgentParam, example: rawSearchParams.get("example"), with: liveWithParam });
   const journeyLinks = useJourneyLinks();
 
-  const [initialAgentRef, setInitialAgentRef] = useState<ResourceRef | undefined>(
-    () => (liveWithParam ? undefined : parseRefParam(liveAgentParam)),
+  const [initialAgentRef, setInitialAgentRef] = useState<ResourceRef | undefined>(() =>
+    liveWithParam ? undefined : (parseRefParam(liveAgentParam) ?? parseRefParam(readLinkedStart().agent)),
   );
   const [initialPluginRef, setInitialPluginRef] = useState<ResourceRef | undefined>(
-    () => parseRefParam(livePluginParam),
+    () => parseRefParam(livePluginParam) ?? parseRefParam(readLinkedStart().plugin),
   );
 
   if (initialAgentRef === undefined && liveAgentParam && !liveWithParam) {
@@ -80,13 +86,16 @@ export function SessionLauncher() {
 
   useEffect(() => {
     if (liveAgentParam || livePluginParam) {
+      // A launch is read on every arrival, so only a plain link is kept.
+      rememberLinkedStart({ agent: liveWithParam ? null : liveAgentParam, plugin: livePluginParam });
       window.history.replaceState({}, "", "/");
     }
-  }, [liveAgentParam, livePluginParam]);
+  }, [liveAgentParam, livePluginParam, liveWithParam]);
 
   const handleSessionCreated = useCallback(
     (sessionId: string) => {
       forgetJoinedOrg();
+      forgetLinkedStart();
       navigateToSession(sessionId);
     },
     [navigateToSession],
