@@ -139,10 +139,11 @@ test.describe("every sampled page of the built site is dark to the browser and d
         };
       });
 
-      expect(read.scheme, "the page's <meta name=\"color-scheme\"> (site/src/app/layout.tsx, `viewport`)").toBe("dark");
-      expect(read.siteBar, "the site's scrollbar class draws a colour of its own").not.toBe("auto");
-      expect(read.unthemed, `boxes that scroll sideways with the browser's own bar, of ${read.scrollers} that scroll (spread SCROLL_REGION, site/src/lib/scroll-region.ts)`).toEqual([]);
-      expect(read.closingTerminalScrolls, "the home page's closing terminal wraps its commands rather than scroll").toBe(false);
+      // Soft, so a red names every way the page falls short at once.
+      expect.soft(read.scheme, "the page's <meta name=\"color-scheme\"> (site/src/app/layout.tsx, `viewport`)").toBe("dark");
+      expect.soft(read.siteBar, "the site's scrollbar class draws a colour of its own").not.toBe("auto");
+      expect.soft(read.unthemed, `boxes that scroll sideways with the browser's own bar, of ${read.scrollers} that scroll (spread SCROLL_REGION, site/src/lib/scroll-region.ts)`).toEqual([]);
+      expect.soft(read.closingTerminalScrolls, "the home page's closing terminal wraps its commands rather than scroll").toBe(false);
     });
   }
 });

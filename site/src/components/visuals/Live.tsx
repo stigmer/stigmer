@@ -37,8 +37,9 @@ export function Live({ name, alt, className }: LiveProps) {
         aria-label={alt}
         loading="lazy"
         // The gallery declares no color scheme, so its document is light; the
-        // frame says light too, or the dark site would give it an opaque white
-        // canvas while it loads (CSS Color Adjustment), not a clear one.
+        // frame says light too, or Firefox gives the frame of a dark page an
+        // opaque white canvas while it loads (CSS Color Adjustment), not a
+        // clear one over the card behind it.
         className="block w-full rounded-lg border border-fd-border bg-fd-card [color-scheme:light]"
         style={{ height: demo.height }}
       />

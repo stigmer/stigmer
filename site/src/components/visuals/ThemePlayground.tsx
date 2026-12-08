@@ -151,8 +151,8 @@ export function ThemePlayground() {
         title={demo.title}
         aria-label="The chat panel in the look picked above"
         loading="lazy"
-        // Light, as the gallery document it frames is, or the dark site would
-        // give it an opaque white canvas while it loads (see Live.tsx).
+        // Light, as the gallery document it frames is, or Firefox paints the
+        // frame white while it loads (see Live.tsx).
         className="block w-full border-b border-fd-border [color-scheme:light]"
         style={{ height: demo.height }}
       />
