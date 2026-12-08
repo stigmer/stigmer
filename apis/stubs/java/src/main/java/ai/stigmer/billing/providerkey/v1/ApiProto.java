@@ -42,29 +42,34 @@ public final class ApiProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n+ai/stigmer/billing/providerkey/v1/api." +
       "proto\022!ai.stigmer.billing.providerkey.v1" +
-      "\032\037google/protobuf/timestamp.proto\"\275\003\n\013Pr" +
-      "oviderKey\022\020\n\003org\030\001 \001(\tR\003org\022\032\n\010provider\030" +
-      "\002 \001(\tR\010provider\022\031\n\010key_hint\030\003 \001(\tR\007keyHi" +
-      "nt\022\035\n\ncreated_by\030\004 \001(\tR\tcreatedBy\0229\n\ncre" +
-      "ated_at\030\005 \001(\0132\032.google.protobuf.Timestam" +
-      "pR\tcreatedAt\0229\n\nupdated_at\030\006 \001(\0132\032.googl" +
-      "e.protobuf.TimestampR\tupdatedAt\022<\n\014last_" +
-      "used_at\030\007 \001(\0132\032.google.protobuf.Timestam" +
-      "pR\nlastUsedAt\022,\n\022inherited_from_org\030\t \001(" +
-      "\tR\020inheritedFromOrg\022\031\n\010base_url\030\n \001(\tR\007b" +
-      "aseUrl\022I\n\005check\030\013 \001(\01623.ai.stigmer.billi" +
-      "ng.providerkey.v1.ProviderKeyCheckR\005chec" +
-      "k*R\n\020ProviderKeyCheck\022\"\n\036provider_key_ch" +
-      "eck_unspecified\020\000\022\013\n\007checked\020\001\022\r\n\tunchec" +
-      "ked\020\002B\263\001B\010ApiProtoP\001\242\002\004ASBP\252\002!Ai.Stigmer" +
-      ".Billing.Providerkey.V1\312\002!Ai\\Stigmer\\Bil" +
-      "ling\\Providerkey\\V1\342\002-Ai\\Stigmer\\Billing" +
-      "\\Providerkey\\V1\\GPBMetadata\352\002%Ai::Stigme" +
-      "r::Billing::Providerkey::V1b\006proto3"
+      "\032+ai/stigmer/commons/apiresource/status." +
+      "proto\032\037google/protobuf/timestamp.proto\"\217" +
+      "\004\n\013ProviderKey\022\020\n\003org\030\001 \001(\tR\003org\022\032\n\010prov" +
+      "ider\030\002 \001(\tR\010provider\022\031\n\010key_hint\030\003 \001(\tR\007" +
+      "keyHint\022\035\n\ncreated_by\030\004 \001(\tR\tcreatedBy\0229" +
+      "\n\ncreated_at\030\005 \001(\0132\032.google.protobuf.Tim" +
+      "estampR\tcreatedAt\0229\n\nupdated_at\030\006 \001(\0132\032." +
+      "google.protobuf.TimestampR\tupdatedAt\022<\n\014" +
+      "last_used_at\030\007 \001(\0132\032.google.protobuf.Tim" +
+      "estampR\nlastUsedAt\022,\n\022inherited_from_org" +
+      "\030\t \001(\tR\020inheritedFromOrg\022\031\n\010base_url\030\n \001" +
+      "(\tR\007baseUrl\022I\n\005check\030\013 \001(\01623.ai.stigmer." +
+      "billing.providerkey.v1.ProviderKeyCheckR" +
+      "\005check\022P\n\010saved_by\030\014 \001(\01325.ai.stigmer.co" +
+      "mmons.apiresource.ApiResourceAuditActorR" +
+      "\007savedBy*R\n\020ProviderKeyCheck\022\"\n\036provider" +
+      "_key_check_unspecified\020\000\022\013\n\007checked\020\001\022\r\n" +
+      "\tunchecked\020\002B\263\001B\010ApiProtoP\001\242\002\004ASBP\252\002!Ai." +
+      "Stigmer.Billing.Providerkey.V1\312\002!Ai\\Stig" +
+      "mer\\Billing\\Providerkey\\V1\342\002-Ai\\Stigmer\\" +
+      "Billing\\Providerkey\\V1\\GPBMetadata\352\002%Ai:" +
+      ":Stigmer::Billing::Providerkey::V1b\006prot" +
+      "o3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
+          ai.stigmer.commons.apiresource.StatusProto.getDescriptor(),
           com.google.protobuf.TimestampProto.getDescriptor(),
         });
     internal_static_ai_stigmer_billing_providerkey_v1_ProviderKey_descriptor =
@@ -72,8 +77,9 @@ public final class ApiProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_billing_providerkey_v1_ProviderKey_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_billing_providerkey_v1_ProviderKey_descriptor,
-        new java.lang.String[] { "Org", "Provider", "KeyHint", "CreatedBy", "CreatedAt", "UpdatedAt", "LastUsedAt", "InheritedFromOrg", "BaseUrl", "Check", });
+        new java.lang.String[] { "Org", "Provider", "KeyHint", "CreatedBy", "CreatedAt", "UpdatedAt", "LastUsedAt", "InheritedFromOrg", "BaseUrl", "Check", "SavedBy", });
     descriptor.resolveAllFeaturesImmutable();
+    ai.stigmer.commons.apiresource.StatusProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();
   }
 

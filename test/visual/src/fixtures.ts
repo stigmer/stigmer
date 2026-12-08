@@ -116,17 +116,34 @@ export const ACCOUNT = create(IdentityAccountSchema, {
 });
 
 /**
+ * Who saved a key, as the cloud serves it: the account's id in `createdBy`,
+ * and the person it names in `savedBy`, which is what a card prints.
+ */
+export interface KeySaver {
+  readonly id: string;
+  readonly displayName: string;
+  readonly email: string;
+}
+
+/** Ada, by the name her account carries. */
+const ADA_SAVER: KeySaver = { id: "ia-ada", displayName: "Ada Lovelace", email: "ada@acme.example" };
+
+function savedByFields(saver: KeySaver): Pick<ProviderKey, "createdBy"> & { savedBy: KeySaver } {
+  return { createdBy: saver.id, savedBy: saver };
+}
+
+/**
  * The organization's own Anthropic key, checked with Anthropic, saved a week
  * before the samples' instant (by Ada unless a scene names who) and used a
  * day before it.
  */
-export function ownAnthropicKey(savedBy = "ada@acme.example"): ProviderKey {
+export function ownAnthropicKey(savedBy: KeySaver = ADA_SAVER): ProviderKey {
   return create(ProviderKeySchema, {
     org: ORG_ID,
     provider: "anthropic",
     keyHint: "x7Qa",
     check: ProviderKeyCheck.checked,
-    createdBy: savedBy,
+    ...savedByFields(savedBy),
     createdAt: timestampFromDate(sampleDate(-7 * 86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-7 * 86_400_000)),
     lastUsedAt: timestampFromDate(sampleDate(-86_400_000)),
@@ -144,7 +161,7 @@ export function newAnthropicKey(): ProviderKey {
     provider: "anthropic",
     keyHint: "x7Qa",
     check: ProviderKeyCheck.checked,
-    createdBy: "ada@acme.example",
+    ...savedByFields(ADA_SAVER),
     createdAt: timestampFromDate(sampleDate()),
     updatedAt: timestampFromDate(sampleDate()),
   });
@@ -157,7 +174,7 @@ export function ownGoogleKey(): ProviderKey {
     provider: "google",
     keyHint: "4kTw",
     check: ProviderKeyCheck.checked,
-    createdBy: "ada@acme.example",
+    ...savedByFields(ADA_SAVER),
     createdAt: timestampFromDate(sampleDate(-86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-86_400_000)),
   });
@@ -174,7 +191,8 @@ export function inheritedOpenAiKey(): ProviderKey {
     provider: "openai",
     keyHint: "m2Lk",
     check: ProviderKeyCheck.unchecked,
-    createdBy: "grace@acme.example",
+    // The parent's admin, by id alone: an inherited row names no saver.
+    createdBy: "ia-grace",
     createdAt: timestampFromDate(sampleDate(-30 * 86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-30 * 86_400_000)),
     inheritedFromOrg: "acme-holdings",

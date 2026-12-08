@@ -508,7 +508,8 @@ function detailLine(
   if (checked !== null) parts.push(checked);
   if (key.baseUrl !== "") parts.push(`on ${endpointHost(key.baseUrl)}`);
   if (key.inheritedFromOrg === "" && key.updatedAt !== undefined) {
-    parts.push(`saved ${formatDay(timestampDate(key.updatedAt))}${key.createdBy ? ` by ${key.createdBy}` : ""}`);
+    const saver = key.savedBy?.displayName || key.savedBy?.email || "";
+    parts.push(`saved ${formatDay(timestampDate(key.updatedAt))}${saver ? ` by ${saver}` : ""}`);
   }
   parts.push(key.lastUsedAt === undefined ? "not used yet" : `last used ${formatDay(timestampDate(key.lastUsedAt))}`);
   return parts.join(" · ");

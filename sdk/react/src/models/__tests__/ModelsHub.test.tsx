@@ -293,7 +293,7 @@ describe("ModelsHub", () => {
     // An inherited key is the parent's: nobody here replaces or removes it.
     expect(within(anthropic).queryByRole("button", { name: "Replace key" })).toBeNull();
     // A key whose check says nothing gets no check words.
-    expect(within(openai).getByText(/^Key ending in Rt9e · saved Oct 21 by ada@acme.example · not used yet$/)).toBeTruthy();
+    expect(within(openai).getByText(/^Key ending in Rt9e · saved Oct 21 by Ada Lovelace · not used yet$/)).toBeTruthy();
     expect(within(openai).getByRole("button", { name: "Replace key" })).toBeTruthy();
   });
 

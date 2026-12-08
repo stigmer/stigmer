@@ -10,6 +10,8 @@
  * showed one role and removed one would survive its own removal. A row the
  * SDK cannot name as a grantee (a structural principal, an unknown kind)
  * is shown without a remove control rather than revoked by guesswork.
+ * A person is named by the people lists' one rule (`personLabel`): the
+ * email beneath the name only when it differs from it.
  */
 import { useCallback } from "react";
 import type { PrincipalAccess } from "@stigmer/apis/ai/stigmer/iam/grant/v1/io_pb";
@@ -18,6 +20,7 @@ import { cn } from "@stigmer/design-tokens";
 import { IconButton } from "../button/IconButton.js";
 import { GranteeAvatar } from "./GranteeAvatar.js";
 import { PermissionGate } from "./PermissionGate.js";
+import { personLabel } from "./person-label.js";
 
 /** Props for {@link AccessRow}. */
 export interface AccessRowProps {
@@ -56,11 +59,12 @@ export function AccessRow({
   const principal = entry.principal;
   const grantee = principal ? granteeFromView(principal) : undefined;
   const isTeam = grantee?.kind === "team";
-  const displayName = principal?.name || principal?.email || principal?.id || "Unknown";
+  const label = personLabel(principal);
+  const displayName = label.name || "Unknown";
   const roleNames = [
     ...new Set(entry.roles.map((grant) => grant.role?.name || grant.role?.code).filter(Boolean)),
   ].join(", ");
-  const subline = isTeam ? "Team" : principal?.email && principal.name ? principal.email : "";
+  const subline = isTeam ? "Team" : (label.description ?? "");
 
   const handleRemove = useCallback(async () => {
     if (!grantee) return;

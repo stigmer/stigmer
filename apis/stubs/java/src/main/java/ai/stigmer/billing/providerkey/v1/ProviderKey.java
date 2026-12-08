@@ -226,7 +226,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object createdBy_ = "";
   /**
    * <pre>
-   * The identity account that saved the key.
+   * The id of the identity account that saved the key. A client names that
+   * person from saved_by, never by this id.
    * </pre>
    *
    * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -247,7 +248,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The identity account that saved the key.
+   * The id of the identity account that saved the key. A client names that
+   * person from saved_by, never by this id.
    * </pre>
    *
    * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -505,6 +507,56 @@ private static final long serialVersionUID = 0L;
     return result == null ? ai.stigmer.billing.providerkey.v1.ProviderKeyCheck.UNRECOGNIZED : result;
   }
 
+  public static final int SAVED_BY_FIELD_NUMBER = 12;
+  private ai.stigmer.commons.apiresource.ApiResourceAuditActor savedBy_;
+  /**
+   * <pre>
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+   * @return Whether the savedBy field is set.
+   */
+  @java.lang.Override
+  public boolean hasSavedBy() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <pre>
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+   * @return The savedBy.
+   */
+  @java.lang.Override
+  public ai.stigmer.commons.apiresource.ApiResourceAuditActor getSavedBy() {
+    return savedBy_ == null ? ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : savedBy_;
+  }
+  /**
+   * <pre>
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder getSavedByOrBuilder() {
+    return savedBy_ == null ? ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : savedBy_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -549,6 +601,9 @@ private static final long serialVersionUID = 0L;
     if (check_ != ai.stigmer.billing.providerkey.v1.ProviderKeyCheck.provider_key_check_unspecified.getNumber()) {
       output.writeEnum(11, check_);
     }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeMessage(12, getSavedBy());
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -591,6 +646,10 @@ private static final long serialVersionUID = 0L;
     if (check_ != ai.stigmer.billing.providerkey.v1.ProviderKeyCheck.provider_key_check_unspecified.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(11, check_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(12, getSavedBy());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -635,6 +694,11 @@ private static final long serialVersionUID = 0L;
     if (!getBaseUrl()
         .equals(other.getBaseUrl())) return false;
     if (check_ != other.check_) return false;
+    if (hasSavedBy() != other.hasSavedBy()) return false;
+    if (hasSavedBy()) {
+      if (!getSavedBy()
+          .equals(other.getSavedBy())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -672,6 +736,10 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getBaseUrl().hashCode();
     hash = (37 * hash) + CHECK_FIELD_NUMBER;
     hash = (53 * hash) + check_;
+    if (hasSavedBy()) {
+      hash = (37 * hash) + SAVED_BY_FIELD_NUMBER;
+      hash = (53 * hash) + getSavedBy().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -827,6 +895,7 @@ private static final long serialVersionUID = 0L;
         internalGetCreatedAtFieldBuilder();
         internalGetUpdatedAtFieldBuilder();
         internalGetLastUsedAtFieldBuilder();
+        internalGetSavedByFieldBuilder();
       }
     }
     @java.lang.Override
@@ -855,6 +924,11 @@ private static final long serialVersionUID = 0L;
       inheritedFromOrg_ = "";
       baseUrl_ = "";
       check_ = 0;
+      savedBy_ = null;
+      if (savedByBuilder_ != null) {
+        savedByBuilder_.dispose();
+        savedByBuilder_ = null;
+      }
       return this;
     }
 
@@ -928,6 +1002,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000200) != 0)) {
         result.check_ = check_;
       }
+      if (((from_bitField0_ & 0x00000400) != 0)) {
+        result.savedBy_ = savedByBuilder_ == null
+            ? savedBy_
+            : savedByBuilder_.build();
+        to_bitField0_ |= 0x00000008;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -984,6 +1064,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.check_ != 0) {
         setCheckValue(other.getCheckValue());
+      }
+      if (other.hasSavedBy()) {
+        mergeSavedBy(other.getSavedBy());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1067,6 +1150,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000200;
               break;
             } // case 88
+            case 98: {
+              input.readMessage(
+                  internalGetSavedByFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000400;
+              break;
+            } // case 98
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1368,7 +1458,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object createdBy_ = "";
     /**
      * <pre>
-     * The identity account that saved the key.
+     * The id of the identity account that saved the key. A client names that
+     * person from saved_by, never by this id.
      * </pre>
      *
      * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -1388,7 +1479,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The identity account that saved the key.
+     * The id of the identity account that saved the key. A client names that
+     * person from saved_by, never by this id.
      * </pre>
      *
      * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -1409,7 +1501,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The identity account that saved the key.
+     * The id of the identity account that saved the key. A client names that
+     * person from saved_by, never by this id.
      * </pre>
      *
      * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -1426,7 +1519,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The identity account that saved the key.
+     * The id of the identity account that saved the key. A client names that
+     * person from saved_by, never by this id.
      * </pre>
      *
      * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -1440,7 +1534,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The identity account that saved the key.
+     * The id of the identity account that saved the key. A client names that
+     * person from saved_by, never by this id.
      * </pre>
      *
      * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -2185,6 +2280,199 @@ private static final long serialVersionUID = 0L;
       check_ = 0;
       onChanged();
       return this;
+    }
+
+    private ai.stigmer.commons.apiresource.ApiResourceAuditActor savedBy_;
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceAuditActor, ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder> savedByBuilder_;
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     * @return Whether the savedBy field is set.
+     */
+    public boolean hasSavedBy() {
+      return ((bitField0_ & 0x00000400) != 0);
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     * @return The savedBy.
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceAuditActor getSavedBy() {
+      if (savedByBuilder_ == null) {
+        return savedBy_ == null ? ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : savedBy_;
+      } else {
+        return savedByBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    public Builder setSavedBy(ai.stigmer.commons.apiresource.ApiResourceAuditActor value) {
+      if (savedByBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        savedBy_ = value;
+      } else {
+        savedByBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    public Builder setSavedBy(
+        ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder builderForValue) {
+      if (savedByBuilder_ == null) {
+        savedBy_ = builderForValue.build();
+      } else {
+        savedByBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    public Builder mergeSavedBy(ai.stigmer.commons.apiresource.ApiResourceAuditActor value) {
+      if (savedByBuilder_ == null) {
+        if (((bitField0_ & 0x00000400) != 0) &&
+          savedBy_ != null &&
+          savedBy_ != ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance()) {
+          getSavedByBuilder().mergeFrom(value);
+        } else {
+          savedBy_ = value;
+        }
+      } else {
+        savedByBuilder_.mergeFrom(value);
+      }
+      if (savedBy_ != null) {
+        bitField0_ |= 0x00000400;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    public Builder clearSavedBy() {
+      bitField0_ = (bitField0_ & ~0x00000400);
+      savedBy_ = null;
+      if (savedByBuilder_ != null) {
+        savedByBuilder_.dispose();
+        savedByBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder getSavedByBuilder() {
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return internalGetSavedByFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder getSavedByOrBuilder() {
+      if (savedByBuilder_ != null) {
+        return savedByBuilder_.getMessageOrBuilder();
+      } else {
+        return savedBy_ == null ?
+            ai.stigmer.commons.apiresource.ApiResourceAuditActor.getDefaultInstance() : savedBy_;
+      }
+    }
+    /**
+     * <pre>
+     * The person who saved the key, by name and email, filled by the server
+     * from created_by when the key is read. A client shows the display name,
+     * then the email, and nothing when both are empty, as when that person's
+     * account no longer exists. Unset on a row inherited from the parent
+     * organization, whose people are the parent's.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceAuditActor, ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder> 
+        internalGetSavedByFieldBuilder() {
+      if (savedByBuilder_ == null) {
+        savedByBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            ai.stigmer.commons.apiresource.ApiResourceAuditActor, ai.stigmer.commons.apiresource.ApiResourceAuditActor.Builder, ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder>(
+                getSavedBy(),
+                getParentForChildren(),
+                isClean());
+        savedBy_ = null;
+      }
+      return savedByBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.billing.providerkey.v1.ProviderKey)

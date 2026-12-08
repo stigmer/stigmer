@@ -4,6 +4,8 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv1";
 import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv1";
+import type { ApiResourceAuditActor } from "../../../commons/apiresource/status_pb.js";
+import { file_ai_stigmer_commons_apiresource_status } from "../../../commons/apiresource/status_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/billing/providerkey/v1/api.proto.
  */
 export const file_ai_stigmer_billing_providerkey_v1_api: GenFile = /*@__PURE__*/
-  fileDesc("CithaS9zdGlnbWVyL2JpbGxpbmcvcHJvdmlkZXJrZXkvdjEvYXBpLnByb3RvEiFhaS5zdGlnbWVyLmJpbGxpbmcucHJvdmlkZXJrZXkudjEi1gIKC1Byb3ZpZGVyS2V5EgsKA29yZxgBIAEoCRIQCghwcm92aWRlchgCIAEoCRIQCghrZXlfaGludBgDIAEoCRISCgpjcmVhdGVkX2J5GAQgASgJEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGxhc3RfdXNlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSaW5oZXJpdGVkX2Zyb21fb3JnGAkgASgJEhAKCGJhc2VfdXJsGAogASgJEkIKBWNoZWNrGAsgASgOMjMuYWkuc3RpZ21lci5iaWxsaW5nLnByb3ZpZGVya2V5LnYxLlByb3ZpZGVyS2V5Q2hlY2sqUgoQUHJvdmlkZXJLZXlDaGVjaxIiCh5wcm92aWRlcl9rZXlfY2hlY2tfdW5zcGVjaWZpZWQQABILCgdjaGVja2VkEAESDQoJdW5jaGVja2VkEAJiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("CithaS9zdGlnbWVyL2JpbGxpbmcvcHJvdmlkZXJrZXkvdjEvYXBpLnByb3RvEiFhaS5zdGlnbWVyLmJpbGxpbmcucHJvdmlkZXJrZXkudjEinwMKC1Byb3ZpZGVyS2V5EgsKA29yZxgBIAEoCRIQCghwcm92aWRlchgCIAEoCRIQCghrZXlfaGludBgDIAEoCRISCgpjcmVhdGVkX2J5GAQgASgJEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGxhc3RfdXNlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSaW5oZXJpdGVkX2Zyb21fb3JnGAkgASgJEhAKCGJhc2VfdXJsGAogASgJEkIKBWNoZWNrGAsgASgOMjMuYWkuc3RpZ21lci5iaWxsaW5nLnByb3ZpZGVya2V5LnYxLlByb3ZpZGVyS2V5Q2hlY2sSRwoIc2F2ZWRfYnkYDCABKAsyNS5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VBdWRpdEFjdG9yKlIKEFByb3ZpZGVyS2V5Q2hlY2sSIgoecHJvdmlkZXJfa2V5X2NoZWNrX3Vuc3BlY2lmaWVkEAASCwoHY2hlY2tlZBABEg0KCXVuY2hlY2tlZBACYgZwcm90bzM", [file_ai_stigmer_commons_apiresource_status, file_google_protobuf_timestamp]);
 
 /**
  * An organization's own model provider key, as every caller sees it: the key
@@ -61,7 +63,8 @@ export type ProviderKey = Message<"ai.stigmer.billing.providerkey.v1.ProviderKey
   keyHint: string;
 
   /**
-   * The identity account that saved the key.
+   * The id of the identity account that saved the key. A client names that
+   * person from saved_by, never by this id.
    *
    * @generated from field: string created_by = 4;
    */
@@ -113,6 +116,17 @@ export type ProviderKey = Message<"ai.stigmer.billing.providerkey.v1.ProviderKey
    * @generated from field: ai.stigmer.billing.providerkey.v1.ProviderKeyCheck check = 11;
    */
   check: ProviderKeyCheck;
+
+  /**
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   *
+   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12;
+   */
+  savedBy?: ApiResourceAuditActor;
 };
 
 /**

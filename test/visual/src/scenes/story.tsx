@@ -54,7 +54,7 @@ import { SessionEventSchema, type SessionEvent } from "@stigmer/apis/ai/stigmer/
 import { AgentChat, ModelsHub } from "@stigmer/react-sdk";
 import { samples, sampleInstant } from "@stigmer/react-sdk/test";
 import { JOB, OTHERS } from "../../../../brand/job-story.ts";
-import { ORGANIZATION, ownAnthropicKey, readiness } from "../fixtures.ts";
+import { ORGANIZATION, ownAnthropicKey, readiness, type KeySaver } from "../fixtures.ts";
 import { dockedBeside } from "./agent-chat.tsx";
 import type { Drawing } from "./drawing.ts";
 import { modelsRoutes } from "./models.tsx";
@@ -547,13 +547,19 @@ const ALL_OWN = readiness({
   google: ProviderAvailability.served_by_organization,
 });
 
+/**
+ * The integrator's admin, whose account carries only an address, so the
+ * card names her by it.
+ */
+const INTEGRATOR_ADMIN: KeySaver = { id: "ia-integrator-admin", displayName: "", email: OTHERS.integratorAdmin };
+
 /** The integrator's own keys, saved by its admin: Anthropic's, with OpenAI's and Google's beside it. */
 function integratorKeys(): ProviderKey[] {
-  const anthropic = ownAnthropicKey(OTHERS.integratorAdmin);
-  const openai = ownAnthropicKey(OTHERS.integratorAdmin);
+  const anthropic = ownAnthropicKey(INTEGRATOR_ADMIN);
+  const openai = ownAnthropicKey(INTEGRATOR_ADMIN);
   openai.provider = "openai";
   openai.keyHint = "Rk4e";
-  const google = ownAnthropicKey(OTHERS.integratorAdmin);
+  const google = ownAnthropicKey(INTEGRATOR_ADMIN);
   google.provider = "google";
   google.keyHint = "4kTw";
   return [anthropic, openai, google];
