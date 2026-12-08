@@ -14,16 +14,16 @@ npm run dev
 Open http://localhost:3000 and sign in as `dana@example.com` (orders 1042
 and 1043) or `sam@example.com` (order 1044).
 
-| Path                                                 | What it is                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [`app/page.tsx`](app/page.tsx)                       | My orders, for the signed-in customer, or the sign-in form                                 |
-| [`app/sign-in/route.ts`](app/sign-in/route.ts)       | The stand-in sign-in: `/sign-in?user=<email>`, or the form                                 |
-| [`lib/session.ts`](lib/session.ts)                   | Who is signed in (`getSession()`)                                                          |
-| [`lib/orders.ts`](lib/orders.ts)                     | The shop's orders, in memory, each a customer's                                            |
-| [`lib/tools.ts`](lib/tools.ts)                       | The tool server, as one handler: who may call it, and what each caller sees                |
-| [`app/mcp/route.ts`](app/mcp/route.ts)               | `/mcp`: the tools, to a customer's own token (their orders only) or the shop's key         |
-| [`app/host/token/route.ts`](app/host/token/route.ts) | `POST /host/token` with `{ "user": "<email>" }`: a customer's token, good for five minutes |
-| [`scripts/`](scripts/)                               | `tools-url` and `token`, below                                                             |
+| Path                                                 | What it is                                                                                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`app/page.tsx`](app/page.tsx)                       | My orders, for the signed-in customer, or the sign-in form                                                           |
+| [`app/sign-in/route.ts`](app/sign-in/route.ts)       | The stand-in sign-in: `/sign-in?user=<email>`, or the form                                                           |
+| [`lib/session.ts`](lib/session.ts)                   | Who is signed in (`getSession()`)                                                                                    |
+| [`lib/orders.ts`](lib/orders.ts)                     | The shop's orders, in memory, each a customer's                                                                      |
+| [`lib/tools.ts`](lib/tools.ts)                       | The tool server, as one handler: who may call it, and what each caller sees                                          |
+| [`app/mcp/route.ts`](app/mcp/route.ts)               | `/mcp`: the tools, to a customer's own token (their orders only) or the shop's key                                   |
+| [`app/host/token/route.ts`](app/host/token/route.ts) | `POST /host/token` with `{ "user": "<email>" }` answers `{ "token": "<a customer's token>" }`, good for five minutes |
+| [`scripts/`](scripts/)                               | `tools-url` and `token`, below                                                                                       |
 
 ## The stand-in sign-in, plainly
 
@@ -52,10 +52,11 @@ it), else the public copy:
   (`computer: COMPUTER_REQUIRED`). Stigmer Cloud cannot reach your laptop.
 
 A customer's token comes from the same server as the tools, at its
-`/host/token`: tokens one copy signs, only that copy accepts. When the setting
-points at this shop, the shop serves both itself, its tools at `/mcp` and its
-tokens at `/host/token`, so the shop must be running for an agent to reach it
-there.
+`/host/token`: tokens one copy signs, only that copy accepts. It answers
+`{ "token": "…" }`, the token itself in a field named `token`, and nothing else.
+When the setting points at this shop, the shop serves both itself, its tools at
+`/mcp` and its tokens at `/host/token`, so the shop must be running for an agent
+to reach it there.
 
 ## Trying the tools as a customer
 
