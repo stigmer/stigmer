@@ -19,8 +19,11 @@
  *     their aliases, and an object principal when it is that very object;
  *     a userset subject is resolved on its own object.
  *   - `computed`: the same object, another relation.
- *   - `from`: every object the tupleset relation links to (again within
- *     the tupleset line's type restriction), resolved for the relation.
+ *   - `from`: every object the tupleset relation links to, resolved for
+ *     the relation. The tupleset is a direct list of object types, the
+ *     one shape OpenFGA accepts after `from`, which the reader
+ *     (model/openfga-json.ts) holds the model to; a stored link outside
+ *     that list, or a userset link, is ignored, so drift fails closed.
  *   - `union`: the first true member wins; members are tried in the
  *     line's order, so the cheap arms the model lists first (the person's
  *     own owner tuple) are read before the hops.
@@ -256,7 +259,12 @@ class Walk {
     );
   }
 
-  /** The object types the tupleset line admits — `[organization]`, `[session]` — from its `this` nodes. */
+  /**
+   * The object types a tupleset admits — `[organization]`, `[session]`. The
+   * reader (model/openfga-json.ts) holds every tupleset to a lone direct
+   * list of object types, as OpenFGA does; any other node admits nothing,
+   * so a `from` over it follows no link.
+   */
   private objectTypesOf(
     object: ObjectRef,
     tupleset: string,
@@ -264,21 +272,8 @@ class Walk {
     const rewrite = this.deps.model
       .byType(object.type)
       ?.relations.get(tupleset);
-    const types = new Set<string>();
-    const collect = (node: Rewrite): void => {
-      if (node.node === "this") {
-        for (const subject of node.subjects) {
-          if (subject.form === "object") {
-            types.add(subject.type);
-          }
-        }
-      } else if (node.node === "union") {
-        node.members.forEach(collect);
-      }
-    };
-    if (rewrite !== undefined) {
-      collect(rewrite);
-    }
-    return types;
+    return rewrite?.node === "this"
+      ? new Set(rewrite.subjects.map((subject) => subject.type))
+      : new Set<string>();
   }
 }

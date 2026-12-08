@@ -302,6 +302,30 @@ describe("readOpenFgaModel", () => {
       ).toThrow("doc#owner: names tupleset 'parent', which doc does not define");
     });
 
+    it("a tupleset that is not a direct list of object types, which OpenFGA refuses after from", () => {
+      const refusal =
+        "doc#viewer: tupleset 'org' is not a direct list of object types, which OpenFGA requires of a relation used inside from";
+      expect(() =>
+        readOpenFgaModel(
+          edited((model) => {
+            docOf(model).relations["org"] = {
+              union: { child: [{ this: {} }, { computedUserset: { relation: "owner" } }] },
+            };
+          }),
+        ),
+      ).toThrow(refusal);
+      expect(() =>
+        readOpenFgaModel(
+          edited((model) => {
+            docOf(model).metadata["org"]?.directly_related_user_types?.push({
+              type: "organization",
+              relation: "admin",
+            });
+          }),
+        ),
+      ).toThrow(refusal);
+    });
+
     it("a subject type the model does not define, or a userset relation its type does not define", () => {
       expect(() =>
         readOpenFgaModel(
