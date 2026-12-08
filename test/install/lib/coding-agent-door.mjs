@@ -46,7 +46,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, posix } from "node:path";
 
@@ -60,7 +60,8 @@ export const NPM_REGISTRY = "https://registry.npmjs.org/";
 export const USAGE = `Usage:
   node test/install/coding-agent-door.mjs [--repo=<app-with-tools|empty>] [--keep] [--max-turns=<n>]
       [--published --version=<v> [--registry=<url>] [--stale-cli=<v>] [--prompt=<page|checkout>]]
-      [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>] [--evidence-dir=<dir>]
+      [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>] [--walk-budget-usd=<usd>]
+      [--evidence-dir=<dir>] [--report=<file>] [--keep-finished=<dir>] [--target=<module>]
   --repo=<name>           the folder the prompt is pasted in: app-with-tools
                           (Ledgerly with its own tool server; the default) or
                           empty (an empty git folder: the sample product)
@@ -81,9 +82,21 @@ export const USAGE = `Usage:
   --model=<name>          Claude Code's model (claude --model), e.g. haiku
   --claude-max-turns=<n>  Claude Code's own turn bound per prompt (claude --max-turns)
   --max-budget-usd=<usd>  Claude Code's spend bound per prompt (claude --max-budget-usd)
+  --walk-budget-usd=<usd> the whole walk's spend bound, across every prompt: each
+                          prompt gets what is left, and the walk stops answering
+                          once it is spent
   --evidence-dir=<dir>    a walk that does not pass copies its stream, logs and
                           the app's source (no node_modules, .env* or sign-in,
                           no file holding the model key) into <dir>/<repo>/
+  --report=<file>         write the verdict as JSON: passed, or failed with the
+                          step that stopped the walk and why
+  --keep-finished=<dir>   a walk that passes keeps what it made in <dir>: the
+                          wired app's own source (no node_modules, .env* or file
+                          holding its key) in app/, the browser's video of the
+                          chat in chat.webm, the coding agent's transcript
+  --target=<module>       walk a deployed Stigmer: the module's default export
+                          returns the target (lib/door-target.mjs); needs
+                          --repo=empty and --published
 Claude Code runs on its own sign-in, or on DOOR_ANTHROPIC_API_KEY when set.`;
 
 function positiveNumber(flag, text, { integer }) {
@@ -114,6 +127,10 @@ export function parseDoorArgs(argv) {
     staleCli: "",
     prompt: "page",
     evidenceDir: "",
+    walkBudgetUsd: undefined,
+    report: "",
+    keepFinished: "",
+    target: "",
   };
   for (const arg of argv) {
     const [flag, value] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
@@ -161,6 +178,21 @@ export function parseDoorArgs(argv) {
         if ((value ?? "") === "") throw new Error("--evidence-dir needs a folder");
         out.evidenceDir = value;
         break;
+      case "--walk-budget-usd":
+        out.walkBudgetUsd = positiveNumber(flag, value ?? "", { integer: false });
+        break;
+      case "--report":
+        if ((value ?? "") === "") throw new Error("--report needs a file");
+        out.report = value;
+        break;
+      case "--keep-finished":
+        if ((value ?? "") === "") throw new Error("--keep-finished needs a folder");
+        out.keepFinished = value;
+        break;
+      case "--target":
+        if ((value ?? "") === "") throw new Error("--target needs the target module's path");
+        out.target = value;
+        break;
       default:
         throw new Error(`unknown argument ${arg}\n${USAGE}`);
     }
@@ -182,6 +214,9 @@ export function parseDoorArgs(argv) {
     }
   }
   if (out.model === "" && argv.some((arg) => arg.startsWith("--model="))) throw new Error("--model needs a model name");
+  // A deployed Stigmer meets what a release published, and only the sample
+  // shop's tool server is public: Ledgerly's is on this machine.
+  if (out.target !== "" && (out.repo !== "empty" || !out.published)) throw new Error("--target walks the empty folder against what was published: it needs --repo=empty and --published");
   return out;
 }
 
@@ -206,20 +241,71 @@ export function normalizeRegistry(url) {
  * (`npm_config_prefix`), but Claude Code's CLAUDE_CODE_SUBPROCESS_ENV_SCRUB,
  * on by default on GitHub Actions, strips every npm setting from the
  * commands it runs, lower and upper case, and an update would then land in
- * the runner's own Node and leave the walk's older CLI in place.
+ * the runner's own Node and leave the walk's older CLI in place. Given the
+ * walk's `shim`, a global command also leaves the installed `stigmer` behind
+ * the walk's stub (installStub), putting the install's own back first so npm
+ * finds the link it made.
  */
-export function npmStandIn(realNpm, prefix) {
+export function npmStandIn(realNpm, prefix, shim) {
   const quoted = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+  if (shim === undefined) {
+    return [
+      "#!/bin/sh",
+      'for arg in "$@"; do',
+      '  case "$arg" in',
+      `    -g|--global|--location=global) exec ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@" ;;`,
+      "  esac",
+      "done",
+      `exec ${quoted(realNpm)} "$@"`,
+      "",
+    ].join("\n");
+  }
+  const stub = quoted(installStubText(shim));
   return [
     "#!/bin/sh",
     'for arg in "$@"; do',
     '  case "$arg" in',
-    `    -g|--global|--location=global) exec ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@" ;;`,
+    "    -g|--global|--location=global)",
+    `      bin=${quoted(join(prefix, "bin"))}`,
+    // npm sees its own link while it works, and the walk's stub again after.
+    `      if [ -e "$bin/${INSTALLED_CLI}" ] || [ -L "$bin/${INSTALLED_CLI}" ]; then mv -f "$bin/${INSTALLED_CLI}" "$bin/stigmer"; fi`,
+    `      ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@"`,
+    "      status=$?",
+    `      if { [ -e "$bin/stigmer" ] || [ -L "$bin/stigmer" ]; } && ! grep -q '${STUB_MARK}' "$bin/stigmer" 2>/dev/null; then`,
+    `        mv -f "$bin/stigmer" "$bin/${INSTALLED_CLI}" && printf '%s\\n' ${stub} > "$bin/stigmer" && chmod 755 "$bin/stigmer"`,
+    "      fi",
+    '      exit "$status" ;;',
     "  esac",
     "done",
     `exec ${quoted(realNpm)} "$@"`,
     "",
   ].join("\n");
+}
+
+/** Where a global install's own `stigmer` is kept once the walk's stub takes its name (see installStub). */
+export const INSTALLED_CLI = ".stigmer-cli";
+
+/** The words that mark the walk's stub, so it is never kept as an install's own. */
+export const STUB_MARK = "stigmer-door-walk-stub";
+
+/** The stub's text: whatever path a coding agent calls the installed CLI by, the walk's shim answers. */
+export function installStubText(shim) {
+  if (shim.includes("'")) throw new Error(`the door walk's stub cannot quote a path holding a single quote: ${shim}`);
+  return `#!/bin/sh\n# ${STUB_MARK}: the walk shim runs the command line, with the walk HOME and BROWSER.\nexec '${shim}' "$@"`;
+}
+
+/**
+ * A global install's `stigmer` in `binDir` moved aside (to INSTALLED_CLI)
+ * and the walk's stub put in its place. A coding agent that calls the CLI it
+ * installed by its full path would otherwise run it with the machine's own
+ * HOME and BROWSER: a sign-in saved in the machine user's own config, a login
+ * page opened in their own browser. Returns the moved CLI's path.
+ */
+export function installStub(binDir, shim) {
+  const installed = join(binDir, INSTALLED_CLI);
+  renameSync(join(binDir, "stigmer"), installed);
+  writeFileSync(join(binDir, "stigmer"), `${installStubText(shim)}\n`, { mode: 0o755 });
+  return installed;
 }
 
 /**
@@ -567,11 +653,12 @@ export function shopStart(envText, stageToolsUrl, walkPort) {
 /**
  * A pattern for `stigmer <verb>` where it starts a command: at the line's
  * start or after `;`, `&&`, `|`, `(`, `do` or `then`, past any `NAME=value`
- * settings. So the words inside a loop's list or an echo
+ * settings, by its bare name or by an install's full path (`…/bin/stigmer`,
+ * which the walk allows). So the words inside a loop's list or an echo
  * (`for s in build stigmer run operate`) are not read as the command. Pure.
  */
 export function stigmerCommand(verbs) {
-  return new RegExp(`(?:^|[;&|(]|\\bdo\\b|\\bthen\\b)\\s*(?:[A-Z_][A-Z0-9_]*=\\S*\\s+)*stigmer (?:${verbs})\\b`, "m");
+  return new RegExp(`(?:^|[;&|(]|\\bdo\\b|\\bthen\\b)\\s*(?:[A-Z_][A-Z0-9_]*=\\S*\\s+)*(?:[^\\s;&|()]*\\/)?stigmer (?:${verbs})\\b`, "m");
 }
 
 /** Whether release `a` (major.minor.patch, any prerelease ignored) is older than `b`. Pure. */
@@ -637,7 +724,9 @@ export function orderProblems(commands) {
  * works. The stream is appended to `streamPath`; `signal` stops the turn.
  * The turn ends at its `result` event: a coding agent that started the app's
  * dev server in the background keeps its process alive after it, so that
- * process (and what it started) is ended then. The app walk passes the
+ * process (and what it started) is ended then. It resolves with the
+ * turn's last words (`result`) and what it spent (`costUsd`, the result
+ * event's `total_cost_usd`). The app walk passes the
  * plugin it walks (`pluginDir`) and the tools its stack needs beside the
  * door's (`allowedTools`).
  */
@@ -720,15 +809,17 @@ export function runClaude(appDir, env, sessionId, message, first, streamPath, si
     child.once("close", (status) => {
       const lines = stdout.split("\n").filter((line) => line.trim() !== "");
       let result = "";
+      let costUsd = 0;
       for (const line of lines) {
         try {
           const event = JSON.parse(line);
           if (event.type === "result" && typeof event.result === "string") result = event.result;
+          if (event.type === "result" && typeof event.total_cost_usd === "number") costUsd = event.total_cost_usd;
         } catch {
           // A partial line; the stream file keeps it.
         }
       }
-      resolve({ status, result, stderr });
+      resolve({ status, result, stderr, costUsd });
     });
   });
 }

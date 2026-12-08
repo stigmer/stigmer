@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, copyEvidence, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -78,6 +78,20 @@ test("the page must answer 200", async () => {
   assert.equal(await fetchPagePrompt({ fetchImpl: served }), CONSOLE_PROMPT);
 });
 
+test("a deployed target walks the empty folder against what was published, and nothing else", () => {
+  const walk = parseDoorArgs(["--target=/estate/live-demo/target.ts", "--repo=empty", "--published", "--version=0.4.3", "--walk-budget-usd=3", "--report=/tmp/verdict.json", "--keep-finished=/tmp/finished"]);
+  assert.equal(walk.target, "/estate/live-demo/target.ts");
+  assert.equal(walk.walkBudgetUsd, 3);
+  assert.equal(walk.report, "/tmp/verdict.json");
+  assert.equal(walk.keepFinished, "/tmp/finished");
+  assert.throws(() => parseDoorArgs(["--target=/t.ts", "--published", "--version=0.4.3"]), /needs --repo=empty and --published/);
+  assert.throws(() => parseDoorArgs(["--target=/t.ts", "--repo=empty"]), /needs --repo=empty and --published/);
+  assert.throws(() => parseDoorArgs(["--target="]), /--target needs the target module's path/);
+  assert.throws(() => parseDoorArgs(["--walk-budget-usd=0"]), /--walk-budget-usd takes a positive number/);
+  assert.throws(() => parseDoorArgs(["--report="]), /--report needs a file/);
+  assert.throws(() => parseDoorArgs(["--keep-finished="]), /--keep-finished needs a folder/);
+});
+
 test("without --published the flags are today's, and the published ones are refused", () => {
   assert.deepEqual(parseDoorArgs([]), {
     help: false,
@@ -93,6 +107,10 @@ test("without --published the flags are today's, and the published ones are refu
     staleCli: "",
     prompt: "page",
     evidenceDir: "",
+    walkBudgetUsd: undefined,
+    report: "",
+    keepFinished: "",
+    target: "",
   });
   assert.equal(parseDoorArgs(["--evidence-dir=/tmp/door-evidence"]).evidenceDir, "/tmp/door-evidence");
   assert.throws(() => parseDoorArgs(["--evidence-dir="]), /--evidence-dir needs a folder/);
@@ -384,10 +402,24 @@ test("a stigmer command is read where it starts a command, never inside a loop's
   assert.ok(run.test("timeout 60 true; stigmer run support"));
   assert.ok(!run.test("for s in integrate build stigmer run operate; do stigmer coding-agent $s; done"));
   assert.ok(!run.test('echo "next: stigmer run support"'));
+  // By the install's full path, as the walk allows it (a coding agent that went looking for another install).
+  assert.ok(run.test("/tmp/stigmer-door-x/npm-global/bin/stigmer run support -o ndjson"));
+  assert.ok(run.test("/tmp/npm-global/bin/stigmer provider-key list; /tmp/npm-global/bin/stigmer run a"));
+  assert.ok(!run.test("ls /tmp/npm-global/bin/stigmer run"));
   assert.deepEqual(
     orderProblems(["claude plugin install stigmer", "stigmer apply -f a.yaml", "stigmer app-handover --stack nextjs", "stigmer provider-key list; stigmer run a -o ndjson -m hi"]),
     [],
     "the guide's one line, the key's check then the run, is in order",
+  );
+  assert.deepEqual(
+    orderProblems([
+      "claude plugin install stigmer",
+      "/tmp/npm-global/bin/stigmer apply -f a.yaml",
+      "/tmp/npm-global/bin/stigmer app-handover --stack nextjs",
+      "/tmp/npm-global/bin/stigmer provider-key list; /tmp/npm-global/bin/stigmer run a -o ndjson -m hi",
+    ]),
+    [],
+    "the same order, the command line called by its full path",
   );
   assert.deepEqual(
     orderProblems([
@@ -501,6 +533,55 @@ test("the evidence copy keeps each file's path, skips any file holding the model
 // Claude Code's CLAUDE_CODE_SUBPROCESS_ENV_SCRUB (on by default on GitHub
 // Actions) strips every npm_config_* from the commands the coding agent runs,
 // so the walk's prefix reaches a global install on its command line instead.
+// A coding agent may call the CLI it installed by its full path (the walk
+// allows it); that path must answer through the walk's shim, never with the
+// machine's own HOME and BROWSER.
+test("after a global install the installed stigmer answers through the walk's shim, and npm finds its own link again", () => {
+  const dir = mkdtempSync(join(tmpdir(), "door-stub-"));
+  try {
+    const prefix = join(dir, "it's npm-global");
+    const bin = join(prefix, "bin");
+    const shim = join(dir, "shim");
+    writeFileSync(shim, '#!/bin/sh\necho "shim $*"\n', { mode: 0o755 });
+    // An npm whose global install writes the CLI's bin, saying first whether it found its own or the walk's stub.
+    const fakeNpm = join(dir, "real-npm");
+    writeFileSync(
+      fakeNpm,
+      [
+        "#!/bin/sh",
+        'bin="$2/bin"',
+        'case " $* " in *" -g "*) ;; *) echo "local $*"; exit 0 ;; esac',
+        `if grep -q '${STUB_MARK}' "$bin/stigmer" 2>/dev/null; then echo "npm found the stub"; elif [ -e "$bin/stigmer" ]; then echo "npm found its own"; fi`,
+        'mkdir -p "$bin" && printf \'#!/bin/sh\\necho real cli\\n\' > "$bin/stigmer" && chmod 755 "$bin/stigmer"',
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    const standIn = join(dir, "npm");
+    writeFileSync(standIn, npmStandIn(fakeNpm, prefix, shim), { mode: 0o755 });
+    const run = (file, ...given) => execFileSync(file, given, { encoding: "utf-8", env: { PATH: "/usr/bin:/bin" } }).trimEnd();
+
+    assert.equal(run(standIn, "install", "-g", "@stigmer/cli@latest"), "");
+    assert.equal(run(join(bin, "stigmer"), "auth", "login"), "shim auth login", "the full path answers through the shim");
+    assert.equal(run(join(bin, INSTALLED_CLI)), "real cli", "the install's own CLI is kept beside it");
+
+    assert.equal(run(standIn, "install", "-g", "@stigmer/cli@latest"), "npm found its own", "an update sees npm's own link");
+    assert.equal(run(join(bin, "stigmer"), "version"), "shim version", "and leaves the stub again");
+    assert.equal(run(standIn, "install", "--no-audit"), "local install --no-audit", "a local install changes nothing");
+    assert.equal(run(join(bin, "stigmer"), "version"), "shim version");
+
+    // The walk's own install of an older CLI (--stale-cli) is stubbed the same way; the shim runs the kept one.
+    rmSync(bin, { recursive: true, force: true });
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "stigmer"), "#!/bin/sh\necho older cli\n", { mode: 0o755 });
+    assert.equal(installStub(bin, shim), join(bin, INSTALLED_CLI));
+    assert.equal(run(join(bin, "stigmer"), "version"), "shim version");
+    assert.equal(run(join(bin, INSTALLED_CLI)), "older cli");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the walk's npm sends a global install to the walk's prefix, and passes everything else through unchanged", () => {
   const dir = mkdtempSync(join(tmpdir(), "door-npm-"));
   try {

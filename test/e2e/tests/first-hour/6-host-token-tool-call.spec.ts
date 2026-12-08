@@ -47,7 +47,8 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { callResult } from "@stigmer/test-support/chat-timeline";
 import type { Stigmer } from "@stigmer/client";
 import { TOOL, expect, journeySkipReason, test } from "../../fixtures/first-hour";
 import { diagEnabled, diagLogPath } from "../../fixtures/diag";
@@ -187,7 +188,7 @@ async function resultOfCall(app: Page, tool: string, value: string): Promise<str
   const row = toolCallRows(app).filter({ hasText: value }).last();
   await expect(row, `the call of ${tool} with ${value} shows in the conversation`).toBeVisible({ timeout: 30_000 });
   await row.click({ timeout: 30_000 });
-  const result = row.getByRole("term").filter({ hasText: /^result$/ }).locator("xpath=following-sibling::*[1]");
+  const result = callResult(row) as Locator;
   await expect(result, `the ${tool} call answered`).toContainText(value, { timeout: 30_000 });
   return (await result.textContent()) ?? "";
 }
