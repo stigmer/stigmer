@@ -71,4 +71,52 @@ public interface BuildEvalCaseFromRunRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getSkillBytes();
+
+  /**
+   * <pre>
+   * What a good answer does, in one sentence, as in "writes report.md
+   * naming each variance over 5%": the rubric's PASS line. Empty leaves a
+   * line to fill in.
+   * </pre>
+   *
+   * <code>string pass_when = 4 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The passWhen.
+   */
+  java.lang.String getPassWhen();
+  /**
+   * <pre>
+   * What a good answer does, in one sentence, as in "writes report.md
+   * naming each variance over 5%": the rubric's PASS line. Empty leaves a
+   * line to fill in.
+   * </pre>
+   *
+   * <code>string pass_when = 4 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for passWhen.
+   */
+  com.google.protobuf.ByteString
+      getPassWhenBytes();
+
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line. Empty takes
+   * the run's AI judge's first failing reason, else its eval run's, else
+   * the caller's own thumbs-down note.
+   * </pre>
+   *
+   * <code>string fail_when = 5 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The failWhen.
+   */
+  java.lang.String getFailWhen();
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line. Empty takes
+   * the run's AI judge's first failing reason, else its eval run's, else
+   * the caller's own thumbs-down note.
+   * </pre>
+   *
+   * <code>string fail_when = 5 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for failWhen.
+   */
+  com.google.protobuf.ByteString
+      getFailWhenBytes();
 }

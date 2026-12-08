@@ -46,7 +46,7 @@ import type { ComposedServer } from "../../../boot/compose.js";
 import { createLogger } from "../../../boot/logger.js";
 import { createApiResourceInterceptor } from "../../../pipeline/interceptors/apiresource.js";
 import { createVerifierChainInterceptor } from "../../../pipeline/interceptors/auth.js";
-import { errorOf, testCallerIdentity } from "../../../pipeline/__tests__/support.js";
+import { errorOf, testCallerIdentity, untouchable } from "../../../pipeline/__tests__/support.js";
 import { RequestContext } from "../../../pipeline/request-context.js";
 import { EXISTING_PUSHED_RESOURCE_KEY, PUSHED_RESOURCE_KEY } from "../../../pipeline/steps/archive-push.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
@@ -145,6 +145,7 @@ function served(options: { store?: Store; archives?: ContentAddressedArchiveStor
         listReadScope: undefined,
         artifactStorage: options.archives ?? archivesPresent,
         credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+        fileBlobs: untouchable("fileBlobs"),
         ...(options.staging !== undefined ? { staging: options.staging } : {}),
       });
     },

@@ -24,8 +24,15 @@
  *     not create evals, a slug nothing holds gets him that refusal too, as
  *     a push to it would;
  *   - an eval named in another organization is refused before it is read,
- *     one of another organization named by id reads as not there, and so
- *     does a slug nothing holds;
+ *     and one of another organization named by id reads as not there;
+ *   - a slug nothing holds is made an eval holding the case alone, with
+ *     the caller's PASS sentence and the file the conversation was sent,
+ *     at the organization's default visibility; two adds racing to one new
+ *     slug keep both cases, and an eval pushed under the slug while the
+ *     add builds is added to, never replaced;
+ *   - a file the conversation was sent that is gone, of another
+ *     organization or not the caller's to view is left out with a note
+ *     that names no file;
  *   - a push landing while a case is being added is kept: one landing as
  *     the add writes, and one landing between the add's read of the eval
  *     and the push's own read, each makes the add run again on it; an eval
@@ -34,8 +41,9 @@
  * And on a trusted-local boot, where no authorization answers first: a run
  * that is not there is not found, an eval whose archive is gone answers
  * its archive not found, and a store fault reading the run, looking the
- * eval up or reading its current row is an internal fault, never a
- * refusal.
+ * eval up or reading its current row, and a fault reading the
+ * conversation's file are internal faults, never a refusal and never a
+ * file quietly left out.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -50,6 +58,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inMemoryPluginFiles, readEvalFolder } from "@stigmer/plugin-package";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
+import { FileCommandController } from "@stigmer/apis/ai/stigmer/agentic/file/v1/command_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
@@ -123,7 +132,7 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
   const carolQuery = () => createClient(EvalQueryController, asCarol());
 
   /** A private conversation of `owner`'s: an earlier turn, then the given turn's, with the given phase. */
-  async function seedConversation(sessionId: string, owner: string, phase = RunPhase.RUN_COMPLETED): Promise<string> {
+  async function seedConversation(sessionId: string, owner: string, phase = RunPhase.RUN_COMPLETED, fileIds: string[] = []): Promise<string> {
     const audit = { specAudit: { createdBy: { id: owner } } };
     await server.store.saveResource(
       ApiResourceKind.session,
@@ -131,10 +140,10 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
       SessionSchema,
       create(SessionSchema, { metadata: { id: sessionId, org: orgId }, spec: { harness: Harness.STIGMER }, status: { audit } }),
     );
-    const run = (id: string, message: string, runPhase: RunPhase) =>
+    const run = (id: string, message: string, runPhase: RunPhase, files: string[] = []) =>
       create(RunSchema, {
         metadata: { id, org: orgId },
-        spec: { target: { case: "sessionId", value: sessionId }, message },
+        spec: { target: { case: "sessionId", value: sessionId }, message, fileIds: files },
         status: { phase: runPhase, audit },
       });
     const earlier = `${sessionId}_r1`;
@@ -150,7 +159,7 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
         .turnMessage("It shipped.")
         .build(),
     );
-    await server.store.saveResource(ApiResourceKind.run, turn, RunSchema, run(turn, "Refund it.", phase));
+    await server.store.saveResource(ApiResourceKind.run, turn, RunSchema, run(turn, "Refund it.", phase, fileIds));
     await appendRunEvents(
       server.store,
       sessionId,
@@ -340,7 +349,7 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
     }
   });
 
-  it("refuses an eval of another organization, and reads one named there by id, or a slug nothing holds, as not there", async () => {
+  it("refuses an eval of another organization, and reads one named there by id as not there", async () => {
     const runId = await seedConversation("ses_orgs", carolId);
     const elsewhere = await carolEvals().push({ org: OTHER_ORG, slug: "elsewhere-cases", artifact: folder("first") });
 
@@ -350,8 +359,83 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
     expect(elsewhere.metadata?.org).toBe(otherOrgId);
     const byId = await failureOf(carolEvals().addCaseFromRun({ runId, eval: { id: elsewhere.metadata!.id } }));
     expect(byId.code).toBe(Code.NotFound);
-    const absent = await failureOf(carolEvals().addCaseFromRun({ runId, eval: { slug: "no-such-cases" } }));
-    expect(absent.code).toBe(Code.NotFound);
+  });
+
+  it("makes the eval a slug nothing holds names, holding the case alone with its PASS sentence and the conversation's file", async () => {
+    const ledger = await createClient(FileCommandController, asCarol()).upload({
+      org: ORG,
+      filename: "ledger.csv",
+      mimeType: "text/csv",
+      source: { case: "data", value: encoder.encode("account,amount\nrent,1200\n") },
+    });
+    const runId = await seedConversation("ses_new_eval", carolId, RunPhase.RUN_COMPLETED, [ledger.metadata!.id]);
+    const slug = "carols-new-evals";
+    const made = await carolEvals().addCaseFromRun({ runId, eval: { slug }, passWhen: "refunds order 1042" });
+    expect([made.metadata?.org, made.metadata?.slug]).toEqual([orgId, slug]);
+    expect(made.status?.cases.map((c) => c.caseName)).toEqual(["refund-it"]);
+    expect(made.metadata?.visibility).toBe(ApiResourceVisibility.visibility_org);
+    const { files } = openArchiveFiles((await carolQuery().download({ org: ORG, slug })).artifact, "eval");
+    expect(decoder.decode(files.read("refund-it/files/ledger.csv"))).toBe("account,amount\nrent,1200\n");
+    expect(decoder.decode(files.read("refund-it/graders/criteria.md"))).toContain("PASS if the response does this: refunds order 1042.\n");
+    expect(decoder.decode(files.read("refund-it/case.yaml"))).toContain("add_dirs:\n    - files\n");
+    expect(readEvalFolder(inMemoryPluginFiles(new Map(files.entries.map((entry) => [entry.path, files.read(entry.path)])))).findings).toEqual([]);
+  });
+
+  it("adds to an eval pushed under the new slug while the add builds, never replacing it", async () => {
+    const notes = await createClient(FileCommandController, asCarol()).upload({
+      org: ORG,
+      filename: "notes.txt",
+      source: { case: "data", value: encoder.encode("notes") },
+    });
+    const runId = await seedConversation("ses_new_landed", carolId, RunPhase.RUN_COMPLETED, [notes.metadata!.id]);
+    const slug = "carols-landed-new";
+    const getResource = server.store.getResource.bind(server.store);
+    let landed = false;
+    // The case's build reads the conversation's file after the add found no
+    // eval under the slug; a push lands there, before the add's own push.
+    server.store.getResource = (async (...args: Parameters<typeof getResource>) => {
+      const row = await getResource(...args);
+      if (args[0] === ApiResourceKind.file && args[1] === notes.metadata!.id && !landed) {
+        landed = true;
+        await carolEvals().push({ org: ORG, slug, artifact: folder("landed") });
+      }
+      return row;
+    }) as typeof server.store.getResource;
+    try {
+      const added = await carolEvals().addCaseFromRun({ runId, eval: { slug } });
+      expect(landed).toBe(true);
+      expect(added.status?.cases.map((c) => c.caseName).sort()).toEqual(["landed", "refund-it"]);
+    } finally {
+      server.store.getResource = getResource;
+    }
+  });
+
+  it("leaves out a file that is gone, of another organization or not the caller's, naming none", async () => {
+    const carolsOwn = await createClient(FileCommandController, asCarol()).upload({
+      org: ORG,
+      filename: "carols-private.csv",
+      source: { case: "data", value: encoder.encode("private") },
+    });
+    const elsewhere = await createClient(FileCommandController, asCarol()).upload({
+      org: OTHER_ORG,
+      filename: "elsewhere.csv",
+      source: { case: "data", value: encoder.encode("elsewhere") },
+    });
+    const runId = await seedConversation("ses_dave_files", daveId, RunPhase.RUN_COMPLETED, [carolsOwn.metadata!.id, elsewhere.metadata!.id, "file_gone"]);
+    const built = await createClient(EvalQueryController, asDave()).buildCaseFromRun({ runId });
+    expect(built.notes).toContain("3 files sent in the conversation are no longer there or not yours to read, so the case runs without them");
+    expect(built.notes.join(" ")).not.toMatch(/carols-private|elsewhere|file_/);
+  });
+
+  it("keeps both cases of two adds racing to one new slug", async () => {
+    const runId = await seedConversation("ses_new_race", carolId);
+    const slug = "carols-raced-new";
+    const added = await Promise.all(
+      ["first-try", "second-try", "third-try"].map((caseName) => carolEvals().addCaseFromRun({ runId, eval: { slug }, caseName })),
+    );
+    expect(new Set(added.map((one) => one.metadata?.id)).size).toBe(1);
+    const head = await carolQuery().getByReference({ org: ORG, slug });
+    expect(head.status?.cases.map((c) => c.caseName).sort()).toEqual(["first-try", "second-try", "third-try"]);
   });
 
   it("keeps a push landing as the add writes, adding the case to it", async () => {
@@ -442,7 +526,7 @@ describe("an eval case from a run (trusted-local, composed server)", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  async function seedTurn(runId: string): Promise<void> {
+  async function seedTurn(runId: string, fileIds: string[] = []): Promise<void> {
     await server.store.saveResource(
       ApiResourceKind.session,
       `ses_${runId}`,
@@ -455,7 +539,7 @@ describe("an eval case from a run (trusted-local, composed server)", () => {
       RunSchema,
       create(RunSchema, {
         metadata: { id: runId, org: orgId },
-        spec: { target: { case: "sessionId", value: `ses_${runId}` }, message: "Refund it." },
+        spec: { target: { case: "sessionId", value: `ses_${runId}` }, message: "Refund it.", fileIds },
         status: { phase: RunPhase.RUN_COMPLETED },
       }),
     );
@@ -508,5 +592,20 @@ describe("an eval case from a run (trusted-local, composed server)", () => {
     const gone = await failureOf(add());
     expect(gone.code).toBe(Code.NotFound);
     expect(gone.rawMessage).toContain("eval archive");
+  });
+
+  it("answers a fault reading the conversation's file as internal, and makes no eval", async () => {
+    const file = await createClient(FileCommandController, transport).upload({
+      org: orgId,
+      filename: "ledger.csv",
+      source: { case: "data", value: encoder.encode("ledger") },
+    });
+    await seedTurn("run_local_files", [file.metadata!.id]);
+    const evals = createClient(EvalCommandController, transport);
+    const add = () => evals.addCaseFromRun({ runId: "run_local_files", eval: { slug: "local-new-cases" } });
+
+    expect((await failureOf(withFailingRead(ApiResourceKind.file, 1, add))).code).toBe(Code.Internal);
+    const none = await failureOf(createClient(EvalQueryController, transport).getByReference({ org: orgId, slug: "local-new-cases" }));
+    expect(none.code).toBe(Code.NotFound);
   });
 });

@@ -2389,6 +2389,7 @@ export async function composeServer(
       artifactStorage: evalArtifactStorage,
       staging: skillArchiveStaging,
       credentialBinding,
+      fileBlobs,
     });
     // The runner's door to its run's eval case, under its run credential:
     // the Eval's archive at the version the run's case names, signed for

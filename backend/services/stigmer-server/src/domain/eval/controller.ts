@@ -9,7 +9,10 @@
  * `buildCaseFromRun` answers a run's turn as a case archive and
  * `addCaseFromRun` adds that case to an eval as a new version, both over
  * the one builder (case-from-run.ts), after can_view on the run; the add
- * then runs the push's own chain, so it asks what a push asks.
+ * then runs the push's own chain, so it asks what a push asks, and an
+ * add to a slug the organization holds no eval under makes that eval, as
+ * a push of a new slug does. The conversation's files reach the case as
+ * the caller reads them: each File's own can_view, then its bytes.
  *
  * Every download names the eval at a version, resolved by the same ladder
  * as getByReference, and asks can_view on it before a byte or a URL
@@ -61,6 +64,10 @@ import type {
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { EvalStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import { FileSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
+import type { File } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
+import { FileIdSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/io_pb";
+import { FileQueryController } from "@stigmer/apis/ai/stigmer/agentic/file/v1/query_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
@@ -118,7 +125,7 @@ import {
   newRecordVisibilityBeforeUpdateStep,
   newUpdateVisibilityTuplesStep,
 } from "../../pipeline/steps/authorization-tuples.js";
-import { authorizeResolvedResource, newAuthorizeStep } from "../../pipeline/steps/authorize.js";
+import { authorizeDirect, authorizeResolvedResource, newAuthorizeStep } from "../../pipeline/steps/authorize.js";
 import {
   loadedTargetAsMethod,
   newAuthorizeResolvedTargetStep,
@@ -152,8 +159,10 @@ import {
 } from "../../pipeline/steps/version-history.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
+import type { FileBlobs } from "../file/blobs.js";
 import type { ArchiveStaging, DownloadCapability, StagedUpload } from "../skill/transfer/staging.js";
 import { buildCaseFromRun, caseArchiveOf, caseSkillOf, RESERVED_CASE_NAMES } from "./case-from-run.js";
+import type { CaseFileReader } from "./case-from-run.js";
 import {
   EVAL_CASE_OTHER_ORGANIZATION,
   EVAL_CASE_RUN_DENIED,
@@ -189,6 +198,8 @@ export interface EvalControllerDeps {
   readonly staging?: ArchiveStaging;
   /** The composed credential binding: a rename refuses a credential that does not reach the eval's organization. */
   readonly credentialBinding: OrganizationAdmission;
+  /** The Files' bytes: a case keeps the files its conversation was sent. */
+  readonly fileBlobs: FileBlobs;
 }
 
 /** Registers both eval services on the router (routes stage). */
@@ -240,11 +251,14 @@ async function push(deps: EvalControllerDeps, req: PushEvalRequest, ctx: Handler
   });
 }
 
-/** The eval version an in-process push built its archive from. */
-interface BuiltOnVersion {
-  readonly id: string;
-  readonly digest: string;
-}
+/**
+ * The eval version an in-process push built its archive from, or
+ * {@link NO_EVAL_YET} for one that makes the eval.
+ */
+type BuiltOnVersion = { readonly id: string; readonly digest: string } | typeof NO_EVAL_YET;
+
+/** What an in-process push that makes its eval was built on: no eval under its slug. */
+const NO_EVAL_YET = "no-eval-yet";
 
 /**
  * One push attempt: the plan chain, then the install chain unless the plan
@@ -309,9 +323,17 @@ async function runPushChains(
  * The stored eval the plan found must be the one the archive was built
  * from, at that version: gone, or another under its slug, is NotFound; a
  * version pushed meanwhile is a write conflict, retried on the new head.
+ * An archive built to make the eval finds none, else an eval made
+ * meanwhile is a write conflict too, retried as an add to it.
  */
 function holdToVersion(reqCtx: RequestContext<PushDesc>, builtOn: BuiltOnVersion): void {
   const existing = reqCtx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
+  if (builtOn === NO_EVAL_YET) {
+    if (existing !== undefined) {
+      throw writeConflictError(ApiResourceKind.eval, reqCtx.input.org, reqCtx.input.slug);
+    }
+    return;
+  }
   if (existing?.metadata?.id !== builtOn.id) {
     throw notFoundError("eval", builtOn.id);
   }
@@ -345,7 +367,17 @@ async function buildCaseFromRunHandler(
   refuseReservedName(req.caseName);
   const skill = caseSkillOf(req.skill);
   const run = await viewableEndedRun(deps, caller, req.runId);
-  return caseArchiveOf(await buildCaseFromRun(deps.store, deps.logger, { run, caseName: req.caseName, skill, callerId: caller.identityId }));
+  return caseArchiveOf(
+    await buildCaseFromRun(deps.store, deps.logger, {
+      run,
+      caseName: req.caseName,
+      skill,
+      callerId: caller.identityId,
+      passWhen: req.passWhen,
+      failWhen: req.failWhen,
+      files: caseFileReader(deps, caller, run.metadata?.org ?? ""),
+    }),
+  );
 }
 
 /**
@@ -356,7 +388,11 @@ async function buildCaseFromRunHandler(
  * archive built in each attempt, the case over that version's files (its
  * `_tools.json` lists the suite's tools too, case-from-run.ts), and the push
  * held to that version, so a push landing meanwhile makes the attempt run
- * again on it rather than be overwritten.
+ * again on it rather than be overwritten. A slug the organization holds no
+ * eval under, once the caller may create evals there, is pushed as a new
+ * eval holding the case alone, held to there being none: an eval made
+ * meanwhile (another add racing to the same slug) makes the attempt run
+ * again as an add to it, so both cases are kept.
  */
 async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunRequest, ctx: HandlerContext): Promise<Eval> {
   const caller = await validatedCaller(deps, EvalCommandController.method.addCaseFromRun, req, ctx);
@@ -370,8 +406,12 @@ async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunR
     throw failedPreconditionError(EVAL_CASE_OTHER_ORGANIZATION);
   }
   const target = await evalOfOrganization(deps, caller, ref, runOrg);
+  const files = caseFileReader(deps, caller, runOrg);
   return runGuardedWrite(async () => {
-    const head = await evalOrNotFound(deps, target.metadata?.id ?? "");
+    const head = target !== undefined ? await evalOrNotFound(deps, target.metadata?.id ?? "") : await evalOfSlug(deps, runOrg, ref.slug);
+    if (head === undefined) {
+      return makeEvalWithCase(deps, ctx, caller, run, req, skill, files, ref.slug);
+    }
     // The push's own question, asked before a byte of the eval is read: a
     // caller who may not edit it learns nothing of what it holds.
     await authorizeResolvedResource(
@@ -388,20 +428,23 @@ async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunR
     } catch (error) {
       throw archiveReadError(error, digest, "failed to load eval archive");
     }
-    const { files } = openArchiveFiles(bytes, EVAL_NOUN);
-    const held = new Set(files.entries.map((entry) => entry.path));
+    const suite = openArchiveFiles(bytes, EVAL_NOUN).files;
+    const held = new Set(suite.entries.map((entry) => entry.path));
     const built = await buildCaseFromRun(deps.store, deps.logger, {
       run,
       caseName: req.caseName,
       skill,
       callerId: caller.identityId,
-      suiteText: (path) => (held.has(path) ? new TextDecoder().decode(files.read(path)) : undefined),
+      passWhen: req.passWhen,
+      failWhen: req.failWhen,
+      files,
+      suiteText: (path) => (held.has(path) ? new TextDecoder().decode(suite.read(path)) : undefined),
     });
     const prefix = `${built.caseName}/`;
-    if (files.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
+    if (suite.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
       throw new ConnectError(evalCaseExistsMessage(built.caseName, slug), Code.AlreadyExists);
     }
-    const artifact = writeArchive([...files.entries.map((entry) => ({ path: entry.path, bytes: files.read(entry.path) })), ...built.files]);
+    const artifact = writeArchive([...suite.entries.map((entry) => ({ path: entry.path, bytes: suite.read(entry.path) })), ...built.files]);
     const pushReq = create(PushEvalRequestSchema, {
       org: head.metadata?.org ?? "",
       slug,
@@ -414,6 +457,98 @@ async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunR
       digest,
     });
   });
+}
+
+/**
+ * One attempt of an add that makes its eval: the case alone, pushed under
+ * the slug as a new eval at the organization's default visibility, held to
+ * there being none. The push's own name claim refuses a slug another add
+ * took meanwhile (ALREADY_EXISTS); when an eval now stands under it, that
+ * is the race the hold names, and the attempt runs again as an add to it.
+ */
+async function makeEvalWithCase(
+  deps: EvalControllerDeps,
+  ctx: HandlerContext,
+  caller: CallerIdentity,
+  run: Run,
+  req: AddEvalCaseFromRunRequest,
+  skill: string,
+  files: CaseFileReader,
+  slug: string,
+): Promise<Eval> {
+  const org = run.metadata?.org ?? "";
+  const built = await buildCaseFromRun(deps.store, deps.logger, {
+    run,
+    caseName: req.caseName,
+    skill,
+    callerId: caller.identityId,
+    passWhen: req.passWhen,
+    failWhen: req.failWhen,
+    files,
+  });
+  const pushReq = create(PushEvalRequestSchema, {
+    org,
+    slug,
+    artifact: writeArchive(built.files),
+    message: req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId),
+    tag: req.tag,
+  });
+  try {
+    return await runPushChains(deps, new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx)), NO_EVAL_YET);
+  } catch (error) {
+    if (error instanceof ConnectError && error.code === Code.AlreadyExists && (await evalOfSlug(deps, org, slug)) !== undefined) {
+      throw writeConflictError(ApiResourceKind.eval, org, slug);
+    }
+    throw error;
+  }
+}
+
+/** The eval under `slug` in the organization, or undefined when it holds none. */
+async function evalOfSlug(deps: EvalControllerDeps, org: string, slug: string): Promise<Eval | undefined> {
+  try {
+    return await loadByReferenceWithVersion(deps.store, evalVersionBinding, create(ApiResourceReferenceSchema, { org, slug }));
+  } catch (error) {
+    if (error instanceof ConnectError && error.code === Code.NotFound) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The conversation's files as the caller reads them: a File of the run's
+ * organization that the caller may view (the File's own get question), its
+ * bytes read through the server; one that is gone, of another
+ * organization or not theirs to view is undefined, so the case says only
+ * that a file was left out.
+ */
+function caseFileReader(deps: EvalControllerDeps, caller: CallerIdentity, org: string): CaseFileReader {
+  return async (fileId) => {
+    let file: File;
+    try {
+      file = await deps.store.getResource(ApiResourceKind.file, fileId, FileSchema);
+    } catch (error) {
+      if (error instanceof ResourceNotFoundError) return undefined;
+      throw internalError(error, "failed to load file");
+    }
+    if ((file.metadata?.org ?? "") !== org) return undefined;
+    try {
+      await authorizeDirect(FileQueryController.method.get, deps.authorizer, caller, create(FileIdSchema, { value: fileId }));
+    } catch (error) {
+      if (error instanceof ConnectError && error.code === Code.PermissionDenied) return undefined;
+      throw error;
+    }
+    const sizeBytes = Number(file.status?.sizeBytes ?? 0n);
+    return {
+      filename: file.spec?.filename ?? fileId,
+      sizeBytes,
+      read: () =>
+        deps.fileBlobs.readHead(fileId, sizeBytes).catch((error: unknown) => {
+          if (error instanceof ConnectError) throw error;
+          throw internalError(error, "failed to read the file");
+        }),
+    };
+  };
 }
 
 /** The request through its method's Authorize step and its proto rules; the caller it was made as. */
@@ -467,17 +602,17 @@ async function viewableEndedRun(deps: EvalControllerDeps, caller: CallerIdentity
  * The eval the reference names in the run's organization: by slug there,
  * or by id when it is one of that organization's. An eval of another
  * organization named by id reads as one that is not there. One that is not
- * there is refused as a push naming it would be: a caller who may not
+ * there is answered as a push naming it would be: a caller who may not
  * create evals in the organization hears the push's refusal, whether the
- * eval exists or not; only one who may create them hears it is not there,
- * which their push would show them by creating it.
+ * eval exists or not; one who may create them gets undefined for a slug
+ * (the add makes it, as their push would) and NotFound for an id.
  */
 async function evalOfOrganization(
   deps: EvalControllerDeps,
   caller: CallerIdentity,
   ref: ApiResourceReference,
   org: string,
-): Promise<Eval> {
+): Promise<Eval | undefined> {
   const name = ref.slug !== "" ? ref.slug : ref.id;
   try {
     // The ladder's read by id holds the eval to the organization given.
@@ -493,6 +628,9 @@ async function evalOfOrganization(
     { permission: IamPermission.can_create_eval, resourceKind: ApiResourceKind.organization, resourceId: org },
     EVAL_PUSH_DENIED,
   );
+  if (ref.slug !== "") {
+    return undefined;
+  }
   throw notFoundError("eval", name);
 }
 

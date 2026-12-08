@@ -183,7 +183,7 @@ class EvalRunArm(_message.Message):
     def __init__(self, score: _Optional[float] = ..., perfect_runs: _Optional[int] = ..., graded_tries: _Optional[int] = ..., tries: _Optional[_Iterable[_Union[EvalRunTry, _Mapping]]] = ...) -> None: ...
 
 class EvalRunTry(_message.Message):
-    __slots__ = ("index", "session_id", "run_id", "state", "score", "not_graded_reason", "error", "cost_usd", "duration_seconds", "aborted")
+    __slots__ = ("index", "session_id", "run_id", "state", "score", "not_graded_reason", "error", "cost_usd", "duration_seconds", "aborted", "failure")
     INDEX_FIELD_NUMBER: _ClassVar[int]
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
     RUN_ID_FIELD_NUMBER: _ClassVar[int]
@@ -194,6 +194,7 @@ class EvalRunTry(_message.Message):
     COST_USD_FIELD_NUMBER: _ClassVar[int]
     DURATION_SECONDS_FIELD_NUMBER: _ClassVar[int]
     ABORTED_FIELD_NUMBER: _ClassVar[int]
+    FAILURE_FIELD_NUMBER: _ClassVar[int]
     index: int
     session_id: str
     run_id: str
@@ -204,7 +205,8 @@ class EvalRunTry(_message.Message):
     cost_usd: float
     duration_seconds: float
     aborted: EvalRunAbort
-    def __init__(self, index: _Optional[int] = ..., session_id: _Optional[str] = ..., run_id: _Optional[str] = ..., state: _Optional[_Union[EvalRunTryState, str]] = ..., score: _Optional[float] = ..., not_graded_reason: _Optional[str] = ..., error: _Optional[str] = ..., cost_usd: _Optional[float] = ..., duration_seconds: _Optional[float] = ..., aborted: _Optional[_Union[EvalRunAbort, _Mapping]] = ...) -> None: ...
+    failure: str
+    def __init__(self, index: _Optional[int] = ..., session_id: _Optional[str] = ..., run_id: _Optional[str] = ..., state: _Optional[_Union[EvalRunTryState, str]] = ..., score: _Optional[float] = ..., not_graded_reason: _Optional[str] = ..., error: _Optional[str] = ..., cost_usd: _Optional[float] = ..., duration_seconds: _Optional[float] = ..., aborted: _Optional[_Union[EvalRunAbort, _Mapping]] = ..., failure: _Optional[str] = ...) -> None: ...
 
 class EvalRunAbort(_message.Message):
     __slots__ = ("server", "tool", "reason")

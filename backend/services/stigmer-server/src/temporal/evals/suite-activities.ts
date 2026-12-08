@@ -212,6 +212,7 @@ export function createSuiteActivities(
             : EvalRunTryState.not_graded;
         slot.score = result.state === "graded" ? result.score : 0;
         slot.notGradedReason = result.notGradedReason;
+        slot.failure = result.failure ?? "";
         slot.error = result.error;
         slot.costUsd = result.costUsd;
         slot.durationSeconds = result.durationSeconds;

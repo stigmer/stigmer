@@ -37,6 +37,7 @@ private static final long serialVersionUID = 0L;
     state_ = 0;
     notGradedReason_ = "";
     error_ = "";
+    failure_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -372,6 +373,59 @@ private static final long serialVersionUID = 0L;
     return aborted_ == null ? ai.stigmer.agentic.evalrun.v1.EvalRunAbort.getDefaultInstance() : aborted_;
   }
 
+  public static final int FAILURE_FIELD_NUMBER = 11;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object failure_ = "";
+  /**
+   * <pre>
+   * Why the try failed, as its first failing scored check's name and
+   * reason, as in "criteria: the report never names the variance", at
+   * most 500 characters; empty when every scored check passed or the try
+   * was not graded.
+   * </pre>
+   *
+   * <code>string failure = 11 [json_name = "failure"];</code>
+   * @return The failure.
+   */
+  @java.lang.Override
+  public java.lang.String getFailure() {
+    java.lang.Object ref = failure_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      failure_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * Why the try failed, as its first failing scored check's name and
+   * reason, as in "criteria: the report never names the variance", at
+   * most 500 characters; empty when every scored check passed or the try
+   * was not graded.
+   * </pre>
+   *
+   * <code>string failure = 11 [json_name = "failure"];</code>
+   * @return The bytes for failure.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getFailureBytes() {
+    java.lang.Object ref = failure_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      failure_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -415,6 +469,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(10, getAborted());
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(failure_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 11, failure_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -461,6 +518,9 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(10, getAborted());
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(failure_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(11, failure_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -501,6 +561,8 @@ private static final long serialVersionUID = 0L;
       if (!getAborted()
           .equals(other.getAborted())) return false;
     }
+    if (!getFailure()
+        .equals(other.getFailure())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -537,6 +599,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + ABORTED_FIELD_NUMBER;
       hash = (53 * hash) + getAborted().hashCode();
     }
+    hash = (37 * hash) + FAILURE_FIELD_NUMBER;
+    hash = (53 * hash) + getFailure().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -692,6 +756,7 @@ private static final long serialVersionUID = 0L;
         abortedBuilder_.dispose();
         abortedBuilder_ = null;
       }
+      failure_ = "";
       return this;
     }
 
@@ -759,6 +824,9 @@ private static final long serialVersionUID = 0L;
             : abortedBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000400) != 0)) {
+        result.failure_ = failure_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -811,6 +879,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasAborted()) {
         mergeAborted(other.getAborted());
+      }
+      if (!other.getFailure().isEmpty()) {
+        failure_ = other.failure_;
+        bitField0_ |= 0x00000400;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -890,6 +963,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000200;
               break;
             } // case 82
+            case 90: {
+              failure_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000400;
+              break;
+            } // case 90
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1687,6 +1765,113 @@ private static final long serialVersionUID = 0L;
         aborted_ = null;
       }
       return abortedBuilder_;
+    }
+
+    private java.lang.Object failure_ = "";
+    /**
+     * <pre>
+     * Why the try failed, as its first failing scored check's name and
+     * reason, as in "criteria: the report never names the variance", at
+     * most 500 characters; empty when every scored check passed or the try
+     * was not graded.
+     * </pre>
+     *
+     * <code>string failure = 11 [json_name = "failure"];</code>
+     * @return The failure.
+     */
+    public java.lang.String getFailure() {
+      java.lang.Object ref = failure_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        failure_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * Why the try failed, as its first failing scored check's name and
+     * reason, as in "criteria: the report never names the variance", at
+     * most 500 characters; empty when every scored check passed or the try
+     * was not graded.
+     * </pre>
+     *
+     * <code>string failure = 11 [json_name = "failure"];</code>
+     * @return The bytes for failure.
+     */
+    public com.google.protobuf.ByteString
+        getFailureBytes() {
+      java.lang.Object ref = failure_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        failure_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * Why the try failed, as its first failing scored check's name and
+     * reason, as in "criteria: the report never names the variance", at
+     * most 500 characters; empty when every scored check passed or the try
+     * was not graded.
+     * </pre>
+     *
+     * <code>string failure = 11 [json_name = "failure"];</code>
+     * @param value The failure to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailure(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      failure_ = value;
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Why the try failed, as its first failing scored check's name and
+     * reason, as in "criteria: the report never names the variance", at
+     * most 500 characters; empty when every scored check passed or the try
+     * was not graded.
+     * </pre>
+     *
+     * <code>string failure = 11 [json_name = "failure"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFailure() {
+      failure_ = getDefaultInstance().getFailure();
+      bitField0_ = (bitField0_ & ~0x00000400);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Why the try failed, as its first failing scored check's name and
+     * reason, as in "criteria: the report never names the variance", at
+     * most 500 characters; empty when every scored check passed or the try
+     * was not graded.
+     * </pre>
+     *
+     * <code>string failure = 11 [json_name = "failure"];</code>
+     * @param value The bytes for failure to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailureBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      failure_ = value;
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.evalrun.v1.EvalRunTry)

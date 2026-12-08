@@ -27,10 +27,16 @@
  *     an answer longer than the session keeps inline, a call that never
  *     returned, the platform's own server and a name no file can carry are
  *     each noted and get no mock (or the head the session kept);
- *   - the rubric's FAIL line comes from the judge's failing reason, else
- *     the eval run's, else the caller's own thumbs-down note (another
- *     person's is not theirs to quote), else a placeholder; a named skill
- *     adds a `tool_used: Skill` check; the message's files are noted;
+ *   - the rubric's PASS line is the caller's sentence, else a line to fill
+ *     in; its FAIL line is the caller's sentence, else the judge's failing
+ *     reason, else the eval run's, else the caller's own thumbs-down note
+ *     (another person's is not theirs to quote), else a placeholder; a
+ *     named skill adds a `tool_used: Skill` check;
+ *   - the conversation's files, this turn's and the earlier turns', go
+ *     under `files/` once each with `context.add_dirs` (beside the history
+ *     when there is one), smallest first within the budget, a repeated name
+ *     numbered; one past the budget, gone or not the caller's is a note in
+ *     words, never an id;
  *   - every case built here loads through `readEvalFolder` with no finding;
  *     an event of the session that belongs to no run is no turn; a store
  *     fault reading the session or an earlier run is thrown as it came;
@@ -65,14 +71,31 @@ import type { Store } from "../../../store/interface.js";
 import { RunEventsBuilder, appendRunEvents } from "../../session/events/__tests__/run-events-fixture.js";
 import { draftOf } from "../../session/events/codec.js";
 import type { BuiltCase } from "../case-from-run.js";
+import type { CaseFileReader, CaseInputFile } from "../case-from-run.js";
 import { DEFAULT_CASE_NAME, buildCaseFromRun, caseArchiveOf, caseSkillOf, suggestCaseName } from "../case-from-run.js";
-import { evalCaseTooLargeMessage } from "../constants.js";
+import { MAX_CASE_INPUT_BYTES, evalCaseTooLargeMessage } from "../constants.js";
 
 const ORG = "acme";
 const SESSION = "ses_1";
 const CALLER = "acc_dana";
 const logger = createLogger({ level: "error", pretty: false, write: () => {} });
 const decoder = new TextDecoder();
+
+/** A conversation that was sent no file, and a caller who gave no sentence. */
+const noFiles: CaseFileReader = () => Promise.reject(new Error("the run was sent no file"));
+const PLAIN = { passWhen: "", failWhen: "", files: noFiles };
+
+/** A reader over named files: id → [filename, text, size]; an id it lacks is gone or not the caller's. */
+function filesOf(entries: Record<string, readonly [string, string, number?]>): CaseFileReader {
+  return (id) => {
+    const entry = entries[id];
+    if (entry === undefined) return Promise.resolve(undefined);
+    const [filename, text, size] = entry;
+    const bytes = new TextEncoder().encode(text);
+    const file: CaseInputFile = { filename, sizeBytes: size ?? bytes.length, read: () => Promise.resolve(bytes) };
+    return Promise.resolve(file);
+  };
+}
 
 let temp: TempStore;
 
@@ -161,7 +184,7 @@ describe("a case from a single turn", () => {
         ])
         .turnMessage("I could not refund it."),
     );
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "", skill: "", callerId: CALLER, ...PLAIN });
 
     expect(built.caseName).toBe("refund-order-1042");
     expect(fileOf(built, "prompt.md")).toBe("---\n---\nRefund order 1042.\n");
@@ -203,7 +226,7 @@ describe("a case from a single turn", () => {
         .turnMessage("", [{ id: "c5", name: "ask_question", mcpServer: "deepwiki", result: "It uses Temporal." }])
         .turnMessage("Done."),
     );
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "ask", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "ask", skill: "", callerId: CALLER, ...PLAIN });
 
     expect(JSON.parse(fileOf(built, "mocks/deepwiki/_tools.json") ?? "null")).toEqual({
       tools: [
@@ -252,7 +275,7 @@ describe("a case from a single turn", () => {
         ])
         .turnMessage("Done."),
     );
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "ask", skill: "", callerId: CALLER, suiteText: (path) => suiteFiles.get(path) });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "ask", skill: "", callerId: CALLER, ...PLAIN, suiteText: (path) => suiteFiles.get(path) });
 
     expect(JSON.parse(fileOf(built, "mocks/deepwiki/_tools.json") ?? "null")).toEqual({
       tools: [
@@ -277,7 +300,7 @@ describe("a case from a single turn", () => {
         .user("And email the customer.", "q2")
         .turnMessage("Refunded, and emailed."),
     );
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "", skill: "", callerId: CALLER, ...PLAIN });
     expect(fileOf(built, "prompt.md")).toBe("---\n---\nRefund order 1042.\n\nAnd email the customer.\n");
   });
 
@@ -287,7 +310,7 @@ describe("a case from a single turn", () => {
     const rule = "---\nA lone rule, then the request.";
     for (const [id, request] of [["run_block", block], ["run_rule", rule]] as const) {
       const run = await seedRun(runRow(id, request), new RunEventsBuilder(id).user(request));
-      const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "sent", skill: "", callerId: CALLER });
+      const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "sent", skill: "", callerId: CALLER, ...PLAIN });
       const suite = readEvalFolder(inMemoryPluginFiles(new Map(built.files.map((file) => [file.path, file.bytes]))));
       expect(suite.findings).toEqual([]);
       const [loaded] = suite.cases;
@@ -310,7 +333,7 @@ describe("a case from a single turn", () => {
       runRow("run_3", "File it."),
       new RunEventsBuilder("run_3").user("File it.").turnMessage("", [{ id: "c1", name: "create_issue", mcpServer: "tracker" }]),
     );
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "file-it", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "file-it", skill: "", callerId: CALLER, ...PLAIN });
     expect(built.notes).toEqual(["tracker.create_issue never returned, so it has no mock"]);
     expect(built.files.some((file) => file.path.includes("/mocks/"))).toBe(false);
     expectLoads(built);
@@ -318,11 +341,88 @@ describe("a case from a single turn", () => {
 
   it("prompts with the run's request when the turn recorded none, and a run with no session has no history", async () => {
     const run = await seedRun(runRow("run_3", "  What is the refund window?  ", "", ["file_01receipt", "file_01photo"]));
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "window", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "window", skill: "", callerId: CALLER, ...PLAIN, files: filesOf({}) });
     expect(fileOf(built, "prompt.md")).toBe("---\n---\nWhat is the refund window?\n");
     expect(fileOf(built, "history.jsonl")).toBeUndefined();
-    expect(built.notes).toEqual(["the message's files are not part of the case: file_01receipt, file_01photo"]);
+    expect(built.notes).toEqual(["2 files sent in the conversation are no longer there or not yours to read, so the case runs without them"]);
     expectLoads(built);
+  });
+});
+
+describe("a case keeps the files its conversation was sent", () => {
+  it("writes the turn's files under files/ with context.add_dirs, and a try reads them from the case", async () => {
+    const run = await seedRun(runRow("run_3", "Write the variance report.", "", ["file_ledger", "file_notes"]));
+    const built = await buildCaseFromRun(temp.store, logger, {
+      run,
+      caseName: "report",
+      skill: "",
+      callerId: CALLER,
+      ...PLAIN,
+      files: filesOf({ file_ledger: ["ledger.csv", "account,amount\nrent,1200\n"], file_notes: ["notes.txt", "Q3"] }),
+    });
+    expect(fileOf(built, "files/ledger.csv")).toBe("account,amount\nrent,1200\n");
+    expect(fileOf(built, "files/notes.txt")).toBe("Q3");
+    expect(fileOf(built, "case.yaml")).toBe('schema_version: "1.1"\nname: report\ncontext:\n  add_dirs:\n    - files\n');
+    expect(built.notes).toEqual([]);
+    const suite = readEvalFolder(inMemoryPluginFiles(new Map(built.files.map((file) => [file.path, file.bytes]))));
+    expect(suite.findings).toEqual([]);
+    expect(suite.cases[0]?.context.addDirs).toEqual(["files"]);
+  });
+
+  it("keeps an earlier turn's file once, beside the history, and numbers a second file of one name", async () => {
+    await seedSession();
+    await seedRun(runRow("run_1", "Here is the ledger.", SESSION, ["file_ledger"]), new RunEventsBuilder("run_1").user("Here is the ledger.").turnMessage("Read it."));
+    const run = await seedRun(
+      runRow("run_3", "Now the report, with this ledger too.", SESSION, ["file_ledger", "file_ledger_b"]),
+      new RunEventsBuilder("run_3").user("Now the report, with this ledger too.").turnMessage("No."),
+    );
+    const built = await buildCaseFromRun(temp.store, logger, {
+      run,
+      caseName: "follow-up",
+      skill: "",
+      callerId: CALLER,
+      ...PLAIN,
+      files: filesOf({ file_ledger: ["ledger.csv", "first"], file_ledger_b: ["ledger.csv", "second"] }),
+    });
+    expect(fileOf(built, "files/ledger.csv")).toBe("first");
+    expect(fileOf(built, "files/ledger (2).csv")).toBe("second");
+    expect(built.files.filter((file) => file.path.startsWith("follow-up/files/"))).toHaveLength(2);
+    expect(fileOf(built, "case.yaml")).toBe(
+      'schema_version: "1.1"\nname: follow-up\ncontext:\n  history_file: history.jsonl\n  add_dirs:\n    - files\n',
+    );
+    expectLoads(built);
+  });
+
+  it("keeps the smallest files within the budget and names in words each one left out, never by id", async () => {
+    const big = MAX_CASE_INPUT_BYTES - 5;
+    const run = await seedRun(runRow("run_3", "Reconcile.", "", ["file_big", "file_small", "file_huge", "file_gone", "file_hidden"]));
+    const built = await buildCaseFromRun(temp.store, logger, {
+      run,
+      caseName: "reconcile",
+      skill: "",
+      callerId: CALLER,
+      ...PLAIN,
+      files: filesOf({
+        file_big: ["ledger-2025.csv", "x", big],
+        file_small: ["notes.txt", "small text"],
+        file_huge: ["scan.pdf", "y", 12 * 1024 * 1024],
+      }),
+    });
+    expect(fileOf(built, "files/notes.txt")).toBe("small text");
+    expect(fileOf(built, "files/ledger-2025.csv")).toBeUndefined();
+    expect(built.notes).toEqual([
+      "ledger-2025.csv (8 MB) is too large to keep with the case, so the case runs without it",
+      "scan.pdf (12 MB) is too large to keep with the case, so the case runs without it",
+      "2 files sent in the conversation are no longer there or not yours to read, so the case runs without them",
+    ]);
+    expect(built.notes.join(" ")).not.toContain("file_");
+    expectLoads(built);
+  });
+
+  it("writes no case.yaml and no files/ for a conversation sent no file", async () => {
+    const built = await buildCaseFromRun(temp.store, logger, { run: await seedRun(runRow("run_3", "Hi.", "")), caseName: "hi", skill: "", callerId: CALLER, ...PLAIN });
+    expect(fileOf(built, "case.yaml")).toBeUndefined();
+    expect(built.files.some((file) => file.path.includes("/files/"))).toBe(false);
   });
 });
 
@@ -349,7 +449,7 @@ describe("a case from a turn that continues a conversation", () => {
     const run = await seedConversation();
     // A later turn in the session is no part of this one's history.
     await seedRun(runRow("run_4", "Thanks."), new RunEventsBuilder("run_4").user("Thanks."));
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER, ...PLAIN });
 
     const history = fileOf(built, "history.jsonl") ?? "";
     const parsed = parseTranscript(history, { requirePairing: true });
@@ -374,18 +474,18 @@ describe("a case from a turn that continues a conversation", () => {
     await seedRun(at("run_1", "Before.", 1_000), new RunEventsBuilder("run_1").user("Before.").turnMessage("Done before."));
     await seedRun(at("run_4", "After.", 3_000), new RunEventsBuilder("run_4").user("After.").turnMessage("Done after."));
     const silent = await seedRun(at("run_3", "The silent turn.", 2_000));
-    const built = await buildCaseFromRun(temp.store, logger, { run: silent, caseName: "silent", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run: silent, caseName: "silent", skill: "", callerId: CALLER, ...PLAIN });
     const history = fileOf(built, "history.jsonl") ?? "";
     expect(history).toContain("Before.");
     expect(history).not.toContain("After.");
 
     const unstamped = await seedRun(runRow("run_5", "No stamp."));
-    expect(fileOf(await buildCaseFromRun(temp.store, logger, { run: unstamped, caseName: "unstamped", skill: "", callerId: CALLER }), "history.jsonl")).toBeUndefined();
+    expect(fileOf(await buildCaseFromRun(temp.store, logger, { run: unstamped, caseName: "unstamped", skill: "", callerId: CALLER, ...PLAIN }), "history.jsonl")).toBeUndefined();
   });
 
   it("notes that the Claude Agent harness cannot resume the history", async () => {
     const run = await seedConversation(Harness.CLAUDE);
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "on-claude", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "on-claude", skill: "", callerId: CALLER, ...PLAIN });
     expect(built.notes).toContain(
       "the conversation ran on the Claude Agent harness, which cannot resume a recorded history: the case runs on the Stigmer harness only",
     );
@@ -400,7 +500,7 @@ describe("a case from a turn that continues a conversation", () => {
       schema: SessionSchema,
       admit: () => undefined,
     });
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER, ...PLAIN });
     expect(parseTranscript(fileOf(built, "history.jsonl") ?? "", { requirePairing: true }).ok).toBe(true);
   });
 
@@ -418,14 +518,14 @@ describe("a case from a turn that continues a conversation", () => {
         },
       });
     for (const kind of [ApiResourceKind.session, ApiResourceKind.run]) {
-      await expect(buildCaseFromRun(failing(kind), logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER })).rejects.toThrow("disk unavailable");
+      await expect(buildCaseFromRun(failing(kind), logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER, ...PLAIN })).rejects.toThrow("disk unavailable");
     }
   });
 
   it("writes the history when the session's row is gone, as a Stigmer conversation", async () => {
     const run = await seedConversation();
     await temp.store.deleteResource(ApiResourceKind.session, SESSION);
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "cite-the-bug", skill: "", callerId: CALLER, ...PLAIN });
     expect(fileOf(built, "history.jsonl")).toContain("Add a changelog entry.");
     expectLoads(built);
   });
@@ -438,7 +538,7 @@ describe("a case's rubric", () => {
   }
 
   const failLine = async (skill = ""): Promise<BuiltCase> =>
-    buildCaseFromRun(temp.store, logger, { run: await seedTurn(), caseName: "refund-it", skill, callerId: CALLER });
+    buildCaseFromRun(temp.store, logger, { run: await seedTurn(), caseName: "refund-it", skill, callerId: CALLER, ...PLAIN });
 
   it("names what went wrong by the judge's failing reason first", async () => {
     await seedScore("scr_eval", { metric: "eval", source: ScoreSource.eval, passed: false, reason: "the eval said so", by: "sys" });
@@ -462,6 +562,23 @@ describe("a case's rubric", () => {
     expect(criteria).not.toContain("someone else's");
   });
 
+  it("writes the caller's own sentences as the PASS and FAIL lines, over any score", async () => {
+    await seedScore("scr_judge", { metric: "judge", source: ScoreSource.judge, passed: false, reason: "refused a valid refund", by: "sys" });
+    const built = await buildCaseFromRun(temp.store, logger, {
+      run: await seedTurn(),
+      caseName: "refund-it",
+      skill: "",
+      callerId: CALLER,
+      ...PLAIN,
+      passWhen: "  refunds order 1042 and says so ",
+      failWhen: "it never wrote the report!",
+    });
+    expect(fileOf(built, "graders/criteria.md")).toBe(
+      "---\ntype: llm\n---\n\nPASS if the response does this: refunds order 1042 and says so.\nFAIL if the response repeats what went wrong in the run this case was made from: it never wrote the report!\n",
+    );
+    expectLoads(built);
+  });
+
   it("leaves a placeholder when nothing says what went wrong, and adds a skill check by name", async () => {
     const built = await failLine("thermos:refund-policy");
     expect(fileOf(built, "graders/criteria.md")).toContain("FAIL if <what a wrong or missing response looks like>.\n");
@@ -469,7 +586,7 @@ describe("a case's rubric", () => {
       "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?refund-policy\"'\n---\n",
     );
     expectLoads(built);
-    const bare = await buildCaseFromRun(temp.store, logger, { run: runRow("run_3", "Refund it."), caseName: "bare", skill: "thermos:refund.policy", callerId: CALLER });
+    const bare = await buildCaseFromRun(temp.store, logger, { run: runRow("run_3", "Refund it."), caseName: "bare", skill: "thermos:refund.policy", callerId: CALLER, ...PLAIN });
     expect(fileOf(bare, "graders/skill-fired.md")).toContain("refund\\.policy");
   });
 });
@@ -478,7 +595,7 @@ describe("caseArchiveOf", () => {
   it("zips the case as the CLI zips a folder, its digest the archive's, and refuses one past the inline limit", async () => {
     await seedSession();
     const run = await seedRun(runRow("run_3", "Refund it."), new RunEventsBuilder("run_3").user("Refund it."));
-    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "refund-it", skill: "", callerId: CALLER });
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "refund-it", skill: "", callerId: CALLER, ...PLAIN });
     const archive = caseArchiveOf(built);
     expect([archive.caseName, archive.digest]).toEqual(["refund-it", createHash("sha256").update(archive.artifact).digest("hex")]);
     let refused: unknown;

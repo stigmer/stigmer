@@ -28,6 +28,11 @@
  *     criterion whose reason says it was not checked and why. Its graders
  *     are never consulted: an empty run would pass a `max: 0` grader.
  *
+ * Why a graded try failed is its first failing scored criterion as
+ * "<name>: <reason>", cut to 500 ({@link tryFailureOf}): the try's slot in
+ * the eval run's status carries it, so a reader of the run learns why a
+ * case failed without reading each try's score.
+ *
  * Written through `replaceUnlessGraded` (domain/score/record.ts), so a
  * retried activity that meets its earlier attempt's score keeps it, and a
  * grade replaces an earlier not-graded record.
@@ -141,6 +146,22 @@ export function gradedEvalScore(
     });
   }
   return score;
+}
+
+/**
+ * Why a graded try failed (the module header): its first failing scored
+ * grader as "<criterion name>: <reason>", or the name alone when the
+ * grader gave no reason, cut to 500; "" when every scored grader passed.
+ */
+export function tryFailureOf(graded: GradedTry): string {
+  const names = criterionNames(graded.graders);
+  for (const [index, verdict] of graded.verdicts.entries()) {
+    if (isNotGraded(verdict) || verdict.passed || graded.scoring[index]?.scored === false) continue;
+    const name = names[index] ?? `grader-${index + 1}`;
+    const reason = verdict.reason.trim();
+    return cutReason(reason === "" ? name : `${name}: ${reason}`);
+  }
+  return "";
 }
 
 /** The failing eval score of a try its case stopped (the module header); `why` as "the scaffold failed". */

@@ -8,7 +8,8 @@
 //   - a run that does not exist is NOT_FOUND, from both methods;
 //   - a request the contract refuses is INVALID_ARGUMENT before anything is
 //     read: a case name that is no directory name, an add that names no
-//     eval, and a tag `latest`, which always names the current version.
+//     eval, a tag `latest`, which always names the current version, and a
+//     PASS or FAIL sentence of more than one line or 500 characters.
 //
 // Out of scope here: every arm that needs a finished conversation (a case
 // built from a two-turn conversation, its mock and its history; the case
@@ -68,5 +69,13 @@ describe("an eval case from a run: refusals before a run is read", () => {
       Code.InvalidArgument,
       "the tag latest",
     );
+  });
+
+  it("[rpc:EvalQueryController.buildCaseFromRun] [rpc:EvalCommandController.addCaseFromRun] refuses a PASS or FAIL sentence of more than one line or 500 characters", async () => {
+    const eval_ = { org: tenancy.org, slug: uniqueName("ecr-eval") };
+    await expectGrpcCode(() => clients.evalQuery.buildCaseFromRun({ runId: MISSING_RUN, passWhen: "one line\nand another" }), Code.InvalidArgument, "a PASS sentence of two lines");
+    await expectGrpcCode(() => clients.evalQuery.buildCaseFromRun({ runId: MISSING_RUN, failWhen: "x".repeat(501) }), Code.InvalidArgument, "a FAIL sentence past 500 characters");
+    await expectGrpcCode(() => clients.evalCommand.addCaseFromRun({ runId: MISSING_RUN, eval: eval_, passWhen: "x".repeat(501) }), Code.InvalidArgument, "an add's PASS sentence past 500 characters");
+    await expectGrpcCode(() => clients.evalCommand.addCaseFromRun({ runId: MISSING_RUN, eval: eval_, failWhen: "tab\there" }), Code.InvalidArgument, "an add's FAIL sentence with a control character");
   });
 });

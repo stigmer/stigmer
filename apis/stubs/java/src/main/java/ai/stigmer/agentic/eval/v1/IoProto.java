@@ -141,14 +141,17 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "l\022.\n\023artifact_upload_ref\030\002 \001(\tR\021artifact" +
       "UploadRef\022\037\n\013ttl_seconds\030\003 \001(\005R\nttlSecon" +
       "ds\"A\n\013EvalArchive\022\032\n\010artifact\030\001 \001(\014R\010art" +
-      "ifact\022\026\n\006digest\030\002 \001(\tR\006digest\"\235\001\n\033BuildE" +
+      "ifact\022\026\n\006digest\030\002 \001(\tR\006digest\"\225\002\n\033BuildE" +
       "valCaseFromRunRequest\022\035\n\006run_id\030\001 \001(\tB\006\272" +
       "H\003\310\001\001R\005runId\022?\n\tcase_name\030\002 \001(\tB\"\272H\037r\035\030?" +
       "2\031^$|^[a-z0-9][a-z0-9._-]*$R\010caseName\022\036\n" +
-      "\005skill\030\003 \001(\tB\010\272H\005r\003\030\310\001R\005skill\"x\n\017EvalCas" +
+      "\005skill\030\003 \001(\tB\010\272H\005r\003\030\310\001R\005skill\022:\n\tpass_wh" +
+      "en\030\004 \001(\tB\035\272H\032r\030\030\364\0032\023^[^\\x00-\\x1f\\x7f]*$R" +
+      "\010passWhen\022:\n\tfail_when\030\005 \001(\tB\035\272H\032r\030\030\364\0032\023" +
+      "^[^\\x00-\\x1f\\x7f]*$R\010failWhen\"x\n\017EvalCas" +
       "eArchive\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022\032\n" +
       "\010artifact\030\002 \001(\014R\010artifact\022\026\n\006digest\030\003 \001(" +
-      "\tR\006digest\022\024\n\005notes\030\004 \003(\tR\005notes\"\301\002\n\031AddE" +
+      "\tR\006digest\022\024\n\005notes\030\004 \003(\tR\005notes\"\271\003\n\031AddE" +
       "valCaseFromRunRequest\022\035\n\006run_id\030\001 \001(\tB\006\272" +
       "H\003\310\001\001R\005runId\022P\n\004eval\030\002 \001(\01324.ai.stigmer." +
       "commons.apiresource.ApiResourceReference" +
@@ -156,7 +159,10 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "\030?2\031^$|^[a-z0-9][a-z0-9._-]*$R\010caseName\022" +
       "\036\n\005skill\030\004 \001(\tB\010\272H\005r\003\030\310\001R\005skill\022\030\n\007messa" +
       "ge\030\005 \001(\tR\007message\0228\n\003tag\030\006 \001(\tB&\272H#r!\030\200\001" +
-      "2\024^$|^[a-zA-Z0-9._-]+$Z\006latestR\003tag\"\202\001\n\026" +
+      "2\024^$|^[a-zA-Z0-9._-]+$Z\006latestR\003tag\022:\n\tp" +
+      "ass_when\030\007 \001(\tB\035\272H\032r\030\030\364\0032\023^[^\\x00-\\x1f\\x" +
+      "7f]*$R\010passWhen\022:\n\tfail_when\030\010 \001(\tB\035\272H\032r" +
+      "\030\030\364\0032\023^[^\\x00-\\x1f\\x7f]*$R\010failWhen\"\202\001\n\026" +
       "EvalArchiveDownloadUrl\022\020\n\003url\030\001 \001(\tR\003url" +
       "\022\037\n\013ttl_seconds\030\002 \001(\005R\nttlSeconds\022\035\n\nsiz" +
       "e_bytes\030\003 \001(\003R\tsizeBytes\022\026\n\006digest\030\004 \001(\t" +
@@ -234,7 +240,7 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_eval_v1_BuildEvalCaseFromRunRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_BuildEvalCaseFromRunRequest_descriptor,
-        new java.lang.String[] { "RunId", "CaseName", "Skill", });
+        new java.lang.String[] { "RunId", "CaseName", "Skill", "PassWhen", "FailWhen", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseArchive_descriptor =
       getDescriptor().getMessageType(6);
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseArchive_fieldAccessorTable = new
@@ -246,7 +252,7 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_eval_v1_AddEvalCaseFromRunRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_AddEvalCaseFromRunRequest_descriptor,
-        new java.lang.String[] { "RunId", "Eval", "CaseName", "Skill", "Message", "Tag", });
+        new java.lang.String[] { "RunId", "Eval", "CaseName", "Skill", "Message", "Tag", "PassWhen", "FailWhen", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchiveDownloadUrl_descriptor =
       getDescriptor().getMessageType(8);
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchiveDownloadUrl_fieldAccessorTable = new
