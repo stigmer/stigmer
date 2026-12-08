@@ -759,6 +759,7 @@ EvalRunTry is one try: one run in a fresh conversation.
     costUsd: { type: "number", description: "The try's estimated model cost, AI-graded checks included, in US dollars." },
     durationSeconds: { type: "number", description: "How long the try ran, in seconds." },
     aborted: { type: "EvalRunAbort", description: "Set when a mock stopped the try: its input guard was violated, its agent ended the run, or the agent mocks' call budget ran out.", typeDescriptionLink: "#evalrunabort" },
+    failure: { type: "string", description: "Why the try failed, as its first failing scored check's name and reason, as in \"criteria: the report never names the variance\", at most 500 characters; empty when every scored check passed or the try was not graded." },
   }}
 />
 

@@ -1493,6 +1493,7 @@ describe("an AI-graded indicator", () => {
       ],
     );
     expect(result).toMatchObject({ state: "graded", score: 1, notGradedReason: "" });
+    expect(result.failure).toBeUndefined();
     const [score] = (
       await listRunScores(temp.store, capturingLogger().logger, start.runId)
     ).filter((written) => written.spec?.source === ScoreSource.eval);
@@ -1525,6 +1526,7 @@ describe("an AI-graded indicator", () => {
       [[failing, failing, failing], []],
     );
     expect(result).toMatchObject({ state: "graded", score: 0 });
+    expect(result.failure).toMatch(/: 0 of 3 votes passed: misses the rename$/);
   });
 });
 

@@ -27,7 +27,8 @@
  *     verdict replaces the pending score, the session is deleted and the
  *     budget settled with the judge's spend; an unreadable answer, a cost
  *     cap and a refused start each leave the run not graded with its
- *     reason and settle; a limit refusal records the reason without a
+ *     reason and settle, a keyless organization's refusal saying the
+ *     judge's model has no key; a limit refusal records the reason without a
  *     judge; a judge run, a run of no agent and a run outside the sample
  *     are skipped.
  */
@@ -84,6 +85,7 @@ import {
 import {
   JUDGE_COST_CAP_REASON,
   JUDGE_LIMIT_REACHED_REASON,
+  JUDGE_NO_KEY_REASON,
   JUDGE_NOT_STARTED_REASON,
   JUDGE_RUN_FAILED_REASON,
   JUDGE_SOURCE_REFUSED_MESSAGE,
@@ -112,6 +114,8 @@ import {
   silentLogger,
 } from "../../../extensions/__tests__/composed-support.js";
 import { GradingCallerRefusedError } from "../../../extensions/grading-caller.js";
+import { failedPreconditionError } from "../../../pipeline/errors.js";
+import { PROVIDER_KEY_REQUIRED } from "../../../domain/run/require-model-provider.js";
 import { visibilityWrite, writeLandsMidUpdate } from "../../../pipeline/__tests__/race-support.js";
 import { generateId } from "../../../pipeline/steps/defaults.js";
 import { createJudgeActivities } from "../judge-activities.js";
@@ -672,17 +676,19 @@ describe("the judge's activities", () => {
     });
   }
 
-  it("answer every refusal, a keyless organization's FAILED_PRECONDITION among them, as not started", async () => {
+  it("answer a keyless organization's refusal as no key, and every other refusal as not started", async () => {
     const agentId = await newAgent();
     await newScoringRule(agentId);
+    const keyless = "This organization has no Anthropic key for model 'claude-sonnet-4-6', so the run was not started. An admin can add one in Models & providers.";
     for (const [refusal, reason] of [
       [
-        new ConnectError(
-          "This organization has no Anthropic key for model 'claude-sonnet-4-6', so the run was not started. An admin can add one in Models & providers.",
-          Code.FailedPrecondition,
-        ),
-        JUDGE_NOT_STARTED_REASON,
+        failedPreconditionError(keyless, {
+          reason: PROVIDER_KEY_REQUIRED,
+          metadata: { org: "acme", provider: "anthropic", model: "claude-sonnet-4-6" },
+        }),
+        JUDGE_NO_KEY_REASON,
       ],
+      [new ConnectError(keyless, Code.FailedPrecondition), JUDGE_NOT_STARTED_REASON],
       [new ConnectError("organization is being deleted", Code.PermissionDenied), JUDGE_NOT_STARTED_REASON],
     ] as const) {
       const runId = (await seedRun({ agentId })).metadata!.id;

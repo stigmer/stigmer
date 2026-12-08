@@ -133,7 +133,7 @@ message EvalArchive {
 
 // BuildEvalCaseFromRunRequest asks for one eval case built from a run: the
 // turn the run answered, the conversation before it, the tool answers it
-// got and a rubric to fill in.
+// got, the files the conversation was sent and a rubric.
 message BuildEvalCaseFromRunRequest {
   // The run whose turn becomes the case. It must have ended.
   string run_id = 1 [(buf.validate.field).required = true];
@@ -147,6 +147,22 @@ message BuildEvalCaseFromRunRequest {
   // A skill the run should have read and did not, as "<plugin>:<skill>":
   // the case gains a check that the skill is read. Empty adds none.
   string skill = 3 [(buf.validate.field).string.max_len = 200];
+
+  // What a good answer does, in one sentence, as in "writes report.md
+  // naming each variance over 5%": the rubric's PASS line. Empty leaves a
+  // line to fill in.
+  string pass_when = 4 [
+    (buf.validate.field).string.max_len = 500,
+    (buf.validate.field).string.pattern = "^[^\\x00-\\x1f\\x7f]*$"
+  ];
+
+  // What went wrong, in one sentence: the rubric's FAIL line. Empty takes
+  // the run's AI judge's first failing reason, else its eval run's, else
+  // the caller's own thumbs-down note.
+  string fail_when = 5 [
+    (buf.validate.field).string.max_len = 500,
+    (buf.validate.field).string.pattern = "^[^\\x00-\\x1f\\x7f]*$"
+  ];
 }
 
 // EvalCaseArchive is one eval case folder as a ZIP archive: the case's
@@ -176,7 +192,9 @@ message AddEvalCaseFromRunRequest {
   string run_id = 1 [(buf.validate.field).required = true];
 
   // The eval to add the case to, by slug or id; its organization must be
-  // the run's. Its version is ignored: the case joins the current one.
+  // the run's. Its version is ignored: the case joins the current one. A
+  // slug the organization holds no eval under makes that eval, holding
+  // the case alone.
   ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [(buf.validate.field).required = true];
 
   // The case's directory name. Empty suggests one from the request. A name
@@ -197,6 +215,20 @@ message AddEvalCaseFromRunRequest {
     (buf.validate.field).string.pattern = "^$|^[a-zA-Z0-9._-]+$",
     (buf.validate.field).string.max_len = 128,
     (buf.validate.field).string.not_in = "latest"
+  ];
+
+  // What a good answer does, in one sentence: the rubric's PASS line, as
+  // BuildEvalCaseFromRunRequest.pass_when.
+  string pass_when = 7 [
+    (buf.validate.field).string.max_len = 500,
+    (buf.validate.field).string.pattern = "^[^\\x00-\\x1f\\x7f]*$"
+  ];
+
+  // What went wrong, in one sentence: the rubric's FAIL line, as
+  // BuildEvalCaseFromRunRequest.fail_when.
+  string fail_when = 8 [
+    (buf.validate.field).string.max_len = 500,
+    (buf.validate.field).string.pattern = "^[^\\x00-\\x1f\\x7f]*$"
   ];
 }
 

@@ -26,6 +26,7 @@ import type { ContentAddressedArchiveStore } from "../../../archive/content-stor
 import { S3ArtifactStorage } from "../../../artifactstorage/s3-storage.js";
 import { UNBOUND_CREDENTIAL_BINDING } from "../../../authorization/__tests__/unbound-credential-binding.js";
 import { silentLogger } from "../../../extensions/__tests__/composed-support.js";
+import { untouchable } from "../../../pipeline/__tests__/support.js";
 import { createApiResourceInterceptor } from "../../../pipeline/interceptors/apiresource.js";
 import { createVerifierChainInterceptor } from "../../../pipeline/interceptors/auth.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
@@ -91,6 +92,7 @@ describe("an eval's download links", () => {
           artifactStorage: archives,
           staging: newArchiveStaging(bucket, silentLogger),
           credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+          fileBlobs: untouchable("fileBlobs"),
         });
       },
       {

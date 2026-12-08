@@ -75,13 +75,15 @@ class EvalCommandControllerServicer(object):
     def addCaseFromRun(self, request, context):
         """Add a case built from a run (as buildCaseFromRun builds it) to an
         eval, as a new version holding the current version's files and the
-        case.
+        case. An eval named by a slug the run's organization does not hold is
+        made, holding the case alone, as a push of a new slug makes one.
 
         Error Cases:
 
-        - NOT_FOUND: no such run, or no such eval
-        - PERMISSION_DENIED: the caller may not view the run, or may not edit
-        the eval
+        - NOT_FOUND: no such run, or no eval of that id
+        - PERMISSION_DENIED: the caller may not view the run, may not edit
+        the eval, or may not create evals in the organization when the slug
+        names none
         - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
         run's organization
         - ALREADY_EXISTS: the eval already holds a case of that name

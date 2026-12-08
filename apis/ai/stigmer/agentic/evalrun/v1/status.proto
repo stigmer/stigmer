@@ -285,6 +285,12 @@ message EvalRunTry {
   // agent ended the run, or the agent mocks' call budget ran out. The try
   // scores 0 and error stays empty, as Claude Code reports it.
   EvalRunAbort aborted = 10;
+
+  // Why the try failed, as its first failing scored check's name and
+  // reason, as in "criteria: the report never names the variance", at
+  // most 500 characters; empty when every scored check passed or the try
+  // was not graded.
+  string failure = 11;
 }
 
 // EvalRunAbort says which mock stopped a try, and why.

@@ -422,11 +422,11 @@ Eval evalResource = client.eval.delete("evs_01j5q3k7m8r2s4tnz2hfp0q0c3");
 
 ### addCaseFromRun
 
-Add a case built from a run (as buildCaseFromRun builds it) to an eval, as a new version holding the current version's files and the case.
+Add a case built from a run (as buildCaseFromRun builds it) to an eval, as a new version holding the current version's files and the case. An eval named by a slug the run's organization does not hold is made, holding the case alone, as a push of a new slug makes one.
 
 Error Cases:
 
-- NOT_FOUND: no such run, or no such eval - PERMISSION_DENIED: the caller may not view the run, or may not edit the eval - FAILED_PRECONDITION: the run has not ended, or the eval is not of the run's organization - ALREADY_EXISTS: the eval already holds a case of that name
+- NOT_FOUND: no such run, or no eval of that id - PERMISSION_DENIED: the caller may not view the run, may not edit the eval, or may not create evals in the organization when the slug names none - FAILED_PRECONDITION: the run has not ended, or the eval is not of the run's organization - ALREADY_EXISTS: the eval already holds a case of that name
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -438,6 +438,8 @@ const evalResource = await stigmer.eval.addCaseFromRun({
   skill: "...",
   message: "...",
   tag: "...",
+  passWhen: "...",
+  failWhen: "...",
 });
 ```
 </Tab>
@@ -450,6 +452,8 @@ evalResource, err := client.Eval.AddCaseFromRun(ctx, &evalv1.AddEvalCaseFromRunR
   Skill:    "...",
   Message:  "...",
   Tag:      "...",
+  PassWhen: "...",
+  FailWhen: "...",
 })
 ```
 </Tab>
@@ -462,6 +466,8 @@ eval_resource = client.evals.add_case_from_run(io_pb2.AddEvalCaseFromRunRequest(
     skill="...",
     message="...",
     tag="...",
+    pass_when="...",
+    fail_when="...",
 ))
 ```
 </Tab>
@@ -474,6 +480,8 @@ Eval evalResource = client.eval.addCaseFromRun(AddEvalCaseFromRunRequest.newBuil
     .setSkill("...")
     .setMessage("...")
     .setTag("...")
+    .setPassWhen("...")
+    .setFailWhen("...")
     .build());
 ```
 </Tab>
@@ -500,6 +508,8 @@ const evalCaseArchive = await stigmer.eval.buildCaseFromRun({
   runId: "...",
   caseName: "...",
   skill: "...",
+  passWhen: "...",
+  failWhen: "...",
 });
 ```
 </Tab>
@@ -509,6 +519,8 @@ evalCaseArchive, err := client.Eval.BuildCaseFromRun(ctx, &evalv1.BuildEvalCaseF
   RunId:    "...",
   CaseName: "...",
   Skill:    "...",
+  PassWhen: "...",
+  FailWhen: "...",
 })
 ```
 </Tab>
@@ -518,6 +530,8 @@ eval_case_archive = client.evals.build_case_from_run(io_pb2.BuildEvalCaseFromRun
     run_id="...",
     case_name="...",
     skill="...",
+    pass_when="...",
+    fail_when="...",
 ))
 ```
 </Tab>
@@ -527,6 +541,8 @@ EvalCaseArchive evalCaseArchive = client.eval.buildCaseFromRun(BuildEvalCaseFrom
     .setRunId("...")
     .setCaseName("...")
     .setSkill("...")
+    .setPassWhen("...")
+    .setFailWhen("...")
     .build());
 ```
 </Tab>
@@ -777,6 +793,8 @@ AddEvalCaseFromRunRequest asks for a run's turn built as a case (as buildCaseFro
     skill: { type: "string", description: "A skill the run should have read and did not, as \"<plugin>:<skill>\"." },
     message: { type: "string", description: "The new version's message." },
     tag: { type: "string", description: "Optional tag to move to the new version." },
+    passWhen: { type: "string", description: "What a good answer does, in one sentence: the rubric's PASS line, as BuildEvalCaseFromRunRequest.pass_when." },
+    failWhen: { type: "string", description: "What went wrong, in one sentence: the rubric's FAIL line, as BuildEvalCaseFromRunRequest.fail_when." },
   }}
 />
 
@@ -914,13 +932,15 @@ EvalArchiveDownloadUrl is a URL to download one version of an eval over HTTP.
 
 ### BuildEvalCaseFromRunRequest
 
-BuildEvalCaseFromRunRequest asks for one eval case built from a run: the turn the run answered, the conversation before it, the tool answers it got and a rubric to fill in.
+BuildEvalCaseFromRunRequest asks for one eval case built from a run: the turn the run answered, the conversation before it, the tool answers it got, the files the conversation was sent and a rubric.
 
 <TypeTable
   type={{
     runId: { type: "string", description: "The run whose turn becomes the case.", required: true },
     caseName: { type: "string", description: "The case's directory name." },
     skill: { type: "string", description: "A skill the run should have read and did not, as \"<plugin>:<skill>\": the case gains a check that the skill is read." },
+    passWhen: { type: "string", description: "What a good answer does, in one sentence, as in \"writes report.md naming each variance over 5%\": the rubric's PASS line." },
+    failWhen: { type: "string", description: "What went wrong, in one sentence: the rubric's FAIL line." },
   }}
 />
 

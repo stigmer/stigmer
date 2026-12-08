@@ -1515,6 +1515,16 @@
           },
           "description": "Set when a mock stopped the try: its input guard was violated, its\n agent ended the run, or the agent mocks' call budget ran out. The try\n scores 0 and error stays empty, as Claude Code reports it.",
           "required": false
+        },
+        {
+          "name": "Failure",
+          "jsonName": "failure",
+          "protoField": "failure",
+          "type": {
+            "kind": "string"
+          },
+          "description": "Why the try failed, as its first failing scored check's name and\n reason, as in \"criteria: the report never names the variance\", at\n most 500 characters; empty when every scored check passed or the try\n was not graded.",
+          "required": false
         }
       ]
     }

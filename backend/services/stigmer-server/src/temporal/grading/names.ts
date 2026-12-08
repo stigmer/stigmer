@@ -111,6 +111,7 @@ export type JudgeFailure =
   | "busy"
   | "cannot-act"
   | "not-started"
+  | "no-key"
   | "not-finished";
 
 /** The start activity's answer: the judge run, or a refusal no retry changes. */

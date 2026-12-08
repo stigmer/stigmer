@@ -313,6 +313,12 @@ export interface TryResult {
   readonly error: string;
   readonly costUsd: number;
   readonly durationSeconds: number;
+  /**
+   * Why a graded try failed, its first failing scored check as
+   * "<name>: <reason>"; absent when it passed, was not graded or was
+   * stopped, and from a result recorded before the field was.
+   */
+  readonly failure?: string;
   /** Which mock stopped the try, and why; absent otherwise. */
   readonly aborted?: {
     readonly server: string;

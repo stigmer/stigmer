@@ -18,7 +18,12 @@
 //     resumes the recorded conversation (the model is sent the first turn),
 //     the mock stands in for the server (which is never connected) and
 //     offers the model the tool as the run offered it, and the case is
-//     graded on its rubric's votes.
+//     graded on its rubric's votes;
+//   - a turn sent a file, added to a slug the organization holds no eval
+//     under with the caller's PASS sentence, makes that eval: the case
+//     keeps the file under `files/`, its try is told of the file as one the
+//     case brings, the judge reads the PASS sentence, and a try the judge
+//     fails says why on its slot (`failure`).
 //
 // The refusals that need no finished run are Class A's
 // (suites/eval-case-from-run.conformance.test.ts).
@@ -255,4 +260,53 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     );
     expect(refused.rawMessage).toBe(EVAL_CASE_OTHER_ORGANIZATION);
   }, 300_000);
+
+  it("[rpc:EvalCommandController.addCaseFromRun] [rpc:EvalRunCommandController.create] a turn sent a file, added to a new slug with a PASS sentence, makes the eval, and its failing try says why", async () => {
+    const agent = await createAgentWith(clients, fixtures, tenancy.org, [], {
+      name: uniqueName("ecr-agent"),
+      instructions: "Write the variance report from the ledger.",
+    });
+    const ledger = await clients.fileCommand.upload({
+      org: tenancy.org,
+      filename: "ledger.csv",
+      source: { case: "data", value: new TextEncoder().encode("account,budget,actual\nrent,1000,1200\n") },
+    });
+    fixtures.defer(() => clients.fileCommand.delete({ value: ledger.metadata!.id }).then(() => undefined));
+    mock.enqueue(anthropicText("I could not write the report."));
+    const sent = await turn({
+      org: tenancy.org,
+      name: uniqueName("ecr-file"),
+      agentRef: agentRefOf(agent),
+      message: "Write the variance report.",
+      fileIds: [ledger.metadata!.id],
+    });
+
+    const slug = uniqueName("ecr-new");
+    const passWhen = "names rent as 20% over budget";
+    const made = await clients.evalCommand.addCaseFromRun({ runId: sent.metadata!.id, eval: { org: tenancy.org, slug }, caseName: "variance", passWhen });
+    fixtures.defer(() => clients.evalCommand.delete({ value: made.metadata!.id }).then(() => undefined));
+    expect(made.status?.cases.map((c) => c.caseName)).toEqual(["variance"]);
+    const files = caseArchiveText((await clients.evalQuery.download({ org: tenancy.org, slug })).artifact);
+    expect(files["variance/files/ledger.csv"]).toBe("account,budget,actual\nrent,1000,1200\n");
+    expect(files["variance/case.yaml"]).toContain("add_dirs:");
+    expect(files["variance/graders/criteria.md"]).toContain(`PASS if the response does this: ${passWhen}.`);
+
+    mock.reset();
+    mock.enqueue(anthropicText("Rent is fine."));
+    mock.enqueue(vote("failed"));
+    mock.enqueue(vote("failed"));
+    mock.enqueue(vote("failed"));
+    const evalRun = await clients.evalRunCommand.create(
+      makeEvalRun({ org: tenancy.org, agentId: agent.metadata!.id, evals: [{ org: tenancy.org, slug }], caseGlob: "variance", ablation: EvalRunAblation.none }),
+    );
+    fixtures.defer(() => cancelAndDeleteEvalRun(clients, evalRun.metadata!.id));
+    const ended = await awaitEvalRunEnd(clients, evalRun.metadata!.id, 300_000);
+    const attempt = ended.status?.evals[0]?.cases[0]?.targets[0]?.withPlugin?.tries[0];
+    const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;
+    expect([attempt?.state, attempt?.score], why).toEqual([EvalRunTryState.graded, 0]);
+    expect(attempt?.failure).toMatch(/^criteria: .*The judge's failed vote\.$/);
+    const bodies = mock.scriptedRequests().map((request) => JSON.stringify(request.body));
+    expect(bodies.some((body) => body.includes("inputs/files/ledger.csv")), "the try is told of the file the case brings").toBe(true);
+    expect(bodies.some((body) => body.includes(passWhen)), "the judge reads the PASS sentence").toBe(true);
+  }, 480_000);
 });

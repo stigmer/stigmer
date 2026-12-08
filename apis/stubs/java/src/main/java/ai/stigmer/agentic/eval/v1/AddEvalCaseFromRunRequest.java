@@ -38,6 +38,8 @@ private static final long serialVersionUID = 0L;
     skill_ = "";
     message_ = "";
     tag_ = "";
+    passWhen_ = "";
+    failWhen_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -111,7 +113,9 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
+   * the run's. Its version is ignored: the case joins the current one. A
+   * slug the organization holds no eval under makes that eval, holding
+   * the case alone.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -124,7 +128,9 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
+   * the run's. Its version is ignored: the case joins the current one. A
+   * slug the organization holds no eval under makes that eval, holding
+   * the case alone.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -137,7 +143,9 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
+   * the run's. Its version is ignored: the case joins the current one. A
+   * slug the organization holds no eval under makes that eval, holding
+   * the case alone.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -337,6 +345,104 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int PASS_WHEN_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object passWhen_ = "";
+  /**
+   * <pre>
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   * </pre>
+   *
+   * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The passWhen.
+   */
+  @java.lang.Override
+  public java.lang.String getPassWhen() {
+    java.lang.Object ref = passWhen_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      passWhen_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   * </pre>
+   *
+   * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for passWhen.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPassWhenBytes() {
+    java.lang.Object ref = passWhen_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      passWhen_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int FAIL_WHEN_FIELD_NUMBER = 8;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object failWhen_ = "";
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   * </pre>
+   *
+   * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The failWhen.
+   */
+  @java.lang.Override
+  public java.lang.String getFailWhen() {
+    java.lang.Object ref = failWhen_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      failWhen_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   * </pre>
+   *
+   * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for failWhen.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getFailWhenBytes() {
+    java.lang.Object ref = failWhen_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      failWhen_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -369,6 +475,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(tag_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, tag_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passWhen_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 7, passWhen_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(failWhen_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 8, failWhen_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -396,6 +508,12 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(tag_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, tag_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passWhen_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(7, passWhen_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(failWhen_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(8, failWhen_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -427,6 +545,10 @@ private static final long serialVersionUID = 0L;
         .equals(other.getMessage())) return false;
     if (!getTag()
         .equals(other.getTag())) return false;
+    if (!getPassWhen()
+        .equals(other.getPassWhen())) return false;
+    if (!getFailWhen()
+        .equals(other.getFailWhen())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -452,6 +574,10 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getMessage().hashCode();
     hash = (37 * hash) + TAG_FIELD_NUMBER;
     hash = (53 * hash) + getTag().hashCode();
+    hash = (37 * hash) + PASS_WHEN_FIELD_NUMBER;
+    hash = (53 * hash) + getPassWhen().hashCode();
+    hash = (37 * hash) + FAIL_WHEN_FIELD_NUMBER;
+    hash = (53 * hash) + getFailWhen().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -604,6 +730,8 @@ private static final long serialVersionUID = 0L;
       skill_ = "";
       message_ = "";
       tag_ = "";
+      passWhen_ = "";
+      failWhen_ = "";
       return this;
     }
 
@@ -659,6 +787,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.tag_ = tag_;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.passWhen_ = passWhen_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.failWhen_ = failWhen_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -700,6 +834,16 @@ private static final long serialVersionUID = 0L;
       if (!other.getTag().isEmpty()) {
         tag_ = other.tag_;
         bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      if (!other.getPassWhen().isEmpty()) {
+        passWhen_ = other.passWhen_;
+        bitField0_ |= 0x00000040;
+        onChanged();
+      }
+      if (!other.getFailWhen().isEmpty()) {
+        failWhen_ = other.failWhen_;
+        bitField0_ |= 0x00000080;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -760,6 +904,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 50
+            case 58: {
+              passWhen_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
+            case 66: {
+              failWhen_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 66
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -875,7 +1029,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -887,7 +1043,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -903,7 +1061,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -924,7 +1084,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -943,7 +1105,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -969,7 +1133,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -987,7 +1153,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -1000,7 +1168,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -1016,7 +1186,9 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one.
+     * the run's. Its version is ignored: the case joins the current one. A
+     * slug the organization holds no eval under makes that eval, holding
+     * the case alone.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -1404,6 +1576,200 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       tag_ = value;
       bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object passWhen_ = "";
+    /**
+     * <pre>
+     * What a good answer does, in one sentence: the rubric's PASS line, as
+     * BuildEvalCaseFromRunRequest.pass_when.
+     * </pre>
+     *
+     * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+     * @return The passWhen.
+     */
+    public java.lang.String getPassWhen() {
+      java.lang.Object ref = passWhen_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        passWhen_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * What a good answer does, in one sentence: the rubric's PASS line, as
+     * BuildEvalCaseFromRunRequest.pass_when.
+     * </pre>
+     *
+     * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for passWhen.
+     */
+    public com.google.protobuf.ByteString
+        getPassWhenBytes() {
+      java.lang.Object ref = passWhen_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        passWhen_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * What a good answer does, in one sentence: the rubric's PASS line, as
+     * BuildEvalCaseFromRunRequest.pass_when.
+     * </pre>
+     *
+     * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+     * @param value The passWhen to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPassWhen(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      passWhen_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * What a good answer does, in one sentence: the rubric's PASS line, as
+     * BuildEvalCaseFromRunRequest.pass_when.
+     * </pre>
+     *
+     * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPassWhen() {
+      passWhen_ = getDefaultInstance().getPassWhen();
+      bitField0_ = (bitField0_ & ~0x00000040);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * What a good answer does, in one sentence: the rubric's PASS line, as
+     * BuildEvalCaseFromRunRequest.pass_when.
+     * </pre>
+     *
+     * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for passWhen to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPassWhenBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      passWhen_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object failWhen_ = "";
+    /**
+     * <pre>
+     * What went wrong, in one sentence: the rubric's FAIL line, as
+     * BuildEvalCaseFromRunRequest.fail_when.
+     * </pre>
+     *
+     * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+     * @return The failWhen.
+     */
+    public java.lang.String getFailWhen() {
+      java.lang.Object ref = failWhen_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        failWhen_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * What went wrong, in one sentence: the rubric's FAIL line, as
+     * BuildEvalCaseFromRunRequest.fail_when.
+     * </pre>
+     *
+     * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for failWhen.
+     */
+    public com.google.protobuf.ByteString
+        getFailWhenBytes() {
+      java.lang.Object ref = failWhen_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        failWhen_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * What went wrong, in one sentence: the rubric's FAIL line, as
+     * BuildEvalCaseFromRunRequest.fail_when.
+     * </pre>
+     *
+     * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+     * @param value The failWhen to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailWhen(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      failWhen_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * What went wrong, in one sentence: the rubric's FAIL line, as
+     * BuildEvalCaseFromRunRequest.fail_when.
+     * </pre>
+     *
+     * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFailWhen() {
+      failWhen_ = getDefaultInstance().getFailWhen();
+      bitField0_ = (bitField0_ & ~0x00000080);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * What went wrong, in one sentence: the rubric's FAIL line, as
+     * BuildEvalCaseFromRunRequest.fail_when.
+     * </pre>
+     *
+     * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for failWhen to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailWhenBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      failWhen_ = value;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }

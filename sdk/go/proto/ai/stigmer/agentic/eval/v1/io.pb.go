@@ -394,7 +394,7 @@ func (x *EvalArchive) GetDigest() string {
 
 // BuildEvalCaseFromRunRequest asks for one eval case built from a run: the
 // turn the run answered, the conversation before it, the tool answers it
-// got and a rubric to fill in.
+// got, the files the conversation was sent and a rubric.
 type BuildEvalCaseFromRunRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The run whose turn becomes the case. It must have ended.
@@ -403,7 +403,15 @@ type BuildEvalCaseFromRunRequest struct {
 	CaseName string `protobuf:"bytes,2,opt,name=case_name,json=caseName,proto3" json:"case_name,omitempty"`
 	// A skill the run should have read and did not, as "<plugin>:<skill>":
 	// the case gains a check that the skill is read. Empty adds none.
-	Skill         string `protobuf:"bytes,3,opt,name=skill,proto3" json:"skill,omitempty"`
+	Skill string `protobuf:"bytes,3,opt,name=skill,proto3" json:"skill,omitempty"`
+	// What a good answer does, in one sentence, as in "writes report.md
+	// naming each variance over 5%": the rubric's PASS line. Empty leaves a
+	// line to fill in.
+	PassWhen string `protobuf:"bytes,4,opt,name=pass_when,json=passWhen,proto3" json:"pass_when,omitempty"`
+	// What went wrong, in one sentence: the rubric's FAIL line. Empty takes
+	// the run's AI judge's first failing reason, else its eval run's, else
+	// the caller's own thumbs-down note.
+	FailWhen      string `protobuf:"bytes,5,opt,name=fail_when,json=failWhen,proto3" json:"fail_when,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -455,6 +463,20 @@ func (x *BuildEvalCaseFromRunRequest) GetCaseName() string {
 func (x *BuildEvalCaseFromRunRequest) GetSkill() string {
 	if x != nil {
 		return x.Skill
+	}
+	return ""
+}
+
+func (x *BuildEvalCaseFromRunRequest) GetPassWhen() string {
+	if x != nil {
+		return x.PassWhen
+	}
+	return ""
+}
+
+func (x *BuildEvalCaseFromRunRequest) GetFailWhen() string {
+	if x != nil {
+		return x.FailWhen
 	}
 	return ""
 }
@@ -544,7 +566,9 @@ type AddEvalCaseFromRunRequest struct {
 	// The run whose turn becomes the case. It must have ended.
 	RunId string `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
 	// The eval to add the case to, by slug or id; its organization must be
-	// the run's. Its version is ignored: the case joins the current one.
+	// the run's. Its version is ignored: the case joins the current one. A
+	// slug the organization holds no eval under makes that eval, holding
+	// the case alone.
 	Eval *apiresource.ApiResourceReference `protobuf:"bytes,2,opt,name=eval,proto3" json:"eval,omitempty"`
 	// The case's directory name. Empty suggests one from the request. A name
 	// the eval already holds is refused.
@@ -554,7 +578,13 @@ type AddEvalCaseFromRunRequest struct {
 	// The new version's message. Empty is "case <name> from run <id>".
 	Message string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
 	// Optional tag to move to the new version. "latest" is refused.
-	Tag           string `protobuf:"bytes,6,opt,name=tag,proto3" json:"tag,omitempty"`
+	Tag string `protobuf:"bytes,6,opt,name=tag,proto3" json:"tag,omitempty"`
+	// What a good answer does, in one sentence: the rubric's PASS line, as
+	// BuildEvalCaseFromRunRequest.pass_when.
+	PassWhen string `protobuf:"bytes,7,opt,name=pass_when,json=passWhen,proto3" json:"pass_when,omitempty"`
+	// What went wrong, in one sentence: the rubric's FAIL line, as
+	// BuildEvalCaseFromRunRequest.fail_when.
+	FailWhen      string `protobuf:"bytes,8,opt,name=fail_when,json=failWhen,proto3" json:"fail_when,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,6 +657,20 @@ func (x *AddEvalCaseFromRunRequest) GetMessage() string {
 func (x *AddEvalCaseFromRunRequest) GetTag() string {
 	if x != nil {
 		return x.Tag
+	}
+	return ""
+}
+
+func (x *AddEvalCaseFromRunRequest) GetPassWhen() string {
+	if x != nil {
+		return x.PassWhen
+	}
+	return ""
+}
+
+func (x *AddEvalCaseFromRunRequest) GetFailWhen() string {
+	if x != nil {
+		return x.FailWhen
 	}
 	return ""
 }
@@ -1092,23 +1136,27 @@ const file_ai_stigmer_agentic_eval_v1_io_proto_rawDesc = "" +
 	"ttlSeconds\"A\n" +
 	"\vEvalArchive\x12\x1a\n" +
 	"\bartifact\x18\x01 \x01(\fR\bartifact\x12\x16\n" +
-	"\x06digest\x18\x02 \x01(\tR\x06digest\"\x9d\x01\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\"\x95\x02\n" +
 	"\x1bBuildEvalCaseFromRunRequest\x12\x1d\n" +
 	"\x06run_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05runId\x12?\n" +
 	"\tcase_name\x18\x02 \x01(\tB\"\xbaH\x1fr\x1d\x18?2\x19^$|^[a-z0-9][a-z0-9._-]*$R\bcaseName\x12\x1e\n" +
-	"\x05skill\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\x05skill\"x\n" +
+	"\x05skill\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\x05skill\x12:\n" +
+	"\tpass_when\x18\x04 \x01(\tB\x1d\xbaH\x1ar\x18\x18\xf4\x032\x13^[^\\x00-\\x1f\\x7f]*$R\bpassWhen\x12:\n" +
+	"\tfail_when\x18\x05 \x01(\tB\x1d\xbaH\x1ar\x18\x18\xf4\x032\x13^[^\\x00-\\x1f\\x7f]*$R\bfailWhen\"x\n" +
 	"\x0fEvalCaseArchive\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x1a\n" +
 	"\bartifact\x18\x02 \x01(\fR\bartifact\x12\x16\n" +
 	"\x06digest\x18\x03 \x01(\tR\x06digest\x12\x14\n" +
-	"\x05notes\x18\x04 \x03(\tR\x05notes\"\xc1\x02\n" +
+	"\x05notes\x18\x04 \x03(\tR\x05notes\"\xb9\x03\n" +
 	"\x19AddEvalCaseFromRunRequest\x12\x1d\n" +
 	"\x06run_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05runId\x12P\n" +
 	"\x04eval\x18\x02 \x01(\v24.ai.stigmer.commons.apiresource.ApiResourceReferenceB\x06\xbaH\x03\xc8\x01\x01R\x04eval\x12?\n" +
 	"\tcase_name\x18\x03 \x01(\tB\"\xbaH\x1fr\x1d\x18?2\x19^$|^[a-z0-9][a-z0-9._-]*$R\bcaseName\x12\x1e\n" +
 	"\x05skill\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\x05skill\x12\x18\n" +
 	"\amessage\x18\x05 \x01(\tR\amessage\x128\n" +
-	"\x03tag\x18\x06 \x01(\tB&\xbaH#r!\x18\x80\x012\x14^$|^[a-zA-Z0-9._-]+$Z\x06latestR\x03tag\"\x82\x01\n" +
+	"\x03tag\x18\x06 \x01(\tB&\xbaH#r!\x18\x80\x012\x14^$|^[a-zA-Z0-9._-]+$Z\x06latestR\x03tag\x12:\n" +
+	"\tpass_when\x18\a \x01(\tB\x1d\xbaH\x1ar\x18\x18\xf4\x032\x13^[^\\x00-\\x1f\\x7f]*$R\bpassWhen\x12:\n" +
+	"\tfail_when\x18\b \x01(\tB\x1d\xbaH\x1ar\x18\x18\xf4\x032\x13^[^\\x00-\\x1f\\x7f]*$R\bfailWhen\"\x82\x01\n" +
 	"\x16EvalArchiveDownloadUrl\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x1f\n" +
 	"\vttl_seconds\x18\x02 \x01(\x05R\n" +

@@ -33,7 +33,9 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
   /**
    * <pre>
    * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
+   * the run's. Its version is ignored: the case joins the current one. A
+   * slug the organization holds no eval under makes that eval, holding
+   * the case alone.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -43,7 +45,9 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
   /**
    * <pre>
    * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
+   * the run's. Its version is ignored: the case joins the current one. A
+   * slug the organization holds no eval under makes that eval, holding
+   * the case alone.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -53,7 +57,9 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
   /**
    * <pre>
    * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
+   * the run's. Its version is ignored: the case joins the current one. A
+   * slug the organization holds no eval under makes that eval, holding
+   * the case alone.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
@@ -141,4 +147,48 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTagBytes();
+
+  /**
+   * <pre>
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   * </pre>
+   *
+   * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The passWhen.
+   */
+  java.lang.String getPassWhen();
+  /**
+   * <pre>
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   * </pre>
+   *
+   * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for passWhen.
+   */
+  com.google.protobuf.ByteString
+      getPassWhenBytes();
+
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   * </pre>
+   *
+   * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The failWhen.
+   */
+  java.lang.String getFailWhen();
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   * </pre>
+   *
+   * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for failWhen.
+   */
+  com.google.protobuf.ByteString
+      getFailWhenBytes();
 }

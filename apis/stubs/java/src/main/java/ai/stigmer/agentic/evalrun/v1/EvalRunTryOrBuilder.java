@@ -177,4 +177,30 @@ public interface EvalRunTryOrBuilder extends
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAbort aborted = 10 [json_name = "aborted"];</code>
    */
   ai.stigmer.agentic.evalrun.v1.EvalRunAbortOrBuilder getAbortedOrBuilder();
+
+  /**
+   * <pre>
+   * Why the try failed, as its first failing scored check's name and
+   * reason, as in "criteria: the report never names the variance", at
+   * most 500 characters; empty when every scored check passed or the try
+   * was not graded.
+   * </pre>
+   *
+   * <code>string failure = 11 [json_name = "failure"];</code>
+   * @return The failure.
+   */
+  java.lang.String getFailure();
+  /**
+   * <pre>
+   * Why the try failed, as its first failing scored check's name and
+   * reason, as in "criteria: the report never names the variance", at
+   * most 500 characters; empty when every scored check passed or the try
+   * was not graded.
+   * </pre>
+   *
+   * <code>string failure = 11 [json_name = "failure"];</code>
+   * @return The bytes for failure.
+   */
+  com.google.protobuf.ByteString
+      getFailureBytes();
 }

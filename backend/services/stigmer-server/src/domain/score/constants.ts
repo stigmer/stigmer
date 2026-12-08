@@ -114,6 +114,9 @@ export const JUDGE_LIMIT_REACHED_REASON = "spending limit reached";
 export const JUDGE_BUSY_REASON = "the platform was busy";
 export const JUDGE_CANNOT_ACT_REASON = "grading cannot act for this agent";
 export const JUDGE_NOT_STARTED_REASON = "the judge could not start";
+/** The judge's model needs a provider key the organization lacks; names no model, so a month's reasons group as one. */
+export const JUDGE_NO_KEY_REASON =
+  "the judge's model has no key in this organization";
 export const JUDGE_NOT_FINISHED_REASON = "the judge did not finish";
 export const JUDGE_COST_CAP_REASON = "the judge reached its cost cap";
 export const JUDGE_RUN_FAILED_REASON = "the judge run failed";

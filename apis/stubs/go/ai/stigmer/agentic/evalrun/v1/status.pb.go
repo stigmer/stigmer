@@ -955,7 +955,12 @@ type EvalRunTry struct {
 	// Set when a mock stopped the try: its input guard was violated, its
 	// agent ended the run, or the agent mocks' call budget ran out. The try
 	// scores 0 and error stays empty, as Claude Code reports it.
-	Aborted       *EvalRunAbort `protobuf:"bytes,10,opt,name=aborted,proto3" json:"aborted,omitempty"`
+	Aborted *EvalRunAbort `protobuf:"bytes,10,opt,name=aborted,proto3" json:"aborted,omitempty"`
+	// Why the try failed, as its first failing scored check's name and
+	// reason, as in "criteria: the report never names the variance", at
+	// most 500 characters; empty when every scored check passed or the try
+	// was not graded.
+	Failure       string `protobuf:"bytes,11,opt,name=failure,proto3" json:"failure,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1058,6 +1063,13 @@ func (x *EvalRunTry) GetAborted() *EvalRunAbort {
 		return x.Aborted
 	}
 	return nil
+}
+
+func (x *EvalRunTry) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
 }
 
 // EvalRunAbort says which mock stopped a try, and why.
@@ -1286,7 +1298,7 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\fperfect_runs\x18\x02 \x01(\x05R\vperfectRuns\x12!\n" +
 	"\fgraded_tries\x18\x03 \x01(\x05R\vgradedTries\x12?\n" +
 	"\x05tries\x18\x04 \x03(\v2).ai.stigmer.agentic.evalrun.v1.EvalRunTryR\x05triesB\b\n" +
-	"\x06_score\"\x83\x03\n" +
+	"\x06_score\"\x9d\x03\n" +
 	"\n" +
 	"EvalRunTry\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x05R\x05index\x12\x1d\n" +
@@ -1300,7 +1312,8 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\bcost_usd\x18\b \x01(\x01R\acostUsd\x12)\n" +
 	"\x10duration_seconds\x18\t \x01(\x01R\x0fdurationSeconds\x12E\n" +
 	"\aaborted\x18\n" +
-	" \x01(\v2+.ai.stigmer.agentic.evalrun.v1.EvalRunAbortR\aaborted\"R\n" +
+	" \x01(\v2+.ai.stigmer.agentic.evalrun.v1.EvalRunAbortR\aaborted\x12\x18\n" +
+	"\afailure\x18\v \x01(\tR\afailure\"R\n" +
 	"\fEvalRunAbort\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\x12\x16\n" +

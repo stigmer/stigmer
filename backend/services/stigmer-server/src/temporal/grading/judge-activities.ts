@@ -82,6 +82,7 @@ import type { GradeEnd } from "../../domain/scoring-rule/budget.js";
 import { listAgentScoringRules } from "../../domain/scoring-rule/queries.js";
 import { agentExecutionListIndex } from "../../domain/run/list-index.js";
 import { isActiveExecutionPhase, isTerminalExecutionPhase } from "../../domain/run/phases.js";
+import { PROVIDER_KEY_REQUIRED } from "../../domain/run/require-model-provider.js";
 import { sessionIdOf } from "../../domain/run/target.js";
 import {
   JUDGE_BUSY_REASON,
@@ -89,6 +90,7 @@ import {
   JUDGE_COST_CAP_REASON,
   JUDGE_LIMIT_REACHED_REASON,
   JUDGE_NOT_FINISHED_REASON,
+  JUDGE_NO_KEY_REASON,
   JUDGE_NOT_STARTED_REASON,
   JUDGE_RUN_FAILED_REASON,
   JUDGE_UNREADABLE_REASON,
@@ -126,6 +128,7 @@ import {
   structuredOutputOf,
 } from "../../domain/session/events/run-events.js";
 import { GradingCallerRefusedError } from "../../extensions/grading-caller.js";
+import { errorReasonOf } from "../../pipeline/errors.js";
 import type { CallerIdentity } from "../../extensions/identity.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
@@ -438,9 +441,10 @@ async function storedEnd(
 
 /**
  * The start's answer to a refused create. A capacity refusal is thrown for
- * the workflow's retry policy; a lost race finds the winner; any other
- * refusal (an organization with no key for the judge's model among them)
- * leaves the run not graded, "the judge could not start".
+ * the workflow's retry policy; a lost race finds the winner; the
+ * organization holding no key for the judge's model (the run create's
+ * PROVIDER_KEY_REQUIRED refusal) leaves the run not graded saying so; any
+ * other refusal leaves it not graded, "the judge could not start".
  */
 async function startRefusal(
   deps: JudgeActivityDeps,
@@ -469,7 +473,8 @@ async function startRefusal(
         code: Code[error.code],
         reason: error.rawMessage,
       });
-      return { kind: "refused", failure: "not-started" };
+      const noKey = error.code === Code.FailedPrecondition && errorReasonOf(error) === PROVIDER_KEY_REQUIRED;
+      return { kind: "refused", failure: noKey ? "no-key" : "not-started" };
     }
     default:
       throw error;
@@ -534,6 +539,7 @@ const FAILURE_REASONS: Readonly<Record<Exclude<JudgeFailure, "">, string>> = {
   busy: JUDGE_BUSY_REASON,
   "cannot-act": JUDGE_CANNOT_ACT_REASON,
   "not-started": JUDGE_NOT_STARTED_REASON,
+  "no-key": JUDGE_NO_KEY_REASON,
   "not-finished": JUDGE_NOT_FINISHED_REASON,
 };
 

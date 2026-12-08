@@ -159,7 +159,7 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
       "\005R\013perfectRuns\022!\n\014graded_tries\030\003 \001(\005R\013gr" +
       "adedTries\022?\n\005tries\030\004 \003(\0132).ai.stigmer.ag" +
       "entic.evalrun.v1.EvalRunTryR\005triesB\010\n\006_s" +
-      "core\"\203\003\n\nEvalRunTry\022\024\n\005index\030\001 \001(\005R\005inde" +
+      "core\"\235\003\n\nEvalRunTry\022\024\n\005index\030\001 \001(\005R\005inde" +
       "x\022\035\n\nsession_id\030\002 \001(\tR\tsessionId\022\025\n\006run_" +
       "id\030\003 \001(\tR\005runId\022D\n\005state\030\004 \001(\0162..ai.stig" +
       "mer.agentic.evalrun.v1.EvalRunTryStateR\005" +
@@ -168,32 +168,33 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
       "\030\007 \001(\tR\005error\022\031\n\010cost_usd\030\010 \001(\001R\007costUsd" +
       "\022)\n\020duration_seconds\030\t \001(\001R\017durationSeco" +
       "nds\022E\n\007aborted\030\n \001(\0132+.ai.stigmer.agenti" +
-      "c.evalrun.v1.EvalRunAbortR\007aborted\"R\n\014Ev" +
-      "alRunAbort\022\026\n\006server\030\001 \001(\tR\006server\022\022\n\004to" +
-      "ol\030\002 \001(\tR\004tool\022\026\n\006reason\030\003 \001(\tR\006reason\"\323" +
-      "\001\n\021EvalRunAggregates\022#\n\roverall_score\030\001 " +
-      "\001(\001R\014overallScore\022!\n\014cases_passed\030\002 \001(\005R" +
-      "\013casesPassed\022\037\n\013cases_total\030\003 \001(\005R\ncases" +
-      "Total\022\"\n\nmean_delta\030\004 \001(\001H\000R\tmeanDelta\210\001" +
-      "\001\022\"\n\rcases_not_run\030\005 \001(\005R\013casesNotRunB\r\n" +
-      "\013_mean_delta*\273\001\n\014EvalRunPhase\022\036\n\032eval_ru" +
-      "n_phase_unspecified\020\000\022\032\n\026eval_run_phase_" +
-      "pending\020\001\022\032\n\026eval_run_phase_running\020\002\022\034\n" +
-      "\030eval_run_phase_completed\020\003\022\032\n\026eval_run_" +
-      "phase_partial\020\004\022\031\n\025eval_run_phase_failed" +
-      "\020\005*\220\001\n\024EvalRunPartialReason\022\'\n#eval_run_" +
-      "partial_reason_unspecified\020\000\022(\n$eval_run" +
-      "_partial_reason_cost_ceiling\020\001\022%\n!eval_r" +
-      "un_partial_reason_cancelled\020\002*\267\001\n\017EvalRu" +
-      "nTryState\022\"\n\036eval_run_try_state_unspecif" +
-      "ied\020\000\022\036\n\032eval_run_try_state_pending\020\001\022\036\n" +
-      "\032eval_run_try_state_running\020\002\022\035\n\031eval_ru" +
-      "n_try_state_graded\020\003\022!\n\035eval_run_try_sta" +
-      "te_not_graded\020\004B\246\001B\013StatusProtoP\001\242\002\004ASAE" +
-      "\252\002\035Ai.Stigmer.Agentic.Evalrun.V1\312\002\035Ai\\St" +
-      "igmer\\Agentic\\Evalrun\\V1\342\002)Ai\\Stigmer\\Ag" +
-      "entic\\Evalrun\\V1\\GPBMetadata\352\002!Ai::Stigm" +
-      "er::Agentic::Evalrun::V1b\006proto3"
+      "c.evalrun.v1.EvalRunAbortR\007aborted\022\030\n\007fa" +
+      "ilure\030\013 \001(\tR\007failure\"R\n\014EvalRunAbort\022\026\n\006" +
+      "server\030\001 \001(\tR\006server\022\022\n\004tool\030\002 \001(\tR\004tool" +
+      "\022\026\n\006reason\030\003 \001(\tR\006reason\"\323\001\n\021EvalRunAggr" +
+      "egates\022#\n\roverall_score\030\001 \001(\001R\014overallSc" +
+      "ore\022!\n\014cases_passed\030\002 \001(\005R\013casesPassed\022\037" +
+      "\n\013cases_total\030\003 \001(\005R\ncasesTotal\022\"\n\nmean_" +
+      "delta\030\004 \001(\001H\000R\tmeanDelta\210\001\001\022\"\n\rcases_not" +
+      "_run\030\005 \001(\005R\013casesNotRunB\r\n\013_mean_delta*\273" +
+      "\001\n\014EvalRunPhase\022\036\n\032eval_run_phase_unspec" +
+      "ified\020\000\022\032\n\026eval_run_phase_pending\020\001\022\032\n\026e" +
+      "val_run_phase_running\020\002\022\034\n\030eval_run_phas" +
+      "e_completed\020\003\022\032\n\026eval_run_phase_partial\020" +
+      "\004\022\031\n\025eval_run_phase_failed\020\005*\220\001\n\024EvalRun" +
+      "PartialReason\022\'\n#eval_run_partial_reason" +
+      "_unspecified\020\000\022(\n$eval_run_partial_reaso" +
+      "n_cost_ceiling\020\001\022%\n!eval_run_partial_rea" +
+      "son_cancelled\020\002*\267\001\n\017EvalRunTryState\022\"\n\036e" +
+      "val_run_try_state_unspecified\020\000\022\036\n\032eval_" +
+      "run_try_state_pending\020\001\022\036\n\032eval_run_try_" +
+      "state_running\020\002\022\035\n\031eval_run_try_state_gr" +
+      "aded\020\003\022!\n\035eval_run_try_state_not_graded\020" +
+      "\004B\246\001B\013StatusProtoP\001\242\002\004ASAE\252\002\035Ai.Stigmer." +
+      "Agentic.Evalrun.V1\312\002\035Ai\\Stigmer\\Agentic\\" +
+      "Evalrun\\V1\342\002)Ai\\Stigmer\\Agentic\\Evalrun\\" +
+      "V1\\GPBMetadata\352\002!Ai::Stigmer::Agentic::E" +
+      "valrun::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -255,7 +256,7 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTry_descriptor,
-        new java.lang.String[] { "Index", "SessionId", "RunId", "State", "Score", "NotGradedReason", "Error", "CostUsd", "DurationSeconds", "Aborted", });
+        new java.lang.String[] { "Index", "SessionId", "RunId", "State", "Score", "NotGradedReason", "Error", "CostUsd", "DurationSeconds", "Aborted", "Failure", });
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunAbort_descriptor =
       getDescriptor().getMessageType(8);
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunAbort_fieldAccessorTable = new

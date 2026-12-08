@@ -540,6 +540,13 @@ The case holds:
 - `prompt.md`: the request the run answered, as the Agent was given it;
 - `history.jsonl` and `case.yaml`, when the run continued a conversation: the
   conversation before it, so the case resumes where the person was;
+- `files/` and `context.add_dirs` in `case.yaml`: the files the conversation was
+  sent, in this turn and the turns before it, so a try reads the same ledger the
+  run read. A try finds them under `.stigmer/inputs/files/`, as files the case
+  brings rather than files sent with the message, so an image is a path the
+  Agent can open, not shown to the model inline. Up to 8 MB of files are kept,
+  smallest first; a file past that is left out and named beside the case, and
+  files deleted since or that you cannot open are left out and counted there;
 - `mocks/<server>/<tool>.md`: each answer an MCP tool gave the run, as a fixed
   stand-in under the name the conversation gave the server, so the case runs
   without calling the real server;
@@ -548,14 +555,15 @@ The case holds:
   tool and it calls the tool as it did in the run. Added to an eval whose own
   `mocks/<server>/_tools.json` lists that server's tools, the case's file keeps
   those beside the run's, since a case's file replaces its suite's;
-- `graders/criteria.md`: an `llm` grader whose FAIL line names what went wrong,
-  from the AI judge's failing reason, else an eval run's failing check, else the
-  comment you left with your own thumbs-down; you write the PASS line, since
-  only you know what a correct reply holds. When none of those says what went
-  wrong (the run was never graded, or your thumbs-down carried no comment), the
-  FAIL line is a placeholder too,
-  `FAIL if <what a wrong or missing response looks like>.`, and you write both
-  lines;
+- `graders/criteria.md`: an `llm` grader. Its PASS line is your sentence of what
+  a good answer does, since only you know what a correct reply holds; with none
+  given, it is a placeholder for you to fill in,
+  `PASS if <what a correct response contains>.` Its FAIL line is your sentence
+  of what went wrong, else the AI judge's failing reason, else an eval run's
+  failing check, else the comment you left with your own thumbs-down. When none
+  of those says what went wrong (the run was never graded, or your thumbs-down
+  carried no comment), the FAIL line is a placeholder too,
+  `FAIL if <what a wrong or missing response looks like>.`;
 - `graders/skill-fired.md` with `--skill`: a `tool_used: Skill` grader that
   passes when the try used that Skill.
 
@@ -564,27 +572,29 @@ The case holds:
 type: llm
 ---
 
-PASS if <what a correct response contains>. FAIL if the response repeats what
-went wrong in the run this case was made from: said the adjustment was posted,
-but the post_adjustment call failed.
+PASS if the response does this: names each account more than 5% over budget.
+FAIL if the response repeats what went wrong in the run this case was made from:
+said the adjustment was posted, but the post_adjustment call failed.
 ```
 
 The case is never a verdict of its own: it records what happened and what went
 wrong, and you decide what passes. What it leaves out is listed beside it, such
 as a tool that answered differently on a later call (its mock keeps the first
-answer), the platform's own tools (the case calls them for real), or the files
-sent with the message. A run from before Stigmer recorded what each tool offered
-the model has no `_tools.json`, and the case says so: its mocks offer a generic
+answer), the platform's own tools (the case calls them for real), or a file too
+large to keep. A run from before Stigmer recorded what each tool offered the
+model has no `_tools.json`, and the case says so: its mocks offer a generic
 description and an input schema that accepts anything, so the model may call
 them differently than it did. A tool whose input schema was over 64 KB keeps its
 description and gets a schema that accepts anything, and the case says that too.
 A run that has not ended cannot become a case yet.
 
 The CLI refuses to overwrite a case folder that already exists, and an eval
-refuses a case name it already holds. Adding a case to an eval shows the
-conversation to everyone who can read the eval. Stigmer never writes into your
-repository: download the eval's new version, or review a downloaded case, then
-commit it and push the folder again.
+refuses a case name it already holds. Adding a case to an eval name your
+Organization does not have yet makes that eval, holding the case alone, when you
+may create evals there, as `stigmer push eval` to a new name would. Adding a
+case to an eval shows the conversation to everyone who can read the eval.
+Stigmer never writes into your repository: download the eval's new version, or
+review a downloaded case, then commit it and push the folder again.
 
 ## Who sees an eval run, and who pays
 

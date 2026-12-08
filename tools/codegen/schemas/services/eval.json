@@ -22,7 +22,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Add a case built from a run (as buildCaseFromRun builds it) to an\n eval, as a new version holding the current version's files and the\n case.\n\n Error Cases:\n\n - NOT_FOUND: no such run, or no such eval\n - PERMISSION_DENIED: the caller may not view the run, or may not edit\n   the eval\n - FAILED_PRECONDITION: the run has not ended, or the eval is not of the\n   run's organization\n - ALREADY_EXISTS: the eval already holds a case of that name"
+          "description": "Add a case built from a run (as buildCaseFromRun builds it) to an\n eval, as a new version holding the current version's files and the\n case. An eval named by a slug the run's organization does not hold is\n made, holding the case alone, as a push of a new slug makes one.\n\n Error Cases:\n\n - NOT_FOUND: no such run, or no eval of that id\n - PERMISSION_DENIED: the caller may not view the run, may not edit\n   the eval, or may not create evals in the organization when the slug\n   names none\n - FAILED_PRECONDITION: the run has not ended, or the eval is not of the\n   run's organization\n - ALREADY_EXISTS: the eval already holds a case of that name"
         },
         {
           "name": "CreateArtifactUploadUrl",
@@ -260,7 +260,7 @@
             "kind": "message",
             "messageType": "ApiResourceReference"
           },
-          "description": "The eval to add the case to, by slug or id; its organization must be\n the run's. Its version is ignored: the case joins the current one.",
+          "description": "The eval to add the case to, by slug or id; its organization must be\n the run's. Its version is ignored: the case joins the current one. A\n slug the organization holds no eval under makes that eval, holding\n the case alone.",
           "required": true,
           "validation": {
             "required": true
@@ -315,6 +315,34 @@
           "validation": {
             "maxLength": 128,
             "pattern": "^$|^[a-zA-Z0-9._-]+$"
+          }
+        },
+        {
+          "name": "PassWhen",
+          "jsonName": "passWhen",
+          "protoField": "pass_when",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What a good answer does, in one sentence: the rubric's PASS line, as\n BuildEvalCaseFromRunRequest.pass_when.",
+          "required": false,
+          "validation": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+          }
+        },
+        {
+          "name": "FailWhen",
+          "jsonName": "failWhen",
+          "protoField": "fail_when",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What went wrong, in one sentence: the rubric's FAIL line, as\n BuildEvalCaseFromRunRequest.fail_when.",
+          "required": false,
+          "validation": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
           }
         }
       ]
@@ -842,7 +870,7 @@
     },
     {
       "name": "BuildEvalCaseFromRunRequest",
-      "description": "BuildEvalCaseFromRunRequest asks for one eval case built from a run: the\n turn the run answered, the conversation before it, the tool answers it\n got and a rubric to fill in.",
+      "description": "BuildEvalCaseFromRunRequest asks for one eval case built from a run: the\n turn the run answered, the conversation before it, the tool answers it\n got, the files the conversation was sent and a rubric.",
       "protoType": "ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest",
       "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
       "fields": [
@@ -884,6 +912,34 @@
           "required": false,
           "validation": {
             "maxLength": 200
+          }
+        },
+        {
+          "name": "PassWhen",
+          "jsonName": "passWhen",
+          "protoField": "pass_when",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What a good answer does, in one sentence, as in \"writes report.md\n naming each variance over 5%\": the rubric's PASS line. Empty leaves a\n line to fill in.",
+          "required": false,
+          "validation": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+          }
+        },
+        {
+          "name": "FailWhen",
+          "jsonName": "failWhen",
+          "protoField": "fail_when",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What went wrong, in one sentence: the rubric's FAIL line. Empty takes\n the run's AI judge's first failing reason, else its eval run's, else\n the caller's own thumbs-down note.",
+          "required": false,
+          "validation": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
           }
         }
       ]

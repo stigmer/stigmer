@@ -24,6 +24,13 @@ export const EVAL_MAX_LISTED_MOCK_SERVERS = 200;
 /** The largest case archive buildCaseFromRun answers inline: room under the transport's 10 MB message. */
 export const MAX_CASE_ARCHIVE_BYTES = 8 * 1024 * 1024;
 
+/**
+ * The most bytes of the conversation's files a case keeps: the inline
+ * answer's own budget, so a case added to an eval holds what a downloaded
+ * one would (files compress, and the rest of a case is text).
+ */
+export const MAX_CASE_INPUT_BYTES = MAX_CASE_ARCHIVE_BYTES;
+
 /** PermissionDenied copy when the caller may not view the run a case is built from. */
 export const EVAL_CASE_RUN_DENIED = "unauthorized to build an eval case from run: viewing the run is required";
 

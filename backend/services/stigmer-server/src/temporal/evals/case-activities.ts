@@ -112,6 +112,7 @@ import type { GraderVerdict } from "../../domain/eval-run/graders/verdict.js";
 import { isNotGraded } from "../../domain/eval-run/graders/verdict.js";
 import {
   gradedEvalScore,
+  tryFailureOf,
   notGradedEvalScore,
   stoppedEvalScore,
   writeEvalScore,
@@ -751,20 +752,19 @@ export function createCaseActivities(deps: CaseActivityDeps): CaseActivities {
         verdicts.map((verdict) => !isNotGraded(verdict) && verdict.passed),
         scoring,
       );
+      const graded = { graders, scoring, verdicts };
       if (run !== undefined) {
         await writeScore(deps, run, () =>
-          gradedEvalScore(run, source.digest, {
-            graders,
-            scoring,
-            verdicts,
-          }),
+          gradedEvalScore(run, source.digest, graded),
         );
       }
+      const failure = tryFailureOf(graded);
       return {
         ...base,
         state: "graded",
         score,
         notGradedReason: "",
+        ...(failure === "" ? {} : { failure }),
       };
     },
   };
