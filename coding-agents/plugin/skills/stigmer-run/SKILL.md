@@ -225,19 +225,32 @@ Docs: https://stigmer.ai/docs/scores, https://stigmer.ai/docs/cli/commands/runs,
 
 ## Turn a bad conversation into a test
 
+First ask the person what a good answer to that request does, in one sentence:
+only they know. Then add the case to the agent's own eval and run it:
+
 ```bash
-stigmer runs to-eval-case <run-id>
+stigmer runs to-eval-case <run-id> --eval <agent>-evals --pass "<what a good answer does>"
+stigmer eval run --agent <agent> --eval <agent>-evals
 ```
 
-It writes a test case from the run under `evals/`: the request it answered,
-the conversation before it, every answer an MCP tool gave the run as a mock
-(so a failed call is replayed, never made again for real), and an `llm`
-grader whose FAIL line names what went wrong. The person writes its PASS
-line: only they know what a right reply holds. `--eval <eval>` adds the case
-to an eval instead. Then run it on the agent:
-`stigmer eval run --agent <agent> --eval <eval>`.
+The case holds the request it answered, the conversation before it, the files
+that conversation was sent (under `files/`, up to 8 MiB in all; one left out is
+named in the output), every answer an MCP tool gave the run as a mock (so a
+failed call is replayed, never made again for real), and an `llm` grader: its
+PASS line is the person's sentence, its FAIL line names what went wrong
+(`--fail "<sentence>"` to say it in their words). The eval is made when the
+organization has none of that name.
 
-Docs: https://stigmer.ai/docs/guides/evals/test-with-evals, https://stigmer.ai/docs/cli/commands/runs.
+For tests kept in git, leave out `--eval`: the case is written under `evals/`.
+When the eval already exists, download it before the case is written, while
+`evals/` is still absent or empty (`stigmer download eval <eval> --output-dir
+evals`), so the folder holds every case the eval has; then write the case and
+push the folder: `stigmer push eval evals --name <eval>`. A push that would drop cases the eval
+holds is refused and names them; only push it with `--force` when the person
+says to remove them.
+
+Docs: https://stigmer.ai/docs/guides/evals/test-with-evals,
+https://stigmer.ai/docs/cli/commands/runs.
 
 ## Check a change before shipping it
 

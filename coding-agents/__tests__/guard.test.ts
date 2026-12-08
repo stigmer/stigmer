@@ -212,6 +212,13 @@ describe("reasonFor, the one decision both coding agents' sides read", () => {
     expect(guard.reasonFor({ kind: "shell", command: "stigmer list agents" })).toBeNull();
   });
 
+  it("says what --force does on a push: it pushes past the refusal, and the dropped cases stay in the earlier version", () => {
+    const reason = guard.reasonFor({ kind: "shell", command: "stigmer push eval evals --name support --force" });
+    expect(reason).toMatch(/pushes past the CLI's refusal with --force/);
+    expect(reason).toMatch(/earlier version/);
+    expect(reason).not.toMatch(/can't be undone/);
+  });
+
   it("says nothing about a call of a kind it does not know", () => {
     expect(guard.reasonFor({ kind: "file", path: "x" } as unknown as { kind: "shell"; command: string })).toBeNull();
   });

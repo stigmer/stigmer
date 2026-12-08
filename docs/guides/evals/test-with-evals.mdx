@@ -46,6 +46,18 @@ is left out. Stigmer reads the cases as it will run them, says how many it
 holds, and lists each case it cannot read, with the reason. A push where no case
 loads is refused.
 
+Before it pushes, Stigmer reads the eval's current version and prints what the
+push changes: "eval 'variance-reporter-evals' holds 3 cases; this push holds 1:
+removes rent-variance, late-invoice; adds missing-ledger". A push that would
+remove cases the eval holds, such as cases added from conversations since you
+last downloaded it, is refused and names them: download the eval first to keep
+them, or pass `--force` to remove them; a removed case stays in the eval's
+earlier version. The Stigmer plugin for Claude Code and Cursor asks you before a
+command with `--force` runs. `--dry-run` prints the same change without pushing.
+The check reads the eval once, before the push: a case added to it in between
+(from the console, or `stigmer runs to-eval-case --eval`) is not in the folder,
+and the push removes it without asking.
+
 Every push of a changed folder is a new version, reachable by its digest;
 pushing the same folder again changes nothing. `--tag stable` marks a version,
 so a CI job can run the one it pinned. An eval is visible to its whole
@@ -289,8 +301,10 @@ review-fires   1.00   0.33    +0.67   yes      6      $0.41
 `WITH` and `W/OUT` are the case's scores in each arm, `RUNS` counts the tries of
 both arms, `COST` is the estimated model cost, and `NOTES` shows why a try went
 wrong. With one arm the block shows `SCORE` and `PASS%` instead of `WITH`,
-`W/OUT` and `Δ`. Cases that were not run are listed after the table with their
-reason.
+`W/OUT` and `Δ`. `NOTES` shows a failing try's reason first, as its failing
+check and why (`criteria: …`). While no try of a case has finished, `PASS^k`
+reads `—` and `NOTES` says no try finished yet. Cases that were not run are
+listed after the table with their reason.
 
 The exit code tells a script or a CI job what happened:
 
@@ -349,7 +363,8 @@ Stigmer adds fields beside them, which a script written for Claude Code ignores:
 - `passK` on each case.
 - `notRun[]`: each case, or case on one model, that was not run, with the
   reason.
-- `runId` and `notGradedReason` on each try.
+- `runId` and `notGradedReason` on each try, and `failure` on a graded try that
+  failed a scored check: that check's name and why it failed.
 - `findings[]`: each problem reading the cases, with its `kind`, `path` and
   `message`, which `stigmer eval run` prints to stderr without `--json`.
 - `stillRunning`: `true`, beside `partial: true` and
@@ -532,8 +547,14 @@ From the CLI, write it into your local folder, or add it to an eval:
 stigmer runs to-eval-case run_01abc123
 stigmer runs to-eval-case run_01abc123 --dir evals/ --name over-budget-account
 stigmer runs to-eval-case run_01abc123 --skill thermos:code-review
-stigmer runs to-eval-case run_01abc123 --eval variance-reporter-evals
+stigmer runs to-eval-case run_01abc123 --eval variance-reporter-evals \
+  --pass "names each account more than 5% over budget"
 ```
+
+`--pass "<sentence>"` is what a good answer does and `--fail "<sentence>"` what
+went wrong, each one line of at most 500 characters. With `--pass` the case is
+ready to run:
+`stigmer eval run --agent variance-reporter --eval variance-reporter-evals`.
 
 The case holds:
 

@@ -19,8 +19,8 @@
 //     names a plugin's server's tools, mcp__plugin_<plugin>_<server>__<tool>;
 //   - answering a run's approval with allow or allow_all (a deny passes:
 //     refusing is always safe), by the tool or by `stigmer runs approve`;
-//   - a `stigmer` command whose --force skips the CLI's own confirmation or
-//     overwrites files. A plain `stigmer delete` passes: without a terminal
+//   - a `stigmer` command whose --force skips the CLI's own confirmation,
+//     overwrites files, or (`push eval`) removes an eval's cases. A plain `stigmer delete` passes: without a terminal
 //     the CLI's own question aborts it. `-f` is matched only on those
 //     commands, since it means --file on `apply` and --follow on `logs`.
 //
@@ -56,7 +56,17 @@ export const FORCE_COMMANDS = [
   { path: ["reset"], flags: ["--force"] },
   { path: ["example", "get"], flags: ["-f", "--force"] },
   { path: ["app-handover"], flags: ["-f", "--force"] },
+  { path: ["push"], flags: ["--force"] },
 ];
+
+/**
+ * What --force does on a command where it answers no question of the CLI's
+ * and loses nothing for good, keyed by the command's first word: the ask
+ * says that, not the general line.
+ */
+export const FORCE_WHY = {
+  push: "pushes past the CLI's refusal with --force: a push of an eval that drops cases the eval holds goes ahead. The dropped cases stay in the eval's earlier version (`stigmer download eval <eval>@<digest>`).",
+};
 
 /** The CLI command that answers a run's approval, and its flag naming the answer. */
 export const APPROVE_COMMAND = { path: ["runs", "approve"], flag: "--action" };
@@ -165,7 +175,8 @@ export function shellReason(line) {
     const shown = words.slice(at).join(" ");
     const forced = FORCE_COMMANDS.find((entry) => startsWith(path, entry.path));
     if (forced !== undefined && rest.some((word) => isForceFlag(word, forced.flags))) {
-      return `Stigmer: \`${shown}\` skips the CLI's own question with --force, and what it deletes or overwrites can't be undone.`;
+      const why = FORCE_WHY[forced.path[0]] ?? "skips the CLI's own question with --force, and what it deletes or overwrites can't be undone.";
+      return `Stigmer: \`${shown}\` ${why}`;
     }
     if (startsWith(path, APPROVE_COMMAND.path)) {
       const answer = optionValue(rest, APPROVE_COMMAND.flag) ?? "allow";

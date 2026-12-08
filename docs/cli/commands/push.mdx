@@ -54,6 +54,7 @@ stigmer push eval ./variance-reporter/evals --name variance-reporter-evals --tag
 | ----------------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `--archive`       | `string` |          | push a pre-packaged ZIP archive as-is (version hash = the file's SHA-256)                                                  |
 | `--dry-run`       | `bool`   |          | validate without pushing                                                                                                   |
+| `--force`         | `bool`   |          | evals: push even when the folder drops cases the eval holds, removing them                                                 |
 | `--git-ref`       | `string` |          | git reference (tag, branch, or commit SHA) for remote push                                                                 |
 | `--git-url`       | `string` |          | push from a remote git repository URL                                                                                      |
 | `--ignore`        | `string` |          | additional pattern to ignore (repeatable)                                                                                  |
@@ -89,9 +90,19 @@ an unchanged folder again changes nothing; a changed folder is a new version.
 `--tag` moves a tag such as `stable` to this version, and is sent only when
 given; `latest` is not a tag. `--visibility` is `org` (the default for a new
 eval) or `private`. A folder where no case loads is refused, naming why; one
-where some cases do not load is pushed, those cases listed as findings.
-`--dry-run` prints the cases, findings and mocked servers without pushing.
-`stigmer download eval <name>[@<digest|tag>]` gets a version back.
+where some cases do not load is pushed, those cases listed as findings. A push
+reads the eval's current version first and prints what it changes ("eval
+'variance-reporter-evals' holds 3 cases; this push holds 1: removes
+rent-variance, late-invoice; adds missing-ledger"). A push that would remove
+cases the eval holds is refused, naming them; download the eval first
+(`stigmer download eval <name>`) to keep them, or pass `--force` to remove them;
+a removed case stays in the eval's earlier version. The eval is read once,
+before the push, so a case added to it in between is removed without asking. In
+Claude Code and Cursor the Stigmer plugin asks you before a command with
+`--force` runs. `--dry-run` prints the cases, findings, mocked servers and the
+change without pushing; it reads the eval, so it needs the backend, and says so
+when it cannot read it. `stigmer download eval <name>[@<digest|tag>]` gets a
+version back.
 
 ### Source modes
 
