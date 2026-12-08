@@ -7,8 +7,9 @@
 // parent's, the runners', or nothing), in the server's provider order. The
 // provider key list, served by Stigmer Cloud only, adds each key's details:
 // its last four characters, the endpoint it is used against, whether the
-// provider confirmed it when it was saved, who saved it and when, and when a
-// call last used it. A server that does not serve the key list (open source
+// provider confirmed it when it was saved, who saved it (by the name, else
+// the email, the server names them with, never their account id) and when,
+// and when a call last used it. A server that does not serve the key list (open source
 // answers Unimplemented), or a caller who may not read it, still gets every
 // provider's standing; the key columns are left out.
 //
@@ -194,7 +195,7 @@ export function providerTableRows(listing: ProviderListing): string[][] {
       key.keyHint === "" ? "-" : `…${key.keyHint}`,
       endpointHost(key.baseUrl),
       checkWords(key.check),
-      key.createdBy || "-",
+      key.savedBy?.displayName || key.savedBy?.email || "-",
       dayOf(key.updatedAt ?? key.createdAt) ?? "-",
       dayOf(key.lastUsedAt) ?? "never",
     ];

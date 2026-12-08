@@ -493,6 +493,11 @@ export type { QueuedSenderLane } from "./extensions/queued-sender-lane.js";
 // email and name, and a service account keeps its class and organization,
 // exactly as open source's own fires do.
 export { accountAsCaller } from "./domain/identityaccount/actor.js";
+// The actor an account row answers for (id, avatar, display name, email),
+// named by core's one rule: an edition serving a record that names a person
+// by account id (the cloud's provider keys, who saved each) resolves it to
+// this, so every client renders that person as it renders an audit stamp.
+export { auditActorOfAccount } from "./domain/identityaccount/actor.js";
 // The identity an AI judge run acts as (drivers.gradingCaller) — the
 // composition mints it per judge run; the grading workflow propagates it
 // through the in-process caller header. A mint that can act as nobody throws

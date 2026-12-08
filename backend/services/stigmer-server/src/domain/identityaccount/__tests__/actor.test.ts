@@ -7,6 +7,9 @@
  *     account's own name, then its email, so the trusted-local operator
  *     reads as the name it configured and a provisioned person as their
  *     provider's name, or their address when the provider gave none;
+ *   - `auditActorOfAccount`: the contract-shaped actor a row answers
+ *     for, carrying that same display name beside the id, avatar and
+ *     email, and empty strings (never a stand-in) where the row is empty;
  *   - `principalOf`: the account id with the row's email and person name
  *     (first and last), which a credential's claims never override; a
  *     claimed name comes before the account's own name and email, which
@@ -34,6 +37,7 @@ import {
   accountAsCaller,
   accountAsRunnerCaller,
   accountDisplayName,
+  auditActorOfAccount,
   isServiceAccount,
   principalOf,
   serviceAccountCallerOf,
@@ -83,6 +87,37 @@ describe("accountDisplayName", () => {
     ["nothing, when the row names no one", {}, ""],
   ])("%s", (_case, fields, expected) => {
     expect(accountDisplayName(account(fields))).toBe(expected);
+  });
+});
+
+describe("auditActorOfAccount", () => {
+  it("is the row's id, avatar and email with the one display-name rule", () => {
+    const row = account({
+      id: "ida_ada",
+      firstName: "Ada",
+      lastName: "Lovelace",
+      name: "ada@example.com",
+      email: "ada@example.com",
+    });
+    row.spec!.pictureUrl = "https://example.com/ada.png";
+    const actor = auditActorOfAccount(row);
+    expect(actor.id).toBe("ida_ada");
+    expect(actor.displayName).toBe("Ada Lovelace");
+    expect(actor.email).toBe("ada@example.com");
+    expect(actor.avatar).toBe("https://example.com/ada.png");
+  });
+
+  it("names a person with no name by their email", () => {
+    const actor = auditActorOfAccount(account({ email: "ada@example.com" }));
+    expect(actor.displayName).toBe("ada@example.com");
+  });
+
+  it("leaves what the row lacks empty, never a stand-in such as the id", () => {
+    const actor = auditActorOfAccount(account({ id: "ida_nobody" }));
+    expect(actor.id).toBe("ida_nobody");
+    expect(actor.displayName).toBe("");
+    expect(actor.email).toBe("");
+    expect(actor.avatar).toBe("");
   });
 });
 

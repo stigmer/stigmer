@@ -3,7 +3,9 @@
 //
 //   - list joins each provider's readiness, in the server's order, with the
 //     organization's key on Stigmer Cloud (last four, endpoint host, check,
-//     saver, saved and last-used days), as a table, JSON or YAML; on open
+//     saver, saved and last-used days), as a table, JSON or YAML; the saver
+//     is the name, else the email, the server names them with, a dash when
+//     it names no one, and never their account id; on open
 //     source the key list answers Unimplemented and the list stands on
 //     readiness alone, with no key columns; a caller who may not read the
 //     keys gets the standings and a line saying who sees the details;
@@ -67,6 +69,7 @@ const ANTHROPIC_KEY = create(ProviderKeySchema, {
   provider: "anthropic",
   keyHint: "x9Qz",
   createdBy: "ida_ana",
+  savedBy: { id: "ida_ana", displayName: "Ana Lima", email: "ana@acme.example" },
   createdAt: timestampFromDate(new Date("2026-09-01T10:00:00Z")),
   updatedAt: timestampFromDate(new Date("2026-10-20T08:30:00Z")),
   lastUsedAt: timestampFromDate(new Date("2026-10-27T17:05:00Z")),
@@ -79,6 +82,8 @@ const OPENAI_KEY = create(ProviderKeySchema, {
   provider: "openai",
   keyHint: "7abc",
   createdBy: "ida_bo",
+  // A person with no name of their own: the server names them by email.
+  savedBy: { id: "ida_bo", displayName: "", email: "bo@acme.example" },
   createdAt: timestampFromDate(new Date("2026-08-14T09:00:00Z")),
   inheritedFromOrg: "acme-holdings",
   check: ProviderKeyCheck.unchecked,
@@ -270,14 +275,14 @@ describe("CLI-12 provider keys are saved, listed and removed from the CLI", () =
     expect(backend.listed.map((input) => input.org)).toEqual(["org_ctx"]);
     const lines = stdout.trimEnd().split("\n");
     expect(cells(lines[0])).toEqual(["PROVIDER", "STATE", "KEY", "ENDPOINT", "CHECK", "SAVED BY", "SAVED", "LAST USED"]);
-    expect(cells(lines[2])).toEqual(["Anthropic", "connected", "…x9Qz", "-", "checked", "ida_ana", "2026-10-20", "2026-10-27"]);
+    expect(cells(lines[2])).toEqual(["Anthropic", "connected", "…x9Qz", "-", "checked", "Ana Lima", "2026-10-20", "2026-10-27"]);
     expect(cells(lines[3])).toEqual([
       "OpenAI",
       "through acme-holdings",
       "…7abc",
       "-",
       "not checked",
-      "ida_bo",
+      "bo@acme.example",
       "2026-08-14",
       "never",
     ]);
@@ -338,7 +343,12 @@ describe("stigmer provider-key list", () => {
       expect.objectContaining({
         provider: "anthropic",
         availability: "served_by_organization",
-        key: expect.objectContaining({ key_hint: "x9Qz", check: "checked", created_by: "ida_ana" }),
+        key: expect.objectContaining({
+          key_hint: "x9Qz",
+          check: "checked",
+          created_by: "ida_ana",
+          saved_by: { id: "ida_ana", display_name: "Ana Lima", email: "ana@acme.example" },
+        }),
       }),
       expect.objectContaining({
         provider: "openai",
@@ -574,7 +584,8 @@ describe("stigmer provider-key, the rarer answers", () => {
       "…g4te",
       "gateway.acme.example",
       "-",
-      "ida_ana",
+      // The server could not name who saved it (their account is gone): a dash, never the id.
+      "-",
       "2026-10-20",
       "never",
     ]);

@@ -65,7 +65,17 @@
  * listings (domain/grant/display-resolver.ts) share it, so a person
  * reads the same on a stamp, in the actor lookup a console renders the
  * stamp with, and in a member list.
+ *
+ * `auditActorOfAccount` is the contract-shaped actor a row answers for
+ * (id, avatar, that display name, email): getActorInfo's answer, and an
+ * edition's when a record it serves names a person by account id (the
+ * cloud's provider keys name who saved them with it), so a console and the
+ * CLI render that person exactly as they render a stamp.
  */
+import { create } from "@bufbuild/protobuf";
+
+import { ApiResourceAuditActorSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
+import type { ApiResourceAuditActor } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/enum_pb";
 
@@ -190,6 +200,18 @@ export function accountDisplayName(account: IdentityAccount): string {
     account.metadata?.name,
     account.spec?.email,
   );
+}
+
+/** The actor a row answers for: its id, avatar, display name and email. */
+export function auditActorOfAccount(
+  account: IdentityAccount,
+): ApiResourceAuditActor {
+  return create(ApiResourceAuditActorSchema, {
+    id: account.metadata?.id ?? "",
+    avatar: account.spec?.pictureUrl ?? "",
+    displayName: accountDisplayName(account),
+    email: account.spec?.email ?? "",
+  });
 }
 
 /** The person's name the row carries: first + last, or either alone. */

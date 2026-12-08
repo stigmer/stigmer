@@ -58,7 +58,6 @@ import type { Empty } from "@bufbuild/protobuf/wkt";
 
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import { ApiResourceAuditActorSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import type { ApiResourceAuditActor } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
@@ -116,7 +115,7 @@ import { resolveReferencesIn } from "../../pipeline/steps/references.js";
 import type { Store } from "../../store/interface.js";
 import { ownerNamesOf } from "../apikey/queries.js";
 import type { GrantPath } from "../grant/grant-path.js";
-import { accountDisplayName } from "./actor.js";
+import { auditActorOfAccount } from "./actor.js";
 import {
   ACCOUNT_NOT_FOUND_FOR_CALLER_MESSAGE,
   CREATE_IS_INTERNAL_MESSAGE,
@@ -594,7 +593,7 @@ async function get(
 /**
  * getActorInfo — the contract-shaped actor: id, avatar, email, and the
  * display name every audit stamp built from this row carries
- * (`accountDisplayName`), so a console rendering a stamp's actor names
+ * (`auditActorOfAccount`), so a console rendering a stamp's actor names
  * the person exactly as the stamp does.
  */
 async function getActorInfo(
@@ -608,12 +607,7 @@ async function getActorInfo(
     id,
     ctx,
   );
-  return create(ApiResourceAuditActorSchema, {
-    id: account.metadata?.id ?? "",
-    avatar: account.spec?.pictureUrl ?? "",
-    displayName: accountDisplayName(account),
-    email: account.spec?.email ?? "",
-  });
+  return auditActorOfAccount(account);
 }
 
 async function loadTarget(

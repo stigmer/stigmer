@@ -28,6 +28,7 @@ import { useCreateGrant } from "./useCreateGrant.js";
 import { useDeleteGrant } from "./useDeleteGrant.js";
 import { RoleSelector } from "./RoleSelector.js";
 import { ProviderBadge } from "./ProviderBadge.js";
+import { personLabel } from "./person-label.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { Button } from "../button/Button.js";
 import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
@@ -353,8 +354,7 @@ function MemberRow({
 
   const principal = entry.principal;
   const memberId = principal?.id ?? "";
-  const name = principal?.name || principal?.email || memberId;
-  const email = principal?.email ?? "";
+  const { name, description } = personLabel(principal);
   const initial = name.charAt(0).toUpperCase();
   const directRoles = entry.roles.filter((r) => !r.isInherited);
   const holdsOwner = directRoles.some(
@@ -419,7 +419,7 @@ function MemberRow({
           <ProviderBadge principal={principal} />
         </>
       }
-      description={email && email !== name ? email : undefined}
+      description={description}
       trailing={
         <>
           {/* Role badges, at every width: a phone shows each person's role too. */}
