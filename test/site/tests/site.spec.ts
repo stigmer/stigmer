@@ -20,6 +20,13 @@
 // The header's Resources links are also followed from the home page with a
 // real click, at both widths: the desktop menu once opened under the hero,
 // where a click landed on the headline and not on the link.
+//
+// Each sampled page is also read for its scrollbars, at both widths: the page
+// tells the browser it is dark, so the bars and controls the browser draws
+// itself come out dark, and every box that scrolls sideways draws the site's
+// own thin bar. Windows and Linux draw scrollbars at all times, and a light
+// one under the home page's closing terminal was the brightest thing on the
+// page (stigmer#3701); a Mac hides them, so only a read like this sees it.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { AXE_TAGS, describeJudgement, judgeAxe, type KnownViolation } from "@stigmer/test-support/axe-policy";
@@ -89,6 +96,56 @@ test.describe("every sampled page of the built site passes the accessibility aud
     const audited = new Set(PAGES.flatMap(({ path }) => PROJECTS.map((project) => `${path} ${project}`)));
     expect(Object.keys(KNOWN_VIOLATIONS).filter((key) => !audited.has(key))).toEqual([]);
   });
+});
+
+test.describe("every sampled page of the built site is dark to the browser and draws the site's scrollbar", () => {
+  for (const { path } of PAGES) {
+    test(`${path} declares a dark color scheme and scrolls nothing with the browser's own bar`, async ({ page, baseURL }) => {
+      const origin = new URL(baseURL ?? "").origin;
+      await page.route("**/*", (route) => (new URL(route.request().url()).origin === origin ? route.continue() : route.abort()));
+      const response = await page.goto(path, { waitUntil: "load" });
+      expect(response?.status(), `${path} is not in the export`).toBe(200);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const read = await page.evaluate(() => {
+        // The site's bar as its stylesheet computes it (globals.css, `.scrollbar-thin`).
+        const probe = document.createElement("div");
+        probe.className = "scrollbar-thin";
+        document.body.append(probe);
+        const siteBar = getComputedStyle(probe).scrollbarColor;
+        probe.remove();
+
+        const describe = (element: Element): string => {
+          const steps: string[] = [];
+          for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+            const id = node.id ? `#${node.id}` : "";
+            const classes = [...node.classList].slice(0, 3).map((name) => `.${CSS.escape(name)}`).join("");
+            steps.unshift(`${node.tagName.toLowerCase()}${id}${classes}`);
+            if (id) break;
+          }
+          return steps.join(" > ");
+        };
+
+        const scrollers = [...document.body.querySelectorAll("*")].filter((element) => {
+          const { overflowX } = getComputedStyle(element);
+          return (overflowX === "auto" || overflowX === "scroll") && element.scrollWidth > element.clientWidth + 1;
+        });
+        return {
+          scheme: document.querySelector('meta[name="color-scheme"]')?.getAttribute("content") ?? null,
+          siteBar,
+          scrollers: scrollers.length,
+          unthemed: scrollers.filter((element) => getComputedStyle(element).scrollbarColor !== siteBar).map(describe),
+          closingTerminalScrolls: [...document.querySelectorAll("#final-cta pre")].some((pre) => pre.scrollWidth > pre.clientWidth + 1),
+        };
+      });
+
+      // Soft, so a red names every way the page falls short at once.
+      expect.soft(read.scheme, "the page's <meta name=\"color-scheme\"> (site/src/app/layout.tsx, `viewport`)").toBe("dark");
+      expect.soft(read.siteBar, "the site's scrollbar class draws a colour of its own").not.toBe("auto");
+      expect.soft(read.unthemed, `boxes that scroll sideways with the browser's own bar, of ${read.scrollers} that scroll (spread SCROLL_REGION, site/src/lib/scroll-region.ts)`).toEqual([]);
+      expect.soft(read.closingTerminalScrolls, "the home page's closing terminal wraps its commands rather than scroll").toBe(false);
+    });
+  }
 });
 
 /** The header's Resources links, each with the page it opens (site/src/lib/constants.ts, `NAV_RESOURCES`). */
