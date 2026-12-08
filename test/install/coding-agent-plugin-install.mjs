@@ -17,10 +17,22 @@
  * not from npm at a pinned version, and Cursor's Marketplace reviews every
  * update by hand before it reaches a person.
  *
- *   node test/install/coding-agent-plugin-install.mjs --version=<v> [--source=<owner/repo | git URL | path>]
+ * With `--from=<old>` it proves the update a returning person runs instead:
+ * each tool's install starts at the release <old> (lib/plugin-releases.mjs
+ * `installPluginAt`), then the update lines the guide and the docs give
+ * (`UPDATE_LINES`, run exactly as written) must bring both tools to
+ * `--version`. `--from=previous` starts from the release before the
+ * repository's newest. `UPDATE_LINES` is the one copy of those lines: a test
+ * (coding-agent-plugin-install.test.mjs) holds every one, word for word, in
+ * the setup guide, the plugin's README and both docs pages that say how to
+ * install it, so what a person reads is what this check runs. Cursor's line
+ * is held there too, and run by no lane, as its install is.
+ *
+ *   node test/install/coding-agent-plugin-install.mjs --version=<v> [--from=<old | previous>] [--source=<owner/repo | git URL | path>]
  *
  * `--source` defaults to stigmer/coding-agent-plugin; a local path checks a
- * packed tree before it is published. Each tool runs with a scratch HOME (and
+ * packed tree before it is published (not with `--from`: an older install
+ * starts from the repository's own history). Each tool runs with a scratch HOME (and
  * Codex a scratch CODEX_HOME), so nothing of the person's own settings is
  * read or written, and in a scratch git repository for Claude Code's
  * project scope. `claude` and `codex` are whatever PATH finds: the lane
@@ -32,10 +44,24 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PLUGIN_ID, installPluginAt, previousRelease, releaseCommit, repositoryLog } from "./lib/plugin-releases.mjs";
 
-/** The plugin's id in both tools: the plugin `stigmer` from the marketplace `stigmer`. */
-export const PLUGIN_ID = "stigmer@stigmer";
+export { PLUGIN_ID };
 export const DEFAULT_SOURCE = "stigmer/coding-agent-plugin";
+
+/**
+ * The lines that update an installed plugin to the repository's newest
+ * release, per tool, each a command as a person types it. Claude Code
+ * refreshes its copy of the marketplace, then updates the plugin from it (at
+ * the scope it was installed in); Codex's marketplace refresh moves its
+ * installed plugin too, with nothing else to run; Cursor's plugin is the git
+ * clone its install line made.
+ */
+export const UPDATE_LINES = Object.freeze({
+  claude: Object.freeze([`claude plugin marketplace update stigmer`, `claude plugin update ${PLUGIN_ID}`]),
+  codex: Object.freeze([`codex plugin marketplace upgrade stigmer`]),
+  cursor: Object.freeze([`git -C ~/.cursor/plugins/local/stigmer pull --ff-only`]),
+});
 
 /** The version `claude plugin list --json` reports for the plugin, or `undefined` when it is not installed. Pure. */
 export function claudeInstalledVersion(listJson) {
@@ -53,13 +79,14 @@ export function codexInstalledVersion(listJson) {
 
 /** The command line's options; throws naming what is missing or unknown. Pure. */
 export function parseArgs(argv) {
-  const options = { source: DEFAULT_SOURCE, version: undefined };
+  const options = { source: DEFAULT_SOURCE, version: undefined, from: undefined };
   for (const arg of argv) {
-    const match = /^--(source|version)=(.+)$/.exec(arg);
-    if (match === null) throw new Error(`unknown argument ${arg}; usage: --version=<v> [--source=<owner/repo | git URL | path>]`);
+    const match = /^--(source|version|from)=(.+)$/.exec(arg);
+    if (match === null) throw new Error(`unknown argument ${arg}; usage: --version=<v> [--from=<old | previous>] [--source=<owner/repo | git URL | path>]`);
     options[match[1]] = match[2];
   }
   if (options.version === undefined) throw new Error("--version=<v> is required: the version each tool must report");
+  if (options.from !== undefined && options.from === options.version) throw new Error(`--from=${options.from} is --version: an update needs an older start`);
   return options;
 }
 
@@ -121,11 +148,70 @@ export function checkInstalls({ source, version }) {
   }
 }
 
+/**
+ * The one command line of `UPDATE_LINES` as its program and arguments. The
+ * lines run by a lane hold no quoting, so a space splits them. Pure.
+ */
+export function commandOf(line) {
+  const [command, ...args] = line.split(" ");
+  return { command, args };
+}
+
+/**
+ * Installs the plugin at the release `from` in both tools, in a scratch home,
+ * runs each tool's `UPDATE_LINES` as written, and returns one line per tool,
+ * or throws naming each tool not at `version` after it.
+ */
+export function checkUpdates({ source, from, version }) {
+  if (localSource(source) !== undefined) throw new Error(`--from starts from the repository's own history; ${source} is a local folder`);
+  const log = repositoryLog(source);
+  const start = from === "previous" ? previousRelease(log) : from;
+  const commit = releaseCommit(log, start);
+  const scratch = mkdtempSync(join(tmpdir(), "coding-agent-plugin-update-"));
+  try {
+    const home = join(scratch, "home");
+    const project = join(scratch, "project");
+    mkdirSync(home);
+    mkdirSync(project);
+    const env = {
+      ...process.env,
+      HOME: home,
+      CLAUDE_CONFIG_DIR: join(home, ".claude"),
+      CODEX_HOME: join(scratch, "codex-home"),
+    };
+    mkdirSync(env.CODEX_HOME);
+    const tools = [
+      { tool: "claude", name: "Claude Code", read: claudeInstalledVersion },
+      { tool: "codex", name: "Codex", read: codexInstalledVersion },
+    ];
+    const lines = [];
+    let wrong = false;
+    for (const { tool, name, read } of tools) {
+      const installed = () => read(run(tool, ["plugin", "list", "--json"], { cwd: project, env }));
+      installPluginAt({ tool, commit, source, env, cwd: project });
+      const before = installed();
+      if (before !== start) throw new Error(`${name}: the older install reports ${before ?? "(not installed)"}, not ${start}`);
+      for (const line of UPDATE_LINES[tool]) {
+        const { command, args } = commandOf(line);
+        run(command, args, { cwd: project, env });
+      }
+      const after = installed();
+      lines.push(`${name}: ${PLUGIN_ID} updated from ${start} to ${after ?? "(not installed)"} by: ${UPDATE_LINES[tool].join("; ")}`);
+      if (after !== version) wrong = true;
+    }
+    if (wrong) throw new Error(`expected ${version} after the update lines, from ${start}:\n  ${lines.join("\n  ")}`);
+    return lines;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 const isMain = process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
   try {
     const options = parseArgs(process.argv.slice(2));
-    for (const line of checkInstalls(options)) console.log(line);
+    const lines = options.from === undefined ? checkInstalls(options) : checkUpdates(options);
+    for (const line of lines) console.log(line);
   } catch (error) {
     const stderr = error?.stderr ? `\n${String(error.stderr).trim()}` : "";
     console.error(`coding-agent-plugin-install: ${error instanceof Error ? error.message : String(error)}${stderr}`);

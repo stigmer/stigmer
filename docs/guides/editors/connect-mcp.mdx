@@ -58,7 +58,15 @@ stigmer auth login
 claude plugin install stigmer --marketplace stigmer/coding-agent-plugin
 ```
 
-Inside Claude Code, `/plugin` lists it once the marketplace is added.
+Inside Claude Code, `/plugin` lists it once the marketplace is added. To update
+it to the newest release:
+
+```bash
+claude plugin marketplace update stigmer
+claude plugin update stigmer@stigmer
+```
+
+The update applies from Claude Code's next session.
 
 </Tab>
 <Tab value="Codex">
@@ -66,6 +74,12 @@ Inside Claude Code, `/plugin` lists it once the marketplace is added.
 ```bash
 codex plugin marketplace add stigmer/coding-agent-plugin
 codex plugin add stigmer@stigmer
+```
+
+To update it to the newest release:
+
+```bash
+codex plugin marketplace upgrade stigmer
 ```
 
 </Tab>
@@ -77,6 +91,13 @@ git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local
 
 Then run **Developer: Reload Window**. The skills and the MCP server show under
 **Customize**.
+
+To update it to the newest release, pull the clone, then run **Developer: Reload
+Window** again:
+
+```bash
+git -C ~/.cursor/plugins/local/stigmer pull --ff-only
+```
 
 </Tab>
 </Tabs>

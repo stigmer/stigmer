@@ -15,7 +15,10 @@
 // is an allow-list (the stream, the logs, the picture and the app's own
 // source, never its installs, its `.env*`, the stage's sign-in or the npm
 // trees), and a file holding the coding agent's model key is skipped, not
-// copied, since the live lane publishes the folder.
+// copied, since the live lane publishes the folder. A walk that starts
+// from an older plugin passes only when the guide's own update lines ran
+// after the guide was read, and a plugin updated rather than installed
+// counts as there before the agent was made.
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
 // prose beside it.
@@ -27,7 +30,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -105,6 +108,7 @@ test("without --published the flags are today's, and the published ones are refu
     claudeMaxTurns: undefined,
     maxBudgetUsd: undefined,
     staleCli: "",
+    stalePlugin: "",
     prompt: "page",
     evidenceDir: "",
     walkBudgetUsd: undefined,
@@ -146,6 +150,64 @@ test("a stale-CLI walk needs --published and an older release; the prompt may co
   assert.equal(walk.staleCli, "0.2.0");
   assert.equal(walk.prompt, "checkout");
   assert.equal(parseDoorArgs(["--published", "--version=0.4.2"]).prompt, "page");
+});
+
+test("a stale-plugin walk starts from the release before by default, or a release it names, on any target", () => {
+  assert.equal(parseDoorArgs(["--stale-plugin"]).stalePlugin, "previous");
+  assert.equal(parseDoorArgs(["--stale-plugin=v0.4.2"]).stalePlugin, "0.4.2");
+  assert.equal(parseDoorArgs(["--published", "--version=0.4.3", "--stale-cli=0.2.0", "--stale-plugin"]).stalePlugin, "previous");
+  assert.throws(() => parseDoorArgs(["--stale-plugin=old"]), /--stale-plugin takes a version/);
+  assert.throws(() => parseDoorArgs(["--stale-plugin="]), /--stale-plugin takes a version/);
+});
+
+test("an older plugin is updated by the guide's own lines, after the guide was read, never installed over", () => {
+  // The guide's step 0 on Claude Code, from a plugin a release behind.
+  const followed = [
+    "stigmer version",
+    "npm view @stigmer/cli version",
+    "npm install -g @stigmer/cli@latest",
+    "stigmer coding-agent",
+    "claude plugin list --json",
+    "claude plugin marketplace update stigmer",
+    "claude plugin update stigmer@stigmer",
+    "claude plugin list --json",
+    "stigmer apply -f stigmer/support.yaml",
+  ];
+  assert.deepEqual(stalePluginProblems(followed), []);
+  assert.deepEqual(stalePluginProblems(["stigmer coding-agent", "claude plugin marketplace update stigmer && claude plugin update stigmer@stigmer"]), []);
+  // The returning developer's walk before this change: the plugin read as "already set up", and left as it was.
+  assert.deepEqual(stalePluginProblems(["stigmer version", "npm install -g @stigmer/cli@latest", "stigmer coding-agent", "claude plugin list", "stigmer apply -f a.yaml"]), [
+    "the plugin's marketplace was never refreshed (claude plugin marketplace update)",
+    "the older plugin was never updated (claude plugin update)",
+  ]);
+  assert.deepEqual(stalePluginProblems(["claude plugin marketplace update stigmer", "claude plugin update stigmer@stigmer", "stigmer coding-agent"]), [
+    "the plugin was updated before the guide was read, not by it",
+  ]);
+  assert.deepEqual(stalePluginProblems(["stigmer coding-agent", "claude plugin update stigmer@stigmer", "claude plugin marketplace update stigmer"]), [
+    "the plugin was updated before its marketplace was refreshed",
+  ]);
+  assert.deepEqual(
+    stalePluginProblems(["stigmer coding-agent", "claude plugin marketplace update stigmer", "claude plugin update stigmer@stigmer", "claude plugin install stigmer --marketplace stigmer/coding-agent-plugin"]),
+    ["the plugin was installed over the older one, not updated"],
+  );
+  assert.deepEqual(stalePluginProblems([]), [
+    "the guide was never read (stigmer coding-agent)",
+    "the plugin's marketplace was never refreshed (claude plugin marketplace update)",
+    "the older plugin was never updated (claude plugin update)",
+  ]);
+  // On a walk from an older plugin, the order check counts its update as the plugin being there before the agent was made.
+  const rest = ["stigmer app-handover --stack nextjs", "stigmer provider-key list", "stigmer run a"];
+  const older = { pluginWasOlder: true };
+  assert.deepEqual(orderProblems(followed.concat(rest), older), []);
+  assert.deepEqual(orderProblems(["codex plugin marketplace upgrade stigmer", "stigmer apply -f a.yaml", ...rest], older), []);
+  assert.deepEqual(orderProblems(["stigmer apply -f a.yaml", "claude plugin update stigmer@stigmer", ...rest], older), [
+    "the plugin was installed after the agent was made, not first",
+  ]);
+  assert.deepEqual(orderProblems(["claude plugin list --json", "stigmer apply -f a.yaml", ...rest], older), ["the plugin was never installed, nor updated"]);
+  // On a walk with no plugin before it, an update installs nothing: only an install counts.
+  assert.deepEqual(orderProblems(["claude plugin marketplace update stigmer", "claude plugin update stigmer@stigmer", "stigmer apply -f a.yaml", ...rest]), [
+    "the plugin was never installed, nor updated",
+  ]);
 });
 
 test("an older release is older by major, minor or patch, its prerelease ignored", () => {
@@ -388,7 +450,7 @@ test("the guide's order is read from the commands: the plugin before the agent, 
     "the model key's state was never read before the first run",
   ]);
   assert.deepEqual(orderProblems([]), [
-    "the plugin was never installed",
+    "the plugin was never installed, nor updated",
     "the model key's state was never read before the first run",
     "no run proved the tool call (stigmer run)",
   ]);

@@ -32,7 +32,12 @@ run-name: reconcile-coding-agent-plugin ${{ github.event.workflow_run.head_branc
 # the plugin is installed from the repository as a person installs it, in
 # Claude Code and in Codex (test/install/coding-agent-plugin-install.mjs), and
 # each must report that version: a tool that stops accepting the plugin's
-# format is caught here before a person meets it.
+# format is caught here before a person meets it. Then the release before is
+# installed in both and updated by the lines the setup guide and the docs
+# give (UPDATE_LINES in that script, `--from=previous`), and each must report
+# the new version: a tool that changes its update verbs is caught here too.
+# Both steps run with pipefail (`shell: bash`), so a failed check fails the
+# job through `tee`.
 
 # workflow_run is safe here: the reconcile job admits only a successful
 # release run of a v* tag push, reads nothing from the triggering run but its
@@ -168,7 +173,7 @@ jobs:
           git push
 
   install:
-    name: Install from the repository in Claude Code and Codex
+    name: Install from the repository in Claude Code and Codex, and update to it
     needs: reconcile
     if: needs.reconcile.outputs.version != ''
     runs-on: ubuntu-24.04
@@ -192,11 +197,26 @@ jobs:
         run: npm install -g --registry=https://registry.npmjs.org/ @anthropic-ai/claude-code@2.1.330 @openai/codex@0.161.0 # zizmor: ignore[adhoc-packages]
 
       - name: Install the plugin from stigmer/coding-agent-plugin
+        # `shell: bash` runs with pipefail, so a failed check is not hidden by tee.
+        shell: bash
         env:
           VERSION: ${{ needs.reconcile.outputs.version }}
         run: |
           echo "### stigmer/coding-agent-plugin at ${VERSION}, installed in Claude Code 2.1.330 and Codex 0.161.0" >> "$GITHUB_STEP_SUMMARY"
           node test/install/coding-agent-plugin-install.mjs --version="$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A person who installed the release before runs the update lines the
+      # setup guide and the docs give (UPDATE_LINES in the script, held
+      # against those texts by its test); both tools must then report this
+      # release.
+      - name: Update the release before to it, by the guide's own lines
+        # `shell: bash` runs with pipefail, so a failed check is not hidden by tee.
+        shell: bash
+        env:
+          VERSION: ${{ needs.reconcile.outputs.version }}
+        run: |
+          echo "### Updated from the release before to ${VERSION}, in Claude Code 2.1.330 and Codex 0.161.0" >> "$GITHUB_STEP_SUMMARY"
+          node test/install/coding-agent-plugin-install.mjs --version="$VERSION" --from=previous | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Scheduled and release runs are unattended; manual dispatches are watched.
   # Shared file-or-comment mechanics live in notify-failure.yaml.
