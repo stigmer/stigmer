@@ -62,9 +62,11 @@
  *   - the coding agent's own proof run called the app's tool: in the
  *     `stigmer run … -o ndjson` output its commands printed, an
  *     `agent.mcp_tool_use` of the tool and the `agent.mcp_tool_result`
- *     answering it, naming the caller the tool server verified
- *     (lib/door-target.mjs `proofRunCall`; on Ledgerly, the developer signed
- *     in with OAuth through `stigmer connect agent`);
+ *     answering it, naming the caller the tool server verified; a run it
+ *     printed only in part is read back whole by its id with `stigmer runs
+ *     logs` (lib/door-target.mjs `proofRunCall`, `printedRunIds`; on
+ *     Ledgerly, the developer signed in with OAuth through `stigmer connect
+ *     agent`);
  *   - a browser signed in as Dana through the app's own sign-in sent a
  *     message, and the chat's own row for the call (under "How it got
  *     there", opened to its `result`, test/support's chat-timeline.ts) shows
@@ -173,7 +175,7 @@ import {
   streamDigest,
   toolResultsSeen,
 } from "./lib/coding-agent-door.mjs";
-import { copyAppSource, cliSignInProblem, deployedShim, doorPrompt, loadDoorTarget, promptBudget, proofRunCall, streamTranscript } from "./lib/door-target.mjs";
+import { copyAppSource, cliSignInProblem, deployedShim, doorPrompt, loadDoorTarget, printedRunIds, promptBudget, proofRunCall, runCall, streamTranscript } from "./lib/door-target.mjs";
 import { isTitleCall } from "./lib/fake-model.mjs";
 import { STAGE_SCRUBBED_ENV, stageBuildPaths, startHermeticStage } from "./lib/hermetic-stage.mjs";
 import { startPackRegistry } from "./lib/pack-registry.mjs";
@@ -610,7 +612,25 @@ async function main() {
     let spent = 0;
     const bounds = () => ({ ...args, maxBudgetUsd: promptBudget(args.walkBudgetUsd, spent, args.maxBudgetUsd) });
     const streamText = () => (existsSync(streamPath) ? readFileSync(streamPath, "utf8") : "");
-    const proof = () => proofRunCall(streamText(), tool, repo.asDeveloper);
+    // A run the agent printed only in part (its own filter cut the lines) is
+    // read back whole, by the id it printed, through the walk's shim with the
+    // developer's own sign-in: what Stigmer recorded, never the model's words.
+    const runLogs = (id) => {
+      try {
+        return execFileSync(doorShim, ["runs", "logs", id, "-o", "ndjson"], { env, encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "ignore"] });
+      } catch {
+        return "";
+      }
+    };
+    const proof = () => {
+      const printed = proofRunCall(streamText(), tool, repo.asDeveloper);
+      if (printed !== undefined) return printed;
+      for (const id of printedRunIds(streamText())) {
+        const readBack = runCall(runLogs(id), tool, repo.asDeveloper);
+        if (readBack !== undefined) return readBack;
+      }
+      return undefined;
+    };
     const chatPageOf = () =>
       filesUnder(join(appDir, "app")).find((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"));
     let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, bounds(), { allowedTools: doorTools });
@@ -644,7 +664,7 @@ async function main() {
     const proven = proof();
     check(
       proven !== undefined,
-      `the coding agent's own run never showed a call of ${tool} answered for it: no agent.mcp_tool_result answering an agent.mcp_tool_use of ${tool} in the \`stigmer run … -o ndjson\` output its commands printed`,
+      `the coding agent's own run never showed a call of ${tool} answered for it: no agent.mcp_tool_result answering an agent.mcp_tool_use of ${tool} in the \`stigmer run … -o ndjson\` output its commands printed, nor in \`stigmer runs logs\` of the runs it printed`,
     );
     log(`the coding agent's own run called ${tool}, which answered: ${proven.slice(0, 300)}`);
     if (stage !== undefined) {

@@ -123,15 +123,14 @@ export function commandOutputs(streamText) {
 }
 
 /**
- * The coding agent's own proof run, from its stream: the text of the first
- * `agent.mcp_tool_result` that answers an `agent.mcp_tool_use` of `tool`
- * (paired by `mcp_tool_use_id`), not an error, and that `accepts` takes, among the
- * `stigmer run … -o ndjson` lines its commands printed; undefined when none
- * did. The call's own input is never read, so a model that only says it
- * called the tool proves nothing. Pure.
+ * The text of the first `agent.mcp_tool_result` in `ndjsonText` (the lines
+ * `stigmer run … -o ndjson` and `stigmer runs logs <id> -o ndjson` print) that
+ * answers an `agent.mcp_tool_use` of `tool` (paired by `mcp_tool_use_id`), is
+ * no error, and that `accepts` takes; undefined when none does. The call's own
+ * input is never read. Pure.
  */
-export function proofRunCall(streamText, tool, accepts) {
-  const events = commandOutputs(streamText).flatMap(jsonLines);
+export function runCall(ndjsonText, tool, accepts) {
+  const events = jsonLines(ndjsonText);
   const calls = new Set(events.filter((event) => event?.type === "agent.mcp_tool_use" && event.name === tool).map((event) => event.id));
   for (const event of events) {
     if (event?.type !== "agent.mcp_tool_result" || !calls.has(event.mcp_tool_use_id) || event.is_error === true) continue;
@@ -142,6 +141,25 @@ export function proofRunCall(streamText, tool, accepts) {
     if (accepts(text)) return text;
   }
   return undefined;
+}
+
+/**
+ * The coding agent's own proof run, from its stream: `runCall` over the
+ * `stigmer run … -o ndjson` lines its commands printed; undefined when none
+ * did. A model that only says it called the tool proves nothing. Pure.
+ */
+export function proofRunCall(streamText, tool, accepts) {
+  return runCall(commandOutputs(streamText).join("\n"), tool, accepts);
+}
+
+/**
+ * The run ids the coding agent's commands printed (never its own words), in
+ * order, each once: what the walk reads back with `stigmer runs logs <id> -o
+ * ndjson` when the agent printed its run only in part (cut by its own filter),
+ * so the proof is read whole from what Stigmer recorded. Pure.
+ */
+export function printedRunIds(streamText) {
+  return [...new Set(commandOutputs(streamText).flatMap((output) => output.match(/\brun_[0-9a-z]{16,}\b/g) ?? []))];
 }
 
 /**

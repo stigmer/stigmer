@@ -28,7 +28,9 @@ import {
   doorPrompt,
   isAppSource,
   promptBudget,
+  printedRunIds,
   proofRunCall,
+  runCall,
   streamTranscript,
 } from "./door-target.mjs";
 
@@ -80,6 +82,25 @@ test("a result counts only for the tool asked, by id, when it is no error and na
   const noOrder = RUN_OUTPUT.replace(ORDER.replaceAll('"', '\\"'), "No order 1042.");
   assert.equal(proofRunCall(streamWith(noOrder), "look_up_order", asDeveloper), "No order 1042.");
 });
+
+test("a run printed only in part is read back by its id, from what Stigmer recorded", () => {
+  // As a coding agent printed it: its own filter cut each line at 420 characters.
+  const callLine = event({ id: "run_01m9a84tvgfady1z1f1w2kqdr1.toolu_3", type: "agent.mcp_tool_use", name: "look_up_order", input: { order_id: "1042" } });
+  const resultLine = event({ id: "run_01m9a84tvgfady1z1f1w2kqdr1.toolu_3.r", mcp_tool_use_id: "run_01m9a84tvgfady1z1f1w2kqdr1.toolu_3", content: [{ type: "text", text: `${ORDER.slice(0, -1)},"items":[${"x".repeat(400)}]}` }], type: "agent.mcp_tool_result" });
+  const cut = [callLine, resultLine].map((line) => line.slice(0, 420)).join("\n");
+  assert.equal(proofRunCall(streamWith(cut), "look_up_order", asDeveloper), undefined);
+  assert.deepEqual(printedRunIds(streamWith(cut)), ["run_01m9a84tvgfady1z1f1w2kqdr1"]);
+  // `stigmer runs logs <id> -o ndjson` prints the same events whole.
+  assert.match(wholeRunCall(callLine, resultLine) ?? "", /^\{"id":"1042"/);
+  // An id the model only wrote, never a command's output, is not read back.
+  assert.deepEqual(printedRunIds(streamWith("no run")), []);
+  assert.deepEqual(printedRunIds(streamWith(RUN_OUTPUT).replace("Now the proof run.", "run_01m9a84tvgfady1z1f1w2kqdr9")), []);
+});
+
+/** runCall over whole lines, as the read-back hands them. */
+function wholeRunCall(...lines) {
+  return runCall(lines.join("\n"), "look_up_order", asDeveloper);
+}
 
 test("a deployed target is refused naming each part it lacks", () => {
   const whole = {
