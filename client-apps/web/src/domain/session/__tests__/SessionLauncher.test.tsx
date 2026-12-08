@@ -7,9 +7,10 @@
  * link `getPluginChatUrl` builds starts a chat with no agent that lists the
  * plugin; a link that arrives after the launcher is open is read too, and
  * the address is cleaned once read; the agent and plugin a link named are
- * kept for this tab, so a launcher mounted again after the cleaning still
- * opens on them (stigmer#3666), until a conversation starts, and a launch
- * link's agent is never kept; the person's plugin picks are
+ * kept on the history entry it arrived on, so a launcher mounted again
+ * there still opens on them (stigmer#3666), while New session, another
+ * link and a launch link each start from their own entry; the person's
+ * plugin picks are
  * remembered; a newcomer's first question is turned on, with the journey's
  * routes for its next line; a launch link the agent page's "Make it yours"
  * tab builds (`getAgentLaunchUrl`, read by the kit's `useLinkedLaunch`) is
@@ -110,6 +111,7 @@ beforeEach(() => {
   page.agentLists.length = 0;
   page.agents = [];
   sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => {
@@ -207,48 +209,64 @@ describe("web SessionLauncher", () => {
       initialAgentRef: { org: "acme", slug: "helper" },
       initialPluginRefs: [{ org: "acme", slug: "linear" }],
     });
-    expect(replaced).toHaveBeenCalledWith({}, "", "/");
+    expect(replaced).toHaveBeenCalledWith({ stigmerLinkedStart: { agent: "acme/helper", plugin: "acme/linear" } }, "", "/");
     replaced.mockRestore();
   });
 
-  it("keeps the linked agent when the launcher mounts again after the address was cleaned", () => {
-    page.search = new URLSearchParams("agent=acme/variance-reporter");
-    const first = render(<SessionLauncher />);
-    expect(page.viewer.at(-1)).toMatchObject({ initialAgentRef: { org: "acme", slug: "variance-reporter" } });
+  describe("the link, kept on the history entry it arrived on", () => {
+    /** Arrive with `search`, let the launcher clean the address, and unmount it. */
+    function arriveAndLeave(search: string): void {
+      page.search = new URLSearchParams(search);
+      const view = render(<SessionLauncher />);
+      page.search = new URLSearchParams();
+      view.unmount();
+    }
 
-    // The address is clean now; whatever mounts the launcher again (a
-    // provider above it reloading) finds no `?agent=` to read.
-    page.search = new URLSearchParams();
-    first.unmount();
-    render(<SessionLauncher />);
+    it("opens a launcher mounted again on the same entry on the linked agent and plugin", () => {
+      arriveAndLeave("agent=acme/variance-reporter&plugin=acme/linear");
+      render(<SessionLauncher />);
 
-    expect(page.viewer.at(-1)).toMatchObject({ initialAgentRef: { org: "acme", slug: "variance-reporter" } });
-  });
-
-  it("forgets the linked agent and plugin once a conversation starts", () => {
-    page.search = new URLSearchParams("agent=acme/variance-reporter&plugin=acme/linear");
-    const first = render(<SessionLauncher />);
-    act(() => {
-      (page.viewer.at(-1)?.onSessionCreated as (sessionId: string) => void)("ses_1");
+      expect(page.viewer.at(-1)).toMatchObject({
+        initialAgentRef: { org: "acme", slug: "variance-reporter" },
+        initialPluginRefs: [{ org: "acme", slug: "linear" }],
+      });
     });
 
-    page.search = new URLSearchParams();
-    first.unmount();
-    render(<SessionLauncher />);
+    it("opens New session, an entry of its own, on no agent", () => {
+      arriveAndLeave("agent=acme/variance-reporter");
+      window.history.pushState(null, "", "/");
+      render(<SessionLauncher />);
 
-    expect(page.viewer.at(-1)?.initialAgentRef).toBeUndefined();
-    expect(page.viewer.at(-1)?.initialPluginRefs).toBeUndefined();
-  });
+      expect(page.viewer.at(-1)?.initialAgentRef).toBeUndefined();
+      expect(page.viewer.at(-1)?.initialPluginRefs).toBeUndefined();
+    });
 
-  it("never keeps a Make it yours link's agent for a launcher mounted again", () => {
-    page.search = new URLSearchParams("agent=acme/variance-reporter&example=ledger&with=sample");
-    const first = render(<SessionLauncher />);
+    it("reads a link on the address alone, never mixed with what an earlier link kept", () => {
+      arriveAndLeave("agent=acme/variance-reporter");
+      page.search = new URLSearchParams("plugin=acme/linear");
+      render(<SessionLauncher />);
 
-    page.search = new URLSearchParams();
-    first.unmount();
-    render(<SessionLauncher />);
+      expect(page.viewer.at(-1)?.initialAgentRef).toBeUndefined();
+      expect(page.viewer.at(-1)).toMatchObject({ initialPluginRefs: [{ org: "acme", slug: "linear" }] });
+    });
 
-    expect(page.viewer.at(-1)?.initialAgentRef).toBeUndefined();
+    it("keeps nothing for a Make it yours link, even after a Start session link", () => {
+      arriveAndLeave("agent=acme/helper");
+      arriveAndLeave("agent=acme/variance-reporter&example=ledger&with=sample");
+      render(<SessionLauncher />);
+
+      expect(page.viewer.at(-1)?.initialAgentRef).toBeUndefined();
+    });
+
+    it("reads nothing from an entry state the launcher did not write", () => {
+      for (const state of ["agent=acme/x", { stigmerLinkedStart: "acme/x" }, { stigmerLinkedStart: { agent: 7, plugin: "" } }]) {
+        window.history.replaceState(state, "", "/");
+        const view = render(<SessionLauncher />);
+        expect(page.viewer.at(-1)?.initialAgentRef).toBeUndefined();
+        expect(page.viewer.at(-1)?.initialPluginRefs).toBeUndefined();
+        view.unmount();
+      }
+    });
   });
 
   it("asks a newcomer's first question, which the viewer skips for a deep-linked agent, with the journey's routes", () => {

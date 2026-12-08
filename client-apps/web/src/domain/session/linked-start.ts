@@ -1,24 +1,28 @@
 /**
  * The agent or plugin a link sent the person to the launcher with (an
  * agent page's Start session, `?agent=org/slug`; a plugin page's Start a
- * chat, `?plugin=org/slug`), kept for this tab after the launcher cleans
- * the address (stigmer#3666).
+ * chat, `?plugin=org/slug`), kept on the history entry the link arrived on
+ * once the launcher cleans the address (stigmer#3666).
  *
  * The launcher reads the link once and replaces the address with `/`. When
  * something above it mounts it again (a provider reloading behind its
- * loading screen), the address has nothing left to read, and a launcher
- * that held the link only in its own state opened a conversation with the
- * default assistant, with nothing on screen to say so. The link rides
- * `sessionStorage` instead: this tab's alone and gone with the tab, held
- * until the person starts a conversation (`forgetLinkedStart`), the moment
- * the link has done its job. A launch link (`with=`) is never kept: the kit
- * reads it on every arrival. Every storage access is guarded: storage that
- * is unavailable (private browsing, a blocked origin, a server render)
- * keeps nothing, and the launcher behaves as it did before.
+ * loading screen, stigmer#3691), the address has nothing left to read, and
+ * a launcher that held the link only in its own state opened a
+ * conversation with the default assistant, with nothing on screen to say
+ * so. The cleaning `replaceState` writes the link into that entry's state
+ * instead, so a launcher mounted again on the same entry reads it back.
+ *
+ * Kept on the entry, it belongs to that one arrival: New session and every
+ * other link push an entry of their own, which carries nothing or its own
+ * link, so one link never leaks into the next; a launch link (`with=`),
+ * which the kit reads on every arrival, writes an entry that keeps nothing.
+ * Next's router keeps a state written this way for the entry it was written
+ * on (its restore action preserves custom history state); a router update
+ * that drops it leaves the launcher as it was before this file.
  */
 
-/** The `sessionStorage` key the launcher writes and reads. */
-export const LINKED_START_KEY = "stigmer:launcher:linked";
+/** The key under which the entry's state holds the link. */
+export const LINKED_START_KEY = "stigmerLinkedStart";
 
 /** What a link named, each as the link wrote it (`org/slug`), or null. */
 export interface LinkedStart {
@@ -28,56 +32,31 @@ export interface LinkedStart {
 
 const NOTHING: LinkedStart = { agent: null, plugin: null };
 
-/** Keep what a link named for this tab's launcher; a link naming nothing keeps nothing. */
-export function rememberLinkedStart(start: LinkedStart): void {
-  if (!start.agent && !start.plugin) return;
-  try {
-    sessionStorage.setItem(
-      LINKED_START_KEY,
-      JSON.stringify({
-        agent: start.agent || null,
-        plugin: start.plugin || null,
-      }),
-    );
-  } catch {
-    // No storage: the launcher keeps the link in its own state alone.
-  }
+/**
+ * The history state that cleans the address after a link naming an agent,
+ * a plugin or both: what it named, kept for that entry.
+ */
+export function linkedStartState(
+  start: LinkedStart,
+): Record<string, LinkedStart> {
+  return {
+    [LINKED_START_KEY]: {
+      agent: start.agent || null,
+      plugin: start.plugin || null,
+    },
+  };
 }
 
 /**
- * What the last link into this tab's launcher named, or nothing when none
- * is kept, the entry is unreadable, or storage is unavailable.
+ * What the link that arrived on the current history entry named, or nothing
+ * when the entry keeps none or its state is not one this file wrote.
  */
-export function readLinkedStart(): LinkedStart {
-  let raw: string | null;
-  try {
-    raw = sessionStorage.getItem(LINKED_START_KEY);
-  } catch {
-    return NOTHING;
-  }
-  return raw === null ? NOTHING : linkedStartOf(raw);
-}
-
-/** Forget the link: the conversation it was for has started. */
-export function forgetLinkedStart(): void {
-  try {
-    sessionStorage.removeItem(LINKED_START_KEY);
-  } catch {
-    // Unremovable storage: nothing more to do.
-  }
-}
-
-/** The link a stored entry names, or nothing for anything else. */
-function linkedStartOf(raw: string): LinkedStart {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return NOTHING;
-  }
-  if (typeof parsed !== "object" || parsed === null) return NOTHING;
-  const entry = parsed as Record<string, unknown>;
-  return { agent: refText(entry.agent), plugin: refText(entry.plugin) };
+export function readLinkedStart(state: unknown): LinkedStart {
+  if (typeof state !== "object" || state === null) return NOTHING;
+  const entry: unknown = (state as Record<string, unknown>)[LINKED_START_KEY];
+  if (typeof entry !== "object" || entry === null) return NOTHING;
+  const fields = entry as Record<string, unknown>;
+  return { agent: refText(fields.agent), plugin: refText(fields.plugin) };
 }
 
 function refText(value: unknown): string | null {
