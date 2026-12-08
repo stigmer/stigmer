@@ -32,7 +32,8 @@
  *     add builds is added to, never replaced;
  *   - a file the conversation was sent that is gone, of another
  *     organization or not the caller's to view is left out with a note
- *     that names no file;
+ *     that names no file; a fault deciding whether the caller may read it
+ *     is an Internal, never a file left out;
  *   - a push landing while a case is being added is kept: one landing as
  *     the add writes, and one landing between the add's read of the eval
  *     and the push's own read, each makes the add run again on it; an eval
@@ -41,9 +42,9 @@
  * And on a trusted-local boot, where no authorization answers first: a run
  * that is not there is not found, an eval whose archive is gone answers
  * its archive not found, and a store fault reading the run, looking the
- * eval up or reading its current row, and a fault reading the
- * conversation's file are internal faults, never a refusal and never a
- * file quietly left out.
+ * eval up or reading its current row, a fault reading the conversation's
+ * file or its bytes, and a fault finding a new slug's eval are internal
+ * faults, never a refusal and never a file quietly left out.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -427,6 +428,28 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
     expect(built.notes.join(" ")).not.toMatch(/carols-private|elsewhere|file_/);
   });
 
+  it("answers a fault deciding whether Carol may read the conversation's file as internal, never as a file left out", async () => {
+    const ledger = await createClient(FileCommandController, asCarol()).upload({
+      org: ORG,
+      filename: "ledger-faults.csv",
+      source: { case: "data", value: encoder.encode("ledger") },
+    });
+    const runId = await seedConversation("ses_file_question", carolId, RunPhase.RUN_COMPLETED, [ledger.metadata!.id]);
+    const getResource = server.store.getResource.bind(server.store);
+    let reads = 0;
+    // The case reads the File first; the File's own get question reads it again.
+    server.store.getResource = (async (...args: Parameters<typeof getResource>) => {
+      if (args[0] === ApiResourceKind.file && args[1] === ledger.metadata!.id && ++reads >= 2) throw new Error("disk unavailable");
+      return getResource(...args);
+    }) as typeof server.store.getResource;
+    try {
+      const refused = await failureOf(carolQuery().buildCaseFromRun({ runId }));
+      expect(refused.code).toBe(Code.Internal);
+    } finally {
+      server.store.getResource = getResource;
+    }
+  });
+
   it("keeps both cases of two adds racing to one new slug", async () => {
     const runId = await seedConversation("ses_new_race", carolId);
     const slug = "carols-raced-new";
@@ -606,6 +629,42 @@ describe("an eval case from a run (trusted-local, composed server)", () => {
 
     expect((await failureOf(withFailingRead(ApiResourceKind.file, 1, add))).code).toBe(Code.Internal);
     const none = await failureOf(createClient(EvalQueryController, transport).getByReference({ org: orgId, slug: "local-new-cases" }));
+    expect(none.code).toBe(Code.NotFound);
+  });
+
+  it("answers faults reading the file's bytes and finding the eval by its slug as internal, and makes no eval", async () => {
+    const file = await createClient(FileCommandController, transport).upload({
+      org: orgId,
+      filename: "receipts.csv",
+      source: { case: "data", value: encoder.encode("receipts") },
+    });
+    await seedTurn("run_local_faults", [file.metadata!.id]);
+    const evals = createClient(EvalCommandController, transport);
+    const add = () => evals.addCaseFromRun({ runId: "run_local_faults", eval: { slug: "local-fault-cases" } });
+
+    const resolve = server.store.resourceNames.resolve.bind(server.store.resourceNames);
+    let lookups = 0;
+    // The first lookup is the add's own check of the reference; the second, the eval under the slug.
+    server.store.resourceNames.resolve = (async (...args: Parameters<typeof resolve>) => {
+      if (args[0].kind === ApiResourceKind[ApiResourceKind.eval] && ++lookups >= 2) throw new Error("index unavailable");
+      return resolve(...args);
+    }) as typeof resolve;
+    try {
+      expect((await failureOf(add())).code).toBe(Code.Internal);
+    } finally {
+      server.store.resourceNames.resolve = resolve;
+    }
+
+    const blobKeyOf = server.store.files.blobKeyOf.bind(server.store.files);
+    server.store.files.blobKeyOf = () => Promise.reject(new Error("bucket unreachable"));
+    try {
+      const unread = await failureOf(add());
+      expect(unread.code).toBe(Code.Internal);
+      expect(unread.rawMessage).not.toContain("bucket unreachable");
+    } finally {
+      server.store.files.blobKeyOf = blobKeyOf;
+    }
+    const none = await failureOf(createClient(EvalQueryController, transport).getByReference({ org: orgId, slug: "local-fault-cases" }));
     expect(none.code).toBe(Code.NotFound);
   });
 });

@@ -542,11 +542,8 @@ function caseFileReader(deps: EvalControllerDeps, caller: CallerIdentity, org: s
     return {
       filename: file.spec?.filename ?? fileId,
       sizeBytes,
-      read: () =>
-        deps.fileBlobs.readHead(fileId, sizeBytes).catch((error: unknown) => {
-          if (error instanceof ConnectError) throw error;
-          throw internalError(error, "failed to read the file");
-        }),
+      // The blob store answers its own faults as a sanitized Internal.
+      read: () => deps.fileBlobs.readHead(fileId, sizeBytes),
     };
   };
 }
