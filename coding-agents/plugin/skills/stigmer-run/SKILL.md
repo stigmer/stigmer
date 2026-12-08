@@ -242,9 +242,10 @@ PASS line is the person's sentence, its FAIL line names what went wrong
 organization has none of that name.
 
 For tests kept in git, leave out `--eval`: the case is written under `evals/`.
-Download the eval first (`stigmer download eval <eval>`) so the folder holds
-every case it has, then push the folder:
-`stigmer push eval evals --name <eval>`. A push that would drop cases the eval
+When the eval already exists, download it before the case is written, while
+`evals/` is still absent or empty (`stigmer download eval <eval> --output-dir
+evals`), so the folder holds every case the eval has; then write the case and
+push the folder: `stigmer push eval evals --name <eval>`. A push that would drop cases the eval
 holds is refused and names them; only push it with `--force` when the person
 says to remove them.
 

@@ -37,6 +37,7 @@ import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/api
 import { downloadEvalArchive, type Stigmer } from "@stigmer/client";
 import { classify, ExitCode, UsageError } from "../errors/index.js";
 import { CommandResult } from "../output/index.js";
+import { printableCell } from "../output/printable.js";
 import { readPluginDirectory } from "./plugin.js";
 import type { ParsedReference } from "./reference.js";
 import { formatBytes, shortHash, type IgnoreOptions, type ZipStats } from "./skill.js";
@@ -153,15 +154,19 @@ export function removesCases(change: EvalPushChange): boolean {
   return change.removed.length > 0 || change.removedUnlisted > 0;
 }
 
-/** The change in one line: "holds 3 cases; this push holds 1: removes a, b; adds c". */
+/**
+ * The change in one line: "holds 3 cases; this push holds 1: removes a, b;
+ * adds c". The removed names are the server's, written by whoever pushed
+ * last, so every name is printed as a cell, its control characters gone.
+ */
 export function describeChange(slug: string, change: EvalPushChange): string {
   if (!change.exists) return `eval '${slug}' is new: this push makes it with ${count(change.holds, "case")}`;
   const parts: string[] = [];
   if (removesCases(change)) {
     const unlisted = change.removedUnlisted === 0 ? [] : [`at least ${count(change.removedUnlisted, "case")} past the first 200 listed`];
-    parts.push(`removes ${[...change.removed, ...unlisted].join(", ")}`);
+    parts.push(`removes ${[...change.removed.map(printableCell), ...unlisted].join(", ")}`);
   }
-  if (change.added.length > 0) parts.push(`adds ${change.added.join(", ")}`);
+  if (change.added.length > 0) parts.push(`adds ${change.added.map(printableCell).join(", ")}`);
   const what = parts.length === 0 ? "no case added or removed" : parts.join("; ");
   return `eval '${slug}' holds ${count(change.held, "case")}; this push holds ${change.holds}: ${what}`;
 }
@@ -171,9 +176,10 @@ export function removalRefusal(slug: string, change: EvalPushChange): UsageError
   return new UsageError(
     `${describeChange(slug, change)}\n\n` +
       "A push replaces the eval's cases with the folder's, so the cases above would be removed. " +
-      "Download the eval first (`stigmer download eval " +
+      "To keep them, download the eval into a new folder (`stigmer download eval " +
       slug +
-      "`) to keep them, or push again with --force to remove them.",
+      " --output-dir <folder>`), copy the folder's cases into it, and push that folder; " +
+      "or push again with --force to remove them.",
   );
 }
 
@@ -327,10 +333,10 @@ export function ensureEmptyDirectory(dir: string): void {
     return;
   }
   if (!stats.isDirectory()) {
-    throw new UsageError(`${dir} exists and is not a directory: name a new or empty directory with -o`);
+    throw new UsageError(`${dir} exists and is not a directory: name a new or empty directory with --output-dir`);
   }
   if (readdirSync(dir).length > 0) {
-    throw new UsageError(`${dir} is not empty: name a new or empty directory with -o, so no file of yours is overwritten`);
+    throw new UsageError(`${dir} is not empty: name a new or empty directory with --output-dir, so no file of yours is overwritten`);
   }
 }
 

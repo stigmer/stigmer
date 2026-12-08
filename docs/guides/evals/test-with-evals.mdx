@@ -51,9 +51,12 @@ push changes: "eval 'variance-reporter-evals' holds 3 cases; this push holds 1:
 removes rent-variance, late-invoice; adds missing-ledger". A push that would
 remove cases the eval holds, such as cases added from conversations since you
 last downloaded it, is refused and names them: download the eval first to keep
-them, or pass `--force` to remove them. The Stigmer plugin for Claude Code and
-Cursor asks you before a command with `--force` runs. `--dry-run` prints the
-same change without pushing.
+them, or pass `--force` to remove them; a removed case stays in the eval's
+earlier version. The Stigmer plugin for Claude Code and Cursor asks you before a
+command with `--force` runs. `--dry-run` prints the same change without pushing.
+The check reads the eval once, before the push: a case added to it in between
+(from the console, or `stigmer runs to-eval-case --eval`) is not in the folder,
+and the push removes it without asking.
 
 Every push of a changed folder is a new version, reachable by its digest;
 pushing the same folder again changes nothing. `--tag stable` marks a version,
