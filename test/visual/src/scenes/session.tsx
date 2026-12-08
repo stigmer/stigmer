@@ -37,8 +37,13 @@ import { GetSessionUsageReportOutputSchema } from "@stigmer/apis/ai/stigmer/agen
 import { RecalledMemoriesSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/spec_pb";
 import { WorkspaceWriteBackPhase, WorkspaceWriteBackSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/writeback_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
-import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
+import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunCommandController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/command_pb";
+import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { SessionStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/status_pb";
 import { SessionEventSchema, type SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
@@ -192,10 +197,16 @@ export interface Answering {
   readonly stream?: "held" | "drops";
   /** The organization's evals, as "Make a test case" lists them; none when omitted. */
   readonly evals?: readonly Eval[];
+  /**
+   * "Make a test case" saved and run: a save answers with the eval it named
+   * (made when the organization had none of that name), and the one-case
+   * eval run it starts reads as `evalRun` every time.
+   */
+  readonly testCase?: { readonly evalRun: EvalRun };
 }
 
 /** The calls the viewer makes for `scenario`, answered as for the session's owner. */
-export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [] }: Answering = {}) {
+export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [], testCase }: Answering = {}) {
   const replays = [scenario, ...others];
   // With one conversation every call is answered from it, whatever id it
   // names, as the scenes always have; with more, from the one it names.
@@ -271,6 +282,19 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
     }
     router.service(ScoreQueryController, { listBySession: () => ({ entries: [] }) });
     router.service(EvalQueryController, { list: () => ({ entries: [...evals], nextPageToken: "" }) });
+    if (testCase !== undefined) {
+      router.service(EvalCommandController, {
+        addCaseFromRun: (request) =>
+          evals.find((entry) => entry.metadata?.id === request.eval?.id) ??
+          create(EvalSchema, {
+            metadata: { id: "evl_00000000000000000000000095", slug: request.eval?.slug ?? "", org: request.eval?.org ?? "" },
+          }),
+      });
+      router.service(EvalRunCommandController, {
+        create: () => create(EvalRunSchema, { metadata: testCase.evalRun.metadata, status: { phase: EvalRunPhase.pending } }),
+      });
+      router.service(EvalRunQueryController, { get: () => testCase.evalRun });
+    }
     router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList(organizations) });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -297,8 +321,79 @@ export function sessionScene(name: ScenarioName, framing: Framing = {}): Drawing
  * the answer's scores, over an organization with no evals, or with two
  * (`evals`).
  */
-export function sessionTestCaseScene(evals: readonly Eval[] = []): Drawing {
-  return sessionDrawing(scenarios.finished, { inspector: true }, { evals });
+export function sessionTestCaseScene(evals: readonly Eval[] = [], agent: Agent = samples.agent()): Drawing {
+  return sessionDrawing(scenarios.finished, { inspector: true }, { evals, agent });
+}
+
+/** How a scene's one-case eval run of "Make a test case" stands: its three tries running, or ended. */
+export type TestCaseRun = "running" | "passed" | "failed";
+
+/**
+ * "Make a test case" saved to the agent's own eval and run at once: the
+ * three tries `run` names, read in place under the answer.
+ */
+export function sessionTestCaseRunScene(run: TestCaseRun): Drawing {
+  return sessionDrawing(scenarios.finished, { inspector: true }, { testCase: { evalRun: testCaseEvalRun(run) } });
+}
+
+/**
+ * The case "Make a test case" names from the finished scenario's request,
+ * as the server and the panel name it: its words, lower-case, joined by
+ * dashes while the name stays within 48 characters.
+ */
+export const TEST_CASE_NAME = caseNameOf(scenarios.finished.runs[0]?.spec?.message ?? "");
+
+function caseNameOf(request: string): string {
+  let name = "";
+  for (const word of request.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ")) {
+    const next = name === "" ? word : `${name}-${word}`;
+    if (next.length > 48) break;
+    name = next;
+  }
+  return name;
+}
+
+/** Why each failed try of a test case failed, as the server writes it with the try. */
+const TRY_FAILURES = [
+  "criteria: answered in chat and wrote no audit file.",
+  "criteria: asked which invoices to check; no audit file.",
+  "criteria: wrote a summary in chat and no audit file.",
+];
+
+function testCaseEvalRun(run: TestCaseRun): EvalRun {
+  const states =
+    run === "running"
+      ? [EvalRunTryState.graded, EvalRunTryState.running, EvalRunTryState.pending]
+      : [EvalRunTryState.graded, EvalRunTryState.graded, EvalRunTryState.graded];
+  return create(EvalRunSchema, {
+    metadata: { id: "evr_00000000000000000000000096", org: SESSION_ORG.metadata!.id },
+    status: {
+      phase: run === "running" ? EvalRunPhase.running : EvalRunPhase.completed,
+      triesTotal: 3,
+      triesFinished: run === "running" ? 1 : 3,
+      evals: [
+        {
+          cases: [
+            {
+              caseName: TEST_CASE_NAME,
+              targets: [
+                {
+                  passed: run === "passed",
+                  withPlugin: {
+                    tries: states.map((state, index) => ({
+                      index,
+                      state,
+                      failure: run === "failed" ? (TRY_FAILURES[index] ?? "") : "",
+                    })),
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
 }
 
 /** A finished session whose next message never reached the server: the scene types it and sends it. */

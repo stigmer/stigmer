@@ -517,13 +517,18 @@ memories, so a score never depends on who started the eval run.
 
 A conversation that went wrong is the best next case. Stigmer builds it from the
 run, the same way from every surface. On a run's score row in the console,
-**Make a test case** opens a panel: **Download the case folder** saves it as a
-zip, and **Add to eval** adds it to one of your Organization's evals as a new
-version, such as `variance-reporter-evals`:
+**Make a test case** opens a panel. Write **What should a good answer do?** in
+one sentence, such as "names each account more than 5% over budget", and press
+**Save the test**. The case joins the Agent's own eval,
+`variance-reporter-evals` for the `variance-reporter` Agent, made on the first
+save; when the Organization has other evals, the panel offers them too, the
+Agent's own first. **Run it now** runs that one case on the Agent as it is now,
+up to $2, and shows its tries and why each failed in place under the answer. For
+tests kept in git, **Download as a folder** saves the case as a zip:
 
 <Screen
   name="eval-make-test-case"
-  alt="Make a test case open under a run's answer: Download the case folder, the eval picker on variance-reporter-evals, and Add to eval"
+  alt="Make a test case open under a run's answer: What should a good answer do? filled in, What went wrong, saved to variance-reporter-evals, and Save the test"
 />
 
 From the CLI, write it into your local folder, or add it to an eval:

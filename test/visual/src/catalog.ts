@@ -406,7 +406,7 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case",
-    title: "Session: the finished turn with Make a test case pressed, in an organization with no evals",
+    title: "Session: the finished turn with Make a test case pressed, the agent's own eval made on Save in an organization with no evals",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
   },
@@ -418,16 +418,62 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case-evals",
-    title: "Session: the finished turn with Make a test case pressed, offering the organization's two evals",
+    title: "Session: the finished turn with Make a test case pressed, offering the agent's own eval first, then the organization's two evals",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
   },
   // The evals page's Turn a conversation into a case shows this scene, so the eval offered is the page's.
   {
     id: "session-finished-make-test-case-variance-reporter-evals",
-    title: "Session: the finished turn with Make a test case pressed, offering the evals page's variance-reporter-evals",
+    title: "Session: the finished turn with Make a test case pressed and what a good answer does written, saving to the variance reporter's own eval",
     widths: ["desktop"],
-    opens: [{ press: EVALS_EXAMPLE.makeLabel, role: "button" }],
+    opens: [
+      { press: EVALS_EXAMPLE.makeLabel, role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-saved",
+    title: "Session: Make a test case saved to the agent's own eval, its PASS and FAIL lines shown, with Run it now",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-running",
+    title: "Session: Make a test case run at once, one of its three tries done",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+      { press: EVALS_EXAMPLE.runNowLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-passed",
+    title: "Session: Make a test case run at once, passed on 3 of 3 tries, in place under the answer",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+      { press: EVALS_EXAMPLE.runNowLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-failed",
+    title: "Session: Make a test case run at once, failed on 3 of 3 tries, each try's reason in place under the answer",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+      { press: EVALS_EXAMPLE.runNowLabel, role: "button" },
+    ],
   },
   {
     id: "session-file-review",
