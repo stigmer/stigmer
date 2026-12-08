@@ -8,7 +8,8 @@
 // person's own stop reads "Stopped by you"; a turn no sandbox had room for
 // reads as one that didn't start, not as a lost runner; a turn whose sandbox
 // ran out of memory says so, tells the person how to steer the agent, and
-// offers no act; and a turn still working, one
+// offers no act; a turn too long for one turn reads as paused at a limit and
+// continues; and a turn still working, one
 // that finished on its own, and an ending its own surface tells read
 // nothing.
 
@@ -164,6 +165,25 @@ describe("describeTurnEnding", () => {
     expect(noList.comfort).toContain("What it finished is kept.");
   });
 
+  it("reads a turn too long for one turn as paused at a limit, continuing, with no page to visit (stigmer#3663)", () => {
+    const turn = turnOf({ phase: "terminated", stopCause: "budget_reached", stopDetail: { kind: "turn_length", model: "", app: "" } }, [
+      todoCall(["completed", "completed", "completed", "in_progress"]),
+    ]);
+    expect(describeTurnEnding({ turn, viewer: MEMBER })).toEqual({
+      tone: "paused",
+      pill: "Paused at a limit",
+      headline: "This turn waited for approval too many times to go on as one turn.",
+      comfort: 'What it finished is kept: 3 of 4 to-dos are done. Continue sends "Continue" as your next message, and it carries on.',
+      stepNote: "Paused here",
+      act: "continue",
+      link: "none",
+      kind: "turn_length",
+    });
+    expect(describeTurnEnding({ turn, viewer: READER })).toMatchObject({ comfort: "What it finished is kept: 3 of 4 to-dos are done.", act: "none", link: "none" });
+    // Never the platform's fault, never "Run again", and no limit on the agent's page to point at.
+    expect(describeTurnEnding({ turn, viewer: ADMIN })!.comfort).not.toMatch(/Stigmer's side|Run again|agent's page/);
+  });
+
   it("reads a turn the runner named no kind for by its cause, never by its error", () => {
     const model = describeTurnEnding({ turn: failed("model_error"), viewer: ADMIN })!;
     expect(model.headline).toBe("The model provider didn't finish this turn.");
@@ -202,7 +222,7 @@ describe("describeTurnEnding", () => {
   it("has words for every kind on the wire", () => {
     const kinds = [
       "provider_key_rejected", "provider_key_missing", "provider_out_of_credit", "provider_rate_limited", "provider_overloaded",
-      "model_unavailable", "provider_unreachable", "request_rejected", "cost_cap", "tool_call_limit", "stalled", "operation_limit",
+      "model_unavailable", "provider_unreachable", "request_rejected", "cost_cap", "tool_call_limit", "turn_length", "stalled", "operation_limit",
       "workspace_busy", "agent_setup", "app_unreachable", "app_needs_sign_in", "internal", "runner_lost", "no_sandbox_room",
       "sandbox_out_of_memory",
     ];

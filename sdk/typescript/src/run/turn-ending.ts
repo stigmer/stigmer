@@ -219,6 +219,17 @@ const BY_KIND: Readonly<Record<string, Entry>> = {
     fixedBy: "actor",
     stepNote: "Paused here",
   },
+  turn_length: {
+    tone: "paused",
+    pill: "Paused at a limit",
+    headline: "This turn waited for approval too many times to go on as one turn.",
+    fixer: `${KEPT} Continue sends "Continue" as your next message, and it carries on.`,
+    reader: KEPT,
+    act: "continue",
+    link: "none",
+    fixedBy: "actor",
+    stepNote: "Paused here",
+  },
   stalled: {
     tone: "failed",
     pill: DIDNT_FINISH,

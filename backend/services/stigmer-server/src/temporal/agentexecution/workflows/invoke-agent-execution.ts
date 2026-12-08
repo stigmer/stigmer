@@ -88,6 +88,20 @@
  *     needs none. File review never holds a turn (stigmer#1471): a turn
  *     with review on ends with its edits applied, and its change sets are
  *     decided after it.
+ *   - The turn's length (../turn-length.ts, stigmer#3663): no count of
+ *     approval rounds ends a turn whose asks are answered. Before each
+ *     round the loop reads the turn's history (`workflowInfo()`), and a
+ *     history at about 80% of Temporal's default limits ends the turn as
+ *     a deliberate limit: RUN_TERMINATED, `budget_reached` / `turn_length`,
+ *     with a person's sentence; the workflow then releases its place,
+ *     starts the session's queued turn and completes, as it does when the
+ *     runner ends a turn at its cost cap. No `patched()` id is needed: the
+ *     check differs from the count it replaced only past round 100 of an
+ *     attempt (a history that already failed there) or past 40,000 events
+ *     (no history of 100 rounds is near: about 1,400), the history's
+ *     length and size come with each activation so a replay reads what the
+ *     run read, and the ending's write is on a path no recorded history
+ *     took.
  *   - The previous turn's file review closes first: a message turn's
  *     workflow runs the CloseFileReview local activity before the runner,
  *     keeping the previous turn's undecided edits now that this message
@@ -128,7 +142,7 @@
  * deterministic sandbox. Only @temporalio/workflow, @temporalio/common,
  * @bufbuild/protobuf, generated protos, and verified-pure modules
  * (../recovery-window.js, ../runner-result.js, ../sandbox-wait.js,
- * ../../runner-failure.js) may be imported. The SDK bundler hard-fails otherwise.
+ * ../turn-length.js, ../../runner-failure.js) may be imported. The SDK bundler hard-fails otherwise.
  */
 import { create, toJson } from "@bufbuild/protobuf";
 import type { JsonValue } from "@bufbuild/protobuf";
@@ -215,12 +229,15 @@ import {
   type SharedTurnAdmissionOutcome,
   type SharedTurnInput,
 } from "../shared-turn.js";
+import {
+  TURN_LENGTH_STOP_CAUSE,
+  TURN_LENGTH_STOP_KIND,
+  TurnTooLong,
+  turnHistoryFull,
+} from "../turn-length.js";
 import type { InvokeAgentExecutionWorkflowInput } from "../workflow-input.js";
 
 // ─── Loop-safety bounds (values are contract) ───────────────────────────
-
-/** Maximum HITL approval iterations — prevents infinite loops. */
-const MAX_APPROVAL_CYCLES = 100;
 
 /**
  * Bounds consecutive HITL cycles tolerated with phase=WAITING_FOR_APPROVAL,
@@ -229,8 +246,10 @@ const MAX_APPROVAL_CYCLES = 100;
  * count (stigmer#3637); an answer that lands during the read counts on the
  * next cycle. With no answer, the state is unreachable once the
  * runner↔backend finalize contract holds; if it occurs the workflow fails
- * fast rather than tight-looping the full agent activity to
- * MAX_APPROVAL_CYCLES (the production "RUNNING↔WAITING" churn). The small
+ * fast rather than tight-looping the full agent activity until the turn's
+ * history is full (the production "RUNNING↔WAITING" churn). It is the
+ * loop's only guard: a round with an answer is real work, however many
+ * there are (stigmer#3663). The small
  * tolerance absorbs a transient read race between the runner's WAITING
  * persist and this workflow's DB read.
  */
@@ -576,6 +595,17 @@ export async function invokeAgentExecution(
         findInCauseChain(flowError, CancelledFailure) ??
         new CancelledFailure("Workflow cancelled")
       );
+    }
+
+    if (flowError instanceof TurnTooLong) {
+      // A deliberate limit, not a failure (../turn-length.ts): the turn's
+      // ending is written, and the workflow completes, as it does when the
+      // runner ends a turn at its cost cap.
+      log.warn("The turn ended at its length limit", { executionId });
+      await persistTurnLengthEnd(executionId, flowError);
+      await releaseSharedPlace(input, place);
+      await startQueuedTurn(input);
+      return;
     }
 
     log.error("Workflow execution failed", {
@@ -1286,11 +1316,13 @@ async function runWithPauseAndRecovery(
     if (
       attempt.error instanceof SandboxWaitRanOut ||
       attempt.error instanceof SandboxNotCarried ||
-      attempt.error instanceof SandboxOutOfMemory
+      attempt.error instanceof SandboxOutOfMemory ||
+      attempt.error instanceof TurnTooLong
     ) {
       // A resumed turn's wait for room ran out, its sandbox cannot be
-      // carried, or its sandbox was killed for its memory
-      // (askBeforeCarryingOn): it ends with its own cause and sentence,
+      // carried, its sandbox was killed for its memory
+      // (askBeforeCarryingOn), or the turn grew too long for one turn
+      // (executeWithHitlLoop): it ends with its own cause and sentence,
       // never recovered into or wrapped as the runner activity's failure.
       throw attempt.error;
     }
@@ -1471,11 +1503,18 @@ async function executeWithHitlLoop(
   let zeroGateCycles = 0;
   while (phase === RunPhase.RUN_WAITING_FOR_APPROVAL) {
     approvalCycle++;
-    if (approvalCycle > MAX_APPROVAL_CYCLES) {
-      log.error("Max approval cycles reached", { executionId, cycles: approvalCycle });
-      throw new Error(
-        `max approval cycles (${MAX_APPROVAL_CYCLES}) reached - possible infinite loop`,
-      );
+    const history = workflowInfo();
+    if (turnHistoryFull(history)) {
+      // The turn is about to outgrow what Temporal keeps for one workflow
+      // (../turn-length.ts): it ends itself, as a limit, before the engine
+      // terminates it with no ending at all.
+      log.error("The turn's history is full; ending it at its length limit", {
+        executionId,
+        cycle: approvalCycle,
+        historyLength: history.historyLength,
+        historySize: history.historySize,
+      });
+      throw new TurnTooLong();
     }
 
     await persistFinalStatus(
@@ -1511,8 +1550,8 @@ async function executeWithHitlLoop(
         // WAITING_FOR_APPROVAL with an empty gate and no answer is an
         // inconsistency the finalize contract should make impossible.
         // Tolerate a few consecutive occurrences (transient read race)
-        // then fail fast, rather than tight-looping the full activity to
-        // MAX_APPROVAL_CYCLES.
+        // then fail fast, rather than tight-looping the full activity
+        // until the turn's history is full.
         zeroGateCycles++;
         if (zeroGateCycles > MAX_ZERO_GATE_CYCLES) {
           log.error(
@@ -1679,6 +1718,38 @@ async function updateStatusOnFailure(
     toJson(RunStatusSchema, failedStatus),
   );
   log.info("Updated execution status to FAILED", { executionId });
+}
+
+/**
+ * The ending of a turn that grew too long for one turn (../turn-length.ts):
+ * RUN_TERMINATED, `budget_reached` / `turn_length`, the person's sentence
+ * as status.error, through the failure path's activity as
+ * updateStatusOnFailure writes. A write that fails after its retries is
+ * logged, and the workflow ends as it would have.
+ */
+async function persistTurnLengthEnd(
+  executionId: string,
+  ending: TurnTooLong,
+): Promise<void> {
+  try {
+    await failurePathActivities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME](
+      executionId,
+      toJson(
+        RunStatusSchema,
+        create(RunStatusSchema, {
+          phase: RunPhase.RUN_TERMINATED,
+          error: ending.message,
+          stopCause: TURN_LENGTH_STOP_CAUSE,
+          stopDetail: { kind: TURN_LENGTH_STOP_KIND },
+        }),
+      ),
+    );
+    log.info("Updated execution status to TERMINATED at the turn's length limit", { executionId });
+  } catch (error) {
+    log.error("Failed to update execution status", {
+      error: errorMessage(error),
+    });
+  }
 }
 
 /**

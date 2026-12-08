@@ -4,9 +4,9 @@
  *
  * An undo decided on a turn still unfinished is restored by that turn's
  * next start (decide.ts). A turn that waits for an answer or is paused and
- * then ends without running again (stopped by an interrupt or a cancel, or
- * failed by its workflow once its approval cycles or its repairs of an
- * empty gate run out) never starts again, so its undo would otherwise wait
+ * then ends without running again (stopped by an interrupt or a cancel,
+ * ended by its workflow once it grows too long for one turn, or failed by
+ * it once its repairs of an empty gate run out) never starts again, so its undo would otherwise wait
  * for the conversation's next message. This status observer, composed
  * beside the grading observer, sees every way such a turn ends at the one
  * seam all phase writes reach (run/status-observers.ts): a run that leaves

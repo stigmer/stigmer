@@ -649,6 +649,7 @@ const SESSION_SCENES = [
   { id: "session-fail-request-rejected", title: "Session: the provider refused the request itself", widths: ["desktop"] },
   { id: "session-fail-cost-cap", title: "Session: the turn reached its spending cap part-way through its plan", widths: ["desktop"] },
   { id: "session-fail-tool-call-limit", title: "Session: the turn reached its step limit part-way through its plan", widths: ["desktop"] },
+  { id: "session-fail-turn-length", title: "Session: the turn waited for approval too many times to go on as one turn, part-way through its plan", widths: ["desktop"] },
   { id: "session-fail-stalled", title: "Session: the turn stopped making progress part-way through its plan", widths: ["desktop"] },
   { id: "session-fail-operation-limit", title: "Session: a step ran past its time limit part-way through the plan", widths: ["desktop"] },
   { id: "session-fail-workspace-busy", title: "Session: another turn held the workspace", widths: ["desktop"] },

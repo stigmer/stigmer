@@ -27,6 +27,11 @@
  *     answer that arrived after its read began, so a slow ask after quick
  *     ones waits for its own answer, while a failed read takes a quick
  *     answer that arrived before it;
+ *   - a turn's length (stigmer#3663): no count of rounds ends a turn
+ *     whose asks are answered (101 run to the end), and a turn whose
+ *     history fills ends as a limit (terminated / budget_reached /
+ *     turn_length, the person's sentence), starts the session's queued
+ *     turn and completes;
  *   - a message turn closes the previous turn's file review first
  *     (CloseFileReview, with the run and its session, before the runner),
  *     and a failing close never fails the turn; a reconcile turn
@@ -133,6 +138,7 @@ import {
   START_QUEUED_TURN_ACTIVITY_NAME,
 } from "../names.js";
 import { SANDBOX_NOT_CARRIED_COPY, SANDBOX_OUT_OF_MEMORY_COPY } from "../sandbox-wait.js";
+import { TURN_TOO_LONG_COPY } from "../turn-length.js";
 import type { InvokeAgentExecutionWorkflowInput } from "../workflow-input.js";
 
 const TASK_QUEUE = "invoke-workflow-test";
@@ -722,6 +728,39 @@ describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
     );
     expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
   }, 120_000);
+
+  it("a turn whose history fills ends at its length limit and completes: terminated / budget_reached / turn_length (stigmer#3663)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // Each answered round records a result of about 1.5 MiB (under the
+    // server's 2 MB payload limit), so the turn's real history reaches the
+    // 40 MiB bound in about 27 rounds, with no seam in the workflow.
+    const run = answerableRun();
+    const padding = "x".repeat(1536 * 1024);
+    const heavyAskAnsweredAtOnce = async (): Promise<Record<string, unknown>> => {
+      await run.answer();
+      return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL, padding);
+    };
+    script.executeBehaviors = Array.from({ length: 40 }, () => heavyAskAnsweredAtOnce);
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    const rounds = script.executeCalls.length;
+    expect(rounds, "it stops at the bound, before the script runs out").toBeLessThan(40);
+    expect(rounds, "and not before the history is near it").toBeGreaterThan(20);
+    const ending = script.persistedStatuses.at(-1)!.status;
+    expect(ending.phase).toBe(RunPhase.RUN_TERMINATED);
+    expect(ending.stopCause).toBe("budget_reached");
+    expect(ending.stopDetail?.kind).toBe("turn_length");
+    expect(ending.error).toBe(TURN_TOO_LONG_COPY);
+    expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
+    expect(script.queuedTurnCalls, "the session's queued turn starts").toEqual(["ses_1"]);
+    // The history itself is past the client's 4 MB message limit, so the
+    // workflow's own status says how it ended.
+    expect((await handle.describe()).status.name, "the workflow completes, as a runner-ended limit does").toBe(
+      "COMPLETED",
+    );
+  }, 180_000);
 
   it("runs to the end when every answer lands while the turn reads its gate (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
     // The read is a local activity: an answer that reaches the server

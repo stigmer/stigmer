@@ -363,6 +363,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-fail-request-rejected": () => endingStoryScene("fail-request-rejected", { inspector: true }),
   "session-fail-cost-cap": () => endingStoryScene("fail-cost-cap", { inspector: true, height: 1200 }),
   "session-fail-tool-call-limit": () => endingStoryScene("fail-tool-call-limit", { inspector: true, height: 1200 }),
+  "session-fail-turn-length": () => endingStoryScene("fail-turn-length", { inspector: true, height: 1200 }),
   "session-fail-stalled": () => endingStoryScene("fail-stalled", { inspector: true, height: 1200 }),
   "session-fail-operation-limit": () => endingStoryScene("fail-operation-limit", { inspector: true, height: 1200 }),
   "session-fail-workspace-busy": () => endingStoryScene("fail-workspace-busy", { inspector: true }),

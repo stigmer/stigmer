@@ -394,9 +394,10 @@ type StigmerStopDetail struct {
 	// provider_rate_limited, provider_overloaded, model_unavailable (the key
 	// can't use this model), provider_unreachable (no connection to the
 	// provider) or request_rejected (the provider refused the request itself,
-	// such as one too long for the model). Under budget_reached: cost_cap or
-	// tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-	// turn's time limit) or workspace_busy (another turn held the workspace).
+	// such as one too long for the model). Under budget_reached: cost_cap,
+	// tool_call_limit or turn_length (the turn waited for approval too many times
+	// to go on as one turn). Under timeout: stalled (no progress), operation_limit
+	// (the turn's time limit) or workspace_busy (another turn held the workspace).
 	// Under failed: agent_setup (the agent can't run as configured),
 	// app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
 	// connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -655,9 +656,9 @@ const file_ai_stigmer_agentic_session_v1_event_content_proto_rawDesc = "" +
 	"\x04type\x18\x01 \x01(\tB\xb1\x01\xbaH\xad\x01r\xaa\x01R\runknown_errorR\x16model_overloaded_errorR\x18model_rate_limited_errorR\x1amodel_request_failed_errorR\x1bmcp_connection_failed_errorR\x1fmcp_authentication_failed_errorR\rbilling_errorR\x04type\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12M\n" +
 	"\fretry_status\x18\x03 \x01(\v2*.ai.stigmer.agentic.session.v1.RetryStatusR\vretryStatus\x12&\n" +
-	"\x0fmcp_server_name\x18\x04 \x01(\tR\rmcpServerName\"\xbb\x03\n" +
-	"\x11StigmerStopDetail\x12\xfd\x02\n" +
-	"\x04kind\x18\x01 \x01(\tB\xe8\x02\xbaH\xe4\x02r\xe1\x02R\x15provider_key_rejectedR\x14provider_key_missingR\x16provider_out_of_creditR\x15provider_rate_limitedR\x13provider_overloadedR\x11model_unavailableR\x14provider_unreachableR\x10request_rejectedR\bcost_capR\x0ftool_call_limitR\astalledR\x0foperation_limitR\x0eworkspace_busyR\vagent_setupR\x0fapp_unreachableR\x11app_needs_sign_inR\binternalR\vrunner_lostR\x0fno_sandbox_roomR\x15sandbox_out_of_memoryR\x04kind\x12\x14\n" +
+	"\x0fmcp_server_name\x18\x04 \x01(\tR\rmcpServerName\"\xc8\x03\n" +
+	"\x11StigmerStopDetail\x12\x8a\x03\n" +
+	"\x04kind\x18\x01 \x01(\tB\xf5\x02\xbaH\xf1\x02r\xee\x02R\x15provider_key_rejectedR\x14provider_key_missingR\x16provider_out_of_creditR\x15provider_rate_limitedR\x13provider_overloadedR\x11model_unavailableR\x14provider_unreachableR\x10request_rejectedR\bcost_capR\x0ftool_call_limitR\vturn_lengthR\astalledR\x0foperation_limitR\x0eworkspace_busyR\vagent_setupR\x0fapp_unreachableR\x11app_needs_sign_inR\binternalR\vrunner_lostR\x0fno_sandbox_roomR\x15sandbox_out_of_memoryR\x04kind\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x10\n" +
 	"\x03app\x18\x03 \x01(\tR\x03app\"G\n" +
 	"\vRetryStatus\x128\n" +
