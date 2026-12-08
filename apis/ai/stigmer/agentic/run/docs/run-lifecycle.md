@@ -67,7 +67,7 @@ The session's `interrupt` also stops a turn that is pending, waiting for an answ
 | `RUN_CANCELLED` | 5 | **Yes** | Stopped by the session's `interrupt`. Cannot be recovered. |
 | `RUN_WAITING_FOR_APPROVAL` | 6 | No | A tool call waits for a person's answer. See [hitl-approvals.md](hitl-approvals.md). |
 | `RUN_PAUSED` | 7 | No | Temporarily stopped via `pause`. Checkpoint saved. Can be resumed. |
-| `RUN_TERMINATED` | 8 | **Yes** | Stopped by the platform: the cost cap or the tool-call limit, or a force-kill via `terminate`. Cannot be recovered. |
+| `RUN_TERMINATED` | 8 | **Yes** | Stopped by the platform: the cost cap, the tool-call limit or the turn's length, or a force-kill via `terminate`. Cannot be recovered. |
 
 **Terminal states** — once reached, the phase does not change again:
 - `COMPLETED`, `FAILED`, `CANCELLED`, `TERMINATED`
@@ -76,6 +76,8 @@ The session's `interrupt` also stops a turn that is pending, waiting for an answ
 - `PENDING`, `IN_PROGRESS`, `WAITING_FOR_APPROVAL`, `PAUSED`
 
 `status.stop_cause` says in one word why a turn stopped (`budget_reached`, `timeout`, `infrastructure`, `platform_stop`, `user`, `model_error`, `failed`, `eval_stopped`, `review_resolved`); it is empty while the turn works and when it ended on its own.
+
+A turn may wait for approval any number of times, as long as each ask is answered. A turn that waits so many times that it can't go on as one turn (roughly 2,500 answered asks or more) ends `RUN_TERMINATED`, with stop cause `budget_reached`, stop detail `turn_length`, and an error that says to send a message to carry on. What it finished is kept, and the session's next message carries on from there.
 
 
 ### A turn waits for a sandbox with room
