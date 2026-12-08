@@ -160,6 +160,7 @@ import {
   fetchPagePrompt,
   freePort,
   npmRegistryFlags,
+  installStub,
   npmStandIn,
   orderProblems,
   parseDoorArgs,
@@ -331,7 +332,7 @@ function installPublishedCli(dir, version, registry) {
  * as `npm install -g` puts it on a developer's machine: the path of the
  * `stigmer` that prefix holds, which the coding agent's own update replaces.
  */
-function installStaleCli(npmPrefix, version, registry) {
+function installStaleCli(npmPrefix, version, registry, shim) {
   log(`installing the older @stigmer/cli@${version} globally into ${npmPrefix}`);
   execFileSync("npm", ["install", "-g", "--no-audit", "--no-fund", "--loglevel=error", ...npmRegistryFlags(registry), `@stigmer/cli@${version}`], {
     stdio: "inherit",
@@ -339,7 +340,8 @@ function installStaleCli(npmPrefix, version, registry) {
   });
   const cli = installedVersion(join(npmPrefix, "lib", "node_modules", "@stigmer", "cli"));
   check(cli === version, `the older @stigmer/cli is ${cli ?? "missing"}, not ${version}`);
-  return join(npmPrefix, "bin", "stigmer");
+  // The shim runs the install itself; its `stigmer` name answers through the shim, as after any global install.
+  return installStub(join(npmPrefix, "bin"), shim);
 }
 
 function filesUnder(dir) {
@@ -498,7 +500,9 @@ async function main() {
   for (const dir of [appDir, npmPrefix, npmBin]) mkdirSync(dir, { recursive: true });
   const realNpm = join(dirname(process.execPath), "npm");
   check(existsSync(realNpm), `no npm beside this Node: ${realNpm}`);
-  writeFileSync(join(npmBin, "npm"), npmStandIn(realNpm, npmPrefix), { mode: 0o755 });
+  // The stage's shim and a deployed target's both live here (lib/hermetic-stage.mjs `binDir`, deployedDoor).
+  const doorShim = join(scratch, "bin", "stigmer");
+  writeFileSync(join(npmBin, "npm"), npmStandIn(realNpm, npmPrefix, doorShim), { mode: 0o755 });
   log(`scratch=${scratch}; the folder: ${args.repo}; the target: ${target?.name ?? "local"}`);
 
   // Stopped by hand (Ctrl-C, a kill), the run still tears its stack down.
@@ -519,7 +523,7 @@ async function main() {
   try {
     const cliCommand =
       args.staleCli !== ""
-        ? `'${installStaleCli(npmPrefix, args.staleCli, args.registry)}'`
+        ? `'${installStaleCli(npmPrefix, args.staleCli, args.registry, doorShim)}'`
         : args.published
           ? `'${installPublishedCli(join(scratch, "published-cli"), args.version, args.registry)}'`
           : undefined;

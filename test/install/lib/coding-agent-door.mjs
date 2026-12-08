@@ -46,7 +46,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, posix } from "node:path";
 
@@ -241,20 +241,71 @@ export function normalizeRegistry(url) {
  * (`npm_config_prefix`), but Claude Code's CLAUDE_CODE_SUBPROCESS_ENV_SCRUB,
  * on by default on GitHub Actions, strips every npm setting from the
  * commands it runs, lower and upper case, and an update would then land in
- * the runner's own Node and leave the walk's older CLI in place.
+ * the runner's own Node and leave the walk's older CLI in place. Given the
+ * walk's `shim`, a global command also leaves the installed `stigmer` behind
+ * the walk's stub (installStub), putting the install's own back first so npm
+ * finds the link it made.
  */
-export function npmStandIn(realNpm, prefix) {
+export function npmStandIn(realNpm, prefix, shim) {
   const quoted = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+  if (shim === undefined) {
+    return [
+      "#!/bin/sh",
+      'for arg in "$@"; do',
+      '  case "$arg" in',
+      `    -g|--global|--location=global) exec ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@" ;;`,
+      "  esac",
+      "done",
+      `exec ${quoted(realNpm)} "$@"`,
+      "",
+    ].join("\n");
+  }
+  const stub = quoted(installStubText(shim));
   return [
     "#!/bin/sh",
     'for arg in "$@"; do',
     '  case "$arg" in',
-    `    -g|--global|--location=global) exec ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@" ;;`,
+    "    -g|--global|--location=global)",
+    `      bin=${quoted(join(prefix, "bin"))}`,
+    // npm sees its own link while it works, and the walk's stub again after.
+    `      if [ -e "$bin/${INSTALLED_CLI}" ] || [ -L "$bin/${INSTALLED_CLI}" ]; then mv -f "$bin/${INSTALLED_CLI}" "$bin/stigmer"; fi`,
+    `      ${quoted(realNpm)} --prefix ${quoted(prefix)} "$@"`,
+    "      status=$?",
+    `      if { [ -e "$bin/stigmer" ] || [ -L "$bin/stigmer" ]; } && ! grep -q '${STUB_MARK}' "$bin/stigmer" 2>/dev/null; then`,
+    `        mv -f "$bin/stigmer" "$bin/${INSTALLED_CLI}" && printf '%s\\n' ${stub} > "$bin/stigmer" && chmod 755 "$bin/stigmer"`,
+    "      fi",
+    '      exit "$status" ;;',
     "  esac",
     "done",
     `exec ${quoted(realNpm)} "$@"`,
     "",
   ].join("\n");
+}
+
+/** Where a global install's own `stigmer` is kept once the walk's stub takes its name (see installStub). */
+export const INSTALLED_CLI = ".stigmer-cli";
+
+/** The words that mark the walk's stub, so it is never kept as an install's own. */
+export const STUB_MARK = "stigmer-door-walk-stub";
+
+/** The stub's text: whatever path a coding agent calls the installed CLI by, the walk's shim answers. */
+export function installStubText(shim) {
+  if (shim.includes("'")) throw new Error(`the door walk's stub cannot quote a path holding a single quote: ${shim}`);
+  return `#!/bin/sh\n# ${STUB_MARK}: the walk shim runs the command line, with the walk HOME and BROWSER.\nexec '${shim}' "$@"`;
+}
+
+/**
+ * A global install's `stigmer` in `binDir` moved aside (to INSTALLED_CLI)
+ * and the walk's stub put in its place. A coding agent that calls the CLI it
+ * installed by its full path would otherwise run it with the machine's own
+ * HOME and BROWSER: a sign-in saved in the machine user's own config, a login
+ * page opened in their own browser. Returns the moved CLI's path.
+ */
+export function installStub(binDir, shim) {
+  const installed = join(binDir, INSTALLED_CLI);
+  renameSync(join(binDir, "stigmer"), installed);
+  writeFileSync(join(binDir, "stigmer"), `${installStubText(shim)}\n`, { mode: 0o755 });
+  return installed;
 }
 
 /**
