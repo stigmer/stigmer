@@ -46,8 +46,10 @@
  *     turns' the history replays, so a try reads the ledger the run read.
  *     Each is read as its File's own viewer reads it (CaseFromRunInput
  *     `files`), smallest first, until {@link MAX_CASE_INPUT_BYTES} are
- *     kept; a file past that, gone, or not the caller's to read is left
- *     out with a note naming it in words. A second file of one name gains
+ *     kept, then the largest left out while the case's zip would pass
+ *     {@link MAX_CASE_ARCHIVE_BYTES}; a file left out for its size is
+ *     named in a note, and files gone or not the caller's to read are
+ *     counted in one, never named. A second file of one name gains
  *     " (2)" before its extension. A try sees them as files the case
  *     brings, under `.stigmer/inputs/files/`, not as files sent with the
  *     message: an image is a path, not shown inline;
@@ -234,17 +236,6 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
     }
   }
 
-  if (inputs.length > 0) {
-    files.push(...inputs);
-    context.push(`  add_dirs:\n    - ${CASE_FILES_DIR}`);
-  }
-  if (context.length > 0) {
-    files.push({
-      path: "case.yaml",
-      bytes: encoder.encode(`schema_version: "1.1"\nname: ${caseName}\ncontext:\n${context.join("\n")}\n`),
-    });
-  }
-
   const texts = mockFilesOf(toolUsesOf(turn), definitionsOf(own?.events ?? []), input.suiteText, notes);
   const fail = input.failWhen !== "" ? oneLine(input.failWhen) : failureOf(await listRunScores(store, logger, runId), input.callerId);
   texts.push({ path: "graders/criteria.md", content: criteriaFile(oneLine(input.passWhen), fail) });
@@ -252,11 +243,52 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
     texts.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
   }
   files.push(...texts.map((file) => ({ path: file.path, bytes: encoder.encode(file.content) })));
-  return {
-    caseName,
-    files: files.map((file) => ({ path: `${caseName}/${file.path}`, bytes: file.bytes })),
-    notes,
-  };
+  return { caseName, files: withinArchiveLimit(caseName, files, context, inputs, notes), notes };
+}
+
+/**
+ * The case's files under `<case>/`, with the conversation's files and
+ * `case.yaml`, zipped no larger than {@link MAX_CASE_ARCHIVE_BYTES}: while
+ * the zip is larger (files that do not compress, such as a photo or a PDF,
+ * beside a long history), the largest file kept is left out with the same
+ * note as a file past the budget. The download and the add read this one
+ * case, so both keep the same files. A case too large with none of the
+ * conversation's files is caseArchiveOf's to refuse.
+ */
+function withinArchiveLimit(
+  caseName: string,
+  files: ReadonlyArray<ArchiveFile>,
+  context: ReadonlyArray<string>,
+  inputs: ReadonlyArray<KeptInput>,
+  notes: string[],
+): ArchiveFile[] {
+  let kept = [...inputs];
+  for (;;) {
+    const lines = kept.length > 0 ? [...context, `  add_dirs:\n    - ${CASE_FILES_DIR}`] : [...context];
+    const all = [...files, ...kept.map(({ path, bytes }) => ({ path, bytes }))];
+    if (lines.length > 0) {
+      all.push({
+        path: "case.yaml",
+        bytes: encoder.encode(`schema_version: "1.1"\nname: ${caseName}\ncontext:\n${lines.join("\n")}\n`),
+      });
+    }
+    const placed = all.map((file) => ({ path: `${caseName}/${file.path}`, bytes: file.bytes }));
+    if (kept.length === 0 || writeArchive(placed).length <= MAX_CASE_ARCHIVE_BYTES) return placed;
+    const largest = kept.reduce((a, b) => (b.sizeBytes > a.sizeBytes ? b : a));
+    kept = kept.filter((entry) => entry !== largest);
+    notes.push(tooLargeNote(largest.filename, largest.sizeBytes));
+  }
+}
+
+/** The note for a conversation's file the case leaves out for its size. */
+function tooLargeNote(filename: string, sizeBytes: number): string {
+  return `${filename} (${megabytes(sizeBytes)}) is too large to keep with the case, so the case runs without it`;
+}
+
+/** One of the conversation's files the case keeps, under `files/`, with what its notes name it by. */
+interface KeptInput extends ArchiveFile {
+  readonly filename: string;
+  readonly sizeBytes: number;
 }
 
 /**
@@ -265,7 +297,7 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
  * stays within {@link MAX_CASE_INPUT_BYTES}, under `files/` by its own
  * name. Every file left out is a note in words.
  */
-async function inputFilesOf(fileIds: ReadonlyArray<string>, reader: CaseFileReader, notes: string[]): Promise<ArchiveFile[]> {
+async function inputFilesOf(fileIds: ReadonlyArray<string>, reader: CaseFileReader, notes: string[]): Promise<KeptInput[]> {
   const ids = [...new Set(fileIds)];
   const found = await Promise.all(ids.map(async (id) => ({ id, file: await reader(id) })));
   const missing = found.filter(({ file }) => file === undefined).length;
@@ -277,7 +309,7 @@ async function inputFilesOf(fileIds: ReadonlyArray<string>, reader: CaseFileRead
   let total = 0;
   for (const { order, file } of readable) {
     if (total + file.sizeBytes > MAX_CASE_INPUT_BYTES) {
-      notes.push(`${file.filename} (${megabytes(file.sizeBytes)}) is too large to keep with the case, so the case runs without it`);
+      notes.push(tooLargeNote(file.filename, file.sizeBytes));
       continue;
     }
     const bytes = await file.read();
@@ -292,7 +324,12 @@ async function inputFilesOf(fileIds: ReadonlyArray<string>, reader: CaseFileRead
   const taken = new Set<string>();
   return kept
     .sort((a, b) => a.order - b.order)
-    .map(({ file, bytes }) => ({ path: `${CASE_FILES_DIR}/${uniqueName(file.filename, taken)}`, bytes }));
+    .map(({ file, bytes }) => ({
+      path: `${CASE_FILES_DIR}/${uniqueName(file.filename, taken)}`,
+      bytes,
+      filename: file.filename,
+      sizeBytes: file.sizeBytes,
+    }));
 }
 
 /** `name`, or `name (2)`, `name (3)`, … before its extension, the first `taken` does not hold; taken records it. */

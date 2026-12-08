@@ -545,8 +545,8 @@ The case holds:
   run read. A try finds them under `.stigmer/inputs/files/`, as files the case
   brings rather than files sent with the message, so an image is a path the
   Agent can open, not shown to the model inline. Up to 8 MB of files are kept,
-  smallest first; a file past that, deleted since, or one you cannot open is
-  left out and named beside the case;
+  smallest first; a file past that is left out and named beside the case, and
+  files deleted since or that you cannot open are left out and counted there;
 - `mocks/<server>/<tool>.md`: each answer an MCP tool gave the run, as a fixed
   stand-in under the name the conversation gave the server, so the case runs
   without calling the real server;

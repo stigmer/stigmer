@@ -46,7 +46,7 @@
  *     on the composed server;
  *   - `suggestCaseName` names a case after its request, as the CLI did.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
@@ -417,6 +417,28 @@ describe("a case keeps the files its conversation was sent", () => {
     ]);
     expect(built.notes.join(" ")).not.toContain("file_");
     expectLoads(built);
+  });
+
+  it("leaves out the largest file while files that do not compress would zip past the inline limit", async () => {
+    // Random bytes do not compress, as a photo or a PDF does not: within the
+    // file budget together, they zip with the case's text past its limit.
+    const photo = randomBytes(5 * 1024 * 1024);
+    const report = randomBytes(MAX_CASE_INPUT_BYTES - photo.length - 256);
+    const reader: CaseFileReader = (id) =>
+      Promise.resolve(
+        id === "file_photo"
+          ? { filename: "receipt.jpg", sizeBytes: photo.length, read: () => Promise.resolve(photo) }
+          : id === "file_report"
+            ? { filename: "report.pdf", sizeBytes: report.length, read: () => Promise.resolve(report) }
+            : undefined,
+      );
+    const run = await seedRun(runRow("run_3", "Check the receipt against the report.", "", ["file_photo", "file_report"]));
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "receipt", skill: "", callerId: CALLER, ...PLAIN, files: reader });
+    expect(built.files.find((file) => file.path === "receipt/files/report.pdf")?.bytes).toEqual(report);
+    expect(fileOf(built, "files/receipt.jpg")).toBeUndefined();
+    expect(fileOf(built, "case.yaml")).toContain("add_dirs:");
+    expect(built.notes).toEqual(["receipt.jpg (5 MB) is too large to keep with the case, so the case runs without it"]);
+    expect(caseArchiveOf(built).artifact.length).toBeLessThanOrEqual(8 * 1024 * 1024);
   });
 
   it("writes no case.yaml and no files/ for a conversation sent no file", async () => {
