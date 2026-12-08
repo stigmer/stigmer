@@ -10,8 +10,13 @@
  * listed; after a save, the agent's editors run that one case at once and
  * read the verdict and each try's reason in place, anyone else reads who
  * can run it, and a run of the default assistant offers no run; the folder
- * download sends both sentences and lists what the case leaves out. A run
- * with no request offers no test case.
+ * download sends both sentences and lists what the case leaves out. The
+ * agent's own eval is found by its slug, past the listed pages too, and one
+ * the viewer may not read is said as who may add to it; every page of the
+ * evals is offered, the next read when asked for, a next page that fails
+ * shown; Save waits for the answer to who may save, and a check that fails
+ * says so; a run that can no longer be read says so. A run with no request
+ * offers no test case.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -111,7 +116,12 @@ function finished(passed: boolean): EvalRun {
 }
 
 interface Options {
+  /** The first page of the organization's evals. */
   readonly evals?: Eval[];
+  /** Evals the organization holds past the listed pages. */
+  readonly unlisted?: Eval[];
+  /** Slugs of evals the organization holds that the viewer may not read. */
+  readonly unreadable?: readonly string[];
   /** Relations the viewer lacks, as "kind:relation". */
   readonly denied?: readonly string[];
   /** Case names the eval holds already. */
@@ -147,6 +157,12 @@ function client(options: Options = {}) {
     },
     eval: {
       list: vi.fn(async (_req: ListEvalsRequest) => ({ entries: options.evals ?? [], nextPageToken: "" })),
+      getByReference: vi.fn(async (ref: { readonly org: string; readonly slug: string }) => {
+        if ((options.unreadable ?? []).includes(ref.slug)) throw new StigmerError("permission-denied", "unauthorized", 7);
+        const held = [...(options.evals ?? []), ...(options.unlisted ?? [])].find((entry) => entry.metadata?.slug === ref.slug);
+        if (held === undefined) throw new StigmerError("not-found", `eval ${ref.slug} not found`, 5);
+        return held;
+      }),
       buildCaseFromRun: vi.fn(async (req: BuildEvalCaseFromRunRequest) => {
         builds.push(req);
         return create(EvalCaseArchiveSchema, {
@@ -367,6 +383,124 @@ describe("Make a test case", () => {
     render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
     const panel = await openPanel();
     expect(await within(panel).findByText("The organization's evals could not be listed: [unavailable] the list is down")).toBeDefined();
+  });
+
+  it("finds the agent's own eval by its slug past the listed pages, and asks to edit it, not to make one", async () => {
+    const { mock, adds } = client({
+      evals: [anEval("evs_2", "finance-evals")],
+      unlisted: [anEval("evs_own", "variance-reporter-evals")],
+      denied: ["organization:can_create_eval"],
+    });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    const picker = await within(panel).findByRole("combobox", { name: "Saved to" });
+    expect(within(picker).getAllByRole("option")[0]?.textContent).toBe("variance-reporter-evals (this agent's)");
+    expect(within(panel).queryByText(/Only people who may create agents/)).toBeNull();
+    writePass(panel);
+    await save(panel);
+    await within(panel).findByText(/Saved:/);
+    expect(adds.map((req) => [req.eval?.id, req.eval?.slug])).toEqual([["evs_own", ""]]);
+  });
+
+  it("says an own eval the viewer may not read is for its editors, and does not save", async () => {
+    const { mock, adds } = client({ unreadable: ["variance-reporter-evals"] });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    expect(await within(panel).findByText("Only editors of variance-reporter-evals can add to it.")).toBeDefined();
+    writePass(panel);
+    expect(within(panel).getByRole("button", { name: "Save the test" })).toHaveProperty("disabled", true);
+    expect(adds).toEqual([]);
+  });
+
+  it("shows an own eval that could not be read", async () => {
+    const { mock } = client();
+    mock.eval.getByReference.mockImplementation(() => Promise.reject(new Error("[unavailable] evals are down")));
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    expect(await within(panel).findByText("This agent's eval could not be read: [unavailable] evals are down")).toBeDefined();
+  });
+
+  it("offers every page of the organization's evals, the next read when asked for, an empty first page too", async () => {
+    const { mock, adds } = client();
+    mock.eval.list.mockImplementation(async (req: ListEvalsRequest) =>
+      req.pageToken === ""
+        ? { entries: [], nextPageToken: "page_2" }
+        : { entries: [anEval("evs_2", "finance-evals")], nextPageToken: "" },
+    );
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Load more evals" }));
+    const picker = within(panel).getByRole("combobox", { name: "Saved to" });
+    await waitFor(() =>
+      expect(within(picker).getAllByRole("option").map((option) => option.textContent)).toEqual([
+        "variance-reporter-evals (this agent's, new)",
+        "finance-evals",
+        "A new eval…",
+      ]),
+    );
+    expect(within(panel).queryByRole("button", { name: "Load more evals" })).toBeNull();
+    fireEvent.change(picker, { target: { value: "evs_2" } });
+    writePass(panel);
+    await save(panel);
+    await within(panel).findByText(/Saved:/);
+    expect(adds.map((req) => req.eval?.id)).toEqual(["evs_2"]);
+  });
+
+  it("shows a next page that fails", async () => {
+    const { mock } = client();
+    mock.eval.list.mockImplementation(async (req: ListEvalsRequest) => {
+      if (req.pageToken !== "") throw new Error("[unavailable] page two is down");
+      return { entries: [anEval("evs_2", "finance-evals")], nextPageToken: "page_2" };
+    });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Load more evals" }));
+    expect(await within(panel).findByText("More evals could not be listed: [unavailable] page two is down")).toBeDefined();
+  });
+
+  it("holds Save until who may save is answered, and says a check that fails", async () => {
+    const { mock } = client();
+    let answer: (value: { isAuthorized: boolean }) => void = () => undefined;
+    mock.grant.checkMyPermission.mockImplementation(
+      (input: CheckMyPermissionInput) =>
+        input.relation === "can_create_eval"
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : Promise.resolve({ isAuthorized: true }),
+    );
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    await within(panel).findByText(/A new eval for this agent/);
+    writePass(panel);
+    expect(within(panel).getByRole("button", { name: "Save the test" })).toHaveProperty("disabled", true);
+    answer({ isAuthorized: true });
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "Save the test" })).toHaveProperty("disabled", false));
+    cleanup();
+
+    const failing = client();
+    failing.mock.grant.checkMyPermission.mockImplementation((input: CheckMyPermissionInput) =>
+      input.relation === "can_create_eval" ? Promise.reject(new Error("[unavailable] the check is down")) : Promise.resolve({ isAuthorized: true }),
+    );
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(failing.mock) });
+    const again = await openPanel();
+    expect(await within(again).findByText(/Who may save here could not be checked: \[unavailable\] the check is down/)).toBeDefined();
+    expect(within(again).queryByText(/Only people who may create agents/)).toBeNull();
+    writePass(again);
+    expect(within(again).getByRole("button", { name: "Save the test" })).toHaveProperty("disabled", true);
+    expect(within(again).getByRole("button", { name: "Try again" })).toBeDefined();
+  });
+
+  it("says a run that can no longer be read, in place of its progress", async () => {
+    const { mock } = client();
+    mock.evalrun.get.mockImplementation(() => Promise.reject(new StigmerError("not-found", "eval run evr_1 not found", 5)));
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
+    expect(await within(panel).findByText(/The test's run could not be read: .*eval run evr_1 not found/)).toBeDefined();
+    expect(within(panel).queryByText(/starting the first try/)).toBeNull();
   });
 
   it("offers no test case for a run with no request", async () => {

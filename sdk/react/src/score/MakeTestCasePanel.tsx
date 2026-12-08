@@ -15,13 +15,16 @@
  * "-3"…, so the panel knows the case it made. A run of an agent saves to
  * the agent's own eval, `<agent slug>-evals`, which the server makes on
  * the first save (by slug: a slug the organization does not hold makes
- * that eval); when the organization has other evals a picker offers them
+ * that eval). Whether it is held is asked of the server by its slug, never
+ * read off the listed pages, which hold only the newest evals the viewer
+ * may read. When the organization has other evals a picker offers them
  * with the agent's own first, and "A new eval…" takes a name. A run of the
  * default assistant has no agent's own eval: it saves to an eval picked,
- * or a new one named. Who may save is asked before the form is offered:
- * making an eval takes `can_create_eval` on the organization, adding to
- * one `can_edit` on it; a refusal is said as who may do it, never the raw
- * error. The eval's readers see the conversation, and the panel says so
+ * or a new one named. Who may save is asked before Save is offered, and
+ * Save waits for the answer (an act, so the check fails closed): making
+ * an eval takes `can_create_eval` on the organization, adding to one
+ * `can_edit` on it; a refusal is said as who may do it, never the raw
+ * error, and a check that could not be made says so. The eval's readers see the conversation, and the panel says so
  * above Save.
  *
  * Running (after a save, a run of an agent only): "Run it now" starts an
@@ -30,7 +33,8 @@
  * default), with a $2 cost limit; it is offered to the agent's editors
  * (`can_edit` on the agent), and anyone else reads who can run it. The
  * tries fill in as they finish (`useEvalRun` polls), then the verdict
- * shows in place: passed or failed, and each try's reason.
+ * shows in place: passed or failed, and each try's reason. A run that can
+ * no longer be read says so, in place of its progress.
  *
  * "Download as a folder" stays, as a quiet link, for tests kept in git:
  * it downloads the same case (`eval.buildCaseFromRun`) with both sentences
@@ -98,10 +102,22 @@ export interface MakeTestCasePanelProps {
   readonly wentWrong: WentWrong | null;
 }
 
-/** Where a save goes: an eval the organization holds, by id, or one the save makes, by slug. */
+/**
+ * Where a save goes: an eval the organization holds, by id; one the save
+ * makes, by slug; or the agent's own eval, held but not one the viewer may
+ * read, so not one they may add to.
+ */
 type Destination =
   | { readonly kind: "existing"; readonly id: string; readonly slug: string }
-  | { readonly kind: "new"; readonly slug: string };
+  | { readonly kind: "new"; readonly slug: string }
+  | { readonly kind: "unreadable"; readonly slug: string };
+
+/** The agent's own eval, as the server answers for its slug. */
+type OwnEval =
+  | { readonly state: "none" | "loading" }
+  | { readonly state: "held"; readonly id: string }
+  | { readonly state: "unreadable" }
+  | { readonly state: "error"; readonly error: Error };
 
 /** A case the panel saved: which eval holds it, by id, and its name. */
 interface SavedCase {
@@ -141,6 +157,31 @@ function useRunAgent(agentId: string): { readonly slug: string; readonly isLoadi
   return { slug: data?.metadata?.slug ?? "", isLoading: agentId !== "" && isLoading };
 }
 
+/** Whether the organization holds the eval named `slug`, asked by its slug; `""` asks nothing. */
+function useOwnEval(org: string, slug: string): OwnEval {
+  const stigmer = useStigmer();
+  const { data, isLoading, error } = useFetch<OwnEval>(
+    org !== "" && slug !== ""
+      ? async () => {
+          try {
+            const held = await stigmer.eval.getByReference({ org, slug });
+            return { state: "held", id: held.metadata?.id ?? "" };
+          } catch (caught) {
+            const failure = toError(caught);
+            if (failure instanceof StigmerError && failure.code === "not-found") return { state: "none" };
+            if (failure instanceof StigmerError && failure.code === "permission-denied") return { state: "unreadable" };
+            throw failure;
+          }
+        }
+      : null,
+    [org, slug, stigmer],
+    { state: "none" },
+  );
+  if (slug === "") return { state: "none" };
+  if (error !== null) return { state: "error", error };
+  return isLoading ? { state: "loading" } : data;
+}
+
 function WriteTheCase({
   runId,
   org,
@@ -153,7 +194,8 @@ function WriteTheCase({
 }: MakeTestCasePanelProps & { readonly onSaved: (saved: SavedCase) => void }) {
   const stigmer = useStigmer();
   const agent = useRunAgent(agentId);
-  const { evals, isLoading: evalsLoading, error: listError, hasMore, loadMore, isLoadingMore } = useEvals(org);
+  const { evals, isLoading: evalsLoading, error: listError, hasMore, loadMore, isLoadingMore, loadMoreError } =
+    useEvals(org);
   const [pass, setPass] = useState("");
   const [fail, setFail] = useState(wentWrong?.text ?? "");
   const [picked, setPicked] = useState("");
@@ -163,15 +205,23 @@ function WriteTheCase({
   const [downloaded, setDownloaded] = useState<{ readonly name: string; readonly notes: readonly string[] } | null>(null);
 
   const own = agent.slug !== "" ? ownEvalSlug(agent.slug) : "";
-  const ownHeld = evals.find((entry) => entry.metadata?.slug === own);
+  const ownEval = useOwnEval(org, own);
   const others = evals.filter((entry) => entry.metadata?.slug !== own);
   // The picker's value: the agent's own eval first, else the first eval held, else a new one.
   const choice = picked !== "" ? picked : own !== "" ? `own` : (others[0]?.metadata?.id ?? NEW_EVAL);
   const destination: Destination | null = useMemo(() => {
     if (choice === "own") {
-      return ownHeld !== undefined
-        ? { kind: "existing", id: ownHeld.metadata?.id ?? "", slug: own }
-        : { kind: "new", slug: own };
+      switch (ownEval.state) {
+        case "held":
+          return { kind: "existing", id: ownEval.id, slug: own };
+        case "none":
+          return { kind: "new", slug: own };
+        case "unreadable":
+          return { kind: "unreadable", slug: own };
+        case "loading":
+        case "error":
+          return null;
+      }
     }
     if (choice === NEW_EVAL) {
       const slug = newName.trim();
@@ -179,27 +229,44 @@ function WriteTheCase({
     }
     const entry = others.find((e) => e.metadata?.id === choice);
     return entry === undefined ? null : { kind: "existing", id: choice, slug: entry.metadata?.slug ?? "" };
-  }, [choice, ownHeld, own, newName, others]);
+  }, [choice, ownEval, own, newName, others]);
 
-  const mayCreate = useCheckPermission(org !== "" ? { kind: "organization", id: org } : null, "can_create_eval");
+  // Saving is an act: Save waits for the server's yes, and a check that fails refuses.
+  const mayCreate = useCheckPermission(
+    destination?.kind === "new" && org !== "" ? { kind: "organization", id: org } : null,
+    "can_create_eval",
+    { fail: "closed" },
+  );
   const mayEdit = useCheckPermission(
     destination?.kind === "existing" ? { kind: "eval", id: destination.id } : null,
     "can_edit",
+    { fail: "closed" },
   );
-  const allowed =
-    destination === null ? true : destination.kind === "new" ? mayCreate.allowed : mayEdit.allowed;
-  const askingWho = destination?.kind === "new" ? mayCreate.isLoading : mayEdit.isLoading;
+  const check = destination?.kind === "new" ? mayCreate : destination?.kind === "existing" ? mayEdit : null;
+  const askingWho = check?.isLoading ?? false;
+  const checkFailed = check !== null && !askingWho && check.error !== null;
   const refusedUpfront =
-    destination === null || askingWho || allowed
+    destination === null || askingWho || checkFailed
       ? null
-      : destination.kind === "new"
-        ? "Only people who may create agents in this organization can make an eval."
-        : `Only editors of ${destination.slug} can add to it.`;
+      : destination.kind === "unreadable"
+        ? `Only editors of ${destination.slug} can add to it.`
+        : check?.allowed === true
+          ? null
+          : destination.kind === "new"
+            ? "Only people who may create agents in this organization can make an eval."
+            : `Only editors of ${destination.slug} can add to it.`;
 
   const passLine = oneLine(pass);
   const failLine = oneLine(fail);
   const baseName = suggestCaseName(request);
-  const canSave = passLine !== "" && destination !== null && refusedUpfront === null && !busy && !agent.isLoading;
+  const canSave =
+    passLine !== "" &&
+    destination !== null &&
+    destination.kind !== "unreadable" &&
+    check?.allowed === true &&
+    refusedUpfront === null &&
+    !busy &&
+    !agent.isLoading;
 
   const onSave = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -297,15 +364,17 @@ function WriteTheCase({
       <GoesWithTheTest fileIds={fileIds} earlierTurns={earlierTurns} />
 
       <div className="stg:flex stg:flex-col stg:gap-2">
-        {evalsLoading || agent.isLoading ? (
+        {evalsLoading || agent.isLoading || ownEval.state === "loading" ? (
           <p className="stg:text-muted-foreground">Loading the organization's evals…</p>
         ) : listError !== null ? (
           <FieldError>The organization's evals could not be listed: {listError.message}</FieldError>
-        ) : own !== "" && others.length === 0 ? (
+        ) : ownEval.state === "error" ? (
+          <FieldError>This agent's eval could not be read: {ownEval.error.message}</FieldError>
+        ) : own !== "" && others.length === 0 && !hasMore ? (
           <div className="stg:flex stg:flex-col stg:gap-0.5">
             <span className="stg:font-medium">Saved to</span>
             <p>
-              {ownHeld !== undefined ? (
+              {ownEval.state !== "none" ? (
                 <>
                   This agent's eval, <span className="stg:font-mono stg:text-xs">{own}</span>.
                 </>
@@ -322,7 +391,7 @@ function WriteTheCase({
             <Field label="Saved to">
               <Select value={choice} disabled={busy} onChange={(event) => setPicked(event.target.value)}>
                 {own !== "" && (
-                  <option value="own">{ownHeld !== undefined ? `${own} (this agent's)` : `${own} (this agent's, new)`}</option>
+                  <option value="own">{ownEval.state !== "none" ? `${own} (this agent's)` : `${own} (this agent's, new)`}</option>
                 )}
                 {others.map((entry) => (
                   <option key={entry.metadata?.id} value={entry.metadata?.id ?? ""}>
@@ -339,6 +408,9 @@ function WriteTheCase({
                 </Button>
               </div>
             )}
+            {loadMoreError !== null && (
+              <FieldError>More evals could not be listed: {loadMoreError.message}</FieldError>
+            )}
             {choice === NEW_EVAL && (
               <Field label="The new eval's name" hint="Lower-case letters, digits and dashes.">
                 <TextInput value={newName} disabled={busy} onChange={(event) => setNewName(event.target.value)} />
@@ -350,6 +422,14 @@ function WriteTheCase({
       </div>
 
       {refusedUpfront !== null && <p className="stg:text-sm">{refusedUpfront}</p>}
+      {checkFailed && check !== null && (
+        <FieldError>
+          Who may save here could not be checked: {check.error?.message}{" "}
+          <Button type="button" variant="ghost" size="xs" onClick={check.refetch}>
+            Try again
+          </Button>
+        </FieldError>
+      )}
       {error !== null && <FieldError>{error}</FieldError>}
 
       <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-4">
@@ -432,9 +512,8 @@ function RunTheCase({
   const { start, isStarting } = useStartEvalRun();
   const [evalRunId, setEvalRunId] = useState("");
   const [refusal, setRefusal] = useState<string | null>(null);
-  const { evalRun } = useEvalRun(evalRunId);
+  const { evalRun, error: readError } = useEvalRun(evalRunId);
   const view: CaseRunView | null = evalRun !== null && evalRunId !== "" ? caseRunViewOf(evalRun, saved.caseName) : null;
-  const running = isStarting || (evalRunId !== "" && (view === null || view.kind === "running"));
 
   const onRun = async (): Promise<void> => {
     setRefusal(null);
@@ -469,6 +548,11 @@ function RunTheCase({
         <p className="stg:text-muted-foreground">
           This conversation ran no agent, so the test runs from an agent's Evals tab, with {saved.evalSlug} picked.
         </p>
+      ) : evalRunId !== "" && readError !== null && (view === null || view.kind === "running") ? (
+        <FieldError>
+          The test's run could not be read: {readError.message}. It shows on{" "}
+          {agent.slug !== "" ? agent.slug : "the agent"}'s Evals tab.
+        </FieldError>
       ) : view === null || view.kind === "running" ? (
         evalRunId === "" ? (
           mayRun.allowed ? (

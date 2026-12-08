@@ -281,7 +281,15 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
       });
     }
     router.service(ScoreQueryController, { listBySession: () => ({ entries: [] }) });
-    router.service(EvalQueryController, { list: () => ({ entries: [...evals], nextPageToken: "" }) });
+    router.service(EvalQueryController, {
+      list: () => ({ entries: [...evals], nextPageToken: "" }),
+      // The agent's own eval is asked for by its slug: held when the scene lists it.
+      getByReference: (request) => {
+        const held = evals.find((entry) => entry.metadata?.slug === request.slug);
+        if (held === undefined) throw new ConnectError(`no eval ${request.slug}`, Code.NotFound);
+        return held;
+      },
+    });
     if (testCase !== undefined) {
       router.service(EvalCommandController, {
         addCaseFromRun: (request) =>
