@@ -602,11 +602,12 @@ export function shopStart(envText, stageToolsUrl, walkPort) {
 /**
  * A pattern for `stigmer <verb>` where it starts a command: at the line's
  * start or after `;`, `&&`, `|`, `(`, `do` or `then`, past any `NAME=value`
- * settings. So the words inside a loop's list or an echo
+ * settings, by its bare name or by an install's full path (`…/bin/stigmer`,
+ * which the walk allows). So the words inside a loop's list or an echo
  * (`for s in build stigmer run operate`) are not read as the command. Pure.
  */
 export function stigmerCommand(verbs) {
-  return new RegExp(`(?:^|[;&|(]|\\bdo\\b|\\bthen\\b)\\s*(?:[A-Z_][A-Z0-9_]*=\\S*\\s+)*stigmer (?:${verbs})\\b`, "m");
+  return new RegExp(`(?:^|[;&|(]|\\bdo\\b|\\bthen\\b)\\s*(?:[A-Z_][A-Z0-9_]*=\\S*\\s+)*(?:[^\\s;&|()]*\\/)?stigmer (?:${verbs})\\b`, "m");
 }
 
 /** Whether release `a` (major.minor.patch, any prerelease ignored) is older than `b`. Pure. */

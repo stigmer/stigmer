@@ -402,10 +402,24 @@ test("a stigmer command is read where it starts a command, never inside a loop's
   assert.ok(run.test("timeout 60 true; stigmer run support"));
   assert.ok(!run.test("for s in integrate build stigmer run operate; do stigmer coding-agent $s; done"));
   assert.ok(!run.test('echo "next: stigmer run support"'));
+  // By the install's full path, as the walk allows it (a coding agent that went looking for another install).
+  assert.ok(run.test("/tmp/stigmer-door-x/npm-global/bin/stigmer run support -o ndjson"));
+  assert.ok(run.test("/tmp/npm-global/bin/stigmer provider-key list; /tmp/npm-global/bin/stigmer run a"));
+  assert.ok(!run.test("ls /tmp/npm-global/bin/stigmer run"));
   assert.deepEqual(
     orderProblems(["claude plugin install stigmer", "stigmer apply -f a.yaml", "stigmer app-handover --stack nextjs", "stigmer provider-key list; stigmer run a -o ndjson -m hi"]),
     [],
     "the guide's one line, the key's check then the run, is in order",
+  );
+  assert.deepEqual(
+    orderProblems([
+      "claude plugin install stigmer",
+      "/tmp/npm-global/bin/stigmer apply -f a.yaml",
+      "/tmp/npm-global/bin/stigmer app-handover --stack nextjs",
+      "/tmp/npm-global/bin/stigmer provider-key list; /tmp/npm-global/bin/stigmer run a -o ndjson -m hi",
+    ]),
+    [],
+    "the same order, the command line called by its full path",
   );
   assert.deepEqual(
     orderProblems([
