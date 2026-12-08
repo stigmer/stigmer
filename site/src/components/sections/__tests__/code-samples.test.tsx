@@ -1,27 +1,48 @@
 /**
- * The home page's code samples, the app excerpt (DropItIn) and the closing
- * terminal (FinalCTA), scroll sideways when a line is longer than the box,
- * so each scroll area is a Tab stop a keyboard can scroll, as the docs' code
- * blocks are (lib/scroll-region.ts; stigmer#3384). The built-site audit
- * (test/site) holds the same on the built page.
+ * The home page's code samples. The app excerpt (DropItIn) scrolls sideways
+ * when a line is longer than the box, so it is a scroll area: a Tab stop a
+ * keyboard can scroll, drawn with the site's scrollbar, as the docs' code
+ * blocks are (lib/scroll-region.ts; stigmer#3384, stigmer#3701). The closing
+ * terminal (FinalCTA) wraps a long command under itself instead, so it has
+ * nothing to scroll and is no Tab stop. jsdom has no layout: these hold the
+ * classes and attributes; the built-site audit (test/site) holds that
+ * nothing scrolls without the site's scrollbar on the built page.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
+import { SCROLL_REGION } from "@/lib/scroll-region";
 import { DropItIn } from "../DropItIn";
 import { FinalCTA } from "../FinalCTA";
 
 afterEach(cleanup);
 
+function onlyPre(container: HTMLElement): HTMLPreElement {
+  const areas = [...container.querySelectorAll("pre")];
+  expect(areas).toHaveLength(1);
+  return areas[0]!;
+}
+
 describe("the home page's code samples", () => {
-  it.each([
-    ["the app excerpt", DropItIn],
-    ["the closing terminal", FinalCTA],
-  ])("make %s's scroll area a Tab stop", (_name, Section) => {
-    const { container } = render(<Section />);
-    const areas = [...container.querySelectorAll("pre")];
-    expect(areas).toHaveLength(1);
-    expect(areas[0]?.getAttribute("tabindex")).toBe("0");
-    expect(areas[0]?.className).toContain("overflow-x-auto");
-    expect(areas[0]?.className).toContain("focus-visible:outline-offset-[-2px]");
+  it("make the app excerpt a scroll area: a Tab stop with the site's scrollbar", () => {
+    const pre = onlyPre(render(<DropItIn />).container);
+    expect(pre.getAttribute("tabindex")).toBe("0");
+    expect(pre.className).toContain("overflow-x-auto");
+    expect(pre.className).toContain(SCROLL_REGION.className);
+  });
+
+  it("wrap the closing terminal's commands under themselves, with nothing to scroll and no Tab stop", () => {
+    const pre = onlyPre(render(<FinalCTA />).container);
+    expect(pre.getAttribute("tabindex")).toBeNull();
+    expect(pre.className).not.toContain("overflow-x-auto");
+    expect(pre.className).toContain("whitespace-pre-wrap");
+    expect(pre.className).toContain("break-words");
+    const rows = [...pre.querySelectorAll("code > div")];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.className).toContain("pl-[2ch]");
+      expect(row.className).toContain("-indent-[2ch]");
+      const prompt = row.querySelector('[aria-hidden="true"]');
+      expect(prompt?.className).toContain("select-none");
+    }
   });
 });

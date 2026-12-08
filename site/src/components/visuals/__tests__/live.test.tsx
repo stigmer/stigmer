@@ -3,7 +3,8 @@
  * address, lazily, at the list's height, titled for
  * assistive technology and captioned as a replay; refusing a name the list
  * does not hold or blank alt text, so the build fails on the page that
- * asked.
+ * asked. The frame says light, as the gallery document is, so the dark site
+ * gives it no opaque white canvas while it loads.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -23,6 +24,7 @@ describe("Live", () => {
     expect(frame.getAttribute("title")).toBe(liveDemo("chat-popup").title);
     expect(frame.getAttribute("aria-label")).toBe(ALT);
     expect(frame.style.height).toBe(`${liveDemo("chat-popup").height}px`);
+    expect(frame.className).toContain("[color-scheme:light]");
     expect(screen.getByText(LIVE_CAPTION)).toBeTruthy();
   });
 

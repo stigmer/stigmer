@@ -6,6 +6,8 @@
  * screen the card shows it whole; on a phone only this box scrolls
  * sideways, never the page.
  */
+import { cn } from "@/lib/utils";
+import { SCROLL_REGION } from "@/lib/scroll-region";
 import { SANDBOX_ENVIRONMENT } from "../../../../../brand/sandbox";
 
 export function EnvironmentFile() {
@@ -18,9 +20,9 @@ export function EnvironmentFile() {
         <span className="text-foreground">{SANDBOX_ENVIRONMENT.slug}</span>
       </figcaption>
       <pre
-        tabIndex={0}
+        {...SCROLL_REGION}
         aria-label={`The ${SANDBOX_ENVIRONMENT.slug} Environment`}
-        className="m-0 overflow-x-auto px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground/85"
+        className={cn("m-0 overflow-x-auto px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground/85", SCROLL_REGION.className)}
       >
         <code>{SANDBOX_ENVIRONMENT.file.trimEnd()}</code>
       </pre>

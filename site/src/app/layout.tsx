@@ -7,8 +7,12 @@ import "./globals.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Dark-only site: one theme color regardless of the OS preference.
+  // Dark-only site: one theme color regardless of the OS preference, and the
+  // browser told the page is dark, so the scrollbars and controls it draws
+  // itself (the page's own bar, the docs sidebar's, native inputs) come out
+  // dark on Windows and Linux from the first paint (stigmer#3701).
   themeColor: "#0a0a0a",
+  colorScheme: "dark",
 };
 
 export const metadata: Metadata = {

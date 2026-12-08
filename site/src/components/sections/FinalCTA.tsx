@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { SCROLL_REGION } from "@/lib/scroll-region";
 import { SITE_CONFIG } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -16,6 +15,11 @@ export type FinalCTAProps = React.HTMLAttributes<HTMLElement>;
  * The Getting Started smoke runs them on every change, and
  * sections/__tests__/snippets.test.tsx fails when one stops being one of its
  * steps.
+ *
+ * The box wraps a long command, as a terminal does, rather than scroll it
+ * (stigmer#3701): a wrapped line hangs under the command, not the `$`, so
+ * nothing scrolls at any width and a selection still copies each command
+ * whole on its own line. With nothing to scroll the box is no Tab stop.
  */
 const QUICKSTART_COMMANDS = [
   "brew install stigmer/tap/stigmer",
@@ -70,13 +74,10 @@ function FinalCTA({ className, ...props }: FinalCTAProps) {
             <div className="px-4 sm:px-6 py-3 border-b border-border">
               <span className="text-xs font-mono text-subtle">Terminal</span>
             </div>
-            <pre
-              {...SCROLL_REGION}
-              className={cn("p-4 sm:p-6 text-xs sm:text-sm font-mono leading-relaxed overflow-x-auto", SCROLL_REGION.className)}
-            >
+            <pre className="p-4 sm:p-6 text-xs sm:text-sm font-mono leading-relaxed break-words whitespace-pre-wrap">
               <code>
                 {QUICKSTART_COMMANDS.map((command) => (
-                  <div key={command}>
+                  <div key={command} className="pl-[2ch] -indent-[2ch]">
                     <span className="text-subtle select-none" aria-hidden="true">
                       ${" "}
                     </span>
