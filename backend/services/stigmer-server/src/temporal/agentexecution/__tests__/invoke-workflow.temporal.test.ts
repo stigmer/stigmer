@@ -700,6 +700,29 @@ describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
     expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2, 3, 4, 5]);
   }, 60_000);
 
+  it("a turn whose 101 asks are all answered runs to its end (stigmer#3663)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // A long job under `--approve-default allow`: every ask is answered,
+    // so no count of rounds may end it; only the turn's history bounds it.
+    const run = answerableRun();
+    const askAnsweredAtOnce = async (): Promise<Record<string, unknown>> => {
+      await run.answer();
+      return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+    };
+    script.executeBehaviors = [
+      ...Array.from({ length: 101 }, () => askAnsweredAtOnce),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual(
+      Array.from({ length: 102 }, (_, turnSeq) => turnSeq),
+    );
+    expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
+  }, 120_000);
+
   it("runs to the end when every answer lands while the turn reads its gate (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
     // The read is a local activity: an answer that reaches the server
     // during it is delivered after the read's branch has run, and counts
