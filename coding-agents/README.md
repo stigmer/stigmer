@@ -111,7 +111,9 @@ CLI's suite holds the guide to the CLI
 (`client-apps/cli/src/commands/__tests__/coding-agent.test.ts`): every
 `stigmer …` line it names is a command this CLI has, with flags it declares.
 Run both after a change here. The door end to end, in a real coding agent, is
-`make door-coding-agent` (`test/install/coding-agent-door.mjs`), by hand. The
+`make door-coding-agent` (`test/install/coding-agent-door.mjs`), by hand, on a
+hermetic stage, or against a deployed Stigmer with `--target=<module>`
+(`test/install/lib/door-target.mjs` says what a target gives). The
 plugin on the job after setup, putting the agent in an existing app from a
 one-line ask, is `make walk-coding-agent-app APP=ledgerly-nextjs` (Next.js) or
 `APP=statements-fastapi` (FastAPI) (`test/install/coding-agent-app.mjs`), by
