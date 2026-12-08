@@ -137,6 +137,21 @@ describe("readOpenFgaModel", () => {
     expect(types[1]?.relations.size).toBe(0);
   });
 
+  it("returns relations sorted by name, whatever order the file writes them in", () => {
+    const types = readOpenFgaModel(
+      edited((model) => {
+        // Re-inserting each relation, last first, leaves the keys in reverse order.
+        const { relations } = docOf(model);
+        for (const [name, rewrite] of Object.entries(relations).reverse()) {
+          delete relations[name];
+          relations[name] = rewrite;
+        }
+        expect(Object.keys(relations)).toEqual(["viewer", "owner", "org"]);
+      }),
+    );
+    expect([...(types[2]?.relations.keys() ?? [])]).toEqual(["org", "owner", "viewer"]);
+  });
+
   it("keeps a union's children in the file's order, and accepts nesting to any depth", () => {
     const types = readOpenFgaModel(
       edited((model) => {
@@ -278,7 +293,7 @@ describe("readOpenFgaModel", () => {
   });
 
   describe("re-asserts what OpenFGA proved, so a hand edit fails at load", () => {
-    it("a computed target or a tupleset the type does not define", () => {
+    it("a computed target or a tupleset the type does not define, at any depth", () => {
       expect(() =>
         readOpenFgaModel(
           edited((model) => {
@@ -287,6 +302,15 @@ describe("readOpenFgaModel", () => {
           }),
         ),
       ).toThrow("doc#owner: names relation 'editor', which doc does not define");
+      expect(() =>
+        readOpenFgaModel(
+          edited((model) => {
+            docOf(model).relations["viewer"] = {
+              intersection: { child: [{ this: {} }, { computedUserset: { relation: "editor" } }] },
+            };
+          }),
+        ),
+      ).toThrow("doc#viewer: names relation 'editor', which doc does not define");
       expect(() =>
         readOpenFgaModel(
           edited((model) => {

@@ -199,6 +199,7 @@ function readRewrite(
   const form = keys[0];
   switch (form) {
     case "this":
+      // Stryker disable next-line ArrayDeclaration: a direct node admits no key, and the one-name list Stryker writes refuses every key a compiled model can hold just the same
       record(node["this"], `${where}.this`, []);
       return { node: "this", subjects: subjects ?? [] };
     case "computedUserset":
