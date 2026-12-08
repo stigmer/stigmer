@@ -78,6 +78,20 @@ test("the page must answer 200", async () => {
   assert.equal(await fetchPagePrompt({ fetchImpl: served }), CONSOLE_PROMPT);
 });
 
+test("a deployed target walks the empty folder against what was published, and nothing else", () => {
+  const walk = parseDoorArgs(["--target=/estate/live-demo/target.ts", "--repo=empty", "--published", "--version=0.4.3", "--walk-budget-usd=3", "--report=/tmp/verdict.json", "--keep-finished=/tmp/finished"]);
+  assert.equal(walk.target, "/estate/live-demo/target.ts");
+  assert.equal(walk.walkBudgetUsd, 3);
+  assert.equal(walk.report, "/tmp/verdict.json");
+  assert.equal(walk.keepFinished, "/tmp/finished");
+  assert.throws(() => parseDoorArgs(["--target=/t.ts", "--published", "--version=0.4.3"]), /needs --repo=empty and --published/);
+  assert.throws(() => parseDoorArgs(["--target=/t.ts", "--repo=empty"]), /needs --repo=empty and --published/);
+  assert.throws(() => parseDoorArgs(["--target="]), /--target needs the target module's path/);
+  assert.throws(() => parseDoorArgs(["--walk-budget-usd=0"]), /--walk-budget-usd takes a positive number/);
+  assert.throws(() => parseDoorArgs(["--report="]), /--report needs a file/);
+  assert.throws(() => parseDoorArgs(["--keep-finished="]), /--keep-finished needs a folder/);
+});
+
 test("without --published the flags are today's, and the published ones are refused", () => {
   assert.deepEqual(parseDoorArgs([]), {
     help: false,
@@ -93,6 +107,10 @@ test("without --published the flags are today's, and the published ones are refu
     staleCli: "",
     prompt: "page",
     evidenceDir: "",
+    walkBudgetUsd: undefined,
+    report: "",
+    keepFinished: "",
+    target: "",
   });
   assert.equal(parseDoorArgs(["--evidence-dir=/tmp/door-evidence"]).evidenceDir, "/tmp/door-evidence");
   assert.throws(() => parseDoorArgs(["--evidence-dir="]), /--evidence-dir needs a folder/);

@@ -21,6 +21,7 @@ import { CreateServiceAccountInputSchema } from "@stigmer/apis/ai/stigmer/iam/id
 import { CreateServiceAccountKeyInputSchema } from "@stigmer/apis/ai/stigmer/iam/apikey/v1/io_pb";
 import { UpdateOrganizationEmbeddingInputSchema } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/io_pb";
 import { IamRole } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
+import { callResult, toolCallRows as timelineRows, turnSummary as timelineSummary } from "@stigmer/test-support/chat-timeline";
 import { anthropicText, anthropicToolUses } from "../../fixtures/mock-llm";
 import { AGENT, TOOL, TOOL_AS_CALLED, TOOL_SERVER, type Journey } from "../../fixtures/first-hour";
 import type { CliResult } from "../cli";
@@ -187,9 +188,9 @@ export function hostToolServerOf(toolServer: JourneyToolServer): HostToolServer 
   return { mcpUrl: `${origin}/host/mcp`, tokenUrl: `${origin}/host/token` };
 }
 
-/** A tool-call row of the kit's conversation timeline. */
+/** A tool-call row of the kit's conversation timeline (test/support's chat-timeline.ts holds the marker). */
 export function toolCallRows(scope: Page | Locator): Locator {
-  return scope.locator('[data-cursor-target="tool-call-row"]');
+  return timelineRows(scope) as Locator;
 }
 
 /**
@@ -210,13 +211,13 @@ export async function expectToolResultInTimeline(scope: Page | Locator, value: s
   // The opened row lists the call's input and what the tool returned, each
   // under its own term; the input holds the nonce too, so only the term
   // `result` is read.
-  const result = row.getByRole("term").filter({ hasText: /^result$/ }).locator("xpath=following-sibling::*[1]");
+  const result = callResult(row) as Locator;
   await expect(result, `the ${TOOL} call's result carries the step's nonce`).toContainText(value, { timeout: 30_000 });
 }
 
 /** The line a finished turn that used tools leads its work with ("How it got there: used 1 tool"). */
 export function turnSummary(scope: Page | Locator): Locator {
-  return scope.getByRole("button", { name: /^How it got there: used/ }).last();
+  return timelineSummary(scope) as Locator;
 }
 
 /**

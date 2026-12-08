@@ -60,7 +60,8 @@ export const NPM_REGISTRY = "https://registry.npmjs.org/";
 export const USAGE = `Usage:
   node test/install/coding-agent-door.mjs [--repo=<app-with-tools|empty>] [--keep] [--max-turns=<n>]
       [--published --version=<v> [--registry=<url>] [--stale-cli=<v>] [--prompt=<page|checkout>]]
-      [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>] [--evidence-dir=<dir>]
+      [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>] [--walk-budget-usd=<usd>]
+      [--evidence-dir=<dir>] [--report=<file>] [--keep-finished=<dir>] [--target=<module>]
   --repo=<name>           the folder the prompt is pasted in: app-with-tools
                           (Ledgerly with its own tool server; the default) or
                           empty (an empty git folder: the sample product)
@@ -81,9 +82,21 @@ export const USAGE = `Usage:
   --model=<name>          Claude Code's model (claude --model), e.g. haiku
   --claude-max-turns=<n>  Claude Code's own turn bound per prompt (claude --max-turns)
   --max-budget-usd=<usd>  Claude Code's spend bound per prompt (claude --max-budget-usd)
+  --walk-budget-usd=<usd> the whole walk's spend bound, across every prompt: each
+                          prompt gets what is left, and the walk stops answering
+                          once it is spent
   --evidence-dir=<dir>    a walk that does not pass copies its stream, logs and
                           the app's source (no node_modules, .env* or sign-in,
                           no file holding the model key) into <dir>/<repo>/
+  --report=<file>         write the verdict as JSON: passed, or failed with the
+                          step that stopped the walk and why
+  --keep-finished=<dir>   a walk that passes keeps what it made in <dir>: the
+                          wired app's own source (no node_modules, .env* or file
+                          holding its key) in app/, the browser's video of the
+                          chat in chat.webm, the coding agent's transcript
+  --target=<module>       walk a deployed Stigmer: the module's default export
+                          returns the target (lib/door-target.mjs); needs
+                          --repo=empty and --published
 Claude Code runs on its own sign-in, or on DOOR_ANTHROPIC_API_KEY when set.`;
 
 function positiveNumber(flag, text, { integer }) {
@@ -114,6 +127,10 @@ export function parseDoorArgs(argv) {
     staleCli: "",
     prompt: "page",
     evidenceDir: "",
+    walkBudgetUsd: undefined,
+    report: "",
+    keepFinished: "",
+    target: "",
   };
   for (const arg of argv) {
     const [flag, value] = arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
@@ -161,6 +178,21 @@ export function parseDoorArgs(argv) {
         if ((value ?? "") === "") throw new Error("--evidence-dir needs a folder");
         out.evidenceDir = value;
         break;
+      case "--walk-budget-usd":
+        out.walkBudgetUsd = positiveNumber(flag, value ?? "", { integer: false });
+        break;
+      case "--report":
+        if ((value ?? "") === "") throw new Error("--report needs a file");
+        out.report = value;
+        break;
+      case "--keep-finished":
+        if ((value ?? "") === "") throw new Error("--keep-finished needs a folder");
+        out.keepFinished = value;
+        break;
+      case "--target":
+        if ((value ?? "") === "") throw new Error("--target needs the target module's path");
+        out.target = value;
+        break;
       default:
         throw new Error(`unknown argument ${arg}\n${USAGE}`);
     }
@@ -182,6 +214,9 @@ export function parseDoorArgs(argv) {
     }
   }
   if (out.model === "" && argv.some((arg) => arg.startsWith("--model="))) throw new Error("--model needs a model name");
+  // A deployed Stigmer meets what a release published, and only the sample
+  // shop's tool server is public: Ledgerly's is on this machine.
+  if (out.target !== "" && (out.repo !== "empty" || !out.published)) throw new Error("--target walks the empty folder against what was published: it needs --repo=empty and --published");
   return out;
 }
 
@@ -637,7 +672,9 @@ export function orderProblems(commands) {
  * works. The stream is appended to `streamPath`; `signal` stops the turn.
  * The turn ends at its `result` event: a coding agent that started the app's
  * dev server in the background keeps its process alive after it, so that
- * process (and what it started) is ended then. The app walk passes the
+ * process (and what it started) is ended then. It resolves with the
+ * turn's last words (`result`) and what it spent (`costUsd`, the result
+ * event's `total_cost_usd`). The app walk passes the
  * plugin it walks (`pluginDir`) and the tools its stack needs beside the
  * door's (`allowedTools`).
  */
@@ -720,15 +757,17 @@ export function runClaude(appDir, env, sessionId, message, first, streamPath, si
     child.once("close", (status) => {
       const lines = stdout.split("\n").filter((line) => line.trim() !== "");
       let result = "";
+      let costUsd = 0;
       for (const line of lines) {
         try {
           const event = JSON.parse(line);
           if (event.type === "result" && typeof event.result === "string") result = event.result;
+          if (event.type === "result" && typeof event.total_cost_usd === "number") costUsd = event.total_cost_usd;
         } catch {
           // A partial line; the stream file keeps it.
         }
       }
-      resolve({ status, result, stderr });
+      resolve({ status, result, stderr, costUsd });
     });
   });
 }
