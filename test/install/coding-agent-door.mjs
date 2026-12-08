@@ -85,7 +85,9 @@
  * this checkout, served for the @stigmer scope by a registry of the walk's
  * own (lib/pack-registry.mjs) that the app's .npmrc names, so what the coding
  * agent installs is what this checkout ships; the browser step checks every
- * one is at that version.
+ * one is at that version. A @stigmer name it does not pack (the command
+ * line) it reads from npm's registry, so the newest release the guide
+ * compares with is npm's, as on a person's machine.
  *
  * With `--published --version=<v>`, the door is walked against what a
  * release put out, the way a person on a fresh machine meets it (the live
@@ -633,7 +635,9 @@ async function main() {
     if (!args.published) {
       const packDir = join(scratch, "packs");
       execFileSync(process.execPath, [join(repoRoot, "scripts", "publish-libs.mjs"), "--version", PACK_VERSION, "--pack-dir", packDir, "--only", "@stigmer/react-sdk", "--skip-build"], { cwd: repoRoot, stdio: "inherit" });
-      registry = await startPackRegistry(packDir);
+      // A @stigmer name not packed here (the command line) is npm's, so the guide's
+      // `npm view @stigmer/cli version` reads the newest release, as on a person's machine.
+      registry = await startPackRegistry(packDir, { upstream: NPM_REGISTRY });
       log(`this checkout's packages at ${PACK_VERSION}, served for the @stigmer scope at ${registry.url}: ${registry.names.join(", ")}`);
     }
     const npmrc = `registry=${NPM_REGISTRY}\n@stigmer:registry=${args.published ? args.registry : registry.url}\n`;
