@@ -128,9 +128,6 @@ export interface KeySaver {
 /** Ada, by the name her account carries. */
 const ADA_SAVER: KeySaver = { id: "ia-ada", displayName: "Ada Lovelace", email: "ada@acme.example" };
 
-/** The parent organization's admin, who saved its OpenAI key. */
-const GRACE_SAVER: KeySaver = { id: "ia-grace", displayName: "Grace Hopper", email: "grace@acme.example" };
-
 function savedByFields(saver: KeySaver): Pick<ProviderKey, "createdBy"> & { savedBy: KeySaver } {
   return { createdBy: saver.id, savedBy: saver };
 }
@@ -194,7 +191,8 @@ export function inheritedOpenAiKey(): ProviderKey {
     provider: "openai",
     keyHint: "m2Lk",
     check: ProviderKeyCheck.unchecked,
-    ...savedByFields(GRACE_SAVER),
+    // The parent's admin, by id alone: an inherited row names no saver.
+    createdBy: "ia-grace",
     createdAt: timestampFromDate(sampleDate(-30 * 86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-30 * 86_400_000)),
     inheritedFromOrg: "acme-holdings",

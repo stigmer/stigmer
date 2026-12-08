@@ -5,7 +5,7 @@
 //     organization's key on Stigmer Cloud (last four, endpoint host, check,
 //     saver, saved and last-used days), as a table, JSON or YAML; the saver
 //     is the name, else the email, the server names them with, a dash when
-//     it names no one, and never their account id; on open
+//     it names no one (an inherited row), and never their account id; on open
 //     source the key list answers Unimplemented and the list stands on
 //     readiness alone, with no key columns; a caller who may not read the
 //     keys gets the standings and a line saying who sees the details;
@@ -82,8 +82,7 @@ const OPENAI_KEY = create(ProviderKeySchema, {
   provider: "openai",
   keyHint: "7abc",
   createdBy: "ida_bo",
-  // A person with no name of their own: the server names them by email.
-  savedBy: { id: "ida_bo", displayName: "", email: "bo@acme.example" },
+  // No saved_by: the server names no saver on an inherited row, whose people are the parent's.
   createdAt: timestampFromDate(new Date("2026-08-14T09:00:00Z")),
   inheritedFromOrg: "acme-holdings",
   check: ProviderKeyCheck.unchecked,
@@ -282,7 +281,7 @@ describe("CLI-12 provider keys are saved, listed and removed from the CLI", () =
       "…7abc",
       "-",
       "not checked",
-      "bo@acme.example",
+      "-",
       "2026-08-14",
       "never",
     ]);
@@ -574,6 +573,8 @@ describe("stigmer provider-key, the rarer answers", () => {
         keyHint: "g4te",
         baseUrl: "https://gateway.acme.example/anthropic",
         createdBy: "ida_ana",
+        // A person with no name of their own: the server names them by email.
+        savedBy: { id: "ida_ana", displayName: "", email: "ana@acme.example" },
         updatedAt: timestampFromDate(new Date("2026-10-20T08:30:00Z")),
       }),
     ];
@@ -584,8 +585,7 @@ describe("stigmer provider-key, the rarer answers", () => {
       "…g4te",
       "gateway.acme.example",
       "-",
-      // The server could not name who saved it (their account is gone): a dash, never the id.
-      "-",
+      "ana@acme.example",
       "2026-10-20",
       "never",
     ]);
