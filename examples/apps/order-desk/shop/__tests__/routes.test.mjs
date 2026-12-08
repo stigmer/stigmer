@@ -1,8 +1,8 @@
 /**
  * The shop as it runs: its built app (`npm run build` first) started with
  * `next start` on a free port, asked over HTTP. The stand-in sign-in keeps a
- * customer and shows their orders alone; `POST /host/token` gives a
- * customer's token, and `/mcp` answers that customer's own orders to it and
+ * customer and shows their orders alone; `POST /host/token` answers
+ * `{ token }`, a customer's token and no other field (its README says so), and `/mcp` answers that customer's own orders to it and
  * refuses a caller with no token; with no signing key set, a second copy of
  * the shop accepts the first one's token (the sample's own fixed key), so a
  * restart or a second `next dev` never strands one. The handler's every rule is held in the
@@ -55,7 +55,7 @@ async function startShop() {
   return { origin: at, child };
 }
 
-/** A token for `user` from the shop at `at`. */
+/** A token for `user` from the shop at `at`, whose answer is `{ token }` and nothing else. */
 async function tokenFrom(at, user) {
   const issued = await fetch(`${at}/host/token`, {
     method: "POST",
@@ -63,7 +63,10 @@ async function tokenFrom(at, user) {
     body: JSON.stringify({ user }),
   });
   assert.equal(issued.status, 200);
-  return (await issued.json()).token;
+  const answer = await issued.json();
+  assert.deepEqual(Object.keys(answer), ["token"], "/host/token answers { token } alone, as the shop's README says");
+  assert.match(answer.token, /^[\w-]+\.[\w-]+\.[\w-]+$/, "the token is a three-part JWT");
+  return answer.token;
 }
 
 before(async () => {

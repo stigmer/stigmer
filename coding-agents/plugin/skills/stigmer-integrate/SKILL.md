@@ -197,8 +197,12 @@ server takes your users' own tokens").
   the user's current token from the app's own session: their SPA's
   `getAccessToken()`, or a fetch of a route you add on their backend beside
   the token route (for example `/api/tool-token`) when only the backend
-  holds it. The chat calls it before every message and approval; nothing
-  else is wired.
+  holds it. The function returns the token itself, a string. When it
+  fetches a route, it reads the field that route answers, and you take
+  that field's name from the code that answers, never a guess: the order
+  desk's `/host/token` answers `{ token }`. A wrong field gives the chat
+  no token, and it sends nothing. The chat calls it before every message
+  and approval; nothing else is wired.
 - At sign-out, before the app's `tokens.invalidate()`, remove the tokens:
   `stigmer.vault.removeConnections({ vault: { org, vault: { case: "mine", value: true } }, addresses: Object.keys(toolTokens) })`.
 - Keep that server's address out of the embedding settings' vaults: a
