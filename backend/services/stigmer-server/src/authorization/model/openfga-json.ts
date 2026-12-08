@@ -31,7 +31,10 @@
  * What is re-asserted, though OpenFGA's validator proved it when the file
  * was compiled, because the file is committed data and a hand edit must
  * fail here rather than in an answer: every computed target and tupleset
- * is a relation of its own type; every subject type names a declared type,
+ * is a relation of its own type; every tupleset is a direct list of object
+ * types, with no rewrite and no userset, which is the only relation OpenFGA
+ * accepts after `from` (the evaluator follows a tupleset's links by that
+ * list alone); every subject type names a declared type,
  * and a userset subject a relation that type declares; and a relation
  * lists direct subject types exactly when its rewrite has a `this` node,
  * which is where the evaluator reads that list from.
@@ -268,11 +271,18 @@ function assertReferencesResolve(types: ReadonlyArray<ModelType>, where: string)
               throw new Error(`${at}: names relation '${node.relation}', which ${entry.type} does not define`);
             }
             return;
-          case "from":
-            if (!entry.relations.has(node.tupleset)) {
+          case "from": {
+            const tupleset = entry.relations.get(node.tupleset);
+            if (tupleset === undefined) {
               throw new Error(`${at}: names tupleset '${node.tupleset}', which ${entry.type} does not define`);
             }
+            if (tupleset.node !== "this" || tupleset.subjects.some((subject) => subject.form === "userset")) {
+              throw new Error(
+                `${at}: tupleset '${node.tupleset}' is not a direct list of object types, which OpenFGA requires of a relation used inside from`,
+              );
+            }
             return;
+          }
           case "this":
             for (const subject of node.subjects) {
               const target = byType.get(subject.type);

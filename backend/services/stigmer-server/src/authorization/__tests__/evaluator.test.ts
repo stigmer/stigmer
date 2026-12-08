@@ -5,14 +5,21 @@
  * tuple outside the line's type restriction is ignored (model drift fails
  * closed), how far a resolution may walk, that an intersection holds only
  * while every member does (the team bound) and stops at its first false
- * member, and that a declaration cycle or an undeclared target is a
- * thrown fault and never a silent deny. What the model file may hold is
- * the reader's to refuse (model/__tests__/openfga-json.test.ts).
+ * member, that a declaration cycle or an undeclared target is a thrown
+ * fault and never a silent deny, and three matching rules: a `from` hop
+ * follows only the object links its tupleset line admits (a link of
+ * another type, a userset link, or a tupleset that is not a lone direct
+ * list follows nothing), a userset subject counts only where the line
+ * lists its exact (type, relation), and an object principal matches a
+ * subject by type and id. What the model file may hold is the reader's to
+ * refuse (model/__tests__/openfga-json.test.ts), so the shapes here that
+ * only a throwaway model can hold prove the evaluator fails closed.
  *
  * The fixture source is the in-memory one the store-test kit uses, so the
  * two proofs share one tuple vocabulary. Where a case needs a shape the
  * real model does not have (a cycle, a chain past the depth bound, a type
- * the model omits), it declares a throwaway model (throwaway-model.ts);
+ * the model omits, a line admitting two object types, a union tupleset),
+ * it declares a throwaway model (throwaway-model.ts);
  * everything else runs over the built-in model so the fixtures are real
  * relations.
  */
@@ -27,7 +34,7 @@ import {
   checkRelation,
 } from "../evaluator.js";
 import { builtInModel, newModel } from "../model/index.js";
-import type { Person, Tuple, TupleSource } from "../tuples.js";
+import type { ObjectPrincipal, Person, Tuple, TupleSource } from "../tuples.js";
 import {
   newInMemoryTupleSource,
   parseObjectRef,
@@ -56,6 +63,24 @@ function tuple(text: string): Tuple {
 
 function person(accountId: string, ...aliases: string[]): Person {
   return { accountId, aliases: new Set([accountId, ...aliases]) };
+}
+
+/** A source that records every (object, relation) it is asked for, in order. */
+function countingSource(tuples: ReadonlyArray<Tuple>): {
+  readonly source: TupleSource;
+  readonly asked: string[];
+} {
+  const asked: string[] = [];
+  const inner = newInMemoryTupleSource(tuples);
+  return {
+    asked,
+    source: {
+      tuplesOf(object, relation) {
+        asked.push(`${object.type}:${object.id}#${relation}`);
+        return inner.tuplesOf(object, relation);
+      },
+    },
+  };
 }
 
 async function allowed(
@@ -134,6 +159,49 @@ describe("type restrictions on a direct line", () => {
     ).toBe(false);
   });
 
+  it("honours a userset subject only on its exact (type, relation) — `agent.viewer` lists `organization#viewer` and `team#member`, so `organization:acme#member` matches neither", async () => {
+    // ida_m is acme's member, and so also its viewer. The one row names
+    // `organization#member`: its type is in the list (`organization#viewer`)
+    // and so is its relation (`team#member`), but never together.
+    const source = newInMemoryTupleSource([
+      tuple("organization:acme#member@identity_account:ida_m"),
+      tuple("organization:acme#affiliated@identity_account:ida_m"),
+      tuple("agent:a#organization@organization:acme"),
+      tuple("agent:a#viewer@organization:acme#member"),
+      tuple("agent:b#organization@organization:acme"),
+      tuple("agent:b#viewer@organization:acme#viewer"),
+    ]);
+    expect(await allowed(source, "agent:a", "can_view", person("ida_m"))).toBe(
+      false,
+    );
+    expect(await allowed(source, "agent:b", "can_view", person("ida_m"))).toBe(
+      true,
+    );
+  });
+
+  it("matches an object principal by type and id — a team and an organization that share an id are different subjects", async () => {
+    // `agent.organization` admits only organizations in the real model, so
+    // a line admitting both types is a throwaway one.
+    const model = newModel([
+      throwawayDeclaration({
+        kind: ApiResourceKind.agent,
+        schema: AgentSchema,
+        relations: [
+          ["organization", direct(objectOf("organization"), objectOf("team"))],
+        ],
+      }),
+    ]);
+    const source = newInMemoryTupleSource([
+      tuple("agent:a#organization@team:acme"),
+      tuple("agent:b#organization@organization:acme"),
+    ]);
+    const acme: ObjectPrincipal = { object: parseObjectRef("organization:acme") };
+    const holds = (object: string): Promise<boolean> =>
+      checkRelation({ model, source }, parseObjectRef(object), "organization", acme);
+    expect(await holds("agent:a")).toBe(false);
+    expect(await holds("agent:b")).toBe(true);
+  });
+
   it("resolves an allowed userset through the parent's own relation, ladder included", async () => {
     const source = newInMemoryTupleSource([
       tuple("organization:acme#owner@identity_account:ida_root"),
@@ -144,6 +212,69 @@ describe("type restrictions on a direct line", () => {
     expect(
       await allowed(source, "agent:team", "can_view", person("ida_root")),
     ).toBe(true);
+  });
+});
+
+describe("the links a `from` hop follows", () => {
+  // organization:o and team:t each name ida_v their viewer. `link` admits
+  // organizations only; `either_link` is a union of two direct lists, a
+  // tupleset OpenFGA refuses to compile and the reader refuses to load,
+  // so only a throwaway model can hold it.
+  const model = newModel([
+    throwawayDeclaration({
+      kind: ApiResourceKind.organization,
+      relations: [["viewer", direct(objectOf("identity_account"))]],
+    }),
+    throwawayDeclaration({
+      kind: ApiResourceKind.team,
+      relations: [["viewer", direct(objectOf("identity_account"))]],
+    }),
+    throwawayDeclaration({
+      kind: ApiResourceKind.agent,
+      schema: AgentSchema,
+      relations: [
+        ["link", direct(objectOf("organization"))],
+        [
+          "either_link",
+          union(direct(objectOf("organization")), direct(objectOf("team"))),
+        ],
+        ["via_link", from("viewer", "link")],
+        ["via_either", from("viewer", "either_link")],
+      ],
+    }),
+  ]);
+  const source = newInMemoryTupleSource([
+    tuple("organization:o#viewer@identity_account:ida_v"),
+    tuple("team:t#viewer@identity_account:ida_v"),
+    tuple("agent:p#link@organization:o"),
+    tuple("agent:a#link@team:t"),
+    tuple("agent:b#link@organization:o#viewer"),
+    tuple("agent:d#either_link@team:t"),
+    tuple("agent:e#either_link@organization:o"),
+  ]);
+  const viaFor = (object: string, relation: string): Promise<boolean> =>
+    checkRelation(
+      { model, source },
+      parseObjectRef(object),
+      relation,
+      person("ida_v"),
+    );
+
+  it("follows a link whose object type the tupleset line admits", async () => {
+    expect(await viaFor("agent:p", "via_link")).toBe(true);
+  });
+
+  it("ignores a stored link of a type the tupleset line does not admit — model drift fails closed", async () => {
+    expect(await viaFor("agent:a", "via_link")).toBe(false);
+  });
+
+  it("ignores a userset link, though its object is of an admitted type", async () => {
+    expect(await viaFor("agent:b", "via_link")).toBe(false);
+  });
+
+  it("follows nothing through a tupleset that is not a lone direct list, whatever its arms admit", async () => {
+    expect(await viaFor("agent:d", "via_either")).toBe(false);
+    expect(await viaFor("agent:e", "via_either")).toBe(false);
   });
 });
 
@@ -227,6 +358,26 @@ describe("the walk itself", () => {
     expect(asked).not.toContain("agent:a#child_org_viewer");
   });
 
+  it("resolves a pair reached twice in one walk once — the memo — over the model's own diamond", async () => {
+    // ida_gone was granted the agent directly and has since left acme (no
+    // `affiliated` row), so every arm of `viewer` is walked and fails.
+    // `organization.affiliated` and `organization.admin` both reach
+    // `parent_admin`: first under the direct arm's `affiliated from
+    // organization`, then under `owner`'s `admin from organization`. The
+    // memo answers the second, so acme's `parent_org` is read once.
+    const { source, asked } = countingSource([
+      tuple("agent:a#organization@organization:acme"),
+      tuple("agent:a#viewer@identity_account:ida_gone"),
+    ]);
+    expect(
+      await allowed(source, "agent:a", "can_view", person("ida_gone")),
+    ).toBe(false);
+    expect(
+      asked.filter((pair) => pair === "organization:acme#parent_org"),
+      asked.join(", "),
+    ).toHaveLength(1);
+  });
+
   it("bounds the resolution at OpenFGA's own limit and reports the overrun as a fault", async () => {
     // A chain of `next from link` deeper than the bound, on a throwaway model.
     const deep = throwawayDeclaration({
@@ -249,6 +400,31 @@ describe("the walk itself", () => {
         { model: newModel([deep]), source: newInMemoryTupleSource(chain) },
         parseObjectRef("agent:n0"),
         "next",
+        person("ida_nobody"),
+      ),
+    ).rejects.toMatchObject({ reason: "resolution-depth-exceeded" });
+  });
+
+  it("bounds a chain of usersets at the same limit — each userset hop is one level deeper", async () => {
+    const deep = throwawayDeclaration({
+      kind: ApiResourceKind.agent,
+      schema: AgentSchema,
+      relations: [
+        [
+          "member",
+          direct(objectOf("identity_account"), usersetOf("agent", "member")),
+        ],
+      ],
+    });
+    const chain: Tuple[] = [];
+    for (let i = 0; i < MAX_RESOLUTION_DEPTH + 2; i += 1) {
+      chain.push(tuple(`agent:n${i}#member@agent:n${i + 1}#member`));
+    }
+    await expect(
+      checkRelation(
+        { model: newModel([deep]), source: newInMemoryTupleSource(chain) },
+        parseObjectRef("agent:n0"),
+        "member",
         person("ida_nobody"),
       ),
     ).rejects.toMatchObject({ reason: "resolution-depth-exceeded" });
@@ -317,6 +493,15 @@ describe("the walk itself", () => {
         "a",
         person("ida_nobody"),
       ),
-    ).rejects.toBeInstanceOf(AuthorizationEvaluationError);
+    ).rejects.toMatchObject({ reason: "resolution-cycle" });
+  });
+
+  it("an organization named as its own parent is a cycle fault on the real model — `admin -> parent_admin -> admin from parent_org` re-enters acme's `admin`", async () => {
+    const source = newInMemoryTupleSource([
+      tuple("organization:acme#parent_org@organization:acme"),
+    ]);
+    const check = allowed(source, "organization:acme", "admin", person("ida_x"));
+    await expect(check).rejects.toBeInstanceOf(AuthorizationEvaluationError);
+    await expect(check).rejects.toMatchObject({ reason: "resolution-cycle" });
   });
 });
