@@ -439,7 +439,9 @@ describe("a case keeps the files its conversation was sent", () => {
     expect(fileOf(built, "case.yaml")).toContain("add_dirs:");
     expect(built.notes).toEqual(["receipt.jpg (5 MB) is too large to keep with the case, so the case runs without it"]);
     expect(caseArchiveOf(built).artifact.length).toBeLessThanOrEqual(8 * 1024 * 1024);
-  });
+    // Zipping some 8 MiB of bytes that do not compress, more than once, takes
+    // seconds on a shared runner: past the suite's 15 s default there.
+  }, 60_000);
 
   it("writes no case.yaml and no files/ for a conversation sent no file", async () => {
     const built = await buildCaseFromRun(temp.store, logger, { run: await seedRun(runRow("run_3", "Hi.", "")), caseName: "hi", skill: "", callerId: CALLER, ...PLAIN });
