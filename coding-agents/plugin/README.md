@@ -43,6 +43,17 @@ It needs the Stigmer command line: `npm install -g @stigmer/cli` (or
 - **Cursor**: `git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local/stigmer`,
   then Reload Window
 
+To update it to the newest release:
+
+- **Claude Code**: `claude plugin marketplace update stigmer`, then
+  `claude plugin update stigmer@stigmer`
+- **Codex**: `codex plugin marketplace upgrade stigmer`
+- **Cursor**: `git -C ~/.cursor/plugins/local/stigmer pull --ff-only`, then
+  Reload Window
+
+The plugin's version is the command line's; `stigmer coding-agent`'s first
+step updates both when either is older than the newest release.
+
 You don't need the plugin to start. Paste this into your coding agent:
 
 > Set up Stigmer for this project. Install the latest command line

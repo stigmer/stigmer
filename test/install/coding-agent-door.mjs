@@ -51,8 +51,11 @@
  * own sign-in and settings are the person's; nothing of their Stigmer config
  * is read or written, and the user-level settings and MCP servers are left
  * out (`--setting-sources project`, `--strict-mcp-config`). The guide
- * installs Stigmer's plugin into the person's own settings: when it was not
- * there before the walk, the walk removes it, and its marketplace, after.
+ * installs or updates Stigmer's plugin in the person's own settings, so the
+ * walk refuses to start, in its first seconds and before any stage, when
+ * that Claude Code already has the plugin (a walk in the owner's own home
+ * once re-installed his): run it under a scratch HOME. What the guide
+ * installed, the walk removes after, with its marketplace.
  *
  * Pass when, on every target, read from what Stigmer recorded:
  *   - the guide's order held, read from the coding agent's own commands:
@@ -104,7 +107,19 @@
  * a global command's line (lib/coding-agent-door.mjs `npmStandIn`), since
  * the scrub below strips every npm setting from the environment. Pass also
  * needs the update before the guide was read (lib/coding-agent-door.mjs
- * `staleUpdateProblems`), and the prefix's CLI at <v> after it. `--prompt=checkout` walks this checkout's words instead of
+ * `staleUpdateProblems`), and the prefix's CLI at <v> after it.
+ * With `--stale-plugin[=<old>]`, on any target, the walk starts where a
+ * developer who installed the plugin a release ago starts: Claude Code has
+ * Stigmer's plugin at <old> (by default the release before the newest in
+ * stigmer/coding-agent-plugin, so an update has a newer one to reach even
+ * while that repository lags a release by hours), installed as
+ * lib/plugin-releases.mjs `installPluginAt` makes it. Pass also needs the
+ * guide's own update lines run after the guide was read
+ * (lib/coding-agent-door.mjs `stalePluginProblems`), and Claude Code
+ * reporting at least the repository's newest release at the walk's start
+ * after them. When that repository is behind the release walked, the
+ * guide's answer is its "still older" line, and the walk logs which case it
+ * walked. `--prompt=checkout` walks this checkout's words instead of
  * the live page's: the one way to prove a prompt change against published
  * CLIs before the release that publishes the page. Both need `--published`,
  * because this checkout's own packs rank below any real release.
@@ -171,12 +186,16 @@ import {
   shellCommands,
   shopStart,
   staleUpdateProblems,
+  olderRelease,
+  stalePluginProblems,
   stopProcessGroup,
   streamDigest,
   toolResultsSeen,
 } from "./lib/coding-agent-door.mjs";
 import { copyAppSource, cliSignInProblem, deployedShim, doorPrompt, loadDoorTarget, printedRunIds, promptBudget, proofRunCall, runCall, streamTranscript } from "./lib/door-target.mjs";
 import { isTitleCall } from "./lib/fake-model.mjs";
+import { claudeInstalledVersion } from "./coding-agent-plugin-install.mjs";
+import { installPluginAt, newestRelease, previousRelease, releaseCommit, repositoryLog } from "./lib/plugin-releases.mjs";
 import { STAGE_SCRUBBED_ENV, stageBuildPaths, startHermeticStage } from "./lib/hermetic-stage.mjs";
 import { startPackRegistry } from "./lib/pack-registry.mjs";
 import { writeLedgerly } from "./lib/scratch-apps.mjs";
@@ -258,6 +277,9 @@ function scriptDoor(fake, repo) {
   });
 }
 
+/** The public repository a person installs the plugin from. */
+const PLUGIN_SOURCE = "stigmer/coding-agent-plugin";
+
 /** Whether Stigmer's plugin is in the person's own Claude Code settings (installed, or its marketplace added). */
 function pluginPresent(env) {
   const read = (args) => {
@@ -265,6 +287,31 @@ function pluginPresent(env) {
     return out.status === 0 ? out.stdout : "";
   };
   return /"stigmer@stigmer"|"name":\s*"stigmer"/.test(read(["plugin", "list", "--json"]) + read(["plugin", "marketplace", "list", "--json"]));
+}
+
+/** The version of Stigmer's plugin Claude Code reports for `env`'s settings, or undefined when it has none. */
+function claudePluginVersion(env) {
+  const out = spawnSync("claude", ["plugin", "list", "--json"], { encoding: "utf8", env });
+  check(out.status === 0, `claude plugin list --json exits ${out.status}: ${(out.stderr ?? "").trim()}`);
+  return claudeInstalledVersion(out.stdout);
+}
+
+/**
+ * Claude Code with Stigmer's plugin at the older release `start` ("previous":
+ * the release before the repository's newest), in `env`'s settings, before
+ * the coding agent starts: the newest release the repository holds now,
+ * which the guide's update must reach.
+ */
+function installStalePlugin(start, env, cwd) {
+  const history = repositoryLog(PLUGIN_SOURCE);
+  const version = start === "previous" ? previousRelease(history) : start;
+  const newest = newestRelease(history);
+  check(olderRelease(version, newest), `--stale-plugin=${version} is not older than the repository's newest release, ${newest}`);
+  installPluginAt({ tool: "claude", commit: releaseCommit(history, version), source: PLUGIN_SOURCE, env, cwd });
+  const installed = claudePluginVersion(env);
+  check(installed === version, `the older plugin reports ${installed ?? "(not installed)"}, not ${version}`);
+  log(`Claude Code has Stigmer's plugin at the older ${version}; the repository's newest is ${newest}`);
+  return { version, newest };
 }
 
 /** Removes the plugin and its marketplace the walk's coding agent added to the person's own settings. */
@@ -484,6 +531,12 @@ async function main() {
     process.stdout.write(`${USAGE}\n`);
     return;
   }
+  // In its first seconds, before anything is installed or started: the guide
+  // installs or updates the plugin in these settings, which must not be a person's own.
+  check(
+    !pluginPresent(process.env),
+    "this Claude Code already has Stigmer's plugin, and the guide would install or update it in these settings: run the walk under a scratch HOME (HOME=<an empty folder>, with CLAUDE_CONFIG_DIR unset or inside it)",
+  );
   const repo = REPOS[args.repo];
   const tool = DOOR_TOOLS[args.repo].tool;
   // Read before anything starts, so a page without the prompt leaves nothing to tear down.
@@ -524,7 +577,6 @@ async function main() {
   let passed = false;
   let failure;
   let step = "setup";
-  let pluginWasThere = true;
   let claudeEnv = process.env;
   // Read here, not inside the walk, so the evidence copy below knows the key to keep out.
   const claudeKey = process.env.DOOR_ANTHROPIC_API_KEY ?? "";
@@ -601,7 +653,7 @@ async function main() {
     delete env.DOOR_ANTHROPIC_API_KEY;
     if (claudeKey !== "") env.ANTHROPIC_API_KEY = claudeKey;
     claudeEnv = env;
-    pluginWasThere = pluginPresent(env);
+    const stalePlugin = args.stalePlugin === "" ? undefined : installStalePlugin(args.stalePlugin, env, scratch);
     const sessionId = randomUUID();
     const prompt = doorPrompt(promptBody, door);
     log(`claude -p in ${appDir}${args.model === "" ? "" : ` on ${args.model}`}${claudeKey === "" ? "" : " (DOOR_ANTHROPIC_API_KEY)"}: ${prompt}`);
@@ -659,6 +711,16 @@ async function main() {
       const now = installedVersion(join(npmPrefix, "lib", "node_modules", "@stigmer", "cli"));
       check(now === args.version, `after the walk the command line is ${now ?? "missing"}, not ${args.version}`);
       log(`the coding agent updated the command line from ${args.staleCli} to ${now} before it read the guide`);
+    }
+    if (stalePlugin !== undefined) {
+      const updated = stalePluginProblems(shellCommands(stream));
+      check(updated.length === 0, `the older plugin was not updated by the guide: ${updated.join("; ")}`);
+      const now = claudePluginVersion(env);
+      check(now !== undefined && !olderRelease(now, stalePlugin.newest), `after the walk the plugin is ${now ?? "not installed"}, not the repository's ${stalePlugin.newest}`);
+      const behind = args.published && olderRelease(stalePlugin.newest, args.version);
+      log(
+        `the coding agent updated the plugin from ${stalePlugin.version} to ${now} after it read the guide${behind ? `; the repository was still behind the release ${args.version}, so the guide's "still older" line was the answer` : ""}`,
+      );
     }
     step = "proof-run";
     const proven = proof();
@@ -799,7 +861,8 @@ async function main() {
     if (!passed && existsSync(runnerLog)) {
       for (const line of runnerLogNotes(readFileSync(runnerLog, "utf8"))) log(`runner: ${line}`);
     }
-    if (!pluginWasThere && pluginPresent(claudeEnv)) removePlugin(claudeEnv);
+    // Nothing of the plugin was there before the walk (it refuses otherwise): what is there now, the walk put there.
+    if (pluginPresent(claudeEnv)) removePlugin(claudeEnv);
     await logins?.stop();
     await browser?.close().catch(() => undefined);
     // Next keeps writing .next/ after SIGTERM: the folder is removed only

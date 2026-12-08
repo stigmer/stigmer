@@ -60,6 +60,7 @@ export const NPM_REGISTRY = "https://registry.npmjs.org/";
 export const USAGE = `Usage:
   node test/install/coding-agent-door.mjs [--repo=<app-with-tools|empty>] [--keep] [--max-turns=<n>]
       [--published --version=<v> [--registry=<url>] [--stale-cli=<v>] [--prompt=<page|checkout>]]
+      [--stale-plugin[=<v>]]
       [--model=<name>] [--claude-max-turns=<n>] [--max-budget-usd=<usd>] [--walk-budget-usd=<usd>]
       [--evidence-dir=<dir>] [--report=<file>] [--keep-finished=<dir>] [--target=<module>]
   --repo=<name>           the folder the prompt is pasted in: app-with-tools
@@ -76,6 +77,11 @@ export const USAGE = `Usage:
                           into the walk's npm prefix, which the coding agent
                           must update to --version before it follows the guide
                           (with --published)
+  --stale-plugin[=<v>]    start with Stigmer's plugin installed in Claude Code
+                          at the older release <v> (by default the release
+                          before the newest in stigmer/coding-agent-plugin),
+                          which the coding agent must update by the guide's
+                          own lines after it reads the guide
   --prompt=<where>        page (the default with --published: the live page's
                           words) or checkout (this checkout's words, to prove a
                           prompt change before the release that publishes it)
@@ -97,7 +103,9 @@ export const USAGE = `Usage:
   --target=<module>       walk a deployed Stigmer: the module's default export
                           returns the target (lib/door-target.mjs); needs
                           --repo=empty and --published
-Claude Code runs on its own sign-in, or on DOOR_ANTHROPIC_API_KEY when set.`;
+Claude Code runs on its own sign-in, or on DOOR_ANTHROPIC_API_KEY when set.
+The walk refuses to start when that Claude Code already has Stigmer's plugin:
+the guide would change the person's own plugin. Run it under a scratch HOME.`;
 
 function positiveNumber(flag, text, { integer }) {
   const value = Number(text);
@@ -125,6 +133,7 @@ export function parseDoorArgs(argv) {
     claudeMaxTurns: undefined,
     maxBudgetUsd: undefined,
     staleCli: "",
+    stalePlugin: "",
     prompt: "page",
     evidenceDir: "",
     walkBudgetUsd: undefined,
@@ -169,6 +178,10 @@ export function parseDoorArgs(argv) {
         break;
       case "--stale-cli":
         out.staleCli = (value ?? "").replace(/^v/, "");
+        break;
+      case "--stale-plugin":
+        out.stalePlugin = value === undefined ? "previous" : value.replace(/^v/, "");
+        if (!/^(previous|\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$/.test(out.stalePlugin)) throw new Error(`--stale-plugin takes a version, not ${JSON.stringify(value)}`);
         break;
       case "--prompt":
         if (value !== "page" && value !== "checkout") throw new Error(`--prompt is page or checkout, not ${JSON.stringify(value ?? "")}`);
@@ -689,9 +702,35 @@ export function staleUpdateProblems(commands) {
   return problems;
 }
 
+/** A command that updates an installed plugin: each tool's own update or marketplace refresh (the guide's step 0). */
+const PLUGIN_UPDATE = /\bplugin update\b|\bplugin marketplace (?:update|upgrade)\b/;
+
+/**
+ * Whether a walk that started from an older plugin had it updated by the
+ * guide, from the commands the coding agent ran: Claude Code's marketplace
+ * refresh and its plugin update, both after the first `stigmer coding-agent`
+ * (the guide asked for them, not the prompt), and no install over the older
+ * plugin (the guide reads the installed version first). Each check is a
+ * sentence when it failed. Pure.
+ */
+export function stalePluginProblems(commands) {
+  const guide = commands.findIndex((command) => stigmerCommand("coding-agent").test(command));
+  const refresh = commands.findIndex((command) => /\bclaude plugin marketplace update\b/.test(command));
+  const update = commands.findIndex((command) => /\bclaude plugin update\b/.test(command));
+  const problems = [];
+  if (guide === -1) problems.push("the guide was never read (stigmer coding-agent)");
+  if (refresh === -1) problems.push("the plugin's marketplace was never refreshed (claude plugin marketplace update)");
+  if (update === -1) problems.push("the older plugin was never updated (claude plugin update)");
+  if (guide !== -1 && [refresh, update].some((at) => at !== -1 && at < guide)) problems.push("the plugin was updated before the guide was read, not by it");
+  if (refresh !== -1 && update !== -1 && update < refresh) problems.push("the plugin was updated before its marketplace was refreshed");
+  if (commands.some((command) => /\bplugin install\b/.test(command))) problems.push("the plugin was installed over the older one, not updated");
+  return problems;
+}
+
 /**
  * Whether the guide's order held, from the commands the coding agent ran:
- * the plugin's install before the agent was made (`stigmer apply`); no key
+ * the plugin's install, or its update when it was already there, before the
+ * agent was made (`stigmer apply`); no key
  * asked for (`stigmer provider-key set`, or `stigmer setup` on this
  * computer) before the app was wired (`stigmer app-handover`); and the key's
  * state read (`stigmer provider-key`, `stigmer setup`) before the first run
@@ -703,14 +742,14 @@ export function orderProblems(commands) {
     const at = commands.slice(from).findIndex((command) => pattern.test(command));
     return at === -1 ? -1 : at + from;
   };
-  const plugin = first(/\bplugin (install|add)\b|plugin marketplace add|coding-agent-plugin/);
+  const plugin = first(new RegExp(`\\bplugin (install|add)\\b|plugin marketplace add|coding-agent-plugin|${PLUGIN_UPDATE.source}`));
   const agentMade = first(stigmerCommand("apply"));
   const handover = first(stigmerCommand("app-handover"));
   const run = first(stigmerCommand("run"));
   const keyAsked = first(stigmerCommand("provider-key set|setup"));
   const keyStep = first(stigmerCommand("provider-key|setup"));
   const problems = [];
-  if (plugin === -1) problems.push("the plugin was never installed");
+  if (plugin === -1) problems.push("the plugin was never installed, nor updated");
   else if (agentMade !== -1 && plugin > agentMade) problems.push("the plugin was installed after the agent was made, not first");
   if (keyAsked !== -1 && handover !== -1 && keyAsked < handover) problems.push("the model key was asked before the app was wired");
   if (keyStep === -1 || (run !== -1 && keyStep > run)) problems.push("the model key's state was never read before the first run");

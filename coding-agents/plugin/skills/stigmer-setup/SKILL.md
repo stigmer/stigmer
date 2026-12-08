@@ -75,9 +75,38 @@ When npm warns that the Node.js version is unsupported (`EBADENGINE`), tell the
 person the command line needs Node.js 22 (22.19 or newer) or Node.js 24 or
 newer, and go on: the update still installs.
 
-Then the plugin, whether or not the command line was already there. This is
-your first question to the person: ask it now, before step 1, and wait for
-their answer. Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
+Then the plugin, whether or not the command line was already there. Read the
+version installed in the tool you are in:
+
+- Claude Code: `claude plugin list --json`, the `version` of the entry whose
+  `id` is `stigmer@stigmer`.
+- Codex: `codex plugin list --json`, the `version` of the `installed` entry
+  whose `pluginId` is `stigmer@stigmer`.
+- Cursor: the `version` in
+  `~/.cursor/plugins/local/stigmer/.cursor-plugin/plugin.json`.
+
+The plugin carries the command line's version, so compare it with the same
+`npm view @stigmer/cli version`.
+
+When it is older, say so in one line ("Stigmer's plugin here is 0.4.2; the
+newest is 0.4.3. Updating it.") and update it with the lines for the tool you
+are in. This update is this step's own, like the command line's: the person
+chose the plugin when they installed it, so don't ask first.
+
+- Claude Code: `claude plugin marketplace update stigmer`, then
+  `claude plugin update stigmer@stigmer`
+- Codex: `codex plugin marketplace upgrade stigmer`
+- Cursor: `git -C ~/.cursor/plugins/local/stigmer pull --ff-only`, then tell
+  the person to run Reload Window
+
+Then read its version again. When it is still older, say in one line that the
+plugin's update follows a release within a few hours, and that the same lines
+bring it then, and go on. When the plugin is as new as the release, or newer,
+say nothing about it and go on.
+
+When there is no plugin, or the read fails, it isn't here. This is your first
+question to the person: ask it now, before step 1, and wait for their answer.
+Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
 can help with Stigmer next time too. It goes in your own settings for this
 tool, not this repository. Install it?" On a yes, run the line for the tool you
 are in:
@@ -91,9 +120,10 @@ are in:
 - Cursor: `git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local/stigmer`,
   then Reload Window
 
-If the install fails (no network here, or the tool refuses), say so in one line
-and go on: nothing below needs it. Keep following this guide in this session
-either way; a plugin installed now serves your tool from its next session.
+If the install or the update fails (no network here, or the tool refuses), say
+so in one line and go on: nothing below needs it. Keep following this guide in
+this session either way; a plugin installed or updated now serves your tool
+from its next session.
 
 ## 1. Where it runs, and signing in
 

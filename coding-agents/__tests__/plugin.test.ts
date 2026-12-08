@@ -18,7 +18,10 @@
 // version of its own. The build's
 // own pack check (npm keeps every staged file, dot-folders included) runs in
 // beforeAll, so a file npm would drop fails this suite. The guide's last
-// step names a console address, so the page it names must exist.
+// step names a console address, so the page it names must exist. Its step 0
+// brings an older installed plugin up to the release as it does the command
+// line (the update lines themselves are held across the guide, the README
+// and the docs by test/install/coding-agent-plugin-install.test.mjs).
 
 import { cpSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -248,6 +251,29 @@ describe("the guide", () => {
     expect(step0).toContain("Node.js 22 (22.19 or newer) or Node.js 24 or\nnewer");
   });
 
+  it("brings an older installed plugin up to the release, after reading each tool's own version, and tells rather than asks (stigmer#3682)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
+    const plugin = step0.slice(step0.indexOf("Then the plugin"));
+    // Each tool's installed version, read where that tool keeps it.
+    expect(plugin).toContain("`claude plugin list --json`, the `version` of the entry whose\n  `id` is `stigmer@stigmer`");
+    expect(plugin).toContain("`codex plugin list --json`, the `version` of the `installed` entry\n  whose `pluginId` is `stigmer@stigmer`");
+    expect(plugin).toContain("`~/.cursor/plugins/local/stigmer/.cursor-plugin/plugin.json`");
+    // The same newest release as the command line's: the plugin carries its version.
+    expect(plugin).toContain("compare it with the same\n`npm view @stigmer/cli version`");
+    // Older: said in one line, then updated as this step's own act, with no question.
+    expect(plugin).toContain("When it is older, say so in one line");
+    expect(plugin).toContain("This update is this step's own, like the command line's");
+    expect(plugin).toContain("so don't ask first");
+    // The repository can lag a release by hours: the update that changes nothing is met in words.
+    expect(plugin).toContain("When it is still older, say in one line that the\nplugin's update follows a release within a few hours");
+    // A read that finds nothing, or fails (the eval bank runs the plugin from a folder), is today's install question.
+    const install = plugin.indexOf("When there is no plugin, or the read fails, it isn't here.");
+    expect(install).toBeGreaterThan(plugin.indexOf("When it is older"));
+    expect(plugin.indexOf("Install it?")).toBeGreaterThan(install);
+    expect(plugin).toContain("a plugin installed or updated now serves your tool\nfrom its next session");
+  });
+
   it("passes on the help line the command line prints, in the words it prints it", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     expect(guide).toContain("a `Stuck? …` line");
@@ -328,7 +354,10 @@ describe("the guide", () => {
   it("tells the person before Claude Code asks to turn the plugin on, and that either answer is fine (stigmer#3632)", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
-    const claudeCode = step0.slice(step0.indexOf("- Claude Code:"), step0.indexOf("- Codex:"));
+    // The install's bullet: step 0's first Claude Code bullets read and update an installed plugin.
+    const install = step0.indexOf("- Claude Code: `claude plugin install");
+    const claudeCode = step0.slice(install, step0.indexOf("- Codex:", install));
+    expect(install).toBeGreaterThan(-1);
     expect(claudeCode).toContain("ask whether to turn the plugin on");
     expect(claudeCode).toContain("Either answer is fine: this setup doesn't need it in this session.");
   });
