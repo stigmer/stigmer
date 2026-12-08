@@ -212,8 +212,14 @@ const REPOS = {
     signIn: "/sign-in?user=dana@example.com",
     /** Her order 1042: delivered, with the last day a return is accepted (examples/apps/order-desk/shop/lib/orders.ts). */
     question: "Where is order 1042, and can I still return it?",
-    /** Dana's order 1042 itself, which only her token sees (examples/apps/order-desk/shop/lib/orders.ts and tools.ts). */
-    asDana: (result) => result.includes('"id":"1042"') && result.includes('"customer":"dana@example.com"'),
+    /**
+     * Dana's order 1042 itself, which only her token sees (examples/apps/order-desk/shop/lib/orders.ts and tools.ts).
+     * The chat shows a long answer formatted, so its JSON is read without its whitespace.
+     */
+    asDana: (result) => {
+      const compact = result.replace(/\s+/g, "");
+      return compact.includes('"id":"1042"') && compact.includes('"customer":"dana@example.com"');
+    },
     /** The tool's answer about order 1042 for whichever customer's token the shop's own script gave the developer. */
     asDeveloper: (result) => /"id":"1042"|^No order 1042\./.test(result),
   },
