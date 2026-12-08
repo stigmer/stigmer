@@ -20,9 +20,21 @@ function page(rows: Row[], { expanded = false, finished = true } = {}): { scope:
   const none = (what: string): never => {
     throw new Error(`the stand-in page has no ${what}`);
   };
-  const locatorOf = (what: { kind: "summary" } | { kind: "rows" } | { kind: "row"; index: number } | { kind: "result"; index: number }): TimelineLocator => ({
-    locator: (selector) => (what.kind === "rows" || selector !== TOOL_CALL_ROW ? none(selector) : locatorOf({ kind: "rows" })),
-    getByRole: (role) => (what.kind === "row" && role === "term" ? locatorOf({ kind: "result", index: what.index }) : none(role)),
+  type Part =
+    | { kind: "summary" }
+    | { kind: "rows" }
+    | { kind: "row"; index: number }
+    | { kind: "term"; index: number }
+    | { kind: "result"; index: number };
+  // In an opened row, the term `result` and, after it, the definition holding what the call returned.
+  const locatorOf = (what: Part): TimelineLocator => ({
+    locator: (selector) =>
+      what.kind === "term" && selector === "xpath=following-sibling::*[1]"
+        ? locatorOf({ kind: "result", index: what.index })
+        : what.kind === "rows" || selector !== TOOL_CALL_ROW
+          ? none(selector)
+          : locatorOf({ kind: "rows" }),
+    getByRole: (role) => (what.kind === "row" && role === "term" ? locatorOf({ kind: "term", index: what.index }) : none(role)),
     filter: () => locatorOf(what),
     first: () => (what.kind === "rows" ? locatorOf({ kind: "row", index: 0 }) : locatorOf(what)),
     last: () => locatorOf(what),
@@ -38,11 +50,12 @@ function page(rows: Row[], { expanded = false, finished = true } = {}): { scope:
       }
     },
     getAttribute: async (name) => (what.kind === "summary" && name === "aria-expanded" ? String(open) : null),
-    textContent: async () => (what.kind === "result" ? rows[what.index]!.result : rows.map((row) => row.input).join(" ")),
+    textContent: async () =>
+      what.kind === "result" ? rows[what.index]!.result : what.kind === "term" ? "result" : rows.map((row) => row.input).join(" "),
     waitFor: async () => {
       if (what.kind === "summary" && !finished) throw new Error("timed out waiting for the summary");
       if (what.kind === "row" && !open) throw new Error("timed out waiting for a row");
-      if (what.kind === "result" && !rows[what.index]!.opened) throw new Error("timed out waiting for the result");
+      if ((what.kind === "result" || what.kind === "term") && !rows[what.index]!.opened) throw new Error("timed out waiting for the result");
     },
   });
   const scope: TimelineScope = {
