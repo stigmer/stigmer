@@ -20,6 +20,8 @@ export type FinalCTAProps = React.HTMLAttributes<HTMLElement>;
  * (stigmer#3701): a wrapped line hangs under the command, not the `$`, so
  * nothing scrolls at any width and a selection still copies each command
  * whole on its own line. With nothing to scroll the box is no Tab stop.
+ * It breaks only between words: a browser would also break after a hyphen,
+ * and `-m` split over two lines reads as `-` and `m` (stigmer#3704).
  */
 const QUICKSTART_COMMANDS = [
   "brew install stigmer/tap/stigmer",
@@ -28,6 +30,16 @@ const QUICKSTART_COMMANDS = [
   "stigmer apply -f variance-reporter.yaml",
   'stigmer run variance-reporter --attach ledger.csv --download ./out --until turn -m "Review this quarter\'s ledger."',
 ];
+
+/** A command as its words, each kept whole on a line; the spaces between them are where it wraps. */
+function commandWords(command: string): React.ReactNode[] {
+  return command.split(" ").flatMap((word, index) => [
+    ...(index > 0 ? [" "] : []),
+    <span key={index} className="whitespace-nowrap">
+      {word}
+    </span>,
+  ]);
+}
 
 function FinalCTA({ className, ...props }: FinalCTAProps) {
   return (
@@ -82,7 +94,7 @@ function FinalCTA({ className, ...props }: FinalCTAProps) {
                       ${" "}
                     </span>
                     <span data-code-line="" className="text-muted-foreground">
-                      {command}
+                      {commandWords(command)}
                     </span>
                   </div>
                 ))}

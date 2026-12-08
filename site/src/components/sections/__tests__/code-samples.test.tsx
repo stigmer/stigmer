@@ -4,7 +4,8 @@
  * keyboard can scroll, drawn with the site's scrollbar, as the docs' code
  * blocks are (lib/scroll-region.ts; stigmer#3384, stigmer#3701). The closing
  * terminal (FinalCTA) wraps a long command under itself instead, so it has
- * nothing to scroll and is no Tab stop. jsdom has no layout: these hold the
+ * nothing to scroll and is no Tab stop, and it wraps only between words, so
+ * a flag like `-m` is never split at its hyphen (stigmer#3704). jsdom has no layout: these hold the
  * classes and attributes; the built-site audit (test/site) holds that
  * nothing scrolls without the site's scrollbar on the built page.
  */
@@ -44,5 +45,18 @@ describe("the home page's code samples", () => {
       const prompt = row.querySelector('[aria-hidden="true"]');
       expect(prompt?.className).toContain("select-none");
     }
+  });
+
+  it("break the closing terminal's commands only between words, never inside a flag", () => {
+    const pre = onlyPre(render(<FinalCTA />).container);
+    for (const line of pre.querySelectorAll("[data-code-line]")) {
+      const words = [...line.children];
+      expect(words.map((word) => word.textContent).join(" ")).toBe(line.textContent);
+      for (const word of words) {
+        expect(word.className).toContain("whitespace-nowrap");
+        expect(word.textContent).not.toContain(" ");
+      }
+    }
+    expect([...pre.querySelectorAll("span.whitespace-nowrap")].map((word) => word.textContent)).toContain("-m");
   });
 });
