@@ -481,12 +481,15 @@ async function childOrganizationIds(
     .map((row) => row.id);
 }
 
-/** A stored organization row's `spec.parent_org`; undefined when the bytes are not an organization. */
+/**
+ * A stored organization row's `spec.parent_org`; undefined when the bytes are not an organization.
+ * The mutation directive sits between `catch` and its block because Stryker
+ * reads only a node's leading comments, and that is the one place the block has one.
+ */
 function parentOrgOfRow(data: Uint8Array): string | undefined {
   try {
     return fromBinary(OrganizationSchema, data).spec?.parentOrg ?? "";
-    // Stryker disable next-line BlockStatement: an empty catch returns undefined too, the same answer
-  } catch {
+  } catch /* Stryker disable next-line BlockStatement: an empty catch returns undefined too, the same answer */ {
     return undefined;
   }
 }
