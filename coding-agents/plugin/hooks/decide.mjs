@@ -19,8 +19,8 @@
 //     names a plugin's server's tools, mcp__plugin_<plugin>_<server>__<tool>;
 //   - answering a run's approval with allow or allow_all (a deny passes:
 //     refusing is always safe), by the tool or by `stigmer runs approve`;
-//   - a `stigmer` command whose --force skips the CLI's own confirmation or
-//     overwrites files. A plain `stigmer delete` passes: without a terminal
+//   - a `stigmer` command whose --force skips the CLI's own confirmation,
+//     overwrites files, or (`push eval`) removes an eval's cases. A plain `stigmer delete` passes: without a terminal
 //     the CLI's own question aborts it. `-f` is matched only on those
 //     commands, since it means --file on `apply` and --follow on `logs`.
 //
@@ -56,6 +56,7 @@ export const FORCE_COMMANDS = [
   { path: ["reset"], flags: ["--force"] },
   { path: ["example", "get"], flags: ["-f", "--force"] },
   { path: ["app-handover"], flags: ["-f", "--force"] },
+  { path: ["push"], flags: ["--force"] },
 ];
 
 /** The CLI command that answers a run's approval, and its flag naming the answer. */

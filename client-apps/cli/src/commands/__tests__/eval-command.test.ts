@@ -6,7 +6,11 @@
 // Push: the folder's archive (run output left out) reaches the server under
 // the slug --name gives, into the context organization; --tag is sent only
 // when given, never the flag's `latest` default; --dry-run prints the
-// reading and sends nothing; a missing --name, a `latest` tag, a
+// reading and what the push would change and sends nothing, and says why it
+// shows no change when the eval cannot be read; a push that removes cases
+// the eval holds is refused, naming them and --force, and pushed with
+// --force; a first push says the eval is new; --force on another kind is
+// refused; a missing --name, a `latest` tag, a
 // child-organization level, a skill-only flag, a plugin folder and a folder
 // where no case loads are refused before any call; the pushed version's
 // message and the server's findings are printed. Download: the version the reference names is
@@ -54,6 +58,8 @@ interface Backend {
   readonly references: ApiResourceReference[];
   /** What the inline download answers with. */
   archive: Uint8Array<ArrayBufferLike>;
+  /** The eval's current version as getByReference lists it; "none" is NotFound, "down" Unavailable. */
+  head: { readonly cases: readonly string[]; readonly caseCount: number } | "none" | "down";
   close(): Promise<void>;
 }
 
@@ -63,13 +69,18 @@ async function startEvalBackend(): Promise<Backend> {
     pushes: [] as PushEvalRequest[],
     references: [] as ApiResourceReference[],
     archive: STORED as Uint8Array<ArrayBufferLike>,
+    head: { cases: ["refund"], caseCount: 1 } as Backend["head"],
   };
-  const stored = () =>
-    create(EvalSchema, {
+  const stored = () => {
+    const head = state.head;
+    if (head === "none") throw new ConnectError("eval not found", Code.NotFound);
+    if (head === "down") throw new ConnectError("connection refused", Code.Unavailable);
+    return create(EvalSchema, {
       metadata: { id: "evs_1", org: "acme", slug: "support" },
       spec: { tag: "stable" },
-      status: { digest: STORED_DIGEST, caseCount: 1 },
+      status: { digest: STORED_DIGEST, caseCount: head.caseCount, cases: head.cases.map((caseName) => ({ caseName })) },
     });
+  };
   const routes = (router: ConnectRouter) => {
     router.service(EvalCommandController, {
       push: (req) => {
@@ -118,6 +129,12 @@ async function startEvalBackend(): Promise<Backend> {
     get archive() {
       return state.archive;
     },
+    get head() {
+      return state.head;
+    },
+    set head(next: Backend["head"]) {
+      state.head = next;
+    },
     set archive(next: Uint8Array<ArrayBufferLike>) {
       state.archive = next;
     },
@@ -144,6 +161,7 @@ beforeEach(() => {
   backend.pushes.length = 0;
   backend.references.length = 0;
   backend.archive = STORED;
+  backend.head = { cases: ["refund"], caseCount: 1 };
   home = useTestHome(backend.port);
   work = mkdtempSync(join(tmpdir(), "stigmer-eval-command-"));
 });
@@ -190,6 +208,54 @@ describe("stigmer push eval", () => {
     expect(payload.data.cases).toEqual([{ name: "refund", path: "refund", tags: [] }]);
     expect(payload.data.mockServers).toEqual(["billing"]);
     expect(payload.data.findings).toEqual([]);
+    expect(payload.data.change).toMatchObject({ exists: true, held: 1, holds: 1, removed: [], added: [] });
+  });
+
+  it("refuses a push that removes cases the eval holds, naming them and --force, and sends nothing", async () => {
+    backend.head = { cases: ["refund", "exchange", "late-delivery"], caseCount: 3 };
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support"]);
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(outcome.message).toContain("eval 'support' holds 3 cases; this push holds 1: removes exchange, late-delivery");
+    expect(outcome.message).toContain("push again with --force to remove them");
+    expect(outcome.message).toContain("stigmer download eval support");
+    expect(backend.pushes).toEqual([]);
+  });
+
+  it("pushes a removal with --force, printing what it changed", async () => {
+    backend.head = { cases: ["refund", "exchange"], caseCount: 2 };
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--force", "--json"]);
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    expect(backend.pushes).toHaveLength(1);
+    expect(JSON.parse(outcome.stdout).data.change).toMatchObject({ removed: ["exchange"], held: 2, holds: 1 });
+  });
+
+  it("shows a removal on --dry-run as needing --force, and a first push as a new eval", async () => {
+    backend.head = { cases: ["exchange"], caseCount: 1 };
+    const removal = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--dry-run"]);
+    expect(removal.exitCode).toBe(ExitCode.Success);
+    const printed = removal.stdout + removal.stderr;
+    expect(printed).toContain("eval 'support' holds 1 case; this push holds 1: removes exchange; adds refund");
+    expect(printed).toContain("needs --force");
+    backend.head = "none";
+    const first = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--json"]);
+    expect(first.exitCode).toBe(ExitCode.Success);
+    expect(JSON.parse(first.stdout).data.change).toMatchObject({ exists: false, holds: 1, added: ["refund"] });
+  });
+
+  it("prints the folder on --dry-run when the eval cannot be read, saying why it shows no change", async () => {
+    backend.head = "down";
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--dry-run", "--json"]);
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    const payload = JSON.parse(outcome.stdout);
+    expect(payload.message).toBe("Dry run: eval 'support' would hold 1 case");
+    expect(payload.data.changeUnknown).toContain("the eval could not be read");
+    expect(backend.pushes).toEqual([]);
+  });
+
+  it("refuses --force on a push that is not an eval's", async () => {
+    const outcome = await runCli(["push", "skill", work, "--force"]);
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(outcome.message).toContain("--force removes an eval's cases");
   });
 
   it.each([

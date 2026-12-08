@@ -70,8 +70,8 @@ describe("stigmer runs to-eval-case", () => {
     expect(named.org).toBe("acme");
 
     vi.clearAllMocks();
-    const added = await toEvalCase("runs", "to-eval-case", "run_3", "--eval", "support-evals");
-    expect(added.flags).toEqual({ eval: "support-evals" });
+    const added = await toEvalCase("runs", "to-eval-case", "run_3", "--eval", "support-evals", "--pass", "names the bug", "--fail", "missed it");
+    expect(added.flags).toEqual({ eval: "support-evals", pass: "names the bug", fail: "missed it" });
   });
 
   it("answers exists from the disk", async () => {

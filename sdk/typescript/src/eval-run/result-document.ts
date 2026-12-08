@@ -75,6 +75,8 @@ export interface ResultRun {
   readonly runId: string;
   /** Present when a mock stopped the run; it then scores 0 and `error` is `null`. */
   readonly aborted?: { readonly server: string; readonly tool: string; readonly reason: string };
+  /** Present when a graded try failed a scored check: its first failing check's name and reason. */
+  readonly failure?: string;
 }
 
 /** One case on one target. */
@@ -446,6 +448,7 @@ function runOf(attempt: EvalRunTry): ResultRun {
     ...(attempt.aborted !== undefined && {
       aborted: { server: attempt.aborted.server, tool: attempt.aborted.tool, reason: attempt.aborted.reason },
     }),
+    ...(attempt.failure !== "" && { failure: attempt.failure }),
   };
 }
 

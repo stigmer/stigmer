@@ -4,7 +4,8 @@
 // plugins (a local plugin directory, installed or upgraded as one unit; the
 // manifest's version is its tag, so --tag does not apply) and evals (an
 // evals/ folder pushed whole under the slug --name gives, since the folder
-// names nothing; --tag moves a tag only when given). Heavy modules are
+// names nothing; --tag moves a tag only when given; a push that would remove
+// cases the eval holds is refused unless --force). Heavy modules are
 // lazy-imported so `--help` stays fast.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,6 +28,7 @@ interface PushFlags extends OutputFlags {
   visibility?: string;
   message?: string;
   dryRun?: boolean;
+  force?: boolean;
   gitUrl?: string;
   gitRef?: string;
   subdir?: string;
@@ -66,6 +68,7 @@ export function registerPush(program: Command): void {
       "plugins: visibility for the plugin (private, org, child-orgs); evals: private or org",
     )
     .option("--dry-run", "validate without pushing")
+    .option("--force", "evals: push even when the folder drops cases the eval holds, removing them")
     .option("--git-url <url>", "push from a remote git repository URL")
     .option(
       "--git-ref <ref>",
@@ -118,6 +121,9 @@ async function runPush(
   }
   if (!info.supportedVerbs.has(Verb.Push)) {
     throw new UsageError(`${info.displayName} does not support 'push'`);
+  }
+  if (options.force === true && info.kind !== ApiResourceKind.eval) {
+    throw new UsageError(`--force removes an eval's cases; a ${info.displayName.toLowerCase()} push removes nothing it asks about`);
   }
   if (info.kind === ApiResourceKind.plugin) {
     await runPushPlugin(path, options, command);
@@ -293,7 +299,9 @@ async function runPushPlugin(
  * read and archived by the shared eval preparation (run output left out),
  * and pushed under the slug --name gives. `--tag` is sent only when the
  * user gave it: its `latest` default is the skill's, and a tag named
- * `latest` would only ever be read as the current version.
+ * `latest` would only ever be read as the current version. The eval's
+ * current version is read first: the push and its dry run say what they
+ * change, and a push that removes cases is refused unless --force.
  */
 async function runPushEval(
   path: string | undefined,
@@ -312,15 +320,26 @@ async function runPushEval(
   const evalModule = await import("../resources/eval.js");
   const prepared = await evalModule.prepareEvalPush(directory, ignoreOptions);
 
+  const { connectBackend } = await import("../backend.js");
   if (options.dryRun === true) {
-    renderCommandResult(evalModule.describeEvalPush(prepared, request.slug), format);
+    // A dry run that cannot reach the server still shows the folder, and says why it shows no change.
+    const change = await (async () => {
+      const client = connectBackend();
+      ensureAuthenticated(client.config);
+      const org = resolveOrganization(client.config, globalOrg(command));
+      return evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, org, request.slug), prepared);
+    })().catch((error: unknown) => ({ unknown: `the eval could not be read (${error instanceof Error ? error.message : String(error)})` }));
+    renderCommandResult(evalModule.describeEvalPush(prepared, request.slug, change), format);
     return;
   }
 
-  const { connectBackend } = await import("../backend.js");
   const client = connectBackend();
   ensureAuthenticated(client.config);
   const org = resolveOrganization(client.config, globalOrg(command));
+  const change = evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, org, request.slug), prepared);
+  if (evalModule.removesCases(change) && options.force !== true) {
+    throw evalModule.removalRefusal(request.slug, change);
+  }
   const pushed = await evalModule.pushEval(client.stigmer, prepared, {
     org,
     slug: request.slug,
@@ -328,7 +347,7 @@ async function runPushEval(
     visibility: request.visibility,
     message: options.message ?? "",
   });
-  renderCommandResult(evalModule.renderEvalPush(pushed, prepared), format);
+  renderCommandResult(evalModule.renderEvalPush(pushed, prepared, change), format);
 }
 
 /** What an eval push takes from the flags, refusing what does not apply to an eval. */

@@ -10,6 +10,15 @@
 // archive whose SHA-256 the server records. `push eval --dry-run` prints that
 // reading and sends nothing.
 //
+// A push replaces the eval's version whole, so a folder missing a case the
+// eval holds removes it. Both the push and its dry run first read the eval's
+// current version and say what the push changes, its cases removed and
+// added (from the first 200 the eval lists, and its count past those); a
+// push that removes a case is refused unless `--force`, the CLI's word for
+// pushing past a question, which the coding-agent plugin's guard asks the
+// person about. A dry run that cannot reach the server still prints the
+// folder and says why it shows no change.
+//
 // The download half resolves the reference at its version first, so the
 // folder written is the version that was named, then fetches its archive
 // through the SDK helper (digest checked) and unzips it into a new or empty
@@ -26,7 +35,7 @@ import { PushEvalRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { downloadEvalArchive, type Stigmer } from "@stigmer/client";
-import { UsageError } from "../errors/index.js";
+import { classify, ExitCode, UsageError } from "../errors/index.js";
 import { CommandResult } from "../output/index.js";
 import { readPluginDirectory } from "./plugin.js";
 import type { ParsedReference } from "./reference.js";
@@ -88,12 +97,98 @@ function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
-/** What a push of the folder would store, as `push eval --dry-run` prints it. */
-export function describeEvalPush(prepared: PreparedEvalPush, slug: string): CommandResult {
+/** The eval's current version as a push meets it: the cases it lists (at most 200) and how many it holds. */
+export interface EvalHead {
+  readonly caseNames: readonly string[];
+  readonly caseCount: number;
+}
+
+/** The eval's current version under `slug`, or undefined when the organization holds no eval there. */
+export async function readEvalHead(client: Stigmer, org: string, slug: string): Promise<EvalHead | undefined> {
+  try {
+    const head = await client.eval.getByReference({ kind: ApiResourceKind.eval, org, slug });
+    return { caseNames: (head.status?.cases ?? []).map((c) => c.caseName), caseCount: head.status?.caseCount ?? 0 };
+  } catch (error) {
+    if (classify(error)?.exitCode === ExitCode.NotFound) return undefined;
+    throw error;
+  }
+}
+
+/** What a push changes in the eval's cases. */
+export interface EvalPushChange {
+  /** False for a first push to the slug, which changes nothing it holds. */
+  readonly exists: boolean;
+  readonly held: number;
+  readonly holds: number;
+  readonly removed: readonly string[];
+  /** Cases removed past the 200 the eval lists, at least this many. */
+  readonly removedUnlisted: number;
+  readonly added: readonly string[];
+}
+
+/** The change a push of `prepared` makes to `head` (a first push when there is none). */
+export function evalPushChange(head: EvalHead | undefined, prepared: PreparedEvalPush): EvalPushChange {
+  const names = prepared.suite.cases.map((c) => c.name);
+  if (head === undefined) {
+    return { exists: false, held: 0, holds: names.length, removed: [], removedUnlisted: 0, added: names };
+  }
+  const listed = new Set(head.caseNames);
+  const next = new Set(names);
+  const complete = head.caseNames.length >= head.caseCount;
+  const notListed = names.filter((name) => !listed.has(name));
+  const unseen = head.caseCount - head.caseNames.length;
+  return {
+    exists: true,
+    held: head.caseCount,
+    holds: names.length,
+    removed: head.caseNames.filter((name) => !next.has(name)),
+    // A case past the list the folder does not name may be one the folder adds; only a count short of it is sure.
+    removedUnlisted: complete ? 0 : Math.max(0, unseen - notListed.length),
+    added: complete ? notListed : [],
+  };
+}
+
+/** Whether the push removes a case the eval holds. */
+export function removesCases(change: EvalPushChange): boolean {
+  return change.removed.length > 0 || change.removedUnlisted > 0;
+}
+
+/** The change in one line: "holds 3 cases; this push holds 1: removes a, b; adds c". */
+export function describeChange(slug: string, change: EvalPushChange): string {
+  if (!change.exists) return `eval '${slug}' is new: this push makes it with ${count(change.holds, "case")}`;
+  const parts: string[] = [];
+  if (removesCases(change)) {
+    const unlisted = change.removedUnlisted === 0 ? [] : [`at least ${count(change.removedUnlisted, "case")} past the first 200 listed`];
+    parts.push(`removes ${[...change.removed, ...unlisted].join(", ")}`);
+  }
+  if (change.added.length > 0) parts.push(`adds ${change.added.join(", ")}`);
+  const what = parts.length === 0 ? "no case added or removed" : parts.join("; ");
+  return `eval '${slug}' holds ${count(change.held, "case")}; this push holds ${change.holds}: ${what}`;
+}
+
+/** The refusal of a push that removes cases without --force: what it removes, and the flag. */
+export function removalRefusal(slug: string, change: EvalPushChange): UsageError {
+  return new UsageError(
+    `${describeChange(slug, change)}\n\n` +
+      "A push replaces the eval's cases with the folder's, so the cases above would be removed. " +
+      "Download the eval first (`stigmer download eval " +
+      slug +
+      "`) to keep them, or push again with --force to remove them.",
+  );
+}
+
+/** What a push of the folder would store, as `push eval --dry-run` prints it; `change` is what it would change, or why that is unknown. */
+export function describeEvalPush(prepared: PreparedEvalPush, slug: string, change: EvalPushChange | { readonly unknown: string }): CommandResult {
   const { suite, stats } = prepared;
   const result = CommandResult.success(`Dry run: eval '${slug}' would hold ${count(suite.cases.length, "case")}`);
   const about = result.addSection("Eval");
   about.field("Slug", slug);
+  if ("unknown" in change) {
+    about.field("Change", `not shown: ${change.unknown}`);
+  } else {
+    about.field("Change", describeChange(slug, change));
+    if (removesCases(change)) about.field("Removal", "needs --force: the push is refused without it");
+  }
   about.field("Digest", prepared.digest);
   about.field("Files", `${stats.filesIncluded} read, ${stats.filesIgnored} left out`);
   about.field("Size", formatBytes(prepared.archive.length));
@@ -112,6 +207,7 @@ export function describeEvalPush(prepared: PreparedEvalPush, slug: string): Comm
   return result.withData({
     slug,
     digest: prepared.digest,
+    ...("unknown" in change ? { changeUnknown: change.unknown } : { change }),
     cases: suite.cases.map((c) => ({ name: c.name, path: c.dir, tags: c.tags, ...(c.unsupported !== undefined && { unsupported: c.unsupported }) })),
     findings: suite.findings,
     mockServers: suite.servers,
@@ -147,8 +243,8 @@ export async function pushEval(client: Stigmer, prepared: PreparedEvalPush, opti
   return client.eval.push(evalPushRequest(prepared, options));
 }
 
-/** The pushed eval: which version it is now at, and what that version holds. */
-export function renderEvalPush(pushed: Eval, prepared: PreparedEvalPush): CommandResult {
+/** The pushed eval: which version it is now at, what that version holds, and what the push changed. */
+export function renderEvalPush(pushed: Eval, prepared: PreparedEvalPush, change: EvalPushChange): CommandResult {
   const status = pushed.status;
   const findings = status?.findings ?? [];
   const headline = `Pushed eval '${pushed.metadata?.slug ?? ""}' (${count(status?.caseCount ?? 0, "case")})`;
@@ -163,11 +259,12 @@ export function renderEvalPush(pushed: Eval, prepared: PreparedEvalPush): Comman
   if (pushed.spec?.tag) about.field("Tag", pushed.spec.tag);
   if (pushed.metadata?.version?.message) about.field("Message", pushed.metadata.version.message);
   about.field("Size", formatBytes(prepared.archive.length));
+  about.field("Change", describeChange(pushed.metadata?.slug ?? "", change));
   if (findings.length > 0) {
     const section = result.addSection("Findings");
     for (const finding of findings) section.item(finding.message);
   }
-  return result.withData({ eval: toJson(EvalSchema, pushed) });
+  return result.withData({ eval: toJson(EvalSchema, pushed), change });
 }
 
 /** `<ref>@<version>` split: the reference, and a digest or tag when one is named. */

@@ -3,7 +3,9 @@
 // reason, and the run's error or the mock that stopped it), and a case's
 // mocked: line once, before its first finished try; the format's table,
 // one block per target under the plugin's slug and short digest, with
-// Stigmer's PASS^k column (no block for a target nothing ran on), and
+// Stigmer's PASS^k column (no block for a target nothing ran on; "—" and
+// "no try finished yet" for a case none of whose tries has finished), why
+// a case failed first in NOTES, and
 // SCORE PASS% when the eval run made no comparison; the summary line; the
 // not-run cases with the feature named; a target's model name, which a
 // suite writes, kept on one line everywhere it is printed; why a partial
@@ -109,6 +111,24 @@ describe("renderEvalTables", () => {
     // Every column but NOTES takes 60 with the gaps, leaving NOTES 15 of 75.
     const lines = renderEvalTables(finishedEval(), "", { isTTY: true, columns: 75 }).split("\n");
     expect(lines[3]).toMatch(/^first-case\s+1\.00\s+0\.33\s+\+0\.67\s+yes\s+4\s+\$0\.41\s+not graded: pl…$/);
+  });
+
+  it("names why a case failed first in NOTES, ahead of an error or a not-graded try", () => {
+    const evalRun = finishedEval();
+    const tries = casesOf(evalRun)[0]!.targets[0]!.withPlugin!.tries;
+    tries[1]!.error = "timed out after 300s";
+    tries[0]!.failure = "criteria: it never wrote the report";
+    expect(renderEvalTables(evalRun, "")).toContain("criteria: it never wrote the report");
+    expect(renderEvalTables(evalRun, "")).not.toContain("timed out after 300s");
+  });
+
+  it("reads a case none of whose tries has finished as not run yet, never as failed", () => {
+    const evalRun = finishedEval(EvalRunPhase.running);
+    const target = casesOf(evalRun)[0]!.targets[0]!;
+    for (const attempt of [...target.withPlugin!.tries, ...target.withoutPlugin!.tries]) attempt.state = EvalRunTryState.pending;
+    target.passK = false;
+    const lines = renderEvalTables(evalRun, "").split("\n");
+    expect(lines[3]).toMatch(/\s—\s+4\s+\$\d+\.\d+\s+no try finished yet$/);
   });
 
   it("keeps a run's error on one line in NOTES", () => {

@@ -1,7 +1,8 @@
 // `stigmer runs to-eval-case <run-id>` — turn a run into an eval case the
-// server builds: its request, the conversation before it, the tool answers
-// it got as mocks, and an AI rubric whose FAIL line names what went wrong.
-// Written under --dir on this machine, or added to an eval with --eval.
+// server builds: its request, the conversation before it, the files it was
+// sent, the tool answers it got as mocks, and an AI rubric whose PASS line is
+// --pass and whose FAIL line names what went wrong. Written under --dir on
+// this machine, or added to an eval with --eval (made when there is none).
 // Thin handler: resolve the client and the organization, delegate to
 // resources/run-to-eval-case.ts, which owns the rules. With `-o json` the
 // case's directory (or the eval and its new digest) is printed as JSON.
@@ -22,7 +23,9 @@ export function registerRunsToEvalCase(runs: Command): void {
     .option("--dir <dir>", "the eval directory to write the case into (default: evals)")
     .option("--name <case>", "the case's name and directory (default: from the run's request)")
     .option("--skill <plugin:skill>", "also check that this skill was read")
-    .option("--eval <eval>", "add the case to this eval as a new version instead of writing it here")
+    .option("--eval <eval>", "add the case to this eval as a new version instead of writing it here (made when there is none)")
+    .option("--pass <sentence>", "what a good answer does, in one sentence: the case's PASS line")
+    .option("--fail <sentence>", "what went wrong, in one sentence: the case's FAIL line (default: from the run's scores)")
     .action((runId: string, options: Flags, command: Command) => runToEvalCase(runId, options, command));
   addValueFlags(toEvalCase);
 }

@@ -85,19 +85,23 @@ stigmer runs to-eval-case run_01abc123
 # Name the case, and also check that the plugin's review skill fired
 stigmer runs to-eval-case run_01abc123 --name finds-the-bug --skill thermos:review
 
-# Add the case to an eval as a new version instead
-stigmer runs to-eval-case run_01abc123 --eval variance-reporter-evals
+# Add the case to an eval as a new version, saying what a good answer does
+stigmer runs to-eval-case run_01abc123 --eval variance-reporter-evals \
+  --pass "names rent as 20% over budget"
 ```
 
 Stigmer builds the case from the run: the request as `prompt.md`, the
-conversation before it as `history.jsonl` when there was one, each MCP tool's
+conversation before it as `history.jsonl` when there was one, the files that
+conversation was sent under `files/` (up to 8 MiB in all), each MCP tool's
 answer as a mock beside the tool's description and input schema as the run
-offered them to the model, and `graders/criteria.md`, whose FAIL line names what
-went wrong (the AI judge's reason, else an eval run's failing check, else your
-thumbs-down comment); write its PASS line yourself. When none of those says what
-went wrong, the FAIL line is left for you to write too. What the case leaves out
-is printed beside it. An existing case directory is never overwritten, and an
-eval refuses a case name it already holds. See
+offered them to the model, and `graders/criteria.md`. Its PASS line is your
+`--pass` sentence; without it, the line is left for you to write. Its FAIL line
+is your `--fail` sentence, else what went wrong (the AI judge's reason, else an
+eval run's failing check, else your thumbs-down comment); when none of those
+says, it is left for you to write too. What the case leaves out, a file too
+large to keep among it, is printed beside it. `--eval` makes the eval when the
+organization has none of that name. An existing case directory is never
+overwritten, and an eval refuses a case name it already holds. See
 [Test agents and plugins with evals](/docs/guides/evals/test-with-evals#turn-a-conversation-into-a-case).
 
 ### Approve a waiting run
@@ -253,14 +257,16 @@ turn a run into an eval case: written under evals/, or added to an eval
 stigmer runs to-eval-case <run-id> [flags]
 ```
 
-| Flag             | Type     | Default | Description                                                           |
-| ---------------- | -------- | ------- | --------------------------------------------------------------------- |
-| `--dir`          | `string` |         | the eval directory to write the case into (default: evals)            |
-| `--eval`         | `string` |         | add the case to this eval as a new version instead of writing it here |
-| `--json`         | `bool`   |         | shorthand for --output json                                           |
-| `--name`         | `string` |         | the case's name and directory (default: from the run's request)       |
-| `--output`, `-o` | `string` |         | output format: table (the bare value) or json                         |
-| `--skill`        | `string` |         | also check that this skill was read                                   |
+| Flag             | Type     | Default | Description                                                                                     |
+| ---------------- | -------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `--dir`          | `string` |         | the eval directory to write the case into (default: evals)                                      |
+| `--eval`         | `string` |         | add the case to this eval as a new version instead of writing it here (made when there is none) |
+| `--fail`         | `string` |         | what went wrong, in one sentence: the case's FAIL line (default: from the run's scores)         |
+| `--json`         | `bool`   |         | shorthand for --output json                                                                     |
+| `--name`         | `string` |         | the case's name and directory (default: from the run's request)                                 |
+| `--output`, `-o` | `string` |         | output format: table (the bare value) or json                                                   |
+| `--pass`         | `string` |         | what a good answer does, in one sentence: the case's PASS line                                  |
+| `--skill`        | `string` |         | also check that this skill was read                                                             |
 
 ### stigmer runs trace
 

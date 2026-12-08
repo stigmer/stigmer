@@ -1,11 +1,14 @@
 // Pins `runs to-eval-case` over a client double: the server builds the case
-// (buildCaseFromRun gets the run, --name and --skill as written), and the
+// (buildCaseFromRun gets the run, --name, --skill, --pass and --fail as
+// written), and the
 // command unzips it under --dir (evals by default) into the case directory
 // the server named, printing where and each note the server returned;
 // --eval adds the case to the eval it names instead (addCaseFromRun, by
-// slug in the caller's organization or by id) and prints the new version.
+// slug in the caller's organization or by id) and prints the new version;
+// only a case made without --pass is told to fill its PASS line in.
 // Refused before anything is written or sent: a bad --name, a bad --skill,
-// --dir beside --eval, an --eval naming a version. Refused before anything
+// --dir beside --eval, an --eval naming a version, a --pass or --fail of
+// two lines or past 500 characters. Refused before anything
 // is written: an archive that does not match its digest, one with an entry
 // outside its case directory, an existing case directory.
 
@@ -86,14 +89,23 @@ async function refusal(promise: Promise<unknown>): Promise<UsageError> {
 
 describe("writeEvalCaseFromRun, writing the case here", () => {
   it("unzips the server's case under evals/<the case it named> and says where, with each note", async () => {
-    const { client, calls } = await fakeClient({ notes: ["the message's files are not part of the case: file_report"] });
+    const { client, calls } = await fakeClient({ notes: ["report.pdf (12 MB) is too large to keep with the case, so the case runs without it"] });
     const folder = fakeFolder();
     expect(await writeEvalCaseFromRun(client, "run_1", {}, folder.io, "acme")).toBe("evals/finds-the-bug");
     expect(calls.builds.map((req) => [req.runId, req.caseName, req.skill])).toEqual([["run_1", "", ""]]);
     expect(folder.extracted.map((entry) => entry.dir)).toEqual(["evals"]);
     expect(folder.err()).toContain("Wrote evals/finds-the-bug (2 files).");
     expect(folder.err()).toContain("Fill in the PASS line of evals/finds-the-bug/graders/criteria.md");
-    expect(folder.err()).toContain("Note: the message's files are not part of the case: file_report\n");
+    expect(folder.err()).toContain("Note: report.pdf (12 MB) is too large to keep with the case, so the case runs without it\n");
+  });
+
+  it("hands --pass and --fail to the server, trimmed, and asks for no PASS line once one is given", async () => {
+    const { client, calls } = await fakeClient();
+    const folder = fakeFolder();
+    await writeEvalCaseFromRun(client, "run_1", { pass: "  names the off-by-one ", fail: "missed it" }, folder.io, "acme");
+    expect(calls.builds.map((req) => [req.passWhen, req.failWhen])).toEqual([["names the off-by-one", "missed it"]]);
+    expect(folder.err()).not.toContain("Fill in the PASS line");
+    expect(folder.err()).toContain("Push the folder it is in: `stigmer push eval`");
   });
 
   it("hands --name and --skill to the server and honours --dir", async () => {
@@ -140,6 +152,15 @@ describe("writeEvalCaseFromRun, adding the case to an eval", () => {
     expect(folder.err()).toContain("Added the case to eval 'support-evals' as version sha256:abcdef012345 (case finds-the-bug from run run_1).");
   });
 
+  it("hands --pass to the add and points at running the eval, not at filling a line in", async () => {
+    const { client, calls } = await fakeClient();
+    const folder = fakeFolder();
+    await writeEvalCaseFromRun(client, "run_1", { eval: "support-evals", pass: "names the off-by-one" }, folder.io, "acme");
+    expect(calls.adds.map((req) => [req.passWhen, req.failWhen])).toEqual([["names the off-by-one", ""]]);
+    expect(folder.err()).toContain("Run it: `stigmer eval run --agent <agent> --eval support-evals`.");
+    expect(folder.err()).not.toContain("Fill in the PASS line");
+  });
+
   it("prints no message when the version carries none", async () => {
     const { client } = await fakeClient();
     (client.eval as unknown as { addCaseFromRun: () => Promise<unknown> }).addCaseFromRun = async () =>
@@ -165,6 +186,12 @@ describe("writeEvalCaseFromRun, refused before anything is sent", () => {
     );
     expect((await refusal(writeEvalCaseFromRun(client, "run_1", { eval: "support-evals@stable" }, folder.io, "acme"))).message).toContain(
       "names a version",
+    );
+    expect((await refusal(writeEvalCaseFromRun(client, "run_1", { pass: "one\ntwo" }, folder.io, "acme"))).message).toBe(
+      "--pass takes one sentence on one line",
+    );
+    expect((await refusal(writeEvalCaseFromRun(client, "run_1", { fail: "x".repeat(501) }, folder.io, "acme"))).message).toContain(
+      "--fail is 501 characters",
     );
     expect([calls.builds, calls.adds, folder.extracted]).toEqual([[], [], []]);
   });

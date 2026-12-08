@@ -10,8 +10,12 @@
 // did), then the summary table (`CASE WITH W/OUT Δ PASS^k RUNS COST NOTES`
 // when the eval run compares a plugin, else `SCORE PASS%`), then the line
 // `N case(s) · mean Δ +0.67 · 74s · $0.41`. Stigmer adds the `PASS^k`
-// column (every try passed) and lists the cases it did not run with the
-// feature named.
+// column (every try passed; "—" while no try of the case has finished, so
+// a case not run yet never reads as failed) and lists the cases it did not
+// run with the feature named. NOTES says why a case failed first, the
+// server's reading of its first failing check (EvalRunTry.failure), then an
+// error, an abort or a not-graded reason, else the case's own notes, and
+// "no try finished yet" for a case still waiting.
 //
 // An eval run's cases are grouped by the plugin they come from, so the
 // table is one block per plugin and target, headed by what ran: the
@@ -425,7 +429,7 @@ function twoArmRow(evalCase: EvalRunCase, result: EvalRunCaseTarget): string[] {
     scoreCell(result.withPlugin),
     scoreCell(result.withoutPlugin),
     result.delta === undefined ? "—" : signed(result.delta),
-    result.passK ? "yes" : "no",
+    passKCell(result),
     String(triesOf(result).length),
     usd(costOf(result)),
     notesOf(evalCase, result),
@@ -439,7 +443,7 @@ function oneArmRow(evalCase: EvalRunCase, result: EvalRunCaseTarget): string[] {
     oneLine(evalCase.caseName),
     scoreCell(arm),
     graded === 0 ? "—" : `${Math.round(((arm?.perfectRuns ?? 0) / graded) * 100)}%`,
-    result.passK ? "yes" : "no",
+    passKCell(result),
     String(triesOf(result).length),
     usd(costOf(result)),
     notesOf(evalCase, result),
@@ -461,10 +465,18 @@ function abortedText(aborted: NonNullable<EvalRunTry["aborted"]>): string {
   return `aborted by ${aborted.server}.${aborted.tool}: ${aborted.reason}`;
 }
 
-/** The with-arm's first error, abort or not-graded reason, else the case's own notes. */
+/** Whether every try passed: "—" until one of the case's tries has finished, which no score says yet. */
+function passKCell(result: EvalRunCaseTarget): string {
+  if (!triesOf(result).some(isFinished)) return "—";
+  return result.passK ? "yes" : "no";
+}
+
+/** The with-arm's first failure, error, abort or not-graded reason, else the case's own notes; a case no try finished says so. */
 function notesOf(evalCase: EvalRunCase, result: EvalRunCaseTarget): string {
   const tries = result.withPlugin?.tries ?? [];
-  const error = tries.find((attempt) => attempt.error !== "")?.error;
+  if (!triesOf(result).some(isFinished)) return NO_TRY_FINISHED;
+  const failure = tries.find((attempt) => attempt.failure !== "")?.failure;
+  const error = failure ?? tries.find((attempt) => attempt.error !== "")?.error;
   const aborted = tries.find((attempt) => attempt.aborted !== undefined)?.aborted;
   const notGraded = tries.find((attempt) => attempt.notGradedReason !== "")?.notGradedReason;
   const note =
@@ -477,6 +489,9 @@ function notesOf(evalCase: EvalRunCase, result: EvalRunCaseTarget): string {
   const line = oneLine(note);
   return line.length > MAX_NOTE ? `${line.slice(0, MAX_NOTE - 1)}…` : line;
 }
+
+/** NOTES for a case whose tries are all still waiting or running. */
+const NO_TRY_FINISHED = "no try finished yet";
 
 function armsOf(result: EvalRunCaseTarget): [string, readonly EvalRunTry[]][] {
   const arms: [string, readonly EvalRunTry[]][] = [["with", result.withPlugin?.tries ?? []]];
