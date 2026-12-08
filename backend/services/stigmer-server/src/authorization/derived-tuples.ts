@@ -485,6 +485,7 @@ async function childOrganizationIds(
 function parentOrgOfRow(data: Uint8Array): string | undefined {
   try {
     return fromBinary(OrganizationSchema, data).spec?.parentOrg ?? "";
+    // Stryker disable next-line BlockStatement: an empty catch returns undefined too, the same answer
   } catch {
     return undefined;
   }
