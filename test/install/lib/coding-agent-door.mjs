@@ -729,20 +729,21 @@ export function stalePluginProblems(commands) {
 
 /**
  * Whether the guide's order held, from the commands the coding agent ran:
- * the plugin's install, or its update when it was already there, before the
- * agent was made (`stigmer apply`); no key
+ * the plugin's install before the agent was made (`stigmer apply`), or its
+ * update when the walk started from an older plugin (`pluginWasOlder`); no key
  * asked for (`stigmer provider-key set`, or `stigmer setup` on this
  * computer) before the app was wired (`stigmer app-handover`); and the key's
  * state read (`stigmer provider-key`, `stigmer setup`) before the first run
  * (`stigmer run`). Reading the list early asks nothing, so it counts. Each
  * check is a sentence when it failed. Pure.
  */
-export function orderProblems(commands) {
+export function orderProblems(commands, { pluginWasOlder = false } = {}) {
   const first = (pattern, from = 0) => {
     const at = commands.slice(from).findIndex((command) => pattern.test(command));
     return at === -1 ? -1 : at + from;
   };
-  const plugin = first(new RegExp(`\\bplugin (install|add)\\b|plugin marketplace add|coding-agent-plugin|${PLUGIN_UPDATE.source}`));
+  const installs = "\\bplugin (install|add)\\b|plugin marketplace add|coding-agent-plugin";
+  const plugin = first(new RegExp(pluginWasOlder ? `${installs}|${PLUGIN_UPDATE.source}` : installs));
   const agentMade = first(stigmerCommand("apply"));
   const handover = first(stigmerCommand("app-handover"));
   const run = first(stigmerCommand("run"));

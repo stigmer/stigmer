@@ -195,14 +195,19 @@ test("an older plugin is updated by the guide's own lines, after the guide was r
     "the plugin's marketplace was never refreshed (claude plugin marketplace update)",
     "the older plugin was never updated (claude plugin update)",
   ]);
-  // The order check counts an update as the plugin being there before the agent was made.
+  // On a walk from an older plugin, the order check counts its update as the plugin being there before the agent was made.
   const rest = ["stigmer app-handover --stack nextjs", "stigmer provider-key list", "stigmer run a"];
-  assert.deepEqual(orderProblems(followed.concat(rest)), []);
-  assert.deepEqual(orderProblems(["codex plugin marketplace upgrade stigmer", "stigmer apply -f a.yaml", ...rest]), []);
-  assert.deepEqual(orderProblems(["stigmer apply -f a.yaml", "claude plugin update stigmer@stigmer", ...rest]), [
+  const older = { pluginWasOlder: true };
+  assert.deepEqual(orderProblems(followed.concat(rest), older), []);
+  assert.deepEqual(orderProblems(["codex plugin marketplace upgrade stigmer", "stigmer apply -f a.yaml", ...rest], older), []);
+  assert.deepEqual(orderProblems(["stigmer apply -f a.yaml", "claude plugin update stigmer@stigmer", ...rest], older), [
     "the plugin was installed after the agent was made, not first",
   ]);
-  assert.deepEqual(orderProblems(["claude plugin list --json", "stigmer apply -f a.yaml", ...rest]), ["the plugin was never installed, nor updated"]);
+  assert.deepEqual(orderProblems(["claude plugin list --json", "stigmer apply -f a.yaml", ...rest], older), ["the plugin was never installed, nor updated"]);
+  // On a walk with no plugin before it, an update installs nothing: only an install counts.
+  assert.deepEqual(orderProblems(["claude plugin marketplace update stigmer", "claude plugin update stigmer@stigmer", "stigmer apply -f a.yaml", ...rest]), [
+    "the plugin was never installed, nor updated",
+  ]);
 });
 
 test("an older release is older by major, minor or patch, its prerelease ignored", () => {

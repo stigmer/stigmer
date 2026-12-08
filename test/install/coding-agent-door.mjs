@@ -537,7 +537,7 @@ async function main() {
   // installs or updates the plugin in these settings, which must not be a person's own.
   check(
     !pluginPresent(process.env),
-    "this Claude Code already has Stigmer's plugin, and the guide would install or update it in these settings: run the walk under a scratch HOME (HOME=<an empty folder>, with CLAUDE_CONFIG_DIR unset or inside it)",
+    "this Claude Code already has Stigmer's plugin, and the guide would install or update it in these settings: run the walk under a scratch HOME (HOME=<an empty folder>, with CLAUDE_CONFIG_DIR unset or inside it), with PLAYWRIGHT_BROWSERS_PATH naming your Playwright browsers by a literal path and Claude Code signed in there (on a Mac, link <HOME>/Library/Keychains to your own) or DOOR_ANTHROPIC_API_KEY set",
   );
   const repo = REPOS[args.repo];
   const tool = DOOR_TOOLS[args.repo].tool;
@@ -707,7 +707,7 @@ async function main() {
     // The guide's order, and the coding agent's own proof.
     step = "guide-order";
     const stream = streamText();
-    const problems = orderProblems(shellCommands(stream));
+    const problems = orderProblems(shellCommands(stream), { pluginWasOlder: stalePlugin !== undefined });
     check(problems.length === 0, `the guide's order did not hold: ${problems.join("; ")}`);
     if (args.staleCli !== "") {
       const stale = staleUpdateProblems(shellCommands(stream));

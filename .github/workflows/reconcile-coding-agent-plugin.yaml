@@ -32,7 +32,12 @@ run-name: reconcile-coding-agent-plugin ${{ github.event.workflow_run.head_branc
 # the plugin is installed from the repository as a person installs it, in
 # Claude Code and in Codex (test/install/coding-agent-plugin-install.mjs), and
 # each must report that version: a tool that stops accepting the plugin's
-# format is caught here before a person meets it.
+# format is caught here before a person meets it. Then the release before is
+# installed in both and updated by the lines the setup guide and the docs
+# give (UPDATE_LINES in that script, `--from=previous`), and each must report
+# the new version: a tool that changes its update verbs is caught here too.
+# Both steps run with pipefail (`shell: bash`), so a failed check fails the
+# job through `tee`.
 
 # workflow_run is safe here: the reconcile job admits only a successful
 # release run of a v* tag push, reads nothing from the triggering run but its

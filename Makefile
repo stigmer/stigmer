@@ -663,7 +663,7 @@ smoke-up-key: build-runner build-server build-web ## Check the model key at stig
 # one of its users. Needs a coding agent, so it is in no lane; DOOR_ARGS passes
 # its flags (--repo=<app-with-tools|empty>, --keep, --max-turns=<n>).
 .PHONY: door-coding-agent
-door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the agent called the app's tool (by hand; needs claude signed in)
+door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the agent called the app's tool (by hand; needs claude signed in, and no Stigmer plugin in that Claude Code: run it under a scratch HOME)
 	@command -v claude >/dev/null 2>&1 || { echo "error: claude not found (Claude Code, signed in)"; exit 1; }
 	node test/install/coding-agent-door.mjs $(DOOR_ARGS)
 
