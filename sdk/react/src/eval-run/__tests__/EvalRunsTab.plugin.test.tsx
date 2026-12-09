@@ -335,11 +335,11 @@ describe("EvalRunsTab on a plugin", () => {
     expect(within(row).getByText("0.33")).toBeDefined();
     expect(within(row).getByText("+0.67")).toBeDefined();
     fireEvent.click(within(row).getByRole("button", { name: "review-fires" }));
-    fireEvent.click(screen.getByRole("button", { name: "with #1: 1.00" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open try 1 with the plugin" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_review-fires_1");
     expect(
-      screen.getByText("with #2: not graded: platform busy"),
-    ).toBeDefined();
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toContain("With, try 2 · not graded: platform busy");
   });
 
   it("opens a past eval picked from the list", async () => {

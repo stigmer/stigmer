@@ -2,10 +2,13 @@
 
 /**
  * One plugin's cases in an eval run as a table: one row per case, one
- * column group per target, each case opening to its notes, its MCP
- * servers and its tries, each try a link to its run when the caller
- * passes `onNavigateToRun`; the cases not run listed below with their
- * reasons.
+ * column group per target, under it where the case is when that needs
+ * saying (failed and why, still running, not run: never "failed" for a
+ * case no try of which has finished, whose score and pass^k read "—"),
+ * each case opening to its notes, its MCP servers and its tries, one per
+ * line with its own result and reason and an Open link to its run when
+ * the caller passes `onNavigateToRun`; the cases not run listed below
+ * with their reasons.
  *
  * Two forms. An eval run that compares a plugin, both arms: `WITH`,
  * `W/OUT`, `Δ` and pass^k per target, each try labelled with its arm. One
@@ -199,9 +202,15 @@ function CaseRowView({
   const cells = labels.map((label) =>
     row.cells.find((cell) => cell.target === label),
   );
+  const lines = row.cells.filter((cell) => cell.line !== null);
+  const colSpan = 1 + labels.length * (arms === "both" ? 4 : 2);
   return (
     <>
-      <tr className="stg:border-b stg:border-border stg:last:border-b-0">
+      <tr
+        className={cn(
+          lines.length === 0 && !open && "stg:border-b stg:border-border stg:last:border-b-0",
+        )}
+      >
         <th
           scope="row"
           className={cn(
@@ -222,10 +231,33 @@ function CaseRowView({
           <CellView key={labels[index]} cell={cell} arms={arms} />
         ))}
       </tr>
+      {lines.length > 0 && (
+        <tr
+          className={cn(
+            !open && "stg:border-b stg:border-border stg:last:border-b-0",
+          )}
+        >
+          <td colSpan={colSpan} className="stg:px-2 stg:pb-1.5 stg:text-muted-foreground">
+            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5")}>
+              {lines.map((cell) => (
+                <li key={cell.target}>
+                  {labels.length > 1 && (
+                    <span className="stg:font-mono">{cell.target}: </span>
+                  )}
+                  <span className="stg:font-medium stg:text-foreground">
+                    {cell.line?.status}
+                  </span>
+                  {cell.line?.detail ? `: ${cell.line.detail}` : ""}
+                </li>
+              ))}
+            </ul>
+          </td>
+        </tr>
+      )}
       {open && (
-        <tr>
+        <tr className="stg:border-b stg:border-border stg:last:border-b-0">
           <td
-            colSpan={1 + labels.length * (arms === "both" ? 4 : 2)}
+            colSpan={colSpan}
             className={cn(CELL_CLASS, "stg:bg-muted-subtle")}
           >
             <TryList row={row} arms={arms} onNavigateToRun={onNavigateToRun} />
@@ -253,17 +285,22 @@ function CellView({
       </td>
     );
   }
+  // Until a try ends, the case has no result: neither a failing colour nor
+  // "no" under pass^k.
+  const settled = cell.finishedTries > 0;
   const score = (
     <td
       className={cn(
         CELL_CLASS,
-        cell.passed ? "stg:text-foreground" : "stg:text-status-degraded",
+        cell.passed || !settled ? "stg:text-foreground" : "stg:text-status-degraded",
       )}
     >
       {formatScore(cell.withScore)}
     </td>
   );
-  const passK = <td className={CELL_CLASS}>{cell.passK ? "yes" : "no"}</td>;
+  const passK = (
+    <td className={CELL_CLASS}>{settled ? (cell.passK ? "yes" : "no") : "—"}</td>
+  );
   if (arms === "with") {
     return (
       <>
@@ -321,29 +358,35 @@ function TryList({
             {cell.target}
           </span>
           <ul
-            className={cn(
-              UNSTYLED_LIST,
-              "stg:flex stg:flex-wrap stg:gap-x-3 stg:gap-y-0.5",
-            )}
+            className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5")}
             aria-label={`Tries on ${cell.target}`}
           >
             {cell.tries.map((attempt) => {
-              const label =
+              const name =
                 arms === "with"
-                  ? `#${attempt.index}: ${attempt.summary}`
-                  : `${attempt.arm === "with" ? "with" : "without"} #${attempt.index}: ${attempt.summary}`;
+                  ? `Try ${attempt.index}`
+                  : `${attempt.arm === "with" ? "With" : "Without"}, try ${attempt.index}`;
               return (
-                <li key={`${attempt.arm}:${attempt.index}`}>
-                  {onNavigateToRun !== undefined && attempt.runId !== "" ? (
+                <li
+                  key={`${attempt.arm}:${attempt.index}`}
+                  className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-2"
+                >
+                  <span className="stg:text-muted-foreground">
+                    <span className="stg:text-foreground">{name}</span> · {attempt.summary}
+                  </span>
+                  {onNavigateToRun !== undefined && attempt.runId !== "" && (
                     <button
                       type="button"
+                      aria-label={
+                        arms === "with"
+                          ? `Open try ${attempt.index}`
+                          : `Open try ${attempt.index} ${attempt.arm} the plugin`
+                      }
                       onClick={() => onNavigateToRun(attempt.runId)}
                       className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
                     >
-                      {label}
+                      Open
                     </button>
-                  ) : (
-                    <span className="stg:text-muted-foreground">{label}</span>
                   )}
                 </li>
               );

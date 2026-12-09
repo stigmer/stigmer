@@ -219,7 +219,7 @@ describe("an eval run about an agent: its label and sections", () => {
       delta: undefined,
     });
     expect(thermos!.rows[0]!.cells[0]!.tries.map((t) => t.summary)).toEqual([
-      "1.00",
+      "passed",
       "not graded: platform busy",
     ]);
     expect(sections[1]!.rows).toEqual([]);

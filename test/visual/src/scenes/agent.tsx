@@ -16,6 +16,7 @@ import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
 import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -117,10 +118,11 @@ export interface AgentPage {
   readonly takesVisibility?: boolean;
 }
 
-/** What the Evals tab's Run evals form offers: the organization's evals and plugins; the agent has no eval run yet. */
+/** What the Evals tab's Run evals form offers: the organization's evals and plugins; and the agent's eval runs, none unless a scene names them. */
 export interface AgentEvals {
   readonly evals: readonly Eval[];
   readonly plugins: readonly Plugin[];
+  readonly evalRuns?: readonly EvalRun[];
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
@@ -188,7 +190,17 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
     if (evals !== undefined) {
       router.service(EvalQueryController, { list: () => ({ entries: [...evals.evals], nextPageToken: "" }) });
       router.service(PluginQueryController, { list: () => ({ entries: [...evals.plugins], nextPageToken: "" }) });
-      if (quality === undefined) router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
+      if (quality === undefined) {
+        const evalRuns = evals.evalRuns ?? [];
+        router.service(EvalRunQueryController, {
+          listByAgent: () => ({ entries: [...evalRuns], nextPageToken: "" }),
+          get: (input) => {
+            const evalRun = evalRuns.find((candidate) => candidate.metadata?.id === input.value);
+            if (evalRun === undefined) throw new ConnectError(`no eval run ${input.value}`, Code.NotFound);
+            return evalRun;
+          },
+        });
+      }
     }
   };
 }

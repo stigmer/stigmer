@@ -29,7 +29,7 @@ import {
   skillUploadDropScene,
 } from "./library-detail.tsx";
 import { fromHooksBusyScene, fromHooksFileReviewScene, fromHooksScene, fromHooksWaitingOnAppScene } from "./from-hooks.tsx";
-import { varianceReporterScene } from "./agent-pages.tsx";
+import { varianceReporterEvalsScene, varianceReporterScene } from "./agent-pages.tsx";
 import { skillDetailScene, skillFilesScene } from "./skill.tsx";
 import { dashboardPageScene, dashboardScene } from "./dashboard.tsx";
 import { marketplaceScene } from "./marketplace.tsx";
@@ -235,6 +235,10 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-profile-variance-reporter": () => varianceReporterScene(),
   "agent-profile-variance-reporter-share-children": () => varianceReporterScene("shares"),
   "agent-profile-variance-reporter-evals": () => varianceReporterScene("evals"),
+  "agent-profile-variance-reporter-evals-first": () => varianceReporterEvalsScene("first"),
+  "agent-profile-variance-reporter-evals-pick-one": () => varianceReporterEvalsScene("pick"),
+  "agent-profile-variance-reporter-evals-failing": () => varianceReporterEvalsScene("failing"),
+  "agent-profile-variance-reporter-evals-failing-tries": () => varianceReporterEvalsScene("failing"),
   "agent-make-it-yours": () => agentMakeItYoursScene(true),
   "agent-make-it-yours-member": () => agentMakeItYoursScene(false),
   "agent-in-app": () => agentInAppScene("todo"),

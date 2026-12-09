@@ -69,6 +69,8 @@ const DESCRIPTION_COLLAPSED_HEIGHT = "stg:max-h-20";
 
 const MAKE_IT_YOURS_TAB: TabItem = { id: "make-it-yours", label: "Make it yours" };
 const OVERVIEW_TAB: TabItem = { id: "overview", label: "Overview" };
+/** The Overview's Plugins section, as the Evals tab's link opens it. */
+const PLUGINS_SCROLL_TARGET = "agent-plugins";
 const IN_APP_TAB: TabItem = { id: "in-app", label: "In your app" };
 const CHANNELS_TAB: TabItem = { id: "channels", label: "Channels" };
 const QUALITY_TAB: TabItem = { id: "quality", label: "Quality" };
@@ -402,6 +404,9 @@ export function AgentDetailView({
   // The eval the Quality tab's version table last opened: the Evals tab
   // mounts on it.
   const [openEvalId, setOpenEvalId] = useState<string | null>(null);
+  // The Evals tab's "The agent's plugins" opens Overview at its Plugins
+  // section: scrolled to once Overview has drawn it.
+  const [revealPlugins, setRevealPlugins] = useState(false);
 
   const { tree, isEmpty: noDeps } = useDependencyGraph({
     agentName: agent?.metadata?.name || agent?.metadata?.slug || slug,
@@ -456,6 +461,14 @@ export function AgentDetailView({
     onTabChange,
     defaultTab,
   });
+
+  useEffect(() => {
+    if (!revealPlugins || effectiveActiveTab !== OVERVIEW_TAB.id) return;
+    setRevealPlugins(false);
+    document
+      .querySelector<HTMLElement>(`[data-scroll-target="${PLUGINS_SCROLL_TARGET}"]`)
+      ?.scrollIntoView?.({ block: "start" });
+  }, [revealPlugins, effectiveActiveTab]);
 
   const handleNodeClick = useCallback(
     (node: DependencyNode) => {
@@ -627,7 +640,14 @@ export function AgentDetailView({
         agent={agent}
         onNavigateToRun={onNavigateToRun}
         initialEvalRunId={openEvalId ?? undefined}
-        onOpenPlugins={() => effectiveOnTabChange(OVERVIEW_TAB.id)}
+        onOpenPlugins={
+          editable
+            ? () => {
+                setRevealPlugins(true);
+                effectiveOnTabChange(OVERVIEW_TAB.id);
+              }
+            : undefined
+        }
       />
     );
   } else if (effectiveActiveTab === "dependencies" && tree) {
@@ -972,7 +992,7 @@ function AgentOverview({
       />
 
       {showPlugins && (
-        <Section title="Plugins" count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined} flush={!(editable && pluginsEditing)}>
+        <Section title="Plugins" scrollTarget={PLUGINS_SCROLL_TARGET} count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined} flush={!(editable && pluginsEditing)}>
           {editable ? (
             <InlineEditResourceList
               value={pluginRefRows}
