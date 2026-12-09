@@ -39,7 +39,13 @@
  *     a scratch HOME, its `BROWSER` test/support's hand-off
  *     (browser-handoff.ts): every address the CLI opens is opened in that
  *     signed-in context and answered by the target's `consentToCli`, as a
- *     developer's browser answers it. The shop's tools are the target's
+ *     developer's browser answers it. A coding agent may instead sign the
+ *     CLI in with `stigmer auth login --device`, which prints a code and
+ *     opens nothing: each code the CLI printed back to it is opened in that
+ *     context and answered by the target's `approveDevice`, as a developer
+ *     types it (lib/door-sign-in.mjs). A turn's end waits, bounded, for a
+ *     code being answered, so the login the agent left in the background is
+ *     still waiting for it. The shop's tools are the target's
  *     (`toolsUrl`). The model is the deployment's; the walk scripts nothing.
  * npm's global prefix is a scratch folder on every target.
  *
@@ -144,7 +150,8 @@
  * (lib/coding-agent-door.mjs, copyEvidence): the live lane uploads it, and
  * any file holding DOOR_ANTHROPIC_API_KEY is left out of it. `--report`
  * writes the verdict as JSON, naming the step that stopped a red walk
- * (setup, coding-agent, guide-order, proof-run, left-behind, app, chat), for
+ * (setup, coding-agent, sign-in, guide-order, proof-run, left-behind, app,
+ * chat), for
  * a nightly that keeps an issue from it. `--keep-finished` keeps what a
  * green walk made: the wired app's own source (lib/door-target.mjs
  * copyAppSource: no env file, nothing holding its key), the video of Dana's
@@ -183,6 +190,7 @@ import {
   npmStandIn,
   orderProblems,
   parseDoorArgs,
+  HOLD_BEFORE_KILL_MS,
   runClaude,
   runnerLogNotes,
   shellCommands,
@@ -195,6 +203,7 @@ import {
   toolResultsSeen,
 } from "./lib/coding-agent-door.mjs";
 import { copyAppSource, cliSignInProblem, deployedShim, doorPrompt, loadDoorTarget, printedRunIds, promptBudget, proofRunCall, runCall, streamTranscript } from "./lib/door-target.mjs";
+import { answerSignIns } from "./lib/door-sign-in.mjs";
 import { isTitleCall } from "./lib/fake-model.mjs";
 import { claudeInstalledVersion } from "./coding-agent-plugin-install.mjs";
 import { installPluginAt, newestRelease, previousRelease, releaseCommit, repositoryLog } from "./lib/plugin-releases.mjs";
@@ -439,50 +448,20 @@ async function launchChromium() {
   return chromium.launch();
 }
 
-/**
- * Answers the CLI's sign-in pages in the person's browser context while the
- * coding agent works: each address the hand-off received is opened there,
- * answered by the target's `consentToCli`, and left once the page hands the
- * CLI its sign-in at the CLI's own loopback address. A page that does not
- * get there is logged, never thrown: the CLI's config, read after the coding
- * agent stops, says whether a sign-in was saved.
- */
-function answerLogins(context, handoff, target) {
-  let answered = 0;
-  let stopped = false;
-  const loop = (async () => {
-    while (!stopped) {
-      for (const url of handoff.opened().slice(answered)) {
-        answered += 1;
-        const page = await context.newPage();
-        try {
-          await page.goto(url);
-          await target.consentToCli?.(page);
-          await page.waitForURL((at) => at.hostname === "127.0.0.1" || at.hostname === "localhost", { timeout: 60_000 });
-          log(`the CLI opened ${new URL(url).host}; answered in ${target.name}'s browser, back at the CLI's own page`);
-        } catch (error) {
-          log(`the CLI opened ${url}, which did not hand the CLI a sign-in: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
-        } finally {
-          await page.close().catch(() => undefined);
-        }
-      }
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-  })();
-  return {
-    stop: async () => {
-      stopped = true;
-      await loop;
-    },
-  };
+/** The CLI's config text under `cliHome`, "" before it has saved one. */
+function cliConfigText(cliHome) {
+  const path = join(cliHome, ".stigmer", "config.yaml");
+  return existsSync(path) ? readFileSync(path, "utf8") : "";
 }
 
 /**
  * The door on a deployed target: the person signed in to its console in a
  * browser context of `browser`, the `stigmer` shim with its hand-off
- * `BROWSER`, and the loop answering the CLI's sign-in pages in that context.
+ * `BROWSER`, and the loop answering the CLI's sign-ins in that context: the
+ * pages it opens, and the codes it prints in the coding agent's stream at
+ * `streamPath` (lib/door-sign-in.mjs).
  */
-async function deployedDoor(target, scratch, cliCommand, browser) {
+async function deployedDoor(target, scratch, cliCommand, browser, streamPath) {
   const cliHome = join(scratch, "cli-home");
   const binDir = join(scratch, "bin");
   for (const dir of [cliHome, binDir]) mkdirSync(dir, { recursive: true });
@@ -508,7 +487,15 @@ async function deployedDoor(target, scratch, cliCommand, browser) {
         return env;
       },
     },
-    logins: answerLogins(person, handoff, target),
+    logins: answerSignIns({
+      context: person,
+      handoff,
+      streamPath,
+      cliConfig: () => cliConfigText(cliHome),
+      expected: { backend: target.cliBackend },
+      target,
+      log,
+    }),
   };
 }
 
@@ -616,7 +603,7 @@ async function main() {
       };
     } else {
       browser = await launchChromium();
-      const deployed = await deployedDoor(target, scratch, cliCommand, browser);
+      const deployed = await deployedDoor(target, scratch, cliCommand, browser, streamPath);
       door = deployed.door;
       logins = deployed.logins;
     }
@@ -689,7 +676,14 @@ async function main() {
     };
     const chatPageOf = () =>
       filesUnder(join(appDir, "app")).find((f) => f.endsWith("page.tsx") && readFileSync(join(appDir, "app", f), "utf8").includes("StigmerAgentChat"));
-    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, bounds(), { allowedTools: doorTools });
+    // A turn's end waits for a code the CLI printed to be answered (lib/door-sign-in.mjs `settled`).
+    const signIns = logins;
+    const turnOptions = { allowedTools: doorTools, ...(signIns === undefined ? {} : { holdBeforeKill: () => signIns.settled() }) };
+    const heldOut = (turn) => {
+      if (turn.holdRanOut) log(`the turn's end waited ${HOLD_BEFORE_KILL_MS / 1000} s for the CLI's sign-in to be answered, then ended the turn`);
+    };
+    let turn = await runClaude(appDir, env, sessionId, prompt, true, streamPath, stop.signal, bounds(), turnOptions);
+    heldOut(turn);
     spent += turn.costUsd;
     for (let i = 0; i < args.maxTurns && !(proof() !== undefined && chatPageOf() !== undefined); i++) {
       if (args.walkBudgetUsd !== undefined && bounds().maxBudgetUsd < 0.01) {
@@ -697,12 +691,24 @@ async function main() {
         break;
       }
       log(`the coding agent stopped (${turn.result.slice(0, 160).replace(/\n/g, " ")}); answering`);
-      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, bounds(), { allowedTools: doorTools });
+      turn = await runClaude(appDir, env, sessionId, ANSWER, false, streamPath, stop.signal, bounds(), turnOptions);
+      heldOut(turn);
       spent += turn.costUsd;
     }
     log(`the coding agent's last word ($${spent.toFixed(2)} spent): ${turn.result.slice(0, 300).replace(/\n/g, " ")}`);
     await logins?.stop();
     logins = undefined;
+
+    // The CLI's sign-in first: a walk that never signed in reds here, not as the guide's order.
+    step = "sign-in";
+    const signInProblem = cliSignInProblem(cliConfigText(door.cliHome), door.signIn);
+    const unanswered = signIns?.unanswered() ?? [];
+    check(
+      signInProblem === undefined,
+      unanswered.length === 0
+        ? signInProblem
+        : `${signInProblem}; the coding agent signed in with a code (${unanswered.map(({ code }) => code).join(", ")}), which was never answered: ${unanswered.map(({ reason }) => reason).join("; ")}`,
+    );
 
     // The guide's order, and the coding agent's own proof.
     step = "guide-order";
@@ -740,8 +746,6 @@ async function main() {
 
     // What the door must have left behind.
     step = "left-behind";
-    const signInProblem = cliSignInProblem(readFileSync(join(door.cliHome, ".stigmer", "config.yaml"), "utf8"), door.signIn);
-    check(signInProblem === undefined, signInProblem);
     const manifests = filesUnder(join(appDir, "stigmer")).filter((f) => f.endsWith(".yaml"));
     check(manifests.length > 0, "no agent manifest under stigmer/");
     const envFile = [".env.local", ".env"].map((f) => join(appDir, f)).find((p) => existsSync(p) && readFileSync(p, "utf8").includes("STIGMER_API_KEY="));
