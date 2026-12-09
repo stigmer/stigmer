@@ -404,7 +404,10 @@ describe("Make a test case", () => {
     const panel = await openPanel();
     writePass(panel);
     fireEvent.click(within(panel).getByRole("button", { name: "Download as a folder" }));
-    expect((await within(panel).findByRole("status")).textContent).toBe(
+    // Save's own status region stands empty beside the download's note.
+    const note = await within(panel).findByText(/^Downloaded /);
+    expect(note.getAttribute("role")).toBe("status");
+    expect(note.textContent).toBe(
       `Downloaded ${CASE}.zip. Unzip it into your evals/ folder, then push the folder.`,
     );
     expect(builds.map((req) => [req.runId, req.passWhen, req.failWhen])).toEqual([["run_1", PASS, ""]]);

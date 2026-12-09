@@ -65,6 +65,8 @@ describe("AgentDetailView's Quality tab", () => {
           evalrun: { listByAgent: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
           plugin: { getByReference: vi.fn(async () => undefined) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+          session: { get: vi.fn(async () => ({ spec: { subject: "Triage the inbox" } })) },
           grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
         },
         undefined,
@@ -97,7 +99,7 @@ describe("AgentDetailView's Quality tab", () => {
           },
           score: {
             getAgentQualityReport: vi.fn(async () => qualityReport()),
-            listFlaggedByAgent: vi.fn(async () => ({ entries: [flaggedScore("s1", "judge", "run_judged", ["task"])],
+            listFlaggedByAgent: vi.fn(async () => ({ entries: [flaggedScore("s1", "judge", "run_judged", ["task"], VERSION_HASH, "", { sessionId: "ses_1" })],
               nextPageToken: "" })),
           },
           evalrun: {
@@ -106,6 +108,8 @@ describe("AgentDetailView's Quality tab", () => {
           },
           plugin: { getByReference: vi.fn(async () => undefined) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+          session: { get: vi.fn(async () => ({ spec: { subject: "Triage the inbox" } })) },
           grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
         },
         undefined,
@@ -113,7 +117,7 @@ describe("AgentDetailView's Quality tab", () => {
       ),
     });
     fireEvent.click(await screen.findByRole("tab", { name: "Quality" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Open run: AI judge: task/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Open run: Triage the inbox/ }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_judged");
 
     fireEvent.click(await screen.findByRole("button", { name: "100% of 1 case" }));
@@ -157,6 +161,8 @@ describe("AgentDetailView's Channels tab", () => {
           channelapp: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
           plugin: { getByReference: vi.fn(async () => undefined) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+          session: { get: vi.fn(async () => ({ spec: { subject: "Triage the inbox" } })) },
           grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
         },
         undefined,
@@ -189,6 +195,8 @@ describe("AgentDetailView's menu", () => {
           agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
           plugin: { getByReference: vi.fn(async () => undefined) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+          session: { get: vi.fn(async () => ({ spec: { subject: "Triage the inbox" } })) },
           grant: { checkMyPermission: vi.fn(async () => ({ isAuthorized: true })) },
         },
         undefined,

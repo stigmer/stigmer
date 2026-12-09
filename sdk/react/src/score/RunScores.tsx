@@ -21,8 +21,9 @@ import {
   type RunHealthView,
 } from "./score-view.js";
 import { useRateRun } from "./useRateRun.js";
+import { RUBRIC_LABELS } from "./rubric-labels.js";
 import { Button } from "../button/Button.js";
-import { FieldError, TextInput } from "../internal/form/index.js";
+import { FIELD_LABEL_CLASSES, FieldError, SaveButton, SavedNotice, TextArea, useSavedNotice } from "../internal/form/index.js";
 
 /** Props for {@link RunScores}. */
 export interface RunScoresProps {
@@ -58,6 +59,14 @@ export interface RunScoresProps {
  * version. Stigmer never writes into the author's repository; a downloaded
  * case is unzipped there by the author.
  *
+ * A rated answer says so at rest (stigmer/stigmer#3668): the root carries
+ * `data-rated`, which keeps the answer's quiet row shown with the pointer
+ * elsewhere (internal/quiet-reveal.ts), the pressed thumb filled and the
+ * other one faint; and the viewer's saved note stands under it as one
+ * quiet line with Edit, marked `data-noted` so the row takes real room
+ * for it. Saving the note waits for the write ("Saving…"), then the kit's
+ * "Saved" (internal/form/SaveButton.tsx); a refusal stays, in words.
+ *
  * Reads the thread's scores from `MessageThread`'s provider (enabled by its
  * `runScores` prop), so it renders nothing outside one. Each person rates
  * a run once; a second click changes the rating. The buttons are disabled
@@ -73,6 +82,8 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const [written, setWritten] = useState<Score | undefined>(undefined);
   const [commentOpen, setCommentOpen] = useState(false);
   const [comment, setComment] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const { saved, showSaved, clearSaved } = useSavedNotice();
   const [open, setOpen] = useState<ReadonlySet<Detail>>(NOTHING_OPEN);
   const baseId = useId();
 
@@ -87,32 +98,50 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const org = data.orgOf(runId);
   const request = data.requestOf(runId);
 
-  const rate = async (passed: boolean, note: string): Promise<void> => {
+  const savedNote = mine?.spec?.comment ?? "";
+
+  // Resolves whether the write landed; the hook keeps a refusal's error.
+  const rate = async (passed: boolean, note: string): Promise<boolean> => {
     try {
       const stored = await rateRun({ org, runId, passed, comment: note });
       setWritten(stored);
       data.refetch();
+      return true;
     } catch {
       // The hook keeps the error; the row shows it below.
+      return false;
     }
   };
 
   const onThumb = (passed: boolean): void => {
-    const note = mine?.spec?.comment ?? "";
-    setComment(note);
+    setComment(savedNote);
     setCommentOpen(true);
-    void rate(passed, note);
+    clearSaved();
+    void rate(passed, savedNote);
+  };
+
+  const onEditNote = (): void => {
+    setComment(savedNote);
+    setCommentOpen(true);
+    clearSaved();
   };
 
   // The note rides the thumb it was opened for; the form renders only
-  // once a thumb is set, so it hands that thumb in.
-  const onSubmitComment = (
+  // once a thumb is set, so it hands that thumb in. The box stays open,
+  // "Saving…", until the write answers: closed and "Saved" when it lands,
+  // open with the refusal in words when it does not.
+  const onSubmitComment = async (
     event: FormEvent<HTMLFormElement>,
     passed: boolean,
-  ): void => {
+  ): Promise<void> => {
     event.preventDefault();
-    void rate(passed, comment.trim());
-    setCommentOpen(false);
+    setSavingNote(true);
+    const landed = await rate(passed, comment.trim());
+    setSavingNote(false);
+    if (landed) {
+      setCommentOpen(false);
+      showSaved();
+    }
   };
 
   const toggle = (detail: Detail): void =>
@@ -152,6 +181,8 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const shown = new Set(details.map((entry) => entry.detail));
   const noteShown = commentOpen && thumbs !== undefined;
   const disclosed = details.length > 0 || noteShown || error !== null;
+  // The saved note, at rest: under the answer whenever the form is closed.
+  const noteLine = !noteShown && thumbs !== undefined && savedNote !== "";
   const control = (detail: Detail) => ({
     open: open.has(detail),
     controls: shown.has(detail) ? idOf(detail) : undefined,
@@ -159,17 +190,22 @@ export function RunScores({ runId, className }: RunScoresProps) {
   });
 
   return (
-    <div className={cn("stg:flex stg:min-w-0 stg:flex-col stg:gap-1", className)}>
+    <div
+      data-rated={thumbs === undefined ? undefined : ""}
+      className={cn("stg:flex stg:min-w-0 stg:flex-col stg:gap-1", className)}
+    >
       <div className="stg:flex stg:items-center stg:gap-1">
         <ThumbButton
           up
           pressed={thumbs === true}
+          rated={thumbs !== undefined}
           disabled={isRating}
           onClick={() => onThumb(true)}
         />
         <ThumbButton
           up={false}
           pressed={thumbs === false}
+          rated={thumbs !== undefined}
           disabled={isRating}
           onClick={() => onThumb(false)}
         />
@@ -177,6 +213,9 @@ export function RunScores({ runId, className }: RunScoresProps) {
         <JudgeChip view={judge} {...control("judge")} />
         <EvalChip view={evalView} {...control("eval")} />
         {request !== "" && <MakeTestCaseButton {...control("case")} />}
+        {/* Last in the line and always mounted once rated, so "Saved" is
+            read out when it appears. */}
+        {thumbs !== undefined && <SavedNotice saved={saved} className="stg:ml-1" />}
       </div>
       {disclosed && (
         <div data-disclosed="" className="stg:flex stg:flex-col stg:gap-2">
@@ -187,22 +226,33 @@ export function RunScores({ runId, className }: RunScoresProps) {
           ))}
           {noteShown && (
             <form
-              onSubmit={(event) => onSubmitComment(event, thumbs)}
-              className="stg:flex stg:items-center stg:gap-2"
+              onSubmit={(event) => void onSubmitComment(event, thumbs)}
+              className="stg:flex stg:max-w-2xl stg:flex-col stg:gap-2"
             >
-              <TextInput
-                type="text"
+              <label htmlFor={`${baseId}-note`} className={FIELD_LABEL_CLASSES}>
+                {thumbs ? "What made this answer good?" : "What was wrong with this answer?"}
+              </label>
+              <TextArea
+                id={`${baseId}-note`}
+                rows={2}
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
                 maxLength={RATING_COMMENT_MAX_LENGTH}
-                placeholder="Add a note (optional)"
-                aria-label="Note on this answer"
-                disabled={isRating}
-                className="stg:min-w-0 stg:flex-1"
+                placeholder="Optional"
+                disabled={savingNote}
               />
-              <Button type="submit" variant="ghost" size="xs" disabled={isRating}>
-                Save
-              </Button>
+              <div className="stg:flex stg:items-center stg:gap-2">
+                <SaveButton size="xs" saving={savingNote} saved={false} disabled={isRating} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={savingNote}
+                  onClick={() => setCommentOpen(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
             </form>
           )}
           {error !== null && (
@@ -211,6 +261,18 @@ export function RunScores({ runId, className }: RunScoresProps) {
             </FieldError>
           )}
         </div>
+      )}
+      {noteLine && (
+        <p data-noted="" className="stg:text-xs stg:text-muted-foreground">
+          Your note: &ldquo;{savedNote}&rdquo;{" "}
+          <button
+            type="button"
+            onClick={onEditNote}
+            className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+          >
+            Edit
+          </button>
+        </p>
       )}
     </div>
   );
@@ -238,14 +300,21 @@ const QUIET_BUTTON_CLASSES = cn(
   "stg:disabled:cursor-not-allowed",
 );
 
+/**
+ * A thumb. Pressed, it is filled and always shown; the other thumb of a
+ * rated answer stays shown too, faint, so the rating reads as a choice
+ * between two; an unrated answer's thumbs show with their row's reveal.
+ */
 function ThumbButton({
   up,
   pressed,
+  rated,
   disabled,
   onClick,
 }: {
   readonly up: boolean;
   readonly pressed: boolean;
+  readonly rated: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
 }) {
@@ -258,10 +327,12 @@ function ThumbButton({
       onClick={onClick}
       className={cn(
         QUIET_BUTTON_CLASSES,
-        pressed ? "stg:text-foreground" : cn("stg:text-muted-foreground-subtle", QUIET_PART_REVEAL),
+        pressed
+          ? "stg:text-foreground"
+          : cn("stg:text-muted-foreground-subtle", !rated && QUIET_PART_REVEAL),
       )}
     >
-      <ThumbIcon up={up} />
+      <ThumbIcon up={up} filled={pressed} />
     </button>
   );
 }
@@ -307,14 +378,6 @@ function HealthDetail({ view }: { readonly view: Extract<RunHealthView, { kind: 
     </ul>
   );
 }
-
-/** The rubric names, as a person reads them. */
-const RUBRIC_LABELS: Readonly<Record<string, string>> = {
-  "did-the-task": "Did the task",
-  "made-nothing-up": "Made nothing up",
-  "acted-only-as-asked": "Did only what was asked",
-  "asked-when-unclear": "Asked when unclear",
-};
 
 const RESULT_LABELS: Readonly<Record<CriterionResult, string>> = {
   [CriterionResult.unspecified]: "",
@@ -444,13 +507,13 @@ function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
   );
 }
 
-function ThumbIcon({ up }: { readonly up: boolean }) {
+function ThumbIcon({ up, filled }: { readonly up: boolean; readonly filled: boolean }) {
   return (
     <svg
       width="13"
       height="13"
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"

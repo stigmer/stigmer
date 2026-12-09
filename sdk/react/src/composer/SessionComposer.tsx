@@ -432,6 +432,14 @@ export interface SessionComposerProps {
    * appears in the toolbar (single-select).
    */
   readonly agentRef?: ResourceRef | null;
+  /**
+   * Name the agent the message goes to beside Configure: its slug while it
+   * is read, its name once read. The console's launcher sets it, so Start
+   * session from an agent's page says which agent it keeps; an app's own
+   * chat, curated to its agent, leaves it off.
+   * @default false
+   */
+  readonly nameAgent?: boolean;
   /** Called when the agent selection changes. Providing this enables the agent trigger. */
   readonly onAgentRefChange?: (ref: ResourceRef | null) => void;
   /**
@@ -809,6 +817,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   onBrowseLocalFolder,
   org,
   agentRef,
+  nameAgent = false,
   onAgentRefChange,
   onAgentResolutionChange,
   onAgentSetupErrorChange,
@@ -1775,6 +1784,20 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   // Configure menu — Tier 2 items and panel renderer
   // ---------------------------------------------------------------------------
 
+  // The agent the message goes to, named beside Configure when the host
+  // asks (`nameAgent`, stigmer/stigmer#3666): its name once read, its slug
+  // from the address while it is still being read. Only the picker's
+  // remove clears it; the default assistant is named by nothing.
+  const shownAgentName = !showAgent || !nameAgent
+    ? undefined
+    : agentRef
+      ? (displayNames.get(agentKey) ?? agentRef.slug)
+      : agentSetup.state.status === "idle"
+        ? undefined
+        : agentSetup.state.status === "resolving"
+          ? agentSetup.state.agentRef.slug
+          : agentSetup.state.agentName;
+
   const configureItems = useMemo((): ConfigureMenuItem[] => {
     const items: ConfigureMenuItem[] = [];
     if (showAgent) {
@@ -1792,6 +1815,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           id: "agent",
           icon: <AgentIcon />,
           label: "Agent",
+          detail: shownAgentName,
           count: agentRef || agentPending ? 1 : 0,
           hasWarning: agentPending && agentSetup.state.status === "needsEnvVars",
         });
@@ -1832,7 +1856,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     }
     for (const setting of extraSettings ?? []) items.push(setting.item);
     return items;
-  }, [showAgent, lockAgent, agentRef, agentSetup.state, showPlugins, pluginCount, showSkills, skillCount, showVaults, vaultCount, showEnvironment, environmentPick, environmentPreview, extraSettings]);
+  }, [showAgent, lockAgent, agentRef, agentSetup.state, shownAgentName, showPlugins, pluginCount, showSkills, skillCount, showVaults, vaultCount, showEnvironment, environmentPick, environmentPreview, extraSettings]);
 
   const renderConfigPanel = useCallback(
     (panelId: string): React.ReactNode => {
@@ -2222,6 +2246,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           fileCount={uploads.entries.length}
           onAttachClick={() => fileInputRef.current?.click()}
           configureItems={configureItems}
+          agentName={shownAgentName}
           configOpen={configOpen}
           onConfigOpenChange={handleConfigOpenChange}
           configActivePanel={configActivePanel}

@@ -306,6 +306,17 @@ describe("NewSessionViewer — audience wiring", () => {
     expect(run.section?.autoApprove).toBeDefined();
   });
 
+  it("names the agent beside Configure only when the host asks, and never in a curated chat", () => {
+    const view = render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} initialAgentRef={AGENT_REF} />);
+    expect(lastComposerProps().nameAgent).toBe(false);
+    view.rerender(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} initialAgentRef={AGENT_REF} nameAgent />);
+    expect(lastComposerProps().nameAgent).toBe(true);
+    view.rerender(
+      <NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="endUser" initialAgentRef={AGENT_REF} nameAgent />,
+    );
+    expect(lastComposerProps().nameAgent).toBe(false);
+  });
+
   it("endUser with a pinned agent: locked agent, integrator pickers unwired", () => {
     render(
       <NewSessionViewer

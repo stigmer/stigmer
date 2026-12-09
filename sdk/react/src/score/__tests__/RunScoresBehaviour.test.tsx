@@ -12,7 +12,10 @@
  * scores open (a chip's details, the test case panel, the note) is drawn
  * under the chip line in the chips' order, named by its chip while shown,
  * in a block marked `data-disclosed` that loses the mark once the last
- * one closes: the mark the answer's quiet row reads to take room.
+ * one closes: the mark the answer's quiet row reads to take room. A rated
+ * answer reads at rest: marked `data-rated`, its thumb filled, the other
+ * faint, its saved note one line with Edit; the note's Save waits for the
+ * write and says "Saved", and a refusal keeps the box and its words.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sentUpdate } from "../../internal/__tests__/sent-update";
@@ -102,6 +105,22 @@ function flaggedHealth(runId: string): Score {
   });
 }
 
+/** The viewer's own thumbs on the run, with a note. */
+function myRating(runId: string, passed: boolean, comment: string): Score {
+  return create(ScoreSchema, {
+    metadata: { id: "scr_mine" },
+    spec: {
+      runId,
+      sessionId: "ses_1",
+      metric: "feedback",
+      source: ScoreSource.human,
+      value: { case: "passed", value: passed },
+      comment,
+    },
+    status: { state: ScoreState.graded, audit: { specAudit: { createdBy: { id: "ida_me" } } } },
+  });
+}
+
 function list(scores: Score[]) {
   return create(ScoreListSchema, { entries: scores, nextPageToken: "" });
 }
@@ -164,7 +183,7 @@ describe("the rating control", () => {
     await waitFor(() => expect(mock.score.create).toHaveBeenCalledTimes(1));
 
     const note = await screen.findByRole("textbox", {
-      name: "Note on this answer",
+      name: "What was wrong with this answer?",
     });
     expect(note.getAttribute("maxlength")).toBe(
       String(RATING_COMMENT_MAX_LENGTH),
@@ -179,7 +198,71 @@ describe("the rating control", () => {
     );
     expect(sent.spec?.comment).toBe("picked the wrong label");
     expect(sent.spec?.value).toEqual({ case: "passed", value: false });
+    // The box closes once the write lands, and says so.
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(screen.getByRole("status", { name: "" }).textContent).toBe("Saved");
+  });
+
+  it("shows a rated answer at rest: its row held shown, the thumb filled, the note with Edit", async () => {
+    const mock = client();
+    mock.score.listBySession.mockResolvedValue(list([myRating("run_1", false, "It never wrote the report.")]));
+    const { container } = render(thread([run("run_1", RunPhase.RUN_COMPLETED)], "run_1"), {
+      wrapper: wrap(mock),
+    });
+    const bad = await screen.findByRole("button", { name: "Bad answer" });
+    await waitFor(() => expect(bad.getAttribute("aria-pressed")).toBe("true"));
+    // The root's mark keeps the answer's quiet row shown with the pointer elsewhere.
+    expect(container.querySelector("[data-rated]")).not.toBeNull();
+    expect(bad.querySelector("svg")?.getAttribute("fill")).toBe("currentColor");
+    // The other thumb stays shown, faint; it is not held to the row's reveal.
+    const good = screen.getByRole("button", { name: "Good answer" });
+    expect(good.className).not.toContain("stg:opacity-0");
+    expect(good.querySelector("svg")?.getAttribute("fill")).toBe("none");
+    const line = screen.getByText(/Your note:/);
+    expect(line.textContent).toBe("Your note: \u201cIt never wrote the report.\u201d Edit");
+    expect(line.hasAttribute("data-noted")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const note = await screen.findByRole("textbox", { name: "What was wrong with this answer?" });
+    expect((note as HTMLTextAreaElement).value).toBe("It never wrote the report.");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(/Your note:/)).toBeDefined();
+  });
+
+  it("an unrated answer carries no mark, and its thumbs keep the row's reveal", async () => {
+    const { container } = render(thread([run("run_1", RunPhase.RUN_COMPLETED)], "run_1"), {
+      wrapper: wrap(client()),
+    });
+    const good = await screen.findByRole("button", { name: "Good answer" });
+    expect(container.querySelector("[data-rated]")).toBeNull();
+    expect(good.className).toContain("stg:opacity-0");
+    expect(container.querySelector("[data-noted]")).toBeNull();
+  });
+
+  it("holds the note's Save while the write is in flight, and keeps the box and the refusal when it fails", async () => {
+    const mock = client();
+    render(thread([run("run_1", RunPhase.RUN_COMPLETED)], "run_1"), { wrapper: wrap(mock) });
+    fireEvent.click(await screen.findByRole("button", { name: "Bad answer" }));
+    await waitFor(() => expect(mock.score.create).toHaveBeenCalledTimes(1));
+    const note = await screen.findByRole("textbox", { name: "What was wrong with this answer?" });
+
+    let refuse: (error: Error) => void = () => {};
+    mock.score.create.mockImplementationOnce(
+      () => new Promise((_, reject) => { refuse = reject; }),
+    );
+    fireEvent.change(note, { target: { value: "wrong label" } });
+    fireEvent.submit(note.closest("form") as HTMLFormElement);
+    const saving = await screen.findByRole("button", { name: "Saving\u2026" });
+    expect((saving as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("textbox")).toBeDefined();
+
+    await act(async () => {
+      refuse(new ConnectError("only members of this organization can rate its answers", Code.PermissionDenied));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDefined());
+    expect(screen.getByRole("textbox")).toBeDefined();
+    expect(screen.getByText(/only members of this organization can rate its answers/)).toBeDefined();
   });
 
   it("asks for nothing while the thread has no conversation yet", async () => {
@@ -404,7 +487,7 @@ describe("what the scores open", () => {
     expect(disclosed(container)?.querySelector("section[aria-label='Make a test case']")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Good answer" }));
-    await screen.findByRole("textbox", { name: "Note on this answer" });
+    await screen.findByRole("textbox", { name: "What made this answer good?" });
     fireEvent.click(makeCase);
     expect(disclosed(container)).not.toBeNull();
     expect(makeCase.getAttribute("aria-controls")).toBeNull();

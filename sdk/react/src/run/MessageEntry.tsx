@@ -357,13 +357,15 @@ const NO_ACTIONS: readonly MessageAction[] = [];
 // host's actions have something open under them (marked `data-disclosed`,
 // as RunScores marks its details), the row leaves its floating strip: it
 // takes real room under the answer, so what opened pushes the next message
-// down instead of covering it, and stays shown while it is read.
+// down instead of covering it, and stays shown while it is read. A rated
+// answer's saved note (marked `data-noted`) takes the same real room.
 // The states it shows in, and its parts with it, are internal/quiet-reveal.ts's.
 const QUIET_ROW_CLASSES = cn(
   QUIET_ROW_GROUP,
   "stg:absolute stg:-bottom-3 stg:left-0 stg:flex stg:h-6 stg:items-center stg:gap-1 stg:transition-opacity",
   QUIET_ROW_REVEAL,
   "stg:has-[[data-disclosed]]:static stg:has-[[data-disclosed]]:h-auto stg:has-[[data-disclosed]]:items-start",
+  "stg:has-[[data-noted]]:static stg:has-[[data-noted]]:h-auto stg:has-[[data-noted]]:items-start",
 );
 
 // The floating circular action on a human bubble's shoulder — shared by the

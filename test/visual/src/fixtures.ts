@@ -546,35 +546,108 @@ export const LEDGER_QUALITY_EMPTY: AgentQualityReport = create(AgentQualityRepor
   total: { runs: 0, metrics: [] },
 });
 
-/** A failed score on `runId`: `metric` with `failed` its failed rubrics, stamped `days` before the samples' instant. */
-function flagged(id: string, runId: string, metric: Tally["metric"], failed: readonly string[], days: number): Score {
+/**
+ * A failed score on `runId` in conversation `sessionId`: `metric` with
+ * `failed` its failed rubrics or checks and their reasons, stamped `days`
+ * before the samples' instant; a thumbs down carries `comment` and is the
+ * signed-in account's.
+ */
+function flagged(
+  id: string,
+  runId: string,
+  sessionId: string,
+  metric: Tally["metric"],
+  failed: readonly (readonly [name: string, reason: string])[],
+  days: number,
+  { comment = "", versionHash = "9f3c1a7e" }: { readonly comment?: string; readonly versionHash?: string } = {},
+): Score {
   return create(ScoreSchema, {
     metadata: { id, name: id, org: ORG_ID },
     spec: {
       runId,
+      sessionId,
       metric,
+      comment,
       value: { case: "passed", value: false },
-      criteria: failed.map((name) => ({ name, result: CriterionResult.failed, reason: "" })),
+      criteria: failed.map(([name, reason]) => ({ name, result: CriterionResult.failed, reason })),
     },
     status: {
       agentId: LEDGER_AGENT.metadata?.id ?? "",
-      agentVersionHash: "9f3c1a7e",
-      audit: { specAudit: { createdAt: timestampFromDate(sampleDate(-days * DAY_MS)) } },
+      agentVersionHash: versionHash,
+      audit: {
+        specAudit: {
+          createdAt: timestampFromDate(sampleDate(-days * DAY_MS)),
+          ...(metric === "feedback" ? { createdBy: { id: ACCOUNT.metadata?.id ?? "" } } : {}),
+        },
+      },
     },
   });
 }
 
-/** The ledger agent's two flagged runs: one the judge failed for posting an adjustment it wasn't asked to, one a thumbs down. */
+/**
+ * The ledger agent's flagged runs, one of each why: Ada's thumbs down with
+ * her note, the judge failing "Did the task" with its reason, a check that
+ * saw a failed tool call, and Ada's thumbs down with no note on a
+ * conversation with no title (its request's first words stand in).
+ */
 export const LEDGER_FLAGGED: readonly Score[] = [
-  flagged("scr_00000000000000000000000101", "run_00000000000000000000000101", "judge", ["acted-only-as-asked"], 1),
-  flagged("scr_00000000000000000000000102", "run_00000000000000000000000102", "feedback", [], 2),
+  flagged("scr_00000000000000000000000101", "run_00000000000000000000000101", "ses_00000000000000000000000101", "feedback", [], 1, {
+    comment: "It never wrote the variance report; it only asked which option I prefer.",
+  }),
+  flagged(
+    "scr_00000000000000000000000102",
+    "run_00000000000000000000000102",
+    "ses_00000000000000000000000102",
+    "judge",
+    [["did-the-task", "it listed travel and software but left out rent, which the ledger shows 20% over."]],
+    2,
+    { versionHash: "4b82d0c5" },
+  ),
+  flagged(
+    "scr_00000000000000000000000103",
+    "run_00000000000000000000000103",
+    "ses_00000000000000000000000103",
+    "run-health",
+    [["tool-errors", "a tool call failed (post_adjustment), and the answer said the adjustment was posted."]],
+    4,
+    { versionHash: "4b82d0c5" },
+  ),
+  flagged("scr_00000000000000000000000104", "run_00000000000000000000000104", "ses_00000000000000000000000104", "feedback", [], 5),
 ];
+
+/** Each flagged run's conversation title, by conversation; the last has none. */
+export const LEDGER_FLAGGED_TITLES: Readonly<Record<string, string>> = {
+  ses_00000000000000000000000101: "Q3 variance report for the ops budget",
+  ses_00000000000000000000000102: "Which accounts went over in November?",
+  ses_00000000000000000000000103: "Reconcile the October ledger",
+  ses_00000000000000000000000104: "",
+};
+
+/** The request of the flagged run whose conversation has no title. */
+export const LEDGER_UNTITLED_REQUEST = "Pull the budget lines for marketing and finance, and flag any over plan";
 
 /** The ledger agent's AI grading: on, one run in four, up to $20 a month, $3.40 spent this month over 11 grades. */
 export const LEDGER_SCORING_RULE: ScoringRule = create(ScoringRuleSchema, {
   metadata: { id: "srl_00000000000000000000000042", name: "srl_00000000000000000000000042", org: ORG_ID },
   spec: { agentId: LEDGER_AGENT.metadata?.id ?? "", enabled: true, sampleRate: 0.25, monthlyLimitUsd: 20 },
   status: { period: reportDay(0).slice(0, 7), spentUsd: 3.4, reservedUsd: 0.2, graded: 11, notGraded: 0 },
+});
+
+/**
+ * The ledger agent's AI grading with GPT-5.2 as the judge's model, in an
+ * organization with no OpenAI key: the runs picked since are not graded.
+ */
+export const LEDGER_SCORING_RULE_NO_KEY: ScoringRule = create(ScoringRuleSchema, {
+  metadata: { id: "srl_00000000000000000000000042", name: "srl_00000000000000000000000042", org: ORG_ID },
+  spec: { agentId: LEDGER_AGENT.metadata?.id ?? "", enabled: true, sampleRate: 0.25, monthlyLimitUsd: 20, modelName: "gpt-5.2" },
+  status: {
+    period: reportDay(0).slice(0, 7),
+    spentUsd: 3.4,
+    reservedUsd: 0,
+    graded: 11,
+    notGraded: 3,
+    lastNotGradedReason: "the judge's model has no key in this organization",
+  },
 });
 
 /** Two evals in the samples' organization a run's test case may join. */
