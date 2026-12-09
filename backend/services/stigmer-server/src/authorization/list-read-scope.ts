@@ -216,14 +216,14 @@ export function newBuiltInListReadScope(
       if (caller.callerClass === "internal") {
         throw new InternalCallerOfferedError(kind);
       }
-      // One candidate per unique id: a lane offers each row once, and a
-      // duplicate would only spend a walk to learn the same answer.
-      const unique = new Map<string, RowFacts>();
-      for (const entry of entries) {
-        if (!unique.has(entry.id)) {
-          unique.set(entry.id, rowFactsOfEntry(kind, entry));
-        }
-      }
+      // One candidate per id. A lane's rows are rows of one kind keyed by
+      // id, so copies of an id are one row's facts, and a second walk
+      // would only learn the same answer.
+      const unique = new Map(
+        entries.map(
+          (entry) => [entry.id, rowFactsOfEntry(kind, entry)] as const,
+        ),
+      );
       return visibleAmong(caller, kind, [...unique.values()]);
     },
 
