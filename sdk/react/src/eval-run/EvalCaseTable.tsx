@@ -4,16 +4,20 @@
  * One plugin's cases in an eval run as a table: one row per case, one
  * column group per target, under it where the case is when that needs
  * saying (failed and why, still running, not run: never "failed" for a
- * case no try of which has finished, whose score and pass^k read "—"),
+ * case no try of which has finished, whose score and whether every try
+ * passed read "—"),
  * each case opening to its notes, its MCP servers and its tries, one per
  * line with its own result and reason and an Open link to its run when
  * the caller passes `onNavigateToRun`; the cases not run listed below
  * with their reasons.
  *
  * Two forms. An eval run that compares a plugin, both arms: `WITH`,
- * `W/OUT`, `Δ` and pass^k per target, each try labelled with its arm. One
- * that compares none, one arm: the score and pass^k per target, each try
- * by its number alone. The form is the caller's choice, never inferred
+ * `W/OUT`, `Δ` and "Passed every try" per target, each try labelled with
+ * its arm. One that compares none, one arm: the score and "Passed every
+ * try" per target, each try by its number alone. The column is the CLI's
+ * `PASS^k` (pass^k: every one of k tries passed), named in words here
+ * because the console's other tabs speak in tries; the CLI keeps Claude
+ * Code's heading. The form is the caller's choice, never inferred
  * from one plugin's data, so every plugin block of an eval run keeps the
  * same columns.
  *
@@ -143,9 +147,9 @@ function TargetHeaders({
         <th
           scope="col"
           className={CELL_CLASS}
-          aria-label={`Every try passed, ${label}`}
+          aria-label={`Passed every try, ${label}`}
         >
-          PASS^k
+          Passed every try
         </th>
       </>
     );
@@ -176,9 +180,9 @@ function TargetHeaders({
       <th
         scope="col"
         className={CELL_CLASS}
-        aria-label={`Every try passed, ${label}`}
+        aria-label={`Passed every try, ${label}`}
       >
-        PASS^k
+        Passed every try
       </th>
     </>
   );

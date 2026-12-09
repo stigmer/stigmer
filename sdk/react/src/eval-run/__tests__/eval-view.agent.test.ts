@@ -9,7 +9,8 @@
  * with the compared plugin and the comparison's ablation when one is
  * compared; an Eval picked runs too, named after the plugins as an
  * `eval` source in the agent's organization, and an Eval alone is enough
- * to run; an eval run's label is the agent version it ran, short, the
+ * to run; an eval run's label is the agent version it ran (named as the
+ * Quality tab names it when the caller passes its namer, else short), the
  * plugin it compared, and when it started; its results are one section
  * per plugin with that plugin's rows, the compared one marked, then one
  * per Eval; and two eval runs compare plugin by plugin, then Eval by Eval,
@@ -31,6 +32,7 @@ import {
   shortVersion,
   type EvalFormSettings,
 } from "../eval-view";
+import { utcMinuteOf } from "../../score/quality-view";
 import { agentEvalRunWith, digestOf, evalStartOf } from "./eval-fixture.agent";
 
 const AGENT = { kind: "agent", id: "agt_1", org: "org_acme" } as const;
@@ -190,6 +192,24 @@ describe("comparing a plugin on an agent", () => {
 });
 
 describe("an eval run about an agent: its label and sections", () => {
+  it("names the version as the Quality tab does, and its start in UTC, when the caller passes both", () => {
+    const evalRun = agentEvalRunWith([], { id: "evr_3", version: "abcdef0123456789" });
+    const names: string[] = [];
+    const label = evalRunLabelOf(evalRun, "", utcMinuteOf, (hash) => {
+      names.push(hash);
+      return "applied 2026-12-09";
+    });
+    expect(label).toBe("Version applied 2026-12-09 · started 2026-10-10 05:40 UTC");
+    expect(names).toEqual(["abcdef0123456789"]);
+  });
+
+  it("says the current version, never a namer's word for none, before the server stamps one", () => {
+    const evalRun = agentEvalRunWith([], { id: "evr_3", version: "" });
+    expect(evalRunLabelOf(evalRun, "", utcMinuteOf, () => "unversioned")).toBe(
+      "Version current · started 2026-10-10 05:40 UTC",
+    );
+  });
+
   it("is the agent version it ran, short, and when it started", () => {
     const evalRun = agentEvalRunWith([], { id: "evr_3", version: "abcdef0123456789" });
     expect(evalRunLabelOf(evalRun)).toBe(

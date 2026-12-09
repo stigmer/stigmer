@@ -8,7 +8,9 @@
  * id, organization and the form's settings, no name, and opens the new
  * eval run (by default no models and 0 tries, so each case's own model and
  * runs apply, and a cleared tries field sends 0 again), each eval run
- * labelled by the plugin and when it started, its targets added once the
+ * labelled by the plugin and when it started (in UTC, as the Quality tab
+ * dates read), a run picked opening where it stands without scrolling the
+ * page, its targets added once the
  * case's own model is switched off, switched to another engine (which
  * drops the model picked) and removed; a past eval run opened from the
  * list; an eval run's view with a row per case, WITH, W/OUT and Δ, and its
@@ -21,7 +23,7 @@
  * and the changed mark are drawn in the at-risk colour the theme contract
  * measures on the surfaces they sit on.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   act,
   cleanup,
@@ -40,11 +42,12 @@ import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { EvalRunsTab } from "../EvalRunsTab";
+import { utcMinuteOf } from "../../score/quality-view";
 import { evalStartOf, evalWith } from "./eval-fixture";
 
 /** How the tab labels the fixture's eval `id` of thermos. */
 function labelOf(id: string): string {
-  return `thermos · started ${evalStartOf(id).toLocaleString()}`;
+  return `thermos · started ${utcMinuteOf(evalStartOf(id))}`;
 }
 
 vi.mock("../../models/ModelSelector.js", () => ({
@@ -343,18 +346,26 @@ describe("EvalRunsTab on a plugin", () => {
   });
 
   it("opens a past eval picked from the list", async () => {
-    const newer = evalWith([{ name: "a", score: 1 }], undefined, "evr_2");
-    const older = evalWith([{ name: "a", score: 0.5 }], undefined, "evr_1");
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    onTestFinished(() => {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    // Started two minutes apart: the label reads to the minute.
+    const newer = evalWith([{ name: "a", score: 1 }], undefined, "evr_180");
+    const older = evalWith([{ name: "a", score: 0.5 }], undefined, "evr_60");
     render(<EvalRunsTab plugin={plugin} />, {
       wrapper: wrap(client([newer, older])),
     });
-    expect(await screen.findByText(labelOf("evr_2"))).toBeDefined();
+    expect(await screen.findByText(labelOf("evr_180"))).toBeDefined();
     const list = screen.getByRole("list", { name: "Past eval runs" });
     const [first, second] = within(list).getAllByRole("button");
     expect(first?.getAttribute("aria-current")).toBe("true");
     fireEvent.click(second!);
-    expect(await screen.findByText(labelOf("evr_1"))).toBeDefined();
-    expect(screen.queryByText(labelOf("evr_2"))).toBeNull();
+    expect(await screen.findByText(labelOf("evr_60"))).toBeDefined();
+    expect(screen.queryByText(labelOf("evr_180"))).toBeNull();
+    // The plugin tab keeps its order, so picking a run moves nothing.
+    expect(scrollIntoView).not.toHaveBeenCalled();
     expect(second?.getAttribute("aria-current")).toBe("true");
     expect(first?.getAttribute("aria-current")).toBeNull();
   });
