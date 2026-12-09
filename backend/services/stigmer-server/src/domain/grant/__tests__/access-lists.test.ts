@@ -13,7 +13,10 @@
  * resource's list names only the people inside its organization's bound:
  * a role row on the organization, or, on a child organization, an admin or
  * owner row on its parent, so a parent's admin who made a row in a child
- * is listed while they are one and left out once they are not.
+ * is listed while they are one and left out once they are not. An
+ * organization's own list reads no one's other rows, and a list walks
+ * nothing it was handed or does not need: no walk for rows that name no
+ * person, none when the caller's walk already holds the organization.
  */
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
@@ -50,6 +53,19 @@ function scopeLink(
 const nobody: PrincipalDisplayResolver = {
   resolveIdentityAccounts: () => Promise.resolve(new Map()),
 };
+
+/** An organization read that must not happen: any call fails the list. */
+const unread = {
+  getResource: () => Promise.reject(new Error("no organization row is read")),
+};
+
+/** The same store, with a walk that must not happen: any scope-link read fails the list. */
+function walksNothing(store: ReturnType<typeof fakeGrantStore>) {
+  return {
+    ...store,
+    findScopeTuple: () => Promise.reject(new Error("no scope link is read")),
+  };
+}
 
 describe("resolveHierarchy", () => {
   it("is the resource alone when inherited grants are not asked for", async () => {
@@ -204,6 +220,46 @@ describe("buildPrincipalAccessList", () => {
         { kind: "agent", id: "a1" },
       ]),
     ).toEqual([]);
+  });
+
+  it("a resource with no rows walks nothing and reads no organization", async () => {
+    const entries = await buildPrincipalAccessList(walksNothing(fakeGrantStore()), unread, nobody, undefined, [
+      { kind: "agent", id: "a1" },
+    ]);
+    expect(entries).toEqual([]);
+  });
+
+  it("a principal kind that names no kind keeps the fallback, and the display is never asked about it", async () => {
+    const store = fakeGrantStore();
+    await store.save(
+      row(
+        triple({ kind: "robot", id: "r1" }, "viewer", {
+          kind: "organization",
+          id: "acme",
+        }),
+      ),
+    );
+    const asked: ApiResourceKind[] = [];
+    const answersEveryone: PrincipalDisplay = {
+      resolve: (kind, ids) => {
+        asked.push(kind);
+        return Promise.resolve(
+          new Map(
+            ids.map((id) => [
+              id,
+              create(ApiResourceRefViewSchema, { kind: "robot", id, name: "Named" }),
+            ]),
+          ),
+        );
+      },
+    };
+    const entries = await buildPrincipalAccessList(store, NO_ORGANIZATIONS, nobody, answersEveryone, [
+      { kind: "organization", id: "acme" },
+    ]);
+    expect(asked).toEqual([]);
+    expect(
+      entries.map((e) => [e.principal?.kind, e.principal?.id, e.principal?.name]),
+    ).toEqual([["robot", "r1", "r1"]]);
   });
 
   it("groups by principal in first-seen order, one RoleGrant per row, direct grants without an owner resource", async () => {
@@ -462,6 +518,15 @@ describe("buildPrincipalAccessList: only the organization's people", () => {
     expect(entries.map((e) => e.principal?.id)).toEqual(["ida_alice", "tm_1"]);
   });
 
+  it("reads the organization from the caller's walk and does not walk again", async () => {
+    const store = walksNothing(await sharedAgent());
+    const entries = await buildPrincipalAccessList(store, NO_ORGANIZATIONS, nobody, undefined, [
+      { kind: "agent", id: "a1" },
+      { kind: "organization", id: "acme" },
+    ]);
+    expect(entries.map((e) => e.principal?.id)).toEqual(["ida_alice", "tm_1"]);
+  });
+
   it("an organization's own list is its roles and is never filtered", async () => {
     const store = await sharedAgent();
     const entries = await buildPrincipalAccessList(store, NO_ORGANIZATIONS, nobody, undefined, [
@@ -470,8 +535,19 @@ describe("buildPrincipalAccessList: only the organization's people", () => {
     expect(entries.map((e) => e.principal?.id)).toEqual(["ida_dave"]);
   });
 
-  /** An agent in acme_cust, a child of acme; carol owns it and is one of acme's admins. */
-  async function parentAdminsAgent(carolRole: string) {
+  it("an organization's own list reads no one's other rows and no organization row", async () => {
+    const store = {
+      ...(await sharedAgent()),
+      findByPrincipal: () => Promise.reject(new Error("no one's other rows are read")),
+    };
+    const entries = await buildPrincipalAccessList(store, unread, nobody, undefined, [
+      { kind: "organization", id: "globex" },
+    ]);
+    expect(entries.map((e) => e.principal?.id)).toEqual(["ida_dave"]);
+  });
+
+  /** An agent in acme_cust, a child of acme; carol owns it and holds `carolRole` on `carolOrg` (acme's admins by default). */
+  async function parentAdminsAgent(carolRole: string, carolOrg = "acme") {
     const store = fakeGrantStore();
     await store.save(
       row(
@@ -481,7 +557,7 @@ describe("buildPrincipalAccessList: only the organization's people", () => {
         ),
       ),
     );
-    await store.save(row(orgRole("ida_carol", carolRole, "acme")));
+    await store.save(row(orgRole("ida_carol", carolRole, carolOrg)));
     await store.save(
       row(
         triple({ kind: "identity_account", id: "ida_carol" }, "owner", {
@@ -525,6 +601,28 @@ describe("buildPrincipalAccessList: only the organization's people", () => {
     expect(unrelated).toEqual([]);
   });
 
+  it("an admin of another organization is not the child's parent admin", async () => {
+    const entries = await buildPrincipalAccessList(
+      await parentAdminsAgent("admin", "globex"),
+      organizationRows({ acme_cust: "acme", acme: "", globex: "" }),
+      nobody,
+      undefined,
+      [{ kind: "agent", id: "a2" }],
+    );
+    expect(entries).toEqual([]);
+  });
+
+  it("a parentless organization lends no parent admin, even to a row on an organization with no id", async () => {
+    const entries = await buildPrincipalAccessList(
+      await parentAdminsAgent("admin", ""),
+      organizationRows({ acme_cust: "" }),
+      nobody,
+      undefined,
+      [{ kind: "agent", id: "a2" }],
+    );
+    expect(entries).toEqual([]);
+  });
+
   it("reads no organization row for a resource only teams hold", async () => {
     const store = fakeGrantStore();
     await store.save(
@@ -543,10 +641,7 @@ describe("buildPrincipalAccessList: only the organization's people", () => {
         }),
       ),
     );
-    const unread = {
-      getResource: () => Promise.reject(new Error("no organization row is read")),
-    };
-    const entries = await buildPrincipalAccessList(store, unread, nobody, undefined, [
+    const entries = await buildPrincipalAccessList(walksNothing(store), unread, nobody, undefined, [
       { kind: "agent", id: "a3" },
     ]);
     expect(entries.map((e) => e.principal?.id)).toEqual(["tm_2"]);
