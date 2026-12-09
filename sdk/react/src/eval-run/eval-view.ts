@@ -30,11 +30,13 @@
  * (`EvalRunTry.failure`, "criteria: no report file"), else the mock that
  * stopped it ("aborted by <server>.<tool>: <reason>"), else its run's
  * error ("scaffold failed: …"), its score first when it is neither 0 nor
- * 1. The AI judge's vote tally the server writes before its reason
- * ("criteria: 0 of 3 votes passed: ") is lifted off for display
- * ({@link failureReasonOf}); the wire keeps it. A case on a target says
- * where it is in one line beside its score (`EvalCaseCell.line`), in the
- * words the panel that ran it uses: "Failed on 3 of 3 tries" with the
+ * 1. The AI judge's vote tally the server writes between the grader's name
+ * and its reason ("criteria: 0 of 3 votes passed: …") is lifted out for
+ * display, the name kept ({@link failureReasonOf}); the wire keeps it. A
+ * case on a target says where it is in one line beside its score
+ * (`EvalCaseCell.line`), in the words the panel that ran it uses, every
+ * try counted as it counts them: "Failed on 3 of 3 tries" (the tries that
+ * did not pass, a try not graded among them, of all its tries) with the
  * first try's reason;
  * "Running" or "Not run yet" while no try has finished, never failed;
  * "Not run" when the eval run ended before one did; nothing once it
@@ -730,21 +732,23 @@ function tryPassed(attempt: EvalRunTry): boolean {
 }
 
 /**
- * The grader's vote tally an AI judge's failure starts with, as the
- * server writes it (`graders/llm.ts`, `tallyVotes`): the grader's name,
- * then "<n> of <m> votes passed: ".
+ * An AI judge's failure as the server writes it (`graders/llm.ts`,
+ * `tallyVotes`): the grader's name (any text but a colon), then "<n> of
+ * <m> votes passed: ", then the reason.
  */
-const VOTE_TALLY_PREFIX = /^[^:\s]{1,64}: \d+ of \d+ votes? passed: /;
+const JUDGE_FAILURE = /^([^:]{1,64}): \d+ of \d+ votes? passed: /;
 
 /**
- * A try's failure as a person reads it: the AI judge's reason without the
- * grader's vote tally ("criteria: 0 of 3 votes passed: no figure for
- * March" reads "no figure for March"); every other failure as the server
- * wrote it ("criteria: no report file"). The wire keeps the tally, and
- * the downloaded result document carries it whole.
+ * A try's failure as a person reads it: an AI judge's reason with the vote
+ * tally lifted out and the grader's name kept, so two judges stay apart
+ * ("criteria: 0 of 3 votes passed: no figure for March" reads "criteria:
+ * no figure for March"); every other failure as the server wrote it
+ * ("criteria: no report file"). The wire keeps the tally, and the
+ * downloaded result document carries it whole. Exported for the kit's
+ * other views of a try's result.
  */
 export function failureReasonOf(failure: string): string {
-  return failure.replace(VOTE_TALLY_PREFIX, "");
+  return failure.replace(JUDGE_FAILURE, "$1: ");
 }
 
 /** "1 try", "3 tries". */
@@ -794,8 +798,15 @@ function caseLineOf(
     return { status: "Not graded", detail: notGraded };
   }
   if (passed) return null;
-  const failedTries = Math.max(0, graded - (withArm?.perfectRuns ?? 0));
-  return { status: `Failed on ${failedTries} of ${triesCount(graded)}`, detail: reason };
+  // Every try counts, as the panel that ran the case counts them: a try not
+  // graded did not pass either.
+  const passedTries = withTries.filter(
+    (attempt) => attempt.state === EvalRunTryState.graded && tryPassed(attempt),
+  ).length;
+  return {
+    status: `Failed on ${withTries.length - passedTries} of ${triesCount(withTries.length)}`,
+    detail: reason,
+  };
 }
 
 /**

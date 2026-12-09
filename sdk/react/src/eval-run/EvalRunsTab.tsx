@@ -63,7 +63,7 @@
  * All visual properties flow through `--stgm-*` tokens.
  */
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
@@ -228,11 +228,10 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   );
   const shown = selected ?? evalRuns[0]?.metadata?.id ?? null;
   const resultsRef = useRef<HTMLDivElement>(null);
-  // With the results on top, a run picked or started below them is brought
-  // into view; jsdom has no scrolling, hence the optional call.
-  const bringResultsIntoView = (): void => {
-    resultsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
-  };
+  // A run picked or started asks for its results to be brought into view
+  // once they are drawn on top (the effect below); jsdom has no scrolling,
+  // hence the optional call.
+  const wantsResultsInView = useRef(false);
   // An editor of an agent with nothing to run may still try a plugin's cases
   // on it without attaching the plugin: the form opens on asking.
   const [comparing, setComparing] = useState(false);
@@ -254,19 +253,42 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   const showPast = !(nothingToRun && !isLoading && error === null && evalRuns.length === 0);
   // An agent with eval runs to show opens on the result (the module header).
   const runsFirst = kind === "agent" && !nothingToRun && evalRuns.length > 0;
+  // Until the first reads answer, an agent's tab cannot know its order, so
+  // it draws neither and never turns over in front of the person.
+  const settling =
+    kind === "agent" && evalRuns.length === 0 && error === null && (isLoading || evalsLoading);
   const onStarted = (started: EvalRun): void => {
+    wantsResultsInView.current = true;
     setSelected(started.metadata?.id ?? null);
     refetch();
-    if (runsFirst) bringResultsIntoView();
   };
   const onSelect = (evalRunId: string): void => {
+    wantsResultsInView.current = true;
     setSelected(evalRunId);
-    if (runsFirst) bringResultsIntoView();
   };
+  // Brought into view only where the results sit on top: an editor's first
+  // run turns the tab over and is scrolled to once it has; the plugin tab
+  // and an agent with nothing to run keep their order and scroll nothing.
+  useEffect(() => {
+    if (!wantsResultsInView.current || !runsFirst || shown === null) return;
+    wantsResultsInView.current = false;
+    resultsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [runsFirst, shown]);
 
+  if (settling) {
+    return (
+      <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+        <p className="stg:text-xs stg:text-muted-foreground">Loading eval runs…</p>
+      </div>
+    );
+  }
+
+  // One list of keyed parts, ordered for the layout: when an editor's first
+  // run turns the tab over, the form is the same element moved, so it keeps
+  // what was typed and stays open.
   const results =
     shown !== null ? (
-      <div ref={resultsRef} className="stg:scroll-mt-4">
+      <div key="results" ref={resultsRef} className="stg:scroll-mt-4">
         <EvalRunResults
           key={shown}
           evalRunId={shown}
@@ -280,6 +302,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
     ) : null;
   const pastSection = showPast ? (
     <PastEvalRuns
+      key="past"
       evalRuns={evalRuns}
       pluginName={slug}
       selected={shown}
@@ -296,63 +319,51 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   ) : null;
   const compare =
     evalRuns.length >= 2 ? (
-      <CompareEvalRuns evalRuns={evalRuns} pluginName={slug} nameVersion={nameVersion} />
+      <CompareEvalRuns key="compare" evalRuns={evalRuns} pluginName={slug} nameVersion={nameVersion} />
     ) : null;
-
-  if (runsFirst) {
-    return (
-      <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
-        {results}
-        {pastSection}
-        {compare}
-        {canRun ? (
-          <RunEvalsForm
-            subject={subject}
-            attached={attached}
-            evalSlugs={evalSlugs}
-            onStarted={onStarted}
-            foldable
-            intro={<AboutEvalRunsText />}
-          />
-        ) : (
-          <AboutEvalRunsOnAgent />
-        )}
-      </div>
+  // What the tab is about: the plugin's suite, the ways to a first test, or
+  // what an eval run is (inside the folded form for an editor once runs
+  // show, so not here then).
+  const about =
+    kind === "plugin" ? (
+      <SuiteSummary key="about" suite={suite} />
+    ) : nothingToRun ? (
+      <FirstEval
+        key="about"
+        agentSlug={slug}
+        onOpenPlugins={onOpenPlugins}
+        onOpenConversations={onOpenConversations}
+        onCompare={
+          canEdit && id !== "" && !comparing
+            ? () => setComparing(true)
+            : undefined
+        }
+      />
+    ) : runsFirst && canRun ? null : (
+      <AboutEvalRunsOnAgent key="about" />
     );
-  }
+  const form = canRun ? (
+    <RunEvalsForm
+      key="form"
+      subject={subject}
+      attached={attached}
+      evalSlugs={evalSlugs}
+      onStarted={onStarted}
+      foldable={runsFirst}
+      intro={runsFirst ? <AboutEvalRunsText /> : undefined}
+    />
+  ) : null;
+  const parts = runsFirst
+    ? [results, pastSection, compare, about, form]
+    : [about, form, pastSection, results, compare];
 
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
-      {kind === "plugin" ? (
-        <SuiteSummary suite={suite} />
-      ) : nothingToRun ? (
-        <FirstEval
-          agentSlug={slug}
-          onOpenPlugins={onOpenPlugins}
-          onOpenConversations={onOpenConversations}
-          onCompare={
-            canEdit && id !== "" && !comparing
-              ? () => setComparing(true)
-              : undefined
-          }
-        />
-      ) : (
-        <AboutEvalRunsOnAgent />
-      )}
-      {canRun && (
-        <RunEvalsForm
-          subject={subject}
-          attached={attached}
-          evalSlugs={evalSlugs}
-          onStarted={onStarted}
-        />
-      )}
-      {pastSection}
-      {results}
-      {compare}
+      {parts}
     </div>
   );
 }
+
 
 /** The past eval runs, newest first, with their load-more footer. */
 function PastEvalRuns({
@@ -655,7 +666,12 @@ function RunEvalsForm({
   /** On an agent, the slugs of the organization's Evals the caller may view. */
   readonly evalSlugs: readonly string[];
   readonly onStarted: (started: EvalRun) => void;
-  /** Starts folded under its heading, Show opening it; the form keeps what was typed while folded. */
+  /**
+   * Folds under its heading, Show and Hide toggling it; the form keeps what
+   * was typed while folded. It starts folded when it mounts foldable; a form
+   * already open when it becomes foldable (an editor's first run turning the
+   * tab over) stays open.
+   */
   readonly foldable?: boolean;
   /** Shown first inside the form, as what an eval run is when it is folded in with it. */
   readonly intro?: ReactNode;

@@ -2,9 +2,10 @@
  * Why a case failed, and that a case not run yet never reads as failed,
  * as the Evals tab's results read them: a failing case's line names the
  * server's reading of its first failing check (`EvalRunTry.failure`) with
- * how many tries failed ("Failed on 3 of 3 tries", the words the panel that
- * ran it uses), each try says its own, and the judge's vote tally the
- * server writes before its reason is lifted off for display; a case none of whose
+ * how many of its tries did not pass, every try counted as the panel that
+ * ran it counts them ("Failed on 3 of 3 tries"), each try says its own,
+ * and the judge's vote tally the server writes between the grader's name
+ * and its reason is lifted out for display, the name kept; a case none of whose
  * tries has finished reads "Running" or "Not run yet" while the eval run
  * goes on and "Not run" once it ended, never failed; a passing case says
  * nothing more; and how many cases have finished is counted for the
@@ -94,11 +95,24 @@ describe("why a case failed", () => {
       },
     ]);
     const cell = cellOf(judged, "budget-status");
-    expect(cell.line).toEqual({ status: "Failed on 2 of 2 tries", detail: "the reply named no figure for March" });
+    expect(cell.line).toEqual({ status: "Failed on 2 of 2 tries", detail: "criteria: the reply named no figure for March" });
     expect(cell.tries.map((t) => t.summary)).toEqual([
-      "failed · the reply named no figure for March",
-      "failed · the reply gave no total",
+      "failed · criteria: the reply named no figure for March",
+      "failed · criteria: the reply gave no total",
     ]);
+  });
+
+  it("counts every try, as the panel that ran it does, a try not graded among those that did not pass", () => {
+    const partly = evalRunOf(EvalRunPhase.completed, [
+      {
+        name: "late-invoice",
+        tries: [graded(0, "criteria: no report file"), { state: EvalRunTryState.not_graded, notGradedReason: "platform busy" }],
+      },
+    ]);
+    expect(cellOf(partly, "late-invoice").line).toEqual({
+      status: "Failed on 2 of 2 tries",
+      detail: "criteria: no report file",
+    });
   });
 
   it("says a case whose tries were all not graded was not graded, and why", () => {
@@ -160,9 +174,14 @@ describe("caseProgressOf", () => {
 });
 
 describe("failureReasonOf", () => {
-  it("lifts the grader's vote tally off a judge's reason", () => {
-    expect(failureReasonOf("criteria: 0 of 3 votes passed: no figure for March")).toBe("no figure for March");
-    expect(failureReasonOf("tone: 1 of 3 votes passed: too curt")).toBe("too curt");
+  it("lifts the vote tally out of a judge's reason, keeping the grader's name", () => {
+    expect(failureReasonOf("criteria: 0 of 3 votes passed: no figure for March")).toBe("criteria: no figure for March");
+    expect(failureReasonOf("tone: 1 of 3 votes passed: too curt")).toBe("tone: too curt");
+  });
+
+  it("keeps a grader's name that holds spaces, so two judges stay apart", () => {
+    expect(failureReasonOf("tone check: 1 of 3 votes passed: too curt")).toBe("tone check: too curt");
+    expect(failureReasonOf("one vote: 0 of 1 vote passed: no total")).toBe("one vote: no total");
   });
 
   it("leaves every other failure as the server wrote it", () => {

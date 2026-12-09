@@ -9,7 +9,8 @@
  * eval run (by default no models and 0 tries, so each case's own model and
  * runs apply, and a cleared tries field sends 0 again), each eval run
  * labelled by the plugin and when it started (in UTC, as the Quality tab
- * dates read), its targets added once the
+ * dates read), a run picked opening where it stands without scrolling the
+ * page, its targets added once the
  * case's own model is switched off, switched to another engine (which
  * drops the model picked) and removed; a past eval run opened from the
  * list; an eval run's view with a row per case, WITH, W/OUT and Δ, and its
@@ -22,7 +23,7 @@
  * and the changed mark are drawn in the at-risk colour the theme contract
  * measures on the surfaces they sit on.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   act,
   cleanup,
@@ -345,6 +346,11 @@ describe("EvalRunsTab on a plugin", () => {
   });
 
   it("opens a past eval picked from the list", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    onTestFinished(() => {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
     // Started two minutes apart: the label reads to the minute.
     const newer = evalWith([{ name: "a", score: 1 }], undefined, "evr_180");
     const older = evalWith([{ name: "a", score: 0.5 }], undefined, "evr_60");
@@ -358,6 +364,8 @@ describe("EvalRunsTab on a plugin", () => {
     fireEvent.click(second!);
     expect(await screen.findByText(labelOf("evr_60"))).toBeDefined();
     expect(screen.queryByText(labelOf("evr_180"))).toBeNull();
+    // The plugin tab keeps its order, so picking a run moves nothing.
+    expect(scrollIntoView).not.toHaveBeenCalled();
     expect(second?.getAttribute("aria-current")).toBe("true");
     expect(first?.getAttribute("aria-current")).toBeNull();
   });
