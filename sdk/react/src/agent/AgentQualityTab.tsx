@@ -33,6 +33,7 @@ import {
   SaveButton,
   TextInput,
   useSavedNotice,
+  type UseSavedNoticeReturn,
 } from "../internal/form/index.js";
 
 /** Props for {@link AgentQualityTab}. */
@@ -130,6 +131,11 @@ function GradingSettings({
 }) {
   const agentId = agent.metadata?.id ?? "";
   const { scoringRule, isLoading, error, refetch } = useAgentScoringRule(agentId);
+  // "Saved" lives above the form: the save's own fresh read remounts the
+  // form (its key is the read), and the notice, and the focus handed to it,
+  // must outlive that remount.
+  const notice = useSavedNotice();
+  const [focusSaved, setFocusSaved] = useState(false);
 
   if (isLoading) {
     return (
@@ -155,6 +161,9 @@ function GradingSettings({
       editable={editable}
       modelsHubHref={modelsHubHref}
       onSaved={refetch}
+      notice={notice}
+      focusSaved={focusSaved}
+      setFocusSaved={setFocusSaved}
     />
   );
 }
@@ -166,6 +175,9 @@ function QualityForm({
   editable,
   modelsHubHref,
   onSaved,
+  notice,
+  focusSaved,
+  setFocusSaved,
   className,
 }: {
   readonly agentId: string;
@@ -174,6 +186,9 @@ function QualityForm({
   readonly editable: boolean;
   readonly modelsHubHref: string;
   readonly onSaved: () => void;
+  readonly notice: UseSavedNoticeReturn;
+  readonly focusSaved: boolean;
+  readonly setFocusSaved: (focus: boolean) => void;
   readonly className?: string;
 }) {
   const baseId = useId();
@@ -187,8 +202,7 @@ function QualityForm({
   // A keyless model picked, waiting for the person's word before Save keeps it.
   const [askingKeep, setAskingKeep] = useState(false);
   // The Keep question closes once its save lands, so "Saved" takes focus.
-  const [focusSaved, setFocusSaved] = useState(false);
-  const { saved, showSaved, clearSaved } = useSavedNotice();
+  const { saved, showSaved, clearSaved } = notice;
   const { readinessOf } = useModelReadiness(agentOrg === "" ? null : agentOrg);
   const { getModel } = useModelRegistry({ harness: "stigmer" });
   const keylessOf = (modelName: string): KeylessModel | undefined => {

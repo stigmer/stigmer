@@ -47,7 +47,11 @@ afterEach(() => {
 
 const agent = create(AgentSchema, { metadata: { id: "agt_1", org: "org_acme", name: "triage" } });
 
-function stored(spec: { readonly modelName?: string } = {}, lastNotGradedReason = "judge timed out") {
+function stored(
+  spec: { readonly modelName?: string } = {},
+  lastNotGradedReason = "judge timed out",
+  updatedAtSeconds?: bigint,
+) {
   return create(ScoringRuleSchema, {
     metadata: { id: "srl_1", name: "srl_1", org: "org_acme" },
     spec: { agentId: "agt_1", enabled: true, sampleRate: 0.5, monthlyLimitUsd: 20, ...spec },
@@ -58,6 +62,7 @@ function stored(spec: { readonly modelName?: string } = {}, lastNotGradedReason 
       graded: 12,
       notGraded: 1,
       lastNotGradedReason,
+      audit: updatedAtSeconds === undefined ? undefined : { specAudit: { updatedAt: { seconds: updatedAtSeconds } } },
     },
   });
 }
@@ -280,8 +285,31 @@ describe("AgentQualityTab", () => {
     await waitFor(() => expect(mock.scoringrule.update).toHaveBeenCalledTimes(1));
   });
 
-  it("gives focus to Saved once the Keep question's save lands", async () => {
+  it("keeps Saved shown through the fresh read its own save brings, which remounts the form", async () => {
     const mock = client(stored());
+    // The read after the save carries the rule's new update time: the form's key.
+    mock.scoringrule.getByAgent = vi
+      .fn()
+      .mockResolvedValueOnce(stored())
+      .mockResolvedValue(stored({}, "judge timed out", 1_800_000_000n));
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
+    fireEvent.change(await screen.findByLabelText("Monthly limit (USD, estimated model spend)"), {
+      target: { value: "30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mock.scoringrule.getByAgent).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Monthly limit (USD, estimated model spend)") as HTMLInputElement).value).toBe("20"),
+    );
+    expect(screen.getAllByRole("status").some((region) => region.textContent === "Saved")).toBe(true);
+  });
+
+  it("gives focus to Saved once the Keep question's save lands, through the remount its fresh read brings", async () => {
+    const mock = client(stored());
+    mock.scoringrule.getByAgent = vi
+      .fn()
+      .mockResolvedValueOnce(stored())
+      .mockResolvedValue(stored({}, "judge timed out", 1_800_000_000n));
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
     await screen.findByRole("switch");
     fireEvent.click(screen.getByRole("button", { name: "pick a model" }));
@@ -290,6 +318,7 @@ describe("AgentQualityTab", () => {
     const keep = await screen.findByRole("button", { name: "Keep claude-haiku-4-5" });
     keep.focus();
     fireEvent.click(keep);
+    await waitFor(() => expect(mock.scoringrule.getByAgent).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Saved"));
     expect(document.activeElement?.getAttribute("role")).toBe("status");
   });
