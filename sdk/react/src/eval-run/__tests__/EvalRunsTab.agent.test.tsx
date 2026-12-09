@@ -28,7 +28,12 @@
  * the plugins, a picked one sent as an `eval` source; an agent with no
  * plugins in an organization with Evals is not told its cases live in
  * plugins and runs an Eval alone; an eval run's Evals show a section each
- * after the plugins, marked as an Eval.
+ * after the plugins, marked as an Eval. In the Quality tab's words: an
+ * eval run names its agent version as that tab does (its tag, else
+ * "applied" and its day) and when it started in UTC; the case column reads
+ * "Passed every try"; with runs to show, the tab opens on the newest run's
+ * results, then the past runs, and folds what an eval run is and the form
+ * under Run evals for an editor.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -90,6 +95,8 @@ function client(
     check?: "pending" | "fails";
     /** The slugs of the organization's Evals the caller may view. */
     evals?: readonly string[];
+    /** The agent's applied versions, newest first, as `agent.listVersions` lists them. */
+    versions?: readonly { versionHash: string; tag: string; appliedAt?: { seconds: bigint; nanos: number } }[];
   } = {},
 ) {
   const byId = new Map(evals.map((evalRun) => [evalRun.metadata?.id ?? "", evalRun]));
@@ -108,6 +115,9 @@ function client(
         ),
         nextPageToken: "",
       })),
+    },
+    agent: {
+      listVersions: vi.fn(async () => ({ entries: opts.versions ?? [], nextPageToken: "" })),
     },
     grant: {
       checkMyPermission: vi.fn(() =>
@@ -352,7 +362,7 @@ describe("EvalRunsTab on an agent", () => {
       { id: "evr_5", version: "feedc0de99", compared: "refund-policy" },
     );
     render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([comparing])) });
-    expect(await screen.findByRole("heading", { name: /^Version feedc0de with and without refund-policy · started/ })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: /^Version feedc0de99 with and without refund-policy · started/ })).toBeDefined();
     const refund = screen.getByRole("region", { name: "Plugin refund-policy" });
     expect(within(refund).getByText("compared, not attached")).toBeDefined();
     expect(within(within(refund).getByRole("table")).getByText("W/OUT")).toBeDefined();
@@ -412,7 +422,7 @@ describe("EvalRunsTab on an agent", () => {
         allowTools: ["Skill", "Agent"],
       }),
     );
-    expect(await screen.findByRole("heading", { name: /^Version 0badcafe · started/ })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: /^Version 0badcafe11 · started/ })).toBeDefined();
   });
 
   it("sends the plugins left picked, and refuses a tool name the API refuses", async () => {
@@ -436,7 +446,7 @@ describe("EvalRunsTab on an agent", () => {
       wrapper: wrap(client([TWO_PLUGINS])),
     });
     const list = await screen.findByRole("list", { name: "Past eval runs" });
-    expect(within(list).getByRole("button").textContent).toMatch(/^Version feedc0de · started .* · Completed · score 0\.75 · 1\/2 passed · \$1\.50$/);
+    expect(within(list).getByRole("button").textContent).toMatch(/^Version feedc0de99 · started 2026-10-10 05:40 UTC · Completed · score 0\.75 · 1\/2 passed · \$1\.50$/);
 
     const thermos = await screen.findByRole("region", { name: "Plugin thermos" });
     expect(within(thermos).getByText("abcdef123456")).toBeDefined();
@@ -522,8 +532,8 @@ describe("EvalRunsTab on an agent", () => {
       "stg:text-status-degraded",
     );
     expect(within(thermos).getByText("aaaa00000000 → bbbb00000000")).toBeDefined();
-    expect(within(thermos).getByRole("columnheader", { name: "Before (version 11111111)" })).toBeDefined();
-    expect(within(thermos).getByRole("columnheader", { name: "After (version 22222222)" })).toBeDefined();
+    expect(within(thermos).getByRole("columnheader", { name: "Before (version 11111111ffff)" })).toBeDefined();
+    expect(within(thermos).getByRole("columnheader", { name: "After (version 22222222ffff)" })).toBeDefined();
     expect(within(thermos).getByRole("row", { name: /better/ }).getAttribute("data-changed")).toBe("true");
     expect(within(thermos).getByRole("row", { name: /steady/ }).getAttribute("data-changed")).toBeNull();
 
@@ -566,13 +576,13 @@ describe("EvalRunsTab on an agent", () => {
       version: "11111111ffff",
     });
     render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([newer, older])) });
-    expect(await screen.findByRole("heading", { name: /^Version 22222222 · started/ })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: /^Version 22222222ffff · started/ })).toBeDefined();
     const list = screen.getByRole("list", { name: "Past eval runs" });
     const [first, second] = within(list).getAllByRole("button");
     expect(first?.getAttribute("aria-current")).toBe("true");
     fireEvent.click(second!);
-    expect(await screen.findByRole("heading", { name: /^Version 11111111 · started/ })).toBeDefined();
-    expect(screen.queryByRole("heading", { name: /^Version 22222222 · started/ })).toBeNull();
+    expect(await screen.findByRole("heading", { name: /^Version 11111111ffff · started/ })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: /^Version 22222222ffff · started/ })).toBeNull();
     expect(second?.getAttribute("aria-current")).toBe("true");
     expect(first?.getAttribute("aria-current")).toBeNull();
   });
@@ -619,5 +629,67 @@ describe("EvalRunsTab on an agent", () => {
     expect(within(thermos).getByText("Not run in Before: not selected")).toBeDefined();
     expect(within(thermos).queryByText(/Not run in After/)).toBeNull();
     expect(within(thermos).getByRole("row", { name: /^a/ }).getAttribute("data-changed")).toBe("true");
+  });
+});
+
+describe("EvalRunsTab on an agent, in the Quality tab's words", () => {
+  const APPLIED = { seconds: BigInt(Date.UTC(2026, 11, 9, 21, 58) / 1000), nanos: 0 };
+
+  it("names the eval run's version as the Quality tab does, and when it started in UTC", async () => {
+    const mock = client([TWO_PLUGINS], { versions: [{ versionHash: "feedc0de99", tag: "", appliedAt: APPLIED }] });
+    render(<EvalRunsTab agent={agentWith(["thermos", "linter"])} />, { wrapper: wrap(mock) });
+    expect(
+      await screen.findByRole("heading", { name: "Version applied 2026-12-09 · started 2026-10-10 05:40 UTC" }),
+    ).toBeDefined();
+    const list = screen.getByRole("list", { name: "Past eval runs" });
+    expect(within(list).getByRole("button").textContent).toMatch(
+      /^Version applied 2026-12-09 · started 2026-10-10 05:40 UTC · Completed/,
+    );
+    expect(mock.agent.listVersions).toHaveBeenCalledWith(expect.objectContaining({ org: "org_acme", slug: "reviewer" }));
+  });
+
+  it("names a tagged version by its tag", async () => {
+    const mock = client([TWO_PLUGINS], { versions: [{ versionHash: "feedc0de99", tag: "v3" }] });
+    render(<EvalRunsTab agent={agentWith(["thermos", "linter"])} />, { wrapper: wrap(mock) });
+    expect(await screen.findByRole("heading", { name: "Version v3 · started 2026-10-10 05:40 UTC" })).toBeDefined();
+  });
+
+  it("heads the column of whether every try passed in words", async () => {
+    render(<EvalRunsTab agent={agentWith(["thermos", "linter"])} />, { wrapper: wrap(client([TWO_PLUGINS])) });
+    const thermos = await screen.findByRole("region", { name: "Plugin thermos" });
+    const table = within(thermos).getByRole("table");
+    expect(within(table).getByRole("columnheader", { name: /^Passed every try/ }).textContent).toBe("Passed every try");
+    expect(within(table).queryByText("PASS^k")).toBeNull();
+  });
+
+  it("opens on the newest run's results, then the past runs, the form folded under Run evals for an editor", async () => {
+    const mock = client([TWO_PLUGINS]);
+    render(<EvalRunsTab agent={agentWith(["thermos", "linter"])} />, { wrapper: wrap(mock) });
+    const results = await screen.findByRole("heading", { name: /^Version feedc0de99 · started/ });
+    await permissionSettled(mock);
+    const past = screen.getByRole("heading", { name: /^Past eval runs/ });
+    const runEvals = await screen.findByRole("heading", { name: "Run evals" });
+    const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(results, past)).toBe(true);
+    expect(follows(past, runEvals)).toBe(true);
+    // Folded: neither the form nor what an eval run is shows until asked.
+    expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
+    expect(screen.getByText(/cases were written for the plugin, not for this agent/).closest("[hidden]")).not.toBeNull();
+    const show = screen.getByRole("button", { name: "Show Run evals" });
+    expect(show.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(show);
+    expect(screen.getByRole("button", { name: "Hide Run evals" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(/cases were written for the plugin, not for this agent/).closest("[hidden]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Run evals" })).toBeDefined();
+  });
+
+  it("shows a viewer what an eval run is under the past runs, with no form", async () => {
+    const mock = client([TWO_PLUGINS], { canEdit: false });
+    render(<EvalRunsTab agent={agentWith(["thermos", "linter"])} />, { wrapper: wrap(mock) });
+    const results = await screen.findByRole("heading", { name: /^Version feedc0de99 · started/ });
+    await permissionSettled(mock);
+    const about = screen.getByRole("heading", { name: "About eval runs" });
+    expect((results.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    expect(screen.queryByRole("heading", { name: "Run evals" })).toBeNull();
   });
 });

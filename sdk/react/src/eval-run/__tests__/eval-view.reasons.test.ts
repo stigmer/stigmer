@@ -2,7 +2,9 @@
  * Why a case failed, and that a case not run yet never reads as failed,
  * as the Evals tab's results read them: a failing case's line names the
  * server's reading of its first failing check (`EvalRunTry.failure`) with
- * how many tries passed, each try says its own; a case none of whose
+ * how many tries failed ("Failed on 3 of 3 tries", the words the panel that
+ * ran it uses), each try says its own, and the judge's vote tally the
+ * server writes before its reason is lifted off for display; a case none of whose
  * tries has finished reads "Running" or "Not run yet" while the eval run
  * goes on and "Not run" once it ended, never failed; a passing case says
  * nothing more; and how many cases have finished is counted for the
@@ -14,7 +16,7 @@ import {
   EvalRunPhase,
   EvalRunTryState,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { caseProgressOf, evalRunSectionsOf } from "../eval-view.js";
+import { caseProgressOf, evalRunSectionsOf, failureReasonOf } from "../eval-view.js";
 import { evalRunOf, graded, pending } from "./eval-fixture.reasons.js";
 
 function cellOf(evalRun: EvalRun, name: string) {
@@ -35,9 +37,9 @@ describe("why a case failed", () => {
     { name: "rent-over-budget", passed: true, tries: [graded(1), graded(1), graded(1)] },
   ]);
 
-  it("says a failing case failed, how many tries passed, and its first try's failure", () => {
+  it("says a failing case failed, on how many of its tries, and its first try's failure", () => {
     expect(cellOf(evalRun, "never-wrote-the-report").line).toEqual({
-      status: "Failed, 0 of 3",
+      status: "Failed on 3 of 3 tries",
       detail: "criteria: answered in chat and wrote no report file",
     });
   });
@@ -68,7 +70,35 @@ describe("why a case failed", () => {
     const passed = cellOf(timedOut, "rent-over-budget");
     expect(passed.line).toBeNull();
     expect(passed.tries.map((t) => t.summary)).toEqual(["passed · timed out after 300s", "passed", "passed"]);
-    expect(cellOf(timedOut, "late-invoice").line).toEqual({ status: "Failed, 0 of 1", detail: "timed out after 300s" });
+    expect(cellOf(timedOut, "late-invoice").line).toEqual({ status: "Failed on 1 of 1 try", detail: "timed out after 300s" });
+  });
+
+  it("counts only the tries that failed, when some passed", () => {
+    const mixed = evalRunOf(EvalRunPhase.completed, [
+      { name: "late-invoice", tries: [graded(1), graded(0, "criteria: no report file"), graded(1)] },
+    ]);
+    expect(cellOf(mixed, "late-invoice").line).toEqual({
+      status: "Failed on 1 of 3 tries",
+      detail: "criteria: no report file",
+    });
+  });
+
+  it("lifts the judge's vote tally off its reason, in the case's line and each try", () => {
+    const judged = evalRunOf(EvalRunPhase.completed, [
+      {
+        name: "budget-status",
+        tries: [
+          graded(0, "criteria: 0 of 3 votes passed: the reply named no figure for March"),
+          graded(0, "criteria: 1 of 3 votes passed: the reply gave no total"),
+        ],
+      },
+    ]);
+    const cell = cellOf(judged, "budget-status");
+    expect(cell.line).toEqual({ status: "Failed on 2 of 2 tries", detail: "the reply named no figure for March" });
+    expect(cell.tries.map((t) => t.summary)).toEqual([
+      "failed · the reply named no figure for March",
+      "failed · the reply gave no total",
+    ]);
   });
 
   it("says a case whose tries were all not graded was not graded, and why", () => {
@@ -126,5 +156,18 @@ describe("caseProgressOf", () => {
       { name: "late-invoice", tries: [graded(1), pending] },
     ]);
     expect(caseProgressOf(evalRunSectionsOf(evalRun))).toEqual({ finished: 1, listed: 3 });
+  });
+});
+
+describe("failureReasonOf", () => {
+  it("lifts the grader's vote tally off a judge's reason", () => {
+    expect(failureReasonOf("criteria: 0 of 3 votes passed: no figure for March")).toBe("no figure for March");
+    expect(failureReasonOf("tone: 1 of 3 votes passed: too curt")).toBe("too curt");
+  });
+
+  it("leaves every other failure as the server wrote it", () => {
+    expect(failureReasonOf("criteria: no report file")).toBe("criteria: no report file");
+    expect(failureReasonOf("timed out after 300s")).toBe("timed out after 300s");
+    expect(failureReasonOf("")).toBe("");
   });
 });

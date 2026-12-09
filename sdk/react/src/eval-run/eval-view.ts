@@ -30,8 +30,12 @@
  * (`EvalRunTry.failure`, "criteria: no report file"), else the mock that
  * stopped it ("aborted by <server>.<tool>: <reason>"), else its run's
  * error ("scaffold failed: …"), its score first when it is neither 0 nor
- * 1. A case on a target says where it is in one line beside its score
- * (`EvalCaseCell.line`): "Failed, 0 of 3" with the first try's reason;
+ * 1. The AI judge's vote tally the server writes before its reason
+ * ("criteria: 0 of 3 votes passed: ") is lifted off for display
+ * ({@link failureReasonOf}); the wire keeps it. A case on a target says
+ * where it is in one line beside its score (`EvalCaseCell.line`), in the
+ * words the panel that ran it uses: "Failed on 3 of 3 tries" with the
+ * first try's reason;
  * "Running" or "Not run yet" while no try has finished, never failed;
  * "Not run" when the eval run ended before one did; nothing once it
  * passed. A case lists its plugin's MCP servers as its tries saw them: mocked
@@ -362,13 +366,18 @@ export function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined {
  * started (its id when it carries no start): on a plugin, by the plugin's
  * name, as "thermos · started 10/10/2026, 5:40:12 AM"; on an agent, by the
  * version it ran and the plugin it compared, as "Version 1a2b3c4d with and
- * without payroll · started …". `formatTime` defaults to the
- * reader's locale.
+ * without payroll · started …". `formatTime` defaults to the reader's
+ * locale; the Evals tab passes the Quality tab's `utcMinuteOf`.
+ * `nameVersion` names a stamped version, its short hash by default; the
+ * tab passes the Quality tab's namer (`useVersionName`), so a version
+ * reads "Version v3" or "Version applied 2026-12-09" on both tabs. A run
+ * not yet stamped reads "Version current" whatever the namer.
  */
 export function evalRunLabelOf(
   evalRun: EvalRun,
   pluginName = "",
   formatTime: (at: Date) => string = (at) => at.toLocaleString(),
+  nameVersion: (hash: string) => string = shortVersion,
 ): string {
   const createdAt = evalRun.status?.audit?.specAudit?.createdAt;
   const when =
@@ -379,7 +388,8 @@ export function evalRunLabelOf(
     return `${pluginName.trim() || "Eval run"} · ${when}`;
   }
   const compared = comparedPluginOf(evalRun);
-  const version = `Version ${shortVersion(evalRunVersionOf(evalRun))}`;
+  const hash = evalRunVersionOf(evalRun);
+  const version = `Version ${hash === "" ? shortVersion(hash) : nameVersion(hash)}`;
   const comparing =
     compared === undefined
       ? ""
@@ -441,7 +451,7 @@ export interface EvalTryView {
 
 /** Where a case is on one target, in one line: a word or two, then why. */
 export interface EvalCaseLine {
-  /** "Failed, 0 of 3", "Running", "Running, 1 of 3 tries finished", "Not run yet", "Not run", "Not graded". */
+  /** "Failed on 3 of 3 tries", "Running", "Running, 1 of 3 tries finished", "Not run yet", "Not run", "Not graded". */
   readonly status: string;
   /** Why, in a sentence: the first try's failure, "No try finished yet: 3 tries waiting or running.", "Waiting for a turn."; empty when there is nothing to add. */
   readonly detail: string;
@@ -697,7 +707,7 @@ function isPhaseActive(phase: EvalRunPhase): boolean {
  * passed or when none is known.
  */
 function tryFailureOf(attempt: EvalRunTry): string {
-  if (attempt.failure !== "") return attempt.failure;
+  if (attempt.failure !== "") return failureReasonOf(attempt.failure);
   if (attempt.aborted !== undefined) {
     const { server, tool, reason } = attempt.aborted;
     return `aborted by ${server}.${tool}: ${reason}`;
@@ -717,6 +727,24 @@ function tryPassed(attempt: EvalRunTry): boolean {
     attempt.aborted === undefined &&
     attempt.score >= 1 - 1e-9
   );
+}
+
+/**
+ * The grader's vote tally an AI judge's failure starts with, as the
+ * server writes it (`graders/llm.ts`, `tallyVotes`): the grader's name,
+ * then "<n> of <m> votes passed: ".
+ */
+const VOTE_TALLY_PREFIX = /^[^:\s]{1,64}: \d+ of \d+ votes? passed: /;
+
+/**
+ * A try's failure as a person reads it: the AI judge's reason without the
+ * grader's vote tally ("criteria: 0 of 3 votes passed: no figure for
+ * March" reads "no figure for March"); every other failure as the server
+ * wrote it ("criteria: no report file"). The wire keeps the tally, and
+ * the downloaded result document carries it whole.
+ */
+export function failureReasonOf(failure: string): string {
+  return failure.replace(VOTE_TALLY_PREFIX, "");
 }
 
 /** "1 try", "3 tries". */
@@ -766,7 +794,8 @@ function caseLineOf(
     return { status: "Not graded", detail: notGraded };
   }
   if (passed) return null;
-  return { status: `Failed, ${withArm?.perfectRuns ?? 0} of ${graded}`, detail: reason };
+  const failedTries = Math.max(0, graded - (withArm?.perfectRuns ?? 0));
+  return { status: `Failed on ${failedTries} of ${triesCount(graded)}`, detail: reason };
 }
 
 /**

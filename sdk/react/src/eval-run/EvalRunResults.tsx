@@ -2,13 +2,16 @@
 
 /**
  * One eval run's results: headed by its label (on a plugin, the plugin and
- * when it started; on an agent, the version it ran, the plugin it
- * compared, and when it started), its totals, then one section per plugin
+ * when it started; on an agent, the version it ran, named as the Quality
+ * tab names it when the host passes `nameVersion`, the plugin it compared,
+ * and when it started, in the Quality tab's `YYYY-MM-DD HH:MM UTC`), its
+ * totals, then one section per plugin
  * a try loaded, each named by its slug and its version (digest, short),
  * marked when it is the plugin compared, with its cases in the table's
  * two-arm form when the eval run compares a plugin (`WITH`, `W/OUT`, `Δ`,
- * pass^k per target) and its one-arm form when it compares none (the score
- * and pass^k), each try a link to its run where the viewer can open it; a
+ * "Passed every try" per target) and its one-arm form when it compares
+ * none (the score and "Passed every try"), each try a link to its run
+ * where the viewer can open it; a
  * plugin whose cases did not run shows why. On an agent, a section per
  * Eval whose cases ran follows the plugins, named by its slug and version
  * and marked as an Eval, its cases shown the same way.
@@ -61,6 +64,7 @@ import {
   shortDigest,
   type EvalRunPluginSection,
 } from "./eval-view.js";
+import { utcMinuteOf } from "../score/quality-view.js";
 import { useCancelEvalRun } from "./useCancelEvalRun.js";
 import { useEvalRun } from "./useEvalRun.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
@@ -84,6 +88,12 @@ export interface EvalRunResultsProps {
   readonly onNavigateToRun?: (runId: string) => void;
   /** Called after a cancel, so a list showing the eval run can read it again. */
   readonly onChanged?: () => void;
+  /**
+   * Names the agent version an eval run about an agent ran, as the
+   * agent's Quality tab names it ("v3", "applied 2026-12-09"); the
+   * Evals tab passes its agent's namer. Its short hash when omitted.
+   */
+  readonly nameVersion?: (hash: string) => string;
   /** Additional CSS class names for the root element. */
   readonly className?: string;
 }
@@ -104,6 +114,7 @@ export function EvalRunResults({
   canEdit = false,
   onNavigateToRun,
   onChanged,
+  nameVersion,
   className,
 }: EvalRunResultsProps) {
   const { evalRun, isLoading, error, refetch } = useEvalRun(evalRunId);
@@ -167,7 +178,7 @@ export function EvalRunResults({
 
   return (
     <Section
-      title={evalRunLabelOf(evalRun, subjectSlug)}
+      title={evalRunLabelOf(evalRun, subjectSlug, utcMinuteOf, nameVersion)}
       className={className}
       headerActions={
         <>
