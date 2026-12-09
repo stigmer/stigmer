@@ -98,11 +98,11 @@ function finished(passed: boolean): EvalRun {
                 {
                   passed,
                   withPlugin: {
-                    tries: [0, 1, 2].map((index) => ({
+                    tries: [1, 2, 3].map((index, position) => ({
                       index,
                       runId: `run_try_${index}`,
                       state: EvalRunTryState.graded,
-                      failure: passed ? "" : (reasons[index] ?? "") || "criteria: wrote no report file",
+                      failure: passed ? "" : (reasons[position] ?? "") || "criteria: wrote no report file",
                     })),
                   },
                 },
@@ -325,6 +325,11 @@ describe("Make a test case", () => {
     fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
     expect(await within(panel).findByText("Failed on 3 of 3 tries")).toBeDefined();
     expect(within(panel).getByText("criteria: answered in chat and wrote no report file")).toBeDefined();
+    expect(within(panel).getAllByText(/^Try \d+$/).map((node) => node.textContent)).toEqual([
+      "Try 1",
+      "Try 2",
+      "Try 3",
+    ]);
     expect(starts.map((input) => [input.org, input.agentId, input.caseGlob, input.maxCostUsd, input.cases?.[0]?.eval?.id])).toEqual([
       ["org_acme", "agt_1", CASE, 2, "evs_own"],
     ]);

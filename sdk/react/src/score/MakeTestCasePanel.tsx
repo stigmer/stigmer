@@ -598,7 +598,7 @@ function RunTheCase({
                 key={entry.index}
                 className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
               >
-                <span className="stg:text-muted-foreground">Try {entry.index + 1}</span>
+                <span className="stg:text-muted-foreground">Try {entry.index}</span>
                 <span className="stg:font-semibold">{verdictLabel(entry.verdict)}</span>
                 <span className="stg:min-w-0 stg:break-words stg:col-span-2 stg:sm:col-span-1">{entry.why}</span>
               </li>
