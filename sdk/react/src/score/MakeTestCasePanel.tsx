@@ -197,7 +197,10 @@ function WriteTheCase({
   const { evals, isLoading: evalsLoading, error: listError, hasMore, loadMore, isLoadingMore, loadMoreError } =
     useEvals(org);
   const [pass, setPass] = useState("");
-  const [fail, setFail] = useState(wentWrong?.text ?? "");
+  // What went wrong follows the note or the judge, which may still be read
+  // as the panel opens, until the person types in it; then it is theirs.
+  const [typedFail, setFail] = useState<string | null>(null);
+  const fail = typedFail ?? wentWrong?.text ?? "";
   const [picked, setPicked] = useState("");
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -598,7 +601,7 @@ function RunTheCase({
                 key={entry.index}
                 className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
               >
-                <span className="stg:text-muted-foreground">Try {entry.index + 1}</span>
+                <span className="stg:text-muted-foreground">Try {entry.index}</span>
                 <span className="stg:font-semibold">{verdictLabel(entry.verdict)}</span>
                 <span className="stg:min-w-0 stg:break-words stg:col-span-2 stg:sm:col-span-1">{entry.why}</span>
               </li>

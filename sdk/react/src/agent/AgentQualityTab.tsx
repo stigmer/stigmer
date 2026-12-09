@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
@@ -33,6 +33,7 @@ import {
   SaveButton,
   TextInput,
   useSavedNotice,
+  type UseSavedNoticeReturn,
 } from "../internal/form/index.js";
 
 /** Props for {@link AgentQualityTab}. */
@@ -99,7 +100,13 @@ export function AgentQualityTab({
         onNavigateToRun={onNavigateToRun}
         onOpenEval={onOpenEval}
       />
-      <GradingSettings agent={agent} editable={editable} modelsHubHref={modelsHubHref} />
+      {/* Keyed by the agent: its "Saved" and focus are never another agent's. */}
+      <GradingSettings
+        key={agent.metadata?.id ?? ""}
+        agent={agent}
+        editable={editable}
+        modelsHubHref={modelsHubHref}
+      />
     </div>
   );
 }
@@ -130,6 +137,11 @@ function GradingSettings({
 }) {
   const agentId = agent.metadata?.id ?? "";
   const { scoringRule, isLoading, error, refetch } = useAgentScoringRule(agentId);
+  // "Saved" lives above the form: the save's own fresh read remounts the
+  // form (its key is the read), and the notice, and the focus handed to it,
+  // must outlive that remount.
+  const notice = useSavedNotice();
+  const [focusSaved, setFocusSaved] = useState(false);
 
   if (isLoading) {
     return (
@@ -155,6 +167,9 @@ function GradingSettings({
       editable={editable}
       modelsHubHref={modelsHubHref}
       onSaved={refetch}
+      notice={notice}
+      focusSaved={focusSaved}
+      setFocusSaved={setFocusSaved}
     />
   );
 }
@@ -166,6 +181,9 @@ function QualityForm({
   editable,
   modelsHubHref,
   onSaved,
+  notice,
+  focusSaved,
+  setFocusSaved,
   className,
 }: {
   readonly agentId: string;
@@ -174,6 +192,9 @@ function QualityForm({
   readonly editable: boolean;
   readonly modelsHubHref: string;
   readonly onSaved: () => void;
+  readonly notice: UseSavedNoticeReturn;
+  readonly focusSaved: boolean;
+  readonly setFocusSaved: (focus: boolean) => void;
   readonly className?: string;
 }) {
   const baseId = useId();
@@ -187,8 +208,8 @@ function QualityForm({
   // A keyless model picked, waiting for the person's word before Save keeps it.
   const [askingKeep, setAskingKeep] = useState(false);
   // The Keep question closes once its save lands, so "Saved" takes focus.
-  const [focusSaved, setFocusSaved] = useState(false);
-  const { saved, showSaved, clearSaved } = useSavedNotice();
+  const { saved, showSaved, clearSaved } = notice;
+  const root = useRef<HTMLDivElement | null>(null);
   const { readinessOf } = useModelReadiness(agentOrg === "" ? null : agentOrg);
   const { getModel } = useModelRegistry({ harness: "stigmer" });
   const keylessOf = (modelName: string): KeylessModel | undefined => {
@@ -241,7 +262,9 @@ function QualityForm({
         scoringRule,
       );
       setAskingKeep(false);
-      setFocusSaved(keeping);
+      // Focus still in the form (on Save, or on Keep) goes to "Saved", and
+      // back to Save after it, across the remount the fresh read brings.
+      setFocusSaved(keeping || root.current?.contains(document.activeElement) === true);
       showSaved();
       onSaved();
     } catch {
@@ -260,7 +283,7 @@ function QualityForm({
         : undefined;
 
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+    <div ref={root} className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
       <Section title="AI grading">
         <div className="stg:flex stg:flex-col stg:gap-4">
           {noKey !== undefined && (

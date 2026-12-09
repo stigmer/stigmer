@@ -36,7 +36,9 @@ import { FileSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import type { CheckMyPermissionInput } from "@stigmer/apis/ai/stigmer/iam/grant/v1/io_pb";
 import { RunSchema, type Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import { ScoreListSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import { ScoreListSchema, type ScoreList } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { StigmerError, type EvalRunInput, type Turn } from "@stigmer/client";
 import { StigmerContext } from "@stigmer/react-core";
@@ -98,11 +100,11 @@ function finished(passed: boolean): EvalRun {
                 {
                   passed,
                   withPlugin: {
-                    tries: [0, 1, 2].map((index) => ({
+                    tries: [1, 2, 3].map((index) => ({
                       index,
                       runId: `run_try_${index}`,
                       state: EvalRunTryState.graded,
-                      failure: passed ? "" : (reasons[index] ?? "") || "criteria: wrote no report file",
+                      failure: passed ? "" : (reasons[index - 1] ?? "") || "criteria: wrote no report file",
                     })),
                   },
                 },
@@ -360,6 +362,36 @@ describe("Make a test case", () => {
     await save(panel);
     fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
     expect(await within(panel).findByText("The test could not be started: the server is restarting")).toBeDefined();
+  });
+
+  it("numbers the tries as the server does, from 1", async () => {
+    const { mock } = client();
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
+    const tries = await within(panel).findByRole("list", { name: "Tries" });
+    expect(within(tries).getAllByText(/^Try \d$/).map((label) => label.textContent)).toEqual(["Try 1", "Try 2", "Try 3"]);
+  });
+
+  it("fills What went wrong from a note read after the panel opened, until the person types in it", async () => {
+    const { mock } = client();
+    let answer: (scores: ScoreList) => void = () => {};
+    mock.score.listBySession = vi.fn(() => new Promise<ScoreList>((resolve) => (answer = resolve)));
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    const field = within(panel).getByRole("textbox", { name: /What went wrong/ });
+    expect(field).toHaveProperty("value", "");
+    const rating = create(ScoreSchema, {
+      metadata: { id: "scr_mine" },
+      spec: { runId: "run_1", sessionId: "ses_1", metric: "feedback", source: ScoreSource.human, value: { case: "passed", value: false }, comment: "it wrote no report file" },
+      status: { state: ScoreState.graded, audit: { specAudit: { createdBy: { id: "ida_me" } } } },
+    });
+    answer(create(ScoreListSchema, { entries: [rating], nextPageToken: "" }));
+    await waitFor(() => expect(field).toHaveProperty("value", "it wrote no report file"));
+    fireEvent.change(field, { target: { value: "" } });
+    expect(field).toHaveProperty("value", "");
   });
 
   it("shows a passing run as passed", async () => {

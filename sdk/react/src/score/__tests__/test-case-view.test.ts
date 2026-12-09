@@ -142,7 +142,7 @@ describe("an eval run's one case", () => {
                   {
                     passed: extra.passed ?? false,
                     withPlugin: {
-                      tries: tries.map((t, index) => ({ index, ...t })),
+                      tries: tries.map((t, index) => ({ index: index + 1, ...t })),
                     },
                   },
                 ],
@@ -185,16 +185,16 @@ describe("an eval run's one case", () => {
       passedTries: 1,
       total: 4,
       tries: [
-        { index: 0, runId: "", verdict: "passed", why: "" },
-        { index: 1, runId: "", verdict: "failed", why: "criteria: no report" },
+        { index: 1, runId: "", verdict: "passed", why: "" },
+        { index: 2, runId: "", verdict: "failed", why: "criteria: no report" },
         {
-          index: 2,
+          index: 3,
           runId: "",
           verdict: "not graded",
           why: "the judge's model has no key in this organization",
         },
         {
-          index: 3,
+          index: 4,
           runId: "",
           verdict: "error",
           why: "the sandbox did not start",

@@ -392,8 +392,9 @@ function testCaseEvalRun(run: TestCaseRun): EvalRun {
                 {
                   passed: run === "passed",
                   withPlugin: {
+                    // A try's index counts from 1, as the server's does.
                     tries: states.map((state, index) => ({
-                      index,
+                      index: index + 1,
                       state,
                       failure: run === "failed" ? (TRY_FAILURES[index] ?? "") : "",
                     })),
