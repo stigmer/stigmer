@@ -131,6 +131,8 @@ export function SessionLauncher() {
       enableLocal={enableLocal}
       inspector={<SessionInspector workspaceFileLister={workspaceFileLister} workspaceFileReader={workspaceFileReader} />}
       initialAgentRef={initialAgentRef}
+      // Start session from an agent's page says which agent it keeps.
+      nameAgent
       initialPluginRefs={initialPluginRef ? [initialPluginRef] : undefined}
       launch={launch}
       journeyLinks={journeyLinks}

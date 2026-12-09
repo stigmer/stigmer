@@ -309,7 +309,7 @@ export function launcherFirstQuestionScene(answer: GetModelReadinessOutput, keyS
     },
     render: () => (
       <div style={{ height: "calc(100vh - 48px)" }}>
-        <NewSessionViewer org={ORG_ID} onSessionCreated={inert} autoFocus={false} inspector={<SessionInspector />} firstQuestion />
+        <NewSessionViewer org={ORG_ID} onSessionCreated={inert} autoFocus={false} inspector={<SessionInspector />} firstQuestion nameAgent />
       </div>
     ),
   };
@@ -336,6 +336,7 @@ export function launcherForAgentScene(): Drawing {
         <NewSessionViewer
           org={ORG_ID}
           initialAgentRef={{ org: ORG_ID, slug: "variance-reporter" }}
+          nameAgent
           onSessionCreated={inert}
           autoFocus={false}
           inspector={<SessionInspector />}

@@ -35,6 +35,47 @@ describe("SaveButton", () => {
     expect(region.textContent).toBe("Saved");
   });
 
+  it("hands focus to Saved as the focused button leaves, and back to Save when it returns", () => {
+    const { rerender } = render(<SaveButton type="button" saving={false} saved={false} />);
+    screen.getByRole("button", { name: "Save" }).focus();
+    rerender(<SaveButton type="button" saving={false} saved />);
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+    rerender(<SaveButton type="button" saving={false} saved={false} />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+  });
+
+  it("leaves focus where the person moved it while Saved stood", () => {
+    const { rerender } = render(
+      <>
+        <SaveButton type="button" saving={false} saved={false} />
+        <input aria-label="elsewhere" />
+      </>,
+    );
+    screen.getByRole("button", { name: "Save" }).focus();
+    rerender(
+      <>
+        <SaveButton type="button" saving={false} saved />
+        <input aria-label="elsewhere" />
+      </>,
+    );
+    screen.getByRole("textbox", { name: "elsewhere" }).focus();
+    rerender(
+      <>
+        <SaveButton type="button" saving={false} saved={false} />
+        <input aria-label="elsewhere" />
+      </>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "elsewhere" }));
+  });
+
+  it("takes no focus when the button did not hold it, unless the form asks", () => {
+    const { rerender } = render(<SaveButton type="button" saving={false} saved={false} />);
+    rerender(<SaveButton type="button" saving={false} saved />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<SaveButton type="button" saving={false} saved focusSaved />);
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+  });
+
   it("names its own act", () => {
     render(<SaveButton saving={false} saved={false} label="Save settings" />);
     expect(screen.getByRole("button", { name: "Save settings" })).toBeDefined();

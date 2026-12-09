@@ -3,12 +3,14 @@
 // The kit's one way a form says its save landed. Save reads "Saving…" and
 // stays held until the write answers; then a check and "Saved" stand where
 // the button was for a few seconds, in a status region a screen reader
-// reads out, and the button comes back. A refusal is the form's own error
+// reads out, and the button comes back. Focus never drops to the page: a
+// Save that held it hands it to "Saved", and takes it back when it returns,
+// unless the person moved on. A refusal is the form's own error
 // line, in words, and stays until the person saves again. The note under a
 // rated answer, the AI judge's settings and Make a test case share it, so
 // each says the same thing the same way (stigmer/stigmer#3668).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { Button } from "../../button/Button.js";
 import type { ButtonSize, ButtonVariant } from "../../button/buttonClasses.js";
@@ -61,6 +63,11 @@ export interface SaveButtonProps {
   readonly onClick?: () => void;
   /** `submit` (the default) submits the enclosing form. */
   readonly type?: "submit" | "button";
+  /**
+   * Take focus to "Saved" when it appears, for a form whose pressed control
+   * has gone by then (a question that closed once the write landed).
+   */
+  readonly focusSaved?: boolean;
   /** The act's words. @default "Save" */
   readonly label?: string;
   readonly size?: ButtonSize;
@@ -75,6 +82,7 @@ export function SaveButton({
   disabled,
   onClick,
   type = "submit",
+  focusSaved = false,
   label = "Save",
   size,
   variant = "primary",
@@ -82,10 +90,31 @@ export function SaveButton({
 }: SaveButtonProps) {
   // The status region stays mounted, so the words that appear in it are
   // read out; the button and the notice take turns beside it.
+  const status = useRef<HTMLSpanElement | null>(null);
+  // The button held focus as it left for "Saved": the notice takes it, and
+  // the button takes it back when it returns, if the notice still has it.
+  const handOff = useRef(false);
+  const buttonRef = useCallback((node: HTMLButtonElement | null) => {
+    if (node === null) return undefined;
+    if (handOff.current) {
+      handOff.current = false;
+      if (status.current !== null && document.activeElement === status.current) node.focus();
+    }
+    // Runs as the button leaves, before it is taken out of the page.
+    return () => {
+      if (document.activeElement === node) handOff.current = true;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (!saved || (!handOff.current && !focusSaved)) return;
+    handOff.current = true;
+    status.current?.focus();
+  }, [saved, focusSaved]);
   return (
     <span className={cn("stg:inline-flex stg:items-center", className)}>
       {!saved && (
         <Button
+          ref={buttonRef}
           type={type}
           variant={variant}
           size={size}
@@ -96,7 +125,7 @@ export function SaveButton({
           {saving ? "Saving…" : label}
         </Button>
       )}
-      <SavedNotice saved={saved} />
+      <SavedNotice saved={saved} ref={status} />
     </span>
   );
 }
@@ -106,11 +135,26 @@ export function SaveButton({
  * mounted so a screen reader reads the words out; for a form whose Save
  * has gone by the time the write lands (it closed on success).
  */
-export function SavedNotice({ saved, className }: { readonly saved: boolean; readonly className?: string }) {
+export function SavedNotice({
+  saved,
+  className,
+  ref,
+}: {
+  readonly saved: boolean;
+  readonly className?: string;
+  /** The region, for a Save that hands it focus as it leaves. */
+  readonly ref?: Ref<HTMLSpanElement>;
+}) {
   return (
     <span
+      ref={ref}
+      // Focusable by script only, so a Save that held focus can hand it here.
+      tabIndex={-1}
       role="status"
-      className={cn("stg:inline-flex stg:items-center stg:gap-1.5 stg:text-xs stg:text-foreground", className)}
+      className={cn(
+        "stg:inline-flex stg:items-center stg:gap-1.5 stg:rounded-sm stg:text-xs stg:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
+        className,
+      )}
     >
       {saved && (
         <>

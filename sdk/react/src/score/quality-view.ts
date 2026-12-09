@@ -286,19 +286,36 @@ const SHORT_HASH_LENGTH = 12;
 /**
  * A version as the Quality tab names it: its tag, else "applied" and the
  * UTC day it was applied, so an untagged version never reads as a hash.
- * The flagged rows, the version table and the chart's markers all read it.
- * "unversioned" for a run with no version; a hash the loaded history does
- * not hold (still loading, or older than its pages) shows its short hash,
- * as `agentVersionLabel` does.
+ * Two untagged versions applied the same day also say the minute
+ * ("applied 2026-12-06 14:05 UTC"), and the same minute their short hash,
+ * so no two read alike. The flagged rows, the version table and the
+ * chart's markers all read it. "unversioned" for a run with no version; a
+ * hash the loaded history does not hold (still loading, or older than its
+ * pages) shows its short hash, as `agentVersionLabel` does.
  */
 export function versionNameOf(versions: readonly NamedVersion[], hash: string): string {
   if (hash === "") return "unversioned";
   const entry = versions.find((version) => version.id === hash);
   if (entry === undefined) return hash.slice(0, SHORT_HASH_LENGTH);
   if (entry.tag !== undefined && entry.tag !== "") return entry.tag;
-  return entry.timestamp.getTime() > 0
-    ? `applied ${entry.timestamp.toISOString().slice(0, 10)}`
-    : hash.slice(0, SHORT_HASH_LENGTH);
+  if (entry.timestamp.getTime() <= 0) return hash.slice(0, SHORT_HASH_LENGTH);
+  const iso = entry.timestamp.toISOString();
+  const day = iso.slice(0, 10);
+  const minute = `${day} ${iso.slice(11, 16)} UTC`;
+  const others = versions.filter(
+    (version) =>
+      version.id !== hash &&
+      (version.tag === undefined || version.tag === "") &&
+      version.timestamp.getTime() > 0,
+  );
+  const sameDay = others.filter((version) => version.timestamp.toISOString().slice(0, 10) === day);
+  if (sameDay.length === 0) return `applied ${day}`;
+  const sameMinute = sameDay.some(
+    (version) => version.timestamp.toISOString().slice(0, 16) === iso.slice(0, 16),
+  );
+  return sameMinute
+    ? `applied ${minute} · ${hash.slice(0, SHORT_HASH_LENGTH)}`
+    : `applied ${minute}`;
 }
 
 /** Whether an eval run finished with results: completed, or stopped part way with the tries that ran. */

@@ -61,10 +61,24 @@ const FLAGGED = create(ScoreSchema, {
   status: { state: ScoreState.graded },
 });
 
-function client() {
+/** The viewer's own thumbs down on the answer, with `comment` as its note. */
+function myThumbsDown(comment: string) {
+  return create(ScoreSchema, {
+    spec: {
+      runId: "run_1",
+      metric: "feedback",
+      source: ScoreSource.human,
+      value: { case: "passed", value: false },
+      comment,
+    },
+    status: { state: ScoreState.graded, audit: { specAudit: { createdBy: { id: "ida_me" } } } },
+  });
+}
+
+function client(entries = [FLAGGED]) {
   return {
     score: {
-      listBySession: vi.fn().mockResolvedValue(create(ScoreListSchema, { entries: [FLAGGED], nextPageToken: "" })),
+      listBySession: vi.fn().mockResolvedValue(create(ScoreListSchema, { entries, nextPageToken: "" })),
       create: vi.fn().mockImplementation(async (input: ScoreInput) => buildScoreProto(input)),
     },
     identityAccount: { whoAmI: vi.fn().mockResolvedValue({ metadata: { id: "ida_me" }, spec: { idpId: "" } }) },
@@ -86,7 +100,7 @@ const TABLE_ANSWER = [
 ].join("\n");
 
 /** Renders `thread` in a light kit pane 640px wide, with the scores' client stood in. */
-function renderPane(thread: ReactNode): HTMLElement {
+function renderPane(thread: ReactNode, entries = [FLAGGED]): HTMLElement {
   const pane = document.createElement("div");
   pane.className = "stgm";
   pane.dataset["stgmColorMode"] = "light";
@@ -94,7 +108,7 @@ function renderPane(thread: ReactNode): HTMLElement {
   document.body.appendChild(pane);
   render(
     <FetchCacheContext.Provider value={null}>
-      <StigmerContext.Provider value={client() as unknown as Stigmer}>
+      <StigmerContext.Provider value={client(entries) as unknown as Stigmer}>
         <RunScoresProvider runs={[RUN]}>{thread}</RunScoresProvider>
       </StigmerContext.Provider>
     </FetchCacheContext.Provider>,
@@ -104,7 +118,7 @@ function renderPane(thread: ReactNode): HTMLElement {
 }
 
 /** A settled answer with its scores under it, then the person's next message, as the thread stacks them. */
-function renderThread(): HTMLElement {
+function renderThread(entries = [FLAGGED]): HTMLElement {
   return renderPane(
     <div className="stg:flex stg:flex-col">
       <div data-testid="answer">
@@ -114,6 +128,7 @@ function renderThread(): HTMLElement {
         <MessageEntry message={{ kind: "user", id: "m2", text: NEXT }} />
       </div>
     </div>,
+    entries,
   );
 }
 
@@ -172,6 +187,22 @@ describe("KIT-15 what opens under an answer covers no text", () => {
     const panel = await screen.findByRole("region", { name: "Make a test case" });
     await screen.findByRole("textbox", { name: /What should a good answer do\?/ });
     await expectClear(panel, "the panel");
+  });
+
+  it("a rated answer's saved note takes its own room under the row and pushes the next message down", async () => {
+    renderThread([myThumbsDown("It never wrote the variance report; it only asked which option I prefer.")]);
+    const note = await screen.findByText(/It never wrote the variance report/);
+    const line = note.closest("[data-noted]");
+    if (line === null) throw new Error("the saved note is not its own line");
+    const next = screen.getByTestId("next").getBoundingClientRect();
+    expect(Math.round(next.top - line.getBoundingClientRect().bottom), "the next message starts below the note").toBeGreaterThanOrEqual(0);
+    await expectClear(line, "the saved note");
+  });
+
+  it("a rated answer's row is shown at rest and covers no text", async () => {
+    renderThread([myThumbsDown("")]);
+    await vi.waitFor(() => expect(quietRow().querySelector("[data-rated]")).not.toBeNull());
+    await expectClear(quietRow(), "the rated row");
   });
 
   it("the note a thumb asks for opens below the answer and pushes the next message down", async () => {

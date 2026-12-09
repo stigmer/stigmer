@@ -158,6 +158,19 @@ describe("version names", () => {
   it("shows the short hash only for a version the loaded history does not hold", () => {
     expect(versionNameOf(versions, "c".repeat(64))).toBe("c".repeat(12));
   });
+  it("tells untagged versions applied the same day apart by the minute, and the same minute by the hash", () => {
+    const sameDay = [
+      { id: "d".repeat(64), timestamp: new Date("2026-12-06T09:30:10Z") },
+      { id: "e".repeat(64), timestamp: new Date("2026-12-06T14:05:00Z") },
+      { id: "f".repeat(64), timestamp: new Date("2026-12-06T14:05:40Z") },
+      { id: "0".repeat(64), tag: "v2", timestamp: new Date("2026-12-06T16:00:00Z") },
+      { id: "1".repeat(64), timestamp: new Date("2026-12-05T14:05:00Z") },
+    ];
+    expect(versionNameOf(sameDay, "d".repeat(64))).toBe("applied 2026-12-06 09:30 UTC");
+    expect(versionNameOf(sameDay, "e".repeat(64))).toBe(`applied 2026-12-06 14:05 UTC · ${"e".repeat(12)}`);
+    expect(versionNameOf(sameDay, "f".repeat(64))).toBe(`applied 2026-12-06 14:05 UTC · ${"f".repeat(12)}`);
+    expect(versionNameOf(sameDay, "1".repeat(64))).toBe("applied 2026-12-05");
+  });
 });
 
 describe("evals by version", () => {

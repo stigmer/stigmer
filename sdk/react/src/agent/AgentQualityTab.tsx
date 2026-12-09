@@ -106,7 +106,9 @@ export function AgentQualityTab({
 
 /**
  * The reason the server stores when the judge's model has no key in the
- * run's organization (the server's `JUDGE_NO_KEY_REASON`).
+ * run's organization: a copy of the server's `JUDGE_NO_KEY_REASON`
+ * (`backend/services/stigmer-server/src/domain/score/constants.ts`), which
+ * names this copy. A change there changes this one.
  */
 const JUDGE_NO_KEY_REASON = "the judge's model has no key in this organization";
 
@@ -184,6 +186,8 @@ function QualityForm({
   const [limitText, setLimitTextState] = useState(String(stored.monthlyLimitUsd));
   // A keyless model picked, waiting for the person's word before Save keeps it.
   const [askingKeep, setAskingKeep] = useState(false);
+  // The Keep question closes once its save lands, so "Saved" takes focus.
+  const [focusSaved, setFocusSaved] = useState(false);
   const { saved, showSaved, clearSaved } = useSavedNotice();
   const { readinessOf } = useModelReadiness(agentOrg === "" ? null : agentOrg);
   const { getModel } = useModelRegistry({ harness: "stigmer" });
@@ -194,12 +198,18 @@ function QualityForm({
     return { name: getModel(modelName)?.displayName ?? modelName, provider: readiness.provider };
   };
   const storedKeyless = keylessOf(stored.modelName);
+  // Readiness shows the stored model served: a last run's no-key reason is
+  // then from before the key or the model changed, and is not said again.
+  const storedServed =
+    stored.modelName !== "" &&
+    readinessOf("stigmer", stored.modelName)?.availability.state === "served";
   const draftKeyless = keylessOf(draft.modelName);
 
   // Any change takes back "Saved" and the question about a keyless model.
   const setDraft = (next: GradingSettings): void => {
     setDraftState(next);
     setAskingKeep(false);
+    setFocusSaved(false);
     clearSaved();
   };
   const setLimitText = (next: string): void => {
@@ -220,13 +230,18 @@ function QualityForm({
       setAskingKeep(true);
       return;
     }
-    setAskingKeep(false);
+    // A keyless model kept: its question stays open, held, until the write
+    // answers, so a refusal is said beside it.
+    const keeping = askingKeep;
+    setFocusSaved(false);
     try {
       await save(
         { id: agentId, org: agentOrg },
         { ...draft, monthlyLimitUsd: limit },
         scoringRule,
       );
+      setAskingKeep(false);
+      setFocusSaved(keeping);
       showSaved();
       onSaved();
     } catch {
@@ -240,7 +255,7 @@ function QualityForm({
   const noKey =
     stored.enabled && storedKeyless !== undefined
       ? `The judge\u2019s model, ${storedKeyless.name}, needs ${keyPhrase(storedKeyless.provider)}, and this organization has none, so runs are not graded.`
-      : status?.lastNotGradedReason === JUDGE_NO_KEY_REASON
+      : !storedServed && status?.lastNotGradedReason === JUDGE_NO_KEY_REASON
         ? "The judge\u2019s model has no key in this organization, so runs are not graded."
         : undefined;
 
@@ -378,13 +393,14 @@ function QualityForm({
               </div>
             </div>
           )}
-          {editable && !askingKeep && (
+          {editable && (!askingKeep || draftKeyless === undefined) && (
             <div>
               <SaveButton
                 type="button"
                 size="xs"
                 saving={isSaving}
                 saved={saved}
+                focusSaved={focusSaved}
                 disabled={!dirty || !limitValid}
                 onClick={() => void onSave()}
               />

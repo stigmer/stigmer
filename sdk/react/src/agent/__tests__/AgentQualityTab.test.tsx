@@ -14,7 +14,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { sentUpdate } from "../../internal/__tests__/sent-update";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { FetchCache, FetchCacheContext } from "@stigmer/react-core/internal";
+import { modelReadinessCacheKey } from "../../models/useModelReadiness";
 import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
@@ -72,7 +75,20 @@ const NO_ANTHROPIC_KEY = create(GetModelReadinessOutputSchema, {
   ],
 });
 
-function client(scoringRule: ReturnType<typeof stored> | null) {
+/** The organization now holds an Anthropic key: the picker's model runs. */
+const ANTHROPIC_KEY = create(GetModelReadinessOutputSchema, {
+  providers: [{ provider: "anthropic", availability: ProviderAvailability.served_by_organization }],
+  models: [
+    {
+      harness: Harness.STIGMER,
+      model: "claude-haiku-4-5",
+      provider: "anthropic",
+      availability: ProviderAvailability.served_by_organization,
+    },
+  ],
+});
+
+function client(scoringRule: ReturnType<typeof stored> | null, readiness = NO_ANTHROPIC_KEY) {
   return {
     scoringrule: {
       getByAgent: scoringRule === null
@@ -92,7 +108,7 @@ function client(scoringRule: ReturnType<typeof stored> | null) {
     identityAccount: {
       whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })),
     },
-    platform: { getModelReadiness: vi.fn(async () => NO_ANTHROPIC_KEY) },
+    platform: { getModelReadiness: vi.fn(async () => readiness) },
   };
 }
 
@@ -230,6 +246,52 @@ describe("AgentQualityTab", () => {
       await screen.findByText("The judge\u2019s model has no key in this organization, so runs are not graded."),
     ).toBeDefined();
     expect(screen.getByRole("link", { name: "Add a key in Models & providers" }).getAttribute("href")).toBe("/models");
+  });
+
+  it("no longer says a run's no-key reason once readiness shows the stored model's key is there", async () => {
+    const mock = client(stored({ modelName: "claude-haiku-4-5" }, "the judge's model has no key in this organization"), ANTHROPIC_KEY);
+    render(<AgentQualityTab agent={agent} />, { wrapper: wrap(mock) });
+    await screen.findByRole("switch");
+    await waitFor(() => expect(mock.platform.getModelReadiness).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText(/has no key in this organization, so runs are not graded/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add a key in Models & providers" })).toBeNull();
+  });
+
+  it("offers Save again when the key arrives while it asks about keeping a keyless model", async () => {
+    const mock = client(stored());
+    mock.platform.getModelReadiness.mockResolvedValueOnce(NO_ANTHROPIC_KEY).mockResolvedValue(ANTHROPIC_KEY);
+    const cache = new FetchCache();
+    const Org = wrap(mock);
+    render(<AgentQualityTab agent={agent} editable />, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <FetchCacheContext.Provider value={cache}>
+          <Org>{children}</Org>
+        </FetchCacheContext.Provider>
+      ),
+    });
+    await screen.findByRole("switch");
+    fireEvent.click(screen.getByRole("button", { name: "pick a model" }));
+    await waitFor(() => expect(mock.platform.getModelReadiness).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("button", { name: "Keep claude-haiku-4-5" });
+    act(() => cache.invalidate(modelReadinessCacheKey("org_acme")));
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mock.scoringrule.update).toHaveBeenCalledTimes(1));
+  });
+
+  it("gives focus to Saved once the Keep question's save lands", async () => {
+    const mock = client(stored());
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
+    await screen.findByRole("switch");
+    fireEvent.click(screen.getByRole("button", { name: "pick a model" }));
+    await waitFor(() => expect(mock.platform.getModelReadiness).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const keep = await screen.findByRole("button", { name: "Keep claude-haiku-4-5" });
+    keep.focus();
+    fireEvent.click(keep);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Saved"));
+    expect(document.activeElement?.getAttribute("role")).toBe("status");
   });
 
   it("offers no save and disables the controls when read-only", async () => {

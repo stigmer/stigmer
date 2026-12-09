@@ -249,6 +249,14 @@ export interface NewSessionViewerProps {
   /** Files to auto-attach on mount (used for edit flows). */
   readonly initialFiles?: File[];
   /**
+   * Name the agent the message goes to beside Configure: its slug while it
+   * is read, its name once read. The console's launcher sets it, so Start
+   * session from an agent's page says which agent it keeps. Off for a
+   * curated chat and a guest's, whatever is passed.
+   * @default false
+   */
+  readonly nameAgent?: boolean;
+  /**
    * The message the composer starts with, read once on mount like
    * `initialFiles`: written for the person, who may send it as it is or
    * change it. A later value never replaces what they typed.
@@ -396,6 +404,7 @@ export function NewSessionViewer({
   initialPluginRefs,
   rememberPluginPicks,
   initialFiles,
+  nameAgent = false,
   initialMessage,
   launch,
   firstQuestion = false,
@@ -696,10 +705,10 @@ export function NewSessionViewer({
       environmentDefaults: flow.environmentDefaults,
       initialFiles: isGuest ? undefined : initialFiles,
       lockAgent: isCurated && initialAgentRef != null,
-      // The console's launcher names the agent the message goes to beside
+      // A launcher that asks names the agent the message goes to beside
       // Configure (stigmer/stigmer#3666); an app's own chat, curated to its
-      // agent, and a guest's do not.
-      nameAgent: !isGuest && !isCurated,
+      // agent, and a guest's never do.
+      nameAgent: nameAgent && !isGuest && !isCurated,
       pluginRefs: isCurated ? undefined : flow.pluginRefs,
       onPluginRefsChange: isCurated ? undefined : flow.setPluginRefs,
       skillRefs: isCurated ? undefined : flow.skillRefs,

@@ -2783,16 +2783,16 @@ __metadata:
 
 "@stigmer/apis@file:../apis/stubs/ts::locator=stigmer-site%40workspace%3A.":
   version: 0.0.0-dev
-  resolution: "@stigmer/apis@file:../apis/stubs/ts#../apis/stubs/ts::hash=cf34b3&locator=stigmer-site%40workspace%3A."
+  resolution: "@stigmer/apis@file:../apis/stubs/ts#../apis/stubs/ts::hash=c40d73&locator=stigmer-site%40workspace%3A."
   peerDependencies:
     "@bufbuild/protobuf": ^2.12.0
-  checksum: 10c0/0518b531963313475b1c46a42fc38502148d698db66e660c1c206aa9f940a15e33be0a88cd7190221076c46f3977eb795f424af6b880e9bcc6f11d6d1ed68cb8
+  checksum: 10c0/e6a0d69e31d9b0747490cd0fb8d46dca990930cac489a2f5cbe5d06ab7199ddece5c3da57cdb723bbb86f784c570834dc2e56389b1be164ad90f4ec16f7cf729
   languageName: node
   linkType: hard
 
 "@stigmer/client@file:../sdk/typescript::locator=stigmer-site%40workspace%3A.":
   version: 0.0.0-dev
-  resolution: "@stigmer/client@file:../sdk/typescript#../sdk/typescript::hash=e0023a&locator=stigmer-site%40workspace%3A."
+  resolution: "@stigmer/client@file:../sdk/typescript#../sdk/typescript::hash=722fc9&locator=stigmer-site%40workspace%3A."
   dependencies:
     "@connectrpc/connect": "npm:^2.0.0"
     "@connectrpc/connect-web": "npm:^2.0.0"
@@ -2805,7 +2805,7 @@ __metadata:
   peerDependenciesMeta:
     "@connectrpc/connect-node":
       optional: true
-  checksum: 10c0/49186792023725e2c5b196815d8f05ee7681756b5ea6e375a0ec70e1e949f0fe5d3ebe86b30ef54333f4e717dd83f5945f840bf4d192cf1b797d2b2b257eae96
+  checksum: 10c0/30743383be616729a0c949f238bbfe6f7e32f64a8339a3460116bf6995da37cfac3e2343f0533662d164b2ed4cdd4806761a4012eaac0372bd9bf2c0223ed937
   languageName: node
   linkType: hard
 
@@ -2821,8 +2821,8 @@ __metadata:
 
 "@stigmer/embed@file:../sdk/embed::locator=stigmer-site%40workspace%3A.":
   version: 0.0.0-dev
-  resolution: "@stigmer/embed@file:../sdk/embed#../sdk/embed::hash=c73897&locator=stigmer-site%40workspace%3A."
-  checksum: 10c0/8e46209aef488a219f26a966c0f2bd08821b7e78a44caeaab5d19d045516650188f0c82158911d87787ab6b142d1dc89161e811d0791f2dc169346a9a5f5b9c2
+  resolution: "@stigmer/embed@file:../sdk/embed#../sdk/embed::hash=0d7ad6&locator=stigmer-site%40workspace%3A."
+  checksum: 10c0/d2e9d8fb62cc796370d95ae3e6253372471b061442cdad903170222fcf6f3f32cb4fefc9b7fce39e96d2413313e2111022ac1047df86108063278575e40c3ef4
   languageName: node
   linkType: hard
 
@@ -2835,8 +2835,16 @@ __metadata:
 
 "@stigmer/examples@file:../examples::locator=stigmer-site%40workspace%3A.":
   version: 0.0.0-dev
-  resolution: "@stigmer/examples@file:../examples#../examples::hash=13b0a1&locator=stigmer-site%40workspace%3A."
-  checksum: 10c0/57d049eb222471790565ba9d1f02bc955dba7e963e24be95508290292049f3d03bfb4b8a7b3e4e04d6a84f349f87a392efbfd646e0a21f8b354d56ec0a23f56f
+  resolution: "@stigmer/examples@file:../examples#../examples::hash=cec563&locator=stigmer-site%40workspace%3A."
+  peerDependencies:
+    "@modelcontextprotocol/sdk": ^1.32.2
+    zod: ^3.25.0 || ^4.0.0
+  peerDependenciesMeta:
+    "@modelcontextprotocol/sdk":
+      optional: true
+    zod:
+      optional: true
+  checksum: 10c0/a67e09281fc48b6b265188167851d0a0471767236a37d8d918d31bd6d423678aea113e6482090559e725650b3b1d216aaaa9ea8ba26792e319aee2ebdcddf9a0
   languageName: node
   linkType: hard
 
@@ -2853,7 +2861,7 @@ __metadata:
 
 "@stigmer/react-core@file:../sdk/react-core::locator=stigmer-site%40workspace%3A.":
   version: 0.0.0-dev
-  resolution: "@stigmer/react-core@file:../sdk/react-core#../sdk/react-core::hash=ef38b4&locator=stigmer-site%40workspace%3A."
+  resolution: "@stigmer/react-core@file:../sdk/react-core#../sdk/react-core::hash=fcce3e&locator=stigmer-site%40workspace%3A."
   dependencies:
     diff: "npm:^8.0.3"
   peerDependencies:
@@ -2861,13 +2869,13 @@ __metadata:
     "@stigmer/apis": "*"
     "@stigmer/client": "*"
     react: ^19.0.0
-  checksum: 10c0/38644700337b2aac270ff549c7d1f132a663ba1c829102dc45497d8cf7aedf0aa0f0ea955aee0613d8b14237429964596398c37b374f645ffd67365b15f2d2bf
+  checksum: 10c0/52593f52f069c8b008238d9efc00b6520fa230ad781c075503b2a55d59fe140ffcea4e0a70490b33aad22b5751c8204efb19d5d4c4cde531d79d0be02748148a
   languageName: node
   linkType: hard
 
 "@stigmer/react-sdk@file:../sdk/react::locator=stigmer-site%40workspace%3A.":
   version: 0.0.0-dev
-  resolution: "@stigmer/react-sdk@file:../sdk/react#../sdk/react::hash=d39450&locator=stigmer-site%40workspace%3A."
+  resolution: "@stigmer/react-sdk@file:../sdk/react#../sdk/react::hash=16c2bd&locator=stigmer-site%40workspace%3A."
   dependencies:
     "@base-ui/react": "npm:^1.3.0"
     "@bufbuild/protovalidate": "npm:^1.1.1"
@@ -2903,7 +2911,7 @@ __metadata:
     lucide-react: ">=0.400.0"
     react: ^19.0.0
     react-dom: ^19.0.0
-  checksum: 10c0/5cd356581755fbd7c0709d01a9ab73ec5e2146727d21c39c07c2179af54a4129f33cdd3bae2cf9ffec1d98b318b024270e4e65603b29018ed33090248172fa8d
+  checksum: 10c0/13a913b08cce606734184d6306ded923dcb6ddd65374bddc6fc7c3e7a668c5625e77ee0d9ab5fc0a9c7ddd2f4b4c801c9f4d7cfd7cea69237f61f05f1931c0f9
   languageName: node
   linkType: hard
 
