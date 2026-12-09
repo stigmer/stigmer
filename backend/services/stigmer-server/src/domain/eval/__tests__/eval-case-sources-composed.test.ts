@@ -4,8 +4,9 @@
  * Under the BUILT-IN posture, with Carol, who founded the organization,
  * and Dave, a member:
  *
- *   - a case Carol adds from her conversation's answer is named after the
- *     conversation's title, its source (the run, the conversation, when) is
+ *   - a case Carol builds or adds from her conversation's answer is named
+ *     after the conversation's title (after the request while the title is
+ *     still the placeholder an untitled session carries), its source (the run, the conversation, when) is
  *     in the eval's status, and the conversation lists it with its eval;
  *   - a later push that keeps the case keeps its source, a push of the
  *     same folder keeps it, and a push without the case drops it, so the
@@ -60,6 +61,7 @@ import { baseConfig, fakeJwt, fakeVerifier, silentLogger, transportFor } from ".
 import type { ServerExtension } from "../../../extensions/registry.js";
 import { RunEventsBuilder, appendRunEvents } from "../../session/events/__tests__/run-events-fixture.js";
 import { organizationId, seedOrganizations } from "../../organization/__tests__/support.js";
+import { AUTO_CREATED_SESSION_SUBJECT } from "../../run/create-steps.js";
 import { EVAL_CASES_BY_SESSION_SCAN_CAP } from "../constants.js";
 
 const CAROL = "fake|carol";
@@ -183,6 +185,15 @@ describe("an eval's case sources (built-in posture, composed server)", () => {
     expect(listed.entries.map((e) => [e.evalId, e.evalSlug, e.caseName, e.runId, e.latestEvalRunId])).toEqual([
       [added.metadata?.id, slug, "overall-budget-status-check", runId, ""],
     ]);
+  });
+
+  it("names a built case after the conversation's title, and after the request while the title is still the placeholder", async () => {
+    const titled = await seedTurn(server, orgId, "ses_built_titled", { owner: carolId, subject: TITLE });
+    expect((await carolQuery().buildCaseFromRun({ runId: titled })).caseName).toBe("overall-budget-status-check");
+    const untitled = await seedTurn(server, orgId, "ses_placeholder", { owner: carolId, subject: AUTO_CREATED_SESSION_SUBJECT });
+    expect((await carolQuery().buildCaseFromRun({ runId: untitled })).caseName).toBe("how-is-the-budget-doing-overall");
+    const added = await carolEvals().addCaseFromRun({ runId: untitled, eval: { org: ORG, slug: "placeholder-evals" } });
+    expect(added.status?.caseSources.map((s) => s.caseName)).toEqual(["how-is-the-budget-doing-overall"]);
   });
 
   it("keeps a source through a push that keeps its case and one of the same folder, and drops it with its case", async () => {

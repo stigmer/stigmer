@@ -112,7 +112,8 @@ public interface SessionEvalCaseOrBuilder extends
   /**
    * <pre>
    * The newest eval run of the case on the run's agent, finished or not;
-   * empty when none has run it or the caller may not view it.
+   * empty when none of the agent's 50 newest eval runs ran it, or the
+   * caller may not view the one that did.
    * </pre>
    *
    * <code>string latest_eval_run_id = 6 [json_name = "latestEvalRunId"];</code>
@@ -122,7 +123,8 @@ public interface SessionEvalCaseOrBuilder extends
   /**
    * <pre>
    * The newest eval run of the case on the run's agent, finished or not;
-   * empty when none has run it or the caller may not view it.
+   * empty when none of the agent's 50 newest eval runs ran it, or the
+   * caller may not view the one that did.
    * </pre>
    *
    * <code>string latest_eval_run_id = 6 [json_name = "latestEvalRunId"];</code>

@@ -755,7 +755,8 @@ export type SessionEvalCase = Message<"ai.stigmer.agentic.eval.v1.SessionEvalCas
 
   /**
    * The newest eval run of the case on the run's agent, finished or not;
-   * empty when none has run it or the caller may not view it.
+   * empty when none of the agent's 50 newest eval runs ran it, or the
+   * caller may not view the one that did.
    *
    * @generated from field: string latest_eval_run_id = 6;
    */
