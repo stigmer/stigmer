@@ -37,7 +37,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -404,7 +404,9 @@ test("stopProcessesIn stops the whole tree the coding agent left in the folder, 
   const tree = devTree(appDir);
   try {
     await untilTreeWrites(appDir);
-    const working = workingFolders().filter(({ cwd }) => cwd.endsWith("/shop"));
+    // Only this test's own folder: a door walk running beside it works in a `shop` of its own.
+    const own = realpathSync(appDir);
+    const working = workingFolders().filter(({ cwd }) => cwd === own);
     assert.equal(working.length, 2, `the table lists the parent and its server: ${JSON.stringify(working)}`);
     const stopped = await stopProcessesIn(scratch);
     assert.deepEqual(stopped.map(({ pid }) => pid).sort(), working.map(({ pid }) => pid).sort());
