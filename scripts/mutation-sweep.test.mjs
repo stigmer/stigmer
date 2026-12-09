@@ -328,10 +328,14 @@ test("a block-comment disable without a reason is listed, inline or not", () => 
     "/* Stryker disable next-line BlockStatement */",
     "} catch /* Stryker disable next-line BlockStatement: a catch block needs it here */ {",
     "/* Stryker disable all: known */",
+    "/* Stryker disable next-line EqualityOperator */ const y = 1;",
+    "/* Stryker disable next-line EqualityOperator: a star * is fine */",
+    "/* Stryker disable next-line",
+    "   Rule: */",
   ].join("\n");
   assert.deepEqual(
     reasonlessDisables(source).map((d) => d.line),
-    [1],
+    [1, 4, 6],
   );
 });
 
