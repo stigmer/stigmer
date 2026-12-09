@@ -5,7 +5,9 @@
 // `stigmer run … -o ndjson` lines its commands printed, a result counting
 // only when it answers a call of the tool by id, is no error, and names the
 // caller (a model's words, or the call's own input, prove nothing); the
-// CLI's sign-in is read on the target's backend; the shim keeps the CLI's
+// CLI's sign-in is read on the target's backend; a device code the CLI
+// printed is read from what the coding agent's commands printed, never from
+// its own words quoting one; the shim keeps the CLI's
 // HOME and BROWSER the walk's; a green walk's kept app holds no env file and
 // no file holding its key; and the whole walk's spend bound leaves each
 // prompt what is left.
@@ -25,6 +27,7 @@ import {
   copyAppSource,
   deployedShim,
   deployedTargetProblems,
+  deviceSignIns,
   doorPrompt,
   isAppSource,
   promptBudget,
@@ -97,6 +100,24 @@ test("a run printed only in part is read back by its id, from what Stigmer recor
   assert.deepEqual(printedRunIds(streamWith(RUN_OUTPUT).replace("Now the proof run.", "run_01m9a84tvgfady1z1f1w2kqdr9")), []);
 });
 
+test("a device code is read from what the CLI printed to the coding agent, never from the agent's words", () => {
+  // As a production walk printed it on 2026-12-08 (stigmer/stigmer#3720): a backgrounded
+  // `stigmer auth login --device`, its output read back with cat.
+  const printed = [
+    "To sign in, open https://id.stigmer.ai/activate and enter VXRD-VVCJ",
+    "or open https://id.stigmer.ai/activate?user_code=VXRD-VVCJ",
+    "The code works for 15 minutes. Waiting...",
+  ].join("\n");
+  assert.deepEqual(deviceSignIns(streamWith(printed)), [
+    { uri: "https://id.stigmer.ai/activate", code: "VXRD-VVCJ", complete: "https://id.stigmer.ai/activate?user_code=VXRD-VVCJ" },
+  ]);
+  assert.equal(deviceSignIns(streamWith(printed, "blocks"))[0]?.code, "VXRD-VVCJ");
+  // The agent's own message quoting a code, with no command printing one.
+  const quoted = streamWith("Installed.").replace("Now the proof run.", "To sign in, open https://id.stigmer.ai/activate and enter QRLN-JKDM");
+  assert.deepEqual(deviceSignIns(quoted), []);
+  assert.deepEqual(deviceSignIns(""), []);
+});
+
 /** runCall over whole lines, as the read-back hands them. */
 function wholeRunCall(...lines) {
   return runCall(lines.join("\n"), "look_up_order", asDeveloper);
@@ -114,6 +135,8 @@ test("a deployed target is refused naming each part it lacks", () => {
   };
   assert.deepEqual(deployedTargetProblems(whole), []);
   assert.deepEqual(deployedTargetProblems({ ...whole, cliBackend: { kind: "address", endpoint: "api.acme.test:443" }, consentToCli: async () => {} }), []);
+  assert.deepEqual(deployedTargetProblems({ ...whole, approveDevice: async () => {} }), []);
+  assert.deepEqual(deployedTargetProblems({ ...whole, approveDevice: "yes" }), ["approveDevice is not a function"]);
   assert.deepEqual(deployedTargetProblems({ ...whole, consoleUrl: "", signUp: undefined, cliBackend: { kind: "address" } }), [
     "no consoleUrl",
     "no signUp(page)",

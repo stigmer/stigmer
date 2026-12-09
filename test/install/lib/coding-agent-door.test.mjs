@@ -18,7 +18,12 @@
 // copied, since the live lane publishes the folder. A walk that starts
 // from an older plugin passes only when the guide's own update lines ran
 // after the guide was read, and a plugin updated rather than installed
-// counts as there before the agent was made.
+// counts as there before the agent was made. A turn's end waits on the
+// door's hold before its kill: a stand-in `claude` that keeps a background
+// command in a process group of its own, and ends it only when it is
+// killed (as `claude -p` was measured to on 2026-12-09), keeps that command
+// alive while the hold is pending and loses it once the hold settles or its
+// bound runs out; with no hold, at once, as before (stigmer/stigmer#3720).
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
 // prose beside it.
@@ -30,7 +35,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, runClaude, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -666,4 +671,96 @@ test("the walk's npm sends a global install to the walk's prefix, and passes eve
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/**
+ * A stand-in `claude` for runClaude: it starts a command in a process group of
+ * its own (as Claude Code runs a backgrounded Bash command), writes that
+ * group's pid to `pidFile`, prints its turn's `result`, and keeps running
+ * until it is killed, when it ends the command, as `claude -p` does.
+ */
+function standInClaude(dir, pidFile) {
+  const bin = join(dir, "bin");
+  mkdirSync(bin, { recursive: true });
+  const source = `#!${process.execPath}
+const { spawn } = require("node:child_process");
+const { writeFileSync } = require("node:fs");
+const command = spawn("sleep", ["300"], { detached: true, stdio: "ignore" });
+writeFileSync(${JSON.stringify(pidFile)}, String(command.pid));
+process.on("SIGTERM", () => {
+  try { process.kill(-command.pid, "SIGTERM"); } catch {}
+  process.exit(143);
+});
+process.stdout.write(JSON.stringify({ type: "result", result: "started", total_cost_usd: 0.01 }) + "\\n");
+setInterval(() => {}, 1000);
+`;
+  writeFileSync(join(bin, "claude"), source, { mode: 0o755 });
+  return { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}` };
+}
+
+/** Whether process `pid` is still running (a zombie counts as gone once reaped). */
+function running(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function goneWithin(pid, ms) {
+  const until = Date.now() + ms;
+  while (running(pid) && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 50));
+  return !running(pid);
+}
+
+/** One turn on the stand-in, with its background command's pid once it started. */
+function standInTurn(t, options) {
+  const dir = mkdtempSync(join(tmpdir(), "door-hold-"));
+  const pidFile = join(dir, "background.pid");
+  const streamPath = join(dir, "stream.jsonl");
+  const pid = () => (existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : undefined);
+  t.after(() => {
+    const background = pid();
+    if (background !== undefined && running(background)) process.kill(-background, "SIGKILL");
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const turn = runClaude(dir, standInClaude(dir, pidFile), "session", "go", true, streamPath, undefined, { model: "" }, options);
+  const started = async () => {
+    while (!(existsSync(streamPath) && readFileSync(streamPath, "utf8").includes('"type":"result"') && pid() !== undefined)) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    return pid();
+  };
+  return { turn, started };
+}
+
+test("a turn's end waits on the hold: the background command lives until the hold settles, then is ended", async (t) => {
+  let release;
+  const hold = new Promise((resolve) => (release = resolve));
+  const { turn, started } = standInTurn(t, { holdBeforeKill: () => hold, holdMs: 30_000 });
+  const background = await started();
+  let ended = false;
+  turn.then(() => (ended = true));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(running(background), true, "the background command was ended while the hold was pending");
+  assert.equal(ended, false, "the turn resolved before its hold settled");
+  release();
+  const done = await turn;
+  assert.equal(done.result, "started");
+  assert.equal(done.holdRanOut, false);
+  assert.equal(await goneWithin(background, 3_000), true, "the background command outlived the turn's end");
+});
+
+test("with no hold a turn's end kills at once, and a hold that never settles is ended at its bound", async (t) => {
+  const plain = standInTurn(t, {});
+  const background = await plain.started();
+  assert.equal((await plain.turn).holdRanOut, false);
+  assert.equal(await goneWithin(background, 3_000), true, "the background command outlived a turn with no hold");
+
+  const bounded = standInTurn(t, { holdBeforeKill: () => new Promise(() => {}), holdMs: 200 });
+  const waiting = await bounded.started();
+  const done = await bounded.turn;
+  assert.equal(done.holdRanOut, true);
+  assert.equal(await goneWithin(waiting, 3_000), true, "the background command outlived the hold's bound");
 });

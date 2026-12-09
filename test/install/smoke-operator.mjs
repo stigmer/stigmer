@@ -145,6 +145,7 @@ import { createHmac, generateKeyPairSync, randomBytes, randomUUID, sign } from "
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { DEVICE_CODE } from "./lib/cli-device-code.mjs";
 import { LAYER_ENGINES, assertClaudeReady } from "./lib/claude-engine.mjs";
 import { FAKE_MODEL_API_KEY, fakeModelEnv, isTitleCall, parseFakeModelArg, startFakeModel } from "./lib/fake-model.mjs";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
@@ -1103,8 +1104,6 @@ const ISSUER = `${PUBLIC_URL}/idp/realms/stigmer`;
 const CONSOLE_CLIENT = "stigmer-console";
 const cliEntry = join(repoRoot, "client-apps", "cli", "src", "cli", "stigmer.ts");
 const tsxBin = join(repoRoot, "node_modules", ".bin", "tsx");
-/** The CLI's device sign-in line (client-apps/cli/src/auth/device.ts), restated: the install layer imports no CLI source. */
-const DEVICE_CODE = /To sign in, open (\S+) and enter ([A-Z0-9]{4}-[A-Z0-9]{4})/;
 
 /** The stand-in browser `stigmer auth login` opens: walks the sign-in as the owner, then hands the code to the CLI's loopback callback. */
 const CLI_BROWSER = `
