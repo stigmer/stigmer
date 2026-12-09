@@ -165,7 +165,7 @@
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, openSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -199,6 +199,7 @@ import {
   olderRelease,
   stalePluginProblems,
   stopProcessGroup,
+  stopProcessesIn,
   streamDigest,
   toolResultsSeen,
 } from "./lib/coding-agent-door.mjs";
@@ -418,28 +419,16 @@ function filesUnder(dir) {
 }
 
 /**
- * Stops the copy of the app the coding agent left running on `port` (the
- * guide hands the person the app running), so the walk's own copy can take
- * the port: each process listening there whose working folder is the app's,
- * by its exact pid; anything else on the port is left alone.
+ * Stops everything left working in `dir` (lib/coding-agent-door.mjs
+ * `stopProcessesIn`) and says what it stopped in one line: a count and at
+ * most five of them. The guide hands the person their app running, so the
+ * coding agent's `npm run dev` tree is still there when it exits.
  */
-function stopLeftoverApp(port, appDir) {
-  const listening = spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout.split("\n").filter(Boolean);
-  for (const pid of listening) {
-    const cwd = /^n(.*)$/m.exec(spawnSync("lsof", ["-a", "-p", pid, "-d", "cwd", "-Fn"], { encoding: "utf8" }).stdout)?.[1] ?? "";
-    log(`port ${port} is held by pid ${pid}, working in ${cwd || "(unknown)"}`);
-    if (cwd !== "" && realpathSync(cwd).startsWith(realpathSync(appDir))) {
-      log(`stopping the app the coding agent left on port ${port} (pid ${pid})`);
-      try {
-        process.kill(Number(pid), "SIGTERM");
-      } catch {
-        // Already gone.
-      }
-    }
-  }
-  for (let i = 0; i < 20 && spawnSync("lsof", ["-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout.trim() !== ""; i++) {
-    spawnSync("sleep", ["0.5"]);
-  }
+async function stopLeftovers(dir, what) {
+  const stopped = await stopProcessesIn(dir);
+  if (stopped.length === 0) return;
+  const sample = stopped.slice(0, 5).map(({ pid, command, signal }) => `${pid} ${command} (${signal})`);
+  log(`stopped ${stopped.length} process(es) left working in ${what}: ${sample.join(", ")}${stopped.length > 5 ? ", …" : ""}`);
 }
 
 /** Playwright's Chromium, from this checkout's install. */
@@ -790,8 +779,10 @@ async function main() {
         : { port: appPort, toolsUrl: undefined };
     if (args.repo === "empty") log(`the shop starts on port ${shop.port}, its tools at ${shop.toolsUrl}`);
     const appLogPath = join(scratch, "app.log");
-    const startApp = () => {
-      stopLeftoverApp(shop.port, appDir);
+    // The coding agent's copy of the app, its whole tree, is stopped first,
+    // so the walk's own copy can take the port.
+    const startApp = async () => {
+      await stopLeftovers(appDir, "the app's folder");
       const appLog = openSync(appLogPath, "w");
       return spawn("npx", ["next", "dev", "-p", String(shop.port)], {
         cwd: appDir,
@@ -801,14 +792,14 @@ async function main() {
         detached: true,
       });
     };
-    app = startApp();
+    app = await startApp();
     const appUrl = `http://localhost:${shop.port}`;
     for (let i = 0, restarted = false; i < 120; i++) {
       // A copy the coding agent left may take the port after the check above; stop it and start once more.
       if (!restarted && existsSync(appLogPath) && readFileSync(appLogPath, "utf8").includes("EADDRINUSE")) {
         restarted = true;
         log(`port ${shop.port} was taken as the app started; stopping what holds it and starting the app again`);
-        app = startApp();
+        app = await startApp();
       }
       if (!readFileSync(appLogPath, "utf8").includes("EADDRINUSE") && (await fetch(appUrl).then((r) => r.ok).catch(() => false))) break;
       await new Promise((r) => setTimeout(r, 1000));
@@ -878,6 +869,12 @@ async function main() {
     await stopProcessGroup(app);
     await registry?.close();
     await stage?.stop();
+    // What the coding agent left running in the scratch (its `npm run dev`
+    // when the walk stopped before starting its own app) would keep writing
+    // into the folder as it is removed (stigmer/stigmer#3718).
+    await stopLeftovers(scratch, "the walk's folder").catch((error) =>
+      log(`what was left working in the walk's folder could not all be stopped: ${error instanceof Error ? error.message : String(error)}`),
+    );
     if (target !== undefined) {
       await target.cleanup().catch((error) => log(`the target's cleanup failed: ${error instanceof Error ? error.message : String(error)}`));
     }
@@ -898,7 +895,15 @@ async function main() {
         log(`the evidence could not be copied to ${to}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    if (!args.keep) rmSync(scratch, { recursive: true, force: true });
+    // The verdict is written: a folder that will not go is said, not thrown,
+    // so the exit follows the walk's own result.
+    if (!args.keep) {
+      try {
+        rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch (error) {
+        log(`the walk's folder is left behind at ${scratch}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
 }
 

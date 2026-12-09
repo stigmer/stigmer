@@ -16,7 +16,14 @@
  * The walk's app (`next dev`, started detached in its own process group) is
  * stopped with stopProcessGroup before the scratch folder is removed: Next
  * keeps writing `.next/` after SIGTERM, and a removal racing it fails with
- * ENOTEMPTY after the walk has passed (stigmer/stigmer#3154).
+ * ENOTEMPTY after the walk has passed (stigmer/stigmer#3154). What the
+ * coding agent itself left running is not the walk's child: the guide hands
+ * the person their app running, so `npm run dev` and the tree under it
+ * (`next dev`, its server, its workers) outlive the agent. stopProcessesIn
+ * stops every process whose working folder is in the walk's folder, by exact
+ * pid, read from lsof's working-folder table (workingFolders), and waits
+ * until none is left: stopping only the port's listener left its parent
+ * writing `.next/cache` while the folder was removed (stigmer/stigmer#3718).
  *
  * A walk that fails prints a digest of the coding agent's stream
  * (streamDigest): every tool call Claude Code refused, and the last calls it
@@ -45,8 +52,8 @@
  * Plain node, no dependencies, like its neighbours.
  */
 
-import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, posix } from "node:path";
 
@@ -436,6 +443,102 @@ export async function stopProcessGroup(child, { graceMs = 10_000, pollMs = 50 } 
   }
   if (await waitGone(5_000)) return "killed";
   throw new Error(`process group ${pid} still has members after SIGKILL`);
+}
+
+/**
+ * Every process's working folder, from lsof's working-folder table (one `p`
+ * line per process, then its command `c` and folder `n`). lsof that cannot
+ * run, or that ends in error with nothing listed, throws naming the tool:
+ * an empty list there would leave a running tree unseen.
+ */
+export function workingFolders({ lsof = "lsof" } = {}) {
+  const result = spawnSync(lsof, ["-a", "-d", "cwd", "-Fpcn"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (result.error !== undefined) {
+    throw new Error(`${lsof} could not run, so the processes working in the walk's folder cannot be found: ${result.error.message}`);
+  }
+  if (result.status !== 0 && result.stdout.trim() === "") {
+    throw new Error(`${lsof} exited ${result.status ?? result.signal} and listed nothing, so the processes working in the walk's folder cannot be found: ${oneLine(result.stderr)}`);
+  }
+  const processes = [];
+  let current;
+  for (const line of result.stdout.split("\n")) {
+    const value = line.slice(1);
+    if (line.startsWith("p")) {
+      current = { pid: Number(value), command: "", cwd: "" };
+      processes.push(current);
+    } else if (current !== undefined && line.startsWith("c")) {
+      current.command = value;
+    } else if (current !== undefined && line.startsWith("n")) {
+      current.cwd = value;
+    }
+  }
+  return processes.filter((entry) => Number.isInteger(entry.pid) && entry.cwd !== "");
+}
+
+/** Whether `path`, resolved, is `root` or under it (`root` already resolved). */
+function within(root, path) {
+  let real = path;
+  try {
+    real = realpathSync(path);
+  } catch {
+    // A folder already removed is compared as lsof named it.
+  }
+  return real === root || real.startsWith(`${root}/`);
+}
+
+/** Whether `pid` is still running (signal 0 probes without signalling). */
+function pidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === "EPERM";
+  }
+}
+
+/**
+ * Stop every process working in `dir` or under it, by exact pid, and wait
+ * until none is left: SIGTERM to each, then, after `graceMs`, SIGKILL to
+ * whatever still works there (a process started during the grace included),
+ * then a last read. Never signals a process working elsewhere, nor this one.
+ * Resolves to what it stopped ({ pid, command, signal }: the last signal
+ * sent), empty when nothing was running; throws when a process is still
+ * there after SIGKILL. `list` is the process table (workingFolders).
+ */
+export async function stopProcessesIn(dir, { graceMs = 10_000, pollMs = 50, list = workingFolders } = {}) {
+  const root = realpathSync(dir);
+  const inDir = () => list().filter((entry) => entry.pid !== process.pid && within(root, entry.cwd));
+  const stopped = new Map();
+  const send = (entries, signal) => {
+    for (const { pid, command } of entries) {
+      try {
+        process.kill(pid, signal);
+        stopped.set(pid, { pid, command, signal });
+      } catch (error) {
+        if (error?.code !== "ESRCH") throw error;
+      }
+    }
+  };
+  const waitGone = async (entries, ms) => {
+    for (const end = Date.now() + ms; Date.now() < end; ) {
+      if (!entries.some(({ pid }) => pidAlive(pid))) return;
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+    }
+  };
+  const first = inDir();
+  if (first.length === 0) return [];
+  send(first, "SIGTERM");
+  await waitGone(first, graceMs);
+  const left = inDir();
+  if (left.length > 0) {
+    send(left, "SIGKILL");
+    await waitGone(left, 5_000);
+    const still = inDir();
+    if (still.length > 0) {
+      throw new Error(`still working in ${dir} after SIGKILL: ${still.map(({ pid, command }) => `${pid} ${command}`).join(", ")}`);
+    }
+  }
+  return [...stopped.values()];
 }
 
 /** One line of a digest: whitespace folded, at most `max` characters. */

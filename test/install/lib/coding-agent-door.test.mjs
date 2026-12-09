@@ -24,6 +24,13 @@
 // killed (as `claude -p` was measured to on 2026-12-09), keeps that command
 // alive while the hold is pending and loses it once the hold settles or its
 // bound runs out; with no hold, at once, as before (stigmer/stigmer#3720).
+// What the coding agent left running in the walk's folder is stopped whole,
+// by exact pid from the working-folder table, before the folder is removed:
+// a tree shaped like `npm run dev` (a parent that does not listen, and a
+// server under it that does, both writing `.next/cache`) is gone and the
+// folder removes cleanly, a process working elsewhere is left alone, one
+// that ignores SIGTERM is killed, and an lsof that cannot run is a failure
+// naming it, never an empty table (stigmer/stigmer#3718).
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
 // prose beside it.
@@ -35,7 +42,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, runClaude, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, streamDigest, withoutTags } from "./coding-agent-door.mjs";
+import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, runClaude, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, stopProcessesIn, streamDigest, withoutTags, workingFolders } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -338,6 +345,120 @@ test("stopProcessGroup kills a group that ignores SIGTERM after its grace, and r
     rmSync(dir, { recursive: true, force: true, maxRetries: 10 });
     rmSync(`${dir}-writer.cjs`, { force: true });
   }
+});
+
+/**
+ * A tree shaped like the coding agent's `npm run dev`: a parent ("dev") that
+ * does not listen, and a server under it that does; both write `.next/cache`
+ * in their working folder every 20 ms, outlive their own parent, and stop
+ * themselves after 30 s so a failed test cannot leave them running.
+ */
+const DEV_TREE = String.raw`
+const { mkdirSync, writeFileSync } = require("node:fs");
+const { spawn } = require("node:child_process");
+const { createServer } = require("node:net");
+const { join } = require("node:path");
+const [role, ignoreTerm] = process.argv.slice(2);
+setTimeout(() => process.exit(0), 30000);
+const cache = join(process.cwd(), ".next", "cache");
+let n = 0;
+setInterval(() => { const d = join(cache, role + "-" + n++); mkdirSync(d, { recursive: true }); writeFileSync(join(d, "f"), "x"); }, 20);
+process.on("SIGTERM", () => { if (ignoreTerm !== "1") setTimeout(() => process.exit(0), 300); });
+if (role === "dev") spawn(process.execPath, [__filename, "server", ignoreTerm], { stdio: "ignore" });
+else createServer().listen(0, "127.0.0.1");
+`;
+
+function devTree(appDir, { ignoreTerm = false } = {}) {
+  const script = `${appDir}-tree.cjs`;
+  writeFileSync(script, DEV_TREE);
+  mkdirSync(join(appDir, ".next", "cache"), { recursive: true });
+  return spawn(process.execPath, [script, "dev", ignoreTerm ? "1" : "0"], { cwd: appDir, detached: true, stdio: "ignore" });
+}
+
+async function untilTreeWrites(appDir) {
+  await untilWritten(join(appDir, ".next", "cache"), "server-");
+  await untilWritten(join(appDir, ".next", "cache"), "dev-");
+}
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function killTree(child) {
+  try {
+    process.kill(-child.pid, "SIGKILL");
+  } catch {
+    /* already gone */
+  }
+}
+
+test("stopProcessesIn stops the whole tree the coding agent left in the folder, not only its listener, and the folder then removes cleanly", async () => {
+  const scratch = mkdtempSync(join(tmpdir(), "door-leftover-"));
+  const appDir = join(scratch, "shop");
+  mkdirSync(appDir);
+  const tree = devTree(appDir);
+  try {
+    await untilTreeWrites(appDir);
+    const working = workingFolders().filter(({ cwd }) => cwd.endsWith("/shop"));
+    assert.equal(working.length, 2, `the table lists the parent and its server: ${JSON.stringify(working)}`);
+    const stopped = await stopProcessesIn(scratch);
+    assert.deepEqual(stopped.map(({ pid }) => pid).sort(), working.map(({ pid }) => pid).sort());
+    assert.ok(stopped.every(({ signal, command }) => signal === "SIGTERM" && command !== ""));
+    assert.ok(stopped.every(({ pid }) => !alive(pid)));
+    rmSync(scratch, { recursive: true });
+    assert.equal(existsSync(scratch), false);
+    assert.deepEqual(await stopProcessesIn(tmpdir(), { list: () => [] }), []);
+  } finally {
+    killTree(tree);
+    rmSync(scratch, { recursive: true, force: true, maxRetries: 10 });
+    rmSync(`${appDir}-tree.cjs`, { force: true });
+  }
+});
+
+test("stopProcessesIn leaves a process working outside the folder alone, and never signals itself", async () => {
+  const scratch = mkdtempSync(join(tmpdir(), "door-leftover-"));
+  const elsewhere = mkdtempSync(join(tmpdir(), "door-elsewhere-"));
+  const outside = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { cwd: elsewhere, detached: true, stdio: "ignore" });
+  try {
+    for (let i = 0; i < 200 && !workingFolders().some(({ pid }) => pid === outside.pid); i++) await new Promise((r) => setTimeout(r, 10));
+    const table = [
+      { pid: outside.pid, command: "node", cwd: elsewhere },
+      { pid: process.pid, command: "node", cwd: scratch },
+    ];
+    assert.deepEqual(await stopProcessesIn(scratch, { list: () => table }), []);
+    assert.deepEqual(await stopProcessesIn(scratch), []);
+    assert.equal(alive(outside.pid), true);
+    assert.equal(alive(process.pid), true);
+  } finally {
+    killTree(outside);
+    rmSync(scratch, { recursive: true, force: true });
+    rmSync(elsewhere, { recursive: true, force: true });
+  }
+});
+
+test("stopProcessesIn kills what ignores SIGTERM after its grace, and an lsof that cannot run fails naming it", async () => {
+  const scratch = mkdtempSync(join(tmpdir(), "door-leftover-"));
+  const appDir = join(scratch, "shop");
+  mkdirSync(appDir);
+  const tree = devTree(appDir, { ignoreTerm: true });
+  try {
+    await untilTreeWrites(appDir);
+    const stopped = await stopProcessesIn(scratch, { graceMs: 300 });
+    assert.equal(stopped.length, 2);
+    assert.ok(stopped.every(({ signal, pid }) => signal === "SIGKILL" && !alive(pid)));
+    rmSync(scratch, { recursive: true });
+  } finally {
+    killTree(tree);
+    rmSync(scratch, { recursive: true, force: true, maxRetries: 10 });
+    rmSync(`${appDir}-tree.cjs`, { force: true });
+  }
+  assert.throws(() => workingFolders({ lsof: "/nonexistent/lsof" }), /\/nonexistent\/lsof could not run/);
+  assert.throws(() => workingFolders({ lsof: "false" }), /false exited 1 and listed nothing/);
 });
 
 /** Stream-json lines in Claude Code 2.1.325's shape, from the walk's kept stream, cut to the parts the digest reads. */
