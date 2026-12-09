@@ -222,7 +222,7 @@ const BY_KIND: Readonly<Record<string, Entry>> = {
   turn_length: {
     tone: "paused",
     pill: "Paused at a limit",
-    headline: "This turn waited for approval too many times to go on as one turn.",
+    headline: "This turn waited for approvals or pauses too many times to go on as one turn.",
     fixer: `${KEPT} Continue sends "Continue" as your next message, and it carries on.`,
     reader: KEPT,
     act: "continue",

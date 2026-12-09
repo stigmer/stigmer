@@ -172,7 +172,7 @@ describe("describeTurnEnding", () => {
     expect(describeTurnEnding({ turn, viewer: MEMBER })).toEqual({
       tone: "paused",
       pill: "Paused at a limit",
-      headline: "This turn waited for approval too many times to go on as one turn.",
+      headline: "This turn waited for approvals or pauses too many times to go on as one turn.",
       comfort: 'What it finished is kept: 3 of 4 to-dos are done. Continue sends "Continue" as your next message, and it carries on.',
       stepNote: "Paused here",
       act: "continue",

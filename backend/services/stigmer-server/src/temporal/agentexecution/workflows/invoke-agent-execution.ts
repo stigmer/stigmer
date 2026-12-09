@@ -88,20 +88,24 @@
  *     needs none. File review never holds a turn (stigmer#1471): a turn
  *     with review on ends with its edits applied, and its change sets are
  *     decided after it.
- *   - The turn's length (../turn-length.ts, stigmer#3663): no count of
- *     approval rounds ends a turn whose asks are answered. Before each
- *     round the loop reads the turn's history (`workflowInfo()`), and a
- *     history at about 80% of Temporal's default limits ends the turn as
- *     a deliberate limit: RUN_TERMINATED, `budget_reached` / `turn_length`,
- *     with a person's sentence; the workflow then releases its place,
- *     starts the session's queued turn and completes, as it does when the
- *     runner ends a turn at its cost cap. No `patched()` id is needed: the
- *     check differs from the count it replaced only past round 100 of an
- *     attempt (a history that already failed there) or past 40,000 events
- *     (no history of 100 rounds is near: about 1,400), the history's
- *     length and size come with each activation so a replay reads what the
- *     run read, and the ending's write is on a path no recorded history
- *     took.
+ *   - The turn's length (../turn-length.ts, stigmer#3663, stigmer#3703):
+ *     no count of a person's acts ends a turn, neither answered asks nor
+ *     pauses. Before the turn does more work after one (before each
+ *     approval round, and on each resume, in the main loop and in the wait
+ *     for room, before the resumed or waiting status is written), it reads
+ *     its history (`workflowInfo()`, endIfTurnIsFull), and a history at
+ *     about 80% of Temporal's default limits ends the turn as a deliberate
+ *     limit: RUN_TERMINATED, `budget_reached` / `turn_length`, with a
+ *     person's sentence; the workflow then releases its place, starts the
+ *     session's queued turn and completes, as it does when the runner ends
+ *     a turn at its cost cap. A pause is always written PAUSED: the check
+ *     is at the resume, not the pause. No `patched()` id is needed: the
+ *     check differs from the counts it replaced only past round 100 of an
+ *     attempt or pause 100 of a turn (histories that already failed
+ *     there) or past 40,000 events (no history of 100 rounds or pauses is
+ *     near: about 1,400 and 1,450, measured), the history's length and size
+ *     come with each activation so a replay reads what the run read, and
+ *     the ending's write is on a path no recorded history took.
  *   - The previous turn's file review closes first: a message turn's
  *     workflow runs the CloseFileReview local activity before the runner,
  *     keeping the previous turn's undecided edits now that this message
@@ -262,9 +266,6 @@ const MAX_ZERO_GATE_CYCLES = 3;
  * records it.
  */
 export const HITL_FRESH_ANSWER_PATCH_ID = "hitl-wait-for-fresh-answer";
-
-/** Maximum pause/resume cycles — prevents infinite loops. */
-const MAX_PAUSE_CYCLES = 100;
 
 /**
  * Bounds auto-resume attempts for interrupted activities (worker died /
@@ -748,7 +749,7 @@ async function executeDeterministicStateFlow(
   const executionId = input.execution_id;
   const sessionId = input.session_id;
 
-  const pauseCyclesWaiting = await waitForSandboxRoom(input, signals, place);
+  await waitForSandboxRoom(input, signals, place);
 
   log.info("Step 1: Ensuring thread", { sessionId, agentId: input.agent_id });
   const ensureThread = newEnsureThreadProxy(activityTaskQueue);
@@ -778,7 +779,6 @@ async function executeDeterministicStateFlow(
     activityLabel: executeActivity,
     signals,
     isWorkflowCancelled,
-    pauseCyclesSpent: pauseCyclesWaiting,
     // A parked turn holds no place on a shared runner (../shared-turn.ts).
     onPark: () => releaseSharedPlace(input, place),
     executeWithHitl: () =>
@@ -816,12 +816,12 @@ async function executeDeterministicStateFlow(
  * with the waiting phase text and asks again `sandboxWaitBackoffMs` apart,
  * until another answer or the input's limit. Any answer but "no room" goes
  * on exactly as before the wait existed: `failed` keeps its stamped root
- * cause and the runner activity's own window. Returns the pause cycles it
- * spent, which count against the turn's MAX_PAUSE_CYCLES.
+ * cause and the runner activity's own window.
  *
  * A pause while it waits is taken in the sleep: the run is written PAUSED
- * with cause `user` and takes no sandbox; on resume it is written waiting
- * again and the wait starts over, so a pause spends none of the limit. The
+ * with cause `user` and takes no sandbox; on resume the turn checks its
+ * history (endIfTurnIsFull), is written waiting again and the wait starts
+ * over, so a pause spends none of the limit. The
  * waiting write repeats on every "no room" (a session event is appended
  * only when the phase changes, so repeats are quiet), which also heals a
  * recover's IN_PROGRESS write that lands after the first one. `Date.now()`
@@ -831,13 +831,12 @@ async function waitForSandboxRoom(
   input: InvokeAgentExecutionWorkflowInput,
   signals: SignalBuffers,
   place: SharedPlace,
-): Promise<number> {
+): Promise<void> {
   const ask = placeAskOf(input);
   if (ask === undefined || (ask.kind === "sandbox" && !patched(SANDBOX_WAIT_PATCH_ID))) {
-    return 0;
+    return;
   }
-  const wait = await askForRoom(input, ask, signals, "here", place);
-  return wait.pauseCycles;
+  await askForRoom(input, ask, signals, "here", place);
 }
 
 /**
@@ -939,8 +938,6 @@ async function releaseSharedPlace(
 
 /** What one wait for room came to. */
 interface RoomWait {
-  /** Pause cycles taken while waiting; only a wait that takes its own pauses spends any. */
-  readonly pauseCycles: number;
   /** Whether the last ask followed a "no room", so the run was written PENDING. */
   readonly waited: boolean;
 }
@@ -1006,7 +1003,7 @@ async function askForRoom(
           outcome,
         });
       }
-      return { pauseCycles, waited: since !== undefined };
+      return { waited: since !== undefined };
     }
 
     const now = Date.now();
@@ -1049,12 +1046,6 @@ async function askForRoom(
 
     const reason = signals.pauseQueue.shift() ?? "";
     pauseCycles++;
-    if (pauseCycles > MAX_PAUSE_CYCLES) {
-      log.error("Max pause cycles reached", { executionId, cycles: pauseCycles });
-      throw new Error(
-        `max pause cycles (${MAX_PAUSE_CYCLES}) reached - possible infinite loop`,
-      );
-    }
     log.info("Paused while waiting for a sandbox; waiting for resume signal", {
       executionId,
       reason,
@@ -1069,6 +1060,7 @@ async function askForRoom(
       "Failed to persist PAUSED status (non-fatal)",
     );
     await signals.consumeResume();
+    endIfTurnIsFull(executionId, "a resume", pauseCycles);
     log.info("Resumed; waiting for a sandbox again", { executionId, pauseCycle: pauseCycles });
     await persistWaitingStatus(executionId, waitingPhaseText(ask));
     since = undefined;
@@ -1228,13 +1220,39 @@ async function closePreviousFileReview(
 
 // ─── The shared pause/recovery loop ─────────────────────────────────────
 
+/**
+ * The one rule of the turn's length (module header, ../turn-length.ts):
+ * before the turn does more work after a person's act (`after`: an
+ * answered ask or a resume), it checks that its history has room, and a
+ * full one throws TurnTooLong, which the flow's ending writes as the
+ * limit. The turn is about to outgrow what Temporal keeps for one
+ * workflow, so it ends itself before the engine terminates it with no
+ * ending at all. `cycle` is the act's number, for the log only.
+ */
+function endIfTurnIsFull(
+  executionId: string,
+  after: "an answer" | "a resume",
+  cycle: number,
+): void {
+  const history = workflowInfo();
+  if (!turnHistoryFull(history)) {
+    return;
+  }
+  log.error("The turn's history is full; ending it at its length limit", {
+    executionId,
+    after,
+    cycle,
+    historyLength: history.historyLength,
+    historySize: history.historySize,
+  });
+  throw new TurnTooLong();
+}
+
 interface PauseRecoveryOptions {
   readonly executionId: string;
   readonly activityLabel: DeterministicStateActivityName;
   readonly signals: SignalBuffers;
   readonly isWorkflowCancelled: () => boolean;
-  /** Pause cycles the turn already spent waiting for a sandbox; they count against MAX_PAUSE_CYCLES. */
-  readonly pauseCyclesSpent: number;
   /** Runs when the turn parks on a pause, before it waits for resume (a shared turn gives back its place). */
   readonly onPark: () => Promise<void>;
   readonly executeWithHitl: () => Promise<RunnerActivityResult>;
@@ -1255,7 +1273,7 @@ async function runWithPauseAndRecovery(
   const { executionId, activityLabel, signals, isWorkflowCancelled } = options;
 
   let finalResult: RunnerActivityResult;
-  let pauseCycle = options.pauseCyclesSpent;
+  let pauseCycle = 0;
   let recoveryCycle = 0;
   const recoveryInstants: number[] = [];
 
@@ -1268,14 +1286,9 @@ async function runWithPauseAndRecovery(
 
     if (attempt.error !== undefined && attempt.pauseRequested) {
       // Activity (or HITL wait) was cancelled FOR PAUSE — the checkpoint
-      // is saved; block on resume, then re-invoke from it.
+      // is saved; block on resume, then re-invoke from it. A person's
+      // pauses are never counted: the turn's history bounds them.
       pauseCycle++;
-      if (pauseCycle > MAX_PAUSE_CYCLES) {
-        log.error("Max pause cycles reached", { executionId, cycles: pauseCycle });
-        throw new Error(
-          `max pause cycles (${MAX_PAUSE_CYCLES}) reached - possible infinite loop`,
-        );
-      }
 
       log.info("Execution paused — checkpoint saved, waiting for resume signal", {
         executionId,
@@ -1295,6 +1308,7 @@ async function runWithPauseAndRecovery(
 
       await options.onPark();
       await signals.consumeResume();
+      endIfTurnIsFull(executionId, "a resume", pauseCycle);
       log.info("Resume signal received — restarting activity from checkpoint", {
         executionId,
         pauseCycle,
@@ -1503,19 +1517,7 @@ async function executeWithHitlLoop(
   let zeroGateCycles = 0;
   while (phase === RunPhase.RUN_WAITING_FOR_APPROVAL) {
     approvalCycle++;
-    const history = workflowInfo();
-    if (turnHistoryFull(history)) {
-      // The turn is about to outgrow what Temporal keeps for one workflow
-      // (../turn-length.ts): it ends itself, as a limit, before the engine
-      // terminates it with no ending at all.
-      log.error("The turn's history is full; ending it at its length limit", {
-        executionId,
-        cycle: approvalCycle,
-        historyLength: history.historyLength,
-        historySize: history.historySize,
-      });
-      throw new TurnTooLong();
-    }
+    endIfTurnIsFull(executionId, "an answer", approvalCycle);
 
     await persistFinalStatus(
       executionId,

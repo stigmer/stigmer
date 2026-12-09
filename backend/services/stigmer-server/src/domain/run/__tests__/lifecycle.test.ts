@@ -33,6 +33,10 @@
  *     messages wait in its queue, each before the engine is touched; a
  *     resume with only its own messages waiting goes ahead; terminate drops
  *     the session's queue;
+ *   - pause and resume write only over the phase they validated
+ *     (stigmer#3703): a run whose workflow ended it between the RPC's
+ *     load and its write is left as it ended, no observer hears of a
+ *     transition, and the RPC returns the run as stored;
  *   - the pause/record race: the lifecycle persist rides the row-locked
  *     write, so a concurrent write to the run's file record is never
  *     clobbered (the 50-iteration regression).
@@ -320,6 +324,20 @@ async function seedExecution(init: {
     }),
   );
   return id;
+}
+
+/**
+ * What the workflow writes when it ends a turn at its length limit
+ * (temporal/agentexecution/turn-length.ts), written here as the workflow's
+ * own status write would land: straight to the store, under its lock.
+ */
+async function endRunAsTurnLength(id: string): Promise<void> {
+  await store.updateResource(ApiResourceKind.run, id, RunSchema, (loaded) => {
+    loaded.status!.phase = RunPhase.RUN_TERMINATED;
+    loaded.status!.stopCause = "budget_reached";
+    loaded.status!.stopDetail = create(StigmerStopDetailSchema, { kind: "turn_length" });
+    loaded.status!.completedAt = "2026-12-09T10:00:00Z";
+  });
 }
 
 /**
@@ -834,6 +852,64 @@ describe("lifecycle pipelines", () => {
     expect(resumed).toEqual([id]);
     expect(result.status?.phase).toBe(RunPhase.RUN_IN_PROGRESS);
     expect(result.status?.completedAt).toBe("");
+  });
+
+  // stigmer#3703: the workflow may end the turn on the very signal the RPC
+  // sends (a resumed turn whose history is full), and its ending can land
+  // between the RPC's load and its phase write. The write applies only to
+  // the phase the RPC validated, so the ending stands.
+  it("resume leaves a run that ended between its load and its write as it ended (stigmer#3703)", async () => {
+    const observed: RunStatusTransition[] = [];
+    const deps: LifecycleDeps = {
+      ...lifecycleDeps(
+        connected(
+          stubConnectedEngine({
+            signalResume: async (executionId) => {
+              await endRunAsTurnLength(executionId);
+            },
+          }),
+        ),
+      ),
+      statusObservers: [(t) => void observed.push(t)],
+    };
+    const id = await seedExecution({ phase: RunPhase.RUN_PAUSED });
+
+    const result = await resumeExecution(deps, resumeInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase, "the ending stands").toBe(RunPhase.RUN_TERMINATED);
+    expect(stored.status?.stopCause).toBe("budget_reached");
+    expect(stored.status?.stopDetail?.kind).toBe("turn_length");
+    expect(stored.status?.completedAt).not.toBe("");
+    expect(result.status?.phase, "the caller sees the run as it is").toBe(RunPhase.RUN_TERMINATED);
+    expect(result.status?.stopDetail?.kind).toBe("turn_length");
+    expect(observed, "nothing was written, so no observer hears of a transition").toEqual([]);
+  });
+
+  it("pause leaves a run that ended between its load and its write as it ended (stigmer#3703)", async () => {
+    const observed: RunStatusTransition[] = [];
+    const deps: LifecycleDeps = {
+      ...lifecycleDeps(
+        connected(
+          stubConnectedEngine({
+            signalPause: async (executionId) => {
+              await endRunAsTurnLength(executionId);
+            },
+          }),
+        ),
+      ),
+      statusObservers: [(t) => void observed.push(t)],
+    };
+    const id = await seedExecution({ phase: RunPhase.RUN_IN_PROGRESS });
+
+    const result = await pauseExecution(deps, pauseInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase, "the ending stands").toBe(RunPhase.RUN_TERMINATED);
+    expect(stored.status?.stopCause).toBe("budget_reached");
+    expect(stored.status?.stopDetail?.kind).toBe("turn_length");
+    expect(result.status?.phase, "the caller sees the run as it is").toBe(RunPhase.RUN_TERMINATED);
+    expect(observed, "nothing was written, so no observer hears of a transition").toEqual([]);
   });
 
   it("recover runs terminate → re-plan → fresh start → clears error", async () => {
