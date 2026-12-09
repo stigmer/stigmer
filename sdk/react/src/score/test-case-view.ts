@@ -1,0 +1,216 @@
+/**
+ * Pure view logic for "Make a test case": the name a case gets, the
+ * agent's own eval, the eval a case is saved to, a refusal said as who may
+ * do the act, and an eval run's one case read as tries and a verdict.
+ *
+ * The case name mirrors the server's suggestion
+ * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`,
+ * `suggestCaseName`), so the panel names the case it sends and can run
+ * exactly that case afterwards; the server checks the name again.
+ *
+ * Pinned by `__tests__/test-case-view.test.ts`.
+ */
+
+import { isPermissionDenied, StigmerError } from "@stigmer/client";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import {
+  EvalRunPhase,
+  EvalRunTryState,
+  type EvalRunTry,
+} from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+
+/** The longest case name the server suggests. */
+const MAX_CASE_NAME = 48;
+/** The longest slug a resource holds (`commons/apiresource/metadata.proto`). */
+const MAX_SLUG = 63;
+/** What the agent's own eval appends to the agent's slug. */
+const OWN_EVAL_SUFFIX = "-evals";
+/** The name of a case whose request has no letters or digits. */
+const DEFAULT_CASE_NAME = "case-from-run";
+/** Names a suite's root keeps for itself; a case so named gains "-case". */
+const RESERVED_CASE_NAMES: ReadonlySet<string> = new Set(["mocks", "results"]);
+
+/** The cost limit of a "Run it now", in US dollars. */
+export const RUN_IT_NOW_MAX_COST_USD = 2;
+
+/** A case name from a request, as the server suggests one. */
+export function suggestCaseName(request: string): string {
+  const words = request
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter((word) => word !== "");
+  let name = "";
+  for (const word of words) {
+    const next = name === "" ? word : `${name}-${word}`;
+    if (next.length > MAX_CASE_NAME) break;
+    name = next;
+  }
+  const suggested =
+    name !== ""
+      ? name
+      : (words[0]?.slice(0, MAX_CASE_NAME) ?? DEFAULT_CASE_NAME);
+  return RESERVED_CASE_NAMES.has(suggested) ? `${suggested}-case` : suggested;
+}
+
+/** The case name to try after `attempt` names were taken: the name, then "-2", "-3"... */
+export function caseNameAttempt(base: string, attempt: number): string {
+  if (attempt === 0) return base;
+  const suffix = `-${attempt + 1}`;
+  return `${base.slice(0, MAX_SLUG - suffix.length).replace(/[-.]+$/, "")}${suffix}`;
+}
+
+/** The agent's own eval, `<agent slug>-evals`, the slug cut so the name fits a slug. */
+export function ownEvalSlug(agentSlug: string): string {
+  const room = MAX_SLUG - OWN_EVAL_SUFFIX.length;
+  const base = agentSlug.slice(0, room).replace(/-+$/, "");
+  return `${base}${OWN_EVAL_SUFFIX}`;
+}
+
+/** What a save was refused for, in words that say who may do it. */
+export function saveRefusalText(
+  error: Error,
+  evalSlug: string,
+  makesEval: boolean,
+): string {
+  if (isPermissionDenied(error)) {
+    return makesEval
+      ? "Only people who may create agents in this organization can make an eval."
+      : `Only editors of ${evalSlug} can add to it.`;
+  }
+  if (error instanceof StigmerError && error.code === "already-exists")
+    return `${evalSlug} already holds a case of that name.`;
+  return `The test could not be saved: ${error.message}`;
+}
+
+/** What a "Run it now" was refused for, in words. */
+export function runRefusalText(error: Error, agentSlug: string): string {
+  if (isPermissionDenied(error))
+    return `Only editors of ${agentSlug} can run its tests.`;
+  return `The test could not be started: ${error.message}`;
+}
+
+/** One try of the case, as the panel lists it. */
+export interface TryView {
+  readonly index: number;
+  readonly verdict:
+    | "passed"
+    | "failed"
+    | "not graded"
+    | "error"
+    | "running"
+    | "waiting";
+  /** Why: the failure, the not-graded reason or the error; empty for a pass or a try not finished. */
+  readonly why: string;
+  readonly runId: string;
+}
+
+/** The case's progress, or its verdict once the eval run has ended. */
+export type CaseRunView =
+  | {
+      readonly kind: "running";
+      readonly finished: number;
+      readonly total: number;
+      readonly tries: readonly TryView[];
+    }
+  | {
+      readonly kind: "ended";
+      readonly passed: boolean;
+      readonly passedTries: number;
+      readonly total: number;
+      readonly tries: readonly TryView[];
+    }
+  | { readonly kind: "not-run"; readonly reason: string };
+
+/** Reads the one case `caseName` of an eval run started for it. */
+export function caseRunViewOf(evalRun: EvalRun, caseName: string): CaseRunView {
+  const status = evalRun.status;
+  const active =
+    status?.phase === EvalRunPhase.pending ||
+    status?.phase === EvalRunPhase.running ||
+    status?.phase === undefined ||
+    status.phase === EvalRunPhase.unspecified;
+  const entry = (status?.evals ?? [])
+    .flatMap((source) => source.cases)
+    .find((c) => c.caseName === caseName);
+  const target = entry?.targets[0];
+  const tries = (target?.withPlugin?.tries ?? []).map(tryViewOf);
+  const total = Math.max(tries.length, status?.triesTotal ?? 0);
+  if (active) {
+    const finished = tries.filter(
+      (t) => t.verdict !== "running" && t.verdict !== "waiting",
+    ).length;
+    return { kind: "running", finished, total, tries };
+  }
+  const reason =
+    entry?.notRunReason || target?.notRunReason || status?.error || "";
+  if (
+    entry === undefined ||
+    target === undefined ||
+    (tries.length === 0 && reason !== "")
+  ) {
+    return {
+      kind: "not-run",
+      reason:
+        reason !== "" ? reason : "The eval run ended without running the case.",
+    };
+  }
+  return {
+    kind: "ended",
+    passed: target.passed,
+    passedTries: tries.filter((t) => t.verdict === "passed").length,
+    total: tries.length,
+    tries,
+  };
+}
+
+function tryViewOf(entry: EvalRunTry): TryView {
+  const base = { index: entry.index, runId: entry.runId };
+  if (entry.error !== "")
+    return { ...base, verdict: "error", why: entry.error };
+  switch (entry.state) {
+    case EvalRunTryState.graded:
+      return entry.failure === ""
+        ? { ...base, verdict: "passed", why: "" }
+        : { ...base, verdict: "failed", why: entry.failure };
+    case EvalRunTryState.not_graded:
+      return { ...base, verdict: "not graded", why: entry.notGradedReason };
+    case EvalRunTryState.running:
+      return { ...base, verdict: "running", why: "" };
+    default:
+      return { ...base, verdict: "waiting", why: "" };
+  }
+}
+
+/** What went wrong with an answer, to prefill the case's FAIL sentence, and whose words they are. */
+export interface WentWrong {
+  readonly text: string;
+  readonly from: "note" | "judge";
+}
+
+/** The viewer's own thumbs-down note first, else the AI judge's first failing reason; `null` when neither says. */
+export function wentWrongOf(
+  ownNote: { readonly thumbsDown: boolean; readonly comment: string } | null,
+  judgeCriteria: readonly {
+    readonly failed: boolean;
+    readonly reason: string;
+  }[],
+): WentWrong | null {
+  const note = ownNote?.thumbsDown === true ? ownNote.comment.trim() : "";
+  if (note !== "") return { text: oneLine(note), from: "note" };
+  const reason =
+    judgeCriteria.find(
+      (criterion) => criterion.failed && criterion.reason.trim() !== "",
+    )?.reason ?? "";
+  return reason !== "" ? { text: oneLine(reason), from: "judge" } : null;
+}
+
+/** The longest sentence the server takes for a PASS or FAIL line. */
+export const MAX_SENTENCE = 500;
+
+/** A sentence on one line, cut to what the server takes. */
+export function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim().slice(0, MAX_SENTENCE);
+}

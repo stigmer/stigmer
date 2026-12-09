@@ -24,8 +24,11 @@ import { useSessionScores } from "./useSessionScores.js";
  * The thread's scores, shared by every {@link RunScores} it renders:
  * the session's scores read once, grouped by run, the organization each
  * run belongs to (a rating is filed there, a test case's evals are its),
- * each run's request (a run with none has no test case to make), the
- * viewer's identity, and a refetch for after a rating.
+ * each run's request (a run with none has no test case to make), the agent
+ * each run ran (a test case joins its eval and runs on it), the files sent
+ * in the conversation up to each run and how many turns came before it
+ * (what goes with a test case), the viewer's identity, and a refetch for
+ * after a rating.
  *
  * Two contexts on purpose. `RunScoresEnabledContext` is a constant the
  * thread's row renderer reads to decide whether to render the control at
@@ -40,6 +43,12 @@ export interface RunScoresData {
   readonly orgOf: (runId: string) => string;
   /** What the person typed for the run; empty when the thread lacks it. */
   readonly requestOf: (runId: string) => string;
+  /** The agent the run ran; empty for the default assistant or before the run records it. */
+  readonly agentIdOf: (runId: string) => string;
+  /** The files sent in the run and the thread's turns before it, each once, in the order sent. */
+  readonly fileIdsOf: (runId: string) => readonly string[];
+  /** How many of the thread's turns came before the run. */
+  readonly earlierTurnsOf: (runId: string) => number;
   readonly viewer: ViewerIdentity | null;
   readonly refetch: () => void;
 }
@@ -69,6 +78,33 @@ export function useRunScoresData(): RunScoresData | null {
 export const GRADING_REFETCH_DELAYS_MS: readonly number[] = [750, 1_500, 3_000];
 
 const NO_SCORES: readonly Score[] = [];
+const NO_FILES: readonly string[] = [];
+
+/** What the conversation holds up to one run: the files sent so far and the turns before it. */
+interface ConversationSoFar {
+  readonly fileIds: readonly string[];
+  readonly earlierTurns: number;
+}
+
+/** For each run, in the thread's order, the files sent in it and before it (each once) and its earlier turns. */
+function conversationUpTo(
+  runs: readonly Run[],
+): ReadonlyMap<string, ConversationSoFar> {
+  const map = new Map<string, ConversationSoFar>();
+  const sent: string[] = [];
+  const seen = new Set<string>();
+  runs.forEach((run, index) => {
+    for (const fileId of run.spec?.fileIds ?? []) {
+      if (!seen.has(fileId)) {
+        seen.add(fileId);
+        sent.push(fileId);
+      }
+    }
+    const id = run.metadata?.id ?? "";
+    if (id !== "") map.set(id, { fileIds: [...sent], earlierTurns: index });
+  });
+  return map;
+}
 
 /** Props for {@link RunScoresProvider}. @internal */
 export interface RunScoresProviderProps {
@@ -107,6 +143,16 @@ export function RunScoresProvider({ runs, children }: RunScoresProviderProps) {
     return map;
   }, [runs]);
 
+  const agentByRun = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const run of runs) {
+      const id = run.metadata?.id ?? "";
+      if (id !== "") map.set(id, run.status?.agentId ?? "");
+    }
+    return map;
+  }, [runs]);
+  const sentByRun = useMemo(() => conversationUpTo(runs), [runs]);
+
   const viewer = useMemo<ViewerIdentity | null>(
     () =>
       account === null
@@ -125,10 +171,13 @@ export function RunScoresProvider({ runs, children }: RunScoresProviderProps) {
       scoresOf: (runId) => byRun.get(runId) ?? NO_SCORES,
       orgOf: (runId) => orgByRun.get(runId) ?? "",
       requestOf: (runId) => requestByRun.get(runId) ?? "",
+      agentIdOf: (runId) => agentByRun.get(runId) ?? "",
+      fileIdsOf: (runId) => sentByRun.get(runId)?.fileIds ?? NO_FILES,
+      earlierTurnsOf: (runId) => sentByRun.get(runId)?.earlierTurns ?? 0,
       viewer,
       refetch,
     }),
-    [byRun, orgByRun, requestByRun, viewer, refetch],
+    [byRun, orgByRun, requestByRun, agentByRun, sentByRun, viewer, refetch],
   );
 
   return (

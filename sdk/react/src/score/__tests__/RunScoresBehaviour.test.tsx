@@ -353,7 +353,11 @@ describe("what the scores open", () => {
         graded("eval", ScoreSource.eval, "rounds-at-the-total", "rounded each line"),
       ]),
     );
-    const withEvals = { ...mock, eval: { list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) } };
+    const withEvals = {
+      ...mock,
+      eval: { list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
+      grant: { checkMyPermission: vi.fn().mockResolvedValue({ isAuthorized: true }) },
+    };
     const asked = create(RunSchema, {
       metadata: { id: "run_1", org: "org_acme" },
       spec: { message: "Fix the invoice rounding.", target: { case: "sessionId", value: "ses_1" } },
@@ -397,7 +401,7 @@ describe("what the scores open", () => {
     const container = renderOpenable();
     const makeCase = await screen.findByRole("button", { name: "Make a test case" });
     fireEvent.click(makeCase);
-    expect(disclosed(container)?.querySelector("[role='group']")).not.toBeNull();
+    expect(disclosed(container)?.querySelector("section[aria-label='Make a test case']")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Good answer" }));
     await screen.findByRole("textbox", { name: "Note on this answer" });
