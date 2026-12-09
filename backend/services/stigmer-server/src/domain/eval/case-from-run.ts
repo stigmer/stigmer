@@ -474,7 +474,6 @@ function createdAtMs(run: Run): number | undefined {
  * the person knows the conversation by, before the request's own words.
  */
 async function titleOf(store: Store, sessionId: string): Promise<string> {
-  if (sessionId === "") return "";
   let subject: string;
   try {
     subject = (await store.getResource(ApiResourceKind.session, sessionId, SessionSchema)).spec?.subject ?? "";

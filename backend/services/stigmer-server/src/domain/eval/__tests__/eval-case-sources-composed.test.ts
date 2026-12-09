@@ -25,7 +25,10 @@
  *     case); another case's run and another agent's are not it; a case
  *     with none has none;
  *   - an organization holding more evals than the scan reads logs one
- *     warning naming it and still answers from the newest.
+ *     warning naming it and still answers from the newest;
+ *   - a case whose conversation is gone is named after its request, and a
+ *     fault reading the conversation is an internal fault, building a case
+ *     or listing a conversation's cases.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -326,6 +329,35 @@ describe("an eval's case sources (trusted-local, composed server)", () => {
     const noneRun = await seedTurn(server, orgId, "ses_no_eval_run", { agentId: "agt_budget" });
     await evals.addCaseFromRun({ runId: noneRun, eval: { org: orgId, slug: "latest-evals" }, caseName: "never-ran" });
     expect((await query.listCasesBySession({ sessionId: "ses_no_eval_run" })).entries.map((e) => [e.caseName, e.latestEvalRunId])).toEqual([["never-ran", ""]]);
+  });
+
+  /** Runs `call` with the store's read of `kind` failing. */
+  async function withFailingRead<T>(kind: ApiResourceKind, call: () => Promise<T>): Promise<T> {
+    const getResource = server.store.getResource.bind(server.store);
+    server.store.getResource = (async (...args: Parameters<typeof getResource>) => {
+      if (args[0] === kind) {
+        throw new Error("disk unavailable");
+      }
+      return getResource(...args);
+    }) as typeof server.store.getResource;
+    try {
+      return await call();
+    } finally {
+      server.store.getResource = getResource;
+    }
+  }
+
+  it("names a case after the request once its conversation is gone, and answers a fault reading the conversation as internal", async () => {
+    const query = createClient(EvalQueryController, transport);
+    const runId = await seedTurn(server, orgId, "ses_gone_title", { subject: "Gone Title" });
+    await server.store.deleteResource(ApiResourceKind.session, "ses_gone_title");
+    expect((await query.buildCaseFromRun({ runId })).caseName).toBe("how-is-the-budget-doing-overall");
+
+    const faulted = await seedTurn(server, orgId, "ses_fault_title", { subject: "Fault Title" });
+    expect((await failureOf(withFailingRead(ApiResourceKind.session, () => query.buildCaseFromRun({ runId: faulted })))).code).toBe(Code.Internal);
+    expect((await failureOf(withFailingRead(ApiResourceKind.session, () => query.listCasesBySession({ sessionId: "ses_fault_title" })))).code).toBe(
+      Code.Internal,
+    );
   });
 
   it("reads at most the scan's cap of an organization's evals, says so once, and answers from the newest", async () => {
