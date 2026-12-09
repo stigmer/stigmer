@@ -4,7 +4,7 @@
 import { agentInAppScene } from "./in-app.tsx";
 import { bringOthersInScene } from "./bring-others-in.tsx";
 import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } from "../catalog.ts";
-import { VARIANCE_REPORTER_EVALS } from "../docs-fixtures.ts";
+import { VARIANCE_REPORTER, VARIANCE_REPORTER_EVALS } from "../docs-fixtures.ts";
 import { inheritedOpenAiKey, newAnthropicKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ORGANIZATION_EVALS, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
 import {
   agentChatCustomerScene,
@@ -99,6 +99,7 @@ import {
   sessionScene,
   sessionSendFailedScene,
   sessionStartingScene,
+  sessionTestCaseRunScene,
   sessionTestCaseScene,
   stepStoryScene,
 } from "./session.tsx";
@@ -334,7 +335,11 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-finished": () => sessionScene("finished", { inspector: true }),
   "session-finished-make-test-case": () => sessionTestCaseScene(),
   "session-finished-make-test-case-evals": () => sessionTestCaseScene(ORGANIZATION_EVALS),
-  "session-finished-make-test-case-variance-reporter-evals": () => sessionTestCaseScene([VARIANCE_REPORTER_EVALS]),
+  "session-finished-make-test-case-variance-reporter-evals": () => sessionTestCaseScene([VARIANCE_REPORTER_EVALS], VARIANCE_REPORTER),
+  "session-finished-make-test-case-saved": () => sessionTestCaseRunScene("running"),
+  "session-finished-make-test-case-running": () => sessionTestCaseRunScene("running"),
+  "session-finished-make-test-case-passed": () => sessionTestCaseRunScene("passed"),
+  "session-finished-make-test-case-failed": () => sessionTestCaseRunScene("failed"),
   "session-answer-table-row": () => sessionScene("markdown", { inspector: true }),
   "session-inspector": () => sessionScene("finished", { inspector: true }),
   "session-failed": () => sessionScene("failed", { inspector: true }),
