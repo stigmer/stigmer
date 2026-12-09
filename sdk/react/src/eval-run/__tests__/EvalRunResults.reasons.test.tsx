@@ -67,6 +67,12 @@ describe("EvalRunResults: why a case failed, and not run yet", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Running: 1 of 3 cases finished · $0.42 so far");
   });
 
+  it("says the eval run is starting, never a count of 0 cases, before the server lists its cases", async () => {
+    const starting = evalRunOf(EvalRunPhase.pending, []);
+    render(<EvalRunResults evalRunId="evr_1" />, { wrapper: wrap(starting) });
+    expect((await screen.findByRole("status")).textContent).toBe("Starting: no case has started yet");
+  });
+
   it("says under a failing case, at rest, that it failed, how many tries passed and why", async () => {
     render(<EvalRunResults evalRunId="evr_1" />, { wrapper: wrap(RUNNING) });
     await screen.findByRole("table");

@@ -692,8 +692,9 @@ function isPhaseActive(phase: EvalRunPhase): boolean {
 
 /**
  * Why a graded try failed, as the CLI's NOTES says it: the server's
- * reading of its first failing check, else the mock that stopped it, else
- * its run's error; empty when none is known.
+ * reading of its first failing check, else the mock that stopped it, else,
+ * for a try that scored below 1, its run's error; empty for a try that
+ * passed or when none is known.
  */
 function tryFailureOf(attempt: EvalRunTry): string {
   if (attempt.failure !== "") return attempt.failure;
@@ -701,12 +702,21 @@ function tryFailureOf(attempt: EvalRunTry): string {
     const { server, tool, reason } = attempt.aborted;
     return `aborted by ${server}.${tool}: ${reason}`;
   }
-  return attempt.error;
+  return tryPassed(attempt) ? "" : attempt.error;
 }
 
-/** A graded try passed when every scored check did: a score of 1 and no failure named. */
+/**
+ * A graded try passed when every scored check did: a score of 1, no failure
+ * named and no mock that stopped it. A run error alone does not fail it: an
+ * agent that timed out is graded on what it produced, and the server counts
+ * such a try as passed when it scored 1.
+ */
 function tryPassed(attempt: EvalRunTry): boolean {
-  return tryFailureOf(attempt) === "" && attempt.score >= 1 - 1e-9;
+  return (
+    attempt.failure === "" &&
+    attempt.aborted === undefined &&
+    attempt.score >= 1 - 1e-9
+  );
 }
 
 /** "1 try", "3 tries". */
@@ -786,7 +796,9 @@ function unfinishedTryLabel(phase: EvalRunPhase): string {
 function trySummary(attempt: EvalRunTry, unfinished: string): string {
   switch (attempt.state) {
     case EvalRunTryState.graded: {
-      if (tryPassed(attempt)) return "passed";
+      if (tryPassed(attempt)) {
+        return attempt.error === "" ? "passed" : `passed · ${attempt.error}`;
+      }
       const partial = attempt.score > 0 && attempt.score < 1 ? [formatScore(attempt.score)] : [];
       const why = tryFailureOf(attempt);
       return ["failed", ...partial, ...(why === "" ? [] : [why])].join(" · ");

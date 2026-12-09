@@ -56,6 +56,21 @@ describe("why a case failed", () => {
     expect(cell.tries.map((t) => t.summary)).toEqual(["passed", "passed", "passed"]);
   });
 
+  it("reads a try that scored 1 with a run error as passed, the error a note, as the server counts it", () => {
+    const timedOut = evalRunOf(EvalRunPhase.completed, [
+      {
+        name: "rent-over-budget",
+        passed: true,
+        tries: [{ ...graded(1), error: "timed out after 300s" }, graded(1), graded(1)],
+      },
+      { name: "late-invoice", tries: [{ ...graded(0), error: "timed out after 300s" }] },
+    ]);
+    const passed = cellOf(timedOut, "rent-over-budget");
+    expect(passed.line).toBeNull();
+    expect(passed.tries.map((t) => t.summary)).toEqual(["passed · timed out after 300s", "passed", "passed"]);
+    expect(cellOf(timedOut, "late-invoice").line).toEqual({ status: "Failed, 0 of 1", detail: "timed out after 300s" });
+  });
+
   it("says a case whose tries were all not graded was not graded, and why", () => {
     const notGraded = evalRunOf(EvalRunPhase.completed, [
       { name: "late-invoice", tries: [{ state: EvalRunTryState.not_graded, notGradedReason: "platform busy" }] },

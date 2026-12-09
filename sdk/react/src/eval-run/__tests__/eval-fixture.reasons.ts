@@ -18,6 +18,8 @@ export type TryInit = {
   readonly score?: number;
   readonly failure?: string;
   readonly notGradedReason?: string;
+  /** The try's run error: an agent failure is graded on what it produced, with this set. */
+  readonly error?: string;
 };
 
 export const graded = (score: number, failure = ""): TryInit => ({ state: EvalRunTryState.graded, score, failure });
@@ -60,6 +62,7 @@ export function evalRunOf(
                       score: t.score ?? 0,
                       failure: t.failure ?? "",
                       notGradedReason: t.notGradedReason ?? "",
+                      error: t.error ?? "",
                     })),
                   },
                 },

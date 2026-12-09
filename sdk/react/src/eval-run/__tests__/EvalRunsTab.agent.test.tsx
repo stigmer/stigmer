@@ -202,7 +202,9 @@ describe("EvalRunsTab on an agent", () => {
   it("reads each step of the first block without a link the host does not give", async () => {
     render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(client([])) });
     const first = await firstBlock();
-    expect(within(first).queryAllByRole("button")).toEqual([]);
+    expect(within(first).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Try a plugin's cases without attaching it",
+    ]);
     expect(within(first).getAllByRole("link").map((link) => link.textContent)).toEqual(["How to write test cases"]);
   });
 
@@ -220,6 +222,39 @@ describe("EvalRunsTab on an agent", () => {
     const line = within(past).getByRole("button").textContent ?? "";
     expect(line).toMatch(/ · Running · no case finished yet · \$0\.12$/);
     expect(line).not.toContain("0/0 passed");
+  });
+
+  it("lets an editor of an agent with nothing to run try a plugin's cases on it without attaching it", async () => {
+    const started = agentEvalRunWith([], { id: "evr_9" });
+    const mock = client([], { started });
+    render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
+    const first = await firstBlock();
+    expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
+    fireEvent.click(within(first).getByRole("button", { name: "Try a plugin's cases without attaching it" }));
+    expect(within(first).queryByRole("button", { name: "Try a plugin's cases without attaching it" })).toBeNull();
+    const run = await screen.findByRole("button", { name: "Run evals" });
+    fireEvent.change(screen.getByLabelText("Compare with a plugin"), { target: { value: "plg_refund" } });
+    fireEvent.click(run);
+    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalled());
+    expect(mock.evalrun.create).toHaveBeenCalledWith(
+      expect.objectContaining({ comparedPluginId: "plg_refund", cases: [], ablation: EvalRunAblation.with_without }),
+    );
+  });
+
+  it("offers no compare to someone who may not edit the agent", async () => {
+    const mock = client([], { canEdit: false });
+    render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
+    const first = await firstBlock();
+    expect(within(first).queryByRole("button", { name: "Try a plugin's cases without attaching it" })).toBeNull();
+  });
+
+  it("does not announce a field's problem as it is typed; only the pick message Run brings", async () => {
+    const mock = client([], { evals: ["support-evals"] });
+    render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
+    await screen.findByRole("checkbox", { name: "Eval support-evals" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Eval support-evals" }));
+    fireEvent.change(screen.getByLabelText("Cost limit (USD)"), { target: { value: "-1" } });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("keeps its usual layout when the organization's Evals could not be read", async () => {

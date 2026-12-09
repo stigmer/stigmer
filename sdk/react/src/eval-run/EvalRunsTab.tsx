@@ -210,6 +210,9 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
     initialEvalRunId ?? null,
   );
   const shown = selected ?? evalRuns[0]?.metadata?.id ?? null;
+  // An editor of an agent with nothing to run may still try a plugin's cases
+  // on it without attaching the plugin: the form opens on asking.
+  const [comparing, setComparing] = useState(false);
   const onStarted = (started: EvalRun): void => {
     setSelected(started.metadata?.id ?? null);
     refetch();
@@ -227,7 +230,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
     canEdit &&
     id !== "" &&
     (kind === "agent"
-      ? attached.length > 0 || evalSlugs.length > 0
+      ? attached.length > 0 || evalSlugs.length > 0 || comparing
       : suite !== undefined && suite.caseCount > 0);
   const showPast = !(nothingToRun && !isLoading && error === null && evalRuns.length === 0);
 
@@ -240,6 +243,11 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
           agentSlug={slug}
           onOpenPlugins={onOpenPlugins}
           onOpenConversations={onOpenConversations}
+          onCompare={
+            canEdit && id !== "" && !comparing
+              ? () => setComparing(true)
+              : undefined
+          }
         />
       ) : (
         <AboutEvalRunsOnAgent />
@@ -354,10 +362,13 @@ function FirstEval({
   agentSlug,
   onOpenPlugins,
   onOpenConversations,
+  onCompare,
 }: {
   readonly agentSlug: string;
   readonly onOpenPlugins?: () => void;
   readonly onOpenConversations?: () => void;
+  /** Opens the form to try a plugin's cases without attaching it; editors only. */
+  readonly onCompare?: () => void;
 }) {
   const evalSlug = `${agentSlug.slice(0, 57)}-evals`;
   return (
@@ -390,6 +401,11 @@ function FirstEval({
             {onOpenPlugins !== undefined && (
               <button type="button" onClick={onOpenPlugins} className={cn(INLINE_LINK, "stg:self-start")}>
                 The agent&apos;s plugins
+              </button>
+            )}
+            {onCompare !== undefined && (
+              <button type="button" onClick={onCompare} className={cn(INLINE_LINK, "stg:self-start")}>
+                Try a plugin&apos;s cases without attaching it
               </button>
             )}
           </FirstEvalStep>
@@ -803,7 +819,12 @@ function RunEvalsForm({
           </div>
         )}
         {shownProblem !== null && (
-          <p role="alert" className="stg:text-xs stg:text-destructive">{shownProblem}</p>
+          <p
+            role={shownProblem === PICK_A_CASE_SOURCE ? "alert" : undefined}
+            className="stg:text-xs stg:text-destructive"
+          >
+            {shownProblem}
+          </p>
         )}
         <div>
           <Button

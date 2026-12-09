@@ -190,7 +190,9 @@ export function EvalRunResults({
     >
       <div className="stg:flex stg:flex-col stg:gap-4">
         <p role="status" className="stg:text-xs stg:text-muted-foreground">
-          {active ? (
+          {active && progress.listed === 0 ? (
+            <>{phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}: no case has started yet</>
+          ) : active ? (
             <>
               {phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}:{" "}
               {progress.finished} of {progress.listed}{" "}
