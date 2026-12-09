@@ -28,12 +28,23 @@
  *     recorded creator) stays, as open source's derived tuple does, for
  *     the model's organization bound to govern. revokeOrgAccess always
  *     sweeps, so a retry converges; a revoke by spec sweeps only when it
- *     removed the last role; cleanupResource never sweeps.
+ *     removed the last role; cleanupResource never sweeps. A role granted
+ *     while the sweep runs stays: roles leave only through their own
+ *     revoke. A level is an organization by kind and id together. The
+ *     departure is handed over only for an account leaving an
+ *     organization, never for a row on another kind or an audience's role.
+ *   - cleanupResource reads an organization only for an access row, so a
+ *     delete holding only structural links never fails on a read it does
+ *     not need; the ref's own organization answers for the ref's own
+ *     (kind, id) alone.
+ *   - `affiliated` is refused as a grant on every resource kind.
  *   - With no lifecycle composed (the OSS default before the built-in
  *     posture, and any unit that implements only the three required
  *     methods), the path writes rows and notifies nothing.
  *   - The row for a triple is the row under its derived id; a concurrent
  *     grant's winner is re-read by that id and answered as the duplicate.
+ *     Any other fault on save is not a race: it propagates, even when the
+ *     row it partly wrote can be read back.
  *   - The path is the one writer, so it is the one gate: an unknown
  *     resource or principal kind, or a triple holding a delimiter, is
  *     INVALID_ARGUMENT before any read, write or hook — on grant AND on
@@ -65,6 +76,7 @@ import { GrantSchema } from "@stigmer/apis/ai/stigmer/iam/grant/v1/api_pb";
 import { ApiResourceRefSchema } from "@stigmer/apis/ai/stigmer/iam/grant/v1/spec_pb";
 import type { GrantSpec } from "@stigmer/apis/ai/stigmer/iam/grant/v1/spec_pb";
 
+import type { Logger } from "../../../boot/logger.js";
 import type { CallerIdentity } from "../../../extensions/identity.js";
 import type { ResourceAuthorizationLifecycle } from "../../../extensions/resource-authorization.js";
 import {
@@ -77,7 +89,10 @@ import {
 } from "../constants.js";
 import type { GrantActor } from "../change.js";
 import { newGrantPath } from "../grant-path.js";
-import type { StoredResources } from "../grant-path.js";
+import type {
+  OrganizationDepartureHandler,
+  StoredResources,
+} from "../grant-path.js";
 import { DuplicateGrantError } from "../store.js";
 import {
   NO_STORED_RESOURCES,
@@ -119,19 +134,58 @@ async function invalidArgument(
 
 const silentLogger = { debug() {}, info() {}, warn() {}, error() {} };
 
+/** What a test composes beside the store: a departure handler, a logger that captures. */
+interface Composed {
+  readonly departures?: OrganizationDepartureHandler;
+  readonly logger?: Logger;
+}
+
 function pathOver(
   recorded: RecordedEvent[],
   lifecycle: ResourceAuthorizationLifecycle | undefined,
   resources: StoredResources = NO_STORED_RESOURCES,
+  composed: Composed = {},
 ) {
   const grants = fakeGrantStore(recorded);
   const path = newGrantPath({
     resources,
     grants,
     lifecycle,
-    logger: silentLogger,
+    logger: composed.logger ?? silentLogger,
+    departures: composed.departures,
   });
   return { grants, path };
+}
+
+interface LogLine {
+  readonly message: string;
+  readonly fields: Record<string, unknown>;
+}
+
+/** A logger that keeps the lines of one level and drops the rest. */
+function capturing(level: "debug" | "info"): {
+  readonly lines: LogLine[];
+  readonly logger: Logger;
+} {
+  const lines: LogLine[] = [];
+  const capture = (message: string, fields?: Record<string, unknown>) => {
+    lines.push({ message, fields: fields ?? {} });
+  };
+  return { lines, logger: { ...silentLogger, [level]: capture } };
+}
+
+/** A departure handler that records each call as `account@organization by caller`. */
+function recordingDepartures(): {
+  readonly departed: string[];
+  readonly departures: OrganizationDepartureHandler;
+} {
+  const departed: string[] = [];
+  return {
+    departed,
+    departures: async (account, organization, caller) => {
+      departed.push(`${account}@${organization} by ${caller.identityId}`);
+    },
+  };
 }
 
 describe("grant: row before onGranted", () => {
@@ -227,6 +281,33 @@ describe("the row for a triple is the row under its derived id", () => {
     await expect(path.grant(orgRole(ALICE, "admin", "acme"), alice, "grant")).rejects.toBeInstanceOf(
       DuplicateGrantError,
     );
+  });
+
+  it("a store fault after the row was written is not a race: it propagates, and the hook does not fire", async () => {
+    const recorded: RecordedEvent[] = [];
+    const grants = fakeGrantStore(recorded);
+    const spec = orgRole(ALICE, "admin", "acme");
+    // The row lands and the connection drops before the commit is
+    // acknowledged: the triple's row is readable under its id, yet the
+    // store never refused it as a duplicate.
+    const save = grants.save.bind(grants);
+    grants.save = async (grant, record) => {
+      await save(grant, record);
+      throw new Error("connection reset");
+    };
+    const path = newGrantPath({
+      resources: NO_STORED_RESOURCES,
+      grants,
+      lifecycle: recordingLifecycle(recorded),
+      logger: silentLogger,
+    });
+
+    await expect(path.grant(spec, alice, "grant")).rejects.toThrow(
+      "connection reset",
+    );
+
+    expect(grants.rows.has(grantIdFor(spec))).toBe(true);
+    expect(recorded).toEqual([{ kind: "row-save", id: grantIdFor(spec) }]);
   });
 
   it("the loser of a concurrent grant answers the winner's row as a duplicate and still fires the hook", async () => {
@@ -468,6 +549,41 @@ describe("cleanupResource: bidirectional, deduplicated, each row through the rev
     ).toHaveLength(1);
   });
 
+  it("a delete with only structural rows never reads an organization, so a fault there cannot stop it", async () => {
+    const recorded: RecordedEvent[] = [];
+    const unreadable: StoredResources = {
+      async creatorOf() {
+        return undefined;
+      },
+      async organizationOf() {
+        throw new Error("resource store down");
+      },
+    };
+    const { grants, path } = pathOver(
+      recorded,
+      recordingLifecycle(recorded),
+      unreadable,
+    );
+    const RUN = "run_cleanup00000000000000000";
+    const link = triple({ kind: "session", id: "ses_cleanup" }, "session", {
+      kind: "run",
+      id: RUN,
+    });
+    await path.grant(link, alice, "structural");
+
+    await path.cleanupResource(
+      create(ApiResourceRefSchema, { kind: "run", id: RUN }),
+      alice,
+    );
+
+    expect(grants.rows.size).toBe(0);
+    expect(grants.changes.at(-1)).toEqual({
+      op: "delete",
+      id: grantIdFor(link),
+      record: undefined,
+    });
+  });
+
   it("nothing to clean is a no-op, not an error", async () => {
     const recorded: RecordedEvent[] = [];
     const { path } = pathOver(recorded, recordingLifecycle(recorded));
@@ -541,7 +657,7 @@ describe("leaving an organization: the account's rows on its resources", () => {
    * his agent, a team membership, and her session's owner row with a run
    * inside it; bob holds an agent in globex that alice may view.
    */
-  async function seeded() {
+  async function seeded(composed: Composed = {}) {
     const recorded: RecordedEvent[] = [];
     const creators = recordedCreators({
       [`agent:${SHARED}`]: BOB,
@@ -553,6 +669,7 @@ describe("leaving an organization: the account's rows on its resources", () => {
       recorded,
       recordingLifecycle(recorded),
       creators,
+      composed,
     );
     const agent = (id: string) => ({ kind: "agent", id });
     for (const spec of [
@@ -698,6 +815,115 @@ describe("leaving an organization: the account's rows on its resources", () => {
 
     expect(aliceHolds(grants)).not.toContain(`owner agent:${SHARED}`);
   });
+
+  it("a role granted while the sweep runs is not taken by it: roles leave only through their own revoke", async () => {
+    const { grants, path } = await seeded();
+    // An admin re-invites alice to acme while her removal is still running:
+    // the new role lands after the direct rows went and before the sweep
+    // reads what she holds. Under revokeOrgAccess the first principal read
+    // is the sweep's own; the direct rows are read by principal and resource.
+    const read = grants.findByPrincipal.bind(grants);
+    let reinvited = false;
+    grants.findByPrincipal = async (kind, id) => {
+      if (!reinvited) {
+        reinvited = true;
+        await path.grant(orgRole(ALICE, "viewer", "acme"), bob, "grant");
+      }
+      return read(kind, id);
+    };
+
+    await path.revokeOrgAccess(ALICE, "acme", alice);
+
+    expect(reinvited).toBe(true);
+    expect(aliceHolds(grants)).toContain("viewer organization:acme");
+    expect(aliceHolds(grants)).not.toContain(`viewer agent:${SHARED}`);
+  });
+
+  it("a level is an organization by its kind and its id: a session that shares acme's id does not place an agent in acme", async () => {
+    const { grants, path } = await seeded();
+    const BESIDE = "agt_beside00000000000000000000";
+    // agent BESIDE sits below `session:acme`, which sits in globex.
+    for (const spec of [
+      scopeLink("session", "acme", "globex"),
+      triple({ kind: "session", id: "acme" }, "session", {
+        kind: "agent",
+        id: BESIDE,
+      }),
+      triple({ kind: "identity_account", id: ALICE }, "viewer", {
+        kind: "agent",
+        id: BESIDE,
+      }),
+    ]) {
+      await path.grant(spec, bob, "grant");
+    }
+
+    await path.revokeOrgAccess(ALICE, "acme", alice);
+
+    expect(aliceHolds(grants)).toContain(`viewer agent:${BESIDE}`);
+  });
+
+  it("the sweep logs how many rows it took, and logs nothing when it took none", async () => {
+    const { lines, logger } = capturing("info");
+    const { path } = await seeded({ logger });
+    const swept = () =>
+      lines.filter((line) => line.message === "organization access swept");
+
+    await path.revokeOrgAccess(BOB, "acme", alice);
+    expect(swept()).toEqual([]);
+
+    // The admin role is a direct row; the sweep takes the share, the owner
+    // row bob granted her, the team membership and the run's viewer row.
+    await path.revokeOrgAccess(ALICE, "acme", alice);
+    expect(swept()).toEqual([
+      {
+        message: "organization access swept",
+        fields: {
+          identityAccountId: ALICE,
+          organizationId: "acme",
+          revoked: "4",
+        },
+      },
+    ]);
+  });
+
+  it("a departure is an account leaving an organization: the last role's revoke hands it over once, as the revoker", async () => {
+    const { departed, departures } = recordingDepartures();
+    const { path } = await seeded({ departures });
+
+    await path.revokeBySpec(orgRole(ALICE, "admin", "acme"), alice);
+
+    expect(departed).toEqual([`${ALICE}@acme by ${ALICE}`]);
+  });
+
+  it("revoking a row on another kind hands over no departure, though the account holds no organization row of that id", async () => {
+    const { departed, departures } = recordingDepartures();
+    const { path } = await seeded({ departures });
+
+    await path.revokeBySpec(
+      triple({ kind: "identity_account", id: ALICE }, "member", {
+        kind: "team",
+        id: TEAM,
+      }),
+      alice,
+    );
+
+    expect(departed).toEqual([]);
+  });
+
+  it("revoking an audience's role on the organization hands over no departure: a team does not leave", async () => {
+    const { departed, departures } = recordingDepartures();
+    const { path } = await seeded({ departures });
+    const teamRole = triple(
+      { kind: "team", id: TEAM, relation: "member" },
+      "viewer",
+      { kind: "organization", id: "acme" },
+    );
+    await path.grant(teamRole, bob, "grant");
+
+    await path.revokeBySpec(teamRole, alice);
+
+    expect(departed).toEqual([]);
+  });
 });
 
 describe("affiliation: every change of an account's organization rows is announced", () => {
@@ -821,18 +1047,27 @@ describe("affiliation: every change of an account's organization rows is announc
   });
 
   it("affiliated is refused as a grant before any read, write or hook", async () => {
-    const { recorded, path } = announcing();
-    const refusal = await path
-      .grant(orgRole(ALICE, "affiliated", "acme"), alice, "grant")
-      .then(
+    const { recorded, grants, path } = announcing();
+    // The model derives it on an organization; on any other kind it means
+    // nothing, so it is refused there too rather than stored.
+    for (const spec of [
+      orgRole(ALICE, "affiliated", "acme"),
+      triple({ kind: "identity_account", id: ALICE }, "affiliated", {
+        kind: "team",
+        id: TEAM,
+      }),
+    ]) {
+      const refusal = await path.grant(spec, alice, "grant").then(
         () => undefined,
         (error: unknown) => error,
       );
-    expect(refusal).toBeInstanceOf(ConnectError);
-    expect((refusal as ConnectError).code).toBe(Code.InvalidArgument);
-    expect((refusal as ConnectError).rawMessage).toBe(
-      AFFILIATION_NOT_GRANTABLE_MESSAGE,
-    );
+      expect(refusal).toBeInstanceOf(ConnectError);
+      expect((refusal as ConnectError).code).toBe(Code.InvalidArgument);
+      expect((refusal as ConnectError).rawMessage).toBe(
+        AFFILIATION_NOT_GRANTABLE_MESSAGE,
+      );
+    }
+    expect(grants.rows.size).toBe(0);
     expect(recorded).toEqual([]);
   });
 });
@@ -1004,6 +1239,54 @@ describe("who and why: every access row reaches the store with its change record
     ]);
   });
 
+  it("a cleanup knows its own organization only for its own (kind, id): a team's audience rows elsewhere name theirs", async () => {
+    const { grants, path } = pathOver([], undefined);
+    const OTHER_TEAM = "tm_audit_other00000000000000";
+    const audience = { kind: "team", id: TEAM, relation: "member" };
+    // The team's audience holds viewer on a team of the same kind and on an
+    // agent that shares the team's id, both in globex; the team is in acme.
+    const onTeam = triple(audience, "viewer", { kind: "team", id: OTHER_TEAM });
+    const onAgent = triple(audience, "viewer", { kind: "agent", id: TEAM });
+    const membership = triple(
+      { kind: "identity_account", id: ALICE },
+      "member",
+      { kind: "team", id: TEAM },
+    );
+    const link = scopeLink("team", TEAM, "acme");
+    for (const spec of [
+      scopeLink("team", OTHER_TEAM, "globex"),
+      scopeLink("agent", TEAM, "globex"),
+      link,
+      membership,
+      onTeam,
+      onAgent,
+    ]) {
+      await path.grant(spec, alice, "grant");
+    }
+    grants.changes.length = 0;
+
+    await path.cleanupResource(
+      create(ApiResourceRefSchema, { kind: "team", id: TEAM }),
+      bob,
+    );
+
+    const deletedIn = (organizationId: string) => ({
+      actor: bobActor,
+      cause: "resource_deleted",
+      organizationId,
+    });
+    expect(grants.changes).toEqual([
+      { op: "delete", id: grantIdFor(onTeam), record: deletedIn("globex") },
+      { op: "delete", id: grantIdFor(onAgent), record: deletedIn("globex") },
+      { op: "delete", id: grantIdFor(link), record: undefined },
+      {
+        op: "delete",
+        id: grantIdFor(membership),
+        record: deletedIn("acme"),
+      },
+    ]);
+  });
+
   // stigmer#1603. A delete can remove a resource's scope links before
   // another cleanup reaches the resource's access rows: an organization's
   // delete removes every link that names it and keeps the resources, and
@@ -1120,17 +1403,34 @@ describe("who and why: every access row reaches the store with its change record
     ).toEqual([""]);
   });
 
+  it("a grant already held logs at debug with the held row's id; a fresh grant does not", async () => {
+    const { lines, logger } = capturing("debug");
+    const { path } = pathOver([], undefined, NO_STORED_RESOURCES, { logger });
+    const spec = orgRole(BOB, "member", "acme");
+
+    await path.grant(spec, alice, "grant");
+    expect(lines).toEqual([]);
+
+    await path.grant(spec, alice, "grant");
+    expect(lines).toEqual([
+      {
+        message: "grant already held",
+        fields: expect.objectContaining({
+          grantId: grantIdFor(spec),
+          actorId: ALICE,
+          cause: "grant",
+        }),
+      },
+    ]);
+  });
+
   it("the grant and revoke log lines carry who, why and where", async () => {
-    const lines: Array<{ message: string; fields: Record<string, unknown> }> =
-      [];
-    const capture = (message: string, fields?: Record<string, unknown>) => {
-      lines.push({ message, fields: fields ?? {} });
-    };
+    const { lines, logger } = capturing("info");
     const path = newGrantPath({
       resources: NO_STORED_RESOURCES,
       grants: fakeGrantStore(),
       lifecycle: undefined,
-      logger: { ...silentLogger, info: capture },
+      logger,
     });
     const spec = orgRole(BOB, "member", "acme");
 
