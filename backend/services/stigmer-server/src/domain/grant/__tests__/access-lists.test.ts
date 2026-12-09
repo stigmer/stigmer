@@ -171,18 +171,20 @@ describe("resolveHierarchy", () => {
 
   it("ignores rows whose principal is a person or whose relation is owner/creator — those are grants, not links", async () => {
     const store = fakeGrantStore();
-    await store.save(row(orgRole("ida_alice", "owner", "acme")));
+    const agent = { kind: "agent", id: "a1" };
     await store.save(
-      row(
-        triple({ kind: "organization", id: "parent" }, "owner", {
-          kind: "organization",
-          id: "acme",
-        }),
-      ),
+      row(triple({ kind: "identity_account", id: "ida_alice" }, "viewer", agent)),
     );
-    expect(await resolveHierarchy(store, "organization", "acme", true)).toEqual(
-      [{ kind: "organization", id: "acme" }],
+    await store.save(
+      row(triple({ kind: "team", id: "tm_1", relation: "member" }, "viewer", agent)),
     );
+    await store.save(
+      row(triple({ kind: "organization", id: "acme" }, "owner", agent)),
+    );
+    await store.save(
+      row(triple({ kind: "organization", id: "acme" }, "creator", agent)),
+    );
+    expect(await resolveHierarchy(store, "agent", "a1", true)).toEqual([agent]);
   });
 });
 

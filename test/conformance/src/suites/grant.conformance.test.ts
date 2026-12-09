@@ -428,10 +428,9 @@ describe("Grant conformance — grants on the organization, the Members page's R
 
   it("[rpc:GrantCommandController.create] a grant whose principal is another organization is INVALID_ARGUMENT with the principal copy, and links nothing", async () => {
     // The caller owns `org`, so position 1 passes in every edition; what
-    // is refused is the grantee. Were the row written, findScopeTuple
-    // would read `other` as org's structural parent and the Members page's
-    // inherited view would list other's people. The read-back proves the
-    // link was never made: the roster with inheritance is org's alone.
+    // is refused is the grantee. The read-back proves no row was written:
+    // org's own list names no entry for `other`, and nothing in it is
+    // inherited.
     const org = await createOwnedOrganization();
     const other = await createOwnedOrganization();
     const error = await expectGrpcCode(
@@ -452,9 +451,10 @@ describe("Grant conformance — grants on the organization, the Members page's R
         resource: ref("organization", org),
         includeInherited: true,
       });
-    // A grant carries `ownerResource` only when inherited,
-    // so "nothing inherited" is the whole proof that no parent was linked.
     expect(inherited.entries.length).toBeGreaterThan(0);
+    expect(
+      inherited.entries.map((entry) => entry.principal?.id),
+    ).not.toContain(other);
     for (const entry of inherited.entries) {
       for (const grant of entry.roles) {
         expect(grant.isInherited).toBe(false);
