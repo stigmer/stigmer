@@ -9,14 +9,22 @@ import { describe, expect, it } from "vitest";
 
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 
-import { ACTIVE_PHASES, isActiveExecutionPhase, isTerminalExecutionPhase } from "../phases.js";
+import {
+  ACTIVE_PHASES,
+  isActiveExecutionPhase,
+  isTerminalExecutionPhase,
+} from "../phases.js";
 
-const EVERY_PHASE = Object.values(RunPhase).filter((value): value is RunPhase => typeof value === "number");
+const EVERY_PHASE = Object.values(RunPhase).filter(
+  (value): value is RunPhase => typeof value === "number",
+);
 
 describe("ACTIVE_PHASES", () => {
   it("is the set isActiveExecutionPhase answers true for, over every phase", () => {
     const active = EVERY_PHASE.filter((phase) => isActiveExecutionPhase(phase));
-    expect(active.map((phase) => RunPhase[phase]).sort()).toEqual(ACTIVE_PHASES.map((phase) => RunPhase[phase]).sort());
+    expect(active.map((phase) => RunPhase[phase]).sort()).toEqual(
+      ACTIVE_PHASES.map((phase) => RunPhase[phase]).sort(),
+    );
   });
 
   it("names the four unfinished phases, and no terminal one", () => {
@@ -26,6 +34,8 @@ describe("ACTIVE_PHASES", () => {
       "RUN_WAITING_FOR_APPROVAL",
       "RUN_PAUSED",
     ]);
-    expect(ACTIVE_PHASES.filter((phase) => isTerminalExecutionPhase(phase))).toEqual([]);
+    expect(
+      ACTIVE_PHASES.filter((phase) => isTerminalExecutionPhase(phase)),
+    ).toEqual([]);
   });
 });
