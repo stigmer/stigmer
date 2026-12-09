@@ -94,8 +94,9 @@ export function SaveButton({
   // The button held focus as it left for "Saved": the notice takes it, and
   // the button takes it back when it returns, if the notice still has it.
   const handOff = useRef(false);
-  const buttonRef = useCallback((node: HTMLButtonElement | null) => {
-    if (node === null) return undefined;
+  // React 19 never calls a ref that returns a cleanup with null: the cleanup
+  // runs instead, so the node is always there.
+  const buttonRef = useCallback((node: HTMLButtonElement) => {
     if (handOff.current) {
       handOff.current = false;
       if (status.current !== null && document.activeElement === status.current) node.focus();

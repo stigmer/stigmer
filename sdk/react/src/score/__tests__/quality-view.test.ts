@@ -131,6 +131,7 @@ describe("flagged grades in words", () => {
     const thumbs = flaggedScore("s3", "feedback", "run_3");
     expect(flaggedWhyOf(thumbs, true)).toBe("Your note: \u201cthe conversation said something private\u201d");
     expect(flaggedByOf(thumbs)).toBe("thumbs down");
+    expect(flaggedByOf(flaggedScore("s6", "latency", "run_6", ["slow"]))).toBe("latency");
   });
 
   it("keeps another member's note theirs, and says when the viewer left none", () => {
