@@ -114,7 +114,13 @@ export const JUDGE_LIMIT_REACHED_REASON = "spending limit reached";
 export const JUDGE_BUSY_REASON = "the platform was busy";
 export const JUDGE_CANNOT_ACT_REASON = "grading cannot act for this agent";
 export const JUDGE_NOT_STARTED_REASON = "the judge could not start";
-/** The judge's model needs a provider key the organization lacks; names no model, so a month's reasons group as one. */
+/**
+ * The judge's model needs a provider key the organization lacks; names no
+ * model, so a month's reasons group as one. The console matches this exact
+ * text to say so above the judge's settings
+ * (`sdk/react/src/agent/AgentQualityTab.tsx`, its `JUDGE_NO_KEY_REASON`): a
+ * change here changes that copy too.
+ */
 export const JUDGE_NO_KEY_REASON =
   "the judge's model has no key in this organization";
 export const JUDGE_NOT_FINISHED_REASON = "the judge did not finish";

@@ -165,4 +165,12 @@ describe("ComposerToolbar, narrow", () => {
     render(<Harness />);
     expect(screen.queryByRole("button", { name: "Add files or a folder" })).toBeNull();
   });
+
+  it("names the agent beside Configure only in the wide row, keeping the narrow row's room for the model", () => {
+    render(<Harness agentName="variance-reporter" />);
+    expect(document.querySelector("[data-stgm-composer-agent]")).toBeNull();
+    width = 720;
+    act(() => observers.forEach((measure) => measure()));
+    expect(document.querySelector("[data-stgm-composer-agent]")?.textContent).toBe("variance-reporter");
+  });
 });

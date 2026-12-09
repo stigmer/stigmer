@@ -73,6 +73,7 @@ export type SceneId =
   | "models-hub-runners"
   | "models-hub-runners-no-google"
   | "launcher-ready"
+  | "launcher-for-agent"
   | "launcher-key-missing"
   | "launcher-hours-used"
   | "launcher-connect-admin"
@@ -103,6 +104,8 @@ export type SceneId =
   | "agent-profile-versions"
   | "agent-profile-quality-empty"
   | "agent-profile-quality"
+  | "agent-profile-quality-no-key"
+  | "agent-profile-quality-no-key-picker"
   | "agent-page-loading"
   | "agent-page-failed"
   | "agent-page-not-found"
@@ -407,6 +410,17 @@ const SESSION_SCENES = [
     id: "session-finished",
     title: "Session: a finished turn a routine started, with an edit and two Files returned, in the console",
     widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-rated",
+    title: "Session: the finished turn's answer rated thumbs down with a note, at rest: the row shown, the thumb filled, the note with Edit",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-rated-editing",
+    title: "Session: the rated answer's note opened with Edit, its question, Save and Cancel",
+    widths: ["desktop"],
+    opens: [{ press: "Edit", role: "button", exact: true }],
   },
   {
     id: "session-finished-make-test-case",
@@ -1624,6 +1638,11 @@ const LISTED: readonly Scene[] = [
   },
   { id: "launcher-ready", title: "Launcher: a model provider connected, ready to send", widths: ["desktop", "narrow"] },
   {
+    id: "launcher-for-agent",
+    title: "Launcher: opened from variance-reporter's page, the composer naming the agent beside Configure",
+    widths: ["desktop", "narrow"],
+  },
+  {
     id: "launcher-key-missing",
     title: "Launcher: the first message refused because the organization has no key for the model's provider",
     widths: ["desktop"],
@@ -1800,9 +1819,21 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-profile-quality",
-    title: "Agent page, Quality: the ledger agent's month graded, two flagged runs, AI grading on with this month's spend",
+    title: "Agent page, Quality: the ledger agent's month graded, four flagged runs each named with why, AI grading on with this month's spend",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality-no-key",
+    title: "Agent page, Quality: the judge's model is GPT-5.2 and the organization has no OpenAI key, said above AI grading with Models & providers",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality-no-key-picker",
+    title: "Agent page, Quality: the judge's model picker open, the models with no key marked with what they need",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "GPT-5.2", role: "button" }],
   },
   { id: "agent-page-loading", title: "Agent page: while the agent is read", widths: ["desktop"] },
   { id: "agent-page-failed", title: "Agent page: the agent could not be read", widths: ["desktop"] },

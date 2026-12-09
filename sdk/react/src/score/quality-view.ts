@@ -2,9 +2,9 @@
  * Pure reads over an agent's quality report and flagged runs for the
  * Quality tab: pass rates, the evaluator version each metric is read at,
  * the daily series the trend charts draw, the days the agent's version
- * changed, a flagged grade in words, and the latest finished eval run per
- * agent version. Kept apart from the components so the rules are
- * unit-testable without React.
+ * changed, why a run was flagged and how a version is named, and the
+ * latest finished eval run per agent version. Kept apart from the
+ * components so the rules are unit-testable without React.
  *
  * A rate never travels without its count: a pass rate is passed over
  * passed plus failed, and a tally with neither has no rate (`null`), not
@@ -29,6 +29,7 @@ import type {
 import { comparedPluginOf, evalRunVersionOf } from "../eval-run/eval-view.js";
 import type { TrendPoint } from "../charts/trend-layout.js";
 import { FEEDBACK_METRIC, JUDGE_METRIC, RUN_HEALTH_METRIC } from "./score-view.js";
+import { rubricLabelOf } from "./rubric-labels.js";
 
 /** The windows the Quality tab offers, in days. */
 export const QUALITY_WINDOWS = [7, 30, 90] as const;
@@ -224,18 +225,97 @@ export function metricLabelOf(metric: string): string {
 }
 
 /**
- * What failed in a flagged grade, in words: "thumbs down" for a person's
- * rating, else the names of the failed checks or rubrics, else the
- * metric's name. Never a criterion's reason or a rating's comment: those
- * can quote the conversation.
+ * Why a run was flagged, in words, for one who can open it (the flagged
+ * list holds only such runs, and the run's own chips show the same
+ * reasons): the viewer's own note on their thumbs down ("Your note: …"),
+ * else the AI judge's first failing question in its own words with the
+ * judge's reason, else the first failed check's reason (its name when it
+ * gave none). Another
+ * member's note stays theirs: their thumbs down reads as one, without it.
+ * `mine` says whether the rating is the viewer's (stigmer/stigmer#3667).
  */
-export function flaggedWhatOf(score: Score): string {
+export function flaggedWhyOf(score: Score, mine: boolean): string {
   const metric = score.spec?.metric ?? "";
-  if (metric === FEEDBACK_METRIC) return "thumbs down";
-  const failed = (score.spec?.criteria ?? [])
-    .filter((criterion) => criterion.result === CriterionResult.failed)
-    .map((criterion) => criterion.name);
-  return failed.length > 0 ? failed.join(", ") : metricLabelOf(metric);
+  if (metric === FEEDBACK_METRIC) {
+    const note = (score.spec?.comment ?? "").trim();
+    if (!mine) return "Thumbs down from another member.";
+    return note === "" ? "Your rating: thumbs down, with no note." : `Your note: \u201c${note}\u201d`;
+  }
+  const failed = (score.spec?.criteria ?? []).find(
+    (criterion) => criterion.result === CriterionResult.failed,
+  );
+  if (failed === undefined) return `${metricLabelOf(metric)}: failed.`;
+  // A check's reason names what it saw; the judge's answers its question.
+  if (metric === JUDGE_METRIC) {
+    const question = rubricLabelOf(failed.name);
+    return failed.reason === "" ? `${question}: failed.` : `${question}: ${failed.reason}`;
+  }
+  const lead = metricLabelOf(metric);
+  return failed.reason === "" ? `${lead}: ${failed.name} failed.` : `${lead}: ${failed.reason}`;
+}
+
+/** Who flagged the run, as the row's last word: "thumbs down", "AI judge" or "check". */
+export function flaggedByOf(score: Score): string {
+  switch (score.spec?.metric ?? "") {
+    case FEEDBACK_METRIC:
+      return "thumbs down";
+    case JUDGE_METRIC:
+      return "AI judge";
+    case RUN_HEALTH_METRIC:
+      return "check";
+    default:
+      return metricLabelOf(score.spec?.metric ?? "");
+  }
+}
+
+/** A moment as the Quality tab's dates read, to the minute: "2026-12-06 14:32 UTC". */
+export function utcMinuteOf(at: Date): string {
+  return `${at.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+/** The agent version entries {@link versionNameOf} reads: an id, its tag, when it was applied. */
+export interface NamedVersion {
+  readonly id: string;
+  readonly tag?: string;
+  readonly timestamp: Date;
+}
+
+/** How many hex characters of a version hash show when nothing better is known. */
+const SHORT_HASH_LENGTH = 12;
+
+/**
+ * A version as the Quality tab names it: its tag, else "applied" and the
+ * UTC day it was applied, so an untagged version never reads as a hash.
+ * Two untagged versions applied the same day also say the minute
+ * ("applied 2026-12-06 14:05 UTC"), and the same minute their short hash,
+ * so no two read alike. The flagged rows, the version table and the
+ * chart's markers all read it. "unversioned" for a run with no version; a
+ * hash the loaded history does not hold (still loading, or older than its
+ * pages) shows its short hash, as `agentVersionLabel` does.
+ */
+export function versionNameOf(versions: readonly NamedVersion[], hash: string): string {
+  if (hash === "") return "unversioned";
+  const entry = versions.find((version) => version.id === hash);
+  if (entry === undefined) return hash.slice(0, SHORT_HASH_LENGTH);
+  if (entry.tag !== undefined && entry.tag !== "") return entry.tag;
+  if (entry.timestamp.getTime() <= 0) return hash.slice(0, SHORT_HASH_LENGTH);
+  const iso = entry.timestamp.toISOString();
+  const day = iso.slice(0, 10);
+  const minute = `${day} ${iso.slice(11, 16)} UTC`;
+  const others = versions.filter(
+    (version) =>
+      version.id !== hash &&
+      (version.tag === undefined || version.tag === "") &&
+      version.timestamp.getTime() > 0,
+  );
+  const sameDay = others.filter((version) => version.timestamp.toISOString().slice(0, 10) === day);
+  if (sameDay.length === 0) return `applied ${day}`;
+  const sameMinute = sameDay.some(
+    (version) => version.timestamp.toISOString().slice(0, 16) === iso.slice(0, 16),
+  );
+  return sameMinute
+    ? `applied ${minute} · ${hash.slice(0, SHORT_HASH_LENGTH)}`
+    : `applied ${minute}`;
 }
 
 /** Whether an eval run finished with results: completed, or stopped part way with the tries that ran. */

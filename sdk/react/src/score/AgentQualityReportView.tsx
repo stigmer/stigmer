@@ -11,12 +11,16 @@
  * and the thumbs up and down. Each metric is read at its current evaluator
  * version (`quality-view.ts`): a trend breaks where the judge's rules
  * changed, and a dot under it marks the day a new agent version was first
- * seen. A rate always shows with its count. The version table names a
- * version by its tag, else its short hash, and an unversioned agent's runs
- * as "unversioned"; its eval column reads "no eval" when the version has
- * no finished eval the viewer can see (a child organization's viewer is
- * shown none by design). A flagged run names what failed, never why: a
- * reason or a comment can quote the conversation.
+ * seen. A rate always shows with its count. The AI judge's questions read
+ * as a person reads them ("Did the task", `rubric-labels.ts`), and the
+ * version table's headings wrap rather than scroll the card sideways. A
+ * version reads as its tag, else "applied" and its day, and an unversioned
+ * agent's runs as "unversioned"; the eval column reads "no eval" when the
+ * version has no finished eval the viewer can see (a child organization's
+ * viewer is shown none by design). A flagged run names its conversation
+ * and why it was flagged: the viewer's own note, else the judge's failing
+ * question and its reason, else the failed check, the same words the run's
+ * own chips show to anyone who can open it (stigmer/stigmer#3667).
  *
  * The report and the flagged list are read apart, so a refused report
  * (no access, or too many grades to count at once) shows the server's
@@ -32,7 +36,8 @@ import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { cn } from "@stigmer/design-tokens";
-import { agentVersionLabel, useAgentVersions } from "@stigmer/react-core";
+import { useAgentVersions, useSession, useStigmer, useWhoAmI } from "@stigmer/react-core";
+import { useFetch } from "@stigmer/react-core/internal";
 import { TrendChart } from "../charts/TrendChart.js";
 import type { TrendMarker } from "../charts/trend-layout.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
@@ -52,17 +57,20 @@ import {
   dailyRunsSeries,
   evalPassRateOf,
   evaluatorChangedIn,
-  flaggedWhatOf,
+  flaggedByOf,
+  flaggedWhyOf,
   formatPassRate,
   formatPercent,
-  metricLabelOf,
   metricRateOf,
   metricTallyOf,
+  utcMinuteOf,
   versionChangesOf,
+  versionNameOf,
   type PassRate,
   type QualityWindow,
 } from "./quality-view.js";
-import { FEEDBACK_METRIC, JUDGE_METRIC, RUN_HEALTH_METRIC } from "./score-view.js";
+import { rubricLabelOf } from "./rubric-labels.js";
+import { FEEDBACK_METRIC, JUDGE_METRIC, RUN_HEALTH_METRIC, type ViewerIdentity } from "./score-view.js";
 import { useAgentQualityReport } from "./useAgentQualityReport.js";
 import { useFlaggedRuns } from "./useFlaggedRuns.js";
 import { useLatestFinishedEvals } from "./useLatestFinishedEvals.js";
@@ -119,8 +127,7 @@ export function AgentQualityReportView({
     agent.metadata?.org ?? null,
     agent.metadata?.slug ?? null,
   );
-  const labelOf: VersionLabeller = (hash) =>
-    hash === "" ? "unversioned" : agentVersionLabel(versions, hash);
+  const labelOf: VersionLabeller = (hash) => versionNameOf(versions, hash);
 
   let body: ReactNode;
   if (orgLoading || isLoading) {
@@ -277,13 +284,13 @@ function ReportBody({
           rubrics.map((rubric) => (
             <RateTile
               key={rubric}
-              title={`AI judge: ${rubric}`}
+              title={`AI judge: ${rubricLabelOf(rubric)}`}
               rate={criterionRateOf(total, JUDGE_METRIC, judgeVersion, rubric)}
               countWord="graded"
             >
               <TrendChart
                 {...chartProps}
-                label={`AI judge, ${rubric}, daily pass rate`}
+                label={`AI judge, ${rubricLabelOf(rubric)}, daily pass rate`}
                 points={dailyRateSeries(report, JUDGE_METRIC, judgeVersion, rubric)}
               />
             </RateTile>
@@ -400,7 +407,9 @@ function VersionTable({
     report.versions.map((version) => version.agentVersionHash),
   );
   return (
-    // A rubric a column, so it can outgrow the card: a named region the keyboard can scroll.
+    // A rubric a column, so a narrow screen can still outgrow the card: a
+    // named region the keyboard can scroll. At 1440 px the headings wrap
+    // to fit, so the last column is never cut off (stigmer/stigmer#3677).
     <div {...scrollRegion("By agent version")} className={cn("stg:overflow-x-auto", SCROLL_REGION_FOCUS)}>
       <table className="stg:w-full stg:text-xs">
         <caption className="stg:pb-1 stg:text-left stg:text-xs stg:font-medium stg:text-muted-foreground">
@@ -408,17 +417,18 @@ function VersionTable({
         </caption>
         <thead>
           <tr className="stg:border-b stg:border-border stg:text-left stg:text-muted-foreground">
-            <th scope="col" className={CELL_CLASS}>Version</th>
-            <th scope="col" className={CELL_CLASS}>Seen</th>
-            <th scope="col" className={CELL_CLASS}>Runs</th>
-            <th scope="col" className={CELL_CLASS}>Run health</th>
+            <th scope="col" className={HEAD_CLASS}>Version</th>
+            <th scope="col" className={HEAD_CLASS}>Seen</th>
+            <th scope="col" className={HEAD_CLASS}>Runs</th>
+            <th scope="col" className={HEAD_CLASS}>Run health</th>
             {rubrics.map((rubric) => (
-              <th key={rubric} scope="col" className={CELL_CLASS}>
-                AI judge: {rubric}
+              <th key={rubric} scope="col" className={HEAD_CLASS}>
+                <span className="stg:sr-only">AI judge: </span>
+                {rubricLabelOf(rubric)}
               </th>
             ))}
-            <th scope="col" className={CELL_CLASS}>Thumbs</th>
-            <th scope="col" className={CELL_CLASS}>Latest eval</th>
+            <th scope="col" className={HEAD_CLASS}>Thumbs</th>
+            <th scope="col" className={HEAD_CLASS}>Latest eval</th>
           </tr>
         </thead>
         <tbody>
@@ -433,7 +443,7 @@ function VersionTable({
                 key={version.agentVersionHash}
                 className="stg:border-b stg:border-border stg:text-foreground stg:last:border-b-0"
               >
-                <th scope="row" className={cn(CELL_CLASS, "stg:text-left stg:font-mono stg:font-medium")}>
+                <th scope="row" className={cn(CELL_CLASS, "stg:text-left stg:font-medium")}>
                   {labelOf(version.agentVersionHash)}
                 </th>
                 <td className={cn(CELL_CLASS, "stg:tabular-nums stg:text-muted-foreground")}>
@@ -511,6 +521,11 @@ function FlaggedRuns({
     loadMoreError,
     refetch,
   } = useFlaggedRuns(agentId, days);
+  const { account } = useWhoAmI();
+  const viewer: ViewerIdentity | null =
+    account === null
+      ? null
+      : { accountId: account.metadata?.id ?? "", subject: account.spec?.idpId ?? "" };
 
   let body: ReactNode;
   if (isLoading) {
@@ -542,6 +557,7 @@ function FlaggedRuns({
                 key={score.metadata?.id ?? ""}
                 score={score}
                 labelOf={labelOf}
+                viewer={viewer}
                 onNavigateToRun={onNavigateToRun}
               />
             ))}
@@ -569,47 +585,95 @@ function FlaggedRuns({
 function FlaggedRow({
   score,
   labelOf,
+  viewer,
   onNavigateToRun,
 }: {
   readonly score: Score;
   readonly labelOf: VersionLabeller;
+  readonly viewer: ViewerIdentity | null;
   readonly onNavigateToRun?: (runId: string) => void;
 }) {
   const created = score.status?.audit?.specAudit?.createdAt;
   const at = created === undefined ? null : timestampDate(created);
   const runId = score.spec?.runId ?? "";
-  const metric = score.spec?.metric ?? "";
-  const what = flaggedWhatOf(score);
-  const label = metricLabelOf(metric);
-  // A thumbs down, or a grade with no failed criterion named, reads alone.
-  const failed =
-    metric === FEEDBACK_METRIC || what === label ? what : `${label}: ${what}`;
+  const stamp = score.status?.audit?.specAudit?.createdBy?.id ?? "";
+  const mine = viewer !== null && stamp !== "" && (stamp === viewer.accountId || stamp === viewer.subject);
+  const why = flaggedWhyOf(score, mine);
+  const title = useConversationTitle(score.spec?.sessionId ?? "", runId);
+  const when = at === null ? null : utcMinuteOf(at);
+  const facts = [when ?? "—", labelOf(score.status?.agentVersionHash ?? ""), flaggedByOf(score)];
   return (
-    <li className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-3 stg:gap-y-0.5 stg:py-1.5 stg:text-xs">
-      {at === null ? (
-        <span className="stg:text-muted-foreground">—</span>
-      ) : (
-        <time dateTime={at.toISOString()} className="stg:tabular-nums stg:text-muted-foreground">
-          {at.toLocaleString()}
-        </time>
-      )}
-      <span className="stg:font-mono stg:text-muted-foreground">
-        {labelOf(score.status?.agentVersionHash ?? "")}
-      </span>
-      <span className="stg:text-foreground">{failed}</span>
-      {onNavigateToRun !== undefined && runId !== "" && (
-        <button
-          type="button"
-          aria-label={`Open run: ${failed}${at === null ? "" : `, ${at.toLocaleString()}`}`}
-          onClick={() => onNavigateToRun(runId)}
-          // eslint-disable-next-line stigmer/no-handrolled-button -- goes somewhere (the run) through the host's callback: a link drawn as a button, not an act
-          className="stg:ml-auto stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+    <li className="stg:flex stg:flex-col stg:gap-0.5 stg:py-2 stg:text-xs">
+      <div className="stg:flex stg:items-baseline stg:gap-3">
+        <span
+          className={cn(
+            "stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm",
+            title.known ? "stg:font-medium stg:text-foreground" : "stg:text-muted-foreground",
+          )}
         >
-          Open run
-        </button>
-      )}
+          {title.text}
+        </span>
+        {onNavigateToRun !== undefined && runId !== "" && (
+          <button
+            type="button"
+            aria-label={`Open run: ${title.text}${when === null ? "" : `, ${when}`}`}
+            onClick={() => onNavigateToRun(runId)}
+            // eslint-disable-next-line stigmer/no-handrolled-button -- goes somewhere (the run) through the host's callback: a link drawn as a button, not an act
+            className="stg:shrink-0 stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+          >
+            Open run
+          </button>
+        )}
+      </div>
+      <p className="stg:text-foreground">{why}</p>
+      <p className="stg:tabular-nums stg:text-muted-foreground">
+        {at === null ? (
+          facts.join(" · ")
+        ) : (
+          <>
+            <time dateTime={at.toISOString()}>{when}</time>
+            {` · ${facts.slice(1).join(" · ")}`}
+          </>
+        )}
+      </p>
     </li>
   );
 }
 
+/** How many of a request's first words stand in for a conversation with no title. */
+const REQUEST_WORDS = 7;
+
+/**
+ * A flagged run's conversation, by its title: `known` when it is the
+ * conversation's own title. While the conversation is read, the row says
+ * so; one with no title, or one that cannot be read, stands as the run's
+ * request's first words, read only then. Each row reads its own: a page
+ * holds at most `FLAGGED_PAGE_SIZE`, and rows of one conversation share
+ * its cached read.
+ */
+function useConversationTitle(
+  sessionId: string,
+  runId: string,
+): { readonly text: string; readonly known: boolean } {
+  const stigmer = useStigmer();
+  const { session, isLoading, error } = useSession(sessionId === "" ? null : sessionId);
+  const subject = session?.spec?.subject.trim() ?? "";
+  const settled = sessionId === "" || error !== null || (!isLoading && session !== null);
+  const needsRequest = settled && subject === "" && runId !== "";
+  const { data: request } = useFetch<string | null>(
+    needsRequest ? async () => (await stigmer.run.get(runId)).spec?.message ?? "" : null,
+    [needsRequest, runId, stigmer],
+    null,
+  );
+  if (subject !== "") return { text: subject, known: true };
+  if (!settled) return { text: "Reading the conversation\u2019s title\u2026", known: false };
+  const words = (request ?? "").trim().split(/\s+/).filter((word) => word !== "");
+  if (words.length === 0) return { text: "A conversation with no title", known: false };
+  const cut = words.length > REQUEST_WORDS;
+  return { text: `${words.slice(0, REQUEST_WORDS).join(" ")}${cut ? "\u2026" : ""}`, known: false };
+}
+
 const CELL_CLASS = "stg:px-2 stg:py-1.5 stg:whitespace-nowrap";
+
+/** A heading wraps to its column, so the judge's four questions fit a 1440 px card. */
+const HEAD_CLASS = "stg:px-2 stg:py-1.5 stg:align-bottom stg:font-normal";

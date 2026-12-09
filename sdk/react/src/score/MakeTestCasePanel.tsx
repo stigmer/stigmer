@@ -64,7 +64,7 @@ import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { downloadBinaryFile } from "../internal/download.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { Button } from "../button/Button.js";
-import { Field, FieldError, Select, TextArea, TextInput } from "../internal/form/index.js";
+import { Field, FieldError, SaveButton, Select, TextArea, TextInput } from "../internal/form/index.js";
 import {
   caseNameAttempt,
   caseRunViewOf,
@@ -433,9 +433,9 @@ function WriteTheCase({
       {error !== null && <FieldError>{error}</FieldError>}
 
       <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-4">
-        <Button type="submit" disabled={!canSave}>
-          {busy ? "Saving…" : "Save the test"}
-        </Button>
+        {/* The kit's one Save: "Saving…" held until the write answers; the
+            panel then turns to the saved case, which says "Saved". */}
+        <SaveButton saving={busy} saved={false} label="Save the test" disabled={!canSave} />
         {passLine === "" && (
           <span className="stg:text-xs stg:text-muted-foreground">Write what a good answer does to save.</span>
         )}
