@@ -127,6 +127,8 @@ interface Options {
   /** Case names the eval holds already. */
   readonly taken?: readonly string[];
   readonly refuseAdd?: Error;
+  readonly refuseBuild?: Error;
+  readonly refuseRun?: Error;
   readonly result?: EvalRun;
 }
 
@@ -165,6 +167,7 @@ function client(options: Options = {}) {
       }),
       buildCaseFromRun: vi.fn(async (req: BuildEvalCaseFromRunRequest) => {
         builds.push(req);
+        if (options.refuseBuild !== undefined) throw options.refuseBuild;
         return create(EvalCaseArchiveSchema, {
           caseName: CASE,
           artifact: ARCHIVE,
@@ -185,6 +188,7 @@ function client(options: Options = {}) {
     evalrun: {
       create: vi.fn(async (input: EvalRunInput) => {
         starts.push(input);
+        if (options.refuseRun !== undefined) throw options.refuseRun;
         return create(EvalRunSchema, { metadata: { id: "evr_1", org: "org_acme" }, status: { phase: EvalRunPhase.pending } });
       }),
       get: vi.fn(async () => options.result ?? finished(false)),
@@ -327,6 +331,37 @@ describe("Make a test case", () => {
     expect(within(panel).getByRole("button", { name: "Run it again" })).toBeDefined();
   });
 
+  it("starts the case again when asked, once the run has ended", async () => {
+    const { mock, starts } = client();
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
+    fireEvent.click(await within(panel).findByRole("button", { name: "Run it again" }));
+    await waitFor(() => expect(starts).toHaveLength(2));
+    expect(starts.map((input) => input.caseGlob)).toEqual([CASE, CASE]);
+  });
+
+  it("says a run the server refuses in who may run it, and any other in its own words", async () => {
+    const denied = client({ refuseRun: new StigmerError("permission-denied", "unauthorized", 7) });
+    const { unmount } = render(<MessageThread {...thread()} runScores />, { wrapper: wrap(denied.mock) });
+    let panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
+    expect(await within(panel).findByText("Only editors of variance-reporter can run its tests.")).toBeDefined();
+    unmount();
+
+    const broken = client({ refuseRun: new StigmerError("unavailable", "the server is restarting", 14) });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(broken.mock) });
+    panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
+    expect(await within(panel).findByText("The test could not be started: the server is restarting")).toBeDefined();
+  });
+
   it("shows a passing run as passed", async () => {
     const { mock } = client({ result: finished(true) });
     render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
@@ -375,6 +410,29 @@ describe("Make a test case", () => {
     expect(builds.map((req) => [req.runId, req.passWhen, req.failWhen])).toEqual([["run_1", PASS, ""]]);
     expect(download.downloadBinaryFile).toHaveBeenCalledWith(ARCHIVE, `${CASE}.zip`, "application/zip");
     expect(within(panel).getByRole("list", { name: "What the case leaves out" }).textContent).toContain("scan.pdf");
+  });
+
+  it("says a download that fails, and downloads nothing", async () => {
+    const { mock } = client({ refuseBuild: new StigmerError("unavailable", "the server is restarting", 14) });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    writePass(panel);
+    fireEvent.click(within(panel).getByRole("button", { name: "Download as a folder" }));
+    expect(await within(panel).findByText("The case could not be downloaded: the server is restarting")).toBeDefined();
+    expect(download.downloadBinaryFile).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when the form is sent before it may be, by Enter in a field", async () => {
+    const { mock, adds } = client();
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    const field = within(panel).getByRole("textbox", { name: /What should a good answer do\?/ });
+    const form = field.closest("form");
+    expect(form).not.toBeNull();
+    if (form !== null) fireEvent.submit(form);
+    await within(panel).findByText("Write what a good answer does to save.");
+    expect(adds).toEqual([]);
+    expect(mock.eval.addCaseFromRun).not.toHaveBeenCalled();
   });
 
   it("shows a list of evals that fails, never as no evals", async () => {
