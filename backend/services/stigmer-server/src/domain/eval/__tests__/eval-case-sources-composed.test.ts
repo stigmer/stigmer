@@ -28,7 +28,10 @@
  *     warning naming it and still answers from the newest;
  *   - a case whose conversation is gone is named after its request, and a
  *     fault reading the conversation is an internal fault, building a case
- *     or listing a conversation's cases.
+ *     or listing a conversation's cases;
+ *   - a conversation's cases list newest first; a conversation that is not
+ *     there is not found; a case whose run is gone has no eval run; a fault
+ *     reading the evals, a case's run or its agent's eval runs is internal.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -358,6 +361,49 @@ describe("an eval's case sources (trusted-local, composed server)", () => {
     expect((await failureOf(withFailingRead(ApiResourceKind.session, () => query.listCasesBySession({ sessionId: "ses_fault_title" })))).code).toBe(
       Code.Internal,
     );
+  });
+
+  /** Runs `call` with the store's indexed reads of `kind` failing. */
+  async function withFailingQuery<T>(kind: ApiResourceKind, call: () => Promise<T>): Promise<T> {
+    const queryResources = server.store.queryResources.bind(server.store);
+    server.store.queryResources = (async (...args: Parameters<typeof queryResources>) => {
+      if (args[0].kind === kind) {
+        throw new Error("disk unavailable");
+      }
+      return queryResources(...args);
+    }) as typeof server.store.queryResources;
+    try {
+      return await call();
+    } finally {
+      server.store.queryResources = queryResources;
+    }
+  }
+
+  it("lists a conversation's cases newest first, says a gone conversation is not found, and a gone run has no eval run", async () => {
+    const query = createClient(EvalQueryController, transport);
+    const evals = createClient(EvalCommandController, transport);
+    expect((await failureOf(query.listCasesBySession({ sessionId: "ses_never_was" }))).code).toBe(Code.NotFound);
+
+    const runId = await seedTurn(server, orgId, "ses_two_cases", { agentId: "agt_two" });
+    await evals.addCaseFromRun({ runId, eval: { org: orgId, slug: "two-first" }, caseName: "older" });
+    await evals.addCaseFromRun({ runId, eval: { org: orgId, slug: "two-second" }, caseName: "newer" });
+    expect((await query.listCasesBySession({ sessionId: "ses_two_cases" })).entries.map((e) => [e.evalSlug, e.caseName])).toEqual([
+      ["two-second", "newer"],
+      ["two-first", "older"],
+    ]);
+
+    await server.store.deleteResource(ApiResourceKind.run, runId);
+    expect((await query.listCasesBySession({ sessionId: "ses_two_cases" })).entries.map((e) => e.latestEvalRunId)).toEqual(["", ""]);
+  });
+
+  it("answers a fault reading the evals, a case's run or its agent's eval runs as internal", async () => {
+    const query = createClient(EvalQueryController, transport);
+    const runId = await seedTurn(server, orgId, "ses_faults", { agentId: "agt_faults" });
+    await createClient(EvalCommandController, transport).addCaseFromRun({ runId, eval: { org: orgId, slug: "fault-evals" }, caseName: "faulted" });
+    const list = () => query.listCasesBySession({ sessionId: "ses_faults" });
+    expect((await failureOf(withFailingQuery(ApiResourceKind.eval, list))).code).toBe(Code.Internal);
+    expect((await failureOf(withFailingRead(ApiResourceKind.run, list))).code).toBe(Code.Internal);
+    expect((await failureOf(withFailingQuery(ApiResourceKind.eval_run, list))).code).toBe(Code.Internal);
   });
 
   it("reads at most the scan's cap of an organization's evals, says so once, and answers from the newest", async () => {
