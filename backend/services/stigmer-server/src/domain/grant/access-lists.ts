@@ -94,6 +94,9 @@ export interface HierarchyLevel {
   readonly id: string;
 }
 
+/** A walk's levels, child first: never empty, since index 0 is the resource itself. */
+export type Hierarchy = readonly [HierarchyLevel, ...HierarchyLevel[]];
+
 /**
  * Child-first hierarchy via scope-tuple rows: index 0 is
  * the resource itself; each later level is the previous one's structural
@@ -104,8 +107,10 @@ export async function resolveHierarchy(
   resourceKind: string,
   resourceId: string,
   includeInherited: boolean,
-): Promise<ReadonlyArray<HierarchyLevel>> {
-  const hierarchy: HierarchyLevel[] = [{ kind: resourceKind, id: resourceId }];
+): Promise<Hierarchy> {
+  const hierarchy: [HierarchyLevel, ...HierarchyLevel[]] = [
+    { kind: resourceKind, id: resourceId },
+  ];
   if (!includeInherited) {
     return hierarchy;
   }
@@ -150,7 +155,7 @@ export async function buildPrincipalAccessList(
   organizations: Pick<Store, "getResource">,
   displayResolver: PrincipalDisplayResolver,
   principalDisplay: PrincipalDisplay | undefined,
-  hierarchy: ReadonlyArray<HierarchyLevel>,
+  hierarchy: Hierarchy,
 ): Promise<ReadonlyArray<PrincipalAccess>> {
   interface GrantAtLevel {
     readonly grant: Grant;
@@ -168,9 +173,6 @@ export async function buildPrincipalAccessList(
       grants.push({ grant, isInherited: index > 0, level });
     }
   }
-  if (grants.length === 0) {
-    return [];
-  }
   const departed = await accountsOutsideOrganization(
     grantStore,
     organizations,
@@ -181,9 +183,6 @@ export async function buildPrincipalAccessList(
     const principal = grant.grant.spec?.principal;
     return !(principal?.kind === ACCOUNT_KIND && departed.has(principal.id));
   });
-  if (current.length === 0) {
-    return [];
-  }
 
   const enriched = await resolvePrincipalViews(
     current.map((g) => g.grant),
@@ -196,10 +195,11 @@ export async function buildPrincipalAccessList(
     { principal: ApiResourceRefView; roles: RoleGrant[] }
   >();
   for (const grant of current) {
-    const principal = grant.grant.spec?.principal;
-    if (principal === undefined) {
+    const spec = grant.grant.spec;
+    if (spec?.principal === undefined) {
       continue;
     }
+    const principal = spec.principal;
     const key = `${principal.kind}:${principal.id}#${principal.relation}`;
     let entry = grouped.get(key);
     if (entry === undefined) {
@@ -222,7 +222,7 @@ export async function buildPrincipalAccessList(
       };
       grouped.set(key, entry);
     }
-    entry.roles.push(buildGrant(grant.grant, grant.isInherited, grant.level));
+    entry.roles.push(buildGrant(spec.relation, grant.isInherited, grant.level));
   }
 
   return [...grouped.values()].map((entry) =>
@@ -236,24 +236,18 @@ export async function buildPrincipalAccessList(
 /**
  * The accounts among the rows that hold no row on the resource's
  * organization and no admin or owner row on its parent (the module
- * header's rule). Empty for an organization's own list and for a resource
- * no organization holds.
+ * header's rule). Empty for an organization's own list, for rows that name
+ * no person, and for a resource no organization holds; the first two read
+ * nothing at all, so a list never fails on a read it does not need.
  */
 async function accountsOutsideOrganization(
   grants: GrantStore,
   organizations: Pick<Store, "getResource">,
-  hierarchy: ReadonlyArray<HierarchyLevel>,
+  hierarchy: Hierarchy,
   rows: ReadonlyArray<Grant>,
 ): Promise<ReadonlySet<string>> {
-  const resource = hierarchy[0];
-  if (resource === undefined || resource.kind === ORGANIZATION_KIND) {
-    return new Set();
-  }
-  const levels = hierarchy.some((level) => level.kind === ORGANIZATION_KIND)
-    ? hierarchy
-    : await resolveHierarchy(grants, resource.kind, resource.id, true);
-  const organization = levels.find((level) => level.kind === ORGANIZATION_KIND);
-  if (organization === undefined) {
+  const [resource] = hierarchy;
+  if (resource.kind === ORGANIZATION_KIND) {
     return new Set();
   }
   const accounts = new Set<string>();
@@ -265,21 +259,29 @@ async function accountsOutsideOrganization(
   if (accounts.size === 0) {
     return new Set();
   }
+  const levels = hierarchy.some((level) => level.kind === ORGANIZATION_KIND)
+    ? hierarchy
+    : await resolveHierarchy(grants, resource.kind, resource.id, true);
+  const organization = levels.find((level) => level.kind === ORGANIZATION_KIND);
+  if (organization === undefined) {
+    return new Set();
+  }
   const row = await loadOrganization(organizations, organization.id);
   const parent = row === undefined ? "" : parentOrgOf(row);
   const outside = new Set<string>();
   for (const account of accounts) {
     const held = await grants.findByPrincipal(ACCOUNT_KIND, account);
     const inOrganization = held.some((grant) => {
-      const on = grant.spec?.resource;
-      if (on?.kind !== ORGANIZATION_KIND) {
+      const spec = grant.spec;
+      if (spec?.resource?.kind !== ORGANIZATION_KIND) {
         return false;
       }
+      const on = spec.resource;
       return (
         on.id === organization.id ||
         (parent !== "" &&
           on.id === parent &&
-          PARENT_ADMIN_ROLES.has(grant.spec?.relation ?? ""))
+          PARENT_ADMIN_ROLES.has(spec.relation))
       );
     });
     if (!inOrganization) {
@@ -347,15 +349,12 @@ function withRelation(
 }
 
 function buildGrant(
-  grant: Grant,
+  relation: string,
   isInherited: boolean,
   level: HierarchyLevel,
 ): RoleGrant {
   return create(RoleGrantSchema, {
-    role: roleInfoFromRelation(
-      grant.spec?.relation ?? "",
-      kindByEnumName(level.kind),
-    ),
+    role: roleInfoFromRelation(relation, kindByEnumName(level.kind)),
     isInherited,
     ...(isInherited
       ? {
