@@ -22,7 +22,10 @@ import {
   dailyRunsSeries,
   evalPassRateOf,
   evaluatorChangedIn,
-  flaggedWhatOf,
+  flaggedByOf,
+  flaggedWhyOf,
+  utcMinuteOf,
+  versionNameOf,
   formatPassRate,
   latestFinishedEvalByVersion,
   metricLabelOf,
@@ -117,14 +120,43 @@ describe("version changes", () => {
 });
 
 describe("flagged grades in words", () => {
-  it("names the failed checks or rubrics, or thumbs down, never a reason or a comment", () => {
-    expect(flaggedWhatOf(flaggedScore("s1", "run-health", "run_1", ["loop", "tool-errors"]))).toBe(
-      "loop, tool-errors",
-    );
-    expect(flaggedWhatOf(flaggedScore("s2", "judge", "run_2"))).toBe("AI judge");
-    const thumbs = flaggedWhatOf(flaggedScore("s3", "feedback", "run_3", ["private"]));
-    expect(thumbs).toBe("thumbs down");
-    expect(thumbs).not.toContain("private");
+  it("says why: the viewer's own note, the judge's question and reason, or the failed check", () => {
+    const health = flaggedScore("s1", "run-health", "run_1", ["loop", "tool-errors"]);
+    expect(flaggedWhyOf(health, false)).toBe("Run health: loop: private reason for loop");
+    expect(flaggedByOf(health)).toBe("check");
+    const judge = flaggedScore("s2", "judge", "run_2", ["did-the-task"]);
+    expect(flaggedWhyOf(judge, false)).toBe("Did the task: private reason for did-the-task");
+    expect(flaggedByOf(judge)).toBe("AI judge");
+    expect(flaggedWhyOf(flaggedScore("s4", "judge", "run_4"), false)).toBe("AI judge: failed.");
+    const thumbs = flaggedScore("s3", "feedback", "run_3");
+    expect(flaggedWhyOf(thumbs, true)).toBe("Your note: \u201cthe conversation said something private\u201d");
+    expect(flaggedByOf(thumbs)).toBe("thumbs down");
+  });
+
+  it("keeps another member's note theirs, and says when the viewer left none", () => {
+    const thumbs = flaggedScore("s3", "feedback", "run_3");
+    expect(flaggedWhyOf(thumbs, false)).toBe("Thumbs down from another member.");
+    const bare = flaggedScore("s5", "feedback", "run_5", [], VERSION_HASH, "");
+    expect(flaggedWhyOf(bare, true)).toBe("Your rating: thumbs down, with no note.");
+  });
+
+  it("dates to the minute in UTC, as the tab's other dates read", () => {
+    expect(utcMinuteOf(new Date(Date.UTC(2026, 11, 6, 14, 32, 59)))).toBe("2026-12-06 14:32 UTC");
+  });
+});
+
+describe("version names", () => {
+  const versions = [
+    { id: "a".repeat(64), tag: "v3", timestamp: new Date(Date.UTC(2026, 11, 5)) },
+    { id: "b".repeat(64), timestamp: new Date(Date.UTC(2026, 11, 4, 23, 59)) },
+  ];
+  it("names a version by its tag, else by the day it was applied, never a hash", () => {
+    expect(versionNameOf(versions, "a".repeat(64))).toBe("v3");
+    expect(versionNameOf(versions, "b".repeat(64))).toBe("applied 2026-12-04");
+    expect(versionNameOf(versions, "")).toBe("unversioned");
+  });
+  it("shows the short hash only for a version the loaded history does not hold", () => {
+    expect(versionNameOf(versions, "c".repeat(64))).toBe("c".repeat(12));
   });
 });
 

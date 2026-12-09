@@ -177,7 +177,7 @@ describe("KIT-15 what opens under an answer covers no text", () => {
   it("the note a thumb asks for opens below the answer and pushes the next message down", async () => {
     renderThread();
     await userEvent.click(await screen.findByRole("button", { name: "Good answer" }));
-    const note = await screen.findByRole("textbox", { name: "Note on this answer" });
+    const note = await screen.findByRole("textbox", { name: "What made this answer good?" });
     const form = note.closest("form");
     if (form === null) throw new Error("the note is not in its form");
     await expectClear(form, "the note");

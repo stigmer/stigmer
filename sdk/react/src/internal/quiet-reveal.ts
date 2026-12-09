@@ -11,6 +11,11 @@
  * an unpressed thumb or an unopened "Make a test case", reads the same
  * states from the row it sits in, which marks itself the `quiet` group.
  *
+ * The row alone also shows while the answer it sits under was rated
+ * (RunScores marks itself `data-rated`), so the rating reads at rest with
+ * the pointer elsewhere (stigmer/stigmer#3668); its parts do not, so an
+ * unopened "Make a test case" stays hidden until the row is pointed at.
+ *
  * The classes are written out in full here, not built from parts, so the
  * kit's stylesheet build finds each one.
  *
@@ -22,7 +27,7 @@ export const QUIET_ROW_GROUP = "stg:group/quiet";
 
 /** The row's own reveal: hidden until one of its states holds. */
 export const QUIET_ROW_REVEAL =
-  "stg:opacity-0 stg:group-hover:opacity-100 stg:focus-within:opacity-100 stg:has-[[data-popup-open]]:opacity-100 stg:has-[[data-disclosed]]:opacity-100 stg:[@media(hover:none)]:opacity-100";
+  "stg:opacity-0 stg:group-hover:opacity-100 stg:focus-within:opacity-100 stg:has-[[data-popup-open]]:opacity-100 stg:has-[[data-disclosed]]:opacity-100 stg:has-[[data-rated]]:opacity-100 stg:[@media(hover:none)]:opacity-100";
 
 /** A part's reveal: hidden until its row's state holds, read from the `quiet` group. */
 export const QUIET_PART_REVEAL =

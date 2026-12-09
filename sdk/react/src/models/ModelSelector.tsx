@@ -93,7 +93,8 @@ export interface ModelSelectorProps {
    * pinned — the platform default applies" from an actual selection
    * (the routine form's contract: an unset model inherits the
    * surface's platform default). The harness prefix is hidden while
-   * the placeholder shows, since no harness is pinned either.
+   * the placeholder shows, since no harness is pinned either, and no
+   * row of the list is checked.
    */
   readonly placeholderLabel?: string;
   /**
@@ -298,8 +299,12 @@ export function ModelSelector({
     inheritedModel !== undefined
       ? (getModel(inheritedModel.modelId)?.displayName ?? inheritedModel.modelId)
       : "";
+  // While the placeholder names the selection ("Platform default"), no row
+  // is checked: the registry default the switches read is not what the
+  // person picked (stigmer/stigmer#3673).
+  const placeholderShown = !value && !inheriting && placeholderLabel !== undefined;
   const rowSelected = (model: ModelInfo): boolean =>
-    !(inheriting && showInheritedEntry) && model.modelId === selectedModel?.modelId;
+    !placeholderShown && !(inheriting && showInheritedEntry) && model.modelId === selectedModel?.modelId;
 
   const curatedSet = useMemo(() => {
     if (curatedModels) return new Set(curatedModels);
@@ -474,7 +479,7 @@ export function ModelSelector({
     || (thinkingMode === "enabled"
       && (selectedModel !== undefined && thinkingSelectable(selectedModel)));
 
-  const usingPlaceholder = !value && !inheriting && placeholderLabel !== undefined;
+  const usingPlaceholder = placeholderShown;
   const triggerLabel = inheriting
     ? `${inheritedModel.source}: ${inheritedDisplayName}`
     : usingPlaceholder

@@ -16,11 +16,24 @@ import {
   type GradingSettings,
 } from "../scoring-rule/grading-settings.js";
 import { ModelSelector } from "../models/ModelSelector.js";
+import { useModelReadiness } from "../models/useModelReadiness.js";
+import { useModelRegistry } from "../models/useModelRegistry.js";
+import { keyPhrase } from "../models/provider-presentation.js";
+import { DEFAULT_MODELS_HUB_HREF } from "../billing/refusals.js";
 import { AgentQualityReportView } from "../score/AgentQualityReportView.js";
+import { RUBRIC_LABELS } from "../score/rubric-labels.js";
+import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { Section } from "../resource-detail/Section.js";
 import { Switch } from "../switch/Switch.js";
 import { Button } from "../button/Button.js";
-import { FIELD_HINT_CLASSES, FIELD_LABEL_CLASSES, FieldError, TextInput } from "../internal/form/index.js";
+import {
+  FIELD_HINT_CLASSES,
+  FIELD_LABEL_CLASSES,
+  FieldError,
+  SaveButton,
+  TextInput,
+  useSavedNotice,
+} from "../internal/form/index.js";
 
 /** Props for {@link AgentQualityTab}. */
 export interface AgentQualityTabProps {
@@ -42,6 +55,11 @@ export interface AgentQualityTabProps {
    * eval from the report; `AgentDetailView` opens its Evals tab on it.
    */
   readonly onOpenEval?: (evalId: string) => void;
+  /**
+   * Where Models & providers is, in the host's routing: the tab links it
+   * when the judge's model has no key. Defaults to {@link DEFAULT_MODELS_HUB_HREF}.
+   */
+  readonly modelsHubHref?: string;
   /** Additional CSS class names for the root element. */
   readonly className?: string;
 }
@@ -55,6 +73,12 @@ export interface AgentQualityTabProps {
  * judge's model, and this month's spend and counts, with the reason the
  * last run picked for grading was not graded.
  *
+ * The judge's model picker marks a model this organization has no key for
+ * ("Needs an OpenAI key"), Save asks before keeping one, and while the
+ * judge's model has no key the tab says so above the form, linking Models
+ * & providers (stigmer/stigmer#3673). The judge's questions read as words
+ * (`rubric-labels.ts`). Save waits for the write, then says "Saved".
+ *
  * Grading is the agent's setting, not part of its definition. Anyone who
  * can view the agent sees the tab; changes need edit access on the agent.
  *
@@ -65,6 +89,7 @@ export function AgentQualityTab({
   editable = false,
   onNavigateToRun,
   onOpenEval,
+  modelsHubHref = DEFAULT_MODELS_HUB_HREF,
   className,
 }: AgentQualityTabProps) {
   return (
@@ -74,18 +99,32 @@ export function AgentQualityTab({
         onNavigateToRun={onNavigateToRun}
         onOpenEval={onOpenEval}
       />
-      <GradingSettings agent={agent} editable={editable} />
+      <GradingSettings agent={agent} editable={editable} modelsHubHref={modelsHubHref} />
     </div>
   );
+}
+
+/**
+ * The reason the server stores when the judge's model has no key in the
+ * run's organization (the server's `JUDGE_NO_KEY_REASON`).
+ */
+const JUDGE_NO_KEY_REASON = "the judge's model has no key in this organization";
+
+/** A judge model this organization cannot run: its name and the provider it needs a key for. */
+interface KeylessModel {
+  readonly name: string;
+  readonly provider: string;
 }
 
 /** Today's grading settings: read the agent's scoring rule, then its form. */
 function GradingSettings({
   agent,
   editable,
+  modelsHubHref,
 }: {
   readonly agent: Agent;
   readonly editable: boolean;
+  readonly modelsHubHref: string;
 }) {
   const agentId = agent.metadata?.id ?? "";
   const { scoringRule, isLoading, error, refetch } = useAgentScoringRule(agentId);
@@ -112,6 +151,7 @@ function GradingSettings({
       agentOrg={agent.metadata?.org ?? ""}
       scoringRule={scoringRule}
       editable={editable}
+      modelsHubHref={modelsHubHref}
       onSaved={refetch}
     />
   );
@@ -122,6 +162,7 @@ function QualityForm({
   agentOrg,
   scoringRule,
   editable,
+  modelsHubHref,
   onSaved,
   className,
 }: {
@@ -129,6 +170,7 @@ function QualityForm({
   readonly agentOrg: string;
   readonly scoringRule: ScoringRule | null;
   readonly editable: boolean;
+  readonly modelsHubHref: string;
   readonly onSaved: () => void;
   readonly className?: string;
 }) {
@@ -138,8 +180,32 @@ function QualityForm({
     scoringRule === null
       ? { ...DEFAULT_GRADING_SETTINGS, enabled: false }
       : settingsOf(scoringRule);
-  const [draft, setDraft] = useState<GradingSettings>(stored);
-  const [limitText, setLimitText] = useState(String(stored.monthlyLimitUsd));
+  const [draft, setDraftState] = useState<GradingSettings>(stored);
+  const [limitText, setLimitTextState] = useState(String(stored.monthlyLimitUsd));
+  // A keyless model picked, waiting for the person's word before Save keeps it.
+  const [askingKeep, setAskingKeep] = useState(false);
+  const { saved, showSaved, clearSaved } = useSavedNotice();
+  const { readinessOf } = useModelReadiness(agentOrg === "" ? null : agentOrg);
+  const { getModel } = useModelRegistry({ harness: "stigmer" });
+  const keylessOf = (modelName: string): KeylessModel | undefined => {
+    if (modelName === "") return undefined;
+    const readiness = readinessOf("stigmer", modelName);
+    if (readiness === undefined || readiness.availability.state !== "missing") return undefined;
+    return { name: getModel(modelName)?.displayName ?? modelName, provider: readiness.provider };
+  };
+  const storedKeyless = keylessOf(stored.modelName);
+  const draftKeyless = keylessOf(draft.modelName);
+
+  // Any change takes back "Saved" and the question about a keyless model.
+  const setDraft = (next: GradingSettings): void => {
+    setDraftState(next);
+    setAskingKeep(false);
+    clearSaved();
+  };
+  const setLimitText = (next: string): void => {
+    setLimitTextState(next);
+    clearSaved();
+  };
 
   const limit = Number(limitText);
   const limitValid = isValidLimit(limit);
@@ -150,12 +216,18 @@ function QualityForm({
     limit !== stored.monthlyLimitUsd;
 
   const onSave = async (): Promise<void> => {
+    if (draftKeyless !== undefined && draft.modelName !== stored.modelName && !askingKeep) {
+      setAskingKeep(true);
+      return;
+    }
+    setAskingKeep(false);
     try {
       await save(
         { id: agentId, org: agentOrg },
         { ...draft, monthlyLimitUsd: limit },
         scoringRule,
       );
+      showSaved();
       onSaved();
     } catch {
       // The hook keeps the error; the form shows it below.
@@ -163,18 +235,54 @@ function QualityForm({
   };
 
   const status = scoringRule?.status;
+  // The judge cannot start while its model has no key: said above the
+  // form, by the model when one is picked, else by the last run's reason.
+  const noKey =
+    stored.enabled && storedKeyless !== undefined
+      ? `The judge\u2019s model, ${storedKeyless.name}, needs ${keyPhrase(storedKeyless.provider)}, and this organization has none, so runs are not graded.`
+      : status?.lastNotGradedReason === JUDGE_NO_KEY_REASON
+        ? "The judge\u2019s model has no key in this organization, so runs are not graded."
+        : undefined;
 
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
       <Section title="AI grading">
         <div className="stg:flex stg:flex-col stg:gap-4">
+          {noKey !== undefined && (
+            <div
+              role="status"
+              className="stg:flex stg:flex-col stg:gap-1 stg:rounded-md stg:bg-status-degraded-subtle stg:px-3 stg:py-2 stg:text-xs stg:text-status-degraded"
+            >
+              <p>{noKey}</p>
+              <p>
+                <a
+                  href={modelsHubHref}
+                  className="stg:font-medium stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+                >
+                  Add a key in Models &amp; providers
+                </a>{" "}
+                or pick another model.
+              </p>
+            </div>
+          )}
           <p className="stg:text-xs stg:text-muted-foreground">
-            An AI judge grades a sample of this agent&apos;s finished runs with four
-            standard questions: did it do the task, did it make anything up, did it
-            do only what was asked, and did it ask when the request was unclear.
+            An AI judge grades a sample of this agent&apos;s finished runs.
             Everyone who can see a run sees its grade. The judge&apos;s cost is
             charged to the run&apos;s organization, never to the run.
           </p>
+          <div className="stg:flex stg:flex-col stg:gap-1">
+            <SubLabel>What the judge asks of every answer</SubLabel>
+            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-wrap stg:gap-1.5")}>
+              {Object.values(RUBRIC_LABELS).map((label) => (
+                <li
+                  key={label}
+                  className="stg:rounded-full stg:border stg:border-border stg:px-2 stg:py-0.5 stg:text-xs stg:text-foreground"
+                >
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="stg:flex stg:items-center stg:gap-2">
             <Switch
               id={`${baseId}-enabled`}
@@ -238,7 +346,7 @@ function QualityForm({
             )}
           </div>
           <div className="stg:flex stg:flex-col stg:gap-1">
-            <span className={LABEL_CLASS}>Judge model</span>
+            <span className={LABEL_CLASS}>Judge&apos;s model</span>
             <ModelSelector
               value={draft.modelName === "" ? undefined : draft.modelName}
               onValueChange={(modelName) => setDraft({ ...draft, modelName })}
@@ -246,13 +354,40 @@ function QualityForm({
               compact
               disabled={!editable || isSaving}
               placeholderLabel="Platform default"
+              readinessOf={readinessOf}
             />
           </div>
-          {editable && (
+          {editable && askingKeep && draftKeyless !== undefined && (
+            <div role="alert" className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-foreground">
+              <p>
+                Keep {draftKeyless.name}? Runs are not graded until{" "}
+                {keyPhrase(draftKeyless.provider)} is added.
+              </p>
+              <div className="stg:flex stg:items-center stg:gap-2">
+                <Button size="xs" onClick={() => void onSave()} disabled={isSaving}>
+                  Keep {draftKeyless.name}
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setDraft({ ...draft, modelName: stored.modelName })}
+                  disabled={isSaving}
+                >
+                  Pick another
+                </Button>
+              </div>
+            </div>
+          )}
+          {editable && !askingKeep && (
             <div>
-              <Button size="xs" disabled={!dirty || !limitValid || isSaving} onClick={() => void onSave()}>
-                {isSaving ? "Saving…" : "Save"}
-              </Button>
+              <SaveButton
+                type="button"
+                size="xs"
+                saving={isSaving}
+                saved={saved}
+                disabled={!dirty || !limitValid}
+                onClick={() => void onSave()}
+              />
             </div>
           )}
           {saveError !== null && (
@@ -286,6 +421,10 @@ function QualityForm({
 }
 
 const LABEL_CLASS = FIELD_LABEL_CLASSES;
+
+function SubLabel({ children }: { readonly children: string }) {
+  return <span className={LABEL_CLASS}>{children}</span>;
+}
 const HINT_CLASS = FIELD_HINT_CLASSES;
 
 function usd(amount: number): string {

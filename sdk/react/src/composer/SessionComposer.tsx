@@ -1775,6 +1775,20 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   // Configure menu — Tier 2 items and panel renderer
   // ---------------------------------------------------------------------------
 
+  // The agent the message goes to, named beside Configure from the moment
+  // the composer opens (stigmer/stigmer#3666): its name once read, its slug
+  // from the address while it is still being read. Only the picker's
+  // remove clears it; the default assistant is named by nothing.
+  const shownAgentName = !showAgent
+    ? undefined
+    : agentRef
+      ? (displayNames.get(agentKey) ?? agentRef.slug)
+      : agentSetup.state.status === "idle"
+        ? undefined
+        : agentSetup.state.status === "resolving"
+          ? agentSetup.state.agentRef.slug
+          : agentSetup.state.agentName;
+
   const configureItems = useMemo((): ConfigureMenuItem[] => {
     const items: ConfigureMenuItem[] = [];
     if (showAgent) {
@@ -2222,6 +2236,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           fileCount={uploads.entries.length}
           onAttachClick={() => fileInputRef.current?.click()}
           configureItems={configureItems}
+          agentName={shownAgentName}
           configOpen={configOpen}
           onConfigOpenChange={handleConfigOpenChange}
           configActivePanel={configActivePanel}

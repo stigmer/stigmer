@@ -7,7 +7,9 @@
  * parent's state kept; and My vault's read lands mid-resolution with the
  * parent still holding no agent, so the setup judges the agent again and
  * overtakes the first resolution. Pinned for both: the parent ends holding
- * the agent, and the message sent is the agent's.
+ * the agent, and the message sent is the agent's. And the composer names
+ * the agent beside Configure from the moment it opens: its slug from the
+ * address while it is read, its name once read.
  */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -234,5 +236,25 @@ describe("SessionComposer — opened for an agent, keeps it while the agent reso
 
     await waitFor(() => expect(held.current).toEqual(AGENT_REF));
     await sendsTheAgent(sent);
+  });
+
+  it("names the agent beside Configure: its slug while it is read, its name once read", async () => {
+    const myVault = deferred<Vault>();
+    const agentRead = deferred<void>();
+    const held = { current: null as ResourceRef | null };
+    // Every read of the agent waits until the test lets it answer.
+    const { stigmer, reads } = client(myVault.promise, [agentRead, agentRead, agentRead]);
+    await act(async () => {
+      myVault.settle(MY_VAULT);
+    });
+    renderLauncher(stigmer, [], held);
+    await waitFor(() => expect(reads.agent).toBe(1));
+    const named = () => document.querySelector("[data-stgm-composer-agent]")?.textContent;
+    expect(named()).toBe("variance-reporter");
+    await act(async () => {
+      agentRead.settle();
+    });
+    await waitFor(() => expect(held.current).toEqual(AGENT_REF));
+    expect(named()).toBe("Variance Reporter");
   });
 });

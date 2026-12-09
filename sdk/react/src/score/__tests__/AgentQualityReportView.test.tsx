@@ -8,9 +8,12 @@
  * per-rubric rates at its current rules; the version table labelled by
  * tag and "unversioned", with each version's latest finished eval linking
  * through onOpenEval (found on whichever page of the evals holds it) and
- * "no eval" where there is none; and the flagged
- * list naming what failed (never a reason or a comment) with links that
- * call onNavigateToRun.
+ * "no eval" where there is none, an untagged version named by the day it
+ * was applied, and the judge's questions in words with headings that wrap;
+ * and the flagged list naming each conversation (its title, else its
+ * request's first words) and why it was flagged (the viewer's own note,
+ * another member's kept theirs), dated to the minute in UTC, with links
+ * that call onNavigateToRun.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -50,14 +53,36 @@ function client(
     score: {
       getAgentQualityReport: vi.fn(report),
       listFlaggedByAgent: vi.fn(async () => ({ entries: [
-          flaggedScore("s1", "run-health", "run_health_1", ["loop"]),
-          flaggedScore("s2", "feedback", "run_thumbs_1", [], ""),
+          flaggedScore("s1", "run-health", "run_health_1", ["loop"], VERSION_HASH, "", {
+            sessionId: "ses_ledger",
+            at: Date.UTC(2026, 11, 3, 17, 48, 30),
+          }),
+          flaggedScore("s2", "feedback", "run_thumbs_1", [], "", "It never wrote the variance report.", {
+            sessionId: "ses_untitled",
+            createdBy: "ida_me",
+          }),
         ],
         nextPageToken: "" })),
     },
+    identityAccount: {
+      whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })),
+    },
+    session: {
+      get: vi.fn(async (id: string) => ({
+        spec: { subject: id === "ses_ledger" ? "Reconcile the October ledger" : "" },
+      })),
+    },
+    run: {
+      get: vi.fn(async () => ({
+        spec: { message: "Pull the budget lines for marketing and finance for the quarter" },
+      })),
+    },
     agent: {
       listVersions: vi.fn(async () => ({
-        entries: [{ versionHash: VERSION_HASH, tag: "v2", isCurrent: true }],
+        entries: [
+          { versionHash: VERSION_HASH, tag: "v2", isCurrent: true },
+          { versionHash: "f".repeat(64), tag: "", appliedAt: { seconds: BigInt(Date.UTC(2026, 11, 4) / 1000), nanos: 0 } },
+        ],
         nextPageToken: "",
       })),
     },
@@ -202,19 +227,54 @@ describe("AgentQualityReportView in the Quality tab", () => {
     expect(onOpenEval).toHaveBeenCalledWith("evr_late");
   });
 
-  it("lists flagged runs by what failed, and opens one through onNavigateToRun", async () => {
+  it("names each flagged conversation and why, dated in UTC, and opens one through onNavigateToRun", async () => {
     const onNavigateToRun = vi.fn();
     render(<AgentQualityTab agent={agent} onNavigateToRun={onNavigateToRun} />, {
       wrapper: orgWrapper(client(async () => qualityReport())),
     });
     const list = await screen.findByRole("list", { name: "Flagged runs" });
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
-    expect(within(list).getByText("Run health: loop")).toBeDefined();
-    expect(within(list).getByText("thumbs down")).toBeDefined();
-    expect(within(list).getByText("unversioned")).toBeDefined();
-    expect(list.textContent).not.toContain("private");
-    fireEvent.click(within(list).getByRole("button", { name: /^Open run: Run health: loop/ }));
+    const [health, thumbs] = within(list).getAllByRole("listitem");
+    expect(await within(health!).findByText("Reconcile the October ledger")).toBeDefined();
+    expect(within(health!).getByText("Run health: loop: private reason for loop")).toBeDefined();
+    expect(within(health!).getByText("2026-12-03 17:48 UTC")).toBeDefined();
+    expect(health!.textContent).toContain("v2 · check");
+    // No title: the request's first words stand in, read from the run.
+    expect(await within(thumbs!).findByText("Pull the budget lines for marketing and\u2026")).toBeDefined();
+    expect(within(thumbs!).getByText("Your note: \u201cIt never wrote the variance report.\u201d")).toBeDefined();
+    expect(thumbs!.textContent).toContain("unversioned · thumbs down");
+    fireEvent.click(within(list).getByRole("button", { name: /^Open run: Reconcile the October ledger, 2026-12-03 17:48 UTC/ }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_health_1");
+  });
+
+  it("keeps another member's note theirs", async () => {
+    const mock = client(async () => qualityReport());
+    mock.score.listFlaggedByAgent.mockResolvedValueOnce({
+      entries: [flaggedScore("s9", "feedback", "run_x", [], VERSION_HASH, "their own words", { createdBy: "ida_other" })],
+      nextPageToken: "",
+    });
+    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
+    const list = await screen.findByRole("list", { name: "Flagged runs" });
+    expect(await within(list).findByText("Thumbs down from another member.")).toBeDefined();
+    expect(list.textContent).not.toContain("their own words");
+  });
+
+  it("names an untagged version by the day it was applied, never a hash", async () => {
+    const report = qualityReport();
+    const untagged = "f".repeat(64);
+    report.versions.push({ ...report.versions[0]!, agentVersionHash: untagged });
+    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => report)) });
+    const table = await screen.findByRole("table", { name: "By agent version" });
+    expect(await within(table).findByRole("row", { name: /^applied 2026-12-04 / })).toBeDefined();
+    expect(table.textContent).not.toContain("f".repeat(12));
+  });
+
+  it("heads the judge's columns with its questions in words, and lets them wrap", async () => {
+    const report = qualityReport();
+    render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => report)) });
+    const table = await screen.findByRole("table", { name: "By agent version" });
+    const head = within(table).getByRole("columnheader", { name: "AI judge: task" });
+    expect(head.className).not.toContain("whitespace-nowrap");
   });
 
   it("lists flagged runs without links when the host gives no route", async () => {
