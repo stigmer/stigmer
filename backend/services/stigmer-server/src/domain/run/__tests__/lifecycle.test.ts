@@ -33,6 +33,10 @@
  *     messages wait in its queue, each before the engine is touched; a
  *     resume with only its own messages waiting goes ahead; terminate drops
  *     the session's queue;
+ *   - pause and resume write only over the phase they validated
+ *     (stigmer#3703): a run whose workflow ended it between the RPC's
+ *     load and its write is left as it ended, no observer hears of a
+ *     transition, and the RPC returns the run as stored;
  *   - the pause/record race: the lifecycle persist rides the row-locked
  *     write, so a concurrent write to the run's file record is never
  *     clobbered (the 50-iteration regression).

@@ -1520,12 +1520,12 @@ const ENDINGS: Readonly<Record<EndingStoryName, Ending>> = {
     endsAtMs: 242_000,
   },
   "fail-turn-length": {
-    title: "the turn waited for approval too many times to go on as one turn",
+    title: "the turn waited for approvals or pauses too many times to go on as one turn",
     phase: "terminated",
     stopCause: "budget_reached",
     kind: "turn_length",
     error:
-      "This turn stopped because it waited for so many approvals that it can't go on as one turn. Send a message to carry on from where it stopped.",
+      "This turn stopped because it waited for so many approvals or pauses that it can't go on as one turn. Send a message to carry on from where it stopped.",
     midPlan: true,
   },
   "fail-stalled": {

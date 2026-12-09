@@ -32,6 +32,11 @@
  *     history fills ends as a limit (terminated / budget_reached /
  *     turn_length, the person's sentence), starts the session's queued
  *     turn and completes;
+ *   - pauses are bounded the same way (stigmer#3703): no count of pauses
+ *     ends a turn (101 run to the end, at most 40 history events each),
+ *     and a turn whose history fills across pauses, in the main loop or
+ *     while it waits for room, ends at that limit on the resume, before
+ *     any working or waiting write, invocation or ask;
  *   - a message turn closes the previous turn's file review first
  *     (CloseFileReview, with the run and its session, before the runner),
  *     and a failing close never fails the turn; a reconcile turn
