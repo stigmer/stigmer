@@ -2,8 +2,9 @@
  * Pins the agent detail view's Evals tab: it sits right after Quality,
  * built in; opening it lists the agent's evals through
  * `evalrun.listByAgent`, a try opens its run through the host's
- * `onNavigateToRun`; and for an agent that attaches no plugins its way to
- * the plugins opens the Overview, where they are attached.
+ * `onNavigateToRun`; and for an agent with nothing to run, an editor's
+ * way to the plugins opens the Overview at its Plugins section, where they
+ * are attached.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -21,16 +22,17 @@ vi.mock("../../models/ModelSelector.js", () => ({
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
 
-function renderView(plugins: readonly string[], onNavigateToRun = vi.fn()) {
+function renderView(plugins: readonly string[], onNavigateToRun = vi.fn(), editable = false) {
   const agent = samples.agent({ name: "Reviewer", org: ACME_ID });
   agent.spec = { ...agent.spec!, plugins: plugins.map((slug) => ({ org: ACME_ID, slug })) } as typeof agent.spec;
   const latest = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "review-fires", score: 1 }] }]);
   const listByAgent = vi.fn(async () => ({ entries: [latest], nextPageToken: "" }));
-  render(<AgentDetailView org="acme" slug="reviewer" onNavigateToRun={onNavigateToRun} />, {
+  render(<AgentDetailView org="acme" slug="reviewer" onNavigateToRun={onNavigateToRun} editable={editable} />, {
     wrapper: orgWrapper(
       {
         agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
         evalrun: { listByAgent, get: vi.fn(async () => latest) },
+        eval: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
         scoringrule: {
           getByAgent: vi.fn(async () => {
             throw new StigmerError("not-found", "no scoring rule", Code.NotFound);
@@ -56,16 +58,27 @@ describe("AgentDetailView's Evals tab", () => {
     const plugin = await screen.findByRole("region", { name: "Plugin thermos" });
     expect(listByAgent).toHaveBeenCalledWith(expect.objectContaining({ agentId: agent.metadata!.id }));
     fireEvent.click(within(plugin).getByRole("button", { name: "review-fires" }));
-    fireEvent.click(within(plugin).getByRole("button", { name: "#1: 1.00" }));
+    fireEvent.click(within(plugin).getByRole("button", { name: "Open try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_thermos_review-fires_1");
   });
 
-  it("takes an agent with no plugins to its Overview, where plugins are attached", async () => {
-    renderView([]);
+  it("takes an editor of an agent with no plugins to its Overview's Plugins section, where plugins are attached", async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    renderView([], vi.fn(), true);
     fireEvent.click(await screen.findByRole("tab", { name: "Evals" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Go to the agent's plugins" }));
+    fireEvent.click(await screen.findByRole("button", { name: "The agent's plugins" }));
     expect(
       (await screen.findByRole("tab", { name: "Overview" })).getAttribute("aria-selected"),
     ).toBe("true");
+    await vi.waitFor(() => expect(scrolled).toHaveBeenCalled());
+    expect(scrolled.mock.contexts[0]).toBe(document.querySelector('[data-scroll-target="agent-plugins"]'));
+  });
+
+  it("offers a reader no way to the plugins, which only an editor attaches", async () => {
+    renderView([]);
+    fireEvent.click(await screen.findByRole("tab", { name: "Evals" }));
+    await screen.findByRole("heading", { name: /^No tests for / });
+    expect(screen.queryByRole("button", { name: "The agent's plugins" })).toBeNull();
   });
 });

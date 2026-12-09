@@ -12,9 +12,16 @@
  * were written for the plugin, so a case can fail because the agent was
  * told to do something else and the case filters leave such a case out;
  * that cases also live in Evals, folders of cases pushed with
- * `stigmer push eval`; for an agent that attaches no plugins in an
- * organization with no Evals, where cases live and a way to its plugins.
- * Then the Run evals form, for editors only:
+ * `stigmer push eval`. An agent with nothing to run yet (no plugin
+ * attached, and no Eval in its organization the caller may view) shows
+ * one block instead, in one text size: what an eval is for, and the ways
+ * to a first one, the console's own first (an answer's Make a test case),
+ * then a plugin that carries cases (a link to where the agent's plugins
+ * are listed, when the host gives one), then an `evals/` folder pushed
+ * with `stigmer push eval` for people who keep tests in git; no form and
+ * no empty list of past eval runs under it.
+ * Then the Run evals form, once there is something to run, for editors
+ * only:
  * each case's own model (on an agent, the agent as it runs) or the models
  * picked, tries per case, the cost limit, tries at once, and the
  * comparison: on a plugin, whether each case also runs without it; on an
@@ -23,7 +30,9 @@
  * compared plugin's when one is picked, else every attached one's, and any
  * of the organization's Evals the caller may view, picked beside them), the
  * case filters and the tools every try may use beyond its case's own,
- * since a try gets only those. Then the past eval runs, newest first, each
+ * since a try gets only those. A setting the server would refuse is named
+ * under the form as it is typed; that no plugin or Eval is picked is said
+ * only once Run evals is pressed with none, never at rest. Then the past eval runs, newest first, each
  * labelled by the plugin, or by the agent version and the plugin it
  * compared, and when it started, listed again while any of them runs (a
  * read again that fails keeps the last list with a small notice; only a
@@ -43,7 +52,7 @@
  * All visual properties flow through `--stgm-*` tokens.
  */
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
@@ -67,6 +76,7 @@ import {
   evalFormForAgent,
   compareEvalRuns,
   evalFormProblem,
+  PICK_A_CASE_SOURCE,
   evalRunInputOf,
   evalRunLabelOf,
   evalRunVersionOf,
@@ -75,6 +85,7 @@ import {
   formatUsd,
   isAboutAgent,
   isComparing,
+  isEvalActive,
   parseAllowTools,
   parseCaseTags,
   phaseLabel,
@@ -119,10 +130,19 @@ export type EvalRunsTabProps = (
    */
   readonly onNavigateToRun?: (runId: string) => void;
   /**
-   * On an agent: opens its plugins, where one is attached, offered when it
-   * attaches none. `AgentDetailView` opens its Overview tab.
+   * On an agent with nothing to run yet: opens where its plugins are
+   * listed, offered as a link beside "From a plugin that carries tests".
+   * `AgentDetailView` opens its Overview tab at the Plugins section, for a
+   * viewer who may edit the agent.
    */
   readonly onOpenPlugins?: () => void;
+  /**
+   * On an agent with nothing to run yet: opens the agent's conversations,
+   * where an answer's Make a test case starts a first case, offered as a
+   * link beside "From a conversation that went wrong". The step reads
+   * without a link when omitted.
+   */
+  readonly onOpenConversations?: () => void;
   /**
    * The eval run opened when the tab mounts, as when the Quality tab's
    * version table links one; the newest when omitted.
@@ -146,7 +166,7 @@ export type EvalRunsTabProps = (
  * ```
  */
 export function EvalRunsTab(props: EvalRunsTabProps) {
-  const { onNavigateToRun, onOpenPlugins, initialEvalRunId, className } = props;
+  const { onNavigateToRun, onOpenPlugins, onOpenConversations, initialEvalRunId, className } = props;
   const meta = props.agent !== undefined ? props.agent.metadata : props.plugin.metadata;
   const kind = props.agent !== undefined ? "agent" : "plugin";
   const id = meta?.id ?? "";
@@ -163,7 +183,11 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   const suite = props.plugin?.status?.evals;
   // On an agent: the organization's Evals the caller may view, each a
   // source of cases beside the plugins.
-  const { evals: orgEvals } = useEvals(kind === "agent" ? subject.org : "");
+  const {
+    evals: orgEvals,
+    isLoading: evalsLoading,
+    error: evalsError,
+  } = useEvals(kind === "agent" ? subject.org : "");
   const evalSlugs = orgEvals
     .map((each) => each.metadata?.slug ?? "")
     .filter((each) => each !== "");
@@ -190,21 +214,35 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
     setSelected(started.metadata?.id ?? null);
     refetch();
   };
+  // An agent has something to run once it attaches a plugin or its
+  // organization holds an Eval the caller may view. Until the Evals are
+  // read, and when they could not be, the tab keeps its usual layout.
+  const nothingToRun =
+    kind === "agent" &&
+    attached.length === 0 &&
+    evalSlugs.length === 0 &&
+    !evalsLoading &&
+    evalsError === null;
   const canRun =
     canEdit &&
     id !== "" &&
-    (kind === "agent" || (suite !== undefined && suite.caseCount > 0));
+    (kind === "agent"
+      ? attached.length > 0 || evalSlugs.length > 0
+      : suite !== undefined && suite.caseCount > 0);
+  const showPast = !(nothingToRun && !isLoading && error === null && evalRuns.length === 0);
 
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
       {kind === "plugin" ? (
         <SuiteSummary suite={suite} />
-      ) : (
-        <AboutEvalRunsOnAgent
-          attached={attached}
-          evalSlugs={evalSlugs}
+      ) : nothingToRun ? (
+        <FirstEval
+          agentSlug={slug}
           onOpenPlugins={onOpenPlugins}
+          onOpenConversations={onOpenConversations}
         />
+      ) : (
+        <AboutEvalRunsOnAgent />
       )}
       {canRun && (
         <RunEvalsForm
@@ -214,6 +252,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
           onStarted={onStarted}
         />
       )}
+      {showPast && (
       <Section
         title="Past eval runs"
         count={evalRuns.length}
@@ -256,6 +295,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
           </p>
         )}
       </Section>
+      )}
       {shown !== null && (
         <EvalRunResults
           key={shown}
@@ -273,16 +313,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   );
 }
 
-function AboutEvalRunsOnAgent({
-  attached,
-  evalSlugs,
-  onOpenPlugins,
-}: {
-  readonly attached: readonly string[];
-  /** The organization's Evals the caller may view. */
-  readonly evalSlugs: readonly string[];
-  readonly onOpenPlugins?: () => void;
-}) {
+function AboutEvalRunsOnAgent() {
   return (
     <Section title="About eval runs">
       <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
@@ -304,25 +335,108 @@ function AboutEvalRunsOnAgent({
           agent, so a case can fail because the agent was told to do
           something else. The case filters leave such a case out.
         </p>
-        {attached.length === 0 && evalSlugs.length === 0 && (
-          <>
-            <p className="stg:text-sm">
-              This agent attaches no plugins, and its organization has no
-              Evals. A case lives in a plugin&apos;s evals/ folder or in an
-              Eval: attach a plugin that has eval cases, compare one below,
-              or push an Eval with stigmer push eval.
-            </p>
-            {onOpenPlugins !== undefined && (
-              <div>
-                <Button variant="ghost" size="xs" onClick={onOpenPlugins}>
-                  Go to the agent&apos;s plugins
-                </Button>
-              </div>
-            )}
-          </>
-        )}
       </div>
     </Section>
+  );
+}
+
+/** Where the docs say how to write a test case. */
+const WRITE_CASES_DOCS_URL = "https://stigmer.ai/docs/guides/evals/test-with-evals";
+
+const INLINE_LINK =
+  "stg:text-foreground stg:underline stg:underline-offset-2 stg:hover:text-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:rounded-sm";
+
+/**
+ * An agent's Evals tab with nothing to run yet: what an eval is for, and
+ * the three ways to a first one, in one text size.
+ */
+function FirstEval({
+  agentSlug,
+  onOpenPlugins,
+  onOpenConversations,
+}: {
+  readonly agentSlug: string;
+  readonly onOpenPlugins?: () => void;
+  readonly onOpenConversations?: () => void;
+}) {
+  const evalSlug = `${agentSlug.slice(0, 57)}-evals`;
+  return (
+    <Section title={`No tests for ${agentSlug} yet`}>
+      <div className="stg:flex stg:flex-col stg:gap-4 stg:text-sm">
+        <p className="stg:text-muted-foreground">
+          An eval is a set of test cases: a request, what a good answer
+          does, and how to grade it. Run it before you change the
+          agent&apos;s instructions or skills, and again after, to see the
+          change is not worse.
+        </p>
+        <ol className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-3")}>
+          <FirstEvalStep number={1} title="From a conversation that went wrong">
+            <p>
+              Give the answer a thumbs down, press Make a test case, and say
+              what a good answer does. It joins this agent&apos;s eval, and
+              you can run it from there.
+            </p>
+            {onOpenConversations !== undefined && (
+              <button type="button" onClick={onOpenConversations} className={cn(INLINE_LINK, "stg:self-start")}>
+                Open the agent&apos;s conversations
+              </button>
+            )}
+          </FirstEvalStep>
+          <FirstEvalStep number={2} title="From a plugin that carries tests">
+            <p>
+              A plugin with an evals/ folder brings its cases. Attach one to
+              the agent and its cases show here.
+            </p>
+            {onOpenPlugins !== undefined && (
+              <button type="button" onClick={onOpenPlugins} className={cn(INLINE_LINK, "stg:self-start")}>
+                The agent&apos;s plugins
+              </button>
+            )}
+          </FirstEvalStep>
+          <FirstEvalStep number={3} title="From tests you keep in git">
+            <p>
+              Push an evals/ folder in Claude Code&apos;s plugin-eval format:
+            </p>
+            <code className="stg:self-start stg:break-all stg:rounded-md stg:bg-muted stg:px-2 stg:py-1 stg:font-mono stg:text-foreground">
+              stigmer push eval evals --name {evalSlug}
+            </code>
+            <a
+              href={WRITE_CASES_DOCS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(INLINE_LINK, "stg:self-start")}
+            >
+              How to write test cases
+            </a>
+          </FirstEvalStep>
+        </ol>
+      </div>
+    </Section>
+  );
+}
+
+function FirstEvalStep({
+  number,
+  title,
+  children,
+}: {
+  readonly number: number;
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <li className="stg:flex stg:gap-3">
+      <span
+        aria-hidden
+        className="stg:flex stg:size-6 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-full stg:border stg:border-border stg:text-xs stg:text-muted-foreground"
+      >
+        {number}
+      </span>
+      <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-1 stg:text-muted-foreground">
+        <span className="stg:font-medium stg:text-foreground">{title}</span>
+        {children}
+      </div>
+    </li>
   );
 }
 
@@ -442,6 +556,11 @@ function RunEvalsForm({
     allowTools: parseAllowTools(toolsText),
   };
   const problem = evalFormProblem(draft, subject.kind);
+  // Nothing picked is the form's starting point when the agent attaches no
+  // plugin: said once Run evals is pressed, never at rest.
+  const [askedToRun, setAskedToRun] = useState(false);
+  const shownProblem =
+    problem === PICK_A_CASE_SOURCE && !askedToRun ? null : problem;
 
   const pickCompared = (pluginId: string): void => {
     const slug = orgPlugins.find((plugin) => plugin.id === pluginId)?.slug ?? "";
@@ -475,6 +594,8 @@ function RunEvalsForm({
   };
 
   const onRun = async (): Promise<void> => {
+    setAskedToRun(true);
+    if (problem !== null) return;
     try {
       onStarted(await start(evalRunInputOf(subject, draft, defaultCaseSources)));
     } catch {
@@ -681,11 +802,14 @@ function RunEvalsForm({
             </p>
           </div>
         )}
-        {problem !== null && (
-          <p className="stg:text-xs stg:text-destructive">{problem}</p>
+        {shownProblem !== null && (
+          <p role="alert" className="stg:text-xs stg:text-destructive">{shownProblem}</p>
         )}
         <div>
-          <Button disabled={problem !== null || isStarting} onClick={() => void onRun()}>
+          <Button
+            disabled={(problem !== null && problem !== PICK_A_CASE_SOURCE) || isStarting}
+            onClick={() => void onRun()}
+          >
             {isStarting ? "Starting…" : "Run evals"}
           </Button>
         </div>
@@ -775,16 +899,25 @@ function EvalRunList({
   );
 }
 
-/** One line for an eval run: its label, where it is, its score, what passed, the difference when it compares, the cost. */
+/**
+ * One line for an eval run: its label, where it is, its score, what
+ * passed, the difference when it compares, the cost; before any case has
+ * finished, that no case has, never "0/0 passed".
+ */
 function evalRunSummary(evalRun: EvalRun, pluginName: string): string {
   const status = evalRun.status;
   const aggregates = status?.aggregates;
+  const finished = (aggregates?.casesTotal ?? 0) > 0;
   const parts = [
     evalRunLabelOf(evalRun, pluginName),
     phaseLabel(status?.phase ?? EvalRunPhase.unspecified),
-    `score ${formatScore(aggregates?.overallScore)}`,
-    `${aggregates?.casesPassed ?? 0}/${aggregates?.casesTotal ?? 0} passed`,
-    isComparing(evalRun) ? `Δ ${formatDelta(aggregates?.meanDelta)}` : "",
+    ...(finished
+      ? [
+          `score ${formatScore(aggregates?.overallScore)}`,
+          `${aggregates?.casesPassed ?? 0}/${aggregates?.casesTotal ?? 0} passed`,
+          isComparing(evalRun) ? `Δ ${formatDelta(aggregates?.meanDelta)}` : "",
+        ]
+      : [isEvalActive(evalRun) ? "no case finished yet" : "no case finished"]),
     formatUsd(status?.costUsd ?? 0),
   ];
   return parts.filter((part) => part !== "").join(" · ");

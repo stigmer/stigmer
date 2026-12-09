@@ -43,6 +43,7 @@ import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { EvalRunsTab } from "../EvalRunsTab";
 import { agentEvalRunWith, digestOf } from "./eval-fixture.agent";
+import { evalRunOf, pending } from "./eval-fixture.reasons";
 
 const download = vi.hoisted(() => ({
   files: [] as Array<{ content: string; filename: string; mimeType: string }>,
@@ -120,6 +121,12 @@ function client(
   };
 }
 
+/** The block an agent with nothing to run opens on, by its heading. */
+async function firstBlock(): Promise<HTMLElement> {
+  const heading = await screen.findByRole("heading", { name: "No tests for reviewer yet" });
+  return heading.closest("section") as HTMLElement;
+}
+
 /** Waits until the `can_edit` check has answered, or failed, and the tab has read it. */
 async function permissionSettled(mock: ReturnType<typeof client>): Promise<void> {
   await vi.waitFor(() => expect(mock.grant.checkMyPermission).toHaveBeenCalled());
@@ -163,24 +170,65 @@ describe("EvalRunsTab on an agent", () => {
     expect(await screen.findByText("No eval runs yet.")).toBeDefined();
   });
 
-  it("tells an agent with no plugins where cases live, offers a way to its plugins, and runs nothing until a plugin is compared", async () => {
+  it("opens an agent with nothing to run on the ways to a first test, with no form, no error and no empty list", async () => {
     const onOpenPlugins = vi.fn();
-    const started = agentEvalRunWith([], { id: "evr_9" });
-    const mock = client([], { started });
-    render(<EvalRunsTab agent={agentWith([])} onOpenPlugins={onOpenPlugins} />, { wrapper: wrap(mock) });
-    expect(screen.getByText(/This agent attaches no plugins/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Go to the agent's plugins" }));
-    expect(onOpenPlugins).toHaveBeenCalled();
-    const run = (await screen.findByRole("button", { name: "Run evals" })) as HTMLButtonElement;
-    expect(run.disabled).toBe(true);
-    expect(screen.getByText("Pick at least one plugin or eval whose cases run.")).toBeDefined();
-    fireEvent.change(screen.getByLabelText("Compare with a plugin"), { target: { value: "plg_refund" } });
-    expect(run.disabled).toBe(false);
-    fireEvent.click(run);
-    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalled());
-    expect(mock.evalrun.create).toHaveBeenCalledWith(
-      expect.objectContaining({ comparedPluginId: "plg_refund", cases: [], ablation: EvalRunAblation.with_without }),
+    const onOpenConversations = vi.fn();
+    const mock = client([]);
+    render(
+      <EvalRunsTab agent={agentWith([])} onOpenPlugins={onOpenPlugins} onOpenConversations={onOpenConversations} />,
+      { wrapper: wrap(mock) },
     );
+    const first = await firstBlock();
+    expect(within(first).getByText(/An eval is a set of test cases/)).toBeDefined();
+    const steps = within(first).getAllByRole("listitem").map((step) => step.textContent ?? "");
+    expect(steps[0]).toMatch(/^1From a conversation that went wrongGive the answer a thumbs down, press Make a test case/);
+    expect(steps[1]).toMatch(/^2From a plugin that carries tests/);
+    expect(steps[2]).toMatch(/^3From tests you keep in git/);
+    expect(within(first).getByText("stigmer push eval evals --name reviewer-evals")).toBeDefined();
+    expect(within(first).getByRole("link", { name: "How to write test cases" }).getAttribute("href")).toBe(
+      "https://stigmer.ai/docs/guides/evals/test-with-evals",
+    );
+    fireEvent.click(within(first).getByRole("button", { name: "The agent's plugins" }));
+    expect(onOpenPlugins).toHaveBeenCalled();
+    fireEvent.click(within(first).getByRole("button", { name: "Open the agent's conversations" }));
+    expect(onOpenConversations).toHaveBeenCalled();
+    await permissionSettled(mock);
+    expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
+    expect(screen.queryByText("Pick at least one plugin or eval whose cases run.")).toBeNull();
+    expect(screen.queryByText("No eval runs yet.")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "About eval runs" })).toBeNull();
+  });
+
+  it("reads each step of the first block without a link the host does not give", async () => {
+    render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(client([])) });
+    const first = await firstBlock();
+    expect(within(first).queryAllByRole("button")).toEqual([]);
+    expect(within(first).getAllByRole("link").map((link) => link.textContent)).toEqual(["How to write test cases"]);
+  });
+
+  it("keeps the past eval runs of an agent with nothing to run now", async () => {
+    const past = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "review-fires", score: 1 }] }]);
+    render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(client([past])) });
+    expect(await firstBlock()).toBeDefined();
+    expect(await screen.findByRole("list", { name: "Past eval runs" })).toBeDefined();
+  });
+
+  it("lists an eval run no case of which has finished as such, never 0/0 passed", async () => {
+    const running = evalRunOf(EvalRunPhase.running, [{ name: "late-invoice", tries: [pending] }], 0.12);
+    render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([running])) });
+    const past = await screen.findByRole("list", { name: "Past eval runs" });
+    const line = within(past).getByRole("button").textContent ?? "";
+    expect(line).toMatch(/ · Running · no case finished yet · \$0\.12$/);
+    expect(line).not.toContain("0/0 passed");
+  });
+
+  it("keeps its usual layout when the organization's Evals could not be read", async () => {
+    const mock = client([]);
+    mock.eval.list.mockRejectedValue(new Error("evals unavailable"));
+    render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
+    await vi.waitFor(() => expect(mock.eval.list).toHaveBeenCalled());
+    expect(await screen.findByRole("heading", { name: "About eval runs" })).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "No tests for reviewer yet" })).toBeNull();
   });
 
   it("offers the organization's Evals after the plugins and sends a picked one as an eval source", async () => {
@@ -212,11 +260,16 @@ describe("EvalRunsTab on an agent", () => {
     const mock = client([], { started, evals: ["support-evals"] });
     render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
     const support = await screen.findByRole("checkbox", { name: "Eval support-evals" });
-    expect(screen.queryByText(/This agent attaches no plugins/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "No tests for reviewer yet" })).toBeNull();
     const run = screen.getByRole("button", { name: "Run evals" }) as HTMLButtonElement;
-    expect(run.disabled).toBe(true);
-    fireEvent.click(support);
+    // Nothing picked is where the form starts: said once Run is pressed, never at rest.
+    expect(screen.queryByText("Pick at least one plugin or eval whose cases run.")).toBeNull();
     expect(run.disabled).toBe(false);
+    fireEvent.click(run);
+    expect((await screen.findByRole("alert")).textContent).toBe("Pick at least one plugin or eval whose cases run.");
+    expect(mock.evalrun.create).not.toHaveBeenCalled();
+    fireEvent.click(support);
+    expect(screen.queryByText("Pick at least one plugin or eval whose cases run.")).toBeNull();
     fireEvent.click(run);
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalled());
     expect(mock.evalrun.create).toHaveBeenCalledWith(
@@ -357,9 +410,11 @@ describe("EvalRunsTab on an agent", () => {
     expect(within(table).queryByText("W/OUT")).toBeNull();
     expect(within(table).queryByText("Δ")).toBeNull();
     fireEvent.click(within(table).getByRole("button", { name: "review-fires" }));
-    fireEvent.click(within(thermos).getByRole("button", { name: "#1: 1.00" }));
+    fireEvent.click(within(thermos).getByRole("button", { name: "Open try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_thermos_review-fires_1");
-    expect(within(thermos).getByText("#2: not graded: platform busy")).toBeDefined();
+    expect(within(thermos).getAllByRole("listitem").map((item) => item.textContent)).toContain(
+      "Try 2 · not graded: platform busy",
+    );
 
     const linter = screen.getByRole("region", { name: "Plugin linter" });
     expect(within(linter).getByText("Not run: no eval cases at this version")).toBeDefined();

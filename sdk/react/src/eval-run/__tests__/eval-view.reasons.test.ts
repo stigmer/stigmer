@@ -1,0 +1,115 @@
+/**
+ * Why a case failed, and that a case not run yet never reads as failed,
+ * as the Evals tab's results read them: a failing case's line names the
+ * server's reading of its first failing check (`EvalRunTry.failure`) with
+ * how many tries passed, each try says its own; a case none of whose
+ * tries has finished reads "Running" or "Not run yet" while the eval run
+ * goes on and "Not run" once it ended, never failed; a passing case says
+ * nothing more; and how many cases have finished is counted for the
+ * results line.
+ */
+import { describe, expect, it } from "vitest";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import {
+  EvalRunPhase,
+  EvalRunTryState,
+} from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { caseProgressOf, evalRunSectionsOf } from "../eval-view.js";
+import { evalRunOf, graded, pending } from "./eval-fixture.reasons.js";
+
+function cellOf(evalRun: EvalRun, name: string) {
+  const row = evalRunSectionsOf(evalRun)[0]!.rows.find((each) => each.name === name);
+  return row!.cells[0]!;
+}
+
+describe("why a case failed", () => {
+  const evalRun = evalRunOf(EvalRunPhase.completed, [
+    {
+      name: "never-wrote-the-report",
+      tries: [
+        graded(0, "criteria: answered in chat and wrote no report file"),
+        graded(0, "criteria: asked which option to use; no report file"),
+        graded(0.5, "criteria: wrote a summary in chat and no report file"),
+      ],
+    },
+    { name: "rent-over-budget", passed: true, tries: [graded(1), graded(1), graded(1)] },
+  ]);
+
+  it("says a failing case failed, how many tries passed, and its first try's failure", () => {
+    expect(cellOf(evalRun, "never-wrote-the-report").line).toEqual({
+      status: "Failed, 0 of 3",
+      detail: "criteria: answered in chat and wrote no report file",
+    });
+  });
+
+  it("lists each try with its own result and failure, a partial score before it", () => {
+    expect(cellOf(evalRun, "never-wrote-the-report").tries.map((t) => t.summary)).toEqual([
+      "failed · criteria: answered in chat and wrote no report file",
+      "failed · criteria: asked which option to use; no report file",
+      "failed · 0.50 · criteria: wrote a summary in chat and no report file",
+    ]);
+  });
+
+  it("says nothing more of a case that passed, and each of its tries passed", () => {
+    const cell = cellOf(evalRun, "rent-over-budget");
+    expect(cell.line).toBeNull();
+    expect(cell.tries.map((t) => t.summary)).toEqual(["passed", "passed", "passed"]);
+  });
+
+  it("says a case whose tries were all not graded was not graded, and why", () => {
+    const notGraded = evalRunOf(EvalRunPhase.completed, [
+      { name: "late-invoice", tries: [{ state: EvalRunTryState.not_graded, notGradedReason: "platform busy" }] },
+    ]);
+    expect(cellOf(notGraded, "late-invoice").line).toEqual({ status: "Not graded", detail: "platform busy" });
+  });
+});
+
+describe("a case not run yet is not failed", () => {
+  it("reads Running while the eval run runs and no try of the case has finished", () => {
+    const evalRun = evalRunOf(EvalRunPhase.running, [{ name: "rent-over-budget", tries: [pending, pending, pending] }]);
+    const cell = cellOf(evalRun, "rent-over-budget");
+    expect(cell.finishedTries).toBe(0);
+    expect(cell.line).toEqual({ status: "Running", detail: "No try finished yet: 3 tries waiting or running." });
+  });
+
+  it("counts running tries apart from waiting ones when the server marks them", () => {
+    const evalRun = evalRunOf(EvalRunPhase.running, [
+      { name: "rent-over-budget", tries: [{ state: EvalRunTryState.running }, { state: EvalRunTryState.running }, pending] },
+    ]);
+    expect(cellOf(evalRun, "rent-over-budget").line?.detail).toBe("No try finished yet: 2 running, 1 waiting.");
+  });
+
+  it("reads Not run yet while the eval run is starting", () => {
+    const evalRun = evalRunOf(EvalRunPhase.pending, [{ name: "late-invoice", tries: [pending] }]);
+    expect(cellOf(evalRun, "late-invoice").line).toEqual({ status: "Not run yet", detail: "Waiting for a turn." });
+  });
+
+  it("reads Not run once the eval run ended before any try of the case finished", () => {
+    const evalRun = evalRunOf(EvalRunPhase.partial, [{ name: "late-invoice", tries: [pending, pending] }]);
+    expect(cellOf(evalRun, "late-invoice").line).toEqual({
+      status: "Not run",
+      detail: "No try finished before the eval run ended.",
+    });
+  });
+
+  it("says how many tries finished while some still run, with the failure so far", () => {
+    const evalRun = evalRunOf(EvalRunPhase.running, [
+      { name: "never-wrote-the-report", tries: [graded(0, "criteria: no report file"), pending, pending] },
+    ]);
+    expect(cellOf(evalRun, "never-wrote-the-report").line).toEqual({
+      status: "Running, 1 of 3 tries finished",
+      detail: "criteria: no report file",
+    });
+  });
+});
+
+describe("caseProgressOf", () => {
+  it("counts the cases every try of which has finished, of the cases the eval run runs", () => {
+    const evalRun = evalRunOf(EvalRunPhase.running, [
+      { name: "never-wrote-the-report", tries: [graded(0, "criteria: no report file"), graded(0), graded(0)] },
+      { name: "rent-over-budget", tries: [pending, pending, pending] },
+      { name: "late-invoice", tries: [graded(1), pending] },
+    ]);
+    expect(caseProgressOf(evalRunSectionsOf(evalRun))).toEqual({ finished: 1, listed: 3 });
+  });
+});

@@ -25,10 +25,16 @@
  *
  * No server writes a try's `running` state, so a try not finished reads by
  * the eval run's phase: "waiting" while it starts, "waiting or running"
- * while it runs, "not run" once it stopped. A graded try a mock stopped
- * reads "0.00 · aborted by <server>.<tool>: <reason>", one with an error
- * "<score> · <error>" (a failed scaffold reads "0.00 · scaffold failed:
- * …"). A case lists its plugin's MCP servers as its tries saw them: mocked
+ * while it runs, "not run" once it stopped. A graded try reads "passed",
+ * or "failed" with why: the server's reading of its first failing check
+ * (`EvalRunTry.failure`, "criteria: no report file"), else the mock that
+ * stopped it ("aborted by <server>.<tool>: <reason>"), else its run's
+ * error ("scaffold failed: …"), its score first when it is neither 0 nor
+ * 1. A case on a target says where it is in one line beside its score
+ * (`EvalCaseCell.line`): "Failed, 0 of 3" with the first try's reason;
+ * "Running" or "Not run yet" while no try has finished, never failed;
+ * "Not run" when the eval run ended before one did; nothing once it
+ * passed. A case lists its plugin's MCP servers as its tries saw them: mocked
  * with their tools, or not started. A comparison is "changed" when a
  * case's score or difference reads differently to two decimals, as its
  * cells show them, or the case ran on one side only; it marks a plugin
@@ -141,6 +147,9 @@ export function evalFormForAgent(caseSources: readonly string[]): EvalFormSettin
 /** The most tags a case filter names. */
 export const MAX_CASE_TAGS = 32;
 
+/** What {@link evalFormProblem} says when an eval run on an agent picks no plugin and no Eval. */
+export const PICK_A_CASE_SOURCE = "Pick at least one plugin or eval whose cases run.";
+
 /** Why the settings cannot start an eval run, in a sentence; `null` when they can. */
 export function evalFormProblem(
   settings: EvalFormSettings,
@@ -167,7 +176,7 @@ export function evalFormProblem(
     return `Tries at once must be a whole number from 1 to ${MAX_EVAL_CONCURRENCY}.`;
   }
   if (subject === "agent" && settings.caseSources.length === 0 && settings.evalSources.length === 0) {
-    return "Pick at least one plugin or eval whose cases run.";
+    return PICK_A_CASE_SOURCE;
   }
   if (settings.caseGlob.length > 256) {
     return "The case name pattern is longer than 256 characters.";
@@ -419,13 +428,23 @@ export function partialLabel(reason: EvalRunPartialReason): string {
   }
 }
 
-/** One try, as a cell's link lists it. */
+/** One try, as a cell's try list shows it. */
 export interface EvalTryView {
   readonly arm: "with" | "without";
   readonly index: number;
   readonly runId: string;
-  /** "1.00", "0.00 · aborted by tracker.create_issue: …", "not graded: platform busy", "waiting or running", "waiting", "not run". */
+  /** Whether it ended: graded, or not graded with a reason. */
+  readonly finished: boolean;
+  /** "passed", "failed · criteria: no report file", "failed · 0.50 · criteria: …", "failed · aborted by tracker.create_issue: …", "not graded: platform busy", "waiting or running", "waiting", "not run". */
   readonly summary: string;
+}
+
+/** Where a case is on one target, in one line: a word or two, then why. */
+export interface EvalCaseLine {
+  /** "Failed, 0 of 3", "Running", "Running, 1 of 3 tries finished", "Not run yet", "Not run", "Not graded". */
+  readonly status: string;
+  /** Why, in a sentence: the first try's failure, "No try finished yet: 3 tries waiting or running.", "Waiting for a turn."; empty when there is nothing to add. */
+  readonly detail: string;
 }
 
 /** One case on one target. */
@@ -438,6 +457,10 @@ export interface EvalCaseCell {
   readonly delta: number | undefined;
   readonly passed: boolean;
   readonly passK: boolean;
+  /** How many of its tries ended; none means its score and pass^k say nothing yet. */
+  readonly finishedTries: number;
+  /** Where it is, when that needs saying: failed, not finished, not run; `null` once it passed. */
+  readonly line: EvalCaseLine | null;
   readonly tries: readonly EvalTryView[];
 }
 
@@ -558,6 +581,28 @@ export function evalRunSectionsOf(
   return [...plugins, ...evals];
 }
 
+/**
+ * How far an eval run is, by case: the cases it runs (every plugin's and
+ * Eval's that ran, less the cases not run), and how many of them every
+ * try ended on, on every target.
+ */
+export function caseProgressOf(
+  sections: readonly EvalRunPluginSection[],
+): { readonly finished: number; readonly listed: number } {
+  let finished = 0;
+  let listed = 0;
+  for (const section of sections) {
+    if (section.notRun !== "") continue;
+    for (const row of section.rows) {
+      if (row.notRun !== "") continue;
+      listed += 1;
+      const cells = row.cells.filter((cell) => cell.notRun === "");
+      if (cells.every((cell) => cell.finishedTries === cell.tries.length)) finished += 1;
+    }
+  }
+  return { finished, listed };
+}
+
 /** Whether each case of an eval run ran with and without a plugin. */
 export function isComparing(evalRun: EvalRun): boolean {
   const spec = evalRun.spec;
@@ -590,6 +635,10 @@ export function caseSourceRowsOf(
                 evalRunTargetLabel(caseTarget.target) === label,
             );
             if (result === undefined) return [];
+            const tries = [
+              ...triesOf("with", result.withPlugin, unfinished),
+              ...triesOf("without", result.withoutPlugin, unfinished),
+            ];
             return [
               {
                 target: label,
@@ -599,10 +648,12 @@ export function caseSourceRowsOf(
                 delta: result.delta,
                 passed: result.passed,
                 passK: result.passK,
-                tries: [
-                  ...triesOf("with", result.withPlugin, unfinished),
-                  ...triesOf("without", result.withoutPlugin, unfinished),
-                ],
+                finishedTries: tries.filter((attempt) => attempt.finished).length,
+                line:
+                  result.notRunReason === ""
+                    ? caseLineOf(result.passed, result.withPlugin, result.withoutPlugin, source.phase)
+                    : null,
+                tries,
               },
             ];
           }),
@@ -618,8 +669,94 @@ function triesOf(
     arm,
     index: attempt.index,
     runId: attempt.runId,
+    finished: isTryFinished(attempt),
     summary: trySummary(attempt, unfinished),
   }));
+}
+
+function isTryFinished(attempt: EvalRunTry): boolean {
+  return (
+    attempt.state === EvalRunTryState.graded ||
+    attempt.state === EvalRunTryState.not_graded
+  );
+}
+
+/** Whether an eval run in this phase may still finish tries. */
+function isPhaseActive(phase: EvalRunPhase): boolean {
+  return (
+    phase === EvalRunPhase.pending ||
+    phase === EvalRunPhase.running ||
+    phase === EvalRunPhase.unspecified
+  );
+}
+
+/**
+ * Why a graded try failed, as the CLI's NOTES says it: the server's
+ * reading of its first failing check, else the mock that stopped it, else
+ * its run's error; empty when none is known.
+ */
+function tryFailureOf(attempt: EvalRunTry): string {
+  if (attempt.failure !== "") return attempt.failure;
+  if (attempt.aborted !== undefined) {
+    const { server, tool, reason } = attempt.aborted;
+    return `aborted by ${server}.${tool}: ${reason}`;
+  }
+  return attempt.error;
+}
+
+/** A graded try passed when every scored check did: a score of 1 and no failure named. */
+function tryPassed(attempt: EvalRunTry): boolean {
+  return tryFailureOf(attempt) === "" && attempt.score >= 1 - 1e-9;
+}
+
+/** "1 try", "3 tries". */
+function triesCount(count: number): string {
+  return `${count} ${count === 1 ? "try" : "tries"}`;
+}
+
+/** Where a case is on one target, as {@link EvalCaseCell.line} says it. */
+function caseLineOf(
+  passed: boolean,
+  withArm: EvalRunArm | undefined,
+  withoutArm: EvalRunArm | undefined,
+  phase: EvalRunPhase,
+): EvalCaseLine | null {
+  const withTries = withArm?.tries ?? [];
+  const all = [...withTries, ...(withoutArm?.tries ?? [])];
+  const finished = all.filter(isTryFinished).length;
+  const active = isPhaseActive(phase);
+  const reason =
+    withTries
+      .filter((attempt) => attempt.state === EvalRunTryState.graded)
+      .map(tryFailureOf)
+      .find((text) => text !== "") ?? "";
+  if (finished === 0) {
+    if (!active) {
+      return { status: "Not run", detail: "No try finished before the eval run ended." };
+    }
+    if (phase !== EvalRunPhase.running) {
+      return { status: "Not run yet", detail: "Waiting for a turn." };
+    }
+    const running = all.filter((attempt) => attempt.state === EvalRunTryState.running).length;
+    return {
+      status: "Running",
+      detail:
+        running > 0
+          ? `No try finished yet: ${running} running, ${all.length - running} waiting.`
+          : `No try finished yet: ${triesCount(all.length)} waiting or running.`,
+    };
+  }
+  if (active && finished < all.length) {
+    return { status: `Running, ${finished} of ${triesCount(all.length)} finished`, detail: reason };
+  }
+  const graded = withArm?.gradedTries ?? 0;
+  if (graded === 0) {
+    const notGraded =
+      withTries.map((attempt) => attempt.notGradedReason).find((text) => text !== "") ?? "";
+    return { status: "Not graded", detail: notGraded };
+  }
+  if (passed) return null;
+  return { status: `Failed, ${withArm?.perfectRuns ?? 0} of ${graded}`, detail: reason };
 }
 
 /**
@@ -649,12 +786,10 @@ function unfinishedTryLabel(phase: EvalRunPhase): string {
 function trySummary(attempt: EvalRunTry, unfinished: string): string {
   switch (attempt.state) {
     case EvalRunTryState.graded: {
-      const score = formatScore(attempt.score);
-      if (attempt.aborted !== undefined) {
-        const { server, tool, reason } = attempt.aborted;
-        return `${score} · aborted by ${server}.${tool}: ${reason}`;
-      }
-      return attempt.error === "" ? score : `${score} · ${attempt.error}`;
+      if (tryPassed(attempt)) return "passed";
+      const partial = attempt.score > 0 && attempt.score < 1 ? [formatScore(attempt.score)] : [];
+      const why = tryFailureOf(attempt);
+      return ["failed", ...partial, ...(why === "" ? [] : [why])].join(" · ");
     }
     case EvalRunTryState.not_graded:
       return attempt.notGradedReason === ""
