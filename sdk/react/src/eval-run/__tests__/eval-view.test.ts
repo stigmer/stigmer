@@ -229,13 +229,13 @@ describe("an eval run's rows", () => {
         (attempt) => `${attempt.arm} ${attempt.index}: ${attempt.summary}`,
       ),
     ).toEqual([
-      "with 1: 1.00",
+      "with 1: passed",
       "with 2: not graded: platform busy",
       "without 1: running",
     ]);
   });
 
-  it("names a try's abort or error beside its score, and lists the case's MCP servers as its tries saw them", () => {
+  it("names why a failed try failed (its abort or error), and lists the case's MCP servers as its tries saw them", () => {
     const evalRun = evalWith([{ name: "a", score: 1 }]);
     const evalCase = casesOf(evalRun)[0]!;
     evalCase.mockedServers = [
@@ -261,8 +261,8 @@ describe("an eval run's rows", () => {
       "plugin_kit_wiki not started: no mock",
     ]);
     expect(row?.cells[0]?.tries.slice(0, 2).map((attempt) => attempt.summary)).toEqual([
-      "0.00 · aborted by tracker.create_issue: input.title must be a string",
-      "0.00 · scaffold failed: exit 2",
+      "failed · aborted by tracker.create_issue: input.title must be a string",
+      "failed · scaffold failed: exit 2",
     ]);
   });
 

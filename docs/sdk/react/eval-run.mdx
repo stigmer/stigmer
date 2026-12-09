@@ -256,6 +256,17 @@ function allowToolsProblem(tools: readonly string[]): string | null
 ```
 
 
+### caseProgressOf
+
+How far an eval run is, by case: the cases it runs (every plugin's and
+Eval's that ran, less the cases not run), and how many of them every
+try ended on, on every target.
+
+```tsx
+function caseProgressOf(sections: readonly EvalRunPluginSection[]): { finished: number; listed: number }
+```
+
+
 ### caseSourceRowsOf
 
 A case list's results, one row per case, one cell per target column.
@@ -332,6 +343,8 @@ One case on one target.
 <TypeTable
   type={{
     delta: { type: "number | undefined", description: "", required: true },
+    finishedTries: { type: "number", description: "How many of its tries ended; none means its score and pass^k say nothing yet.", required: true },
+    line: { type: "EvalCaseLine | null", description: "Where it is, when that needs saying: failed, not finished, not run; `null` once it passed.", required: true },
     notRun: { type: "string", description: "Why the case did not run on this target; empty when it ran.", required: true },
     passed: { type: "boolean", description: "", required: true },
     passK: { type: "boolean", description: "", required: true },
@@ -339,6 +352,18 @@ One case on one target.
     tries: { type: "readonly EvalTryView[]", description: "", required: true },
     withoutScore: { type: "number | undefined", description: "", required: true },
     withScore: { type: "number | undefined", description: "", required: true },
+  }}
+/>
+
+
+### EvalCaseLine
+
+Where a case is on one target, in one line: a word or two, then why.
+
+<TypeTable
+  type={{
+    detail: { type: "string", description: "Why, in a sentence: the first try's failure, \"No try finished yet: 3 tries waiting or running.\", \"Waiting for a turn.\"; empty when there is nothing to add.", required: true },
+    status: { type: "string", description: "\"Failed, 0 of 3\", \"Running\", \"Running, 1 of 3 tries finished\", \"Not run yet\", \"Not run\", \"Not graded\".", required: true },
   }}
 />
 
@@ -624,14 +649,15 @@ function evalTargetsOf(settings: EvalRunSettings): EvalRunTargetInput[]
 
 ### EvalTryView
 
-One try, as a cell's link lists it.
+One try, as a cell's try list shows it.
 
 <TypeTable
   type={{
     arm: { type: "\"with\" | \"without\"", description: "", required: true },
+    finished: { type: "boolean", description: "Whether it ended: graded, or not graded with a reason.", required: true },
     index: { type: "number", description: "", required: true },
     runId: { type: "string", description: "", required: true },
-    summary: { type: "string", description: "\"1.00\", \"0.00 · aborted by tracker.create_issue: …\", \"not graded: platform busy\", \"waiting or running\", \"waiting\", \"not run\".", required: true },
+    summary: { type: "string", description: "\"passed\", \"failed · criteria: no report file\", \"failed · 0.50 · criteria: …\", \"failed · aborted by tracker.create_issue: …\", \"not graded: platform busy\", \"waiting or running\", \"waiting\", \"not run\".", required: true },
   }}
 />
 
@@ -706,4 +732,9 @@ Case tags a person typed, comma-separated; blank entries dropped.
 ```tsx
 function parseCaseTags(text: string): string[]
 ```
+
+
+### PICK_A_CASE_SOURCE
+
+What [`evalFormProblem`](#evalformproblem) says when an eval run on an agent picks no plugin and no Eval.
 

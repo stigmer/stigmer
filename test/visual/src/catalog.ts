@@ -129,6 +129,10 @@ export type SceneId =
   | "agent-profile-computer-refused"
   | "agent-profile-variance-reporter"
   | "agent-profile-variance-reporter-evals"
+  | "agent-profile-variance-reporter-evals-first"
+  | "agent-profile-variance-reporter-evals-pick-one"
+  | "agent-profile-variance-reporter-evals-failing"
+  | "agent-profile-variance-reporter-evals-failing-tries"
   | "agent-profile-variance-reporter-share-children"
   | "agent-make-it-yours"
   | "agent-make-it-yours-member"
@@ -1888,6 +1892,36 @@ const LISTED: readonly Scene[] = [
     title: "Agent page, Evals: the variance reporter's Run evals, its ledger plugin and variance-reporter-evals under Whose cases run",
     widths: ["desktop"],
     opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-first",
+    title: "Agent page, Evals: nothing to run yet, the ways to a first test (Make a test case, a plugin's cases, stigmer push eval) and no form",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-pick-one",
+    title: "Agent page, Evals: Run evals pressed with no plugin or eval picked, the form then asking for one",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: EVALS_EXAMPLE.runLabel, role: "button", exact: true },
+    ],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-failing",
+    title: "Agent page, Evals: a running eval run, a case failed with why and two cases with no try finished yet",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-failing-tries",
+    title: "Agent page, Evals: the failing case opened, each try with its own reason and Open",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "never-wrote-the-report", role: "button", exact: true },
+    ],
   },
   // The one-organization-per-customer page shows this scene: the chip opens Manage access, Child organizations asks first, and the confirm (the kit's "Make <level>") shares it.
   {

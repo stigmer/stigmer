@@ -74,7 +74,7 @@ async function triesOf(): Promise<{ readonly links: string[]; readonly texts: st
   return {
     links: within(list)
       .queryAllByRole("button")
-      .map((button) => button.textContent ?? ""),
+      .map((button) => button.getAttribute("aria-label") ?? ""),
     texts: within(list)
       .getAllByRole("listitem")
       .map((item) => item.textContent ?? ""),
@@ -231,14 +231,19 @@ describe("EvalRunResults", () => {
     const onNavigateToRun = vi.fn();
     render(<EvalRunResults evalRunId="evr_1" onNavigateToRun={onNavigateToRun} />, { wrapper: wrap(mock) });
     const tries = await triesOf();
-    expect(tries.links).toEqual(["with #1: 1.00", "without #1: running"]);
-    fireEvent.click(screen.getByRole("button", { name: "with #1: 1.00" }));
+    expect(tries.links).toEqual(["Open try 1 with the plugin", "Open try 1 without the plugin"]);
+    expect(tries.texts).toEqual([
+      "With, try 1 · passedOpen",
+      "With, try 2 · not graded: platform busy",
+      "Without, try 1 · runningOpen",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Open try 1 with the plugin" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_a_1");
     expect(mock.identityAccount.whoAmI).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["the eval's creator", "ida_me", ["with #1: 1.00", "without #1: running"]],
+    ["the eval's creator", "ida_me", ["Open try 1 with the plugin", "Open try 1 without the plugin"]],
     ["another viewer", "ida_other", []],
   ])("links the tries elsewhere only for the eval's creator: %s", async (_who, viewer, links) => {
     const evalRun = evalWith([{ name: "a", score: 1 }]);
@@ -250,7 +255,7 @@ describe("EvalRunResults", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     const tries = await triesOf();
     expect(tries.links).toEqual(links);
-    expect(tries.texts).toContain("with #1: 1.00");
+    expect(tries.texts[0]).toMatch(/^With, try 1 · passed/);
   });
 
   it("keeps the last results when a read again fails, with a small stale notice", async () => {

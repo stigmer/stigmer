@@ -89,7 +89,7 @@ describe("PluginDetailView: the Evals tab", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "review-fires" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "with #1: 1.00" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open try 1 with the plugin" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_review-fires_1");
     expect(listByPlugin).toHaveBeenCalledWith(
       expect.objectContaining({ pluginId: "plg_1" }),
