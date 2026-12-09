@@ -769,8 +769,19 @@ export function orderProblems(commands, { pluginWasOlder = false } = {}) {
  * event's `total_cost_usd`). The app walk passes the
  * plugin it walks (`pluginDir`) and the tools its stack needs beside the
  * door's (`allowedTools`).
+ *
+ * `holdBeforeKill`, the door's: awaited at the turn's `result` before that
+ * kill, bounded by `holdMs`. A command the coding agent left in the
+ * background lives on between a person's replies in their own session, and
+ * `claude -p` keeps it alive after its result until it is killed (measured
+ * 2026-12-09: the command runs in a process group of its own, and claude
+ * ends it as it exits on SIGTERM). So a `stigmer auth login --device` the
+ * agent backgrounded is still waiting for its code while the walk answers it
+ * (stigmer/stigmer#3720), and only then is the turn ended. The turn resolves
+ * only after the kill, so the next one never starts beside a half-ended one,
+ * and says whether the bound ran out first (`holdRanOut`).
  */
-export function runClaude(appDir, env, sessionId, message, first, streamPath, signal, bounds, { pluginDir, allowedTools = [] } = {}) {
+export function runClaude(appDir, env, sessionId, message, first, streamPath, signal, bounds, { pluginDir, allowedTools = [], holdBeforeKill, holdMs = HOLD_BEFORE_KILL_MS } = {}) {
   const args = [
     "-p",
     message,
@@ -833,15 +844,26 @@ export function runClaude(appDir, env, sessionId, message, first, streamPath, si
     const child = spawn("claude", args, { cwd: appDir, env, stdio: ["ignore", "pipe", "pipe"], signal, detached: true });
     let stdout = "";
     let stderr = "";
+    let ended;
+    let holdRanOut = false;
+    const killGroup = () => {
+      try {
+        process.kill(-child.pid, "SIGTERM");
+      } catch {
+        // Already gone.
+      }
+    };
     child.stdout.setEncoding("utf8").on("data", (chunk) => {
       stdout += chunk;
       writeFileSync(streamPath, chunk, { flag: "a" });
-      if (/"type":"result"/.test(chunk)) {
-        try {
-          process.kill(-child.pid, "SIGTERM");
-        } catch {
-          // Already gone.
-        }
+      if (ended === undefined && /"type":"result"/.test(chunk)) {
+        ended =
+          holdBeforeKill === undefined
+            ? Promise.resolve(killGroup())
+            : heldUntil(holdBeforeKill, holdMs).then((ranOut) => {
+                holdRanOut = ranOut;
+                killGroup();
+              });
       }
     });
     child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
@@ -859,9 +881,33 @@ export function runClaude(appDir, env, sessionId, message, first, streamPath, si
           // A partial line; the stream file keeps it.
         }
       }
-      resolve({ status, result, stderr, costUsd });
+      (ended ?? Promise.resolve()).then(() => resolve({ status, result, stderr, costUsd, holdRanOut }));
     });
   });
+}
+
+/** How long a turn's end may wait on `holdBeforeKill`: a sign-in page answered in a browser, with room for a slow one. */
+export const HOLD_BEFORE_KILL_MS = 120_000;
+
+/** Whether `hold()` was still pending after `ms` (true), or settled first, either way (false). */
+async function heldUntil(hold, ms) {
+  let timer;
+  const bound = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(true), ms);
+  });
+  try {
+    return await Promise.race([
+      Promise.resolve()
+        .then(hold)
+        .then(
+          () => false,
+          () => false,
+        ),
+      bound,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** A free loopback port: bound once on port 0 to learn the number, then closed. */
