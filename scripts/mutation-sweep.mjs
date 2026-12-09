@@ -290,10 +290,15 @@ export function findingKey(file, mutator, original, replacement, occurrence) {
   return digest.slice(0, 12);
 }
 
-/** A `// Stryker disable` comment; group 1 is what it disables, group 2 the reason after a colon. */
-const DISABLE = /\/\/\s*Stryker\s+disable\b(?:\s+next-line)?\s*([^:\n]*?)\s*(?::\s*(.*?))?\s*$/;
+/**
+ * A Stryker disable comment, line (`//`) or block (slash-star ... star-slash);
+ * group 1 is what it disables, group 2 the reason after a colon. The lookahead stops at
+ * the end of the line or an opening brace, so a block comment between `catch`
+ * and its block is found.
+ */
+const DISABLE = /(?:\/\/|\/\*)\s*Stryker\s+disable\b(?:\s+next-line)?\s*([^:\n*]*?)\s*(?::\s*([^*\n]*?))?\s*(?:\*\/)?(?=\s*(?:$|\{))/;
 
-/** Every `// Stryker disable` comment in `source` that gives no reason, by line. */
+/** Every Stryker disable comment in `source` that gives no reason, by line. */
 export function reasonlessDisables(source) {
   const found = [];
   source.split("\n").forEach((text, index) => {
