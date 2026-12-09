@@ -17,6 +17,13 @@
  * shown; Save waits for the answer to who may save, and a check that fails
  * says so; a run that can no longer be read says so. A run with no request
  * offers no test case.
+ *
+ * The answer remembers its test: a new test is named after the
+ * conversation's title and said in words; a test the server lists for the
+ * answer rests under it as a line (saved, running with one mark per try,
+ * failed with its first reason, See the run and Run it again), and "Open
+ * the test" reopens it on its result, never a blank form; a server that
+ * cannot list tests shows the answer as before.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -29,6 +36,8 @@ import {
   type AddEvalCaseFromRunRequest,
   type BuildEvalCaseFromRunRequest,
   type ListEvalsRequest,
+  type SessionEvalCase,
+  SessionEvalCaseSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
@@ -132,6 +141,12 @@ interface Options {
   readonly refuseBuild?: Error;
   readonly refuseRun?: Error;
   readonly result?: EvalRun;
+  /** The tests the server lists as made from the conversation's answers. */
+  readonly tests?: SessionEvalCase[];
+  /** The tests read fails with this (UNIMPLEMENTED on an older server). */
+  readonly testsFail?: Error;
+  /** The conversation's title. */
+  readonly title?: string;
 }
 
 function client(options: Options = {}) {
@@ -145,6 +160,7 @@ function client(options: Options = {}) {
       get: vi.fn(),
       update: vi.fn(),
     },
+    session: { get: vi.fn(async () => ({ spec: { subject: options.title ?? "" } })) },
     identityAccount: {
       whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })),
     },
@@ -160,6 +176,10 @@ function client(options: Options = {}) {
       })),
     },
     eval: {
+      listCasesBySession: vi.fn(async () => {
+        if (options.testsFail !== undefined) throw options.testsFail;
+        return { entries: options.tests ?? [] };
+      }),
       list: vi.fn(async (_req: ListEvalsRequest) => ({ entries: options.evals ?? [], nextPageToken: "" })),
       getByReference: vi.fn(async (ref: { readonly org: string; readonly slug: string }) => {
         if ((options.unreadable ?? []).includes(ref.slug)) throw new StigmerError("permission-denied", "unauthorized", 7);
@@ -246,7 +266,7 @@ describe("Make a test case", () => {
       target: { value: "it only asked which option I prefer" },
     });
     await save(panel);
-    expect(await within(panel).findByText(/Saved:/)).toBeDefined();
+    expect(await within(panel).findByText(/Saved to/)).toBeDefined();
     expect(adds.map((req) => [req.runId, req.eval?.kind, req.eval?.org, req.eval?.slug, req.eval?.id, req.caseName, req.passWhen, req.failWhen])).toEqual([
       ["run_1", ApiResourceKind.eval, "org_acme", "variance-reporter-evals", "", CASE, PASS, "it only asked which option I prefer"],
     ]);
@@ -266,7 +286,7 @@ describe("Make a test case", () => {
     fireEvent.change(picker, { target: { value: "evs_2" } });
     writePass(panel);
     await save(panel);
-    await within(panel).findByText(/Saved:/);
+    await within(panel).findByText(/Saved to/);
     expect(adds.map((req) => [req.eval?.id, req.eval?.slug])).toEqual([["evs_2", ""]]);
     cleanup();
 
@@ -277,7 +297,7 @@ describe("Make a test case", () => {
     fireEvent.change(within(again).getByRole("textbox", { name: /The new eval's name/ }), { target: { value: "q3-evals" } });
     writePass(again);
     await save(again);
-    await within(again).findByText(/Saved:/);
+    await within(again).findByText(/Saved to/);
     expect(named.adds.map((req) => [req.eval?.id, req.eval?.slug])).toEqual([["", "q3-evals"]]);
   });
 
@@ -287,7 +307,7 @@ describe("Make a test case", () => {
     const panel = await openPanel();
     writePass(panel);
     await save(panel);
-    expect(await within(panel).findByText(`${CASE}-2`)).toBeDefined();
+    expect(await within(panel).findByText(new RegExp(` as ${CASE}-2$`))).toBeDefined();
     expect(adds.map((req) => req.caseName)).toEqual([CASE, `${CASE}-2`]);
   });
 
@@ -491,7 +511,7 @@ describe("Make a test case", () => {
     expect(within(panel).queryByText(/Only people who may create agents/)).toBeNull();
     writePass(panel);
     await save(panel);
-    await within(panel).findByText(/Saved:/);
+    await within(panel).findByText(/Saved to/);
     expect(adds.map((req) => [req.eval?.id, req.eval?.slug])).toEqual([["evs_own", ""]]);
   });
 
@@ -535,7 +555,7 @@ describe("Make a test case", () => {
     fireEvent.change(picker, { target: { value: "evs_2" } });
     writePass(panel);
     await save(panel);
-    await within(panel).findByText(/Saved:/);
+    await within(panel).findByText(/Saved to/);
     expect(adds.map((req) => req.eval?.id)).toEqual(["evs_2"]);
   });
 
@@ -600,5 +620,93 @@ describe("Make a test case", () => {
     render(<MessageThread {...thread({ message: "" })} runScores />, { wrapper: wrap(client().mock) });
     await screen.findByRole("button", { name: "Good answer" });
     expect(screen.queryByRole("button", { name: "Make a test case" })).toBeNull();
+  });
+});
+
+function aTest(latestEvalRunId: string): SessionEvalCase {
+  return create(SessionEvalCaseSchema, { evalId: "evs_own", evalSlug: "variance-reporter-evals", caseName: CASE, runId: "run_1", latestEvalRunId });
+}
+
+function running(done: number): EvalRun {
+  const run = finished(false);
+  run.status!.phase = EvalRunPhase.running;
+  run.status!.costUsd = 0.02;
+  const tries = run.status!.evals[0]!.cases[0]!.targets[0]!.withPlugin!.tries;
+  tries.forEach((entry, at) => {
+    entry.state = at < done ? EvalRunTryState.graded : at === done ? EvalRunTryState.running : EvalRunTryState.unspecified;
+    if (at >= done) entry.failure = "";
+  });
+  return run;
+}
+
+describe("the answer remembers its test", () => {
+  it("names a new test after the conversation's title, and says so in words", async () => {
+    const { mock, adds } = client({ title: "Overall Budget Status Check" });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    await within(panel).findByText(/A new eval for this agent/);
+    await waitFor(() => expect(mock.session.get).toHaveBeenCalled());
+    writePass(panel);
+    await save(panel);
+    const heading = await within(panel).findByRole("heading", { name: "Saved to variance-reporter-evals as Overall Budget Status Check" });
+    expect(heading).toBeDefined();
+    expect(adds.map((req) => req.caseName)).toEqual(["overall-budget-status-check"]);
+    // The saved test is read again, so the answer remembers it.
+    await waitFor(() => expect(mock.eval.listCasesBySession.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("reads a failed test under the answer after a reload, with See the run and Run it again, and Open the test reopens it", async () => {
+    const onOpenEvalRun = vi.fn();
+    const onNavigateToRun = vi.fn();
+    const { mock, starts } = client({ tests: [aTest("evr_1")], title: "Overall Budget Status Check" });
+    render(<MessageThread {...thread()} runScores onOpenEvalRun={onOpenEvalRun} onNavigateToRun={onNavigateToRun} />, { wrapper: wrap(mock) });
+    const line = await screen.findByRole("group", { name: "The test made from this answer" });
+    await within(line).findByText("Test failed on 3 of 3 tries");
+    expect(within(line).getByText("· Overall Budget Status Check, in variance-reporter-evals")).toBeDefined();
+    expect(within(line).getByText("The judge: \u201ccriteria: answered in chat and wrote no report file\u201d")).toBeDefined();
+    fireEvent.click(within(line).getByRole("button", { name: "See the run" }));
+    expect(onOpenEvalRun).toHaveBeenCalledWith("agt_1", "evr_1");
+    fireEvent.click(await within(line).findByRole("button", { name: "Run it again" }));
+    await waitFor(() => expect(starts.map((input) => input.caseGlob)).toEqual([CASE]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Open the test" }));
+    const panel = screen.getByRole("region", { name: "The test" });
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+    expect(within(panel).queryByText("PASS")).toBeNull();
+    expect(await within(panel).findByText("Failed on 3 of 3 tries")).toBeDefined();
+    fireEvent.click(within(panel).getByRole("button", { name: "Try 1" }));
+    expect(onNavigateToRun).toHaveBeenCalledWith("run_try_1");
+    expect(screen.queryByRole("group", { name: "The test made from this answer" })).toBeNull();
+  });
+
+  it("reads a test still running after a reload, one mark per try and the cost so far", async () => {
+    const { mock } = client({ tests: [aTest("evr_1")], result: running(2) });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const line = await screen.findByRole("group", { name: "The test made from this answer" });
+    expect(await within(line).findByText("Test running: 2 of 3 tries done")).toBeDefined();
+    expect(within(line).getByRole("img", { name: "Try 1 done, try 2 done, try 3 running" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Open the test" }));
+    const panel = screen.getByRole("region", { name: "The test" });
+    expect(await within(panel).findByText("Running: 2 of 3 tries done")).toBeDefined();
+    expect(within(panel).getByText("$0.02 so far")).toBeDefined();
+    expect(within(panel).getByText("You can leave or reload this page. The result stays under this answer.")).toBeDefined();
+  });
+
+  it("offers Run it now on a test saved and never run, and keeps the words without the host's routes", async () => {
+    const { mock } = client({ tests: [aTest("")] });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const line = await screen.findByRole("group", { name: "The test made from this answer" });
+    expect(await within(line).findByText("Test saved")).toBeDefined();
+    expect(await within(line).findByRole("button", { name: "Run it now" })).toBeDefined();
+    expect(within(line).queryByRole("button", { name: "See the run" })).toBeNull();
+  });
+
+  it("shows an answer as before on a server that cannot list tests", async () => {
+    const unimplemented = Object.assign(new Error("[unimplemented] listCasesBySession"), { connectCode: 12 });
+    const { mock } = client({ testsFail: unimplemented });
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    expect(await screen.findByRole("button", { name: "Make a test case" })).toBeDefined();
+    await waitFor(() => expect(mock.eval.listCasesBySession).toHaveBeenCalled());
+    expect(screen.queryByRole("group", { name: "The test made from this answer" })).toBeNull();
   });
 });

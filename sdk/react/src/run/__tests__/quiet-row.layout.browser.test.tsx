@@ -81,8 +81,9 @@ function client(entries = [FLAGGED]) {
       listBySession: vi.fn().mockResolvedValue(create(ScoreListSchema, { entries, nextPageToken: "" })),
       create: vi.fn().mockImplementation(async (input: ScoreInput) => buildScoreProto(input)),
     },
+    session: { get: vi.fn(async () => ({ spec: { subject: "" } })) },
     identityAccount: { whoAmI: vi.fn().mockResolvedValue({ metadata: { id: "ida_me" }, spec: { idpId: "" } }) },
-    eval: { list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
+    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })), list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
   };
 }
 
@@ -224,6 +225,42 @@ describe("KIT-15 what opens under an answer covers no text", () => {
   });
 });
 
+describe("what opens under an answer starts at the answer's left edge (stigmer/stigmer#3741)", () => {
+  /** The answer's own left edge: its words' box. */
+  function answerLeft(): number {
+    const prose = screen.getByRole("article", { name: "AI response" }).querySelector(".stgm-prose");
+    if (prose === null) throw new Error("no answer words");
+    return prose.getBoundingClientRect().left;
+  }
+
+  it("a saved note and the Make a test case panel start at the answer's left edge, the note above the panel, the panel the answer's width", async () => {
+    renderThread([myThumbsDown("It never wrote the variance report; it only asked which option I prefer.")]);
+    const line = (await screen.findByText(/It never wrote the variance report/)).closest("[data-noted]");
+    if (line === null) throw new Error("the saved note is not its own line");
+    expect(Math.abs(line.getBoundingClientRect().left - answerLeft()), "the note line's left edge against the answer's").toBeLessThanOrEqual(1);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Make a test case" }));
+    const panel = await screen.findByRole("region", { name: "Make a test case" });
+    const prose = screen.getByRole("article", { name: "AI response" }).querySelector(".stgm-prose")!.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    expect(Math.abs(box.left - answerLeft()), "the panel's left edge against the answer's").toBeLessThanOrEqual(1);
+    expect(Math.abs(box.width - prose.width), "the panel spans the answer's width").toBeLessThanOrEqual(1);
+    expect(line.getBoundingClientRect().bottom, "the note line stays above the panel").toBeLessThanOrEqual(box.top);
+  });
+
+  it("the note a thumb asks for starts at the answer's left edge and spans its width", async () => {
+    renderThread();
+    await userEvent.click(await screen.findByRole("button", { name: "Bad answer" }));
+    const note = await screen.findByRole("textbox", { name: "What was wrong with this answer?" });
+    const form = note.closest("form");
+    if (form === null) throw new Error("the note is not in its form");
+    const prose = screen.getByRole("article", { name: "AI response" }).querySelector(".stgm-prose")!.getBoundingClientRect();
+    const box = form.getBoundingClientRect();
+    expect(Math.abs(box.left - answerLeft()), "the note box's left edge against the answer's").toBeLessThanOrEqual(1);
+    expect(Math.abs(box.width - prose.width), "the note box spans the answer's width").toBeLessThanOrEqual(1);
+  });
+});
+
 /** The computed opacity of `element` once its transition settles at `expected`, or what it read last. */
 async function settledOpacity(element: Element, expected: string): Promise<string> {
   let last = "";
@@ -329,6 +366,38 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
     for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
       expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with the menu open`).toBe("1");
     }
+  });
+
+  it("on an answer rated down, Make a test case shows at rest beside the filled thumb; on one rated up it waits for the row", async () => {
+    renderThread([myThumbsDown("")]);
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    await vi.waitFor(() => expect(quietRow().querySelector("[data-rated-down]")).not.toBeNull());
+    await userEvent.unhover(screen.getByRole("article", { name: "AI response" }));
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(await settledOpacity(testCase, "1"), "Make a test case at rest on an answer rated down").toBe("1");
+    cleanup();
+    document.querySelectorAll(".stgm").forEach((node) => node.remove());
+
+    const thumbsUp = myThumbsDown("");
+    thumbsUp.spec!.value = { case: "passed", value: true };
+    renderThread([thumbsUp]);
+    const upTestCase = await screen.findByRole("button", { name: "Make a test case" });
+    await vi.waitFor(() => expect(quietRow().querySelector("[data-rated]")).not.toBeNull());
+    await userEvent.unhover(screen.getByRole("article", { name: "AI response" }));
+    expect(await settledOpacity(upTestCase, "0"), "Make a test case at rest on an answer rated up").toBe("0");
+  });
+
+  it("alone at a turn's foot, on an answer rated down, Make a test case shows at rest", async () => {
+    renderPane(
+      <div className="stg:flex stg:flex-col stg:gap-4">
+        <ThreadItemWrapper animate={false}>
+          <ThreadItemRenderer item={{ kind: "turn-scores", runId: "run_1", key: "run_1-scores" }} />
+        </ThreadItemWrapper>
+      </div>,
+      [myThumbsDown("")],
+    );
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    expect(await settledOpacity(testCase, "1"), "Make a test case at rest at the turn's foot").toBe("1");
   });
 
   it("where the scores sit alone at a turn's foot, a hover on their row shows the thumbs and Make a test case", async () => {

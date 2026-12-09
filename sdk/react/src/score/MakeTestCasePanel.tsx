@@ -11,8 +11,11 @@
  * conversation so far and the turns before this one.
  *
  * Saving (`eval.addCaseFromRun`): the case is named the way the server
- * suggests from the request, a name the eval holds already taking "-2",
- * "-3"…, so the panel knows the case it made. A run of an agent saves to
+ * suggests, from the conversation's title, else the request, a name the
+ * eval holds already taking "-2", "-3"…, so the panel knows the case it
+ * made, and is called by the title in words ("Saved to
+ * variance-reporter-evals as Overall Budget Status Check", the eval's name
+ * one token that never breaks inside; stigmer/stigmer#3741). A run of an agent saves to
  * the agent's own eval, `<agent slug>-evals`, which the server makes on
  * the first save (by slug: a slug the organization does not hold makes
  * that eval). Whether it is held is asked of the server by its slug, never
@@ -33,8 +36,20 @@
  * default), with a $2 cost limit; it is offered to the agent's editors
  * (`can_edit` on the agent), and anyone else reads who can run it. The
  * tries fill in as they finish (`useEvalRun` polls), then the verdict
- * shows in place: passed or failed, and each try's reason. A run that can
- * no longer be read says so, in place of its progress.
+ * shows in place: passed or failed, and each try's reason. While it runs,
+ * one mark per try fills as each finishes, with the cost so far. A run
+ * that can no longer be read says so, in place of its progress. Where the
+ * host has routes for them, "See the run" opens the eval run and each try
+ * opens its conversation (stigmer/stigmer#3690); without them the words
+ * stay words.
+ *
+ * Reopening (stigmer/stigmer#3690, the answer remembers its test): given
+ * the test the server says was made from this answer (`existing`, read by
+ * `eval.listCasesBySession`), the panel opens on that test and its newest
+ * eval run, never on a blank form, after a reload or on another device.
+ * The PASS and FAIL lines live in the test's own files, so they show only
+ * in the session that wrote them; a reopened test shows its result and
+ * each try's reason.
  *
  * "Download as a folder" stays, as a quiet link, for tests kept in git:
  * it downloads the same case (`eval.buildCaseFromRun`) with both sentences
@@ -50,6 +65,7 @@ import { create } from "@bufbuild/protobuf";
 import {
   AddEvalCaseFromRunRequestSchema,
   BuildEvalCaseFromRunRequestSchema,
+  type SessionEvalCase,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { StigmerError } from "@stigmer/client";
@@ -58,6 +74,7 @@ import { useStigmer } from "@stigmer/react-core";
 import { toError, useFetch } from "@stigmer/react-core/internal";
 import { useEvals } from "../eval-run/useEvals.js";
 import { useEvalRun } from "../eval-run/useEvalRun.js";
+import { formatUsd } from "../eval-run/eval-view.js";
 import { useStartEvalRun } from "../eval-run/useStartEvalRun.js";
 import { useFile } from "../file/useFile.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -67,6 +84,7 @@ import { Button } from "../button/Button.js";
 import { Field, FieldError, SaveButton, Select, TextArea, TextInput } from "../internal/form/index.js";
 import {
   caseNameAttempt,
+  caseNameSourceOf,
   caseRunViewOf,
   MAX_SENTENCE,
   oneLine,
@@ -75,7 +93,11 @@ import {
   runRefusalText,
   saveRefusalText,
   suggestCaseName,
+  testNameOf,
+  tryMarksLabel,
+  tryMarksOf,
   type CaseRunView,
+  type TryMark,
   type WentWrong,
 } from "./test-case-view.js";
 
@@ -100,6 +122,18 @@ export interface MakeTestCasePanelProps {
   readonly earlierTurns: number;
   /** What went wrong, to prefill the FAIL sentence; `null` when nothing says. */
   readonly wentWrong: WentWrong | null;
+  /** The conversation's title: the case is named after it, and called by it. Empty falls back to the request. */
+  readonly title?: string;
+  /** The test the server says was made from this answer: the panel opens on it, never on a blank form. */
+  readonly existing?: SessionEvalCase;
+  /** Called once a test is saved, so the thread reads its tests again. */
+  readonly onSaved?: () => void;
+  /** Called once a run of the test starts, so the thread reads its tests again. */
+  readonly onStarted?: () => void;
+  /** Opens an eval run in the host; without it "See the run" stays words. */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /** Opens a run in the host; without it each try stays words. */
+  readonly onNavigateToRun?: (runId: string) => void;
 }
 
 /**
@@ -119,7 +153,11 @@ type OwnEval =
   | { readonly state: "unreadable" }
   | { readonly state: "error"; readonly error: Error };
 
-/** A case the panel saved: which eval holds it, by id, and its name. */
+/**
+ * A case the panel saved or reopened: which eval holds it, by id, and its
+ * name; its PASS and FAIL lines only in the session that wrote them (empty
+ * once reopened, since they live in the test's own files).
+ */
 interface SavedCase {
   readonly evalId: string;
   readonly evalSlug: string;
@@ -128,18 +166,38 @@ interface SavedCase {
   readonly fail: string;
 }
 
-/** Makes a test case from a run, saves it, and runs it (the module header). */
+/** Makes a test case from a run, saves it, and runs it; or reopens the one made from it (the module header). */
 export function MakeTestCasePanel(props: MakeTestCasePanelProps) {
-  const [saved, setSaved] = useState<SavedCase | null>(null);
+  const { existing } = props;
+  const [saved, setSaved] = useState<SavedCase | null>(() =>
+    existing === undefined
+      ? null
+      : { evalId: existing.evalId, evalSlug: existing.evalSlug, caseName: existing.caseName, pass: "", fail: "" },
+  );
   return (
     <section
-      aria-label="Make a test case"
+      aria-label={saved === null ? "Make a test case" : "The test"}
       className="stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-4 stg:rounded-md stg:border stg:border-border stg:p-4 stg:text-sm stg:text-foreground"
     >
       {saved === null ? (
-        <WriteTheCase {...props} onSaved={setSaved} />
+        <WriteTheCase
+          {...props}
+          onSaved={(made) => {
+            setSaved(made);
+            props.onSaved?.();
+          }}
+        />
       ) : (
-        <RunTheCase org={props.org} agentId={props.agentId} saved={saved} />
+        <RunTheCase
+          org={props.org}
+          agentId={props.agentId}
+          saved={saved}
+          title={props.title ?? ""}
+          initialEvalRunId={existing?.caseName === saved.caseName ? existing.latestEvalRunId : ""}
+          onStarted={props.onStarted}
+          onOpenEvalRun={props.onOpenEvalRun}
+          onNavigateToRun={props.onNavigateToRun}
+        />
       )}
     </section>
   );
@@ -190,8 +248,9 @@ function WriteTheCase({
   fileIds,
   earlierTurns,
   wentWrong,
+  title = "",
   onSaved,
-}: MakeTestCasePanelProps & { readonly onSaved: (saved: SavedCase) => void }) {
+}: Omit<MakeTestCasePanelProps, "onSaved"> & { readonly onSaved: (saved: SavedCase) => void }) {
   const stigmer = useStigmer();
   const agent = useRunAgent(agentId);
   const { evals, isLoading: evalsLoading, error: listError, hasMore, loadMore, isLoadingMore, loadMoreError } =
@@ -261,7 +320,7 @@ function WriteTheCase({
 
   const passLine = oneLine(pass);
   const failLine = oneLine(fail);
-  const baseName = suggestCaseName(request);
+  const baseName = suggestCaseName(caseNameSourceOf(title, request));
   const canSave =
     passLine !== "" &&
     destination !== null &&
@@ -503,49 +562,46 @@ function RunTheCase({
   org,
   agentId,
   saved,
+  title,
+  initialEvalRunId,
+  onStarted,
+  onOpenEvalRun,
+  onNavigateToRun,
 }: {
   readonly org: string;
   readonly agentId: string;
   readonly saved: SavedCase;
+  readonly title: string;
+  /** The test's newest eval run when the panel reopens it; empty for none. */
+  readonly initialEvalRunId: string;
+  readonly onStarted?: () => void;
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  readonly onNavigateToRun?: (runId: string) => void;
 }) {
-  const agent = useRunAgent(agentId);
-  const mayRun = useCheckPermission(agentId !== "" ? { kind: "agent", id: agentId } : null, "can_edit", {
-    fail: "closed",
+  const [evalRunId, setEvalRunId] = useState(initialEvalRunId);
+  const { agentName, mayRun, isStarting, refusal, run } = useStartTest(org, agentId, saved, (started) => {
+    setEvalRunId(started);
+    onStarted?.();
   });
-  const { start, isStarting } = useStartEvalRun();
-  const [evalRunId, setEvalRunId] = useState("");
-  const [refusal, setRefusal] = useState<string | null>(null);
   const { evalRun, error: readError } = useEvalRun(evalRunId);
   const view: CaseRunView | null = evalRun !== null && evalRunId !== "" ? caseRunViewOf(evalRun, saved.caseName) : null;
-
-  const onRun = async (): Promise<void> => {
-    setRefusal(null);
-    try {
-      const started = await start({
-        name: "",
-        org,
-        agentId,
-        cases: [{ eval: { org, slug: saved.evalSlug, id: saved.evalId } }],
-        caseGlob: saved.caseName,
-        maxCostUsd: RUN_IT_NOW_MAX_COST_USD,
-      });
-      setEvalRunId(started.metadata?.id ?? "");
-    } catch (caught) {
-      setRefusal(runRefusalText(toError(caught), agent.slug !== "" ? agent.slug : "this agent"));
-    }
-  };
+  const seeTheRun =
+    onOpenEvalRun !== undefined && agentId !== "" && evalRunId !== "" ? () => onOpenEvalRun(agentId, evalRunId) : undefined;
+  const onRun = run;
 
   return (
     <div className="stg:flex stg:flex-col stg:gap-4">
-      <h3 className="stg:m-0 stg:break-words stg:text-base stg:font-semibold">
-        Saved: <span className="stg:font-mono stg:text-sm stg:font-normal">{saved.caseName}</span> in {saved.evalSlug}
+      <h3 className="stg:m-0 stg:text-base stg:font-semibold">
+        Saved to <span className="stg:whitespace-nowrap">{saved.evalSlug}</span> as {testNameOf(title, saved.caseName)}
       </h3>
-      <dl className="stg:m-0 stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-md stg:border stg:border-border stg:p-3">
-        <dt className="stg:font-semibold">PASS</dt>
-        <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.pass}</dd>
-        <dt className="stg:font-semibold">FAIL</dt>
-        <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.fail !== "" ? saved.fail : "What went wrong in the run, as the case records it."}</dd>
-      </dl>
+      {saved.pass !== "" && (
+        <dl className="stg:m-0 stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-md stg:border stg:border-border stg:p-3">
+          <dt className="stg:font-semibold">PASS</dt>
+          <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.pass}</dd>
+          <dt className="stg:font-semibold">FAIL</dt>
+          <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.fail !== "" ? saved.fail : "What went wrong in the run, as the case records it."}</dd>
+        </dl>
+      )}
 
       {agentId === "" ? (
         <p className="stg:text-muted-foreground">
@@ -553,8 +609,7 @@ function RunTheCase({
         </p>
       ) : evalRunId !== "" && readError !== null && (view === null || view.kind === "running") ? (
         <FieldError>
-          The test's run could not be read: {readError.message}. It shows on{" "}
-          {agent.slug !== "" ? agent.slug : "the agent"}'s Evals tab.
+          The test's run could not be read: {readError.message}. It shows on {agentName}'s Evals tab.
         </FieldError>
       ) : view === null || view.kind === "running" ? (
         evalRunId === "" ? (
@@ -564,25 +619,28 @@ function RunTheCase({
                 {isStarting ? "Starting…" : "Run it now"}
               </Button>
               <span className="stg:text-xs stg:text-muted-foreground">
-                Runs this test on {agent.slug !== "" ? agent.slug : "the agent"} as it is now, on your organization's
-                model key, up to ${RUN_IT_NOW_MAX_COST_USD}.
+                Runs this test on {agentName} as it is now, on your organization's model key, up to $
+                {RUN_IT_NOW_MAX_COST_USD}.
               </span>
             </div>
           ) : mayRun.isLoading ? null : (
-            <p className="stg:text-muted-foreground">
-              An editor of {agent.slug !== "" ? agent.slug : "the agent"} can run it from the agent's Evals tab.
-            </p>
+            <p className="stg:text-muted-foreground">An editor of {agentName} can run it from the agent's Evals tab.</p>
           )
         ) : (
           <div role="status" aria-live="polite" className="stg:flex stg:flex-col stg:gap-2">
-            <p className="stg:font-medium">
-              Running {saved.caseName}:{" "}
-              {view === null || view.finished === 0
-                ? "starting the first try"
-                : `${view.finished} of ${view.total} tries done`}
-            </p>
+            <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-3">
+              <TryMarks marks={tryMarksOf(view?.tries ?? [], view?.total ?? 0)} />
+              <span className="stg:font-medium">
+                {view === null || view.finished === 0
+                  ? "Running: starting the first try"
+                  : `Running: ${view.finished} of ${view.total} tries done`}
+              </span>
+              <span className="stg:ml-auto stg:text-xs stg:text-muted-foreground">
+                {formatUsd(evalRun?.status?.costUsd ?? 0)} so far
+              </span>
+            </div>
             <p className="stg:text-xs stg:text-muted-foreground">
-              You can leave this page. The run also shows on {agent.slug !== "" ? agent.slug : "the agent"}'s Evals tab.
+              You can leave or reload this page. The result stays under this answer.
             </p>
           </div>
         )
@@ -601,7 +659,17 @@ function RunTheCase({
                 key={entry.index}
                 className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
               >
-                <span className="stg:text-muted-foreground">Try {entry.index}</span>
+                {onNavigateToRun !== undefined && entry.runId !== "" ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToRun(entry.runId)}
+                    className={cn(QUIET_LINK_CLASSES, "stg:justify-self-start stg:text-muted-foreground")}
+                  >
+                    Try {entry.index}
+                  </button>
+                ) : (
+                  <span className="stg:text-muted-foreground">Try {entry.index}</span>
+                )}
                 <span className="stg:font-semibold">{verdictLabel(entry.verdict)}</span>
                 <span className="stg:min-w-0 stg:break-words stg:col-span-2 stg:sm:col-span-1">{entry.why}</span>
               </li>
@@ -613,13 +681,111 @@ function RunTheCase({
                 Run it again
               </Button>
             )}
-            <span className="stg:text-xs stg:text-muted-foreground">
-              It also shows on {agent.slug !== "" ? agent.slug : "the agent"}'s Evals tab.
-            </span>
+            {seeTheRun !== undefined ? (
+              <button type="button" onClick={seeTheRun} className={cn(QUIET_LINK_CLASSES, "stg:text-xs")}>
+                See the run
+              </button>
+            ) : (
+              <span className="stg:text-xs stg:text-muted-foreground">It also shows on {agentName}'s Evals tab.</span>
+            )}
           </div>
         </div>
       )}
       {refusal !== null && <FieldError>{refusal}</FieldError>}
+    </div>
+  );
+}
+
+/** Which saved test a run starts: its eval, by id and slug, and its case's name. */
+export interface TestToRun {
+  readonly evalId: string;
+  readonly evalSlug: string;
+  readonly caseName: string;
+}
+
+/** What {@link useStartTest} answers. */
+export interface StartTest {
+  /** The agent's slug, or "the agent" while it is read. */
+  readonly agentName: string;
+  /** Whether the viewer may run the agent's tests (`can_edit` on the agent), asked before the act is offered. */
+  readonly mayRun: { readonly allowed: boolean; readonly isLoading: boolean };
+  readonly isStarting: boolean;
+  /** Why the last start was refused, in words; `null` when it was not. */
+  readonly refusal: string | null;
+  /** Starts an eval run of the one case on the agent as it is now, the case's own tries, up to $2. */
+  readonly run: () => Promise<void>;
+}
+
+/**
+ * "Run it now" and "Run it again", shared by the panel and the answer's
+ * test line (RunScores.tsx): one eval run of the test's one case
+ * (`case_glob` is its name) on the run's agent, offered to the agent's
+ * editors, refused in words. `onStarted` gets the new eval run's id.
+ */
+export function useStartTest(
+  org: string,
+  agentId: string,
+  test: TestToRun,
+  onStarted: (evalRunId: string) => void,
+): StartTest {
+  const agent = useRunAgent(agentId);
+  const mayRun = useCheckPermission(agentId !== "" ? { kind: "agent", id: agentId } : null, "can_edit", {
+    fail: "closed",
+  });
+  const { start, isStarting } = useStartEvalRun();
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const run = async (): Promise<void> => {
+    setRefusal(null);
+    try {
+      const started = await start({
+        name: "",
+        org,
+        agentId,
+        cases: [{ eval: { org, slug: test.evalSlug, id: test.evalId } }],
+        caseGlob: test.caseName,
+        maxCostUsd: RUN_IT_NOW_MAX_COST_USD,
+      });
+      onStarted(started.metadata?.id ?? "");
+    } catch (caught) {
+      setRefusal(runRefusalText(toError(caught), agent.slug !== "" ? agent.slug : "this agent"));
+    }
+  };
+  return {
+    agentName: agent.slug !== "" ? agent.slug : "the agent",
+    mayRun: { allowed: mayRun.allowed === true, isLoading: mayRun.isLoading },
+    isStarting,
+    refusal,
+    run,
+  };
+}
+
+/**
+ * A quiet act drawn as underlined words, as the saved note's Edit is
+ * (RunScores.tsx): "See the run", a try. Exported for the answer's test
+ * line, which draws the same acts.
+ */
+export const QUIET_LINK_CLASSES =
+  "stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring";
+
+/** A try's mark: filled once done, half-tone while it runs, a faint track before it starts. */
+const TRY_MARK_CLASSES: Readonly<Record<TryMark, string>> = {
+  done: "stg:bg-foreground",
+  running: "stg:bg-muted-foreground",
+  waiting: "stg:bg-border",
+};
+
+/** One mark per try while a test runs, filled as each finishes, read out as words. */
+export function TryMarks({ marks }: { readonly marks: readonly TryMark[] }) {
+  if (marks.length === 0) return null;
+  return (
+    <div role="img" aria-label={tryMarksLabel(marks)} className="stg:flex stg:gap-1">
+      {marks.map((mark, at) => (
+        <span
+          // The marks are positional: the nth try's mark.
+          key={at}
+          className={cn("stg:h-1.5 stg:w-5 stg:rounded-full", TRY_MARK_CLASSES[mark])}
+        />
+      ))}
     </div>
   );
 }

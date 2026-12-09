@@ -470,6 +470,17 @@ export interface MessageThreadProps {
    */
   readonly runScores?: boolean;
   /**
+   * Opens an eval run in the host: where the test made from an answer
+   * says "See the run" (with `runScores`). Absent, the test's state is
+   * words with no link. The console opens the agent's Evals tab on the run.
+   */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /**
+   * Opens a run in the host: each try of the test made from an answer
+   * links to its conversation (with `runScores`). Absent, a try is words.
+   */
+  readonly onNavigateToRun?: (runId: string) => void;
+  /**
    * The session the thread shows. Host tool cards (`toolCards` on
    * `StigmerProvider`) and message actions receive it; `SessionViewer`
    * passes its own. A thread built by hand without it hands them `""`.
@@ -1482,6 +1493,8 @@ export function MessageThread({
   contentColumn,
   slots: hostSlots,
   runScores = false,
+  onOpenEvalRun,
+  onNavigateToRun,
   turnOutcome,
   turnEnding,
   ambientLiveness = true,
@@ -1631,7 +1644,13 @@ export function MessageThread({
       <BackgroundCommandContext.Provider value={backgroundCtx}>
         <CustomToolAnswerContext.Provider value={customToolAnswerCtx}>
           <BuiltInsContext.Provider value={SLOT_BUILT_INS}>
-            {runScores ? <RunScoresProvider runs={runs}>{thread}</RunScoresProvider> : thread}
+            {runScores ? (
+              <RunScoresProvider runs={runs} onOpenEvalRun={onOpenEvalRun} onNavigateToRun={onNavigateToRun}>
+                {thread}
+              </RunScoresProvider>
+            ) : (
+              thread
+            )}
           </BuiltInsContext.Provider>
         </CustomToolAnswerContext.Provider>
       </BackgroundCommandContext.Provider>

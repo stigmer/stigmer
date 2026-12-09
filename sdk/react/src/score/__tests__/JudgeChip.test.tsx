@@ -89,6 +89,8 @@ function client(answers: Score[][]) {
   listBySession.mockResolvedValue(create(ScoreListSchema, { entries: last, nextPageToken: "" }));
   return {
     score: { listBySession, create: vi.fn(), get: vi.fn(), update: vi.fn() },
+    session: { get: vi.fn(async () => ({ spec: { subject: "" } })) },
+    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })) },
     identityAccount: {
       whoAmI: vi.fn().mockResolvedValue({ metadata: { id: "ida_me" }, spec: { idpId: "" } }),
     },

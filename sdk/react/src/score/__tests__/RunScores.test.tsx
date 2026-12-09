@@ -100,6 +100,8 @@ function client(scores: Score[]) {
         .fn()
         .mockImplementation(async () => create(ScoreSchema, {})),
     },
+    session: { get: vi.fn(async () => ({ spec: { subject: "" } })) },
+    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })) },
     identityAccount: {
       whoAmI: vi
         .fn()

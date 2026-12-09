@@ -3,9 +3,11 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
-import { QUIET_PART_REVEAL } from "../internal/quiet-reveal.js";
+import { QUIET_PART_REVEAL, QUIET_TEST_CASE_REVEAL } from "../internal/quiet-reveal.js";
+import { useInQuietRow } from "../internal/quiet-row-context.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { MakeTestCasePanel } from "./MakeTestCasePanel.js";
+import { TestLine } from "./TestLine.js";
 import { wentWrongOf } from "./test-case-view.js";
 import { useRunScoresData } from "./RunScoresContext.js";
 import { RATING_COMMENT_MAX_LENGTH } from "./rating-input.js";
@@ -59,6 +61,21 @@ export interface RunScoresProps {
  * version. Stigmer never writes into the author's repository; a downloaded
  * case is unzipped there by the author.
  *
+ * The answer remembers its test (stigmer/stigmer#3690): once the server
+ * lists a test made from this answer (RunScoresContext.tsx), the button
+ * reads "Open the test" and opens the panel on that test and its newest
+ * run, never a blank form, and while the panel is closed a quiet line
+ * rests under the answer with the test's state (TestLine.tsx).
+ *
+ * Under the answer, everything lines up with it (stigmer/stigmer#3741):
+ * inside an answer's quiet row (internal/quiet-row-context.ts) the root is
+ * `display: contents`, so the chip line sits in the row after Copy and the
+ * block under it (the note line, the test line, then what is open, in that
+ * order) takes the row's next line, from the answer's left edge across its
+ * width. Alone at a turn's foot the root keeps its own column. On an
+ * answer rated down the root carries `data-rated-down`, and Make a test
+ * case (or Open the test) shows at rest beside the filled thumb.
+ *
  * A rated answer says so at rest (stigmer/stigmer#3668): the root carries
  * `data-rated`, which keeps the answer's quiet row shown with the pointer
  * elsewhere (internal/quiet-reveal.ts), the pressed thumb filled and the
@@ -86,6 +103,7 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const { saved, showSaved, clearSaved } = useSavedNotice();
   const [open, setOpen] = useState<ReadonlySet<Detail>>(NOTHING_OPEN);
   const baseId = useId();
+  const inRow = useInQuietRow();
 
   if (data === null) return null;
 
@@ -97,6 +115,8 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const evalView = evalViewOf(scores);
   const org = data.orgOf(runId);
   const request = data.requestOf(runId);
+  const test = data.testOf(runId);
+  const canTest = request !== "" || test !== undefined;
 
   const savedNote = mine?.spec?.comment ?? "";
 
@@ -156,7 +176,7 @@ export function RunScores({ runId, className }: RunScoresProps) {
   if (open.has("flags") && health.kind === "flagged") details.push({ detail: "flags", body: <HealthDetail view={health} /> });
   if (open.has("judge") && judge.kind === "graded") details.push({ detail: "judge", body: <JudgeDetail view={judge} /> });
   if (open.has("eval") && evalView.kind === "graded") details.push({ detail: "eval", body: <EvalDetail view={evalView} /> });
-  if (open.has("case") && request !== "") {
+  if (open.has("case") && canTest) {
     const wentWrong = wentWrongOf(
       thumbs === undefined ? null : { thumbsDown: thumbs === false, comment: mine?.spec?.comment ?? "" },
       judge.kind === "graded"
@@ -174,6 +194,12 @@ export function RunScores({ runId, className }: RunScoresProps) {
           fileIds={data.fileIdsOf(runId)}
           earlierTurns={data.earlierTurnsOf(runId)}
           wentWrong={wentWrong}
+          title={data.title}
+          existing={test}
+          onSaved={data.refetchTests}
+          onStarted={data.refetchTests}
+          onOpenEvalRun={data.onOpenEvalRun}
+          onNavigateToRun={data.onNavigateToRun}
         />
       ),
     });
@@ -183,6 +209,8 @@ export function RunScores({ runId, className }: RunScoresProps) {
   const disclosed = details.length > 0 || noteShown || error !== null;
   // The saved note, at rest: under the answer whenever the form is closed.
   const noteLine = !noteShown && thumbs !== undefined && savedNote !== "";
+  // The test at rest, while the panel that shows it whole is closed.
+  const testLine = test !== undefined && !shown.has("case");
   const control = (detail: Detail) => ({
     open: open.has(detail),
     controls: shown.has(detail) ? idOf(detail) : undefined,
@@ -192,7 +220,8 @@ export function RunScores({ runId, className }: RunScoresProps) {
   return (
     <div
       data-rated={thumbs === undefined ? undefined : ""}
-      className={cn("stg:flex stg:min-w-0 stg:flex-col stg:gap-1", className)}
+      data-rated-down={thumbs === false ? "" : undefined}
+      className={cn(inRow ? "stg:contents" : "stg:flex stg:min-w-0 stg:flex-col stg:gap-1", className)}
     >
       <div className="stg:flex stg:items-center stg:gap-1">
         <ThumbButton
@@ -212,67 +241,83 @@ export function RunScores({ runId, className }: RunScoresProps) {
         <HealthChip view={health} {...control("flags")} />
         <JudgeChip view={judge} {...control("judge")} />
         <EvalChip view={evalView} {...control("eval")} />
-        {request !== "" && <MakeTestCaseButton {...control("case")} />}
+        {canTest && <MakeTestCaseButton reopens={test !== undefined} {...control("case")} />}
         {/* Last in the line and always mounted once rated, so "Saved" is
             read out when it appears. */}
         {thumbs !== undefined && <SavedNotice saved={saved} className="stg:ml-1" />}
       </div>
-      {disclosed && (
-        <div data-disclosed="" className="stg:flex stg:flex-col stg:gap-2">
-          {details.map(({ detail, body }) => (
-            <div key={detail} id={idOf(detail)}>
-              {body}
-            </div>
-          ))}
-          {noteShown && (
-            <form
-              onSubmit={(event) => void onSubmitComment(event, thumbs)}
-              className="stg:flex stg:max-w-2xl stg:flex-col stg:gap-2"
-            >
-              <label htmlFor={`${baseId}-note`} className={FIELD_LABEL_CLASSES}>
-                {thumbs ? "What made this answer good?" : "What was wrong with this answer?"}
-              </label>
-              <TextArea
-                id={`${baseId}-note`}
-                rows={2}
-                value={comment}
-                onChange={(event) => setComment(event.target.value)}
-                maxLength={RATING_COMMENT_MAX_LENGTH}
-                placeholder="Optional"
-                disabled={savingNote}
-              />
-              <div className="stg:flex stg:items-center stg:gap-2">
-                <SaveButton size="xs" saving={savingNote} saved={false} disabled={isRating} />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  disabled={savingNote}
-                  onClick={() => setCommentOpen(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
+      {(noteLine || testLine || disclosed) && (
+        // In the row: its own line, from the answer's left edge across its
+        // width (the row wraps it there, run/MessageEntry.tsx).
+        <div className={cn("stg:flex stg:min-w-0 stg:flex-col stg:gap-2", inRow && "stg:order-1 stg:basis-full")}>
+          {noteLine && (
+            <p data-noted="" className="stg:text-xs stg:text-muted-foreground">
+              Your note: &ldquo;{savedNote}&rdquo;{" "}
+              <button
+                type="button"
+                onClick={onEditNote}
+                className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+              >
+                Edit
+              </button>
+            </p>
           )}
-          {error !== null && (
-            <FieldError>
-              {error.message}
-            </FieldError>
+          {testLine && (
+            <TestLine
+              test={test}
+              org={org}
+              agentId={data.agentIdOf(runId)}
+              title={data.title}
+              onStarted={data.refetchTests}
+              onOpenEvalRun={data.onOpenEvalRun}
+            />
+          )}
+          {disclosed && (
+            <div data-disclosed="" className="stg:flex stg:flex-col stg:gap-2">
+              {details.map(({ detail, body }) => (
+                <div key={detail} id={idOf(detail)}>
+                  {body}
+                </div>
+              ))}
+              {noteShown && (
+                <form
+                  onSubmit={(event) => void onSubmitComment(event, thumbs)}
+                  className="stg:flex stg:flex-col stg:gap-2"
+                >
+                  <label htmlFor={`${baseId}-note`} className={FIELD_LABEL_CLASSES}>
+                    {thumbs ? "What made this answer good?" : "What was wrong with this answer?"}
+                  </label>
+                  <TextArea
+                    id={`${baseId}-note`}
+                    rows={2}
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                    maxLength={RATING_COMMENT_MAX_LENGTH}
+                    placeholder="Optional"
+                    disabled={savingNote}
+                  />
+                  <div className="stg:flex stg:items-center stg:gap-2">
+                    <SaveButton size="xs" saving={savingNote} saved={false} disabled={isRating} />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={savingNote}
+                      onClick={() => setCommentOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              )}
+              {error !== null && (
+                <FieldError>
+                  {error.message}
+                </FieldError>
+              )}
+            </div>
           )}
         </div>
-      )}
-      {noteLine && (
-        <p data-noted="" className="stg:text-xs stg:text-muted-foreground">
-          Your note: &ldquo;{savedNote}&rdquo;{" "}
-          <button
-            type="button"
-            onClick={onEditNote}
-            className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
-          >
-            Edit
-          </button>
-        </p>
       )}
     </div>
   );
@@ -483,12 +528,14 @@ function EvalDetail({ view }: { readonly view: Extract<EvalView, { kind: "graded
 }
 
 /**
- * Opens and closes the run's "Make a test case" panel. Its label is a line a
- * person reads, so it takes the muted text tone held to 4.5:1, never the
- * subtle caption tone the thumbs' icons use: shown with the row, and always
- * on a touch screen, it has to read in both themes.
+ * Opens and closes the run's "Make a test case" panel, read "Open the test"
+ * once a test was made from the answer, and then shown at rest beside the
+ * test's line. Its label is a line a person reads,
+ * so it takes the muted text tone held to 4.5:1, never the subtle caption
+ * tone the thumbs' icons use: shown with the row, at rest on an answer
+ * rated down, and always on a touch screen, it has to read in both themes.
  */
-function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
+function MakeTestCaseButton({ open, controls, onToggle, reopens }: DisclosureProps & { readonly reopens: boolean }) {
   return (
     <button
       type="button"
@@ -499,10 +546,12 @@ function MakeTestCaseButton({ open, controls, onToggle }: DisclosureProps) {
         "stg:ml-1 stg:inline-flex stg:h-6 stg:items-center stg:rounded-md stg:px-2 stg:text-xs stg:transition",
         "stg:hover:bg-accent-hover stg:hover:text-foreground",
         "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:text-muted-foreground",
-        !open && QUIET_PART_REVEAL,
+        // A test made from the answer is a state at rest, as its line under
+        // the answer is: "Open the test" shows with it.
+        !open && !reopens && QUIET_TEST_CASE_REVEAL,
       )}
     >
-      Make a test case
+      {reopens ? "Open the test" : "Make a test case"}
     </button>
   );
 }

@@ -10,7 +10,8 @@
  * URL builder, the channel-apps settings route and the session route, and
  * no external connect hand-off (the browser runs the Slack popup itself);
  * the journey's routes for the view's "Make it yours" tab; and the tab a
- * `?tab=` link names, read again once the address holds it.
+ * `?tab=` link names, read again once the address holds it; and the eval
+ * run a `?tab=evals&evalRun=` link names, which the Evals tab opens on.
  * The detail view itself is pinned in @stigmer/react-sdk; here it is stubbed to
  * capture its props.
  */
@@ -28,6 +29,7 @@ interface ViewProps {
   channelAppsHref?: string;
   sessionHref?: (sessionId: string) => string;
   onConnectExternal?: unknown;
+  initialEvalRunId?: string;
   makeItYours?: unknown;
   inApp?: unknown;
   activeTab?: string;
@@ -179,6 +181,16 @@ describe("web AgentDetailPageInner", () => {
     const view = page.view.at(-1);
     expect(view?.inApp).toBe(JOURNEY_LINKS);
     expect(view?.activeTab).toBe("in-app");
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("opens the Evals tab on the eval run a conversation's test links to", () => {
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_1");
+    render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+
+    const view = page.view.at(-1);
+    expect(view?.activeTab).toBe("evals");
+    expect(view?.initialEvalRunId).toBe("evr_1");
     window.history.replaceState({}, "", "/");
   });
 });

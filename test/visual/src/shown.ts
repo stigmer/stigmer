@@ -555,10 +555,11 @@ export const SHOWN: readonly Shown[] = [
     // Tall enough for the whole conversation, so the panel never scrolls
     // under the composer: the page ends at y 1160.
     viewport: { width: 1280, height: 1200 },
-    // From y 238, below the answer's last line: its row of actions and the
-    // panel under it to y 744. The answer's words above are the gallery's
-    // conversation, not the page's, so they are left out.
-    clip: { x: 272, y: 238, width: 736, height: 522 },
+    // From y 240, below the answer's last line: its row of actions and the
+    // panel under it, from the answer's left edge across its width, to
+    // y 748. The answer's words above are the gallery's conversation, not
+    // the page's, so they are left out.
+    clip: { x: 272, y: 240, width: 736, height: 520 },
   },
   {
     name: "eval-run-form",

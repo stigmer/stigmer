@@ -4,7 +4,9 @@
  * agent's own eval is `<slug>-evals` within a slug; refusals read as who
  * may; what went wrong prefers the person's own thumbs-down note over the
  * judge; an eval run's one case reads as running, ended or not run, each
- * try with its reason.
+ * try with its reason. The case is named after the conversation's title
+ * when it has one and called by it; a running test shows one mark per try;
+ * a finished one's first reason is its first failed try's.
  */
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
@@ -16,12 +18,17 @@ import {
 import { StigmerError } from "@stigmer/client";
 import {
   caseNameAttempt,
+  caseNameSourceOf,
   caseRunViewOf,
+  firstReasonOf,
   oneLine,
   ownEvalSlug,
   runRefusalText,
   saveRefusalText,
   suggestCaseName,
+  testNameOf,
+  tryMarksLabel,
+  tryMarksOf,
   wentWrongOf,
 } from "../test-case-view.js";
 
@@ -219,5 +226,45 @@ describe("an eval run's one case", () => {
       kind: "not-run",
       reason: "The eval run ended without running the case.",
     });
+  });
+});
+
+describe("the test is named after its conversation (stigmer/stigmer#3741)", () => {
+  it("names the case from the conversation's title, falling back to the request", () => {
+    expect(caseNameSourceOf("Overall Budget Status Check", "Just tell me in one sentence whether we are over budget overall.")).toBe(
+      "Overall Budget Status Check",
+    );
+    expect(suggestCaseName(caseNameSourceOf("Overall Budget Status Check", "Just tell me."))).toBe("overall-budget-status-check");
+    expect(caseNameSourceOf("  ", "Just tell me.")).toBe("Just tell me.");
+  });
+
+  it("calls the test by the conversation's title, else its case name", () => {
+    expect(testNameOf("Overall Budget Status Check", "overall-budget-status-check")).toBe("Overall Budget Status Check");
+    expect(testNameOf("", "overall-budget-status-check")).toBe("overall-budget-status-check");
+  });
+});
+
+describe("a running test's marks", () => {
+  it("names each try as done, running or waiting, one mark per try", () => {
+    const tries = [
+      { index: 1, verdict: "passed", why: "", runId: "run_t1" },
+      { index: 2, verdict: "failed", why: "no file", runId: "run_t2" },
+      { index: 3, verdict: "running", why: "", runId: "run_t3" },
+    ] as const;
+    expect(tryMarksOf(tries, 3)).toEqual(["done", "done", "running"]);
+    expect(tryMarksLabel(tryMarksOf(tries, 3))).toBe("Try 1 done, try 2 done, try 3 running");
+    expect(tryMarksOf([], 3)).toEqual(["waiting", "waiting", "waiting"]);
+    expect(tryMarksLabel(["waiting", "waiting"])).toBe("Try 1 waiting, try 2 waiting");
+  });
+
+  it("reads a finished test's first reason from its failed tries", () => {
+    expect(
+      firstReasonOf([
+        { index: 1, verdict: "passed", why: "", runId: "" },
+        { index: 2, verdict: "failed", why: "The response writes no variance-report.md file at all.", runId: "" },
+        { index: 3, verdict: "failed", why: "Mixed currencies.", runId: "" },
+      ]),
+    ).toBe("The response writes no variance-report.md file at all.");
+    expect(firstReasonOf([{ index: 1, verdict: "passed", why: "", runId: "" }])).toBe("");
   });
 });
