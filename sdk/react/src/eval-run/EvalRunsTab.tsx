@@ -78,6 +78,7 @@ import { usePluginList } from "../plugin/usePluginList.js";
 import { Section } from "../resource-detail/Section.js";
 import { Switch } from "../switch/Switch.js";
 import { useEvals } from "./useEvals.js";
+import { prefersReducedMotion } from "../internal/motion-preference.js";
 import { utcMinuteOf } from "../score/quality-view.js";
 import { useVersionName, type VersionNamer } from "../score/useVersionName.js";
 import { Button } from "../button/Button.js";
@@ -272,7 +273,10 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   useEffect(() => {
     if (!wantsResultsInView.current || !runsFirst || shown === null) return;
     wantsResultsInView.current = false;
-    resultsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    resultsRef.current?.scrollIntoView?.({
+      block: "start",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
   }, [runsFirst, shown]);
 
   if (settling) {
@@ -288,7 +292,7 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   // what was typed and stays open.
   const results =
     shown !== null ? (
-      <div key="results" ref={resultsRef} className="stg:scroll-mt-4">
+      <div key="results" ref={resultsRef}>
         <EvalRunResults
           key={shown}
           evalRunId={shown}

@@ -756,10 +756,16 @@ describe("EvalRunsTab on an agent: the results brought into view", () => {
   const before = Element.prototype.scrollIntoView;
   beforeAll(() => {
     Element.prototype.scrollIntoView = scrollIntoView;
+    // The scroll asks the person's motion preference; jsdom has no matchMedia.
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
   });
   afterAll(() => {
     if (had) Element.prototype.scrollIntoView = before;
     else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    vi.unstubAllGlobals();
   });
 
   it("brings the results into view when a past eval run is picked", async () => {
@@ -771,6 +777,7 @@ describe("EvalRunsTab on an agent: the results brought into view", () => {
     fireEvent.click(within(list).getAllByRole("button")[1]!);
     await screen.findByRole("heading", { name: /^Version 11111111ffff · started/ });
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
   });
 
   it("brings the results into view when an editor starts an eval run under them", async () => {
