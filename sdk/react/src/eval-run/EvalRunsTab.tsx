@@ -354,7 +354,6 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   );
 }
 
-
 /** The past eval runs, newest first, with their load-more footer. */
 function PastEvalRuns({
   evalRuns,
@@ -384,49 +383,49 @@ function PastEvalRuns({
   readonly loadMoreError: Error | null;
 }) {
   return (
-      <Section
-        title="Past eval runs"
-        count={evalRuns.length}
-        countIsLowerBound={hasMore}
-        flush
-      >
-        {isLoading ? (
-          <p className="stg:px-3 stg:py-2.5 stg:text-xs stg:text-muted-foreground">
-            Loading eval runs…
-          </p>
-        ) : evalRuns.length > 0 ? (
-          <>
-            {error !== null && (
-              <p className="stg:px-3 stg:pt-2.5 stg:text-xs stg:text-status-degraded">
-                Could not refresh the eval runs ({error.message}); this is the
-                last list read.
-              </p>
-            )}
-            <EvalRunList
-              evalRuns={evalRuns}
-              pluginName={slug}
-              selected={selected}
-              onSelect={onSelect}
-              nameVersion={nameVersion}
-            />
-            <LoadMoreFooter
-              className="stg:px-3 stg:pb-2.5"
-              hasMore={hasMore}
-              loadMore={loadMore}
-              isLoadingMore={isLoadingMore}
-              loadMoreError={loadMoreError}
-            />
-          </>
-        ) : error !== null ? (
-          <div className="stg:p-3">
-            <ErrorMessage error={error} title="Couldn't load the evals." retry={refetch} />
-          </div>
-        ) : (
-          <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-muted-foreground">
-            No eval runs yet.
-          </p>
-        )}
-      </Section>
+    <Section
+      title="Past eval runs"
+      count={evalRuns.length}
+      countIsLowerBound={hasMore}
+      flush
+    >
+      {isLoading ? (
+        <p className="stg:px-3 stg:py-2.5 stg:text-xs stg:text-muted-foreground">
+          Loading eval runs…
+        </p>
+      ) : evalRuns.length > 0 ? (
+        <>
+          {error !== null && (
+            <p className="stg:px-3 stg:pt-2.5 stg:text-xs stg:text-status-degraded">
+              Could not refresh the eval runs ({error.message}); this is the
+              last list read.
+            </p>
+          )}
+          <EvalRunList
+            evalRuns={evalRuns}
+            pluginName={slug}
+            selected={selected}
+            onSelect={onSelect}
+            nameVersion={nameVersion}
+          />
+          <LoadMoreFooter
+            className="stg:px-3 stg:pb-2.5"
+            hasMore={hasMore}
+            loadMore={loadMore}
+            isLoadingMore={isLoadingMore}
+            loadMoreError={loadMoreError}
+          />
+        </>
+      ) : error !== null ? (
+        <div className="stg:p-3">
+          <ErrorMessage error={error} title="Couldn't load the evals." retry={refetch} />
+        </div>
+      ) : (
+        <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-muted-foreground">
+          No eval runs yet.
+        </p>
+      )}
+    </Section>
   );
 }
 
@@ -441,26 +440,26 @@ function AboutEvalRunsOnAgent() {
 /** What an eval run on an agent is, and where its cases come from. */
 function AboutEvalRunsText() {
   return (
-      <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
-        <p>
-          An eval run runs test cases on the agent itself: its instructions,
-          its tools and all its plugins, each plugin&apos;s cases at the
-          version the agent attaches. Compare a plugin to run each case with
-          and without it, and see whether the agent does better with it.
-          Every eval run is stamped with the agent version it ran, so two
-          versions compare side by side.
-        </p>
-        <p>
-          Cases live in plugins, or in Evals: an evals/ folder of cases
-          pushed to the organization with stigmer push eval, picked below
-          to run on the agent.
-        </p>
-        <p>
-          A plugin&apos;s cases were written for the plugin, not for this
-          agent, so a case can fail because the agent was told to do
-          something else. The case filters leave such a case out.
-        </p>
-      </div>
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
+      <p>
+        An eval run runs test cases on the agent itself: its instructions,
+        its tools and all its plugins, each plugin&apos;s cases at the
+        version the agent attaches. Compare a plugin to run each case with
+        and without it, and see whether the agent does better with it.
+        Every eval run is stamped with the agent version it ran, so two
+        versions compare side by side.
+      </p>
+      <p>
+        Cases live in plugins, or in Evals: an evals/ folder of cases
+        pushed to the organization with stigmer push eval, picked below
+        to run on the agent.
+      </p>
+      <p>
+        A plugin&apos;s cases were written for the plugin, not for this
+        agent, so a case can fail because the agent was told to do
+        something else. The case filters leave such a case out.
+      </p>
+    </div>
   );
 }
 
