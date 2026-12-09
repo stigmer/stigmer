@@ -40,6 +40,7 @@ private static final long serialVersionUID = 0L;
     findings_ = java.util.Collections.emptyList();
     mockServers_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
+    caseSources_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -400,6 +401,77 @@ private static final long serialVersionUID = 0L;
     return mockServers_.getByteString(index);
   }
 
+  public static final int CASE_SOURCES_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private java.util.List<ai.stigmer.agentic.eval.v1.EvalCaseSource> caseSources_;
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<ai.stigmer.agentic.eval.v1.EvalCaseSource> getCaseSourcesList() {
+    return caseSources_;
+  }
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder> 
+      getCaseSourcesOrBuilderList() {
+    return caseSources_;
+  }
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  @java.lang.Override
+  public int getCaseSourcesCount() {
+    return caseSources_.size();
+  }
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.agentic.eval.v1.EvalCaseSource getCaseSources(int index) {
+    return caseSources_.get(index);
+  }
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  @java.lang.Override
+  public ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder getCaseSourcesOrBuilder(
+      int index) {
+    return caseSources_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -431,6 +503,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < mockServers_.size(); i++) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, mockServers_.getRaw(i));
+    }
+    for (int i = 0; i < caseSources_.size(); i++) {
+      output.writeMessage(7, caseSources_.get(i));
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(99, getAudit());
@@ -485,6 +560,15 @@ private static final long serialVersionUID = 0L;
       size += dataSize;
       size += 1 * getMockServersList().size();
     }
+
+        {
+          final int count = caseSources_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(caseSources_.get(i));
+          }
+          size += 1 * count;
+        }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(99, getAudit());
@@ -521,6 +605,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getFindingsList())) return false;
     if (!getMockServersList()
         .equals(other.getMockServersList())) return false;
+    if (!getCaseSourcesList()
+        .equals(other.getCaseSourcesList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -555,6 +641,10 @@ private static final long serialVersionUID = 0L;
     if (getMockServersCount() > 0) {
       hash = (37 * hash) + MOCK_SERVERS_FIELD_NUMBER;
       hash = (53 * hash) + getMockServersList().hashCode();
+    }
+    if (getCaseSourcesCount() > 0) {
+      hash = (37 * hash) + CASE_SOURCES_FIELD_NUMBER;
+      hash = (53 * hash) + getCaseSourcesList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -694,6 +784,7 @@ private static final long serialVersionUID = 0L;
         internalGetAuditFieldBuilder();
         internalGetCasesFieldBuilder();
         internalGetFindingsFieldBuilder();
+        internalGetCaseSourcesFieldBuilder();
       }
     }
     @java.lang.Override
@@ -725,6 +816,13 @@ private static final long serialVersionUID = 0L;
       bitField0_ = (bitField0_ & ~0x00000020);
       mockServers_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      if (caseSourcesBuilder_ == null) {
+        caseSources_ = java.util.Collections.emptyList();
+      } else {
+        caseSources_ = null;
+        caseSourcesBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000080);
       return this;
     }
 
@@ -775,6 +873,15 @@ private static final long serialVersionUID = 0L;
         result.findings_ = findings_;
       } else {
         result.findings_ = findingsBuilder_.build();
+      }
+      if (caseSourcesBuilder_ == null) {
+        if (((bitField0_ & 0x00000080) != 0)) {
+          caseSources_ = java.util.Collections.unmodifiableList(caseSources_);
+          bitField0_ = (bitField0_ & ~0x00000080);
+        }
+        result.caseSources_ = caseSources_;
+      } else {
+        result.caseSources_ = caseSourcesBuilder_.build();
       }
     }
 
@@ -899,6 +1006,32 @@ private static final long serialVersionUID = 0L;
         }
         onChanged();
       }
+      if (caseSourcesBuilder_ == null) {
+        if (!other.caseSources_.isEmpty()) {
+          if (caseSources_.isEmpty()) {
+            caseSources_ = other.caseSources_;
+            bitField0_ = (bitField0_ & ~0x00000080);
+          } else {
+            ensureCaseSourcesIsMutable();
+            caseSources_.addAll(other.caseSources_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.caseSources_.isEmpty()) {
+          if (caseSourcesBuilder_.isEmpty()) {
+            caseSourcesBuilder_.dispose();
+            caseSourcesBuilder_ = null;
+            caseSources_ = other.caseSources_;
+            bitField0_ = (bitField0_ & ~0x00000080);
+            caseSourcesBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetCaseSourcesFieldBuilder() : null;
+          } else {
+            caseSourcesBuilder_.addAllMessages(other.caseSources_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -971,6 +1104,19 @@ private static final long serialVersionUID = 0L;
               mockServers_.add(input.readStringRequireUtf8());
               break;
             } // case 50
+            case 58: {
+              ai.stigmer.agentic.eval.v1.EvalCaseSource m =
+                  input.readMessage(
+                      ai.stigmer.agentic.eval.v1.EvalCaseSource.parser(),
+                      extensionRegistry);
+              if (caseSourcesBuilder_ == null) {
+                ensureCaseSourcesIsMutable();
+                caseSources_.add(m);
+              } else {
+                caseSourcesBuilder_.addMessage(m);
+              }
+              break;
+            } // case 58
             case 794: {
               input.readMessage(
                   internalGetAuditFieldBuilder().getBuilder(),
@@ -2236,6 +2382,354 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00000040;
       onChanged();
       return this;
+    }
+
+    private java.util.List<ai.stigmer.agentic.eval.v1.EvalCaseSource> caseSources_ =
+      java.util.Collections.emptyList();
+    private void ensureCaseSourcesIsMutable() {
+      if (!((bitField0_ & 0x00000080) != 0)) {
+        caseSources_ = new java.util.ArrayList<ai.stigmer.agentic.eval.v1.EvalCaseSource>(caseSources_);
+        bitField0_ |= 0x00000080;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        ai.stigmer.agentic.eval.v1.EvalCaseSource, ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder, ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder> caseSourcesBuilder_;
+
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public java.util.List<ai.stigmer.agentic.eval.v1.EvalCaseSource> getCaseSourcesList() {
+      if (caseSourcesBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(caseSources_);
+      } else {
+        return caseSourcesBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public int getCaseSourcesCount() {
+      if (caseSourcesBuilder_ == null) {
+        return caseSources_.size();
+      } else {
+        return caseSourcesBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSource getCaseSources(int index) {
+      if (caseSourcesBuilder_ == null) {
+        return caseSources_.get(index);
+      } else {
+        return caseSourcesBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder setCaseSources(
+        int index, ai.stigmer.agentic.eval.v1.EvalCaseSource value) {
+      if (caseSourcesBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCaseSourcesIsMutable();
+        caseSources_.set(index, value);
+        onChanged();
+      } else {
+        caseSourcesBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder setCaseSources(
+        int index, ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder builderForValue) {
+      if (caseSourcesBuilder_ == null) {
+        ensureCaseSourcesIsMutable();
+        caseSources_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        caseSourcesBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder addCaseSources(ai.stigmer.agentic.eval.v1.EvalCaseSource value) {
+      if (caseSourcesBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCaseSourcesIsMutable();
+        caseSources_.add(value);
+        onChanged();
+      } else {
+        caseSourcesBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder addCaseSources(
+        int index, ai.stigmer.agentic.eval.v1.EvalCaseSource value) {
+      if (caseSourcesBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCaseSourcesIsMutable();
+        caseSources_.add(index, value);
+        onChanged();
+      } else {
+        caseSourcesBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder addCaseSources(
+        ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder builderForValue) {
+      if (caseSourcesBuilder_ == null) {
+        ensureCaseSourcesIsMutable();
+        caseSources_.add(builderForValue.build());
+        onChanged();
+      } else {
+        caseSourcesBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder addCaseSources(
+        int index, ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder builderForValue) {
+      if (caseSourcesBuilder_ == null) {
+        ensureCaseSourcesIsMutable();
+        caseSources_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        caseSourcesBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder addAllCaseSources(
+        java.lang.Iterable<? extends ai.stigmer.agentic.eval.v1.EvalCaseSource> values) {
+      if (caseSourcesBuilder_ == null) {
+        ensureCaseSourcesIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, caseSources_);
+        onChanged();
+      } else {
+        caseSourcesBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder clearCaseSources() {
+      if (caseSourcesBuilder_ == null) {
+        caseSources_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000080);
+        onChanged();
+      } else {
+        caseSourcesBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public Builder removeCaseSources(int index) {
+      if (caseSourcesBuilder_ == null) {
+        ensureCaseSourcesIsMutable();
+        caseSources_.remove(index);
+        onChanged();
+      } else {
+        caseSourcesBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder getCaseSourcesBuilder(
+        int index) {
+      return internalGetCaseSourcesFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder getCaseSourcesOrBuilder(
+        int index) {
+      if (caseSourcesBuilder_ == null) {
+        return caseSources_.get(index);  } else {
+        return caseSourcesBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public java.util.List<? extends ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder> 
+         getCaseSourcesOrBuilderList() {
+      if (caseSourcesBuilder_ != null) {
+        return caseSourcesBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(caseSources_);
+      }
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder addCaseSourcesBuilder() {
+      return internalGetCaseSourcesFieldBuilder().addBuilder(
+          ai.stigmer.agentic.eval.v1.EvalCaseSource.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder addCaseSourcesBuilder(
+        int index) {
+      return internalGetCaseSourcesFieldBuilder().addBuilder(
+          index, ai.stigmer.agentic.eval.v1.EvalCaseSource.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * Which of the eval's cases were made from an answer in a conversation,
+     * and from which: one entry per case addCaseFromRun added, newest last,
+     * at most 200.
+     * </pre>
+     *
+     * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+     */
+    public java.util.List<ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder> 
+         getCaseSourcesBuilderList() {
+      return internalGetCaseSourcesFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        ai.stigmer.agentic.eval.v1.EvalCaseSource, ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder, ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder> 
+        internalGetCaseSourcesFieldBuilder() {
+      if (caseSourcesBuilder_ == null) {
+        caseSourcesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            ai.stigmer.agentic.eval.v1.EvalCaseSource, ai.stigmer.agentic.eval.v1.EvalCaseSource.Builder, ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder>(
+                caseSources_,
+                ((bitField0_ & 0x00000080) != 0),
+                getParentForChildren(),
+                isClean());
+        caseSources_ = null;
+      }
+      return caseSourcesBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.eval.v1.EvalStatus)

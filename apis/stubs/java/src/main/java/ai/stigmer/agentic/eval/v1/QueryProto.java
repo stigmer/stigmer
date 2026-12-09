@@ -42,7 +42,7 @@ public final class QueryProto extends com.google.protobuf.GeneratedFile {
       "ons/apiresource/io.proto\0328ai/stigmer/com" +
       "mons/apiresource/rpc_service_options.pro" +
       "to\032+ai/stigmer/commons/rpc/method_option" +
-      "s.proto2\330\006\n\023EvalQueryController\022v\n\003get\022\"" +
+      "s.proto2\234\010\n\023EvalQueryController\022v\n\003get\022\"" +
       ".ai.stigmer.agentic.eval.v1.EvalId\032 .ai." +
       "stigmer.agentic.eval.v1.Eval\")\302\270\030%\010\001\020B\"\005" +
       "value*\030unauthorized to get eval\022n\n\016getBy" +
@@ -63,11 +63,16 @@ public final class QueryProto extends com.google.protobuf.GeneratedFile {
       "oadUrl\"\004\320\270\030\001\022~\n\020buildCaseFromRun\0227.ai.st" +
       "igmer.agentic.eval.v1.BuildEvalCaseFromR" +
       "unRequest\032+.ai.stigmer.agentic.eval.v1.E" +
-      "valCaseArchive\"\004\320\270\030\001\032\004\240\377+BB\233\001B\nQueryProt" +
-      "oP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312" +
-      "\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigm" +
-      "er\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::St" +
-      "igmer::Agentic::Eval::V1b\006proto3"
+      "valCaseArchive\"\004\320\270\030\001\022\301\001\n\022listCasesBySess" +
+      "ion\0229.ai.stigmer.agentic.eval.v1.ListEva" +
+      "lCasesBySessionRequest\032..ai.stigmer.agen" +
+      "tic.eval.v1.EvalCaseSourceList\"@\302\270\030<\010\001\020*" +
+      "\"\nsession_id**unauthorized to list eval " +
+      "cases of session\032\004\240\377+BB\233\001B\nQueryProtoP\001\242" +
+      "\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312\002\033Ai" +
+      "\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigmer\\A" +
+      "gentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::Stigme" +
+      "r::Agentic::Eval::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

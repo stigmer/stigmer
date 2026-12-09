@@ -7,7 +7,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { createClient, type Client, type Transport } from "@connectrpc/connect";
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
-import { EvalIdSchema, PushEvalRequestSchema, AddEvalCaseFromRunRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, ListEvalsRequestSchema, EvalListSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema, EvalArchiveSchema, EvalArchiveDownloadUrlSchema, BuildEvalCaseFromRunRequestSchema, EvalCaseArchiveSchema, type PushEvalRequest, type AddEvalCaseFromRunRequest, type CreateEvalArtifactUploadUrlRequest, type EvalArtifactUploadUrl, type ListEvalsRequest, type EvalList, type ListEvalVersionsInput, type ListEvalVersionsResponse, type EvalArchive, type EvalArchiveDownloadUrl, type BuildEvalCaseFromRunRequest, type EvalCaseArchive } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
+import { EvalIdSchema, PushEvalRequestSchema, AddEvalCaseFromRunRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, ListEvalsRequestSchema, EvalListSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema, EvalArchiveSchema, EvalArchiveDownloadUrlSchema, BuildEvalCaseFromRunRequestSchema, EvalCaseArchiveSchema, ListEvalCasesBySessionRequestSchema, EvalCaseSourceListSchema, type PushEvalRequest, type AddEvalCaseFromRunRequest, type CreateEvalArtifactUploadUrlRequest, type EvalArtifactUploadUrl, type ListEvalsRequest, type EvalList, type ListEvalVersionsInput, type ListEvalVersionsResponse, type EvalArchive, type EvalArchiveDownloadUrl, type BuildEvalCaseFromRunRequest, type EvalCaseArchive, type ListEvalCasesBySessionRequest, type EvalCaseSourceList } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { EvalSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/spec_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
@@ -128,6 +128,12 @@ export class EvalClient {
   async buildCaseFromRun(input: MessageInitShape<typeof BuildEvalCaseFromRunRequestSchema>): Promise<EvalCaseArchive> {
     try {
       return await this.query.buildCaseFromRun(input);
+    } catch (e) { throw wrapError(e); }
+  }
+
+  async listCasesBySession(input: MessageInitShape<typeof ListEvalCasesBySessionRequestSchema>): Promise<EvalCaseSourceList> {
+    try {
+      return await this.query.listCasesBySession(input);
     } catch (e) { throw wrapError(e); }
   }
 }

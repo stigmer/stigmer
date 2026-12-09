@@ -62,6 +62,7 @@ Rows read `| \`package.Service.method\` | class |`.
 | `ai.stigmer.agentic.file.v1.RunFileController.registerOutputs` | exempt: one File per output the runner names, at most 500, answered whole |
 | `ai.stigmer.agentic.file.v1.FileQueryController.list` | paged |
 | `ai.stigmer.agentic.eval.v1.EvalQueryController.list` | paged |
+| `ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession` | exempt: the cases made from one conversation's answers, at most 100, answered whole |
 | `ai.stigmer.agentic.eval.v1.EvalQueryController.listVersions` | paged |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunQueryController.listByAgent` | paged |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunQueryController.listByPlugin` | paged |

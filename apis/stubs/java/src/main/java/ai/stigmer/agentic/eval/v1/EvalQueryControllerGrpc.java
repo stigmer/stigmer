@@ -232,6 +232,37 @@ public final class EvalQueryControllerGrpc {
     return getBuildCaseFromRunMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest,
+      ai.stigmer.agentic.eval.v1.EvalCaseSourceList> getListCasesBySessionMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "listCasesBySession",
+      requestType = ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.class,
+      responseType = ai.stigmer.agentic.eval.v1.EvalCaseSourceList.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest,
+      ai.stigmer.agentic.eval.v1.EvalCaseSourceList> getListCasesBySessionMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest, ai.stigmer.agentic.eval.v1.EvalCaseSourceList> getListCasesBySessionMethod;
+    if ((getListCasesBySessionMethod = EvalQueryControllerGrpc.getListCasesBySessionMethod) == null) {
+      synchronized (EvalQueryControllerGrpc.class) {
+        if ((getListCasesBySessionMethod = EvalQueryControllerGrpc.getListCasesBySessionMethod) == null) {
+          EvalQueryControllerGrpc.getListCasesBySessionMethod = getListCasesBySessionMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest, ai.stigmer.agentic.eval.v1.EvalCaseSourceList>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "listCasesBySession"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.EvalCaseSourceList.getDefaultInstance()))
+              .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("listCasesBySession"))
+              .build();
+        }
+      }
+    }
+    return getListCasesBySessionMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -391,6 +422,20 @@ public final class EvalQueryControllerGrpc {
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseArchive> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getBuildCaseFromRunMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the eval that holds it and the newest eval run of
+     * it, so a conversation shows the test made from each answer.
+     * Lists only the evals the caller may view, at most 100 cases. Requires
+     * can_view on the session.
+     * </pre>
+     */
+    default void listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseSourceList> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getListCasesBySessionMethod(), responseObserver);
+    }
   }
 
   /**
@@ -526,6 +571,21 @@ public final class EvalQueryControllerGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getBuildCaseFromRunMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the eval that holds it and the newest eval run of
+     * it, so a conversation shows the test made from each answer.
+     * Lists only the evals the caller may view, at most 100 cases. Requires
+     * can_view on the session.
+     * </pre>
+     */
+    public void listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseSourceList> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getListCasesBySessionMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -640,6 +700,20 @@ public final class EvalQueryControllerGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getBuildCaseFromRunMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the eval that holds it and the newest eval run of
+     * it, so a conversation shows the test made from each answer.
+     * Lists only the evals the caller may view, at most 100 cases. Requires
+     * can_view on the session.
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSourceList listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getListCasesBySessionMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -753,6 +827,20 @@ public final class EvalQueryControllerGrpc {
     public ai.stigmer.agentic.eval.v1.EvalCaseArchive buildCaseFromRun(ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getBuildCaseFromRunMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the eval that holds it and the newest eval run of
+     * it, so a conversation shows the test made from each answer.
+     * Lists only the evals the caller may view, at most 100 cases. Requires
+     * can_view on the session.
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSourceList listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getListCasesBySessionMethod(), getCallOptions(), request);
     }
   }
 
@@ -875,6 +963,21 @@ public final class EvalQueryControllerGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getBuildCaseFromRunMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the eval that holds it and the newest eval run of
+     * it, so a conversation shows the test made from each answer.
+     * Lists only the evals the caller may view, at most 100 cases. Requires
+     * can_view on the session.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalCaseSourceList> listCasesBySession(
+        ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getListCasesBySessionMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_GET = 0;
@@ -884,6 +987,7 @@ public final class EvalQueryControllerGrpc {
   private static final int METHODID_DOWNLOAD = 4;
   private static final int METHODID_GET_DOWNLOAD_URL = 5;
   private static final int METHODID_BUILD_CASE_FROM_RUN = 6;
+  private static final int METHODID_LIST_CASES_BY_SESSION = 7;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -929,6 +1033,10 @@ public final class EvalQueryControllerGrpc {
         case METHODID_BUILD_CASE_FROM_RUN:
           serviceImpl.buildCaseFromRun((ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseArchive>) responseObserver);
+          break;
+        case METHODID_LIST_CASES_BY_SESSION:
+          serviceImpl.listCasesBySession((ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseSourceList>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -997,6 +1105,13 @@ public final class EvalQueryControllerGrpc {
               ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest,
               ai.stigmer.agentic.eval.v1.EvalCaseArchive>(
                 service, METHODID_BUILD_CASE_FROM_RUN)))
+        .addMethod(
+          getListCasesBySessionMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest,
+              ai.stigmer.agentic.eval.v1.EvalCaseSourceList>(
+                service, METHODID_LIST_CASES_BY_SESSION)))
         .build();
   }
 
@@ -1052,6 +1167,7 @@ public final class EvalQueryControllerGrpc {
               .addMethod(getDownloadMethod())
               .addMethod(getGetDownloadUrlMethod())
               .addMethod(getBuildCaseFromRunMethod())
+              .addMethod(getListCasesBySessionMethod())
               .build();
         }
       }

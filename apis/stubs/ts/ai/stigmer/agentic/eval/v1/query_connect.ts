@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BuildEvalCaseFromRunRequest, EvalArchive, EvalArchiveDownloadUrl, EvalCaseArchive, EvalId, EvalList, ListEvalsRequest, ListEvalVersionsInput, ListEvalVersionsResponse } from "./io_pbjs";
+import { BuildEvalCaseFromRunRequest, EvalArchive, EvalArchiveDownloadUrl, EvalCaseArchive, EvalCaseSourceList, EvalId, EvalList, ListEvalCasesBySessionRequest, ListEvalsRequest, ListEvalVersionsInput, ListEvalVersionsResponse } from "./io_pbjs";
 import { Eval } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
 import { ApiResourceReference } from "../../../commons/apiresource/io_pbjs";
@@ -121,6 +121,22 @@ export const EvalQueryController = {
       name: "buildCaseFromRun",
       I: BuildEvalCaseFromRunRequest,
       O: EvalCaseArchive,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the eval that holds it and the newest eval run of
+     * it, so a conversation shows the test made from each answer.
+     *
+     * Lists only the evals the caller may view, at most 100 cases. Requires
+     * can_view on the session.
+     *
+     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession
+     */
+    listCasesBySession: {
+      name: "listCasesBySession",
+      I: ListEvalCasesBySessionRequest,
+      O: EvalCaseSourceList,
       kind: MethodKind.Unary,
     },
   }

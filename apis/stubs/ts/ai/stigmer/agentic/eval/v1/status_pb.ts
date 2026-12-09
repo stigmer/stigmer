@@ -7,13 +7,15 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv1";
 import type { ApiResourceAudit } from "../../../commons/apiresource/status_pb.js";
 import { file_ai_stigmer_commons_apiresource_status } from "../../../commons/apiresource/status_pb.js";
 import { file_buf_validate_validate } from "../../../../../buf/validate/validate_pb.js";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file ai/stigmer/agentic/eval/v1/status.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_status: GenFile = /*@__PURE__*/
-  fileDesc("CidhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9zdGF0dXMucHJvdG8SGmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxIqsCCgpFdmFsU3RhdHVzEj8KBWF1ZGl0GGMgASgLMjAuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlQXVkaXQSKAoGZGlnZXN0GAEgASgJQhi6SBVyEzIRXiR8XlthLWYwLTldezY0fSQSEgoKY2FzZV9jb3VudBgCIAEoBRIRCgljYXNlX3RhZ3MYAyADKAkSOgoFY2FzZXMYBCADKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQ2FzZVN1bW1hcnkSOQoIZmluZGluZ3MYBSADKAsyJy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsRmluZGluZxIUCgxtb2NrX3NlcnZlcnMYBiADKAkiWgoPRXZhbENhc2VTdW1tYXJ5EhEKCWNhc2VfbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEhEKCWNhc2VfdGFncxgDIAMoCRITCgt1bnN1cHBvcnRlZBgEIAEoCSI6CgtFdmFsRmluZGluZxIMCgRraW5kGAEgASgJEg8KB21lc3NhZ2UYAiABKAkSDAoEcGF0aBgDIAEoCWIGcHJvdG8z", [file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate]);
+  fileDesc("CidhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9zdGF0dXMucHJvdG8SGmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxIu0CCgpFdmFsU3RhdHVzEj8KBWF1ZGl0GGMgASgLMjAuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlQXVkaXQSKAoGZGlnZXN0GAEgASgJQhi6SBVyEzIRXiR8XlthLWYwLTldezY0fSQSEgoKY2FzZV9jb3VudBgCIAEoBRIRCgljYXNlX3RhZ3MYAyADKAkSOgoFY2FzZXMYBCADKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQ2FzZVN1bW1hcnkSOQoIZmluZGluZ3MYBSADKAsyJy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsRmluZGluZxIUCgxtb2NrX3NlcnZlcnMYBiADKAkSQAoMY2FzZV9zb3VyY2VzGAcgAygLMiouYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbENhc2VTb3VyY2UidQoORXZhbENhc2VTb3VyY2USEQoJY2FzZV9uYW1lGAEgASgJEg4KBnJ1bl9pZBgCIAEoCRISCgpzZXNzaW9uX2lkGAMgASgJEiwKCGFkZGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJaCg9FdmFsQ2FzZVN1bW1hcnkSEQoJY2FzZV9uYW1lGAEgASgJEgwKBHBhdGgYAiABKAkSEQoJY2FzZV90YWdzGAMgAygJEhMKC3Vuc3VwcG9ydGVkGAQgASgJIjoKC0V2YWxGaW5kaW5nEgwKBGtpbmQYASABKAkSDwoHbWVzc2FnZRgCIAEoCRIMCgRwYXRoGAMgASgJYgZwcm90bzM", [file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * EvalStatus is what an eval's current version holds: its digest and its
@@ -73,6 +75,15 @@ export type EvalStatus = Message<"ai.stigmer.agentic.eval.v1.EvalStatus"> & {
    * @generated from field: repeated string mock_servers = 6;
    */
   mockServers: string[];
+
+  /**
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   *
+   * @generated from field: repeated ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7;
+   */
+  caseSources: EvalCaseSource[];
 };
 
 /**
@@ -81,6 +92,48 @@ export type EvalStatus = Message<"ai.stigmer.agentic.eval.v1.EvalStatus"> & {
  */
 export const EvalStatusSchema: GenMessage<EvalStatus> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_eval_v1_status, 0);
+
+/**
+ * EvalCaseSource says which answer one of an eval's cases was made from.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.EvalCaseSource
+ */
+export type EvalCaseSource = Message<"ai.stigmer.agentic.eval.v1.EvalCaseSource"> & {
+  /**
+   * The case's name, as cases lists it.
+   *
+   * @generated from field: string case_name = 1;
+   */
+  caseName: string;
+
+  /**
+   * The run whose turn became the case.
+   *
+   * @generated from field: string run_id = 2;
+   */
+  runId: string;
+
+  /**
+   * The conversation that run belongs to.
+   *
+   * @generated from field: string session_id = 3;
+   */
+  sessionId: string;
+
+  /**
+   * When the case was added.
+   *
+   * @generated from field: google.protobuf.Timestamp added_at = 4;
+   */
+  addedAt?: Timestamp;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.EvalCaseSource.
+ * Use `create(EvalCaseSourceSchema)` to create a new message.
+ */
+export const EvalCaseSourceSchema: GenMessage<EvalCaseSource> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_status, 1);
 
 /**
  * EvalCaseSummary is one test case of an eval.
@@ -123,7 +176,7 @@ export type EvalCaseSummary = Message<"ai.stigmer.agentic.eval.v1.EvalCaseSummar
  * Use `create(EvalCaseSummarySchema)` to create a new message.
  */
 export const EvalCaseSummarySchema: GenMessage<EvalCaseSummary> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_status, 1);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_status, 2);
 
 /**
  * EvalFinding is one problem a push found reading an eval's folder and did
@@ -159,5 +212,5 @@ export type EvalFinding = Message<"ai.stigmer.agentic.eval.v1.EvalFinding"> & {
  * Use `create(EvalFindingSchema)` to create a new message.
  */
 export const EvalFindingSchema: GenMessage<EvalFinding> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_status, 2);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_status, 3);
 

@@ -20,13 +20,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	EvalQueryController_Get_FullMethodName              = "/ai.stigmer.agentic.eval.v1.EvalQueryController/get"
-	EvalQueryController_GetByReference_FullMethodName   = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getByReference"
-	EvalQueryController_List_FullMethodName             = "/ai.stigmer.agentic.eval.v1.EvalQueryController/list"
-	EvalQueryController_ListVersions_FullMethodName     = "/ai.stigmer.agentic.eval.v1.EvalQueryController/listVersions"
-	EvalQueryController_Download_FullMethodName         = "/ai.stigmer.agentic.eval.v1.EvalQueryController/download"
-	EvalQueryController_GetDownloadUrl_FullMethodName   = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getDownloadUrl"
-	EvalQueryController_BuildCaseFromRun_FullMethodName = "/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun"
+	EvalQueryController_Get_FullMethodName                = "/ai.stigmer.agentic.eval.v1.EvalQueryController/get"
+	EvalQueryController_GetByReference_FullMethodName     = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getByReference"
+	EvalQueryController_List_FullMethodName               = "/ai.stigmer.agentic.eval.v1.EvalQueryController/list"
+	EvalQueryController_ListVersions_FullMethodName       = "/ai.stigmer.agentic.eval.v1.EvalQueryController/listVersions"
+	EvalQueryController_Download_FullMethodName           = "/ai.stigmer.agentic.eval.v1.EvalQueryController/download"
+	EvalQueryController_GetDownloadUrl_FullMethodName     = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getDownloadUrl"
+	EvalQueryController_BuildCaseFromRun_FullMethodName   = "/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun"
+	EvalQueryController_ListCasesBySession_FullMethodName = "/ai.stigmer.agentic.eval.v1.EvalQueryController/listCasesBySession"
 )
 
 // EvalQueryControllerClient is the client API for EvalQueryController service.
@@ -79,6 +80,13 @@ type EvalQueryControllerClient interface {
 	//   - RESOURCE_EXHAUSTED: the case is too large to answer inline; add it
 	//     to an eval with addCaseFromRun, which writes it on the server
 	BuildCaseFromRun(ctx context.Context, in *BuildEvalCaseFromRunRequest, opts ...grpc.CallOption) (*EvalCaseArchive, error)
+	// List the eval cases made from the answers in one conversation, newest
+	// first, each with the eval that holds it and the newest eval run of
+	// it, so a conversation shows the test made from each answer.
+	//
+	// Lists only the evals the caller may view, at most 100 cases. Requires
+	// can_view on the session.
+	ListCasesBySession(ctx context.Context, in *ListEvalCasesBySessionRequest, opts ...grpc.CallOption) (*EvalCaseSourceList, error)
 }
 
 type evalQueryControllerClient struct {
@@ -159,6 +167,16 @@ func (c *evalQueryControllerClient) BuildCaseFromRun(ctx context.Context, in *Bu
 	return out, nil
 }
 
+func (c *evalQueryControllerClient) ListCasesBySession(ctx context.Context, in *ListEvalCasesBySessionRequest, opts ...grpc.CallOption) (*EvalCaseSourceList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EvalCaseSourceList)
+	err := c.cc.Invoke(ctx, EvalQueryController_ListCasesBySession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EvalQueryControllerServer is the server API for EvalQueryController service.
 // All implementations should embed UnimplementedEvalQueryControllerServer
 // for forward compatibility.
@@ -209,6 +227,13 @@ type EvalQueryControllerServer interface {
 	//   - RESOURCE_EXHAUSTED: the case is too large to answer inline; add it
 	//     to an eval with addCaseFromRun, which writes it on the server
 	BuildCaseFromRun(context.Context, *BuildEvalCaseFromRunRequest) (*EvalCaseArchive, error)
+	// List the eval cases made from the answers in one conversation, newest
+	// first, each with the eval that holds it and the newest eval run of
+	// it, so a conversation shows the test made from each answer.
+	//
+	// Lists only the evals the caller may view, at most 100 cases. Requires
+	// can_view on the session.
+	ListCasesBySession(context.Context, *ListEvalCasesBySessionRequest) (*EvalCaseSourceList, error)
 }
 
 // UnimplementedEvalQueryControllerServer should be embedded to have
@@ -238,6 +263,9 @@ func (UnimplementedEvalQueryControllerServer) GetDownloadUrl(context.Context, *a
 }
 func (UnimplementedEvalQueryControllerServer) BuildCaseFromRun(context.Context, *BuildEvalCaseFromRunRequest) (*EvalCaseArchive, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BuildCaseFromRun not implemented")
+}
+func (UnimplementedEvalQueryControllerServer) ListCasesBySession(context.Context, *ListEvalCasesBySessionRequest) (*EvalCaseSourceList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCasesBySession not implemented")
 }
 func (UnimplementedEvalQueryControllerServer) testEmbeddedByValue() {}
 
@@ -385,6 +413,24 @@ func _EvalQueryController_BuildCaseFromRun_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EvalQueryController_ListCasesBySession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEvalCasesBySessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EvalQueryControllerServer).ListCasesBySession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EvalQueryController_ListCasesBySession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EvalQueryControllerServer).ListCasesBySession(ctx, req.(*ListEvalCasesBySessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EvalQueryController_ServiceDesc is the grpc.ServiceDesc for EvalQueryController service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -419,6 +465,10 @@ var EvalQueryController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "buildCaseFromRun",
 			Handler:    _EvalQueryController_BuildCaseFromRun_Handler,
+		},
+		{
+			MethodName: "listCasesBySession",
+			Handler:    _EvalQueryController_ListCasesBySession_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

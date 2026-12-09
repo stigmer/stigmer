@@ -121,7 +121,7 @@ const RESUMING_HARNESSES = [...new Map(Object.values(EVAL_ENGINES).map((engine) 
 /** What a case is built from. */
 export interface CaseFromRunInput {
   readonly run: Run;
-  /** The case's directory name; "" suggests one from the request. */
+  /** The case's directory name; "" suggests one from the conversation's title, else the request. */
   readonly caseName: string;
   /** A skill the run should have read, "<plugin>:<skill>" as {@link caseSkillOf} reads it; "" adds no check. */
   readonly skill: string;
@@ -198,7 +198,7 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   const earlier = await earlierTurnsOf(store, run, turns, own);
   const turn = turnOfTranscript({ run, events: own?.events ?? [] });
   const request = turn?.userMessage?.text || run.spec?.message || "";
-  const caseName = input.caseName !== "" ? input.caseName : suggestCaseName(request);
+  const caseName = input.caseName !== "" ? input.caseName : suggestCaseName((await subjectOf(store, sessionId)) || request);
   const notes: string[] = [];
   const files: ArchiveFile[] = [{ path: "prompt.md", bytes: encoder.encode(promptFile(request)) }];
   const inputs = await inputFilesOf(
@@ -386,8 +386,8 @@ export function caseArchiveOf(built: BuiltCase, limit = MAX_CASE_ARCHIVE_BYTES):
 }
 
 /**
- * A case name from a request, as `claude plugin eval init` names a case
- * after its prompt: lower-case words joined by dashes, at most 48
+ * A case name from a conversation's title or a request, as `claude plugin
+ * eval init` names a case after its prompt: lower-case words joined by dashes, at most 48
  * characters, cut at a word (a first word longer than that is cut
  * itself). A request with no letters or digits is "case-from-run", and a
  * name the suite's root keeps for itself gains "-case".
@@ -467,6 +467,21 @@ function createdAtMs(run: Run): number | undefined {
 }
 
 /** The engine the session runs on; Stigmer when its row is gone. */
+/**
+ * The conversation's title (its session's subject), "" when it has none or
+ * is gone: a case is named after it, the name the person knows the
+ * conversation by, before the request's own words.
+ */
+async function subjectOf(store: Store, sessionId: string): Promise<string> {
+  if (sessionId === "") return "";
+  try {
+    return (await store.getResource(ApiResourceKind.session, sessionId, SessionSchema)).spec?.subject ?? "";
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) return "";
+    throw error;
+  }
+}
+
 async function harnessOf(store: Store, sessionId: string): Promise<Harness> {
   try {
     return (await store.getResource(ApiResourceKind.session, sessionId, SessionSchema)).spec?.harness ?? Harness.UNSPECIFIED;

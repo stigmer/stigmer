@@ -32,7 +32,8 @@ public interface BuildEvalCaseFromRunRequestOrBuilder extends
 
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request.
    * </pre>
    *
    * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -41,7 +42,8 @@ public interface BuildEvalCaseFromRunRequestOrBuilder extends
   java.lang.String getCaseName();
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request.
    * </pre>
    *
    * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>

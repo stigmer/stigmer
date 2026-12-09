@@ -111,7 +111,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object caseName_ = "";
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request.
    * </pre>
    *
    * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -132,7 +133,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request.
    * </pre>
    *
    * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -795,7 +797,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object caseName_ = "";
     /**
      * <pre>
-     * The case's directory name. Empty suggests one from the request.
+     * The case's directory name. Empty suggests one from the conversation's
+     * title, else from the request.
      * </pre>
      *
      * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -815,7 +818,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The case's directory name. Empty suggests one from the request.
+     * The case's directory name. Empty suggests one from the conversation's
+     * title, else from the request.
      * </pre>
      *
      * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -836,7 +840,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The case's directory name. Empty suggests one from the request.
+     * The case's directory name. Empty suggests one from the conversation's
+     * title, else from the request.
      * </pre>
      *
      * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -853,7 +858,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The case's directory name. Empty suggests one from the request.
+     * The case's directory name. Empty suggests one from the conversation's
+     * title, else from the request.
      * </pre>
      *
      * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -867,7 +873,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The case's directory name. Empty suggests one from the request.
+     * The case's directory name. Empty suggests one from the conversation's
+     * title, else from the request.
      * </pre>
      *
      * <code>string case_name = 2 [json_name = "caseName", (.buf.validate.field) = { ... }</code>

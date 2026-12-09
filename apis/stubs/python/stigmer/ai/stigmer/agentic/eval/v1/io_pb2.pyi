@@ -188,3 +188,31 @@ class EvalList(_message.Message):
     entries: _containers.RepeatedCompositeFieldContainer[_api_pb2.Eval]
     next_page_token: str
     def __init__(self, entries: _Optional[_Iterable[_Union[_api_pb2.Eval, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
+
+class ListEvalCasesBySessionRequest(_message.Message):
+    __slots__ = ("session_id",)
+    SESSION_ID_FIELD_NUMBER: _ClassVar[int]
+    session_id: str
+    def __init__(self, session_id: _Optional[str] = ...) -> None: ...
+
+class EvalCaseSourceList(_message.Message):
+    __slots__ = ("entries",)
+    ENTRIES_FIELD_NUMBER: _ClassVar[int]
+    entries: _containers.RepeatedCompositeFieldContainer[SessionEvalCase]
+    def __init__(self, entries: _Optional[_Iterable[_Union[SessionEvalCase, _Mapping]]] = ...) -> None: ...
+
+class SessionEvalCase(_message.Message):
+    __slots__ = ("eval_id", "eval_slug", "case_name", "run_id", "added_at", "latest_eval_run_id")
+    EVAL_ID_FIELD_NUMBER: _ClassVar[int]
+    EVAL_SLUG_FIELD_NUMBER: _ClassVar[int]
+    CASE_NAME_FIELD_NUMBER: _ClassVar[int]
+    RUN_ID_FIELD_NUMBER: _ClassVar[int]
+    ADDED_AT_FIELD_NUMBER: _ClassVar[int]
+    LATEST_EVAL_RUN_ID_FIELD_NUMBER: _ClassVar[int]
+    eval_id: str
+    eval_slug: str
+    case_name: str
+    run_id: str
+    added_at: _timestamp_pb2.Timestamp
+    latest_eval_run_id: str
+    def __init__(self, eval_id: _Optional[str] = ..., eval_slug: _Optional[str] = ..., case_name: _Optional[str] = ..., run_id: _Optional[str] = ..., added_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., latest_eval_run_id: _Optional[str] = ...) -> None: ...

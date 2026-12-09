@@ -9,10 +9,13 @@
 //   - a request the contract refuses is INVALID_ARGUMENT before anything is
 //     read: a case name that is no directory name, an add that names no
 //     eval, a tag `latest`, which always names the current version, and a
-//     PASS or FAIL sentence of more than one line or 500 characters.
+//     PASS or FAIL sentence of more than one line or 500 characters;
+//   - listing the cases made from a conversation that is not there is
+//     NOT_FOUND, and from no conversation INVALID_ARGUMENT.
 //
 // Out of scope here: every arm that needs a finished conversation (a case
-// built from a two-turn conversation, its mock and its history; the case
+// listed for the conversation it was made from; a case built from a
+// two-turn conversation, its mock and its history; the case
 // added as a new version, a second add of its name refused, an eval of
 // another organization refused; an eval run of the new case on the agent).
 // A run ends only with an engine behind the server, so those arms are the
@@ -69,6 +72,15 @@ describe("an eval case from a run: refusals before a run is read", () => {
       Code.InvalidArgument,
       "the tag latest",
     );
+  });
+
+  it("[rpc:EvalQueryController.listCasesBySession] answers NOT_FOUND for a conversation that is not there, and refuses one with no id", async () => {
+    await expectGrpcCode(
+      () => clients.evalQuery.listCasesBySession({ sessionId: "ses_01jzzzzzzzzzzzzzzzzzzzzzzz" }),
+      Code.NotFound,
+      "the cases of a missing conversation",
+    );
+    await expectGrpcCode(() => clients.evalQuery.listCasesBySession({ sessionId: "" }), Code.InvalidArgument, "the cases of no conversation");
   });
 
   it("[rpc:EvalQueryController.buildCaseFromRun] [rpc:EvalCommandController.addCaseFromRun] refuses a PASS or FAIL sentence of more than one line or 500 characters", async () => {

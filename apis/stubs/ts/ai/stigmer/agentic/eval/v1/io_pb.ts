@@ -21,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/eval/v1/io.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_io: GenFile = /*@__PURE__*/
-  fileDesc("CiNhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9pby5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEiHwoGRXZhbElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEi9wMKD1B1c2hFdmFsUmVxdWVzdBITCgNvcmcYASABKAlCBrpIA8gBARI1CgRzbHVnGAIgASgJQie6SCTIAQFyHxACGD8yGV5bYS16XVthLXowLTktXSpbYS16MC05XSQSFgoEbmFtZRgDIAEoCUIIukgFcgMYyAESEAoIYXJ0aWZhY3QYBCABKAwSGwoTYXJ0aWZhY3RfdXBsb2FkX3JlZhgFIAEoCRJTCgp2aXNpYmlsaXR5GAYgASgOMjUuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlVmlzaWJpbGl0eUIIukgFggECEAESDwoHbWVzc2FnZRgHIAEoCRIzCgN0YWcYCCABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0OrUBukixARquAQohcHVzaF9ldmFsX3JlcXVlc3QuYXJ0aWZhY3Rfc291cmNlEklleGFjdGx5IG9uZSBvZiBhcnRpZmFjdCAoaW5saW5lIGJ5dGVzKSBvciBhcnRpZmFjdF91cGxvYWRfcmVmIG11c3QgYmUgc2V0Gj4odGhpcy5hcnRpZmFjdC5zaXplKCkgPiAwKSAhPSAodGhpcy5hcnRpZmFjdF91cGxvYWRfcmVmICE9ICcnKSKNAQoiQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBITCgNvcmcYASABKAlCBrpIA8gBARI1CgRzbHVnGAIgASgJQie6SCTIAQFyHxACGD8yGV5bYS16XVthLXowLTktXSpbYS16MC05XSQSGwoKc2l6ZV9ieXRlcxgDIAEoA0IHukgEIgIgACJWChVFdmFsQXJ0aWZhY3RVcGxvYWRVcmwSCwoDdXJsGAEgASgJEhsKE2FydGlmYWN0X3VwbG9hZF9yZWYYAiABKAkSEwoLdHRsX3NlY29uZHMYAyABKAUiLwoLRXZhbEFyY2hpdmUSEAoIYXJ0aWZhY3QYASABKAwSDgoGZGlnZXN0GAIgASgJIukBChtCdWlsZEV2YWxDYXNlRnJvbVJ1blJlcXVlc3QSFgoGcnVuX2lkGAEgASgJQga6SAPIAQESNQoJY2FzZV9uYW1lGAIgASgJQiK6SB9yHRg/MhleJHxeW2EtejAtOV1bYS16MC05Ll8tXSokEhcKBXNraWxsGAMgASgJQgi6SAVyAxjIARIwCglwYXNzX3doZW4YBCABKAlCHbpIGnIYGPQDMhNeW15ceDAwLVx4MWZceDdmXSokEjAKCWZhaWxfd2hlbhgFIAEoCUIdukgachgY9AMyE15bXlx4MDAtXHgxZlx4N2ZdKiQiVQoPRXZhbENhc2VBcmNoaXZlEhEKCWNhc2VfbmFtZRgBIAEoCRIQCghhcnRpZmFjdBgCIAEoDBIOCgZkaWdlc3QYAyABKAkSDQoFbm90ZXMYBCADKAki+QIKGUFkZEV2YWxDYXNlRnJvbVJ1blJlcXVlc3QSFgoGcnVuX2lkGAEgASgJQga6SAPIAQESSgoEZXZhbBgCIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIGukgDyAEBEjUKCWNhc2VfbmFtZRgDIAEoCUIiukgfch0YPzIZXiR8XlthLXowLTldW2EtejAtOS5fLV0qJBIXCgVza2lsbBgEIAEoCUIIukgFcgMYyAESDwoHbWVzc2FnZRgFIAEoCRIzCgN0YWcYBiABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0EjAKCXBhc3Nfd2hlbhgHIAEoCUIdukgachgY9AMyE15bXlx4MDAtXHgxZlx4N2ZdKiQSMAoJZmFpbF93aGVuGAggASgJQh26SBpyGBj0AzITXlteXHgwMC1ceDFmXHg3Zl0qJCJeChZFdmFsQXJjaGl2ZURvd25sb2FkVXJsEgsKA3VybBgBIAEoCRITCgt0dGxfc2Vjb25kcxgCIAEoBRISCgpzaXplX2J5dGVzGAMgASgDEg4KBmRpZ2VzdBgEIAEoCSJ8ChVMaXN0RXZhbFZlcnNpb25zSW5wdXQSEwoDb3JnGAEgASgJQga6SAPIAQESFAoEc2x1ZxgCIAEoCUIGukgDyAEBEhwKCnBhZ2VfdG9rZW4YAyABKAlCCLpIBXIDGIAIEhoKCXBhZ2Vfc2l6ZRgEIAEoBUIHukgEGgIoACLNAQoQRXZhbFZlcnNpb25FbnRyeRIOCgZkaWdlc3QYASABKAkSLQoJcHVzaGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBJICglwdXNoZWRfYnkYAyABKAsyNS5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VBdWRpdEFjdG9yEgsKA3RhZxgEIAEoCRISCgppc19jdXJyZW50GAUgASgIEg8KB21lc3NhZ2UYBiABKAkicgoYTGlzdEV2YWxWZXJzaW9uc1Jlc3BvbnNlEj0KB2VudHJpZXMYASADKAsyLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsVmVyc2lvbkVudHJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLbAQoQTGlzdEV2YWxzUmVxdWVzdBIUCgNvcmcYASABKAlCB7pIBHICEAESGgoJcGFnZV9zaXplGAIgASgFQge6SAQaAigAEhwKCnBhZ2VfdG9rZW4YAyABKAlCCLpIBXIDGIAIEkgKBmxhYmVscxgEIAMoCzI4LmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkxpc3RFdmFsc1JlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJWCghFdmFsTGlzdBIxCgdlbnRyaWVzGAEgAygLMiAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAliBnByb3RvMw", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_commons_apiresource_enum, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("CiNhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9pby5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEiHwoGRXZhbElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEi9wMKD1B1c2hFdmFsUmVxdWVzdBITCgNvcmcYASABKAlCBrpIA8gBARI1CgRzbHVnGAIgASgJQie6SCTIAQFyHxACGD8yGV5bYS16XVthLXowLTktXSpbYS16MC05XSQSFgoEbmFtZRgDIAEoCUIIukgFcgMYyAESEAoIYXJ0aWZhY3QYBCABKAwSGwoTYXJ0aWZhY3RfdXBsb2FkX3JlZhgFIAEoCRJTCgp2aXNpYmlsaXR5GAYgASgOMjUuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlVmlzaWJpbGl0eUIIukgFggECEAESDwoHbWVzc2FnZRgHIAEoCRIzCgN0YWcYCCABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0OrUBukixARquAQohcHVzaF9ldmFsX3JlcXVlc3QuYXJ0aWZhY3Rfc291cmNlEklleGFjdGx5IG9uZSBvZiBhcnRpZmFjdCAoaW5saW5lIGJ5dGVzKSBvciBhcnRpZmFjdF91cGxvYWRfcmVmIG11c3QgYmUgc2V0Gj4odGhpcy5hcnRpZmFjdC5zaXplKCkgPiAwKSAhPSAodGhpcy5hcnRpZmFjdF91cGxvYWRfcmVmICE9ICcnKSKNAQoiQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBITCgNvcmcYASABKAlCBrpIA8gBARI1CgRzbHVnGAIgASgJQie6SCTIAQFyHxACGD8yGV5bYS16XVthLXowLTktXSpbYS16MC05XSQSGwoKc2l6ZV9ieXRlcxgDIAEoA0IHukgEIgIgACJWChVFdmFsQXJ0aWZhY3RVcGxvYWRVcmwSCwoDdXJsGAEgASgJEhsKE2FydGlmYWN0X3VwbG9hZF9yZWYYAiABKAkSEwoLdHRsX3NlY29uZHMYAyABKAUiLwoLRXZhbEFyY2hpdmUSEAoIYXJ0aWZhY3QYASABKAwSDgoGZGlnZXN0GAIgASgJIukBChtCdWlsZEV2YWxDYXNlRnJvbVJ1blJlcXVlc3QSFgoGcnVuX2lkGAEgASgJQga6SAPIAQESNQoJY2FzZV9uYW1lGAIgASgJQiK6SB9yHRg/MhleJHxeW2EtejAtOV1bYS16MC05Ll8tXSokEhcKBXNraWxsGAMgASgJQgi6SAVyAxjIARIwCglwYXNzX3doZW4YBCABKAlCHbpIGnIYGPQDMhNeW15ceDAwLVx4MWZceDdmXSokEjAKCWZhaWxfd2hlbhgFIAEoCUIdukgachgY9AMyE15bXlx4MDAtXHgxZlx4N2ZdKiQiVQoPRXZhbENhc2VBcmNoaXZlEhEKCWNhc2VfbmFtZRgBIAEoCRIQCghhcnRpZmFjdBgCIAEoDBIOCgZkaWdlc3QYAyABKAkSDQoFbm90ZXMYBCADKAki+QIKGUFkZEV2YWxDYXNlRnJvbVJ1blJlcXVlc3QSFgoGcnVuX2lkGAEgASgJQga6SAPIAQESSgoEZXZhbBgCIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIGukgDyAEBEjUKCWNhc2VfbmFtZRgDIAEoCUIiukgfch0YPzIZXiR8XlthLXowLTldW2EtejAtOS5fLV0qJBIXCgVza2lsbBgEIAEoCUIIukgFcgMYyAESDwoHbWVzc2FnZRgFIAEoCRIzCgN0YWcYBiABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0EjAKCXBhc3Nfd2hlbhgHIAEoCUIdukgachgY9AMyE15bXlx4MDAtXHgxZlx4N2ZdKiQSMAoJZmFpbF93aGVuGAggASgJQh26SBpyGBj0AzITXlteXHgwMC1ceDFmXHg3Zl0qJCJeChZFdmFsQXJjaGl2ZURvd25sb2FkVXJsEgsKA3VybBgBIAEoCRITCgt0dGxfc2Vjb25kcxgCIAEoBRISCgpzaXplX2J5dGVzGAMgASgDEg4KBmRpZ2VzdBgEIAEoCSJ8ChVMaXN0RXZhbFZlcnNpb25zSW5wdXQSEwoDb3JnGAEgASgJQga6SAPIAQESFAoEc2x1ZxgCIAEoCUIGukgDyAEBEhwKCnBhZ2VfdG9rZW4YAyABKAlCCLpIBXIDGIAIEhoKCXBhZ2Vfc2l6ZRgEIAEoBUIHukgEGgIoACLNAQoQRXZhbFZlcnNpb25FbnRyeRIOCgZkaWdlc3QYASABKAkSLQoJcHVzaGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBJICglwdXNoZWRfYnkYAyABKAsyNS5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VBdWRpdEFjdG9yEgsKA3RhZxgEIAEoCRISCgppc19jdXJyZW50GAUgASgIEg8KB21lc3NhZ2UYBiABKAkicgoYTGlzdEV2YWxWZXJzaW9uc1Jlc3BvbnNlEj0KB2VudHJpZXMYASADKAsyLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsVmVyc2lvbkVudHJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSLbAQoQTGlzdEV2YWxzUmVxdWVzdBIUCgNvcmcYASABKAlCB7pIBHICEAESGgoJcGFnZV9zaXplGAIgASgFQge6SAQaAigAEhwKCnBhZ2VfdG9rZW4YAyABKAlCCLpIBXIDGIAIEkgKBmxhYmVscxgEIAMoCzI4LmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkxpc3RFdmFsc1JlcXVlc3QuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJWCghFdmFsTGlzdBIxCgdlbnRyaWVzGAEgAygLMiAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiPAodTGlzdEV2YWxDYXNlc0J5U2Vzc2lvblJlcXVlc3QSGwoKc2Vzc2lvbl9pZBgBIAEoCUIHukgEcgIQASJSChJFdmFsQ2FzZVNvdXJjZUxpc3QSPAoHZW50cmllcxgBIAMoCzIrLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLlNlc3Npb25FdmFsQ2FzZSKiAQoPU2Vzc2lvbkV2YWxDYXNlEg8KB2V2YWxfaWQYASABKAkSEQoJZXZhbF9zbHVnGAIgASgJEhEKCWNhc2VfbmFtZRgDIAEoCRIOCgZydW5faWQYBCABKAkSLAoIYWRkZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmxhdGVzdF9ldmFsX3J1bl9pZBgGIAEoCWIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_commons_apiresource_enum, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * EvalId wraps an eval identifier.
@@ -257,7 +257,8 @@ export type BuildEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.Bu
   runId: string;
 
   /**
-   * The case's directory name. Empty suggests one from the request.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request.
    *
    * @generated from field: string case_name = 2;
    */
@@ -369,8 +370,8 @@ export type AddEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.AddE
   eval?: ApiResourceReference;
 
   /**
-   * The case's directory name. Empty suggests one from the request. A name
-   * the eval already holds is refused.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request. A name the eval already holds is refused.
    *
    * @generated from field: string case_name = 3;
    */
@@ -668,4 +669,103 @@ export type EvalList = Message<"ai.stigmer.agentic.eval.v1.EvalList"> & {
  */
 export const EvalListSchema: GenMessage<EvalList> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_eval_v1_io, 13);
+
+/**
+ * ListEvalCasesBySessionRequest names the conversation whose answers'
+ * eval cases to list.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest
+ */
+export type ListEvalCasesBySessionRequest = Message<"ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest"> & {
+  /**
+   * ID of the session whose answers' eval cases to list.
+   *
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.
+ * Use `create(ListEvalCasesBySessionRequestSchema)` to create a new message.
+ */
+export const ListEvalCasesBySessionRequestSchema: GenMessage<ListEvalCasesBySessionRequest> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 14);
+
+/**
+ * EvalCaseSourceList is the eval cases made from one conversation's
+ * answers.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.EvalCaseSourceList
+ */
+export type EvalCaseSourceList = Message<"ai.stigmer.agentic.eval.v1.EvalCaseSourceList"> & {
+  /**
+   * The cases, newest first.
+   *
+   * @generated from field: repeated ai.stigmer.agentic.eval.v1.SessionEvalCase entries = 1;
+   */
+  entries: SessionEvalCase[];
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.EvalCaseSourceList.
+ * Use `create(EvalCaseSourceListSchema)` to create a new message.
+ */
+export const EvalCaseSourceListSchema: GenMessage<EvalCaseSourceList> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 15);
+
+/**
+ * SessionEvalCase is one eval case made from an answer in a conversation.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.SessionEvalCase
+ */
+export type SessionEvalCase = Message<"ai.stigmer.agentic.eval.v1.SessionEvalCase"> & {
+  /**
+   * The eval that holds the case: its ID and slug.
+   *
+   * @generated from field: string eval_id = 1;
+   */
+  evalId: string;
+
+  /**
+   * @generated from field: string eval_slug = 2;
+   */
+  evalSlug: string;
+
+  /**
+   * The case's name in that eval.
+   *
+   * @generated from field: string case_name = 3;
+   */
+  caseName: string;
+
+  /**
+   * The run whose turn became the case: the answer it was made from.
+   *
+   * @generated from field: string run_id = 4;
+   */
+  runId: string;
+
+  /**
+   * When the case was added.
+   *
+   * @generated from field: google.protobuf.Timestamp added_at = 5;
+   */
+  addedAt?: Timestamp;
+
+  /**
+   * The newest eval run of the case on the run's agent, finished or not;
+   * empty when none has run it or the caller may not view it.
+   *
+   * @generated from field: string latest_eval_run_id = 6;
+   */
+  latestEvalRunId: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.SessionEvalCase.
+ * Use `create(SessionEvalCaseSchema)` to create a new message.
+ */
+export const SessionEvalCaseSchema: GenMessage<SessionEvalCase> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 16);
 

@@ -152,6 +152,11 @@ func (e *EvalClient) BuildCaseFromRun(ctx context.Context, input *evalv1.BuildEv
 	return resp, wrapErr(err)
 }
 
+func (e *EvalClient) ListCasesBySession(ctx context.Context, input *evalv1.ListEvalCasesBySessionRequest) (*evalv1.EvalCaseSourceList, error) {
+	resp, err := e.query.ListCasesBySession(ctx, input)
+	return resp, wrapErr(err)
+}
+
 // EvalInput holds the fields for creating or applying a Eval.
 type EvalInput struct {
 	// Id is the resource's metadata.id: an apply that carries it changes

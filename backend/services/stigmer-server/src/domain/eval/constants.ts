@@ -82,3 +82,17 @@ export function runEvalCaseNoneMessage(runId: string, pluginCase: boolean): stri
     ? `run '${runId}' tries a plugin's eval case; it is fetched from the plugin's archive`
     : `run '${runId}' tries no eval case`;
 }
+
+/**
+ * The most evals of one organization listCasesBySession reads to find a
+ * conversation's cases: it matches them in memory, so past this many it
+ * reads the newest this many and logs that an index is due
+ * (cases-by-session.ts).
+ */
+export const EVAL_CASES_BY_SESSION_SCAN_CAP = 1000;
+
+/** The most cases listCasesBySession answers for one conversation, newest first. */
+export const EVAL_CASES_BY_SESSION_MAX = 100;
+
+/** The eval runs of one agent listCasesBySession reads, newest first, to find a case's newest eval run. */
+export const EVAL_CASES_BY_SESSION_EVAL_RUNS = 50;

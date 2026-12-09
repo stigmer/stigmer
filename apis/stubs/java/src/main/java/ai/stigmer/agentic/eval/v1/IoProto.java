@@ -101,6 +101,21 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_eval_v1_EvalList_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -189,11 +204,21 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\"n\n" +
       "\010EvalList\022:\n\007entries\030\001 \003(\0132 .ai.stigmer." +
       "agentic.eval.v1.EvalR\007entries\022&\n\017next_pa" +
-      "ge_token\030\002 \001(\tR\rnextPageTokenB\230\001B\007IoProt" +
-      "oP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312" +
-      "\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigm" +
-      "er\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::St" +
-      "igmer::Agentic::Eval::V1b\006proto3"
+      "ge_token\030\002 \001(\tR\rnextPageToken\"G\n\035ListEva" +
+      "lCasesBySessionRequest\022&\n\nsession_id\030\001 \001" +
+      "(\tB\007\272H\004r\002\020\001R\tsessionId\"[\n\022EvalCaseSource" +
+      "List\022E\n\007entries\030\001 \003(\0132+.ai.stigmer.agent" +
+      "ic.eval.v1.SessionEvalCaseR\007entries\"\337\001\n\017" +
+      "SessionEvalCase\022\027\n\007eval_id\030\001 \001(\tR\006evalId" +
+      "\022\033\n\teval_slug\030\002 \001(\tR\010evalSlug\022\033\n\tcase_na" +
+      "me\030\003 \001(\tR\010caseName\022\025\n\006run_id\030\004 \001(\tR\005runI" +
+      "d\0225\n\010added_at\030\005 \001(\0132\032.google.protobuf.Ti" +
+      "mestampR\007addedAt\022+\n\022latest_eval_run_id\030\006" +
+      " \001(\tR\017latestEvalRunIdB\230\001B\007IoProtoP\001\242\002\004AS" +
+      "AE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312\002\033Ai\\Sti" +
+      "gmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigmer\\Agent" +
+      "ic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::Stigmer::A" +
+      "gentic::Eval::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -295,6 +320,24 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalList_descriptor,
         new java.lang.String[] { "Entries", "NextPageToken", });
+    internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_descriptor =
+      getDescriptor().getMessageType(14);
+    internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_descriptor,
+        new java.lang.String[] { "SessionId", });
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_descriptor =
+      getDescriptor().getMessageType(15);
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_descriptor,
+        new java.lang.String[] { "Entries", });
+    internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_descriptor =
+      getDescriptor().getMessageType(16);
+    internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_descriptor,
+        new java.lang.String[] { "EvalId", "EvalSlug", "CaseName", "RunId", "AddedAt", "LatestEvalRunId", });
     descriptor.resolveAllFeaturesImmutable();
     ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor();
     ai.stigmer.commons.apiresource.EnumProto.getDescriptor();

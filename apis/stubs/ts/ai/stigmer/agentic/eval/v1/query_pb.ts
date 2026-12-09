@@ -6,7 +6,7 @@ import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv1";
 import type { EvalSchema } from "./api_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_api } from "./api_pb.js";
-import type { BuildEvalCaseFromRunRequestSchema, EvalArchiveDownloadUrlSchema, EvalArchiveSchema, EvalCaseArchiveSchema, EvalIdSchema, EvalListSchema, ListEvalsRequestSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema } from "./io_pb.js";
+import type { BuildEvalCaseFromRunRequestSchema, EvalArchiveDownloadUrlSchema, EvalArchiveSchema, EvalCaseArchiveSchema, EvalCaseSourceListSchema, EvalIdSchema, EvalListSchema, ListEvalCasesBySessionRequestSchema, ListEvalsRequestSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema } from "./io_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_io } from "./io_pb.js";
 import type { ApiResourceReferenceSchema } from "../../../commons/apiresource/io_pb.js";
 import { file_ai_stigmer_commons_apiresource_io } from "../../../commons/apiresource/io_pb.js";
@@ -17,7 +17,7 @@ import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc
  * Describes the file ai/stigmer/agentic/eval/v1/query.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_query: GenFile = /*@__PURE__*/
-  fileDesc("CiZhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9xdWVyeS5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEy2AYKE0V2YWxRdWVyeUNvbnRyb2xsZXISdgoDZ2V0EiIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbElkGiAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbCIpwrgYJQgBEEIiBXZhbHVlKhh1bmF1dGhvcml6ZWQgdG8gZ2V0IGV2YWwSbgoOZ2V0QnlSZWZlcmVuY2USNC5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VSZWZlcmVuY2UaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEmAKBGxpc3QSLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5MaXN0RXZhbHNSZXF1ZXN0GiQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbExpc3QiBNC4GAESfQoMbGlzdFZlcnNpb25zEjEuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuTGlzdEV2YWxWZXJzaW9uc0lucHV0GjQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuTGlzdEV2YWxWZXJzaW9uc1Jlc3BvbnNlIgTQuBgBEm8KCGRvd25sb2FkEjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlGicuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbEFyY2hpdmUiBNC4GAESgAEKDmdldERvd25sb2FkVXJsEjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlGjIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbEFyY2hpdmVEb3dubG9hZFVybCIE0LgYARJ+ChBidWlsZENhc2VGcm9tUnVuEjcuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQnVpbGRFdmFsQ2FzZUZyb21SdW5SZXF1ZXN0GisuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbENhc2VBcmNoaXZlIgTQuBgBGgSg/ytCYgZwcm90bzM", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
+  fileDesc("CiZhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9xdWVyeS5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEynAgKE0V2YWxRdWVyeUNvbnRyb2xsZXISdgoDZ2V0EiIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbElkGiAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbCIpwrgYJQgBEEIiBXZhbHVlKhh1bmF1dGhvcml6ZWQgdG8gZ2V0IGV2YWwSbgoOZ2V0QnlSZWZlcmVuY2USNC5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VSZWZlcmVuY2UaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEmAKBGxpc3QSLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5MaXN0RXZhbHNSZXF1ZXN0GiQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbExpc3QiBNC4GAESfQoMbGlzdFZlcnNpb25zEjEuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuTGlzdEV2YWxWZXJzaW9uc0lucHV0GjQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuTGlzdEV2YWxWZXJzaW9uc1Jlc3BvbnNlIgTQuBgBEm8KCGRvd25sb2FkEjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlGicuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbEFyY2hpdmUiBNC4GAESgAEKDmdldERvd25sb2FkVXJsEjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlGjIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbEFyY2hpdmVEb3dubG9hZFVybCIE0LgYARJ+ChBidWlsZENhc2VGcm9tUnVuEjcuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQnVpbGRFdmFsQ2FzZUZyb21SdW5SZXF1ZXN0GisuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbENhc2VBcmNoaXZlIgTQuBgBEsEBChJsaXN0Q2FzZXNCeVNlc3Npb24SOS5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5MaXN0RXZhbENhc2VzQnlTZXNzaW9uUmVxdWVzdBouLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxDYXNlU291cmNlTGlzdCJAwrgYPAgBECoiCnNlc3Npb25faWQqKnVuYXV0aG9yaXplZCB0byBsaXN0IGV2YWwgY2FzZXMgb2Ygc2Vzc2lvbhoEoP8rQmIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
 
 /**
  * EvalQueryController handles read operations for evals.
@@ -124,6 +124,21 @@ export const EvalQueryController: GenService<{
     methodKind: "unary";
     input: typeof BuildEvalCaseFromRunRequestSchema;
     output: typeof EvalCaseArchiveSchema;
+  },
+  /**
+   * List the eval cases made from the answers in one conversation, newest
+   * first, each with the eval that holds it and the newest eval run of
+   * it, so a conversation shows the test made from each answer.
+   *
+   * Lists only the evals the caller may view, at most 100 cases. Requires
+   * can_view on the session.
+   *
+   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession
+   */
+  listCasesBySession: {
+    methodKind: "unary";
+    input: typeof ListEvalCasesBySessionRequestSchema;
+    output: typeof EvalCaseSourceListSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_ai_stigmer_agentic_eval_v1_query, 0);
