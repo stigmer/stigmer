@@ -6,6 +6,7 @@ import { cn } from "@stigmer/design-tokens";
 import { QUIET_PART_REVEAL } from "../internal/quiet-reveal.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { MakeTestCasePanel } from "./MakeTestCasePanel.js";
+import { wentWrongOf } from "./test-case-view.js";
 import { useRunScoresData } from "./RunScoresContext.js";
 import { RATING_COMMENT_MAX_LENGTH } from "./rating-input.js";
 import { CriterionResult } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
@@ -155,7 +156,28 @@ export function RunScores({ runId, className }: RunScoresProps) {
   if (open.has("flags") && health.kind === "flagged") details.push({ detail: "flags", body: <HealthDetail view={health} /> });
   if (open.has("judge") && judge.kind === "graded") details.push({ detail: "judge", body: <JudgeDetail view={judge} /> });
   if (open.has("eval") && evalView.kind === "graded") details.push({ detail: "eval", body: <EvalDetail view={evalView} /> });
-  if (open.has("case") && request !== "") details.push({ detail: "case", body: <MakeTestCasePanel runId={runId} org={org} /> });
+  if (open.has("case") && request !== "") {
+    const wentWrong = wentWrongOf(
+      thumbs === undefined ? null : { thumbsDown: thumbs === false, comment: mine?.spec?.comment ?? "" },
+      judge.kind === "graded"
+        ? judge.criteria.map((criterion) => ({ failed: criterion.result === CriterionResult.failed, reason: criterion.reason }))
+        : [],
+    );
+    details.push({
+      detail: "case",
+      body: (
+        <MakeTestCasePanel
+          runId={runId}
+          org={org}
+          request={request}
+          agentId={data.agentIdOf(runId)}
+          fileIds={data.fileIdsOf(runId)}
+          earlierTurns={data.earlierTurnsOf(runId)}
+          wentWrong={wentWrong}
+        />
+      ),
+    });
+  }
   const shown = new Set(details.map((entry) => entry.detail));
   const noteShown = commentOpen && thumbs !== undefined;
   const disclosed = details.length > 0 || noteShown || error !== null;

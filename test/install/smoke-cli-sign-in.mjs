@@ -32,6 +32,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { DEVICE_CODE } from "./lib/cli-device-code.mjs";
 import { spawnCommand } from "./lib/install-cli.mjs";
 import { startSignedInServer } from "./lib/signed-in-server.mjs";
 
@@ -45,7 +46,8 @@ const COMMAND_TIMEOUT_MS = 120_000;
 export const SAYS = {
   loggedOut: 'Logged out from backend "smoke"',
   beta: "Stigmer is in Beta: things may change, and your work is kept. Tell us what breaks: https://stigmer.ai/docs/beta",
-  deviceCode: /To sign in, open (\S+) and enter ([0-9A-F]{4}-[0-9A-F]{4})/,
+  // The device line has one restatement in the install layer (lib/cli-device-code.mjs).
+  deviceCode: DEVICE_CODE,
 };
 
 // The stand-in browser: follows the authorize address, then its redirect to

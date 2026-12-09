@@ -9,7 +9,8 @@
  * `--target=<path>`, whose default export is a function returning a
  * DoorTarget (below). Nothing here names a deployment: a deployment's module
  * says what it is, and keeps its own secrets (a person's password, a model
- * key) out of the walk, which only calls `signUp` and `consentToCli`.
+ * key) out of the walk, which only calls `signUp`, `consentToCli` and
+ * `approveDevice`.
  *
  * The parts of a DoorTarget:
  *   - `name`: a short name for the log and the report;
@@ -24,6 +25,12 @@
  *     browser context, which then answers the CLI's sign-in;
  *   - `consentToCli(page)`: answers a login page the CLI opened in that
  *     context, when it asks for more than a redirect;
+ *   - `approveDevice(page, code)`: answers the issuer's device page, opened
+ *     in that context at the address carrying `code` that
+ *     `stigmer auth login --device` printed (a coding agent picks that
+ *     sign-in by its own choice, and the CLI then opens nothing), through to
+ *     the issuer's own confirmation; a target without it leaves such a
+ *     sign-in unanswered, and the walk says so;
  *   - `toolsUrl`: the sample shop's tool server, its one setting
  *     (ORDER_DESK_TOOLS_URL);
  *   - `cleanup()`: whatever the target made, after the walk.
@@ -40,6 +47,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
+import { deviceCodes } from "./cli-device-code.mjs";
 
 /**
  * @typedef {{ kind: "default" } | { kind: "address", endpoint: string }} DoorCliBackend
@@ -50,6 +58,7 @@ import { pathToFileURL } from "node:url";
  *   cliBackend: DoorCliBackend,
  *   signUp: (page: unknown) => Promise<unknown>,
  *   consentToCli?: (page: unknown) => Promise<void>,
+ *   approveDevice?: (page: unknown, code: string) => Promise<void>,
  *   toolsUrl: string,
  *   cleanup: () => Promise<void>,
  * }} DoorTarget
@@ -62,6 +71,7 @@ export function deployedTargetProblems(target) {
   for (const name of ["name", "apiUrl", "consoleUrl", "toolsUrl"]) if (!text(name)) problems.push(`no ${name}`);
   if (typeof target?.signUp !== "function") problems.push("no signUp(page)");
   if (target?.consentToCli !== undefined && typeof target.consentToCli !== "function") problems.push("consentToCli is not a function");
+  if (target?.approveDevice !== undefined && typeof target.approveDevice !== "function") problems.push("approveDevice is not a function");
   if (typeof target?.cleanup !== "function") problems.push("no cleanup()");
   const backend = target?.cliBackend;
   if (!(backend?.kind === "default" || (backend?.kind === "address" && typeof backend.endpoint === "string" && backend.endpoint !== ""))) {
@@ -120,6 +130,16 @@ export function commandOutputs(streamText) {
     for (const part of content) if (part?.type === "tool_result") outputs.push(toolResultText(part));
   }
   return outputs;
+}
+
+/**
+ * Each device sign-in the CLI printed to the coding agent, read only from what
+ * its commands printed back (commandOutputs), never from the model's words,
+ * which may quote a code: `{ uri, code, complete }` in order, once per code
+ * (lib/cli-device-code.mjs `deviceCodes`). Pure.
+ */
+export function deviceSignIns(streamText) {
+  return deviceCodes(commandOutputs(streamText).join("\n"));
 }
 
 /**

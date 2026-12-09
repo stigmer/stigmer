@@ -169,8 +169,8 @@ describe("KIT-15 what opens under an answer covers no text", () => {
   it("the Make a test case panel opens below the answer and pushes the next message down", async () => {
     renderThread();
     await userEvent.click(await screen.findByRole("button", { name: "Make a test case" }));
-    const panel = await screen.findByRole("group", { name: "Make a test case" });
-    await screen.findByText(/No evals in this organization yet/);
+    const panel = await screen.findByRole("region", { name: "Make a test case" });
+    await screen.findByRole("textbox", { name: /What should a good answer do\?/ });
     await expectClear(panel, "the panel");
   });
 
@@ -253,7 +253,7 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
   it("an unpressed thumb stays shown while Make a test case is open, with the pointer and focus away", async () => {
     renderThread();
     await userEvent.click(await screen.findByRole("button", { name: "Make a test case" }));
-    await screen.findByRole("group", { name: "Make a test case" });
+    await screen.findByRole("region", { name: "Make a test case" });
     await userEvent.unhover(quietRow());
     (document.activeElement as HTMLElement | null)?.blur();
     const thumb = screen.getByRole("button", { name: "Good answer" });
