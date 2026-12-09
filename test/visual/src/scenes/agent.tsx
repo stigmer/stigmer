@@ -39,7 +39,24 @@ import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { AgentDetailView, type DetailAction } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
-import { ACCOUNT, LEDGER_AGENT, LEDGER_AGENT_VERSIONS, LEDGER_FLAGGED, LEDGER_QUALITY_EMPTY, LEDGER_QUALITY_REPORT, LEDGER_SCORING_RULE, ORGANIZATION } from "../fixtures.ts";
+import { ANTHROPIC_ONLY } from "./models.tsx";
+import {
+  ACCOUNT,
+  LEDGER_AGENT,
+  LEDGER_AGENT_VERSIONS,
+  LEDGER_FLAGGED,
+  LEDGER_FLAGGED_TITLES,
+  LEDGER_QUALITY_EMPTY,
+  LEDGER_QUALITY_REPORT,
+  LEDGER_SCORING_RULE,
+  LEDGER_SCORING_RULE_NO_KEY,
+  LEDGER_UNTITLED_REQUEST,
+  ORGANIZATION,
+} from "../fixtures.ts";
+import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session/v1/query_pb";
+import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
+import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
+import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Drawing } from "./drawing.ts";
 
 /** The sub-agent the ledger agent hands receipts to. */
@@ -136,7 +153,7 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       listByAgent: () => ({ entries: [...channels] }),
       list: () => ({ entries: [...channels] }),
     });
-    router.service(PlatformQueryController, { getServerInfo: () => ({}) });
+    router.service(PlatformQueryController, { getServerInfo: () => ({}), getModelReadiness: () => ANTHROPIC_ONLY });
     router.service(VaultQueryController, {
       list: () => ({ entries: [...vaults] }),
       getByReference: (input) => {
@@ -160,6 +177,13 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         },
       });
       router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
+      // A flagged row names its conversation, else its request's first words.
+      router.service(SessionQueryController, {
+        get: (input) => create(SessionSchema, { metadata: { id: input.value }, spec: { subject: LEDGER_FLAGGED_TITLES[input.value] ?? "" } }),
+      });
+      router.service(RunQueryController, {
+        get: (input) => create(RunSchema, { metadata: { id: input.value }, spec: { message: LEDGER_UNTITLED_REQUEST } }),
+      });
     }
     if (evals !== undefined) {
       router.service(EvalQueryController, { list: () => ({ entries: [...evals.evals], nextPageToken: "" }) });
@@ -169,12 +193,21 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
   };
 }
 
-/** The ledger agent's Quality tab: nothing graded and grading off (`empty`), or a graded month with two flagged runs and grading on (`graded`). */
-export function agentQualityScene(state: "empty" | "graded"): Drawing {
+/**
+ * The ledger agent's Quality tab: nothing graded and grading off (`empty`);
+ * a graded month with four flagged runs, each named and its why said, and
+ * grading on (`graded`); or the same month with the judge's model one this
+ * organization has no key for (`no-key`).
+ */
+export function agentQualityScene(state: "empty" | "graded" | "no-key"): Drawing {
   const quality: AgentQuality =
     state === "empty"
       ? { report: LEDGER_QUALITY_EMPTY, flagged: [] }
-      : { report: LEDGER_QUALITY_REPORT, flagged: LEDGER_FLAGGED, scoringRule: LEDGER_SCORING_RULE };
+      : {
+          report: LEDGER_QUALITY_REPORT,
+          flagged: LEDGER_FLAGGED,
+          scoringRule: state === "no-key" ? LEDGER_SCORING_RULE_NO_KEY : LEDGER_SCORING_RULE,
+        };
   return agentProfileScene("owner", { quality });
 }
 

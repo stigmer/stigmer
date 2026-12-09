@@ -37,6 +37,8 @@ import { GetSessionUsageReportOutputSchema } from "@stigmer/apis/ai/stigmer/agen
 import { RecalledMemoriesSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/spec_pb";
 import { WorkspaceWriteBackPhase, WorkspaceWriteBackSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/writeback_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
+import { ScoreSchema, type Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
@@ -192,10 +194,12 @@ export interface Answering {
   readonly stream?: "held" | "drops";
   /** The organization's evals, as "Make a test case" lists them; none when omitted. */
   readonly evals?: readonly Eval[];
+  /** The conversation's scores, as the answers' ratings read them; none when omitted. */
+  readonly scores?: readonly Score[];
 }
 
 /** The calls the viewer makes for `scenario`, answered as for the session's owner. */
-export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [] }: Answering = {}) {
+export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [], scores = [] }: Answering = {}) {
   const replays = [scenario, ...others];
   // With one conversation every call is answered from it, whatever id it
   // names, as the scenes always have; with more, from the one it names.
@@ -269,7 +273,7 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
         },
       });
     }
-    router.service(ScoreQueryController, { listBySession: () => ({ entries: [] }) });
+    router.service(ScoreQueryController, { listBySession: () => ({ entries: [...scores] }) });
     router.service(EvalQueryController, { list: () => ({ entries: [...evals], nextPageToken: "" }) });
     router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList(organizations) });
@@ -299,6 +303,29 @@ export function sessionScene(name: ScenarioName, framing: Framing = {}): Drawing
  */
 export function sessionTestCaseScene(evals: readonly Eval[] = []): Drawing {
   return sessionDrawing(scenarios.finished, { inspector: true }, { evals });
+}
+
+/**
+ * The finished turn's answer rated at rest: Ada's thumbs down with her
+ * note, the pointer elsewhere, so its row stays shown with the thumb
+ * filled and the note under it with Edit (stigmer/stigmer#3668).
+ */
+export function sessionRatedScene(): Drawing {
+  const finished = scenarios.finished;
+  const runId = finished.runs.at(-1)?.metadata?.id ?? "";
+  const rating = create(ScoreSchema, {
+    metadata: { id: "scr_00000000000000000000000201", org: SESSION_ORG.metadata!.id },
+    spec: {
+      runId,
+      sessionId: finished.session?.metadata?.id ?? "",
+      metric: "feedback",
+      source: ScoreSource.human,
+      value: { case: "passed", value: false },
+      comment: "It never wrote the variance report; it only asked which option I prefer.",
+    },
+    status: { state: ScoreState.graded, audit: { specAudit: { createdBy: { id: ACCOUNT.metadata?.id ?? "" } } } },
+  });
+  return sessionDrawing(finished, { inspector: true }, { scores: [rating] });
 }
 
 /** A finished session whose next message never reached the server: the scene types it and sends it. */

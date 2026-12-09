@@ -229,7 +229,8 @@ export function metricLabelOf(metric: string): string {
  * list holds only such runs, and the run's own chips show the same
  * reasons): the viewer's own note on their thumbs down ("Your note: …"),
  * else the AI judge's first failing question in its own words with the
- * judge's reason, else the first failed check with its reason. Another
+ * judge's reason, else the first failed check's reason (its name when it
+ * gave none). Another
  * member's note stays theirs: their thumbs down reads as one, without it.
  * `mine` says whether the rating is the viewer's (stigmer/stigmer#3667).
  */
@@ -244,9 +245,13 @@ export function flaggedWhyOf(score: Score, mine: boolean): string {
     (criterion) => criterion.result === CriterionResult.failed,
   );
   if (failed === undefined) return `${metricLabelOf(metric)}: failed.`;
-  const name = metric === JUDGE_METRIC ? rubricLabelOf(failed.name) : failed.name;
-  const lead = metric === RUN_HEALTH_METRIC ? `Run health: ${name}` : name;
-  return failed.reason === "" ? `${lead}: failed.` : `${lead}: ${failed.reason}`;
+  // A check's reason names what it saw; the judge's answers its question.
+  if (metric === JUDGE_METRIC) {
+    const question = rubricLabelOf(failed.name);
+    return failed.reason === "" ? `${question}: failed.` : `${question}: ${failed.reason}`;
+  }
+  const lead = metricLabelOf(metric);
+  return failed.reason === "" ? `${lead}: ${failed.name} failed.` : `${lead}: ${failed.reason}`;
 }
 
 /** Who flagged the run, as the row's last word: "thumbs down", "AI judge" or "check". */

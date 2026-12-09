@@ -122,7 +122,7 @@ describe("version changes", () => {
 describe("flagged grades in words", () => {
   it("says why: the viewer's own note, the judge's question and reason, or the failed check", () => {
     const health = flaggedScore("s1", "run-health", "run_1", ["loop", "tool-errors"]);
-    expect(flaggedWhyOf(health, false)).toBe("Run health: loop: private reason for loop");
+    expect(flaggedWhyOf(health, false)).toBe("Run health: private reason for loop");
     expect(flaggedByOf(health)).toBe("check");
     const judge = flaggedScore("s2", "judge", "run_2", ["did-the-task"]);
     expect(flaggedWhyOf(judge, false)).toBe("Did the task: private reason for did-the-task");

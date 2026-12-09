@@ -216,7 +216,7 @@ describe("the rating control", () => {
     expect(bad.querySelector("svg")?.getAttribute("fill")).toBe("currentColor");
     // The other thumb stays shown, faint; it is not held to the row's reveal.
     const good = screen.getByRole("button", { name: "Good answer" });
-    expect(good.className).not.toContain("opacity-0");
+    expect(good.className).not.toContain("stg:opacity-0");
     expect(good.querySelector("svg")?.getAttribute("fill")).toBe("none");
     const line = screen.getByText(/Your note:/);
     expect(line.textContent).toBe("Your note: \u201cIt never wrote the report.\u201d Edit");

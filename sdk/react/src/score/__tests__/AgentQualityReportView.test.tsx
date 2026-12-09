@@ -236,7 +236,7 @@ describe("AgentQualityReportView in the Quality tab", () => {
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
     const [health, thumbs] = within(list).getAllByRole("listitem");
     expect(await within(health!).findByText("Reconcile the October ledger")).toBeDefined();
-    expect(within(health!).getByText("Run health: loop: private reason for loop")).toBeDefined();
+    expect(within(health!).getByText("Run health: private reason for loop")).toBeDefined();
     expect(within(health!).getByText("2026-12-03 17:48 UTC")).toBeDefined();
     expect(health!.textContent).toContain("v2 · check");
     // No title: the request's first words stand in, read from the run.
@@ -274,7 +274,7 @@ describe("AgentQualityReportView in the Quality tab", () => {
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => report)) });
     const table = await screen.findByRole("table", { name: "By agent version" });
     const head = within(table).getByRole("columnheader", { name: "AI judge: task" });
-    expect(head.className).not.toContain("whitespace-nowrap");
+    expect(head.className).not.toContain("stg:whitespace-nowrap");
   });
 
   it("lists flagged runs without links when the host gives no route", async () => {

@@ -315,6 +315,36 @@ export function launcherFirstQuestionScene(answer: GetModelReadinessOutput, keyS
   };
 }
 
+/**
+ * The launcher opened from an agent's page (Start session): the composer
+ * names the agent beside Configure from the moment it opens, and keeps it
+ * (stigmer/stigmer#3666).
+ */
+export function launcherForAgentScene(): Drawing {
+  const agent = create(AgentSchema, {
+    metadata: { id: "agt_variance-reporter", org: ORG_ID, name: "variance-reporter", slug: "variance-reporter" },
+    spec: { description: "", instructions: "Write the variance report." },
+  });
+  return {
+    inOrganization: true,
+    routes: (router: ConnectRouter) => {
+      launcherRoutes(ANTHROPIC_ONLY, "admin")(router);
+      router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
+    },
+    render: () => (
+      <div style={{ height: "calc(100vh - 48px)" }}>
+        <NewSessionViewer
+          org={ORG_ID}
+          initialAgentRef={{ org: ORG_ID, slug: "variance-reporter" }}
+          onSessionCreated={inert}
+          autoFocus={false}
+          inspector={<SessionInspector />}
+        />
+      </div>
+    ),
+  };
+}
+
 /** Anthropic connected, so every model in the registry fixture but OpenAI's runs. */
 export const ANTHROPIC_ONLY = readiness({
   anthropic: ProviderAvailability.served_by_organization,

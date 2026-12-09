@@ -246,7 +246,6 @@ export function RunScores({ runId, className }: RunScoresProps) {
           <button
             type="button"
             onClick={onEditNote}
-            // eslint-disable-next-line stigmer/no-handrolled-button -- an inline word in a sentence, drawn as a link: the note's own Edit
             className="stg:text-foreground stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
           >
             Edit

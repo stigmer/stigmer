@@ -62,6 +62,7 @@ import {
   launcherFirstQuestionScene,
   launcherRefusedScene,
   launcherScene,
+  launcherForAgentScene,
   runRefusal,
   modelSelectorNotReadyScene,
   modelsHubKeyRejectedScene,
@@ -100,6 +101,7 @@ import {
   sessionSendFailedScene,
   sessionStartingScene,
   sessionTestCaseScene,
+  sessionRatedScene,
   stepStoryScene,
 } from "./session.tsx";
 import { asksFirstScene, hoursScene, inProductScene, keysScene, ownComputerScene, wallsScene } from "./story.tsx";
@@ -144,6 +146,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "models-hub-runners": () => modelsHubRunnersScene(ProviderAvailability.served_by_runners),
   "models-hub-runners-no-google": () => modelsHubRunnersScene(ProviderAvailability.missing_from_runners),
   "launcher-ready": () => launcherScene(ANTHROPIC_ONLY, "admin"),
+  "launcher-for-agent": () => launcherForAgentScene(),
   "launcher-key-missing": () =>
     launcherRefusedScene(
       runRefusal("This organization has no Anthropic key for model 'claude-sonnet-4-6', so the run was not started.", "PROVIDER_KEY_REQUIRED", {
@@ -207,6 +210,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-profile-versions": () => agentProfileScene("owner"),
   "agent-profile-quality-empty": () => agentQualityScene("empty"),
   "agent-profile-quality": () => agentQualityScene("graded"),
+  "agent-profile-quality-no-key": () => agentQualityScene("no-key"),
+  "agent-profile-quality-no-key-picker": () => agentQualityScene("no-key"),
   "agent-page-loading": () => agentPageReadScene("loading"),
   "agent-page-failed": () => agentPageReadScene("failed"),
   "agent-page-not-found": () => agentPageReadScene("not-found"),
@@ -328,6 +333,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-participant": () => sessionScene("approval", { inspector: true, role: "participant" }),
   "session-approval": () => sessionScene("approval", { inspector: true }),
   "session-finished": () => sessionScene("finished", { inspector: true }),
+  "session-finished-rated": () => sessionRatedScene(),
+  "session-finished-rated-editing": () => sessionRatedScene(),
   "session-finished-make-test-case": () => sessionTestCaseScene(),
   "session-finished-make-test-case-evals": () => sessionTestCaseScene(ORGANIZATION_EVALS),
   "session-finished-make-test-case-variance-reporter-evals": () => sessionTestCaseScene([VARIANCE_REPORTER_EVALS]),
