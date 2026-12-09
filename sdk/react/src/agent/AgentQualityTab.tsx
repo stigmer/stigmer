@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
@@ -100,7 +100,13 @@ export function AgentQualityTab({
         onNavigateToRun={onNavigateToRun}
         onOpenEval={onOpenEval}
       />
-      <GradingSettings agent={agent} editable={editable} modelsHubHref={modelsHubHref} />
+      {/* Keyed by the agent: its "Saved" and focus are never another agent's. */}
+      <GradingSettings
+        key={agent.metadata?.id ?? ""}
+        agent={agent}
+        editable={editable}
+        modelsHubHref={modelsHubHref}
+      />
     </div>
   );
 }
@@ -203,6 +209,7 @@ function QualityForm({
   const [askingKeep, setAskingKeep] = useState(false);
   // The Keep question closes once its save lands, so "Saved" takes focus.
   const { saved, showSaved, clearSaved } = notice;
+  const root = useRef<HTMLDivElement | null>(null);
   const { readinessOf } = useModelReadiness(agentOrg === "" ? null : agentOrg);
   const { getModel } = useModelRegistry({ harness: "stigmer" });
   const keylessOf = (modelName: string): KeylessModel | undefined => {
@@ -255,7 +262,9 @@ function QualityForm({
         scoringRule,
       );
       setAskingKeep(false);
-      setFocusSaved(keeping);
+      // Focus still in the form (on Save, or on Keep) goes to "Saved", and
+      // back to Save after it, across the remount the fresh read brings.
+      setFocusSaved(keeping || root.current?.contains(document.activeElement) === true);
       showSaved();
       onSaved();
     } catch {
@@ -274,7 +283,7 @@ function QualityForm({
         : undefined;
 
   return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+    <div ref={root} className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
       <Section title="AI grading">
         <div className="stg:flex stg:flex-col stg:gap-4">
           {noKey !== undefined && (
