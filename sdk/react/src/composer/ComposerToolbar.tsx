@@ -107,8 +107,10 @@ export interface ComposerToolbarProps {
   /** Render the picker content for a given configure panel id. */
   readonly renderConfigPanel: (itemId: string) => React.ReactNode;
   /**
-   * The agent the message goes to, named beside Configure; absent when it
-   * goes to the default assistant (stigmer/stigmer#3666).
+   * The agent the message goes to, named beside Configure in the wide
+   * toolbar; absent when it goes to the default assistant
+   * (stigmer/stigmer#3666). A narrow toolbar keeps the model's whole name
+   * beside Send, so there the name is Configure's Agent row's detail.
    */
   readonly agentName?: string;
 }
@@ -277,7 +279,6 @@ export function ComposerToolbar({
         workspaceContent={workspaceContent}
         onWorkspaceDirectAction={onWorkspaceDirectAction}
         configureItems={configureItems}
-        agentName={agentName}
         configOpen={configOpen}
         onConfigOpenChange={onConfigOpenChange}
         configActivePanel={configActivePanel}
@@ -411,7 +412,6 @@ interface NarrowToolbarProps {
   readonly workspaceContent: ReactNode;
   readonly onWorkspaceDirectAction?: () => void;
   readonly configureItems: readonly ConfigureMenuItem[];
-  readonly agentName: string | undefined;
   readonly configOpen: boolean;
   readonly onConfigOpenChange: (open: boolean) => void;
   readonly configActivePanel: string | null;
@@ -442,7 +442,6 @@ function NarrowToolbar({
   workspaceContent,
   onWorkspaceDirectAction,
   configureItems,
-  agentName,
   configOpen,
   onConfigOpenChange,
   configActivePanel,
@@ -507,7 +506,6 @@ function NarrowToolbar({
             renderPanel={renderPanel}
             disabled={disabled}
           />
-          <AgentNameLabel name={agentName} className="stg:max-w-24" />
           {harnessSelector}
         </div>
         <div className="stg:flex stg:min-w-0 stg:items-center stg:gap-1">
@@ -553,12 +551,12 @@ function ModeChoices({
  * The agent a message goes to, named beside Configure, so the person sees
  * it is held (stigmer/stigmer#3666). Nothing for the default assistant.
  */
-function AgentNameLabel({ name, className }: { readonly name: string | undefined; readonly className?: string }) {
+function AgentNameLabel({ name }: { readonly name: string | undefined }) {
   if (name === undefined || name === "") return null;
   return (
     <span
       data-stgm-composer-agent=""
-      className={cn("stg:max-w-40 stg:truncate stg:text-xs stg:text-muted-foreground", className)}
+      className="stg:max-w-40 stg:truncate stg:text-xs stg:text-muted-foreground"
     >
       {name}
     </span>

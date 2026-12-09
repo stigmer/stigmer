@@ -1815,6 +1815,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           id: "agent",
           icon: <AgentIcon />,
           label: "Agent",
+          detail: shownAgentName,
           count: agentRef || agentPending ? 1 : 0,
           hasWarning: agentPending && agentSetup.state.status === "needsEnvVars",
         });
@@ -1855,7 +1856,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     }
     for (const setting of extraSettings ?? []) items.push(setting.item);
     return items;
-  }, [showAgent, lockAgent, agentRef, agentSetup.state, showPlugins, pluginCount, showSkills, skillCount, showVaults, vaultCount, showEnvironment, environmentPick, environmentPreview, extraSettings]);
+  }, [showAgent, lockAgent, agentRef, agentSetup.state, shownAgentName, showPlugins, pluginCount, showSkills, skillCount, showVaults, vaultCount, showEnvironment, environmentPick, environmentPreview, extraSettings]);
 
   const renderConfigPanel = useCallback(
     (panelId: string): React.ReactNode => {

@@ -257,7 +257,7 @@ function QualityForm({
               <p>
                 <a
                   href={modelsHubHref}
-                  className="stg:font-medium stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+                  className="stg:font-medium stg:text-inherit stg:underline stg:underline-offset-2 stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
                 >
                   Add a key in Models &amp; providers
                 </a>{" "}
