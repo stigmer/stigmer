@@ -2,7 +2,9 @@
  * Pins access-lists.ts: the row-driven answer to
  * "who has access, with which roles" — the hierarchy walk over scope
  * tuples (child → parent through the resource's one structural link, at
- * most five steps, `platform` terminal) and the grouping of assignable-
+ * most five steps, `organization` and `platform` terminal, so a store that
+ * keeps a child organization's edges as rows never carries a walk out of
+ * the organization) and the grouping of assignable-
  * role rows by principal in first-seen order, enriched where the display
  * resolver answers and rendered as kind/id with the id as its name
  * everywhere else (the fallback shape). A grantee that is not a person (a team)
@@ -86,7 +88,7 @@ describe("resolveHierarchy", () => {
     await store.save(
       row(
         scopeLink(
-          { kind: "organization", id: "acme" },
+          { kind: "agent", id: "a1" },
           { kind: "platform", id: "stigmer" },
         ),
       ),
@@ -99,12 +101,60 @@ describe("resolveHierarchy", () => {
         ),
       ),
     );
+    expect(await resolveHierarchy(store, "agent", "a1", true)).toEqual([
+      { kind: "agent", id: "a1" },
+      { kind: "platform", id: "stigmer" },
+    ]);
+  });
+
+  /** A store that keeps a child organization's two edges as rows: `parent_org` on the child, `child_org` on the parent. */
+  async function childOrganizationEdges(
+    store: ReturnType<typeof fakeGrantStore>,
+  ) {
+    const acme = { kind: "organization", id: "acme" };
+    const acmeCust = { kind: "organization", id: "acme_cust" };
+    await store.save(row(triple(acme, "parent_org", acmeCust)));
+    await store.save(row(triple(acmeCust, "child_org", acme)));
+  }
+
+  it("ends at an organization: a child organization's walk is the child alone, though both of its edges are rows", async () => {
+    const store = fakeGrantStore();
+    await childOrganizationEdges(store);
+    expect(
+      await resolveHierarchy(store, "organization", "acme_cust", true),
+    ).toEqual([{ kind: "organization", id: "acme_cust" }]);
     expect(await resolveHierarchy(store, "organization", "acme", true)).toEqual(
-      [
-        { kind: "organization", id: "acme" },
-        { kind: "platform", id: "stigmer" },
-      ],
+      [{ kind: "organization", id: "acme" }],
     );
+  });
+
+  it("ends an agent's walk at its own organization, though that organization's edges are rows", async () => {
+    const store = fakeGrantStore();
+    await childOrganizationEdges(store);
+    await store.save(
+      row(
+        scopeLink(
+          { kind: "agent", id: "a1" },
+          { kind: "organization", id: "acme" },
+        ),
+      ),
+    );
+    await store.save(
+      row(
+        scopeLink(
+          { kind: "agent", id: "a2" },
+          { kind: "organization", id: "acme_cust" },
+        ),
+      ),
+    );
+    expect(await resolveHierarchy(store, "agent", "a1", true)).toEqual([
+      { kind: "agent", id: "a1" },
+      { kind: "organization", id: "acme" },
+    ]);
+    expect(await resolveHierarchy(store, "agent", "a2", true)).toEqual([
+      { kind: "agent", id: "a2" },
+      { kind: "organization", id: "acme_cust" },
+    ]);
   });
 
   it("walks at most five steps — a cycle cannot spin it", async () => {
@@ -121,18 +171,20 @@ describe("resolveHierarchy", () => {
 
   it("ignores rows whose principal is a person or whose relation is owner/creator — those are grants, not links", async () => {
     const store = fakeGrantStore();
-    await store.save(row(orgRole("ida_alice", "owner", "acme")));
+    const agent = { kind: "agent", id: "a1" };
     await store.save(
-      row(
-        triple({ kind: "organization", id: "parent" }, "owner", {
-          kind: "organization",
-          id: "acme",
-        }),
-      ),
+      row(triple({ kind: "identity_account", id: "ida_alice" }, "viewer", agent)),
     );
-    expect(await resolveHierarchy(store, "organization", "acme", true)).toEqual(
-      [{ kind: "organization", id: "acme" }],
+    await store.save(
+      row(triple({ kind: "team", id: "tm_1", relation: "member" }, "viewer", agent)),
     );
+    await store.save(
+      row(triple({ kind: "organization", id: "acme" }, "owner", agent)),
+    );
+    await store.save(
+      row(triple({ kind: "organization", id: "acme" }, "creator", agent)),
+    );
+    expect(await resolveHierarchy(store, "agent", "a1", true)).toEqual([agent]);
   });
 });
 

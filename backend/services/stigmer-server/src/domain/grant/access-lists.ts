@@ -5,11 +5,17 @@
  * renders an access list the same way over its own GrantStore.
  *
  * The hierarchy walk climbs the resource's scope tuples (child →
- * organization → platform, at most five steps, `platform` terminal) in the
- * grant rows themselves — a structural link is a row whose principal is
- * not a person and whose relation is not a role (store.ts `findScopeTuple`
- * states the exclusions). Inherited grants carry their owning level so the
- * console can say "inherited from organization". On open source no chain
+ * organization, at most five steps) in the grant rows themselves — a
+ * structural link is a row whose principal is not a person and whose
+ * relation is not a role (store.ts `findScopeTuple` states the
+ * exclusions). An organization ends the walk, as `platform` does: the
+ * model gives an organization no level above it, its scope is its own
+ * (fga/model/tenancy/organization.fga, authorization/model/
+ * child-organizations.ts). A store may keep a child organization's
+ * `parent_org` and `child_org` edges as rows, and both look structural, so
+ * the walk itself holds that rule rather than any store. Inherited grants
+ * carry their owning level so the console can say "inherited from
+ * organization". On open source no chain
  * seeds scope links (a grant is the authorization record, not a protected
  * resource — the Grant chains splice no tuple step), so the walk is one
  * level unless the platform's own pipeline bootstrapped a link.
@@ -76,9 +82,10 @@ const ORGANIZATION_KIND = kindEnumName(ApiResourceKind.organization);
 /** The parent's roles that make a person an admin of each child (`parent_admin: admin from parent_org`). */
 const PARENT_ADMIN_ROLES: ReadonlySet<string> = new Set(["owner", "admin"]);
 
-/** The walk's bounds: ≤5 steps, platform terminates the walk. */
+/** The walk's bounds: ≤5 steps; an organization or the platform terminates the walk. */
 const MAX_HIERARCHY_DEPTH = 5;
 const TERMINAL_KINDS: ReadonlySet<string> = new Set([
+  ORGANIZATION_KIND,
   kindEnumName(ApiResourceKind.platform),
 ]);
 

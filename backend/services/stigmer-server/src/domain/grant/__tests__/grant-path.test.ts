@@ -30,7 +30,10 @@
  *     sweeps, so a retry converges; a revoke by spec sweeps only when it
  *     removed the last role; cleanupResource never sweeps. A role granted
  *     while the sweep runs stays: roles leave only through their own
- *     revoke. A level is an organization by kind and id together. The
+ *     revoke. A level is an organization by kind and id together, and the
+ *     walk ends at the resource's own organization: a store that keeps a
+ *     child organization's two edges as rows never places a parent's
+ *     resource in the child, or a child's resource in the parent. The
  *     departure is handed over only for an account leaving an
  *     organization, never for a row on another kind or an audience's role.
  *   - cleanupResource reads an organization only for an access row, so a
@@ -749,6 +752,42 @@ describe("leaving an organization: the account's rows on its resources", () => {
     await path.revokeOrgAccess(ALICE, "acme", alice);
 
     expect(aliceHolds(grants)).not.toContain(`viewer run:${RUN}`);
+  });
+
+  describe("with globex a child of acme, both edges stored as rows", () => {
+    /** The two edges a store may keep for a child organization: `parent_org` on the child, `child_org` on the parent. */
+    async function family() {
+      const world = await seeded();
+      const acme = { kind: "organization", id: "acme" };
+      const globex = { kind: "organization", id: "globex" };
+      for (const spec of [
+        triple(acme, "parent_org", globex),
+        triple(globex, "child_org", acme),
+      ]) {
+        await world.grants.save(
+          create(GrantSchema, { metadata: { id: grantIdFor(spec) }, spec }),
+        );
+      }
+      return world;
+    }
+
+    it("leaving the child keeps a share on the parent's agent", async () => {
+      const { grants, path } = await family();
+
+      await path.revokeOrgAccess(ALICE, "globex", alice);
+
+      expect(aliceHolds(grants)).toContain(`viewer agent:${SHARED}`);
+      expect(aliceHolds(grants)).not.toContain(`viewer agent:${ELSEWHERE}`);
+    });
+
+    it("leaving the parent keeps a share on the child's agent while a role in the child remains", async () => {
+      const { grants, path } = await family();
+
+      await path.revokeOrgAccess(ALICE, "acme", alice);
+
+      expect(aliceHolds(grants)).toContain(`viewer agent:${ELSEWHERE}`);
+      expect(aliceHolds(grants)).not.toContain(`viewer agent:${SHARED}`);
+    });
   });
 
   it("a retried revokeOrgAccess still sweeps when the organization rows are already gone", async () => {
