@@ -10,6 +10,8 @@
  *     no organization's resource.
  *   - creatorOf answers the row's recorded creator, the removal sweep's
  *     authorship read, and undefined on the same misses.
+ *   - An empty id, a kind name no kind has and an account are answered
+ *     without a read, and a row with no metadata answers no organization.
  *   - A store fault is neither: both reads raise it, so a grant or revoke
  *     that needed the row fails as the fault it is, and never records an
  *     organization it could not read.
@@ -123,14 +125,36 @@ describe.each(
   });
 });
 
-describe("StoredResources over a failing store", () => {
+describe("StoredResources over a stub store", () => {
+  const fault = new Error("the store is unreachable");
+  const failing = {
+    getResource: () => Promise.reject(fault),
+  } as unknown as Store;
+
   it("raises a store fault from both reads instead of answering a miss", async () => {
-    const fault = new Error("the store is unreachable");
-    const failing = {
-      getResource: () => Promise.reject(fault),
-    } as unknown as Store;
     const resources = newStoredResources(failing);
     await expect(resources.organizationOf("agent", AGENT)).rejects.toBe(fault);
     await expect(resources.creatorOf("agent", AGENT)).rejects.toBe(fault);
+  });
+
+  it("answers a miss without reading the store when no row can be read", async () => {
+    // Every read of this store rejects, so an answer proves no read.
+    const resources = newStoredResources(failing);
+    for (const [kind, id, why] of [
+      ["agent", "", "an empty id"],
+      ["no_such_kind", AGENT, "a kind name no kind has"],
+      ["identity_account", ACCOUNT, "an account"],
+    ] as const) {
+      expect(await resources.organizationOf(kind, id), why).toBe("");
+      expect(await resources.creatorOf(kind, id), why).toBeUndefined();
+    }
+  });
+
+  it("a row with no metadata answers no organization", async () => {
+    const bare = {
+      getResource: () => Promise.resolve(create(AgentSchema, {})),
+    } as unknown as Store;
+    const resources = newStoredResources(bare);
+    expect(await resources.organizationOf("agent", AGENT)).toBe("");
   });
 });
