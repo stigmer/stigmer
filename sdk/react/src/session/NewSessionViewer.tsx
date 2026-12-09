@@ -696,6 +696,10 @@ export function NewSessionViewer({
       environmentDefaults: flow.environmentDefaults,
       initialFiles: isGuest ? undefined : initialFiles,
       lockAgent: isCurated && initialAgentRef != null,
+      // The console's launcher names the agent the message goes to beside
+      // Configure (stigmer/stigmer#3666); an app's own chat, curated to its
+      // agent, and a guest's do not.
+      nameAgent: !isGuest && !isCurated,
       pluginRefs: isCurated ? undefined : flow.pluginRefs,
       onPluginRefsChange: isCurated ? undefined : flow.setPluginRefs,
       skillRefs: isCurated ? undefined : flow.skillRefs,
