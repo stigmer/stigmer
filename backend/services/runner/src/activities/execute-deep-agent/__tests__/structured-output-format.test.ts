@@ -62,7 +62,7 @@ describe("structuredOutputFormat", () => {
     );
   });
 
-  it.each(PROVIDERS)("gives a %s graph that does not think a forced answer tool carrying the person's schema whole", (provider) => {
+  it.each(PROVIDERS)("gives a graph on %s that does not think a forced answer tool carrying the person's schema whole", (provider) => {
     // ── Act ──────────────────────────────────────────────────────────────────
     const format = structuredOutputFormat(ANSWER_FORM, { provider, thinks: false });
 

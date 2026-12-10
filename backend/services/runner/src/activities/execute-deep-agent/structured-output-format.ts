@@ -88,9 +88,11 @@ export function structuredOutputFormat(
       return toolStrategy(answerFormOf(outputSchema));
     case "unmapped":
       throw new Error(`structured output: ${graph.provider} has no answer form for a thinking graph on this harness`);
+    /* v8 ignore start -- @preserve: the never arm; the compiler proves no answer form reaches it */
     default: {
-      const unhandled: never = form;
-      throw new Error(`structured output: unknown answer form ${String(unhandled)}`);
+      const exhaustive: never = form;
+      throw new Error(`structured output: unknown answer form ${String(exhaustive)}`);
     }
+    /* v8 ignore stop */
   }
 }
