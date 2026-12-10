@@ -24,6 +24,7 @@ let byName: Map<string, IamPermission> | undefined;
 export function permissionByEnumName(
   relation: string,
 ): IamPermission | undefined {
+  // Stryker disable next-line ConditionalExpression: rebuilding the map from the same descriptor on every call gives the same answers; the cache saves only the work (kindsByEnumName, pipeline/apiresource-meta.ts)
   if (byName === undefined) {
     byName = new Map(
       IamPermissionSchema.values
