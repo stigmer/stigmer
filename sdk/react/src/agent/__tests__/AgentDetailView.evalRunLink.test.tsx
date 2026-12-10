@@ -1,0 +1,91 @@
+/**
+ * Pins the agent detail view's `initialEvalRunId`: the eval run a link
+ * names (a conversation's test, "See the run") is the one the Evals tab
+ * opens on, not the agent's newest, and a link that names another eval run
+ * while the view is already drawn moves the tab to it, as a client-side
+ * arrival does once the address holds its `evalRun`.
+ */
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { Code } from "@connectrpc/connect";
+import { StigmerError } from "@stigmer/client";
+import { samples } from "@stigmer/react-core/test";
+import { AgentDetailView } from "../AgentDetailView";
+import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
+import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
+
+vi.mock("../../models/ModelSelector.js", () => ({
+  ModelSelector: () => <span>model picker</span>,
+}));
+
+afterEach(cleanup);
+beforeAll(() => {
+  // Base UI's positioners observe their anchors; happy-dom lacks ResizeObserver.
+  if (!("ResizeObserver" in globalThis)) {
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+});
+
+const NEWEST = agentEvalRunWith([], { id: "evr_newest", version: "ffffffffffffffff" });
+const LINKED = agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 1 }] }], { id: "evr_linked", version: "1111111111111111" });
+const LATER = agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 0 }] }], { id: "evr_later", version: "2222222222222222" });
+
+function wrapper() {
+  const agent = samples.agent({ name: "Support Bot", org: ACME_ID });
+  const byId = new Map([NEWEST, LINKED, LATER].map((run) => [run.metadata?.id ?? "", run]));
+  return orgWrapper(
+    {
+      agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
+      scoringrule: {
+        getByAgent: vi.fn(async () => {
+          throw new StigmerError("not-found", "no scoring rule", Code.NotFound);
+        }),
+      },
+      evalrun: {
+        listByAgent: vi.fn(async () => ({ entries: [NEWEST, LINKED, LATER], nextPageToken: "" })),
+        get: vi.fn(async (id: string) => byId.get(id) ?? NEWEST),
+      },
+      eval: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
+      plugin: { getByReference: vi.fn(async () => undefined) },
+      platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+      identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },
+      grant: { checkMyPermission: vi.fn(async () => ({ isAuthorized: false })) },
+    },
+    undefined,
+    true,
+  );
+}
+
+/** The past eval run the tab marks current. */
+async function currentRun(): Promise<string> {
+  const past = await screen.findByRole("list", { name: "Past eval runs" });
+  let text = "";
+  await waitFor(() => {
+    const current = within(past)
+      .getAllByRole("button")
+      .find((button) => button.getAttribute("aria-current") === "true");
+    text = current?.textContent ?? "";
+    expect(text).not.toBe("");
+  });
+  return text;
+}
+
+describe("AgentDetailView's initialEvalRunId", () => {
+  it("opens the Evals tab on the eval run a link names, and follows a link that names another", async () => {
+    const Wrapper = wrapper();
+    const view = (id: string) => (
+      <Wrapper>
+        <AgentDetailView org="acme" slug="support-bot" activeTab="evals" onTabChange={() => undefined} initialEvalRunId={id} />
+      </Wrapper>
+    );
+    const { rerender } = render(view("evr_linked"));
+    expect(await currentRun()).toContain("11111111");
+
+    rerender(view("evr_later"));
+    await waitFor(async () => expect(await currentRun()).toContain("22222222"));
+  });
+});

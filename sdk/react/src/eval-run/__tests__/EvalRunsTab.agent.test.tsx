@@ -40,6 +40,7 @@
  * results into view, never on the layout of an agent with nothing to run.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { prefersReducedMotion } from "../../internal/motion-preference.js";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
@@ -56,6 +57,12 @@ import { evalRunOf, pending } from "./eval-fixture.reasons";
 
 const download = vi.hoisted(() => ({
   files: [] as Array<{ content: string; filename: string; mimeType: string }>,
+}));
+
+// The motion preference caches at module scope, so a case drives it by mock
+// rather than through matchMedia (as useRevealLine.test.tsx does).
+vi.mock("../../internal/motion-preference.js", () => ({
+  prefersReducedMotion: vi.fn(() => false),
 }));
 
 vi.mock("../../internal/download.js", () => ({
@@ -756,16 +763,10 @@ describe("EvalRunsTab on an agent: the results brought into view", () => {
   const before = Element.prototype.scrollIntoView;
   beforeAll(() => {
     Element.prototype.scrollIntoView = scrollIntoView;
-    // The scroll asks the person's motion preference; jsdom has no matchMedia.
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-    );
   });
   afterAll(() => {
     if (had) Element.prototype.scrollIntoView = before;
     else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    vi.unstubAllGlobals();
   });
 
   it("brings the results into view when a past eval run is picked", async () => {
@@ -778,6 +779,21 @@ describe("EvalRunsTab on an agent: the results brought into view", () => {
     await screen.findByRole("heading", { name: /^Version 11111111ffff · started/ });
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+  });
+
+  it("jumps the results into view, with no smooth scroll, for a person who asks for reduced motion", async () => {
+    vi.mocked(prefersReducedMotion).mockReturnValue(true);
+    try {
+      const newer = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a", score: 1 }] }], { id: "evr_2", version: "22222222ffff" });
+      const older = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "a", score: 0 }] }], { id: "evr_1", version: "11111111ffff" });
+      render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([newer, older])) });
+      const list = await screen.findByRole("list", { name: "Past eval runs" });
+      fireEvent.click(within(list).getAllByRole("button")[1]!);
+      await screen.findByRole("heading", { name: /^Version 11111111ffff · started/ });
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
+    } finally {
+      vi.mocked(prefersReducedMotion).mockReturnValue(false);
+    }
   });
 
   it("brings the results into view when an editor starts an eval run under them", async () => {

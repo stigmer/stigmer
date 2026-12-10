@@ -159,7 +159,8 @@ export type EvalRunsTabProps = (
   readonly onOpenConversations?: () => void;
   /**
    * The eval run opened when the tab mounts, as when the Quality tab's
-   * version table links one; the newest when omitted.
+   * version table links one; the newest when omitted. A later value selects
+   * that run.
    */
   readonly initialEvalRunId?: string;
   /** Additional CSS class names for the root element. */
@@ -227,6 +228,13 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
   const [selected, setSelected] = useState<string | null>(
     initialEvalRunId ?? null,
   );
+  // A host that names another eval run once the tab is drawn (a link from
+  // a conversation's test) selects it; set during render, as React allows.
+  const [linkedEvalRunId, setLinkedEvalRunId] = useState(initialEvalRunId);
+  if (initialEvalRunId !== linkedEvalRunId) {
+    setLinkedEvalRunId(initialEvalRunId);
+    if (initialEvalRunId !== undefined) setSelected(initialEvalRunId);
+  }
   const shown = selected ?? evalRuns[0]?.metadata?.id ?? null;
   const resultsRef = useRef<HTMLDivElement>(null);
   // A run picked or started asks for its results to be brought into view

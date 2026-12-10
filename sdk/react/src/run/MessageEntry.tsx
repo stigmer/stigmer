@@ -6,6 +6,7 @@ import type { InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/en
 import type { ThreadMessage } from "@stigmer/react-core";
 import { cn } from "@stigmer/design-tokens";
 import { QUIET_ROW_GROUP, QUIET_ROW_REVEAL } from "../internal/quiet-reveal.js";
+import { InQuietRowContext } from "../internal/quiet-row-context.js";
 import {
   MARKDOWN_COMPONENTS,
   unwrapEnclosingMarkdownFence,
@@ -337,7 +338,7 @@ function AiMessage({
       {!isStreaming && markdown.trim().length > 0 && (
         <div className={QUIET_ROW_CLASSES}>
           <CopyMessageButton text={markdown} variant="quiet" />
-          {actions}
+          <InQuietRowContext.Provider value={true}>{actions}</InQuietRowContext.Provider>
           <MessageActionBar actions={messageActions} variant="quiet" controlClassName={QUIET_ACTION_CLASSES} />
         </div>
       )}
@@ -357,15 +358,20 @@ const NO_ACTIONS: readonly MessageAction[] = [];
 // host's actions have something open under them (marked `data-disclosed`,
 // as RunScores marks its details), the row leaves its floating strip: it
 // takes real room under the answer, so what opened pushes the next message
-// down instead of covering it, and stays shown while it is read. A rated
-// answer's saved note (marked `data-noted`) takes the same real room.
+// down instead of covering it, and stays shown while it is read. A line
+// kept under the answer at rest (marked `data-noted`: the viewer's saved
+// note, the test made from the answer) takes the same real room. Taking
+// room, the row wraps: its first line stays Copy, the scores' chips and the
+// host's actions, and what opened or rests under them takes the next line,
+// from the answer's left edge across its width (stigmer/stigmer#3741), as
+// RunScores hands its block to the row (internal/quiet-row-context.ts).
 // The states it shows in, and its parts with it, are internal/quiet-reveal.ts's.
 const QUIET_ROW_CLASSES = cn(
   QUIET_ROW_GROUP,
   "stg:absolute stg:-bottom-3 stg:left-0 stg:flex stg:h-6 stg:items-center stg:gap-1 stg:transition-opacity",
   QUIET_ROW_REVEAL,
-  "stg:has-[[data-disclosed]]:static stg:has-[[data-disclosed]]:h-auto stg:has-[[data-disclosed]]:items-start",
-  "stg:has-[[data-noted]]:static stg:has-[[data-noted]]:h-auto stg:has-[[data-noted]]:items-start",
+  "stg:has-[[data-disclosed]]:static stg:has-[[data-disclosed]]:h-auto stg:has-[[data-disclosed]]:flex-wrap stg:has-[[data-disclosed]]:gap-y-2",
+  "stg:has-[[data-noted]]:static stg:has-[[data-noted]]:h-auto stg:has-[[data-noted]]:flex-wrap stg:has-[[data-noted]]:gap-y-2",
 );
 
 // The floating circular action on a human bubble's shoulder — shared by the
