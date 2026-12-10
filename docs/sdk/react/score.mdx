@@ -203,7 +203,7 @@ function MarkPassed({ myRating }: { myRating: Score }) {
 
 An agent's quality over the last 7, 30 or 90 days in the active
 organization: tiles, daily trends, a by-version table and the flagged
-runs.
+conversations.
 
 **Props** — `AgentQualityReportViewProps`
 
@@ -211,7 +211,7 @@ runs.
   type={{
     agent: { type: "Agent", description: "The agent whose runs the report counts.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
     className: { type: "string", description: "Additional CSS class names for the root element." },
-    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a flagged run; the host owns the route. Flagged runs are listed without links when omitted." },
+    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a flagged conversation (the flagged run's); the host owns the route. Flagged conversations are listed without links when omitted." },
     onOpenEval: { type: "(evalId: string) => void", description: "Called with an eval run's id when the person opens a version's eval; `AgentDetailView` opens its Evals tab on it. The eval column is plain text when omitted." },
   }}
 />

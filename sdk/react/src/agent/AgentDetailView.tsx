@@ -229,8 +229,9 @@ export interface AgentDetailViewProps {
   readonly onConnectExternal?: (channel: Channel | null) => void;
   /**
    * Called with a run id when the user opens one of an eval's tries from
-   * the Evals tab, or a flagged run from the Quality tab; the host owns the
-   * route. Tries and flagged runs are listed without links when omitted.
+   * the Evals tab, or a flagged conversation from the Quality tab; the host
+   * owns the route. Tries and flagged conversations are listed without links
+   * when omitted.
    */
   readonly onNavigateToRun?: (runId: string) => void;
   /**

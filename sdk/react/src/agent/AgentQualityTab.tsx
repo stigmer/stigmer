@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
@@ -10,18 +10,21 @@ import { useSaveScoringRule } from "../scoring-rule/useSaveScoringRule.js";
 import {
   DEFAULT_GRADING_SETTINGS,
   MAX_ONE_IN,
+  changesOf,
   gradesNoRun,
   isValidLimit,
+  isValidOneIn,
+  limitWords,
   settingsOf,
   type GradingSettings,
 } from "../scoring-rule/grading-settings.js";
 import { ModelSelector } from "../models/ModelSelector.js";
 import { useModelReadiness } from "../models/useModelReadiness.js";
 import { useModelRegistry } from "../models/useModelRegistry.js";
-import { keyPhrase } from "../models/provider-presentation.js";
+import { keyPhrase, presentationOf } from "../models/provider-presentation.js";
 import { DEFAULT_MODELS_HUB_HREF } from "../billing/refusals.js";
 import { AgentQualityReportView } from "../score/AgentQualityReportView.js";
-import { RUBRIC_LABELS } from "../score/rubric-labels.js";
+import { RUBRIC_LABELS, RUBRIC_SUMMARIES } from "../score/rubric-labels.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { Section } from "../resource-detail/Section.js";
 import { Switch } from "../switch/Switch.js";
@@ -47,8 +50,9 @@ export interface AgentQualityTabProps {
    */
   readonly editable?: boolean;
   /**
-   * Called with a run id when the person opens a flagged run; the host owns
-   * the route. Flagged runs are listed without links when omitted.
+   * Called with a run id when the person opens a flagged conversation (the
+   * flagged run's); the host owns the route. Flagged conversations are
+   * listed without links when omitted.
    */
   readonly onNavigateToRun?: (runId: string) => void;
   /**
@@ -69,16 +73,28 @@ export interface AgentQualityTabProps {
  * The agent's Quality tab. On top, how the agent's runs went in the active
  * organization over the last 7, 30 or 90 days
  * ({@link AgentQualityReportView}): pass rates, daily trends, a table by
- * agent version and the flagged runs. Below it, AI grading switched on or off, how many runs it
- * grades ("one in N runs"), the monthly limit in estimated model spend, the
- * judge's model, and this month's spend and counts, with the reason the
- * last run picked for grading was not graded.
+ * agent version and the flagged conversations. Below it, AI grading as one
+ * settings panel, its switch in the heading as the one decision.
+ *
+ * Off, one sentence says what turning it on would do and cost, with the
+ * settings' values in it ("about 1 in 10 of this agent's finished runs,
+ * with Claude Sonnet 4.6, up to $10 a month"), and no field looks editable
+ * while nothing would use it; "Change these settings" opens the grid
+ * without turning grading on. On, this month's runs graded and spend lead,
+ * then the settings in one grid: label and help at the left, every control
+ * the same width at the right, units inside the fields ("1 in [10] runs",
+ * "$[10] a month"). The judge's model is named as the model it is: an
+ * empty setting is the engine's unpinned default, which the registry names
+ * ("Claude Sonnet 4.6 (default)"). Each of the judge's questions says what
+ * it checks (`rubric-labels.ts`). Save and a ghost Discard show only once
+ * something changed, beside the change in words ("1 change: grade every
+ * run"); Save waits for the write, then "Saved" stands for a few seconds.
  *
  * The judge's model picker marks a model this organization has no key for
  * ("Needs an OpenAI key"), Save asks before keeping one, and while the
- * judge's model has no key the tab says so above the form, linking Models
- * & providers (stigmer/stigmer#3673). The judge's questions read as words
- * (`rubric-labels.ts`). Save waits for the write, then says "Saved".
+ * judge's model has no key the panel says so above the settings, linking
+ * Models & providers (stigmer/stigmer#3673). This month's detail (spend,
+ * set aside, graded, not graded and the last reason) follows the panel.
  *
  * Grading is the agent's setting, not part of its definition. Anyone who
  * can view the agent sees the tab; changes need edit access on the agent.
@@ -205,13 +221,24 @@ function QualityForm({
       : settingsOf(scoringRule);
   const [draft, setDraftState] = useState<GradingSettings>(stored);
   const [limitText, setLimitTextState] = useState(String(stored.monthlyLimitUsd));
+  // "Change these settings" pressed while grading is off: the grid shows
+  // without grading being switched on.
+  const [opened, setOpened] = useState(false);
   // A keyless model picked, waiting for the person's word before Save keeps it.
   const [askingKeep, setAskingKeep] = useState(false);
   // The Keep question closes once its save lands, so "Saved" takes focus.
   const { saved, showSaved, clearSaved } = notice;
   const root = useRef<HTMLDivElement | null>(null);
+  const switchRef = useRef<HTMLDivElement | null>(null);
   const { readinessOf } = useModelReadiness(agentOrg === "" ? null : agentOrg);
-  const { getModel } = useModelRegistry({ harness: "stigmer" });
+  const { getModel, defaultModel } = useModelRegistry({ harness: "stigmer" });
+  // The empty setting is the model the judge really runs: the engine's
+  // unpinned default, which the registry names (a person's own default
+  // never reaches a run the server makes).
+  const modelNameOf = (modelName: string): string =>
+    modelName === ""
+      ? (defaultModel?.displayName ?? "the platform\u2019s default model")
+      : (getModel(modelName)?.displayName ?? modelName);
   const keylessOf = (modelName: string): KeylessModel | undefined => {
     if (modelName === "") return undefined;
     const readiness = readinessOf("stigmer", modelName);
@@ -237,14 +264,35 @@ function QualityForm({
     setLimitTextState(next);
     clearSaved();
   };
+  const discard = (): void => {
+    setDraft(stored);
+    setLimitTextState(String(stored.monthlyLimitUsd));
+  };
 
   const limit = Number(limitText);
   const limitValid = isValidLimit(limit);
-  const dirty =
-    draft.enabled !== stored.enabled ||
-    draft.oneIn !== stored.oneIn ||
-    draft.modelName !== stored.modelName ||
-    limit !== stored.monthlyLimitUsd;
+  const oneInValid = isValidOneIn(draft.oneIn);
+  const changes = changesOf(stored, { ...draft, monthlyLimitUsd: limit }, modelNameOf);
+  const dirty = changes.length > 0;
+  // The bar under the settings: shown while something changed, while it
+  // saves, and for the few seconds "Saved" stands after.
+  const barShown = editable && (dirty || isSaving || saved);
+
+  // The bar goes once "Saved" has stood with nothing changed: focus it held
+  // as it left goes to the switch, the panel's one decision, never to the
+  // page. The bar's ref notes it as the bar leaves, before it is taken out.
+  const barHeldFocus = useRef(false);
+  const barRef = useCallback((node: HTMLDivElement) => {
+    barHeldFocus.current = false;
+    return () => {
+      barHeldFocus.current = node.contains(document.activeElement);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (barShown || !barHeldFocus.current) return;
+    barHeldFocus.current = false;
+    switchRef.current?.querySelector<HTMLElement>("[role='switch']")?.focus({ preventScroll: true });
+  }, [barShown]);
 
   const onSave = async (): Promise<void> => {
     if (draftKeyless !== undefined && draft.modelName !== stored.modelName && !askingKeep) {
@@ -282,9 +330,37 @@ function QualityForm({
         ? "The judge\u2019s model has no key in this organization, so runs are not graded."
         : undefined;
 
+  // Off, the panel says what "on" would do; the grid shows while grading
+  // is on, or once the person asked to change the settings.
+  const gridShown = draft.enabled || opened;
+  const disabled = !editable || isSaving;
+  const judgeProvider = getModel(draft.modelName === "" ? (defaultModel?.modelId ?? "") : draft.modelName)?.provider;
+  // The sentence reads the draft's values once each is valid, else the
+  // stored one: never a value Save would refuse.
+  const shownOneIn = oneInValid ? draft.oneIn : stored.oneIn;
+  const shownLimit = limitValid ? limit : stored.monthlyLimitUsd;
+  const sample = shownOneIn === 1 ? "every one" : `about 1 in ${shownOneIn}`;
+  const B = "stg:font-medium stg:text-foreground";
+
   return (
     <div ref={root} className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
-      <Section title="AI grading">
+      <Section
+        title="AI grading"
+        headerActions={
+          <div ref={switchRef} className="stg:flex stg:items-center stg:gap-2">
+            <span aria-hidden className="stg:text-xs stg:text-muted-foreground">
+              {draft.enabled ? "On" : "Off"}
+            </span>
+            <Switch
+              id={`${baseId}-enabled`}
+              aria-label={"Grade this agent\u2019s runs with an AI judge"}
+              checked={draft.enabled}
+              onCheckedChange={(enabled) => setDraft({ ...draft, enabled })}
+              disabled={disabled}
+            />
+          </div>
+        }
+      >
         <div className="stg:flex stg:flex-col stg:gap-4">
           {noKey !== undefined && (
             <div
@@ -303,98 +379,137 @@ function QualityForm({
               </p>
             </div>
           )}
-          <p className="stg:text-xs stg:text-muted-foreground">
-            An AI judge grades a sample of this agent&apos;s finished runs.
-            Everyone who can see a run sees its grade. The judge&apos;s cost is
-            charged to the run&apos;s organization, never to the run.
-          </p>
-          <div className="stg:flex stg:flex-col stg:gap-1">
+          {!draft.enabled && (
+            <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+              {editable ? "Turn it on and an" : "While it is on, an"} AI judge grades{" "}
+              <b className={B}>{sample}</b> of this agent&apos;s finished runs, with{" "}
+              <b className={B}>{modelNameOf(draft.modelName)}</b>, up to{" "}
+              <b className={B}>{limitWords(shownLimit)} a month</b> on your organization&apos;s key.
+            </p>
+          )}
+          {stored.enabled && draft.enabled && (
+            <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+              This month:{" "}
+              <b className={B}>
+                {status?.graded ?? 0} {(status?.graded ?? 0) === 1 ? "run" : "runs"} graded,{" "}
+                {usd(status?.spentUsd ?? 0)}
+              </b>{" "}
+              of the {limitWords(stored.monthlyLimitUsd)} limit. The judge&apos;s cost goes to the run&apos;s
+              organization, never to the run.
+            </p>
+          )}
+          {gridShown && (
+            <div className="stg:flex stg:flex-col stg:divide-y stg:divide-border-muted stg:border-t stg:border-b stg:border-border-muted">
+              <SettingRow
+                label="How often"
+                labelFor={`${baseId}-one-in`}
+                hint={
+                  <>
+                    {/* The units in the field are for the eye; the hint says them. */}
+                    <span className="stg:sr-only">Grades one run in N. </span>1 grades every run.
+                  </>
+                }
+                hintId={`${baseId}-one-in-hint`}
+                after={
+                  !oneInValid && (
+                    <p className="stg:m-0 stg:text-xs stg:text-destructive">A whole number from 1 to {MAX_ONE_IN}.</p>
+                  )
+                }
+              >
+                <UnitField changed={draft.oneIn !== stored.oneIn} invalid={!oneInValid}>
+                  <span aria-hidden>1 in</span>
+                  <TextInput
+                    id={`${baseId}-one-in`}
+                    appearance="bare"
+                    type="number"
+                    min={1}
+                    max={MAX_ONE_IN}
+                    step={1}
+                    value={draft.oneIn}
+                    aria-describedby={`${baseId}-one-in-hint`}
+                    aria-invalid={!oneInValid}
+                    onChange={(event) => setDraft({ ...draft, oneIn: Number(event.target.value) })}
+                    disabled={disabled}
+                    className="stg:w-12 stg:text-center stg:font-medium"
+                  />
+                  <span aria-hidden>runs</span>
+                </UnitField>
+              </SettingRow>
+              <SettingRow
+                label="Monthly limit"
+                labelFor={`${baseId}-limit`}
+                hint={
+                  "Estimated model spend, before any platform pricing. Past it, runs read \u201cnot graded: spending limit reached\u201d until next month."
+                }
+                hintId={`${baseId}-limit-hint`}
+                after={
+                  gradesNoRun(limit) && (
+                    <p className="stg:m-0 stg:text-xs stg:text-destructive">
+                      Each grade sets aside up to $0.25 before it starts, so a limit below $0.25 grades no run.
+                    </p>
+                  )
+                }
+              >
+                <UnitField changed={limit !== stored.monthlyLimitUsd} invalid={!limitValid}>
+                  <span aria-hidden>$</span>
+                  <TextInput
+                    id={`${baseId}-limit`}
+                    appearance="bare"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={limitText}
+                    aria-describedby={`${baseId}-limit-hint`}
+                    aria-invalid={!limitValid}
+                    onChange={(event) => setLimitText(event.target.value)}
+                    disabled={disabled}
+                    className="stg:w-16 stg:font-medium"
+                  />
+                  <span aria-hidden>a month</span>
+                </UnitField>
+              </SettingRow>
+              <SettingRow
+                label={"Judge\u2019s model"}
+                hint={
+                  judgeProvider === undefined
+                    ? "Runs on your organization\u2019s key for its provider."
+                    : `Runs on your organization\u2019s ${presentationOf(judgeProvider).name} key.`
+                }
+                hintId={`${baseId}-model-hint`}
+              >
+                <ModelSelector
+                  value={draft.modelName === "" ? undefined : draft.modelName}
+                  onValueChange={(modelName) => setDraft({ ...draft, modelName })}
+                  harness="stigmer"
+                  compact
+                  disabled={disabled}
+                  placeholderLabel={
+                    defaultModel === undefined ? "Platform default" : `${defaultModel.displayName} (default)`
+                  }
+                  readinessOf={readinessOf}
+                  className="stg:h-8 stg:w-full stg:text-sm stg:max-sm:max-w-none"
+                />
+              </SettingRow>
+            </div>
+          )}
+          <div className="stg:flex stg:flex-col stg:gap-2">
             <SubLabel>What the judge asks of every answer</SubLabel>
-            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-wrap stg:gap-1.5")}>
-              {Object.values(RUBRIC_LABELS).map((label) => (
-                <li
-                  key={label}
-                  className="stg:rounded-full stg:border stg:border-border stg:px-2 stg:py-0.5 stg:text-xs stg:text-foreground"
-                >
-                  {label}
+            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2 stg:text-sm")}>
+              {Object.entries(RUBRIC_LABELS).map(([name, label]) => (
+                <li key={name}>
+                  <span className="stg:font-medium stg:text-foreground">{label}.</span>{" "}
+                  <span className="stg:text-muted-foreground">{RUBRIC_SUMMARIES[name]}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="stg:flex stg:items-center stg:gap-2">
-            <Switch
-              id={`${baseId}-enabled`}
-              checked={draft.enabled}
-              onCheckedChange={(enabled) => setDraft({ ...draft, enabled })}
-              disabled={!editable || isSaving}
-            />
-            <label
-              htmlFor={`${baseId}-enabled`}
-              className={FIELD_LABEL_CLASSES}
-            >
-              Grade this agent&apos;s runs with an AI judge
-            </label>
-          </div>
-          <div className="stg:flex stg:flex-col stg:gap-1">
-            <label htmlFor={`${baseId}-one-in`} className={LABEL_CLASS}>
-              Grade one in N runs
-            </label>
-            <TextInput
-              id={`${baseId}-one-in`}
-              type="number"
-              min={1}
-              max={MAX_ONE_IN}
-              step={1}
-              value={draft.oneIn}
-              onChange={(event) =>
-                setDraft({ ...draft, oneIn: Number(event.target.value) })
-              }
-              disabled={!editable || isSaving}
-              className="stg:sm:max-w-32"
-            />
-            <p className={HINT_CLASS}>
-              1 grades every run; 10 grades about one run in ten.
-            </p>
-          </div>
-          <div className="stg:flex stg:flex-col stg:gap-1">
-            <label htmlFor={`${baseId}-limit`} className={LABEL_CLASS}>
-              Monthly limit (USD, estimated model spend)
-            </label>
-            <TextInput
-              id={`${baseId}-limit`}
-              type="number"
-              min={0}
-              step="any"
-              value={limitText}
-              onChange={(event) => setLimitText(event.target.value)}
-              disabled={!editable || isSaving}
-              aria-invalid={!limitValid}
-              className="stg:sm:max-w-32"
-            />
-            <p className={HINT_CLASS}>
-              When a grade would pass it, runs are marked &ldquo;not graded:
-              spending limit reached&rdquo; until next month. The estimate is the
-              model&apos;s cost before any platform pricing.
-            </p>
-            {gradesNoRun(limit) && (
-              <p className="stg:text-xs stg:text-destructive">
-                Each grade sets aside up to $0.25 before it starts, so a limit
-                below $0.25 grades no run.
-              </p>
-            )}
-          </div>
-          <div className="stg:flex stg:flex-col stg:gap-1">
-            <span className={LABEL_CLASS}>Judge&apos;s model</span>
-            <ModelSelector
-              value={draft.modelName === "" ? undefined : draft.modelName}
-              onValueChange={(modelName) => setDraft({ ...draft, modelName })}
-              harness="stigmer"
-              compact
-              disabled={!editable || isSaving}
-              placeholderLabel="Platform default"
-              readinessOf={readinessOf}
-            />
-          </div>
+          {editable && !gridShown && (
+            <div>
+              <Button variant="outline" size="xs" onClick={() => setOpened(true)}>
+                Change these settings
+              </Button>
+            </div>
+          )}
           {editable && askingKeep && draftKeyless !== undefined && (
             <div role="alert" className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-foreground">
               <p>
@@ -416,15 +531,28 @@ function QualityForm({
               </div>
             </div>
           )}
-          {editable && (!askingKeep || draftKeyless === undefined) && (
-            <div>
+          {barShown && (!askingKeep || draftKeyless === undefined) && (
+            <div
+              ref={barRef}
+              className="stg:flex stg:flex-wrap stg:items-center stg:justify-end stg:gap-2 stg:border-t stg:border-border-muted stg:pt-4"
+            >
+              {dirty && (
+                <span className="stg:mr-auto stg:text-xs stg:text-muted-foreground">
+                  {changes.length} {changes.length === 1 ? "change" : "changes"}: {changes.join(", ")}
+                </span>
+              )}
+              {dirty && !isSaving && (
+                <Button variant="ghost" size="xs" onClick={discard}>
+                  Discard
+                </Button>
+              )}
               <SaveButton
                 type="button"
                 size="xs"
                 saving={isSaving}
                 saved={saved}
                 focusSaved={focusSaved}
-                disabled={!dirty || !limitValid}
+                disabled={!dirty || !limitValid || !oneInValid}
                 onClick={() => void onSave()}
               />
             </div>
@@ -454,6 +582,79 @@ function QualityForm({
             </p>
           )}
         </Section>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One setting of the grid: its label and help at the left, its control at
+ * the right in the one width every control takes, stacked on a phone.
+ */
+function SettingRow({
+  label,
+  labelFor,
+  hint,
+  hintId,
+  after,
+  children,
+}: {
+  readonly label: string;
+  /** The control's id, when the control is a field the label names. */
+  readonly labelFor?: string;
+  readonly hint: ReactNode;
+  readonly hintId: string;
+  /** Under the row's help: a warning about the value. */
+  readonly after?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:py-3 stg:sm:flex-row stg:sm:items-center stg:sm:justify-between stg:sm:gap-3">
+      <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-1">
+        {labelFor === undefined ? (
+          <span className={LABEL_CLASS}>{label}</span>
+        ) : (
+          <label htmlFor={labelFor} className={LABEL_CLASS}>
+            {label}
+          </label>
+        )}
+        <p id={hintId} className={HINT_CLASS}>
+          {hint}
+        </p>
+        {after}
+      </div>
+      <div className="stg:flex stg:w-56 stg:max-w-full stg:shrink-0">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A number field with its unit inside the frame ("1 in [10] runs", "$[10]
+ * a month"): the field is bare, the frame is the field's own, and it says
+ * "changed" while the value differs from what is stored.
+ */
+function UnitField({
+  changed,
+  invalid = false,
+  children,
+}: {
+  readonly changed: boolean;
+  readonly invalid?: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "stg:flex stg:h-8 stg:w-full stg:items-center stg:gap-1.5 stg:rounded-lg stg:border stg:bg-input-bg stg:px-2.5 stg:text-sm stg:text-muted-foreground",
+        "stg:focus-within:ring-2 stg:focus-within:ring-ring",
+        invalid ? "stg:border-status-failed" : changed ? "stg:border-foreground" : "stg:border-input",
+      )}
+    >
+      {children}
+      {changed && (
+        <span aria-hidden className="stg:ml-auto stg:text-2xs stg:text-foreground">
+          changed
+        </span>
       )}
     </div>
   );
