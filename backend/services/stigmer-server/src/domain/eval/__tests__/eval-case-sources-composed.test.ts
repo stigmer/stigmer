@@ -29,6 +29,10 @@
  *   - a case whose conversation is gone is named after its request, and a
  *     fault reading the conversation is an internal fault, building a case
  *     or listing a conversation's cases;
+ *   - under a composed read scope that rules only the kinds organization
+ *     lists serve (the hosted edition's refuses any other), a
+ *     conversation's case is listed, and its agent's eval runs are asked
+ *     can_view each, never offered to the scope;
  *   - a conversation's cases list newest first; a conversation that is not
  *     there is not found; a case whose run is gone has no eval run; a fault
  *     reading the evals, a case's run or its agent's eval runs is internal.
@@ -64,6 +68,7 @@ import { composeServer } from "../../../boot/compose.js";
 import type { ComposedServer } from "../../../boot/compose.js";
 import type { LogFields, Logger } from "../../../boot/logger.js";
 import { baseConfig, fakeJwt, fakeVerifier, silentLogger, transportFor } from "../../../extensions/__tests__/composed-support.js";
+import type { ListReadScope } from "../../../extensions/list-read-scope.js";
 import type { ServerExtension } from "../../../extensions/registry.js";
 import { RunEventsBuilder, appendRunEvents } from "../../session/events/__tests__/run-events-fixture.js";
 import { organizationId, seedOrganizations } from "../../organization/__tests__/support.js";
@@ -433,3 +438,82 @@ describe("an eval's case sources (trusted-local, composed server)", () => {
     expect(holding.status?.caseSources).toHaveLength(1);
   }, 60_000);
 });
+
+describe("an eval's case sources under a composed read scope that rules only organization lists", () => {
+  let dir: string;
+  let server: ComposedServer;
+  let port: number;
+  let orgId: string;
+  let carolId: string;
+  const offered: ApiResourceKind[] = [];
+
+  const asCarol = (): Transport => transportFor(port, fakeJwt(CAROL, "carol@example.com"));
+
+  beforeAll(async () => {
+    dir = mkdtempSync(path.join(tmpdir(), "eval-case-sources-scope-"));
+    // As the hosted edition's scope does, this one answers the kinds an
+    // organization list serves and refuses any other.
+    const scope: ListReadScope = {
+      authorizedResourceIds: () => Promise.reject(new Error("not asked here")),
+      restrictListEntries(_caller, kind, entries) {
+        offered.push(kind);
+        if (kind !== ApiResourceKind.eval) {
+          return Promise.reject(new Error(`ListReadScope asked for unruled kind ${ApiResourceKind[kind]}`));
+        }
+        return Promise.resolve(new Set(entries.map((entry) => entry.id)));
+      },
+    };
+    const unit: ServerExtension = {
+      name: "fake-oidc-with-scope",
+      requireAuthentication: true,
+      identityVerifiers: [fakeVerifier],
+      drivers: { listReadScope: scope },
+    };
+    server = await composeServer({
+      config: loadConfig(baseConfig(dir)),
+      logger: silentLogger,
+      extensions: [unit],
+      portOverride: 0,
+      host: "127.0.0.1",
+    });
+    port = await server.start();
+    carolId = (await createClient(IdentityAccountCommandController, asCarol()).provisionMyAccount({})).metadata!.id;
+    orgId = (
+      await createClient(OrganizationCommandController, asCarol()).create({
+        apiVersion: "tenancy.stigmer.ai/v1",
+        kind: "Organization",
+        metadata: { name: "scoped-org", slug: "scoped-org", org: "" },
+        spec: { description: "scoped-org" },
+      })
+    ).metadata!.id;
+  });
+
+  afterAll(async () => {
+    await server.shutdown();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("lists a conversation's case with its agent's eval runs never offered to the scope", async () => {
+    const runId = await seedTurn(server, orgId, "ses_scoped", { owner: carolId, agentId: "agt_scoped" });
+    const added = await createClient(EvalCommandController, asCarol()).addCaseFromRun({ runId, eval: { org: "scoped-org", slug: "scoped-evals" }, caseName: "scoped" });
+    await server.store.saveResource(
+      ApiResourceKind.eval_run,
+      "evr_scoped",
+      EvalRunSchema,
+      create(EvalRunSchema, {
+        metadata: { id: "evr_scoped", name: "evr_scoped", org: orgId },
+        spec: { subject: { case: "agentId", value: "agt_scoped" }, maxCostUsd: 2 },
+        status: {
+          audit: { specAudit: { createdAt: timestampFromMs(Date.now()) } },
+          phase: EvalRunPhase.completed,
+          evals: [{ evalId: added.metadata!.id, cases: [{ caseName: "scoped" }] }],
+        },
+      }),
+    );
+    offered.length = 0;
+    const listed = await createClient(EvalQueryController, asCarol()).listCasesBySession({ sessionId: "ses_scoped" });
+    expect(listed.entries.map((e) => [e.evalSlug, e.caseName])).toEqual([["scoped-evals", "scoped"]]);
+    expect(offered).toEqual([ApiResourceKind.eval]);
+  });
+});
+

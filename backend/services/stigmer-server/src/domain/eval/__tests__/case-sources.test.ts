@@ -9,11 +9,15 @@
  *     names the eval with the case; while pending, when its spec asks for
  *     the eval (by id, or by slug with no id) and its case glob takes the
  *     case; one that ended before planning ran nothing;
+ *   - mayViewEvalRun (cases-by-session.ts): an eval run is asked can_view
+ *     on itself, an authorizer that cannot decide is an internal fault, and
+ *     the server acting as itself is let through unasked;
  *   - defaultCaseName (case-from-run.ts): an unnamed case is named after the
  *     conversation's title, else, when there is none or it has no letters
  *     or digits, after the request.
  */
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
 
 import { readEvalFolder } from "@stigmer/plugin-package";
@@ -23,10 +27,15 @@ import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_p
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
+
 import { openArchiveFiles } from "../../../archive/open-files.js";
+import type { Authorizer, AuthzCheck, AuthzDecision } from "../../../extensions/authorizer.js";
+import type { CallerIdentity } from "../../../extensions/identity.js";
 import { writeArchive } from "../../../archive/write.js";
 import { DEFAULT_CASE_NAME, defaultCaseName } from "../case-from-run.js";
-import { ranCase } from "../cases-by-session.js";
+import { mayViewEvalRun, ranCase } from "../cases-by-session.js";
 import { EVAL_MAX_CASE_SOURCES, caseSourcesOf } from "../push.js";
 
 const encoder = new TextEncoder();
@@ -118,3 +127,31 @@ describe("defaultCaseName", () => {
     expect(defaultCaseName("", "")).toBe(DEFAULT_CASE_NAME);
   });
 });
+
+describe("mayViewEvalRun", () => {
+  const person: CallerIdentity = { identityId: "acc_1", callerClass: "user", issuer: "https://issuer.test", rawToken: "t" };
+  const answering = (decision: AuthzDecision): { authorizer: Authorizer; asked: AuthzCheck[] } => {
+    const asked: AuthzCheck[] = [];
+    return { asked, authorizer: { authorize: (_caller, check) => { asked.push(check); return Promise.resolve(decision); } } };
+  };
+
+  it("asks can_view on the eval run itself, and answers the authorizer's allow or deny", async () => {
+    const allow = answering({ kind: "allow" });
+    expect(await mayViewEvalRun(allow.authorizer, person, "evr_1")).toBe(true);
+    expect(allow.asked).toEqual([{ permission: IamPermission.can_view, resourceKind: ApiResourceKind.eval_run, resourceId: "evr_1" }]);
+    expect(await mayViewEvalRun(answering({ kind: "deny", reason: "no" }).authorizer, person, "evr_1")).toBe(false);
+  });
+
+  it("answers an authorizer that cannot decide as an internal fault, never a denial", async () => {
+    const down: Authorizer = { authorize: () => Promise.reject(new Error("engine down")) };
+    const failure = await mayViewEvalRun(down, person, "evr_1").catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ConnectError);
+    expect((failure as ConnectError).code).toBe(Code.Internal);
+  });
+
+  it("lets the server acting as itself through without asking", async () => {
+    const never: Authorizer = { authorize: () => Promise.reject(new Error("not asked")) };
+    expect(await mayViewEvalRun(never, { ...person, callerClass: "internal" }, "evr_1")).toBe(true);
+  });
+});
+

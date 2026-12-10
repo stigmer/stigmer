@@ -122,7 +122,9 @@ service EvalQueryController {
   // reached), keeps those whose status.case_sources name the session, and
   // offers only those to the list read scope. Each entry's newest eval run
   // is read from its run's agent's eval runs (the eval run list index's
-  // agent key, one page), narrowed by the read scope as well.
+  // agent key, one page): the matching ones, newest first, each asked
+  // can_view as listByAgent asks of its rows, until one is allowed; never
+  // offered to the list read scope, which rules only organization lists.
   rpc listCasesBySession(ListEvalCasesBySessionRequest) returns (EvalCaseSourceList) {
     option (ai.stigmer.commons.rpc.config).resource_kind = session;
     option (ai.stigmer.commons.rpc.config).permission = can_view;
