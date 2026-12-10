@@ -69,7 +69,7 @@ import { getDefaultModel, getRequestProfile } from "../../shared/model-registry.
 import { buildChatModel } from "../../shared/model-client.js";
 import { recordModelWindow, windowLogLines } from "../../shared/model-window.js";
 import { createCompactionMiddleware } from "../../middleware/compaction.js";
-import { thinkingRefusesForcedTool } from "../../shared/thinking-mode.js";
+import { graphThinks } from "../../shared/thinking-mode.js";
 import { buildMcpApprovalDefault, isUnattendedApprovalMode, type McpApprovalDefault } from "../../shared/approval-policy.js";
 import { definitionOf, type McpToolListing, type OfferedTool } from "../../shared/mcp-tool-listing.js";
 import { McpToolIndex } from "../../shared/mcp-tool-names.js";
@@ -618,15 +618,10 @@ export async function buildEngine(
   const buildModelFor = async (name: string) => (await buildFor(name)).model;
   const parent = await buildFor(modelName);
   const model = parent.model;
-  // Whether this graph thinks on a provider that then refuses a forced tool,
-  // derived from the same mapping the request carries: it decides the
-  // structured-output strategy below, so the strategy cannot disagree with
-  // the wire.
-  const parentRefusesForcedTool = thinkingRefusesForcedTool(
-    parent.provider,
-    input.model.thinkingMode,
-    (await getRequestProfile(modelName, "stigmer"))?.thinking,
-  );
+  // Whether this graph thinks, derived from the same mapping the request
+  // carries: with the provider it decides the structured-output strategy
+  // below, so the strategy cannot disagree with the wire.
+  const parentThinks = graphThinks(input.model.thinkingMode, (await getRequestProfile(modelName, "stigmer"))?.thinking);
   sink.setupTiming.mark("build_model");
 
   await ensurePricingLoaded();
@@ -875,7 +870,7 @@ export async function buildEngine(
   );
 
   // The strategy and its reasons: `structured-output-format.ts`.
-  const responseFormat = structuredOutputFormat(input.structuredOutputSchema, parentRefusesForcedTool);
+  const responseFormat = structuredOutputFormat(input.structuredOutputSchema, { provider: parent.provider, thinks: parentThinks });
 
   const graph = await createDeepAgent({
     model,
