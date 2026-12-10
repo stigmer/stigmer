@@ -31,6 +31,7 @@ import type { ToolCallRequest } from "../types.js";
 vi.mock("@langchain/langgraph", async (importOriginal) => ({ ...(await importOriginal<object>()), interrupt: vi.fn() }));
 import { Command, interrupt } from "@langchain/langgraph";
 import { McpToolIndex } from "../../shared/mcp-tool-names.js";
+import { backgroundArtifactOf } from "../../activities/execute-deep-agent/shell-tool.js";
 
 const mockedInterrupt = vi.mocked(interrupt);
 
@@ -474,6 +475,33 @@ describe("the gate's hooks", () => {
     }
     const out = await gate(hooksAnswering(decide("allow"))).wrapToolCall!(call("write_file", { file_path: "/a", content: "x" }).request, vi.fn(async () => quiet));
     expect(out).toBe(quiet);
+  });
+
+  it("keeps every field of a result but its content when the hooks add to it, a background start included", async () => {
+    const started = new ToolMessage({
+      content: "Started in the background (id call_1).",
+      tool_call_id: "call_1",
+      name: "execute",
+      id: "msg_1",
+      status: "success",
+      artifact: { background: { id: "call_1" } },
+      metadata: { source: "shell" },
+      additional_kwargs: { note: "kept" },
+      response_metadata: { took: 3 },
+    });
+    const result = (await gate(hooksAnswering(decide("allow", { additionalContext: "lint ran" }))).wrapToolCall!(
+      call("execute", { command: "npm run dev", background: true }).request,
+      vi.fn(async () => started),
+    )) as ToolMessage;
+    expect(result.content).toBe(`Started in the background (id call_1).\n\n${HOOK_FEEDBACK_HEADING}\nlint ran`);
+    expect(backgroundArtifactOf(result.artifact)).toEqual({ id: "call_1" });
+    expect({ id: result.id, status: result.status, metadata: result.metadata, additional_kwargs: result.additional_kwargs, response_metadata: result.response_metadata }).toEqual({
+      id: "msg_1",
+      status: "success",
+      metadata: { source: "shell" },
+      additional_kwargs: { note: "kept" },
+      response_metadata: { took: 3 },
+    });
   });
 
   it("runs no PostToolUse hook on a failed call, but still hands back PreToolUse context", async () => {
