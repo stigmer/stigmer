@@ -19,10 +19,16 @@
  *     candidates, never the organization's every eval;
  *   - each kept case's run, for the agent it ran, then one page of that
  *     agent's eval runs (the eval run list index's agent key, newest
- *     first, EVAL_CASES_BY_SESSION_EVAL_RUNS of them), narrowed by the read
- *     scope too: the first that ran the case (status.evals names the eval
- *     and the case) or, still pending, was asked to (spec.cases names the
- *     eval and case_glob takes the case) is the case's newest eval run.
+ *     first, EVAL_CASES_BY_SESSION_EVAL_RUNS of them): the first that ran
+ *     the case (status.evals names the eval and the case) or, still
+ *     pending, was asked to (spec.cases names the eval and case_glob takes
+ *     the case), and that the caller may view, is the case's newest eval
+ *     run. An eval run is authorized as EvalRunQueryController.listByAgent
+ *     authorizes each of its rows, by can_view on the eval run itself,
+ *     never through the list read scope, which rules only the kinds an
+ *     organization list serves (a composed scope may refuse an eval run,
+ *     as the hosted edition's does); and only the candidates that match a
+ *     case are asked about, newest first, until one is allowed.
  *
  * Proven by __tests__/eval-case-sources-composed.test.ts and the eval
  * conformance suites.
@@ -47,15 +53,18 @@ import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
+import type { Authorizer } from "../../extensions/authorizer.js";
 import type { CallerIdentity } from "../../extensions/identity.js";
+import { isServerComposedRequest } from "../../extensions/identity.js";
 import { restrictListByReadScope } from "../../extensions/list-read-scope.js";
 import { internalError, notFoundError } from "../../pipeline/errors.js";
 import { apiResourceKindKey } from "../../pipeline/interceptors/apiresource.js";
 import { callerIdentityOf } from "../../pipeline/interceptors/auth.js";
 import { newPipeline } from "../../pipeline/pipeline.js";
 import { RequestContext } from "../../pipeline/request-context.js";
-import { newAuthorizeStep } from "../../pipeline/steps/authorize.js";
+import { evaluateAuthorizer, newAuthorizeStep } from "../../pipeline/steps/authorize.js";
 import { decodeOrSkip } from "../../pipeline/steps/list-page.js";
 import { newValidateProtoStep } from "../../pipeline/steps/validation.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
@@ -164,8 +173,9 @@ function casesOf(evals: ReadonlyArray<Eval>, sessionId: string): SessionEvalCase
 
 /**
  * Each case's newest eval run on its run's agent, by entry: one run read
- * per case, then one page of eval runs per agent, narrowed by the read
- * scope. A case whose run is gone, ran the built-in assistant, or has no
+ * per case, then one page of eval runs per agent; for each case, its
+ * matching eval runs newest first, each asked can_view until one is
+ * allowed. A case whose run is gone, ran the built-in assistant, or has no
  * eval run the caller may view has none.
  */
 async function latestEvalRunsOf(
@@ -181,14 +191,41 @@ async function latestEvalRunsOf(
   }
   const runsOf = new Map<string, EvalRun[]>();
   for (const agentId of new Set(agentOf.values())) {
-    runsOf.set(agentId, await evalRunsOfAgent(deps, caller, org, agentId));
+    runsOf.set(agentId, await evalRunsOfAgent(deps, org, agentId));
   }
+  const viewable = new Map<string, boolean>();
+  const mayView = async (evalRunId: string): Promise<boolean> => {
+    const known = viewable.get(evalRunId);
+    if (known !== undefined) return known;
+    const allowed = await mayViewEvalRun(deps.authorizer, caller, evalRunId);
+    viewable.set(evalRunId, allowed);
+    return allowed;
+  };
   const latest = new Map<SessionEvalCase, string>();
   for (const [entry, agentId] of agentOf) {
-    const found = (runsOf.get(agentId) ?? []).find((evalRun) => ranCase(evalRun, entry));
-    if (found !== undefined) latest.set(entry, found.metadata?.id ?? "");
+    for (const evalRun of runsOf.get(agentId) ?? []) {
+      const id = evalRun.metadata?.id ?? "";
+      if (id !== "" && ranCase(evalRun, entry) && (await mayView(id))) {
+        latest.set(entry, id);
+        break;
+      }
+    }
   }
   return latest;
+}
+
+/** Whether the caller may view the eval run, asked as listByAgent asks of each row; the server acting as itself may. */
+export async function mayViewEvalRun(authorizer: Authorizer, caller: CallerIdentity, evalRunId: string): Promise<boolean> {
+  if (isServerComposedRequest(caller)) return true;
+  const decision = await evaluateAuthorizer(authorizer, caller, {
+    permission: IamPermission.can_view,
+    resourceKind: ApiResourceKind.eval_run,
+    resourceId: evalRunId,
+  });
+  if (decision.kind === "unavailable") {
+    throw internalError(decision.cause, "failed to authorize the case's eval runs");
+  }
+  return decision.kind === "allow";
 }
 
 /** The agent the run ran; "" when the run is gone or ran the built-in assistant. */
@@ -201,8 +238,8 @@ async function agentOfRun(deps: EvalControllerDeps, runId: string): Promise<stri
   }
 }
 
-/** One page of the agent's eval runs in the organization, newest first, as the caller may view them. */
-async function evalRunsOfAgent(deps: EvalControllerDeps, caller: CallerIdentity, org: string, agentId: string): Promise<EvalRun[]> {
+/** One page of the agent's eval runs in the organization, newest first. */
+async function evalRunsOfAgent(deps: EvalControllerDeps, org: string, agentId: string): Promise<EvalRun[]> {
   let rows;
   try {
     rows = await deps.store.queryResources(evalRunListIndex, {
@@ -214,8 +251,7 @@ async function evalRunsOfAgent(deps: EvalControllerDeps, caller: CallerIdentity,
     throw internalError(error, "failed to list eval runs");
   }
   const decode = decodeOrSkip(EvalRunSchema, { logger: deps.logger, message: "Failed to unmarshal eval run, skipping" });
-  const evalRuns = rows.flatMap((row) => decode(row.data) ?? []);
-  return restrictListByReadScope(deps.listReadScope, caller, ApiResourceKind.eval_run, evalRuns, org);
+  return rows.flatMap((row) => decode(row.data) ?? []);
 }
 
 /**
