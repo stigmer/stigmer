@@ -30,6 +30,11 @@
  * written to the session's file (a local checkpointer): it never runs a
  * turn there.
  *
+ * A separating runner, still root, also puts the egress gateway's CA in
+ * the machine's trust store (`shared/gateway-trust.ts`), so a tool that
+ * reads only that store (wget) trusts the gateway as the variables make
+ * Node, curl, git and pip trust it.
+ *
  * The host sees the environment the agent's tools have always seen
  * (`environment.ts`). When the sandbox has an Environment with packages, the folders they
  * install into come first on the host's PATH (`environment/install.ts`),
@@ -53,6 +58,7 @@ import { sandboxEnvironmentFrom } from "../environment/spec.js";
 import { installAgentFs, refusingAgentFs } from "../shared/agent-fs.js";
 import { handOverToAgent, type HandoverIo } from "../shared/agent-handover.js";
 import { agentIdentity, prepareAgentSeparation, type AgentIdentity } from "../shared/agent-identity.js";
+import { trustEgressGateway } from "../shared/gateway-trust.js";
 import { fencedHostEnvironment } from "./fence.js";
 import { LockedHostPool } from "./host-pool.js";
 import { createRemoteAdapter } from "./remote-adapter.js";
@@ -84,6 +90,8 @@ export interface HostHarnessesOptions {
   readonly exit?: (code: number) => void;
   /** The separation's preparation; the tests stand one in. */
   readonly prepareSeparation?: (identity: AgentIdentity) => string | null;
+  /** A separating runner's step that puts the egress gateway's CA in the system trust store (`shared/gateway-trust.ts`); the tests stand one in. */
+  readonly trustGateway?: () => void;
 }
 
 /** The exit code of a runner that cannot start its host as the agent: a configuration error, as `layer/start.sh` refuses one. */
@@ -104,6 +112,8 @@ export async function hostHarnesses(
       (options.exit ?? process.exit)(SEPARATION_REFUSED_EXIT);
       throw new Error(refusal);
     }
+    // Still root, before the install's root commands and the first turn read the store.
+    (options.trustGateway ?? trustEgressGateway)();
   }
   const environment = sandboxEnvironmentFrom();
   startEnvironmentInstall(environment);

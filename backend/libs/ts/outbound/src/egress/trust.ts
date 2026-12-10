@@ -10,7 +10,10 @@
  * on Debian bookworm, the sandbox image's base: pip 23.0 (the system's and a
  * venv's) and git, whose HTTPS is on GnuTLS, ignore `SSL_CERT_FILE` and
  * trust the gateway only through their own variable; curl, on OpenSSL there,
- * reads either. wget, also on GnuTLS, reads none of them (stigmer#3509).
+ * reads either. wget, also on GnuTLS, reads none of them, only the system
+ * trust store, so a separating runner puts the CA `SSL_CERT_FILE` names
+ * into that store at boot (the runner's `shared/gateway-trust.ts`,
+ * stigmer#3509), which any other tool that reads only the store trusts too.
  *
  * One list, because three copies drifted (stigmer#3392): the control
  * plane's sandbox template sets every name to the gateway's CA; the runner
