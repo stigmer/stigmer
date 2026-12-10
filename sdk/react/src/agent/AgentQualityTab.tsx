@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { cn } from "@stigmer/design-tokens";
@@ -13,6 +13,7 @@ import {
   changesOf,
   gradesNoRun,
   isValidLimit,
+  isValidOneIn,
   limitWords,
   settingsOf,
   type GradingSettings,
@@ -270,6 +271,7 @@ function QualityForm({
 
   const limit = Number(limitText);
   const limitValid = isValidLimit(limit);
+  const oneInValid = isValidOneIn(draft.oneIn);
   const changes = changesOf(stored, { ...draft, monthlyLimitUsd: limit }, modelNameOf);
   const dirty = changes.length > 0;
   // The bar under the settings: shown while something changed, while it
@@ -277,16 +279,19 @@ function QualityForm({
   const barShown = editable && (dirty || isSaving || saved);
 
   // The bar goes once "Saved" has stood with nothing changed: focus it held
-  // goes to the switch, the panel's one decision, never to the page.
-  const barWasShown = useRef(barShown);
+  // as it left goes to the switch, the panel's one decision, never to the
+  // page. The bar's ref notes it as the bar leaves, before it is taken out.
+  const barHeldFocus = useRef(false);
+  const barRef = useCallback((node: HTMLDivElement) => {
+    barHeldFocus.current = false;
+    return () => {
+      barHeldFocus.current = node.contains(document.activeElement);
+    };
+  }, []);
   useLayoutEffect(() => {
-    const wasShown = barWasShown.current;
-    barWasShown.current = barShown;
-    if (!wasShown || barShown) return;
-    const active = document.activeElement;
-    if (active === null || active === document.body) {
-      switchRef.current?.querySelector<HTMLElement>("[role='switch']")?.focus({ preventScroll: true });
-    }
+    if (barShown || !barHeldFocus.current) return;
+    barHeldFocus.current = false;
+    switchRef.current?.querySelector<HTMLElement>("[role='switch']")?.focus({ preventScroll: true });
   }, [barShown]);
 
   const onSave = async (): Promise<void> => {
@@ -330,7 +335,11 @@ function QualityForm({
   const gridShown = draft.enabled || opened;
   const disabled = !editable || isSaving;
   const judgeProvider = getModel(draft.modelName === "" ? (defaultModel?.modelId ?? "") : draft.modelName)?.provider;
-  const sample = draft.oneIn === 1 ? "every one" : `about 1 in ${draft.oneIn}`;
+  // The sentence reads the draft's values once each is valid, else the
+  // stored one: never a value Save would refuse.
+  const shownOneIn = oneInValid ? draft.oneIn : stored.oneIn;
+  const shownLimit = limitValid ? limit : stored.monthlyLimitUsd;
+  const sample = shownOneIn === 1 ? "every one" : `about 1 in ${shownOneIn}`;
   const B = "stg:font-medium stg:text-foreground";
 
   return (
@@ -375,7 +384,7 @@ function QualityForm({
               {editable ? "Turn it on and an" : "While it is on, an"} AI judge grades{" "}
               <b className={B}>{sample}</b> of this agent&apos;s finished runs, with{" "}
               <b className={B}>{modelNameOf(draft.modelName)}</b>, up to{" "}
-              <b className={B}>{limitWords(stored.monthlyLimitUsd)} a month</b> on your organization&apos;s key.
+              <b className={B}>{limitWords(shownLimit)} a month</b> on your organization&apos;s key.
             </p>
           )}
           {stored.enabled && draft.enabled && (
@@ -394,10 +403,20 @@ function QualityForm({
               <SettingRow
                 label="How often"
                 labelFor={`${baseId}-one-in`}
-                hint="1 grades every run."
+                hint={
+                  <>
+                    {/* The units in the field are for the eye; the hint says them. */}
+                    <span className="stg:sr-only">Grades one run in N. </span>1 grades every run.
+                  </>
+                }
                 hintId={`${baseId}-one-in-hint`}
+                after={
+                  !oneInValid && (
+                    <p className="stg:m-0 stg:text-xs stg:text-destructive">A whole number from 1 to {MAX_ONE_IN}.</p>
+                  )
+                }
               >
-                <UnitField changed={draft.oneIn !== stored.oneIn}>
+                <UnitField changed={draft.oneIn !== stored.oneIn} invalid={!oneInValid}>
                   <span aria-hidden>1 in</span>
                   <TextInput
                     id={`${baseId}-one-in`}
@@ -408,6 +427,7 @@ function QualityForm({
                     step={1}
                     value={draft.oneIn}
                     aria-describedby={`${baseId}-one-in-hint`}
+                    aria-invalid={!oneInValid}
                     onChange={(event) => setDraft({ ...draft, oneIn: Number(event.target.value) })}
                     disabled={disabled}
                     className="stg:w-12 stg:text-center stg:font-medium"
@@ -512,7 +532,10 @@ function QualityForm({
             </div>
           )}
           {barShown && (!askingKeep || draftKeyless === undefined) && (
-            <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-end stg:gap-2 stg:border-t stg:border-border-muted stg:pt-4">
+            <div
+              ref={barRef}
+              className="stg:flex stg:flex-wrap stg:items-center stg:justify-end stg:gap-2 stg:border-t stg:border-border-muted stg:pt-4"
+            >
               {dirty && (
                 <span className="stg:mr-auto stg:text-xs stg:text-muted-foreground">
                   {changes.length} {changes.length === 1 ? "change" : "changes"}: {changes.join(", ")}
@@ -529,7 +552,7 @@ function QualityForm({
                 saving={isSaving}
                 saved={saved}
                 focusSaved={focusSaved}
-                disabled={!dirty || !limitValid}
+                disabled={!dirty || !limitValid || !oneInValid}
                 onClick={() => void onSave()}
               />
             </div>
@@ -579,7 +602,7 @@ function SettingRow({
   readonly label: string;
   /** The control's id, when the control is a field the label names. */
   readonly labelFor?: string;
-  readonly hint: string;
+  readonly hint: ReactNode;
   readonly hintId: string;
   /** Under the row's help: a warning about the value. */
   readonly after?: ReactNode;

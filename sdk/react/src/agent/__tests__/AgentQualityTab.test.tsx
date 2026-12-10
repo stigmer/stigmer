@@ -9,7 +9,10 @@
  * month's spend and last not-graded reason; Save and Discard show only
  * once something changed, beside the change in words, Discard returns the
  * stored settings, and a save updates it by id and says "Saved", after
- * which focus goes to the switch; read-only, the controls are disabled
+ * which focus goes to the switch, if it was in the bar; an N outside 1 to
+ * 100 holds Save and says so; while the settings are open with grading
+ * off, the sentence reads the draft's valid values; "How often" says "one
+ * run in N" to a screen reader; read-only, the controls are disabled
  * and no save is offered. The judge's model is named from the registry
  * when none is picked. The judge's questions are listed in words, each
  * with what it checks; a
@@ -299,6 +302,65 @@ describe("AgentQualityTab", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("leaves focus where the person put it when the bar goes", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const mock = client(stored());
+      mock.scoringrule.getByAgent = vi
+        .fn()
+        .mockResolvedValueOnce(stored())
+        .mockResolvedValue(stored({}, "judge timed out", 1_800_000_000n));
+      render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
+      fireEvent.change(await screen.findByLabelText("Monthly limit"), { target: { value: "30" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mock.scoringrule.getByAgent).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect((screen.getByLabelText("Monthly limit") as HTMLInputElement).value).toBe("20"));
+      // The person moved on: focus is on the page, not in the bar.
+      (document.activeElement as HTMLElement | null)?.blur();
+      act(() => vi.advanceTimersByTime(3000));
+      await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+      expect(document.activeElement).toBe(document.body);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds Save for an N outside 1 to 100, and says what N may be", async () => {
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(client(stored())) });
+    const oneIn = await screen.findByLabelText("How often");
+    fireEvent.change(oneIn, { target: { value: "500" } });
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("A whole number from 1 to 100.")).toBeDefined();
+    fireEvent.change(oneIn, { target: { value: "0" } });
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(oneIn, { target: { value: "100" } });
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText("A whole number from 1 to 100.")).toBeNull();
+  });
+
+  it("says, with grading off and the settings open, the draft's valid values and never an invalid one", async () => {
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrapWithRegistry(client(null)) });
+    fireEvent.click(await screen.findByRole("button", { name: "Change these settings" }));
+    const sentence = () =>
+      screen.getByText((_, node) => node?.tagName === "P" && node.textContent?.startsWith("Turn it on") === true)
+        .textContent;
+    fireEvent.change(screen.getByLabelText("Monthly limit"), { target: { value: "25" } });
+    fireEvent.change(screen.getByLabelText("How often"), { target: { value: "4" } });
+    expect(sentence()).toContain("about 1 in 4 of this agent's finished runs");
+    expect(sentence()).toContain("up to $25 a month");
+    fireEvent.change(screen.getByLabelText("Monthly limit"), { target: { value: "-3" } });
+    fireEvent.change(screen.getByLabelText("How often"), { target: { value: "500" } });
+    expect(sentence()).toContain("about 1 in 10 of this agent's finished runs");
+    expect(sentence()).toContain("up to $10 a month");
+  });
+
+  it("says what How often means to a screen reader: one run in N", async () => {
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(client(stored())) });
+    const oneIn = await screen.findByLabelText("How often");
+    const hint = document.getElementById(oneIn.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toContain("one run in N");
   });
 
   it("says what grading would do to a person who cannot change it, offering no change", async () => {

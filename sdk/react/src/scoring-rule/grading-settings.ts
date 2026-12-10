@@ -75,6 +75,15 @@ export function gradesNoRun(usd: number): boolean {
   return isValidLimit(usd) && usd < GRADE_MAX_COST_USD;
 }
 
+/**
+ * Whether an N a person typed can be saved as it reads: a whole number from
+ * 1 to {@link MAX_ONE_IN}. Save is held otherwise, so it never stores a
+ * clamped value the field and the change line did not show.
+ */
+export function isValidOneIn(oneIn: number): boolean {
+  return Number.isInteger(oneIn) && oneIn >= 1 && oneIn <= MAX_ONE_IN;
+}
+
 /** Whether a limit a person typed can be saved. */
 export function isValidLimit(usd: number): boolean {
   return Number.isFinite(usd) && usd > 0 && usd <= 100_000;

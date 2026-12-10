@@ -602,8 +602,10 @@ function FlaggedRuns({
     );
   }
 
+  // No count while the list is read, refused, or empty with more to read:
+  // "0+" would say nothing.
   const shown =
-    isLoading || error !== null
+    isLoading || error !== null || (items.length === 0 && hasMore)
       ? undefined
       : `${items.length}${hasMore ? "+" : ""} in the last ${days} days`;
   return (

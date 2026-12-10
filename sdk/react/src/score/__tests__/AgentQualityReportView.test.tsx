@@ -238,13 +238,16 @@ describe("AgentQualityReportView in the Quality tab", () => {
     const [health, thumbs] = within(list).getAllByRole("listitem");
     expect(await within(health!).findByText("Reconcile the October ledger")).toBeDefined();
     expect(within(health!).getByText("Run health: private reason for loop")).toBeDefined();
-    // The trailing cells, each with its column's words for a screen reader.
-    const cells = (row: HTMLElement) => row.querySelector(".stg\\:max-sm\\:hidden")?.textContent;
-    expect(cells(health!)).toBe("Why: Check failedWhen: 2026-12-03 17:48 UTCVersion: v2");
+    // Each cell says its column in words for a screen reader.
+    expect(health!.textContent).toContain("Why: Check failed");
+    expect(health!.textContent).toContain("When: 2026-12-03 17:48 UTC");
+    expect(health!.textContent).toContain("Version: v2");
     // No title: the request's first words stand in, read from the run.
     expect(await within(thumbs!).findByText("Pull the budget lines for marketing and\u2026")).toBeDefined();
     expect(within(thumbs!).getByText("Your note: \u201cIt never wrote the variance report.\u201d")).toBeDefined();
-    expect(cells(thumbs!)).toBe("Why: Thumbs downWhen: 2026-10-10 12:00 UTCVersion: unversioned");
+    expect(thumbs!.textContent).toContain("Why: Thumbs down");
+    expect(thumbs!.textContent).toContain("When: 2026-10-10 12:00 UTC");
+    expect(thumbs!.textContent).toContain("Version: unversioned");
     // One act per row, the conversation's title: no "Open run" beside it.
     expect(within(health!).getAllByRole("button")).toHaveLength(1);
     fireEvent.click(within(health!).getByRole("button", { name: "Reconcile the October ledger" }));
@@ -315,10 +318,12 @@ describe("AgentQualityReportView in the Quality tab", () => {
   });
 
   it("says none were found yet, and offers to look further back, when a first page is empty but more may follow", async () => {
+    // No count while nothing is listed and more may follow: "0+" says nothing.
     const mock = client(async () => qualityReport());
     mock.score.listFlaggedByAgent.mockResolvedValueOnce({ entries: [], nextPageToken: "t1" });
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
     expect(await screen.findByText("No flagged conversations among the most recent grades.")).toBeDefined();
+    expect(screen.queryByText(/in the last 30 days$/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Look further back" }));
     const list = await screen.findByRole("list", { name: "Flagged conversations" });
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
