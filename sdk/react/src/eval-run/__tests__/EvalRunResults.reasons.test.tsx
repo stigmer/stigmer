@@ -73,12 +73,12 @@ describe("EvalRunResults: why a case failed, and not run yet", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Starting: no case has started yet");
   });
 
-  it("says under a failing case, at rest, that it failed, how many tries passed and why", async () => {
+  it("says under a failing case, at rest, that it failed, on how many tries and why", async () => {
     render(<EvalRunResults evalRunId="evr_1" />, { wrapper: wrap(RUNNING) });
     await screen.findByRole("table");
     const { row, line } = rowsOf("never-wrote-the-report");
     expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0.00", "no"]);
-    expect(line).toBe("Failed, 0 of 3: criteria: it asked which option to use and wrote no report file");
+    expect(line).toBe("Failed on 3 of 3 tries: criteria: it asked which option to use and wrote no report file");
   });
 
   it("lists each try of an opened case with its own result and reason, each opening its run", async () => {

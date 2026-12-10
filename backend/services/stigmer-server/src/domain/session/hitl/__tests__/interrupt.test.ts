@@ -6,7 +6,9 @@
  * progress, waiting for an answer, paused) is cancelled through the cancel
  * chain's steps, each with stop cause `user` and its workflow cancelled,
  * the session ending idle with end_turn; a finished turn is left alone,
- * and one that finishes before the interrupt reaches it is skipped. A store
+ * and one that finishes before the interrupt reaches it, or while its
+ * cancel is under way, is skipped and not listed as stopped (stigmer#3726);
+ * one its workflow cancels at its wait is. A store
  * fault is an Internal; a session removed under the interrupt is not found;
  * any other failure to stop a turn is the interrupt's failure.
  */
@@ -269,6 +271,48 @@ describe("interrupt", () => {
     );
     expect(response.stoppedRunIds).toHaveLength(1);
     expect(cancelled).toHaveLength(1);
+  });
+
+  // stigmer#3726: the cancel chain leaves a run that ended between its
+  // load and its write as it ended, and returns normally; the interrupt
+  // lists only the turns it stopped.
+  it("a turn that completes while the interrupt stops it is not listed as stopped (stigmer#3726)", async () => {
+    await seedTurn("run_working", RunPhase.RUN_IN_PROGRESS);
+    const response = await stop(
+      deps({
+        engine: {
+          cancelWorkflow: async (runId) => {
+            cancelled.push(runId);
+            await updateRunAppendingEvents(writeDeps(), runId, (r) => {
+              r.status!.phase = RunPhase.RUN_COMPLETED;
+            });
+          },
+        },
+      }),
+    );
+    expect(cancelled).toEqual(["run_working"]);
+    expect(response.stoppedRunIds, "it ended on its own").toEqual([]);
+    expect((await phaseOf("run_working")).status?.phase).toBe(RunPhase.RUN_COMPLETED);
+  });
+
+  it("a turn its workflow cancels at its wait is listed as stopped", async () => {
+    await seedTurn("run_waiting", RunPhase.RUN_WAITING_FOR_APPROVAL);
+    const response = await stop(
+      deps({
+        engine: {
+          cancelWorkflow: async (runId) => {
+            cancelled.push(runId);
+            // The workflow's own CANCELLED (updateStatusOnCancellation).
+            await updateRunAppendingEvents(writeDeps(), runId, (r) => {
+              r.status!.phase = RunPhase.RUN_CANCELLED;
+              r.status!.stopCause = "user";
+            });
+          },
+        },
+      }),
+    );
+    expect(response.stoppedRunIds, "the interrupt's own cancel ended it").toEqual(["run_waiting"]);
+    expect((await phaseOf("run_waiting")).status?.phase).toBe(RunPhase.RUN_CANCELLED);
   });
 
   it("a session that does not exist is not found", async () => {

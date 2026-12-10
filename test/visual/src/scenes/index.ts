@@ -239,6 +239,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-profile-variance-reporter-evals-pick-one": () => varianceReporterEvalsScene("pick"),
   "agent-profile-variance-reporter-evals-failing": () => varianceReporterEvalsScene("failing"),
   "agent-profile-variance-reporter-evals-failing-tries": () => varianceReporterEvalsScene("failing"),
+  "agent-profile-variance-reporter-evals-run-evals": () => varianceReporterEvalsScene("failing"),
   "agent-make-it-yours": () => agentMakeItYoursScene(true),
   "agent-make-it-yours-member": () => agentMakeItYoursScene(false),
   "agent-in-app": () => agentInAppScene("todo"),

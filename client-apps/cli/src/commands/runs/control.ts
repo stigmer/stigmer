@@ -1,7 +1,9 @@
 // `stigmer runs {cancel,terminate,pause,resume} <run-id>` — lifecycle
 // control verbs. Thin handlers: resolve the client, call the control resource,
 // render the resulting phase (`-o json`: the run, its phase, and for cancel
-// the turns it stopped).
+// the turns it stopped). A run that had already ended, before the call or on
+// its own as the verb reached it, reads "Run already ended" as a warning,
+// never the verb's success line (stigmer#3726).
 // cancel stops the run's whole conversation (resources/run-control.ts), takes
 // no reason, and names every turn it stopped.
 
@@ -67,9 +69,13 @@ async function runCancel(runId: string, options: OutputFlags): Promise<void> {
   ensureAuthenticated(client.config);
 
   const result = await control.cancelRun(client.stigmer, runId);
-  if (result.wasAlreadyTerminal) {
+  if (result.alreadyEnded) {
     renderResult(
-      CommandResult.warning(`Run already ended: ${runId} (phase: ${result.phase})`).withData({ runId, phase: result.phase, stoppedRunIds: [] }),
+      CommandResult.warning(alreadyEnded(runId, result.phase)).withData({
+        runId,
+        phase: result.phase,
+        stoppedRunIds: result.stoppedRunIds,
+      }),
       format,
     );
     return;
@@ -97,8 +103,17 @@ async function runControl(verb: ControlVerb, runId: string, options: ReasonFlags
   ensureAuthenticated(client.config);
 
   const result = await dispatch(verb, control, client.stigmer, runId, options.reason ?? "");
+  const data = { runId, phase: result.phase };
+  if (result.alreadyEnded) {
+    renderResult(CommandResult.warning(alreadyEnded(runId, result.phase)).withData(data), format);
+    return;
+  }
   const message = `Run ${PAST_TENSE[verb]}: ${runId} (phase: ${result.phase})`;
-  renderResult(CommandResult.success(message).withData({ runId, phase: result.phase }), format);
+  renderResult(CommandResult.success(message).withData(data), format);
+}
+
+function alreadyEnded(runId: string, phase: string): string {
+  return `Run already ended: ${runId} (phase: ${phase})`;
 }
 
 function dispatch(
