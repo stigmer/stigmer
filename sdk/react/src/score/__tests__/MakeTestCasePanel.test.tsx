@@ -710,6 +710,9 @@ describe("the answer remembers its test", () => {
     expect(await within(panel).findByText("Failed on 3 of 3 tries")).toBeDefined();
     fireEvent.click(within(panel).getByRole("button", { name: "Try 1" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_try_1");
+    onOpenEvalRun.mockClear();
+    fireEvent.click(within(panel).getByRole("button", { name: "See the run" }));
+    expect(onOpenEvalRun).toHaveBeenCalledWith("agt_1", "evr_1");
     expect(screen.queryByRole("group", { name: "The test made from this answer" })).toBeNull();
   });
 

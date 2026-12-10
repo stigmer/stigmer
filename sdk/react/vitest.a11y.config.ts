@@ -68,6 +68,11 @@ const emulateNoHover: BrowserCommand<[on: boolean]> = async (context, on) => {
  * excludes the same globs so the two suites never overlap.
  */
 export default defineConfig({
+  // Bundled before the first file runs: optimized late, Vite reloads the
+  // page mid-suite ("Vite unexpectedly reloaded a test"), which can cut a
+  // test off before its afterEach resets an emulation (seen in CI on
+  // 2026-12-10: the no-hover emulation left on, a hidden part read shown).
+  optimizeDeps: { include: ["react/jsx-dev-runtime"] },
   test: {
     include: ["src/**/*.browser.test.ts", "src/**/*.browser.test.tsx"],
     // One file at a time: these tests measure REAL layout, paint, rAF

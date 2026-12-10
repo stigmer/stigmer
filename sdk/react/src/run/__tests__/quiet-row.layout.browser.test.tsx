@@ -17,7 +17,7 @@
 
 import "../../../dist/styles.css";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { commands, userEvent } from "@vitest/browser/context";
 import type { ReactNode } from "react";
@@ -314,6 +314,11 @@ describe("KIT-15 the row under an answer keeps clear of its neighbours", () => {
 });
 
 describe("KIT-15 the row's buttons show as one piece with it", () => {
+  // Each test starts with the browser's own hover, whatever an earlier one
+  // left behind (a reload can cut a test off before its afterEach).
+  beforeEach(async () => {
+    await commands.emulateNoHover(false);
+  });
   afterEach(async () => {
     await commands.emulateNoHover(false);
   });
@@ -368,22 +373,23 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
     }
   });
 
-  it("on an answer rated down, Make a test case shows at rest beside the filled thumb; on one rated up it waits for the row", async () => {
+  it("on an answer rated down, Make a test case shows at rest beside the filled thumb", async () => {
     renderThread([myThumbsDown("")]);
     const testCase = await screen.findByRole("button", { name: "Make a test case" });
     await vi.waitFor(() => expect(quietRow().querySelector("[data-rated-down]")).not.toBeNull());
     await userEvent.unhover(screen.getByRole("article", { name: "AI response" }));
     (document.activeElement as HTMLElement | null)?.blur();
     expect(await settledOpacity(testCase, "1"), "Make a test case at rest on an answer rated down").toBe("1");
-    cleanup();
-    document.querySelectorAll(".stgm").forEach((node) => node.remove());
+  });
 
+  it("on an answer rated up with no test, Make a test case waits for the row to be pointed at", async () => {
     const thumbsUp = myThumbsDown("");
     thumbsUp.spec!.value = { case: "passed", value: true };
     renderThread([thumbsUp]);
     const upTestCase = await screen.findByRole("button", { name: "Make a test case" });
     await vi.waitFor(() => expect(quietRow().querySelector("[data-rated]")).not.toBeNull());
     await userEvent.unhover(screen.getByRole("article", { name: "AI response" }));
+    (document.activeElement as HTMLElement | null)?.blur();
     expect(await settledOpacity(upTestCase, "0"), "Make a test case at rest on an answer rated up").toBe("0");
   });
 

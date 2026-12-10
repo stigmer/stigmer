@@ -42,8 +42,8 @@ function initialTabFromUrl(): string | undefined {
  * (`?tab=evals&evalRun=<id>`). Read on every render, as `?tab=` is.
  */
 function initialEvalRunFromUrl(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  return new URLSearchParams(window.location.search).get("evalRun") ?? undefined;
+  // The static-export prerender has no address to read: no run named.
+  return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("evalRun") ?? undefined;
 }
 
 interface AgentDetailPageInnerProps {
