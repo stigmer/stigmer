@@ -83,12 +83,14 @@ On the Agent's page in the console, open the **Evals** tab. An Agent with no
 plugin and no eval in its Organization has nothing to run yet: the tab says how
 to get a first test instead, from an answer's **Make a test case**, from a
 plugin that carries cases, or with `stigmer push eval`. **Run evals** is shown
-to people who can edit the Agent, once there is something to run; on an Agent
-with nothing yet, an editor opens it with **Try a plugin's cases without
-attaching it**, to compare a plugin the Agent does not use. Under **Whose cases
-run** it lists the plugins the Agent uses and the evals of the Organization you
-can see; pick any of them. For `variance-reporter`, that is its plugin `ledger`
-and the eval `variance-reporter-evals`:
+to people who can edit the Agent, once there is something to run. Once the Agent
+has eval runs, the tab opens on the newest run's results, then the past eval
+runs, and folds **Run evals** below them: **Show** opens it. On an Agent with
+nothing yet, an editor opens it with **Try a plugin's cases without attaching
+it**, to compare a plugin the Agent does not use. Under **Whose cases run** it
+lists the plugins the Agent uses and the evals of the Organization you can see;
+pick any of them. For `variance-reporter`, that is its plugin `ledger` and the
+eval `variance-reporter-evals`:
 
 <Screen
   name="eval-run-form"
@@ -240,10 +242,11 @@ narrow it with `--case` or `--tag`, or choose fewer tries or models.
 
 The eval run's results fill in as tries finish: one section per plugin and per
 eval, with the version its tries ran, one row per case, and for each model the
-scores, `Δ` when a plugin is compared, and pass^k. Each try links to its run.
-**Compare** puts two eval runs side by side, case by case, with the cases whose
-score changed highlighted and a plugin or eval whose version changed between the
-two marked; that is how you judge a new version against the last one.
+scores, `Δ` when a plugin is compared, and **Passed every try** (pass^k). Each
+try links to its run. **Compare** puts two eval runs side by side, case by case,
+with the cases whose score changed highlighted and a plugin or eval whose
+version changed between the two marked; that is how you judge a new version
+against the last one.
 
 From the CLI, the command creates the eval run, then follows it: a progress line
 as each try finishes, then the table and a summary line.
@@ -311,11 +314,15 @@ check and why (`criteria: …`). While no try of a case has finished, `PASS^k`
 reads `—` and `NOTES` says no try finished yet. Cases that were not run are
 listed after the table with their reason.
 
-The **Evals** tab reads the same words. Under a failing case's score it says how
-many tries passed and why the first one failed; open the case to see each try's
-own reason and a link to its conversation. A case that no try has finished yet
-reads **Running** or **Not run yet**, never failed, and its score and `PASS^k`
-read `—`.
+The **Evals** tab says the same in the words of the Agent's **Quality** tab. Its
+`PASS^k` column reads **Passed every try**. Under a failing case's score it says
+on how many tries the case failed and why the first one failed, as **Failed on 3
+of 3 tries** and the AI judge's reason; open the case to see each try's own
+reason and a link to its conversation. A case that no try has finished yet reads
+**Running** or **Not run yet**, never failed, and its score and **Passed every
+try** read `—`. An eval run is named by the Agent version it ran, as the Quality
+tab names it (its tag, else the day it was applied), and by when it started, in
+UTC.
 
 The exit code tells a script or a CI job what happened:
 

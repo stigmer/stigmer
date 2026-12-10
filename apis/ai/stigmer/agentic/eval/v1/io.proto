@@ -363,11 +363,13 @@ message SessionEvalCase {
   google.protobuf.Timestamp added_at = 5;
 
   // The newest eval run of the case on the run's agent, finished or not;
-  // empty when none has run it or the caller may not view it.
+  // empty when none of the agent's 50 newest eval runs ran it, or the
+  // caller may not view the one that did.
   //
   // @internal
   // Read from one page of the agent's eval runs, newest first: the first
-  // whose status.evals names this eval with this case, or, while pending,
-  // whose spec.cases name the eval and whose case_glob takes the case.
+  // whose status.evals names this eval with this case, or, while pending
+  // (before its status names any eval), whose spec.cases name the eval and
+  // whose case_glob takes the case.
   string latest_eval_run_id = 6;
 }

@@ -33,8 +33,10 @@
  * since a try gets only those. A setting the server would refuse is named
  * under the form as it is typed; that no plugin or Eval is picked is said
  * only once Run evals is pressed with none, never at rest. Then the past eval runs, newest first, each
- * labelled by the plugin, or by the agent version and the plugin it
- * compared, and when it started, listed again while any of them runs (a
+ * labelled by the plugin, or by the agent version (named as the agent's
+ * Quality tab names it, `useVersionName`: its tag, else "applied" and its
+ * day) and the plugin it compared, and when it started in the Quality
+ * tab's `YYYY-MM-DD HH:MM UTC`, listed again while any of them runs (a
  * read again that fails keeps the last list with a small notice; only a
  * first read that fails shows the error alone); the eval run opened
  * ({@link EvalRunResults}); and Compare, which puts two eval runs side by
@@ -42,6 +44,15 @@
  * version is judged against the last, marks a source whose version differs
  * between them, and
  * shows a read that failed rather than loading forever.
+ *
+ * On an agent with eval runs to show, the order turns over, because a
+ * builder who comes from an answer's Run it now comes for the result: the
+ * eval run opened (the newest unless one was picked) first, then the past
+ * eval runs and Compare, then Run evals, folded with what an eval run is
+ * inside it for an editor (Show opens it), or what an eval run is alone
+ * for a viewer. Picking a past eval run or starting one brings its results
+ * into view. An agent with nothing run yet keeps the order above, and its
+ * first-test block (stigmer/stigmer#3722) is unchanged.
  *
  * The form and an eval run's Cancel are gated on `can_edit` on the agent
  * or plugin, failing closed: they show only once the check answers yes,
@@ -52,7 +63,7 @@
  * All visual properties flow through `--stgm-*` tokens.
  */
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
@@ -67,6 +78,9 @@ import { usePluginList } from "../plugin/usePluginList.js";
 import { Section } from "../resource-detail/Section.js";
 import { Switch } from "../switch/Switch.js";
 import { useEvals } from "./useEvals.js";
+import { prefersReducedMotion } from "../internal/motion-preference.js";
+import { utcMinuteOf } from "../score/quality-view.js";
+import { useVersionName, type VersionNamer } from "../score/useVersionName.js";
 import { Button } from "../button/Button.js";
 import {
   DEFAULT_EVAL_FORM,
@@ -206,17 +220,22 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
     isLoadingMore,
     loadMoreError,
   } = useEvalRuns(kind === "agent" ? { agentId: id } : { pluginId: id });
+  const nameVersion = useVersionName(
+    kind === "agent" ? (meta?.org ?? null) : null,
+    kind === "agent" ? (meta?.slug ?? null) : null,
+  );
   const [selected, setSelected] = useState<string | null>(
     initialEvalRunId ?? null,
   );
   const shown = selected ?? evalRuns[0]?.metadata?.id ?? null;
+  const resultsRef = useRef<HTMLDivElement>(null);
+  // A run picked or started asks for its results to be brought into view
+  // once they are drawn on top (the effect below); jsdom has no scrolling,
+  // hence the optional call.
+  const wantsResultsInView = useRef(false);
   // An editor of an agent with nothing to run may still try a plugin's cases
   // on it without attaching the plugin: the form opens on asking.
   const [comparing, setComparing] = useState(false);
-  const onStarted = (started: EvalRun): void => {
-    setSelected(started.metadata?.id ?? null);
-    refetch();
-  };
   // An agent has something to run once it attaches a plugin or its
   // organization holds an Eval the caller may view. Until the Evals are
   // read, and when they could not be, the tab keeps its usual layout.
@@ -233,78 +252,47 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
       ? attached.length > 0 || evalSlugs.length > 0 || comparing
       : suite !== undefined && suite.caseCount > 0);
   const showPast = !(nothingToRun && !isLoading && error === null && evalRuns.length === 0);
+  // An agent with eval runs to show opens on the result (the module header).
+  const runsFirst = kind === "agent" && !nothingToRun && evalRuns.length > 0;
+  // Until the first reads answer, an agent's tab cannot know its order, so
+  // it draws neither and never turns over in front of the person.
+  const settling =
+    kind === "agent" && evalRuns.length === 0 && error === null && (isLoading || evalsLoading);
+  const onStarted = (started: EvalRun): void => {
+    wantsResultsInView.current = true;
+    setSelected(started.metadata?.id ?? null);
+    refetch();
+  };
+  const onSelect = (evalRunId: string): void => {
+    wantsResultsInView.current = true;
+    setSelected(evalRunId);
+  };
+  // Brought into view only where the results sit on top: an editor's first
+  // run turns the tab over and is scrolled to once it has; the plugin tab
+  // and an agent with nothing to run keep their order and scroll nothing.
+  useEffect(() => {
+    if (!wantsResultsInView.current || !runsFirst || shown === null) return;
+    wantsResultsInView.current = false;
+    resultsRef.current?.scrollIntoView?.({
+      block: "start",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [runsFirst, shown]);
 
-  return (
-    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
-      {kind === "plugin" ? (
-        <SuiteSummary suite={suite} />
-      ) : nothingToRun ? (
-        <FirstEval
-          agentSlug={slug}
-          onOpenPlugins={onOpenPlugins}
-          onOpenConversations={onOpenConversations}
-          onCompare={
-            canEdit && id !== "" && !comparing
-              ? () => setComparing(true)
-              : undefined
-          }
-        />
-      ) : (
-        <AboutEvalRunsOnAgent />
-      )}
-      {canRun && (
-        <RunEvalsForm
-          subject={subject}
-          attached={attached}
-          evalSlugs={evalSlugs}
-          onStarted={onStarted}
-        />
-      )}
-      {showPast && (
-      <Section
-        title="Past eval runs"
-        count={evalRuns.length}
-        countIsLowerBound={hasMore}
-        flush
-      >
-        {isLoading ? (
-          <p className="stg:px-3 stg:py-2.5 stg:text-xs stg:text-muted-foreground">
-            Loading eval runs…
-          </p>
-        ) : evalRuns.length > 0 ? (
-          <>
-            {error !== null && (
-              <p className="stg:px-3 stg:pt-2.5 stg:text-xs stg:text-status-degraded">
-                Could not refresh the eval runs ({error.message}); this is the
-                last list read.
-              </p>
-            )}
-            <EvalRunList
-              evalRuns={evalRuns}
-              pluginName={slug}
-              selected={shown}
-              onSelect={setSelected}
-            />
-            <LoadMoreFooter
-              className="stg:px-3 stg:pb-2.5"
-              hasMore={hasMore}
-              loadMore={loadMore}
-              isLoadingMore={isLoadingMore}
-              loadMoreError={loadMoreError}
-            />
-          </>
-        ) : error !== null ? (
-          <div className="stg:p-3">
-            <ErrorMessage error={error} title="Couldn't load the evals." retry={refetch} />
-          </div>
-        ) : (
-          <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-muted-foreground">
-            No eval runs yet.
-          </p>
-        )}
-      </Section>
-      )}
-      {shown !== null && (
+  if (settling) {
+    return (
+      <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+        <p className="stg:text-xs stg:text-muted-foreground">Loading eval runs…</p>
+      </div>
+    );
+  }
+
+  // One list of keyed parts, ordered for the layout: when an editor's first
+  // run turns the tab over, the form is the same element moved, so it keeps
+  // what was typed and stays open.
+  const results =
+    shown !== null ? (
+      <div key="results" ref={resultsRef}>
         <EvalRunResults
           key={shown}
           evalRunId={shown}
@@ -312,39 +300,181 @@ export function EvalRunsTab(props: EvalRunsTabProps) {
           canEdit={canEdit}
           onNavigateToRun={onNavigateToRun}
           onChanged={refetch}
+          nameVersion={nameVersion}
         />
-      )}
-      {evalRuns.length >= 2 && (
-        <CompareEvalRuns evalRuns={evalRuns} pluginName={slug} />
-      )}
+      </div>
+    ) : null;
+  const pastSection = showPast ? (
+    <PastEvalRuns
+      key="past"
+      evalRuns={evalRuns}
+      pluginName={slug}
+      selected={shown}
+      onSelect={onSelect}
+      nameVersion={nameVersion}
+      isLoading={isLoading}
+      error={error}
+      refetch={refetch}
+      hasMore={hasMore}
+      loadMore={loadMore}
+      isLoadingMore={isLoadingMore}
+      loadMoreError={loadMoreError}
+    />
+  ) : null;
+  const compare =
+    evalRuns.length >= 2 ? (
+      <CompareEvalRuns key="compare" evalRuns={evalRuns} pluginName={slug} nameVersion={nameVersion} />
+    ) : null;
+  // What the tab is about: the plugin's suite, the ways to a first test, or
+  // what an eval run is (inside the folded form for an editor once runs
+  // show, so not here then).
+  const about =
+    kind === "plugin" ? (
+      <SuiteSummary key="about" suite={suite} />
+    ) : nothingToRun ? (
+      <FirstEval
+        key="about"
+        agentSlug={slug}
+        onOpenPlugins={onOpenPlugins}
+        onOpenConversations={onOpenConversations}
+        onCompare={
+          canEdit && id !== "" && !comparing
+            ? () => setComparing(true)
+            : undefined
+        }
+      />
+    ) : runsFirst && canRun ? null : (
+      <AboutEvalRunsOnAgent key="about" />
+    );
+  const form = canRun ? (
+    <RunEvalsForm
+      key="form"
+      subject={subject}
+      attached={attached}
+      evalSlugs={evalSlugs}
+      onStarted={onStarted}
+      foldable={runsFirst}
+      intro={runsFirst ? <AboutEvalRunsText /> : undefined}
+    />
+  ) : null;
+  const parts = runsFirst
+    ? [results, pastSection, compare, about, form]
+    : [about, form, pastSection, results, compare];
+
+  return (
+    <div className={cn("stg:flex stg:flex-col stg:gap-6", className)}>
+      {parts}
     </div>
+  );
+}
+
+
+/** The past eval runs, newest first, with their load-more footer. */
+function PastEvalRuns({
+  evalRuns,
+  pluginName: slug,
+  selected,
+  onSelect,
+  nameVersion,
+  isLoading,
+  error,
+  refetch,
+  hasMore,
+  loadMore,
+  isLoadingMore,
+  loadMoreError,
+}: {
+  readonly evalRuns: readonly EvalRun[];
+  readonly pluginName: string;
+  readonly selected: string | null;
+  readonly onSelect: (id: string) => void;
+  readonly nameVersion: VersionNamer;
+  readonly isLoading: boolean;
+  readonly error: Error | null;
+  readonly refetch: () => void;
+  readonly hasMore: boolean;
+  readonly loadMore: () => void;
+  readonly isLoadingMore: boolean;
+  readonly loadMoreError: Error | null;
+}) {
+  return (
+    <Section
+      title="Past eval runs"
+      count={evalRuns.length}
+      countIsLowerBound={hasMore}
+      flush
+    >
+      {isLoading ? (
+        <p className="stg:px-3 stg:py-2.5 stg:text-xs stg:text-muted-foreground">
+          Loading eval runs…
+        </p>
+      ) : evalRuns.length > 0 ? (
+        <>
+          {error !== null && (
+            <p className="stg:px-3 stg:pt-2.5 stg:text-xs stg:text-status-degraded">
+              Could not refresh the eval runs ({error.message}); this is the
+              last list read.
+            </p>
+          )}
+          <EvalRunList
+            evalRuns={evalRuns}
+            pluginName={slug}
+            selected={selected}
+            onSelect={onSelect}
+            nameVersion={nameVersion}
+          />
+          <LoadMoreFooter
+            className="stg:px-3 stg:pb-2.5"
+            hasMore={hasMore}
+            loadMore={loadMore}
+            isLoadingMore={isLoadingMore}
+            loadMoreError={loadMoreError}
+          />
+        </>
+      ) : error !== null ? (
+        <div className="stg:p-3">
+          <ErrorMessage error={error} title="Couldn't load the evals." retry={refetch} />
+        </div>
+      ) : (
+        <p className="stg:px-3 stg:py-2.5 stg:text-sm stg:text-muted-foreground">
+          No eval runs yet.
+        </p>
+      )}
+    </Section>
   );
 }
 
 function AboutEvalRunsOnAgent() {
   return (
     <Section title="About eval runs">
-      <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
-        <p>
-          An eval run runs test cases on the agent itself: its instructions,
-          its tools and all its plugins, each plugin&apos;s cases at the
-          version the agent attaches. Compare a plugin to run each case with
-          and without it, and see whether the agent does better with it.
-          Every eval run is stamped with the agent version it ran, so two
-          versions compare side by side.
-        </p>
-        <p>
-          Cases live in plugins, or in Evals: an evals/ folder of cases
-          pushed to the organization with stigmer push eval, picked below
-          to run on the agent.
-        </p>
-        <p>
-          A plugin&apos;s cases were written for the plugin, not for this
-          agent, so a case can fail because the agent was told to do
-          something else. The case filters leave such a case out.
-        </p>
-      </div>
+      <AboutEvalRunsText />
     </Section>
+  );
+}
+
+/** What an eval run on an agent is, and where its cases come from. */
+function AboutEvalRunsText() {
+  return (
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-muted-foreground">
+      <p>
+        An eval run runs test cases on the agent itself: its instructions,
+        its tools and all its plugins, each plugin&apos;s cases at the
+        version the agent attaches. Compare a plugin to run each case with
+        and without it, and see whether the agent does better with it.
+        Every eval run is stamped with the agent version it ran, so two
+        versions compare side by side.
+      </p>
+      <p>
+        Cases live in plugins, or in Evals: an evals/ folder of cases
+        pushed to the organization with stigmer push eval, picked below
+        to run on the agent.
+      </p>
+      <p>
+        A plugin&apos;s cases were written for the plugin, not for this
+        agent, so a case can fail because the agent was told to do
+        something else. The case filters leave such a case out.
+      </p>
+    </div>
   );
 }
 
@@ -531,6 +661,8 @@ function RunEvalsForm({
   attached,
   evalSlugs,
   onStarted,
+  foldable = false,
+  intro,
 }: {
   readonly subject: EvalSubjectRef;
   /** On an agent, the slugs of the plugins it attaches. */
@@ -538,8 +670,18 @@ function RunEvalsForm({
   /** On an agent, the slugs of the organization's Evals the caller may view. */
   readonly evalSlugs: readonly string[];
   readonly onStarted: (started: EvalRun) => void;
+  /**
+   * Folds under its heading, Show and Hide toggling it; the form keeps what
+   * was typed while folded. It starts folded when it mounts foldable; a form
+   * already open when it becomes foldable (an editor's first run turning the
+   * tab over) stays open.
+   */
+  readonly foldable?: boolean;
+  /** Shown first inside the form, as what an eval run is when it is folded in with it. */
+  readonly intro?: ReactNode;
 }) {
   const baseId = useId();
+  const [open, setOpen] = useState(!foldable);
   const onAgent = subject.kind === "agent";
   const { start, isStarting, error } = useStartEvalRun();
   const { plugins: orgPlugins } = usePluginList(onAgent ? subject.org : null, {
@@ -637,8 +779,35 @@ function RunEvalsForm({
   );
 
   return (
-    <Section title="Run evals">
-      <div className="stg:flex stg:flex-col stg:gap-4">
+    <Section
+      title="Run evals"
+      headerActions={
+        foldable ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-expanded={open}
+            aria-controls={`${baseId}-body`}
+            aria-label={open ? "Hide Run evals" : "Show Run evals"}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "Hide" : "Show"}
+          </Button>
+        ) : undefined
+      }
+    >
+      {!open && (
+        <p className="stg:text-xs stg:text-muted-foreground">
+          Run the test cases again on the agent as it is now, or compare it
+          with a plugin.
+        </p>
+      )}
+      <div
+        id={`${baseId}-body`}
+        hidden={!open}
+        className={cn(open ? "stg:flex" : "stg:hidden", "stg:flex-col stg:gap-4")}
+      >
+        {intro}
         <p className="stg:text-xs stg:text-muted-foreground">
           {onAgent
             ? "Every case runs on the agent as it runs, or on each model you pick, on the agent's current version."
@@ -881,11 +1050,13 @@ function EvalRunList({
   pluginName,
   selected,
   onSelect,
+  nameVersion,
 }: {
   readonly evalRuns: readonly EvalRun[];
   readonly pluginName: string;
   readonly selected: string | null;
   readonly onSelect: (id: string) => void;
+  readonly nameVersion: VersionNamer;
 }) {
   return (
     <ul
@@ -911,7 +1082,7 @@ function EvalRunList({
                   : "stg:text-muted-foreground",
               )}
             >
-              {evalRunSummary(evalRun, pluginName)}
+              {evalRunSummary(evalRun, pluginName, nameVersion)}
             </button>
           </li>
         );
@@ -925,12 +1096,12 @@ function EvalRunList({
  * passed, the difference when it compares, the cost; before any case has
  * finished, that no case has, never "0/0 passed".
  */
-function evalRunSummary(evalRun: EvalRun, pluginName: string): string {
+function evalRunSummary(evalRun: EvalRun, pluginName: string, nameVersion: VersionNamer): string {
   const status = evalRun.status;
   const aggregates = status?.aggregates;
   const finished = (aggregates?.casesTotal ?? 0) > 0;
   const parts = [
-    evalRunLabelOf(evalRun, pluginName),
+    evalRunLabelOf(evalRun, pluginName, utcMinuteOf, nameVersion),
     phaseLabel(status?.phase ?? EvalRunPhase.unspecified),
     ...(finished
       ? [
@@ -947,9 +1118,11 @@ function evalRunSummary(evalRun: EvalRun, pluginName: string): string {
 function CompareEvalRuns({
   evalRuns,
   pluginName,
+  nameVersion,
 }: {
   readonly evalRuns: readonly EvalRun[];
   readonly pluginName: string;
+  readonly nameVersion: VersionNamer;
 }) {
   const baseId = useId();
   const [beforeId, setBeforeId] = useState(evalRuns[1]?.metadata?.id ?? "");
@@ -969,7 +1142,7 @@ function CompareEvalRuns({
     (after.evalRun !== null && isComparing(after.evalRun));
   const heading = (label: string, evalRun: EvalRun | null): string =>
     evalRun !== null && isAboutAgent(evalRun)
-      ? `${label} (version ${shortVersion(evalRunVersionOf(evalRun))})`
+      ? `${label} (version ${versionWords(evalRunVersionOf(evalRun), nameVersion)})`
       : label;
 
   const picker = (
@@ -989,7 +1162,7 @@ function CompareEvalRuns({
       >
         {evalRuns.map((evalRun) => (
           <option key={evalRun.metadata?.id} value={evalRun.metadata?.id ?? ""}>
-            {evalRunSummary(evalRun, pluginName)}
+            {evalRunSummary(evalRun, pluginName, nameVersion)}
           </option>
         ))}
       </Select>
@@ -1171,3 +1344,8 @@ function CompareSectionView({
 }
 
 const CELL_CLASS = "stg:px-2 stg:py-1.5";
+
+/** A version in words: the namer's for a stamped one, "current" before the server stamps it. */
+function versionWords(hash: string, nameVersion: VersionNamer): string {
+  return hash === "" ? shortVersion(hash) : nameVersion(hash);
+}

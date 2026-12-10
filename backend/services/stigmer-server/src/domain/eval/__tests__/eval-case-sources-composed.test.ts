@@ -4,8 +4,9 @@
  * Under the BUILT-IN posture, with Carol, who founded the organization,
  * and Dave, a member:
  *
- *   - a case Carol adds from her conversation's answer is named after the
- *     conversation's title, its source (the run, the conversation, when) is
+ *   - a case Carol builds or adds from her conversation's answer is named
+ *     after the conversation's title (after the request while the title is
+ *     still the placeholder an untitled session carries), its source (the run, the conversation, when) is
  *     in the eval's status, and the conversation lists it with its eval;
  *   - a later push that keeps the case keeps its source, a push of the
  *     same folder keeps it, and a push without the case drops it, so the
@@ -24,7 +25,13 @@
  *     case); another case's run and another agent's are not it; a case
  *     with none has none;
  *   - an organization holding more evals than the scan reads logs one
- *     warning naming it and still answers from the newest.
+ *     warning naming it and still answers from the newest;
+ *   - a case whose conversation is gone is named after its request, and a
+ *     fault reading the conversation is an internal fault, building a case
+ *     or listing a conversation's cases;
+ *   - a conversation's cases list newest first; a conversation that is not
+ *     there is not found; a case whose run is gone has no eval run; a fault
+ *     reading the evals, a case's run or its agent's eval runs is internal.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,6 +67,7 @@ import { baseConfig, fakeJwt, fakeVerifier, silentLogger, transportFor } from ".
 import type { ServerExtension } from "../../../extensions/registry.js";
 import { RunEventsBuilder, appendRunEvents } from "../../session/events/__tests__/run-events-fixture.js";
 import { organizationId, seedOrganizations } from "../../organization/__tests__/support.js";
+import { AUTO_CREATED_SESSION_SUBJECT } from "../../run/create-steps.js";
 import { EVAL_CASES_BY_SESSION_SCAN_CAP } from "../constants.js";
 
 const CAROL = "fake|carol";
@@ -183,6 +191,15 @@ describe("an eval's case sources (built-in posture, composed server)", () => {
     expect(listed.entries.map((e) => [e.evalId, e.evalSlug, e.caseName, e.runId, e.latestEvalRunId])).toEqual([
       [added.metadata?.id, slug, "overall-budget-status-check", runId, ""],
     ]);
+  });
+
+  it("names a built case after the conversation's title, and after the request while the title is still the placeholder", async () => {
+    const titled = await seedTurn(server, orgId, "ses_built_titled", { owner: carolId, subject: TITLE });
+    expect((await carolQuery().buildCaseFromRun({ runId: titled })).caseName).toBe("overall-budget-status-check");
+    const untitled = await seedTurn(server, orgId, "ses_placeholder", { owner: carolId, subject: AUTO_CREATED_SESSION_SUBJECT });
+    expect((await carolQuery().buildCaseFromRun({ runId: untitled })).caseName).toBe("how-is-the-budget-doing-overall");
+    const added = await carolEvals().addCaseFromRun({ runId: untitled, eval: { org: ORG, slug: "placeholder-evals" } });
+    expect(added.status?.caseSources.map((s) => s.caseName)).toEqual(["how-is-the-budget-doing-overall"]);
   });
 
   it("keeps a source through a push that keeps its case and one of the same folder, and drops it with its case", async () => {
@@ -315,6 +332,78 @@ describe("an eval's case sources (trusted-local, composed server)", () => {
     const noneRun = await seedTurn(server, orgId, "ses_no_eval_run", { agentId: "agt_budget" });
     await evals.addCaseFromRun({ runId: noneRun, eval: { org: orgId, slug: "latest-evals" }, caseName: "never-ran" });
     expect((await query.listCasesBySession({ sessionId: "ses_no_eval_run" })).entries.map((e) => [e.caseName, e.latestEvalRunId])).toEqual([["never-ran", ""]]);
+  });
+
+  /** Runs `call` with the store's read of `kind` failing. */
+  async function withFailingRead<T>(kind: ApiResourceKind, call: () => Promise<T>): Promise<T> {
+    const getResource = server.store.getResource.bind(server.store);
+    server.store.getResource = (async (...args: Parameters<typeof getResource>) => {
+      if (args[0] === kind) {
+        throw new Error("disk unavailable");
+      }
+      return getResource(...args);
+    }) as typeof server.store.getResource;
+    try {
+      return await call();
+    } finally {
+      server.store.getResource = getResource;
+    }
+  }
+
+  it("names a case after the request once its conversation is gone, and answers a fault reading the conversation as internal", async () => {
+    const query = createClient(EvalQueryController, transport);
+    const runId = await seedTurn(server, orgId, "ses_gone_title", { subject: "Gone Title" });
+    await server.store.deleteResource(ApiResourceKind.session, "ses_gone_title");
+    expect((await query.buildCaseFromRun({ runId })).caseName).toBe("how-is-the-budget-doing-overall");
+
+    const faulted = await seedTurn(server, orgId, "ses_fault_title", { subject: "Fault Title" });
+    expect((await failureOf(withFailingRead(ApiResourceKind.session, () => query.buildCaseFromRun({ runId: faulted })))).code).toBe(Code.Internal);
+    expect((await failureOf(withFailingRead(ApiResourceKind.session, () => query.listCasesBySession({ sessionId: "ses_fault_title" })))).code).toBe(
+      Code.Internal,
+    );
+  });
+
+  /** Runs `call` with the store's indexed reads of `kind` failing. */
+  async function withFailingQuery<T>(kind: ApiResourceKind, call: () => Promise<T>): Promise<T> {
+    const queryResources = server.store.queryResources.bind(server.store);
+    server.store.queryResources = (async (...args: Parameters<typeof queryResources>) => {
+      if (args[0].kind === kind) {
+        throw new Error("disk unavailable");
+      }
+      return queryResources(...args);
+    }) as typeof server.store.queryResources;
+    try {
+      return await call();
+    } finally {
+      server.store.queryResources = queryResources;
+    }
+  }
+
+  it("lists a conversation's cases newest first, says a gone conversation is not found, and a gone run has no eval run", async () => {
+    const query = createClient(EvalQueryController, transport);
+    const evals = createClient(EvalCommandController, transport);
+    expect((await failureOf(query.listCasesBySession({ sessionId: "ses_never_was" }))).code).toBe(Code.NotFound);
+
+    const runId = await seedTurn(server, orgId, "ses_two_cases", { agentId: "agt_two" });
+    await evals.addCaseFromRun({ runId, eval: { org: orgId, slug: "two-first" }, caseName: "older" });
+    await evals.addCaseFromRun({ runId, eval: { org: orgId, slug: "two-second" }, caseName: "newer" });
+    expect((await query.listCasesBySession({ sessionId: "ses_two_cases" })).entries.map((e) => [e.evalSlug, e.caseName])).toEqual([
+      ["two-second", "newer"],
+      ["two-first", "older"],
+    ]);
+
+    await server.store.deleteResource(ApiResourceKind.run, runId);
+    expect((await query.listCasesBySession({ sessionId: "ses_two_cases" })).entries.map((e) => e.latestEvalRunId)).toEqual(["", ""]);
+  });
+
+  it("answers a fault reading the evals, a case's run or its agent's eval runs as internal", async () => {
+    const query = createClient(EvalQueryController, transport);
+    const runId = await seedTurn(server, orgId, "ses_faults", { agentId: "agt_faults" });
+    await createClient(EvalCommandController, transport).addCaseFromRun({ runId, eval: { org: orgId, slug: "fault-evals" }, caseName: "faulted" });
+    const list = () => query.listCasesBySession({ sessionId: "ses_faults" });
+    expect((await failureOf(withFailingQuery(ApiResourceKind.eval, list))).code).toBe(Code.Internal);
+    expect((await failureOf(withFailingRead(ApiResourceKind.run, list))).code).toBe(Code.Internal);
+    expect((await failureOf(withFailingQuery(ApiResourceKind.eval_run, list))).code).toBe(Code.Internal);
   });
 
   it("reads at most the scan's cap of an organization's evals, says so once, and answers from the newest", async () => {

@@ -19,10 +19,10 @@
  *     candidates, never the organization's every eval;
  *   - each kept case's run, for the agent it ran, then one page of that
  *     agent's eval runs (the eval run list index's agent key, newest
- *     first), narrowed by the read scope too: the first that ran the case
- *     (status.evals names the eval and the case) or, still pending, was
- *     asked to (spec.cases names the eval and case_glob takes the case) is
- *     the case's newest eval run.
+ *     first, EVAL_CASES_BY_SESSION_EVAL_RUNS of them), narrowed by the read
+ *     scope too: the first that ran the case (status.evals names the eval
+ *     and the case) or, still pending, was asked to (spec.cases names the
+ *     eval and case_glob takes the case) is the case's newest eval run.
  *
  * Proven by __tests__/eval-case-sources-composed.test.ts and the eval
  * conformance suites.
@@ -42,6 +42,7 @@ import type {
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
@@ -219,8 +220,9 @@ async function evalRunsOfAgent(deps: EvalControllerDeps, caller: CallerIdentity,
 
 /**
  * Whether the eval run ran the case: its status names the eval with the
- * case; or, before its status names any eval, its spec asks for the eval
- * and its case glob takes the case.
+ * case; or, still pending (its status names no eval yet), its spec asks for
+ * the eval and its case glob takes the case. One that ended before it
+ * planned any case ran nothing.
  */
 export function ranCase(evalRun: EvalRun, entry: Pick<SessionEvalCase, "evalId" | "evalSlug" | "caseName">): boolean {
   const evals = evalRun.status?.evals ?? [];
@@ -229,6 +231,7 @@ export function ranCase(evalRun: EvalRun, entry: Pick<SessionEvalCase, "evalId" 
       (ranEval) => ranEval.evalId === entry.evalId && ranEval.cases.some((ranCaseEntry) => ranCaseEntry.caseName === entry.caseName),
     );
   }
+  if (evalRun.status?.phase !== EvalRunPhase.pending) return false;
   const spec = evalRun.spec;
   const asksForEval = (spec?.cases ?? []).some(
     (source) =>

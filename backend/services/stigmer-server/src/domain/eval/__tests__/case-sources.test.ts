@@ -6,9 +6,12 @@
  *     listed summary; adds the one an add from a run hands in; keeps one
  *     source per case name, the latest; and keeps the newest 200;
  *   - ranCase (cases-by-session.ts): an eval run ran a case when its status
- *     names the eval with the case; before its status names any eval, when
- *     its spec asks for the eval (by id, or by slug with no id) and its case
- *     glob takes the case.
+ *     names the eval with the case; while pending, when its spec asks for
+ *     the eval (by id, or by slug with no id) and its case glob takes the
+ *     case; one that ended before planning ran nothing;
+ *   - defaultCaseName (case-from-run.ts): an unnamed case is named after the
+ *     conversation's title, else, when there is none or it has no letters
+ *     or digits, after the request.
  */
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
@@ -18,9 +21,11 @@ import { EvalCaseSourceSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/s
 import type { EvalCaseSource } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 
 import { openArchiveFiles } from "../../../archive/open-files.js";
 import { writeArchive } from "../../../archive/write.js";
+import { DEFAULT_CASE_NAME, defaultCaseName } from "../case-from-run.js";
 import { ranCase } from "../cases-by-session.js";
 import { EVAL_MAX_CASE_SOURCES, caseSourcesOf } from "../push.js";
 
@@ -86,12 +91,30 @@ describe("ranCase", () => {
   it("reads a pending run from its spec: the eval by id or slug, and a glob that takes the case", () => {
     const byId = { case: "eval" as const, value: { id: "evl_1" } };
     const bySlug = { case: "eval" as const, value: { slug: "budget-evals" } };
-    expect(ranCase(evalRun({ spec: { cases: [{ source: byId }], caseGlob: ENTRY.caseName } }), ENTRY)).toBe(true);
-    expect(ranCase(evalRun({ spec: { cases: [{ source: bySlug }], caseGlob: "overall-*" } }), ENTRY)).toBe(true);
-    expect(ranCase(evalRun({ spec: { cases: [{ source: bySlug }] } }), ENTRY)).toBe(true);
-    expect(ranCase(evalRun({ spec: { cases: [{ source: byId }], caseGlob: "other-*" } }), ENTRY)).toBe(false);
-    expect(ranCase(evalRun({ spec: { cases: [{ source: { case: "eval", value: { id: "evl_2", slug: "budget-evals" } } }] } }), ENTRY)).toBe(false);
-    expect(ranCase(evalRun({ spec: { cases: [{ source: { case: "plugin", value: { slug: "budget-evals" } } }] } }), ENTRY)).toBe(false);
-    expect(ranCase(evalRun({ spec: {} }), ENTRY)).toBe(false);
+    const pending = { phase: EvalRunPhase.pending };
+    expect(ranCase(evalRun({ spec: { cases: [{ source: byId }], caseGlob: ENTRY.caseName }, status: pending }), ENTRY)).toBe(true);
+    expect(ranCase(evalRun({ spec: { cases: [{ source: bySlug }], caseGlob: "overall-*" }, status: pending }), ENTRY)).toBe(true);
+    expect(ranCase(evalRun({ spec: { cases: [{ source: bySlug }] }, status: pending }), ENTRY)).toBe(true);
+    expect(ranCase(evalRun({ spec: { cases: [{ source: byId }], caseGlob: "other-*" }, status: pending }), ENTRY)).toBe(false);
+    expect(ranCase(evalRun({ spec: { cases: [{ source: { case: "eval", value: { id: "evl_2", slug: "budget-evals" } } }] }, status: pending }), ENTRY)).toBe(false);
+    expect(ranCase(evalRun({ spec: { cases: [{ source: { case: "plugin", value: { slug: "budget-evals" } } }] }, status: pending }), ENTRY)).toBe(false);
+    expect(ranCase(evalRun({ spec: {}, status: pending }), ENTRY)).toBe(false);
+  });
+
+  it("counts no run that ended before it planned a case, whatever its spec asked for", () => {
+    const asked = { cases: [{ source: { case: "eval" as const, value: { id: "evl_1" } } }], caseGlob: ENTRY.caseName };
+    for (const phase of [EvalRunPhase.failed, EvalRunPhase.partial]) {
+      expect(ranCase(evalRun({ spec: asked, status: { phase } }), ENTRY)).toBe(false);
+    }
+  });
+});
+
+describe("defaultCaseName", () => {
+  it("names a case after the conversation's title, else after the request", () => {
+    expect(defaultCaseName("Overall Budget Status Check", "How is the budget doing?")).toBe("overall-budget-status-check");
+    expect(defaultCaseName("", "How is the budget doing?")).toBe("how-is-the-budget-doing");
+    expect(defaultCaseName("   ", "How is the budget doing?")).toBe("how-is-the-budget-doing");
+    expect(defaultCaseName("✓ ✓", "How is the budget doing?")).toBe("how-is-the-budget-doing");
+    expect(defaultCaseName("", "")).toBe(DEFAULT_CASE_NAME);
   });
 });

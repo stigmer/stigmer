@@ -1,6 +1,7 @@
 // Command-level contract for the `stigmer runs` group: each verb hands the run
 // id and its flags to the right resource call and prints the success line the
-// group promises on stderr; `cancel` names the turns it stopped, and says so when the run had already ended; `approve` passes an
+// group promises on stderr; `cancel` names the turns it stopped, and every
+// control verb says so when the run had already ended; `approve` passes an
 // absent --tool-call as empty and reports the answer; `logs`, `trace` and
 // `scores` pass their flags through. The backend and the run resources are
 // replaced at their module seams (the commands import them lazily); the
@@ -60,10 +61,10 @@ beforeEach(() => {
     stderr.push(String(chunk));
     return true;
   });
-  control.cancelRun.mockResolvedValue({ phase: "cancelled", wasAlreadyTerminal: false, stoppedRunIds: ["run_1", "run_2"] });
-  control.terminateRun.mockResolvedValue({ phase: "terminated" });
-  control.pauseRun.mockResolvedValue({ phase: "paused" });
-  control.resumeRun.mockResolvedValue({ phase: "running" });
+  control.cancelRun.mockResolvedValue({ phase: "cancelled", alreadyEnded: false, stoppedRunIds: ["run_1", "run_2"] });
+  control.terminateRun.mockResolvedValue({ phase: "terminated", alreadyEnded: false });
+  control.pauseRun.mockResolvedValue({ phase: "paused", alreadyEnded: false });
+  control.resumeRun.mockResolvedValue({ phase: "running", alreadyEnded: false });
   approve.approveAgentToolCall.mockResolvedValue({ toolUseId: "run_1.c1", toolName: "delete", answer: "deny" });
   logs.streamRunLogs.mockResolvedValue(undefined);
   trace.traceRun.mockResolvedValue(undefined);
@@ -83,15 +84,28 @@ describe("stigmer runs cancel | terminate | pause | resume", () => {
   });
 
   it("names no stopped turns when the interrupt stopped none", async () => {
-    control.cancelRun.mockResolvedValue({ phase: "cancelled", wasAlreadyTerminal: false, stoppedRunIds: [] });
+    control.cancelRun.mockResolvedValue({ phase: "cancelled", alreadyEnded: false, stoppedRunIds: [] });
     const out = await runs("cancel", "run_1");
     expect(out).toContain("Run cancelled: run_1 (phase: cancelled)");
   });
 
   it("says when the run had already ended", async () => {
-    control.cancelRun.mockResolvedValue({ phase: "completed", wasAlreadyTerminal: true, stoppedRunIds: [] });
+    control.cancelRun.mockResolvedValue({ phase: "completed", alreadyEnded: true, stoppedRunIds: [] });
     const out = await runs("cancel", "run_1");
     expect(out).toContain("Run already ended: run_1 (phase: completed)");
+  });
+
+  // stigmer#3726: the turn may end on its own as the verb acts on it; the
+  // server then answers the run as it ended, and the line says so.
+  it.each([
+    ["terminate", control.terminateRun],
+    ["pause", control.pauseRun],
+    ["resume", control.resumeRun],
+  ])("says when the run ended on its own before %s reached it", async (verb, call) => {
+    call.mockResolvedValue({ phase: "completed", alreadyEnded: true });
+    const out = await runs(verb, "run_1");
+    expect(out).toContain("Run already ended: run_1 (phase: completed)");
+    expect(out).not.toMatch(/Run (terminated|paused|resumed)/);
   });
 
   it("terminates with the reason", async () => {
@@ -194,7 +208,7 @@ describe("CLI-02 the runs verbs print their result as JSON with -o json", () => 
   });
 
   it("prints a run that had already ended as a warning with no stopped turns", async () => {
-    control.cancelRun.mockResolvedValue({ phase: "completed", wasAlreadyTerminal: true, stoppedRunIds: [] });
+    control.cancelRun.mockResolvedValue({ phase: "completed", alreadyEnded: true, stoppedRunIds: [] });
     await runs("cancel", "run_1", "--json");
     expect(printed()).toMatchObject({ status: "warning", data: { runId: "run_1", phase: "completed", stoppedRunIds: [] } });
   });
@@ -202,6 +216,12 @@ describe("CLI-02 the runs verbs print their result as JSON with -o json", () => 
   it.each([["terminate"], ["pause"], ["resume"]])("prints %s's phase", async (verb) => {
     await runs(verb, "run_1", "-o", "json");
     expect(printed()).toMatchObject({ status: "success", data: { runId: "run_1" } });
+  });
+
+  it("prints a run that ended before terminate reached it as a warning with the same fields", async () => {
+    control.terminateRun.mockResolvedValue({ phase: "completed", alreadyEnded: true });
+    await runs("terminate", "run_1", "-o", "json");
+    expect(printed()).toEqual(expect.objectContaining({ status: "warning", data: { runId: "run_1", phase: "completed" } }));
   });
 
   it("prints approve's answer", async () => {

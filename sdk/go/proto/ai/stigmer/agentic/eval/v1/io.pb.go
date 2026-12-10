@@ -1213,7 +1213,8 @@ type SessionEvalCase struct {
 	// When the case was added.
 	AddedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
 	// The newest eval run of the case on the run's agent, finished or not;
-	// empty when none has run it or the caller may not view it.
+	// empty when none of the agent's 50 newest eval runs ran it, or the
+	// caller may not view the one that did.
 	LatestEvalRunId string `protobuf:"bytes,6,opt,name=latest_eval_run_id,json=latestEvalRunId,proto3" json:"latest_eval_run_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

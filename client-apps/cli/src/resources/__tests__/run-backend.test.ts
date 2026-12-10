@@ -14,7 +14,9 @@
 // two, run_host waiting on a call of the host app's own tool and one ask,
 // run_host_only on such a call alone, run_long holding one long message,
 // run_chat a message and no tool call; run_empty has no events,
-// run_orphan names no session.
+// run_orphan names no session. run_race finishes on its own while a cancel
+// stops its session, and run_ended has ended by the time terminate, pause
+// or resume reach it (stigmer#3726).
 
 import { create } from "@bufbuild/protobuf";
 import type { ConnectRouter } from "@connectrpc/connect";
@@ -103,6 +105,11 @@ function runOf(id: string, phaseOf: RunPhase, session = "ses_1"): Run {
   });
 }
 
+// What the server answers a control verb: run_ended as it ended, any other run in the verb's phase.
+function endedOr(id: string, verbPhase: RunPhase): RunPhase {
+  return id === "run_ended" ? RunPhase.RUN_COMPLETED : verbPhase;
+}
+
 function controlResult(phaseOf: RunPhase) {
   return create(RunSchema, { metadata: { id: "run_1" }, status: { phase: phaseOf } });
 }
@@ -118,15 +125,17 @@ beforeAll(async () => {
             return runOf("run_live", interrupts.length > 0 ? RunPhase.RUN_CANCELLED : RunPhase.RUN_IN_PROGRESS);
           case "run_orphan":
             return runOf("run_orphan", RunPhase.RUN_IN_PROGRESS, "");
+          case "run_race":
+            return runOf("run_race", interrupts.length > 0 ? RunPhase.RUN_COMPLETED : RunPhase.RUN_IN_PROGRESS);
           default:
             return runOf(req.value, RunPhase.RUN_WAITING_FOR_APPROVAL);
         }
       },
     });
     router.service(RunCommandController, {
-      terminate: (req) => (agentControl.push({ verb: "terminate", id: req.id, reason: req.reason }), controlResult(RunPhase.RUN_TERMINATED)),
-      pause: (req) => (agentControl.push({ verb: "pause", id: req.id, reason: req.reason }), controlResult(RunPhase.RUN_PAUSED)),
-      resume: (req) => (agentControl.push({ verb: "resume", id: req.id, reason: "" }), controlResult(RunPhase.RUN_IN_PROGRESS)),
+      terminate: (req) => (agentControl.push({ verb: "terminate", id: req.id, reason: req.reason }), controlResult(endedOr(req.id, RunPhase.RUN_TERMINATED))),
+      pause: (req) => (agentControl.push({ verb: "pause", id: req.id, reason: req.reason }), controlResult(endedOr(req.id, RunPhase.RUN_PAUSED))),
+      resume: (req) => (agentControl.push({ verb: "resume", id: req.id, reason: "" }), controlResult(endedOr(req.id, RunPhase.RUN_IN_PROGRESS))),
     });
     router.service(SessionQueryController, {
       listEvents: (req) => ({
@@ -164,14 +173,20 @@ afterAll(async () => {
 describe("lifecycle control", () => {
   it("cancels a run by interrupting its session, reporting the phase and every turn stopped", async () => {
     const outcome = await cancelRun(client, "run_live");
-    expect(outcome).toEqual({ phase: "cancelled", wasAlreadyTerminal: false, stoppedRunIds: ["run_live", "run_wait"] });
+    expect(outcome).toEqual({ phase: "cancelled", alreadyEnded: false, stoppedRunIds: ["run_live", "run_wait"] });
     expect(interrupts).toEqual(["ses_1"]);
   });
 
   it("leaves a run that already ended as it is", async () => {
     const outcome = await cancelRun(client, "run_1");
-    expect(outcome).toEqual({ phase: "completed", wasAlreadyTerminal: true, stoppedRunIds: [] });
+    expect(outcome).toEqual({ phase: "completed", alreadyEnded: true, stoppedRunIds: [] });
     expect(interrupts).toEqual([]);
+  });
+
+  it("reports a run that finished on its own while its session was stopped as already ended", async () => {
+    const outcome = await cancelRun(client, "run_race");
+    expect(interrupts).toEqual(["ses_1"]);
+    expect(outcome).toEqual({ phase: "completed", alreadyEnded: true, stoppedRunIds: ["run_live", "run_wait"] });
   });
 
   it("refuses to cancel a run that names no session", async () => {
@@ -180,8 +195,8 @@ describe("lifecycle control", () => {
   });
 
   it("terminates / pauses a run, carrying the reason", async () => {
-    expect(await terminateRun(client, "run_1", "stuck")).toEqual({ phase: "terminated" });
-    expect(await pauseRun(client, "run_1", "maintenance")).toEqual({ phase: "paused" });
+    expect(await terminateRun(client, "run_1", "stuck")).toEqual({ phase: "terminated", alreadyEnded: false });
+    expect(await pauseRun(client, "run_1", "maintenance")).toEqual({ phase: "paused", alreadyEnded: false });
     expect(agentControl).toEqual([
       { verb: "terminate", id: "run_1", reason: "stuck" },
       { verb: "pause", id: "run_1", reason: "maintenance" },
@@ -189,8 +204,14 @@ describe("lifecycle control", () => {
   });
 
   it("resumes a run", async () => {
-    expect(await resumeRun(client, "run_1")).toEqual({ phase: "running" });
+    expect(await resumeRun(client, "run_1")).toEqual({ phase: "running", alreadyEnded: false });
     expect(agentControl).toEqual([{ verb: "resume", id: "run_1", reason: "" }]);
+  });
+
+  it("reports a run that ended before terminate, pause or resume reached it as already ended", async () => {
+    expect(await terminateRun(client, "run_ended", "")).toEqual({ phase: "completed", alreadyEnded: true });
+    expect(await pauseRun(client, "run_ended", "")).toEqual({ phase: "completed", alreadyEnded: true });
+    expect(await resumeRun(client, "run_ended")).toEqual({ phase: "completed", alreadyEnded: true });
   });
 });
 
