@@ -682,7 +682,7 @@ All visual properties flow through `--stgm-*` design tokens.
     makeItYours: { type: "MakeItYoursLinks", description: "Offer the \"Make it yours\" tab, with the host's routes for its acts: drawn first among the tabs for an agent the journey made (an example's agent, or one described in the person's own words) that the viewer may edit (`editable` and the server's `can_edit`). It changes the instructions and adds a ready-made skill through this view's own save, so Overview shows each change at once, and links the launcher for a run on the sample or on the person's own file. The page opens on it only when asked (`activeTab` or `defaultTab` `\"make-it-yours\"`); the console's links say `?tab=make-it-yours`. Without it, no tab.", typeDescriptionLink: "/docs/sdk/react/journey#makeityourslinks" },
     onAgentClick: { type: "(ref: { org: string; slug: string }) => void", description: "Called when an agent this agent lists as a subagent is selected, in its Subagents section or its dependency graph. The host owns the route to that agent's page; without it the rows are not links." },
     onConnectExternal: { type: "(channel: Channel | null) => void", description: "The host's hand-off for redirect-style installs (Slack) from the Channels tab, for a host whose webview cannot open the OAuth popup (the desktop app opens the web console in the system browser). Called with the channel being reconnected, or `null` for a new connection." },
-    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the user opens one of an eval's tries from the Evals tab, or a flagged run from the Quality tab; the host owns the route. Tries and flagged runs are listed without links when omitted." },
+    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the user opens one of an eval's tries from the Evals tab, or a flagged conversation from the Quality tab; the host owns the route. Tries and flagged conversations are listed without links when omitted." },
     onPluginClick: { type: "(ref: { org: string; slug: string }) => void", description: "Called when a plugin is selected: one the agent lists in its Plugins section or its dependency graph. The host owns the route to the plugin's page." },
     onRenamed: { type: "(agent: Agent) => void", description: "Fired with the renamed agent after a rename from the Overview tab's slug field (shown when `editable` and the caller may delete the agent). A host whose address names the slug moves it to the new one; the old slug keeps leading to the agent for 30 days." },
     onResourceLoad: { type: "(meta: { id: string; name: string; slug: string }) => void", description: "Called on every load of the agent: the first, and each refetch after an edit made in this view. Provides its display name, id and current slug for breadcrumbs, document titles, or an address that follows the agent's slug (after a YAML apply renames it, the refetch by the old slug answers the new one), without requiring the consumer to also call useAgent.  Not called on error or not-found states." },
@@ -867,16 +867,28 @@ The agent's identity: face, name, purpose, maker and what it is made of.
 The agent's Quality tab. On top, how the agent's runs went in the active
 organization over the last 7, 30 or 90 days
 ([`AgentQualityReportView`](/docs/sdk/react/score#agentqualityreportview)): pass rates, daily trends, a table by
-agent version and the flagged runs. Below it, AI grading switched on or off, how many runs it
-grades ("one in N runs"), the monthly limit in estimated model spend, the
-judge's model, and this month's spend and counts, with the reason the
-last run picked for grading was not graded.
+agent version and the flagged conversations. Below it, AI grading as one
+settings panel, its switch in the heading as the one decision.
+
+Off, one sentence says what turning it on would do and cost, with the
+settings' values in it ("about 1 in 10 of this agent's finished runs,
+with Claude Sonnet 4.6, up to $10 a month"), and no field looks editable
+while nothing would use it; "Change these settings" opens the grid
+without turning grading on. On, this month's runs graded and spend lead,
+then the settings in one grid: label and help at the left, every control
+the same width at the right, units inside the fields ("1 in [10] runs",
+"$[10] a month"). The judge's model is named as the model it is: an
+empty setting is the engine's unpinned default, which the registry names
+("Claude Sonnet 4.6 (default)"). Each of the judge's questions says what
+it checks (`rubric-labels.ts`). Save and a ghost Discard show only once
+something changed, beside the change in words ("1 change: grade every
+run"); Save waits for the write, then "Saved" stands for a few seconds.
 
 The judge's model picker marks a model this organization has no key for
 ("Needs an OpenAI key"), Save asks before keeping one, and while the
-judge's model has no key the tab says so above the form, linking Models
-& providers (stigmer/stigmer#3673). The judge's questions read as words
-(`rubric-labels.ts`). Save waits for the write, then says "Saved".
+judge's model has no key the panel says so above the settings, linking
+Models & providers (stigmer/stigmer#3673). This month's detail (spend,
+set aside, graded, not graded and the last reason) follows the panel.
 
 Grading is the agent's setting, not part of its definition. Anyone who
 can view the agent sees the tab; changes need edit access on the agent.
@@ -891,7 +903,7 @@ All visual properties flow through `--stgm-*` tokens.
     className: { type: "string", description: "Additional CSS class names for the root element." },
     editable: { type: "boolean", description: "When `true`, the settings can be changed. The server still asks for edit access on the agent; a refusal is shown as an error." },
     modelsHubHref: { type: "string", description: "Where Models & providers is, in the host's routing: the tab links it when the judge's model has no key. Defaults to DEFAULT_MODELS_HUB_HREF." },
-    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a flagged run; the host owns the route. Flagged runs are listed without links when omitted." },
+    onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the person opens a flagged conversation (the flagged run's); the host owns the route. Flagged conversations are listed without links when omitted." },
     onOpenEval: { type: "(evalId: string) => void", description: "Called with an eval run's id when the person opens a version's latest eval from the report; `AgentDetailView` opens its Evals tab on it." },
   }}
 />

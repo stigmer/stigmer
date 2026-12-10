@@ -4,7 +4,7 @@
  * How an agent's runs went, at the top of its Quality tab: the last 7, 30
  * or 90 days in the active organization, as summary tiles with a daily
  * trend each, a table by agent version beside that version's latest
- * finished eval run, and the flagged runs the viewer can open.
+ * finished eval run, and the flagged conversations the viewer can open.
  *
  * The tiles read the report's total: the runs graded, the run-health pass
  * rate, the AI judge's pass rate per rubric with how many runs it graded,
@@ -17,10 +17,16 @@
  * version reads as its tag, else "applied" and its day, and an unversioned
  * agent's runs as "unversioned"; the eval column reads "no eval" when the
  * version has no finished eval the viewer can see (a child organization's
- * viewer is shown none by design). A flagged run names its conversation
- * and why it was flagged: the viewer's own note, else the judge's failing
- * question and its reason, else the failed check, the same words the run's
- * own chips show to anyone who can open it (stigmer/stigmer#3667).
+ * viewer is shown none by design). Flagged conversations are rows of the
+ * kit's one list (`internal/surface/List.tsx`): each names its
+ * conversation and, under it, why it was flagged (the viewer's own note,
+ * else the judge's failing question and its reason, else the failed check,
+ * the same words the run's own chips show to anyone who can open it,
+ * stigmer/stigmer#3667); at the right a badge for what flagged it, the
+ * UTC time and the version, under a column line for the eye that each
+ * cell repeats in words for a screen reader. The whole row opens the
+ * conversation. On a phone a row folds: the badge and the time move under
+ * the why, and the version drops.
  *
  * The report and the flagged list are read apart, so a refused report
  * (no access, or too many grades to count at once) shows the server's
@@ -31,6 +37,7 @@
  */
 
 import { useState, type ReactNode } from "react";
+import { ChevronRight, CircleX, ThumbsDown, TriangleAlert } from "lucide-react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
@@ -41,7 +48,7 @@ import { useFetch } from "@stigmer/react-core/internal";
 import { TrendChart } from "../charts/TrendChart.js";
 import type { TrendMarker } from "../charts/trend-layout.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
-import { UNSTYLED_LIST } from "../internal/element-resets.js";
+import { List, ListRow } from "../internal/surface/List.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { SCROLL_REGION_FOCUS, scrollRegion } from "../internal/scroll-region.js";
 import { useActiveOrgId, useOrg } from "../organization/OrgProvider.js";
@@ -63,7 +70,7 @@ import {
   formatPercent,
   metricRateOf,
   metricTallyOf,
-  utcMinuteOf,
+  utcMinuteBareOf,
   versionChangesOf,
   type PassRate,
   type QualityWindow,
@@ -81,8 +88,9 @@ export interface AgentQualityReportViewProps {
   /** The agent whose runs the report counts. */
   readonly agent: Agent;
   /**
-   * Called with a run id when the person opens a flagged run; the host owns
-   * the route. Flagged runs are listed without links when omitted.
+   * Called with a run id when the person opens a flagged conversation (the
+   * flagged run's); the host owns the route. Flagged conversations are
+   * listed without links when omitted.
    */
   readonly onNavigateToRun?: (runId: string) => void;
   /**
@@ -101,7 +109,7 @@ type VersionLabeller = (hash: string) => string;
 /**
  * An agent's quality over the last 7, 30 or 90 days in the active
  * organization: tiles, daily trends, a by-version table and the flagged
- * runs.
+ * conversations.
  *
  * @example
  * ```tsx
@@ -185,7 +193,7 @@ export function AgentQualityReportView({
       <p className="stg:text-xs stg:text-muted-foreground">
         Days are UTC. The numbers count everyone&apos;s runs of this agent in
         this organization and show no conversation text; the flagged list
-        shows only runs you can open.
+        shows only conversations you can open.
       </p>
     </div>
   );
@@ -529,46 +537,62 @@ function FlaggedRuns({
   let body: ReactNode;
   if (isLoading) {
     body = (
-      <LoadingRegion label="Loading flagged runs" className="stg:flex stg:flex-col stg:gap-2">
+      <LoadingRegion label="Loading flagged conversations" className="stg:flex stg:flex-col stg:gap-2 stg:p-4">
         {[0, 1, 2].map((slot) => (
           <div key={slot} className="stg:h-6 stg:animate-pulse stg:rounded stg:bg-muted" />
         ))}
       </LoadingRegion>
     );
   } else if (error !== null) {
-    body = <ErrorMessage error={error} retry={refetch} />;
+    body = (
+      <div className="stg:p-4">
+        <ErrorMessage error={error} retry={refetch} />
+      </div>
+    );
   } else {
     body = (
-      <div className="stg:flex stg:flex-col stg:gap-2">
+      <div className="stg:flex stg:flex-col">
         {items.length === 0 ? (
-          <p className="stg:text-sm stg:text-muted-foreground">
+          <p className="stg:m-0 stg:p-4 stg:text-sm stg:text-muted-foreground">
             {hasMore
-              ? "No flagged runs among the most recent grades."
-              : `No flagged runs in the last ${days} days.`}
+              ? "No flagged conversations among the most recent grades."
+              : `No flagged conversations in the last ${days} days.`}
           </p>
         ) : (
-          <ul
-            aria-label="Flagged runs"
-            className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:divide-y stg:divide-border")}
-          >
-            {items.map((score) => (
-              <FlaggedRow
-                key={score.metadata?.id ?? ""}
-                score={score}
-                labelOf={labelOf}
-                viewer={viewer}
-                onNavigateToRun={onNavigateToRun}
-              />
-            ))}
-          </ul>
+          <>
+            {/* The columns' names, for the eye; each cell says its own to a screen reader. */}
+            <div
+              aria-hidden
+              className="stg:flex stg:items-center stg:gap-3 stg:border-b stg:border-border-muted stg:px-3.5 stg:py-2 stg:text-xs stg:text-muted-foreground stg:max-sm:hidden"
+            >
+              <span className="stg:min-w-0 stg:flex-1">Conversation</span>
+              <span className="stg:flex stg:shrink-0 stg:items-center stg:gap-2">
+                <span className={WHY_CELL}>Why</span>
+                <span className={WHEN_CELL}>When (UTC)</span>
+                <span className={VERSION_CELL}>Version</span>
+                {onNavigateToRun !== undefined && <span className="stg:w-3.5" />}
+              </span>
+            </div>
+            <List bare aria-label="Flagged conversations">
+              {items.map((score) => (
+                <FlaggedRow
+                  key={score.metadata?.id ?? ""}
+                  score={score}
+                  labelOf={labelOf}
+                  viewer={viewer}
+                  onNavigateToRun={onNavigateToRun}
+                />
+              ))}
+            </List>
+          </>
         )}
         {loadMoreError !== null && (
-          <p role="alert" className="stg:text-xs stg:text-destructive">
-            Could not read more flagged runs: {loadMoreError.message}
+          <p role="alert" className="stg:m-0 stg:px-4 stg:pt-2 stg:text-xs stg:text-destructive">
+            Could not read more flagged conversations: {loadMoreError.message}
           </p>
         )}
         {hasMore && (
-          <div>
+          <div className="stg:border-t stg:border-border-muted stg:px-2 stg:py-2">
             <Button variant="ghost" size="xs" onClick={loadMore} disabled={isLoadingMore}>
               {isLoadingMore ? "Loading…" : items.length === 0 ? "Look further back" : "Load more"}
             </Button>
@@ -578,9 +602,37 @@ function FlaggedRuns({
     );
   }
 
-  return <Section title="Flagged runs">{body}</Section>;
+  // No count while the list is read, refused, or empty with more to read:
+  // "0+" would say nothing.
+  const shown =
+    isLoading || error !== null || (items.length === 0 && hasMore)
+      ? undefined
+      : `${items.length}${hasMore ? "+" : ""} in the last ${days} days`;
+  return (
+    <Section
+      title="Flagged conversations"
+      flush
+      headerActions={
+        shown === undefined ? undefined : <span className="stg:text-xs stg:text-muted-foreground">{shown}</span>
+      }
+    >
+      {body}
+    </Section>
+  );
 }
 
+/** The flagged list's columns, one width each, shared by the column line and every row. */
+const WHY_CELL = "stg:w-36 stg:shrink-0";
+const WHEN_CELL = "stg:w-32 stg:shrink-0 stg:tabular-nums";
+const VERSION_CELL = "stg:w-36 stg:shrink-0 stg:truncate";
+
+/**
+ * One flagged conversation as a row of the kit's one list: its title, why
+ * it was flagged under it, and the Why badge, the time and the version at
+ * the right. The whole row opens the conversation through the host. On a
+ * phone the row folds: the badge and the time move under the why, and the
+ * version drops.
+ */
 function FlaggedRow({
   score,
   labelOf,
@@ -599,43 +651,59 @@ function FlaggedRow({
   const mine = viewer !== null && stamp !== "" && (stamp === viewer.accountId || stamp === viewer.subject);
   const why = flaggedWhyOf(score, mine);
   const title = useConversationTitle(score.spec?.sessionId ?? "", runId);
-  const when = at === null ? null : utcMinuteOf(at);
-  const facts = [when ?? "—", labelOf(score.status?.agentVersionHash ?? ""), flaggedByOf(score)];
+  const badge = <FlaggedBadge score={score} />;
+  const when = (
+    <span className={WHEN_CELL}>
+      <span className="stg:sr-only">When: </span>
+      {at === null ? (
+        "\u2014"
+      ) : (
+        <time dateTime={at.toISOString()}>{utcMinuteBareOf(at)}</time>
+      )}
+      <span className="stg:sr-only"> UTC</span>
+    </span>
+  );
+  const opens = onNavigateToRun !== undefined && runId !== "";
   return (
-    <li className="stg:flex stg:flex-col stg:gap-0.5 stg:py-2 stg:text-xs">
-      <div className="stg:flex stg:items-baseline stg:gap-3">
-        <span
-          className={cn(
-            "stg:min-w-0 stg:flex-1 stg:truncate stg:text-sm",
-            title.known ? "stg:font-medium stg:text-foreground" : "stg:text-muted-foreground",
-          )}
-        >
-          {title.text}
+    <ListRow
+      name={title.known ? title.text : <span className="stg:text-muted-foreground">{title.text}</span>}
+      onClick={opens ? () => onNavigateToRun(runId) : undefined}
+      decorativeSlots
+      description={
+        <>
+          <span className="stg:block stg:truncate">{why}</span>
+          {/* A phone's fold: the badge and the time under the why. */}
+          <span className="stg:mt-1 stg:flex stg:items-center stg:gap-2 stg:sm:hidden">
+            {badge}
+            {when}
+          </span>
+        </>
+      }
+      trailing={
+        <span className="stg:flex stg:items-center stg:gap-2 stg:text-xs stg:text-muted-foreground stg:max-sm:hidden">
+          <span className={WHY_CELL}>{badge}</span>
+          {when}
+          <span className={VERSION_CELL}>
+            <span className="stg:sr-only">Version: </span>
+            {labelOf(score.status?.agentVersionHash ?? "")}
+          </span>
+          {opens && <ChevronRight aria-hidden className="stg:size-3.5 stg:text-muted-foreground" />}
         </span>
-        {onNavigateToRun !== undefined && runId !== "" && (
-          <button
-            type="button"
-            aria-label={`Open run: ${title.text}${when === null ? "" : `, ${when}`}`}
-            onClick={() => onNavigateToRun(runId)}
-            // eslint-disable-next-line stigmer/no-handrolled-button -- goes somewhere (the run) through the host's callback: a link drawn as a button, not an act
-            className="stg:shrink-0 stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
-          >
-            Open run
-          </button>
-        )}
-      </div>
-      <p className="stg:text-foreground">{why}</p>
-      <p className="stg:tabular-nums stg:text-muted-foreground">
-        {at === null ? (
-          facts.join(" · ")
-        ) : (
-          <>
-            <time dateTime={at.toISOString()}>{when}</time>
-            {` · ${facts.slice(1).join(" · ")}`}
-          </>
-        )}
-      </p>
-    </li>
+      }
+    />
+  );
+}
+
+/** Why a conversation was flagged, as a badge: "Thumbs down", "Judge: failed", "Check failed". */
+function FlaggedBadge({ score }: { readonly score: Score }) {
+  const metric = score.spec?.metric ?? "";
+  const Icon = metric === FEEDBACK_METRIC ? ThumbsDown : metric === JUDGE_METRIC ? CircleX : TriangleAlert;
+  return (
+    <span className="stg:inline-flex stg:items-center stg:gap-1 stg:rounded-full stg:border stg:border-border stg:px-2 stg:py-0.5 stg:text-xs stg:text-foreground">
+      <span className="stg:sr-only">Why: </span>
+      <Icon aria-hidden className="stg:size-3" />
+      {flaggedByOf(score)}
+    </span>
   );
 }
 

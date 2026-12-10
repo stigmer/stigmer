@@ -81,14 +81,19 @@ request and final answer, so a request like "yes, go ahead" is graded for what
 it agrees to.
 
 AI grading is off until someone who can edit the Agent switches it on in the
-Agent's **Quality** tab. There they choose:
+Agent's **Quality** tab, with the switch in the AI grading panel's heading.
+While it is off, the panel says in one sentence what turning it on would do and
+cost. The settings are:
 
-- **How many runs to grade**: one in N runs, from every run to one in a hundred.
-  Which runs are picked is fixed by each run's id.
-- **A monthly limit**: the most grading may spend in a calendar month (UTC), in
-  US dollars of estimated model cost. Each grade sets aside its maximum cost,
+- **How often**: one in N runs, from every run to one in a hundred. Which runs
+  are picked is fixed by each run's id.
+- **Monthly limit**: the most grading may spend in a calendar month (UTC), in US
+  dollars of estimated model cost. Each grade sets aside its maximum cost,
   $0.25, before it starts, so a limit below $0.25 grades no run.
-- **The judge's model**: the platform's default unless you pick one.
+- **Judge's model**: the platform's default unless you pick one. The tab names
+  the default model, with "default" beside it.
+
+Save and Discard appear once a setting has changed.
 
 The judge runs on the provider keys of the Organization the run belongs to, as a
 run of its own, never as part of the graded run. When the limit is reached, the
@@ -168,8 +173,9 @@ thumbs up and 5 down. Below the totals:
   compared a plugin the Agent does not use is left out: it did not measure the
   version as it is), so you can see whether live runs got better after an
   instruction change.
-- **Flagged runs**: recent runs with a failed check, a failed judge verdict or a
-  thumbs down, each naming what failed and linking to the run.
+- **Flagged conversations**: recent runs with a failed check, a failed judge
+  verdict or a thumbs down, one row each, naming the conversation and what
+  failed. The row opens the conversation.
 
 Every rate shows how many runs it counts, so a rate over three runs reads as
 three runs. A day is a UTC day, and a score counts on the day it was given: a
@@ -186,8 +192,8 @@ What it counts and who sees it:
   The report never shows a word anyone typed: no reasons, no comments, no
   answers.
 - **Anyone who can see both the Organization and the Agent** can read it.
-- **The flagged list shows only runs you can open**, the same rule as every
-  score.
+- **The flagged list shows only conversations you can open**, the same rule as
+  every score.
 
 The grading settings follow the report on the same tab. From the CLI:
 
