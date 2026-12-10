@@ -71,8 +71,9 @@ const PEM_CERTIFICATE = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE
 export interface GatewayTrustIo {
   /** A file's text, or `undefined` when there is none. */
   readonly readFile: (path: string) => string | undefined;
-  /** The names in {@link LOCAL_ANCHOR_DIR}. */
+  /** The names in the anchor folder ({@link LOCAL_ANCHOR_DIR}). */
   readonly listAnchors: () => readonly string[];
+  readonly readAnchor: (name: string) => string | undefined;
   readonly writeAnchor: (name: string, pem: string) => void;
   readonly removeAnchor: (name: string) => void;
   /** The tool's absolute path on `path`, or `undefined`. */
@@ -89,7 +90,7 @@ export type GatewayTrustOutcome =
   | { readonly kind: "failed"; readonly reason: string };
 
 /** Put the CA `SSL_CERT_FILE` names into the system trust store, when it is not already there. */
-export function trustGatewayInSystemStore(env: NodeJS.ProcessEnv = process.env, io: GatewayTrustIo = SYSTEM_IO): GatewayTrustOutcome {
+export function trustGatewayInSystemStore(env: NodeJS.ProcessEnv = process.env, io: GatewayTrustIo = systemTrustIo()): GatewayTrustOutcome {
   const bundlePath = env.SSL_CERT_FILE?.trim();
   if (!bundlePath) return { kind: "none" };
   try {
@@ -98,7 +99,7 @@ export function trustGatewayInSystemStore(env: NodeJS.ProcessEnv = process.env, 
     const certificates = certificatesIn(bundle);
     if (certificates.size === 0) return { kind: "failed", reason: `${bundlePath} (SSL_CERT_FILE) holds no certificate` };
     const store = io.readFile(SYSTEM_BUNDLE) ?? "";
-    const ours = new Map(io.listAnchors().filter(isOurAnchor).map((name) => [name, io.readFile(join(LOCAL_ANCHOR_DIR, name))] as const));
+    const ours = new Map(io.listAnchors().filter(isOurAnchor).map((name) => [name, io.readAnchor(name)] as const));
     // A certificate the store holds and no anchor of ours put there is trusted from elsewhere.
     const wanted = new Map([...certificates].filter(([name, pem]) => ours.has(name) || !store.includes(pem)));
     const stale = [...ours.keys()].filter((name) => !wanted.has(name));
@@ -120,8 +121,8 @@ export function trustGatewayInSystemStore(env: NodeJS.ProcessEnv = process.env, 
 }
 
 /** The boot step: run it and log what it did; a failure is a warning, never a refusal. */
-export function trustEgressGateway(): void {
-  const outcome = trustGatewayInSystemStore();
+export function trustEgressGateway(env: NodeJS.ProcessEnv = process.env, io: GatewayTrustIo = systemTrustIo()): void {
+  const outcome = trustGatewayInSystemStore(env, io);
   if (outcome.kind === "rebuilt") {
     console.log(`[agent-host] the system trust store holds the egress gateway's CA (${outcome.certificates} certificate${outcome.certificates === 1 ? "" : "s"} from SSL_CERT_FILE${outcome.removed > 0 ? `, ${outcome.removed} removed` : ""})`);
   } else if (outcome.kind === "failed") {
@@ -150,31 +151,36 @@ function isOurAnchor(name: string): boolean {
   return name.startsWith(ANCHOR_PREFIX) && name.endsWith(ANCHOR_SUFFIX);
 }
 
-const SYSTEM_IO: GatewayTrustIo = {
-  readFile: (path) => {
+/** The machine's own disk and tool, with the anchors in `anchorDir`; the tests name a folder of their own. */
+export function systemTrustIo(anchorDir: string = LOCAL_ANCHOR_DIR): GatewayTrustIo {
+  const readFile = (path: string): string | undefined => {
     try {
       return readFileSync(path, "utf8");
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return undefined;
       throw err;
     }
-  },
-  listAnchors: () => {
-    try {
-      return readdirSync(LOCAL_ANCHOR_DIR);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw err;
-    }
-  },
-  writeAnchor: (name, pem) => {
-    mkdirSync(LOCAL_ANCHOR_DIR, { recursive: true, mode: 0o755 });
-    writeFileSync(join(LOCAL_ANCHOR_DIR, name), pem, { mode: 0o644 });
-  },
-  removeAnchor: (name) => rmSync(join(LOCAL_ANCHOR_DIR, name), { force: true }),
-  findTool: (program, path) => programOnPath(program, path),
-  rebuild: (program, path) => {
-    const result = spawnSync(program, [], { env: { PATH: path }, encoding: "utf8", timeout: REBUILD_TIMEOUT_MS });
-    return { status: result.status, error: result.error, stderr: result.stderr ?? "" };
-  },
-};
+  };
+  return {
+    readFile,
+    listAnchors: () => {
+      try {
+        return readdirSync(anchorDir);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw err;
+      }
+    },
+    readAnchor: (name) => readFile(join(anchorDir, name)),
+    writeAnchor: (name, pem) => {
+      mkdirSync(anchorDir, { recursive: true, mode: 0o755 });
+      writeFileSync(join(anchorDir, name), pem, { mode: 0o644 });
+    },
+    removeAnchor: (name) => rmSync(join(anchorDir, name), { force: true }),
+    findTool: (program, path) => programOnPath(program, path),
+    rebuild: (program, path) => {
+      const result = spawnSync(program, [], { env: { PATH: path }, encoding: "utf8", timeout: REBUILD_TIMEOUT_MS });
+      return { status: result.status, error: result.error, stderr: result.stderr ?? "" };
+    },
+  };
+}

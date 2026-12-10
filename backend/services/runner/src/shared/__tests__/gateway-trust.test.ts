@@ -19,17 +19,24 @@
  *    (an `SSL_CERT_FILE` naming the system bundle itself);
  *  - a file with no certificate, an image without the tool and a failing
  *    rebuild each come back as one reason, never a throw, and the first two
- *    write nothing.
+ *    write nothing;
+ *  - on a real disk, the anchors are written world-readable into the folder
+ *    named, made when missing, read back, listed and removed; a missing
+ *    folder or file reads as empty, any other read error is a reason; the
+ *    rebuild runs with the system's folders as its only environment;
+ *  - the boot step logs a rebuild once and a failure as one warning naming
+ *    what still trusts the gateway, and says nothing when there is nothing
+ *    to do or the store is current.
  */
 
 import { X509Certificate } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { LOCAL_ANCHOR_DIR, SYSTEM_BUNDLE, SYSTEM_TOOL_PATH, type GatewayTrustIo, trustGatewayInSystemStore } from "../gateway-trust.js";
+import { LOCAL_ANCHOR_DIR, SYSTEM_BUNDLE, SYSTEM_TOOL_PATH, type GatewayTrustIo, systemTrustIo, trustEgressGateway, trustGatewayInSystemStore } from "../gateway-trust.js";
 
 const BUNDLE = "/run/ate/trust-bundle.pem";
 const TOOL = "/usr/sbin/update-ca-certificates";
@@ -65,6 +72,7 @@ class Disk {
     return {
       readFile: (path) => this.files.get(path),
       listAnchors: () => [...this.files.keys()].filter((path) => path.startsWith(`${LOCAL_ANCHOR_DIR}/`)).map((path) => path.slice(LOCAL_ANCHOR_DIR.length + 1)),
+      readAnchor: (name) => this.files.get(join(LOCAL_ANCHOR_DIR, name)),
       writeAnchor: (name, pem) => void this.files.set(join(LOCAL_ANCHOR_DIR, name), pem),
       removeAnchor: (name) => void this.files.delete(join(LOCAL_ANCHOR_DIR, name)),
       findTool: (program, path) => (this.tool && path === SYSTEM_TOOL_PATH ? `/usr/sbin/${program}` : undefined),
@@ -197,5 +205,74 @@ describe("the egress gateway's CA in the system trust store", () => {
     };
     expect(trustGatewayInSystemStore(env, io)).toEqual({ kind: "failed", reason: "EROFS: read-only file system" });
     expect(disk.rebuilds).toBe(0);
+  });
+});
+
+describe("the machine's own disk and tool", () => {
+  it("writes each anchor world-readable into the folder named, making it, and reads, lists and removes them", () => {
+    const anchors = join(mkdtempSync(join(tmpdir(), "gateway-trust-disk-")), "ca-certificates");
+    const io = systemTrustIo(anchors);
+    expect(io.listAnchors(), "a folder that is not there yet lists nothing").toEqual([]);
+    expect(io.readAnchor("stigmer-egress-gateway-0.crt")).toBeUndefined();
+    io.writeAnchor("stigmer-egress-gateway-0.crt", gatewayA);
+    expect(statSync(join(anchors, "stigmer-egress-gateway-0.crt")).mode & 0o777).toBe(0o644);
+    expect(statSync(anchors).mode & 0o777).toBe(0o755);
+    expect(io.listAnchors()).toEqual(["stigmer-egress-gateway-0.crt"]);
+    expect(io.readAnchor("stigmer-egress-gateway-0.crt")).toBe(gatewayA);
+    io.removeAnchor("stigmer-egress-gateway-0.crt");
+    io.removeAnchor("stigmer-egress-gateway-0.crt");
+    expect(readdirSync(anchors)).toEqual([]);
+  });
+
+  it("turns a read the disk refuses for another reason than absence into the step's reason", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gateway-trust-disk-"));
+    const io = systemTrustIo(join(dir, "anchors-is-a-file"));
+    writeFileSync(join(dir, "anchors-is-a-file"), "");
+    expect(() => io.listAnchors()).toThrow(/ENOTDIR/);
+    expect(trustGatewayInSystemStore({ SSL_CERT_FILE: dir }, io)).toEqual({ kind: "failed", reason: expect.stringMatching(/EISDIR/) });
+  });
+
+  it("finds the tool by its absolute path on the folders named, and runs it with those folders as its only environment", () => {
+    const bin = mkdtempSync(join(tmpdir(), "gateway-trust-bin-"));
+    const tool = join(bin, "update-ca-certificates");
+    writeFileSync(tool, '#!/bin/sh\necho "PATH=$PATH HOME=${HOME:-unset} SSL_CERT_FILE=${SSL_CERT_FILE:-unset}" >&2\nexit 3\n');
+    chmodSync(tool, 0o755);
+    const io = systemTrustIo();
+    expect(io.findTool("update-ca-certificates", bin)).toBe(tool);
+    expect(io.findTool("update-ca-certificates", "/nonexistent")).toBeUndefined();
+    expect(io.rebuild(tool, `${bin}:/usr/bin:/bin`)).toEqual({ status: 3, error: undefined, stderr: `PATH=${bin}:/usr/bin:/bin HOME=unset SSL_CERT_FILE=unset\n` });
+    expect(io.rebuild(join(bin, "missing"), "/usr/bin:/bin").error).toBeInstanceOf(Error);
+    expect(existsSync(LOCAL_ANCHOR_DIR) ? readdirSync(LOCAL_ANCHOR_DIR).filter((name) => name.startsWith("stigmer-egress-gateway-")) : [], "no test writes the machine's own store").toEqual([]);
+  });
+});
+
+describe("the boot step's log", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs a rebuild once, a failure as one warning naming what still trusts the gateway, and nothing when there is nothing to do", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const disk = new Disk();
+    trustEgressGateway({}, disk.io());
+    disk.files.set(BUNDLE, gatewayA + gatewayB);
+    trustEgressGateway(env, disk.io());
+    trustEgressGateway(env, disk.io());
+    disk.files.set(BUNDLE, gatewayB);
+    trustEgressGateway(env, disk.io());
+    expect(log.mock.calls).toEqual([
+      ["[agent-host] the system trust store holds the egress gateway's CA (2 certificates from SSL_CERT_FILE)"],
+      ["[agent-host] the system trust store holds the egress gateway's CA (1 certificate from SSL_CERT_FILE, 1 removed)"],
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+
+    disk.tool = false;
+    disk.files.set(BUNDLE, gatewayA);
+    trustEgressGateway(env, disk.io());
+    expect(warn.mock.calls).toEqual([
+      [
+        "[agent-host] the egress gateway's CA is not in the system trust store, so wget and other tools that read only that store will not trust it: update-ca-certificates is not on this image (Debian's and Alpine's ca-certificates package carries it). Node, curl, git and pip still trust it through SSL_CERT_FILE and its siblings",
+      ],
+    ]);
+    expect(log).toHaveBeenCalledTimes(2);
   });
 });
