@@ -109,8 +109,8 @@ export function normalizeWorkspacePathArg(
     candidate =
       rel && !rel.startsWith("..") && !isAbsolute(rel)
         ? rel
-        // Stryker disable next-line Regex: only an absolute path reaches here, so the unanchored form strips the same leading run; the one-slash form is caught by the "collapses a run of leading slashes" case
-        : raw.replace(/^\/+/, "");
+        : // Stryker disable next-line Regex: only an absolute path reaches here, so the unanchored form strips the same leading run; the one-slash form is caught by the "collapses a run of leading slashes" case
+          raw.replace(/^\/+/, "");
   } else {
     candidate = raw;
   }
