@@ -14,6 +14,8 @@
 //     and the new one, the version's message naming the case and the run; a
 //     second add of the same name is ALREADY_EXISTS, naming both; an eval of
 //     another organization than the run's is FAILED_PRECONDITION;
+//   - the conversation lists the case made from its answer, with its eval,
+//     and once an eval run of it is made, that eval run;
 //   - an eval run of that eval on the agent runs the new case: the try
 //     resumes the recorded conversation (the model is sent the first turn),
 //     the mock stands in for the server (which is never connected) and
@@ -156,7 +158,7 @@ async function pushedEval(org: string): Promise<string> {
 }
 
 describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
-  it("[rpc:EvalQueryController.buildCaseFromRun] [rpc:EvalCommandController.addCaseFromRun] [rpc:EvalQueryController.listVersions] a conversation's second turn becomes a case with its history and its tool answer, added to an eval as a new version, and the eval's run of it replays the turn", async () => {
+  it("[rpc:EvalQueryController.buildCaseFromRun] [rpc:EvalCommandController.addCaseFromRun] [rpc:EvalQueryController.listVersions] [rpc:EvalQueryController.listCasesBySession] a conversation's second turn becomes a case with its history and its tool answer, added to an eval as a new version, and the eval's run of it replays the turn", async () => {
     const agent = await createAgentWith(clients, fixtures, tenancy.org, [], {
       name: uniqueName("ecr-agent"),
       instructions: "Answer as the support desk.",
@@ -203,6 +205,13 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     );
     expect(again.rawMessage).toBe(evalCaseExistsMessage(CASE, slug));
 
+    // The conversation lists the case made from its answer, not yet run.
+    const sessionId = sessionIdOf(second);
+    const ofConversation = await clients.evalQuery.listCasesBySession({ sessionId });
+    expect(ofConversation.entries.map((e) => [e.evalId, e.evalSlug, e.caseName, e.runId, e.latestEvalRunId])).toEqual([
+      [added.metadata!.id, slug, CASE, runId, ""],
+    ]);
+
     // The eval's run of the new case replays the turn on the agent.
     mcp.resetCaptured();
     mock.reset();
@@ -222,6 +231,8 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     );
     fixtures.defer(() => cancelAndDeleteEvalRun(clients, evalRun.metadata!.id));
     const ended = await awaitEvalRunEnd(clients, evalRun.metadata!.id, 300_000);
+    const afterRun = await clients.evalQuery.listCasesBySession({ sessionId });
+    expect(afterRun.entries.map((e) => e.latestEvalRunId), "the case's eval run, from the conversation").toEqual([evalRun.metadata!.id]);
     const [block] = ended.status?.evals ?? [];
     const attempt = block?.cases[0]?.targets[0]?.withPlugin?.tries[0];
     const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;

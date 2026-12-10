@@ -138,7 +138,8 @@ message BuildEvalCaseFromRunRequest {
   // The run whose turn becomes the case. It must have ended.
   string run_id = 1 [(buf.validate.field).required = true];
 
-  // The case's directory name. Empty suggests one from the request.
+  // The case's directory name. Empty suggests one from the conversation's
+  // title, else from the request.
   string case_name = 2 [
     (buf.validate.field).string.max_len = 63,
     (buf.validate.field).string.pattern = "^$|^[a-z0-9][a-z0-9._-]*$"
@@ -197,8 +198,8 @@ message AddEvalCaseFromRunRequest {
   // the case alone.
   ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [(buf.validate.field).required = true];
 
-  // The case's directory name. Empty suggests one from the request. A name
-  // the eval already holds is refused.
+  // The case's directory name. Empty suggests one from the conversation's
+  // title, else from the request. A name the eval already holds is refused.
   string case_name = 3 [
     (buf.validate.field).string.max_len = 63,
     (buf.validate.field).string.pattern = "^$|^[a-z0-9][a-z0-9._-]*$"
@@ -330,4 +331,45 @@ message EvalList {
   // Set when more entries may follow: pass it as page_token to continue.
   // A page may be short, even empty, and still carry a token.
   string next_page_token = 2;
+}
+
+// ListEvalCasesBySessionRequest names the conversation whose answers'
+// eval cases to list.
+message ListEvalCasesBySessionRequest {
+  // ID of the session whose answers' eval cases to list.
+  string session_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// EvalCaseSourceList is the eval cases made from one conversation's
+// answers.
+message EvalCaseSourceList {
+  // The cases, newest first.
+  repeated SessionEvalCase entries = 1;
+}
+
+// SessionEvalCase is one eval case made from an answer in a conversation.
+message SessionEvalCase {
+  // The eval that holds the case: its ID and slug.
+  string eval_id = 1;
+  string eval_slug = 2;
+
+  // The case's name in that eval.
+  string case_name = 3;
+
+  // The run whose turn became the case: the answer it was made from.
+  string run_id = 4;
+
+  // When the case was added.
+  google.protobuf.Timestamp added_at = 5;
+
+  // The newest eval run of the case on the run's agent, finished or not;
+  // empty when none of the agent's 50 newest eval runs ran it, or the
+  // caller may not view the one that did.
+  //
+  // @internal
+  // Read from one page of the agent's eval runs, newest first: the first
+  // whose status.evals names this eval with this case, or, while pending
+  // (before its status names any eval), whose spec.cases name the eval and
+  // whose case_glob takes the case.
+  string latest_eval_run_id = 6;
 }

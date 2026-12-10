@@ -10,11 +10,13 @@ import ai.stigmer.agentic.eval.v1.EvalArchive;
 import ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl;
 import ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl;
 import ai.stigmer.agentic.eval.v1.EvalCaseArchive;
+import ai.stigmer.agentic.eval.v1.EvalCaseSourceList;
 import ai.stigmer.agentic.eval.v1.EvalCommandControllerGrpc;
 import ai.stigmer.agentic.eval.v1.EvalId;
 import ai.stigmer.agentic.eval.v1.EvalList;
 import ai.stigmer.agentic.eval.v1.EvalQueryControllerGrpc;
 import ai.stigmer.agentic.eval.v1.EvalVersionEntry;
+import ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest;
 import ai.stigmer.agentic.eval.v1.ListEvalVersionsInput;
 import ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse;
 import ai.stigmer.agentic.eval.v1.ListEvalsRequest;
@@ -136,6 +138,12 @@ public final class EvalClient {
     public EvalCaseArchive buildCaseFromRun(BuildEvalCaseFromRunRequest input) {
         try {
             return query.buildCaseFromRun(input);
+        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
+    }
+
+    public EvalCaseSourceList listCasesBySession(ListEvalCasesBySessionRequest input) {
+        try {
+            return query.listCasesBySession(input);
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 }

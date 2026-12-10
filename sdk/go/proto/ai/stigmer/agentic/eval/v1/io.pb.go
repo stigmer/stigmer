@@ -399,7 +399,8 @@ type BuildEvalCaseFromRunRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The run whose turn becomes the case. It must have ended.
 	RunId string `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	// The case's directory name. Empty suggests one from the request.
+	// The case's directory name. Empty suggests one from the conversation's
+	// title, else from the request.
 	CaseName string `protobuf:"bytes,2,opt,name=case_name,json=caseName,proto3" json:"case_name,omitempty"`
 	// A skill the run should have read and did not, as "<plugin>:<skill>":
 	// the case gains a check that the skill is read. Empty adds none.
@@ -570,8 +571,8 @@ type AddEvalCaseFromRunRequest struct {
 	// slug the organization holds no eval under makes that eval, holding
 	// the case alone.
 	Eval *apiresource.ApiResourceReference `protobuf:"bytes,2,opt,name=eval,proto3" json:"eval,omitempty"`
-	// The case's directory name. Empty suggests one from the request. A name
-	// the eval already holds is refused.
+	// The case's directory name. Empty suggests one from the conversation's
+	// title, else from the request. A name the eval already holds is refused.
 	CaseName string `protobuf:"bytes,3,opt,name=case_name,json=caseName,proto3" json:"case_name,omitempty"`
 	// A skill the run should have read and did not, as "<plugin>:<skill>".
 	Skill string `protobuf:"bytes,4,opt,name=skill,proto3" json:"skill,omitempty"`
@@ -1105,6 +1106,192 @@ func (x *EvalList) GetNextPageToken() string {
 	return ""
 }
 
+// ListEvalCasesBySessionRequest names the conversation whose answers'
+// eval cases to list.
+type ListEvalCasesBySessionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the session whose answers' eval cases to list.
+	SessionId     string `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEvalCasesBySessionRequest) Reset() {
+	*x = ListEvalCasesBySessionRequest{}
+	mi := &file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEvalCasesBySessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEvalCasesBySessionRequest) ProtoMessage() {}
+
+func (x *ListEvalCasesBySessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEvalCasesBySessionRequest.ProtoReflect.Descriptor instead.
+func (*ListEvalCasesBySessionRequest) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_eval_v1_io_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListEvalCasesBySessionRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+// EvalCaseSourceList is the eval cases made from one conversation's
+// answers.
+type EvalCaseSourceList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The cases, newest first.
+	Entries       []*SessionEvalCase `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvalCaseSourceList) Reset() {
+	*x = EvalCaseSourceList{}
+	mi := &file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvalCaseSourceList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvalCaseSourceList) ProtoMessage() {}
+
+func (x *EvalCaseSourceList) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvalCaseSourceList.ProtoReflect.Descriptor instead.
+func (*EvalCaseSourceList) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_eval_v1_io_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *EvalCaseSourceList) GetEntries() []*SessionEvalCase {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+// SessionEvalCase is one eval case made from an answer in a conversation.
+type SessionEvalCase struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The eval that holds the case: its ID and slug.
+	EvalId   string `protobuf:"bytes,1,opt,name=eval_id,json=evalId,proto3" json:"eval_id,omitempty"`
+	EvalSlug string `protobuf:"bytes,2,opt,name=eval_slug,json=evalSlug,proto3" json:"eval_slug,omitempty"`
+	// The case's name in that eval.
+	CaseName string `protobuf:"bytes,3,opt,name=case_name,json=caseName,proto3" json:"case_name,omitempty"`
+	// The run whose turn became the case: the answer it was made from.
+	RunId string `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// When the case was added.
+	AddedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=added_at,json=addedAt,proto3" json:"added_at,omitempty"`
+	// The newest eval run of the case on the run's agent, finished or not;
+	// empty when none of the agent's 50 newest eval runs ran it, or the
+	// caller may not view the one that did.
+	LatestEvalRunId string `protobuf:"bytes,6,opt,name=latest_eval_run_id,json=latestEvalRunId,proto3" json:"latest_eval_run_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SessionEvalCase) Reset() {
+	*x = SessionEvalCase{}
+	mi := &file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionEvalCase) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionEvalCase) ProtoMessage() {}
+
+func (x *SessionEvalCase) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionEvalCase.ProtoReflect.Descriptor instead.
+func (*SessionEvalCase) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_eval_v1_io_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SessionEvalCase) GetEvalId() string {
+	if x != nil {
+		return x.EvalId
+	}
+	return ""
+}
+
+func (x *SessionEvalCase) GetEvalSlug() string {
+	if x != nil {
+		return x.EvalSlug
+	}
+	return ""
+}
+
+func (x *SessionEvalCase) GetCaseName() string {
+	if x != nil {
+		return x.CaseName
+	}
+	return ""
+}
+
+func (x *SessionEvalCase) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *SessionEvalCase) GetAddedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AddedAt
+	}
+	return nil
+}
+
+func (x *SessionEvalCase) GetLatestEvalRunId() string {
+	if x != nil {
+		return x.LatestEvalRunId
+	}
+	return ""
+}
+
 var File_ai_stigmer_agentic_eval_v1_io_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_eval_v1_io_proto_rawDesc = "" +
@@ -1192,7 +1379,19 @@ const file_ai_stigmer_agentic_eval_v1_io_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"n\n" +
 	"\bEvalList\x12:\n" +
 	"\aentries\x18\x01 \x03(\v2 .ai.stigmer.agentic.eval.v1.EvalR\aentries\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageTokenB\xf3\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"G\n" +
+	"\x1dListEvalCasesBySessionRequest\x12&\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\tsessionId\"[\n" +
+	"\x12EvalCaseSourceList\x12E\n" +
+	"\aentries\x18\x01 \x03(\v2+.ai.stigmer.agentic.eval.v1.SessionEvalCaseR\aentries\"\xdf\x01\n" +
+	"\x0fSessionEvalCase\x12\x17\n" +
+	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1b\n" +
+	"\teval_slug\x18\x02 \x01(\tR\bevalSlug\x12\x1b\n" +
+	"\tcase_name\x18\x03 \x01(\tR\bcaseName\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x125\n" +
+	"\badded_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\x12+\n" +
+	"\x12latest_eval_run_id\x18\x06 \x01(\tR\x0flatestEvalRunIdB\xf3\x01\n" +
 	"\x1ecom.ai.stigmer.agentic.eval.v1B\aIoProtoP\x01Z9go.stigmer.ai/sdk/proto/ai/stigmer/agentic/eval/v1;evalv1\xa2\x02\x04ASAE\xaa\x02\x1aAi.Stigmer.Agentic.Eval.V1\xca\x02\x1bAi\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1eAi::Stigmer::Agentic::Eval::V1b\x06proto3"
 
 var (
@@ -1207,7 +1406,7 @@ func file_ai_stigmer_agentic_eval_v1_io_proto_rawDescGZIP() []byte {
 	return file_ai_stigmer_agentic_eval_v1_io_proto_rawDescData
 }
 
-var file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_ai_stigmer_agentic_eval_v1_io_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_ai_stigmer_agentic_eval_v1_io_proto_goTypes = []any{
 	(*EvalId)(nil),                             // 0: ai.stigmer.agentic.eval.v1.EvalId
 	(*PushEvalRequest)(nil),                    // 1: ai.stigmer.agentic.eval.v1.PushEvalRequest
@@ -1223,26 +1422,31 @@ var file_ai_stigmer_agentic_eval_v1_io_proto_goTypes = []any{
 	(*ListEvalVersionsResponse)(nil),           // 11: ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse
 	(*ListEvalsRequest)(nil),                   // 12: ai.stigmer.agentic.eval.v1.ListEvalsRequest
 	(*EvalList)(nil),                           // 13: ai.stigmer.agentic.eval.v1.EvalList
-	nil,                                        // 14: ai.stigmer.agentic.eval.v1.ListEvalsRequest.LabelsEntry
-	(apiresource.ApiResourceVisibility)(0),     // 15: ai.stigmer.commons.apiresource.ApiResourceVisibility
-	(*apiresource.ApiResourceReference)(nil),   // 16: ai.stigmer.commons.apiresource.ApiResourceReference
-	(*timestamppb.Timestamp)(nil),              // 17: google.protobuf.Timestamp
-	(*apiresource.ApiResourceAuditActor)(nil),  // 18: ai.stigmer.commons.apiresource.ApiResourceAuditActor
-	(*Eval)(nil),                               // 19: ai.stigmer.agentic.eval.v1.Eval
+	(*ListEvalCasesBySessionRequest)(nil),      // 14: ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest
+	(*EvalCaseSourceList)(nil),                 // 15: ai.stigmer.agentic.eval.v1.EvalCaseSourceList
+	(*SessionEvalCase)(nil),                    // 16: ai.stigmer.agentic.eval.v1.SessionEvalCase
+	nil,                                        // 17: ai.stigmer.agentic.eval.v1.ListEvalsRequest.LabelsEntry
+	(apiresource.ApiResourceVisibility)(0),     // 18: ai.stigmer.commons.apiresource.ApiResourceVisibility
+	(*apiresource.ApiResourceReference)(nil),   // 19: ai.stigmer.commons.apiresource.ApiResourceReference
+	(*timestamppb.Timestamp)(nil),              // 20: google.protobuf.Timestamp
+	(*apiresource.ApiResourceAuditActor)(nil),  // 21: ai.stigmer.commons.apiresource.ApiResourceAuditActor
+	(*Eval)(nil),                               // 22: ai.stigmer.agentic.eval.v1.Eval
 }
 var file_ai_stigmer_agentic_eval_v1_io_proto_depIdxs = []int32{
-	15, // 0: ai.stigmer.agentic.eval.v1.PushEvalRequest.visibility:type_name -> ai.stigmer.commons.apiresource.ApiResourceVisibility
-	16, // 1: ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.eval:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
-	17, // 2: ai.stigmer.agentic.eval.v1.EvalVersionEntry.pushed_at:type_name -> google.protobuf.Timestamp
-	18, // 3: ai.stigmer.agentic.eval.v1.EvalVersionEntry.pushed_by:type_name -> ai.stigmer.commons.apiresource.ApiResourceAuditActor
+	18, // 0: ai.stigmer.agentic.eval.v1.PushEvalRequest.visibility:type_name -> ai.stigmer.commons.apiresource.ApiResourceVisibility
+	19, // 1: ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.eval:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
+	20, // 2: ai.stigmer.agentic.eval.v1.EvalVersionEntry.pushed_at:type_name -> google.protobuf.Timestamp
+	21, // 3: ai.stigmer.agentic.eval.v1.EvalVersionEntry.pushed_by:type_name -> ai.stigmer.commons.apiresource.ApiResourceAuditActor
 	10, // 4: ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse.entries:type_name -> ai.stigmer.agentic.eval.v1.EvalVersionEntry
-	14, // 5: ai.stigmer.agentic.eval.v1.ListEvalsRequest.labels:type_name -> ai.stigmer.agentic.eval.v1.ListEvalsRequest.LabelsEntry
-	19, // 6: ai.stigmer.agentic.eval.v1.EvalList.entries:type_name -> ai.stigmer.agentic.eval.v1.Eval
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	17, // 5: ai.stigmer.agentic.eval.v1.ListEvalsRequest.labels:type_name -> ai.stigmer.agentic.eval.v1.ListEvalsRequest.LabelsEntry
+	22, // 6: ai.stigmer.agentic.eval.v1.EvalList.entries:type_name -> ai.stigmer.agentic.eval.v1.Eval
+	16, // 7: ai.stigmer.agentic.eval.v1.EvalCaseSourceList.entries:type_name -> ai.stigmer.agentic.eval.v1.SessionEvalCase
+	20, // 8: ai.stigmer.agentic.eval.v1.SessionEvalCase.added_at:type_name -> google.protobuf.Timestamp
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_agentic_eval_v1_io_proto_init() }
@@ -1257,7 +1461,7 @@ func file_ai_stigmer_agentic_eval_v1_io_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ai_stigmer_agentic_eval_v1_io_proto_rawDesc), len(file_ai_stigmer_agentic_eval_v1_io_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

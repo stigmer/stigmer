@@ -135,6 +135,12 @@ class EvalClient:
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
+    def list_cases_by_session(self, input: io_pb2.ListEvalCasesBySessionRequest) -> io_pb2.EvalCaseSourceList:
+        try:
+            return self._query.listCasesBySession(input)
+        except grpc.RpcError as e:
+            raise wrap_error(e) from e
+
 
 @dataclass
 class EvalInput:

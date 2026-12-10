@@ -26,7 +26,7 @@ var File_ai_stigmer_agentic_eval_v1_query_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_eval_v1_query_proto_rawDesc = "" +
 	"\n" +
-	"&ai/stigmer/agentic/eval/v1/query.proto\x12\x1aai.stigmer.agentic.eval.v1\x1a$ai/stigmer/agentic/eval/v1/api.proto\x1a#ai/stigmer/agentic/eval/v1/io.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\xd8\x06\n" +
+	"&ai/stigmer/agentic/eval/v1/query.proto\x12\x1aai.stigmer.agentic.eval.v1\x1a$ai/stigmer/agentic/eval/v1/api.proto\x1a#ai/stigmer/agentic/eval/v1/io.proto\x1a'ai/stigmer/commons/apiresource/io.proto\x1a8ai/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\x9c\b\n" +
 	"\x13EvalQueryController\x12v\n" +
 	"\x03get\x12\".ai.stigmer.agentic.eval.v1.EvalId\x1a .ai.stigmer.agentic.eval.v1.Eval\")¸\x18%\b\x01\x10B\"\x05value*\x18unauthorized to get eval\x12n\n" +
 	"\x0egetByReference\x124.ai.stigmer.commons.apiresource.ApiResourceReference\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04и\x18\x01\x12`\n" +
@@ -34,7 +34,9 @@ const file_ai_stigmer_agentic_eval_v1_query_proto_rawDesc = "" +
 	"\flistVersions\x121.ai.stigmer.agentic.eval.v1.ListEvalVersionsInput\x1a4.ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse\"\x04и\x18\x01\x12o\n" +
 	"\bdownload\x124.ai.stigmer.commons.apiresource.ApiResourceReference\x1a'.ai.stigmer.agentic.eval.v1.EvalArchive\"\x04и\x18\x01\x12\x80\x01\n" +
 	"\x0egetDownloadUrl\x124.ai.stigmer.commons.apiresource.ApiResourceReference\x1a2.ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl\"\x04и\x18\x01\x12~\n" +
-	"\x10buildCaseFromRun\x127.ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest\x1a+.ai.stigmer.agentic.eval.v1.EvalCaseArchive\"\x04и\x18\x01\x1a\x04\xa0\xff+BB\x87\x02\n" +
+	"\x10buildCaseFromRun\x127.ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest\x1a+.ai.stigmer.agentic.eval.v1.EvalCaseArchive\"\x04и\x18\x01\x12\xc1\x01\n" +
+	"\x12listCasesBySession\x129.ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest\x1a..ai.stigmer.agentic.eval.v1.EvalCaseSourceList\"@¸\x18<\b\x01\x10*\"\n" +
+	"session_id**unauthorized to list eval cases of session\x1a\x04\xa0\xff+BB\x87\x02\n" +
 	"\x1ecom.ai.stigmer.agentic.eval.v1B\n" +
 	"QueryProtoP\x01ZJgithub.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/agentic/eval/v1;evalv1\xa2\x02\x04ASAE\xaa\x02\x1aAi.Stigmer.Agentic.Eval.V1\xca\x02\x1bAi\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1eAi::Stigmer::Agentic::Eval::V1b\x06proto3"
 
@@ -44,12 +46,14 @@ var file_ai_stigmer_agentic_eval_v1_query_proto_goTypes = []any{
 	(*ListEvalsRequest)(nil),                 // 2: ai.stigmer.agentic.eval.v1.ListEvalsRequest
 	(*ListEvalVersionsInput)(nil),            // 3: ai.stigmer.agentic.eval.v1.ListEvalVersionsInput
 	(*BuildEvalCaseFromRunRequest)(nil),      // 4: ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest
-	(*Eval)(nil),                             // 5: ai.stigmer.agentic.eval.v1.Eval
-	(*EvalList)(nil),                         // 6: ai.stigmer.agentic.eval.v1.EvalList
-	(*ListEvalVersionsResponse)(nil),         // 7: ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse
-	(*EvalArchive)(nil),                      // 8: ai.stigmer.agentic.eval.v1.EvalArchive
-	(*EvalArchiveDownloadUrl)(nil),           // 9: ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
-	(*EvalCaseArchive)(nil),                  // 10: ai.stigmer.agentic.eval.v1.EvalCaseArchive
+	(*ListEvalCasesBySessionRequest)(nil),    // 5: ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest
+	(*Eval)(nil),                             // 6: ai.stigmer.agentic.eval.v1.Eval
+	(*EvalList)(nil),                         // 7: ai.stigmer.agentic.eval.v1.EvalList
+	(*ListEvalVersionsResponse)(nil),         // 8: ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse
+	(*EvalArchive)(nil),                      // 9: ai.stigmer.agentic.eval.v1.EvalArchive
+	(*EvalArchiveDownloadUrl)(nil),           // 10: ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
+	(*EvalCaseArchive)(nil),                  // 11: ai.stigmer.agentic.eval.v1.EvalCaseArchive
+	(*EvalCaseSourceList)(nil),               // 12: ai.stigmer.agentic.eval.v1.EvalCaseSourceList
 }
 var file_ai_stigmer_agentic_eval_v1_query_proto_depIdxs = []int32{
 	0,  // 0: ai.stigmer.agentic.eval.v1.EvalQueryController.get:input_type -> ai.stigmer.agentic.eval.v1.EvalId
@@ -59,15 +63,17 @@ var file_ai_stigmer_agentic_eval_v1_query_proto_depIdxs = []int32{
 	1,  // 4: ai.stigmer.agentic.eval.v1.EvalQueryController.download:input_type -> ai.stigmer.commons.apiresource.ApiResourceReference
 	1,  // 5: ai.stigmer.agentic.eval.v1.EvalQueryController.getDownloadUrl:input_type -> ai.stigmer.commons.apiresource.ApiResourceReference
 	4,  // 6: ai.stigmer.agentic.eval.v1.EvalQueryController.buildCaseFromRun:input_type -> ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest
-	5,  // 7: ai.stigmer.agentic.eval.v1.EvalQueryController.get:output_type -> ai.stigmer.agentic.eval.v1.Eval
-	5,  // 8: ai.stigmer.agentic.eval.v1.EvalQueryController.getByReference:output_type -> ai.stigmer.agentic.eval.v1.Eval
-	6,  // 9: ai.stigmer.agentic.eval.v1.EvalQueryController.list:output_type -> ai.stigmer.agentic.eval.v1.EvalList
-	7,  // 10: ai.stigmer.agentic.eval.v1.EvalQueryController.listVersions:output_type -> ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse
-	8,  // 11: ai.stigmer.agentic.eval.v1.EvalQueryController.download:output_type -> ai.stigmer.agentic.eval.v1.EvalArchive
-	9,  // 12: ai.stigmer.agentic.eval.v1.EvalQueryController.getDownloadUrl:output_type -> ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
-	10, // 13: ai.stigmer.agentic.eval.v1.EvalQueryController.buildCaseFromRun:output_type -> ai.stigmer.agentic.eval.v1.EvalCaseArchive
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
+	5,  // 7: ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession:input_type -> ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest
+	6,  // 8: ai.stigmer.agentic.eval.v1.EvalQueryController.get:output_type -> ai.stigmer.agentic.eval.v1.Eval
+	6,  // 9: ai.stigmer.agentic.eval.v1.EvalQueryController.getByReference:output_type -> ai.stigmer.agentic.eval.v1.Eval
+	7,  // 10: ai.stigmer.agentic.eval.v1.EvalQueryController.list:output_type -> ai.stigmer.agentic.eval.v1.EvalList
+	8,  // 11: ai.stigmer.agentic.eval.v1.EvalQueryController.listVersions:output_type -> ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse
+	9,  // 12: ai.stigmer.agentic.eval.v1.EvalQueryController.download:output_type -> ai.stigmer.agentic.eval.v1.EvalArchive
+	10, // 13: ai.stigmer.agentic.eval.v1.EvalQueryController.getDownloadUrl:output_type -> ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
+	11, // 14: ai.stigmer.agentic.eval.v1.EvalQueryController.buildCaseFromRun:output_type -> ai.stigmer.agentic.eval.v1.EvalCaseArchive
+	12, // 15: ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession:output_type -> ai.stigmer.agentic.eval.v1.EvalCaseSourceList
+	8,  // [8:16] is the sub-list for method output_type
+	0,  // [0:8] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

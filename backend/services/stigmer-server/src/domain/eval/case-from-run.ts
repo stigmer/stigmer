@@ -102,6 +102,7 @@ import type { ArchiveFile } from "../../archive/write.js";
 import type { Logger } from "../../boot/logger.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
+import { AUTO_CREATED_SESSION_SUBJECT } from "../run/create-steps.js";
 import { sessionIdOf } from "../run/target.js";
 import { EVAL_METRIC, FEEDBACK_METRIC, JUDGE_METRIC } from "../score/constants.js";
 import { EVAL_ENGINES } from "../eval-run/matrix.js";
@@ -121,7 +122,7 @@ const RESUMING_HARNESSES = [...new Map(Object.values(EVAL_ENGINES).map((engine) 
 /** What a case is built from. */
 export interface CaseFromRunInput {
   readonly run: Run;
-  /** The case's directory name; "" suggests one from the request. */
+  /** The case's directory name; "" suggests one from the conversation's title, else the request. */
   readonly caseName: string;
   /** A skill the run should have read, "<plugin>:<skill>" as {@link caseSkillOf} reads it; "" adds no check. */
   readonly skill: string;
@@ -198,7 +199,7 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   const earlier = await earlierTurnsOf(store, run, turns, own);
   const turn = turnOfTranscript({ run, events: own?.events ?? [] });
   const request = turn?.userMessage?.text || run.spec?.message || "";
-  const caseName = input.caseName !== "" ? input.caseName : suggestCaseName(request);
+  const caseName = input.caseName !== "" ? input.caseName : defaultCaseName(await titleOf(store, sessionId), request);
   const notes: string[] = [];
   const files: ArchiveFile[] = [{ path: "prompt.md", bytes: encoder.encode(promptFile(request)) }];
   const inputs = await inputFilesOf(
@@ -386,8 +387,8 @@ export function caseArchiveOf(built: BuiltCase, limit = MAX_CASE_ARCHIVE_BYTES):
 }
 
 /**
- * A case name from a request, as `claude plugin eval init` names a case
- * after its prompt: lower-case words joined by dashes, at most 48
+ * A case name from a conversation's title or a request, as `claude plugin
+ * eval init` names a case after its prompt: lower-case words joined by dashes, at most 48
  * characters, cut at a word (a first word longer than that is cut
  * itself). A request with no letters or digits is "case-from-run", and a
  * name the suite's root keeps for itself gains "-case".
@@ -464,6 +465,33 @@ async function earlierTurnsOf(
 function createdAtMs(run: Run): number | undefined {
   const at = run.status?.audit?.specAudit?.createdAt;
   return at === undefined ? undefined : timestampMs(at);
+}
+
+/**
+ * The conversation's title (its session's subject), "" when it has none, is
+ * gone, or still holds the placeholder a session made without a title
+ * carries until its title is written: a case is named after it, the name
+ * the person knows the conversation by, before the request's own words.
+ */
+async function titleOf(store: Store, sessionId: string): Promise<string> {
+  let subject: string;
+  try {
+    subject = (await store.getResource(ApiResourceKind.session, sessionId, SessionSchema)).spec?.subject ?? "";
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) return "";
+    throw error;
+  }
+  return subject.trim() === AUTO_CREATED_SESSION_SUBJECT ? "" : subject;
+}
+
+/**
+ * The name a case gets when the caller names none: from the conversation's
+ * title, else (no title, or one with no letters or digits) from the
+ * request, as {@link suggestCaseName} names either.
+ */
+export function defaultCaseName(title: string, request: string): string {
+  const fromTitle = title.trim() === "" ? DEFAULT_CASE_NAME : suggestCaseName(title);
+  return fromTitle !== DEFAULT_CASE_NAME ? fromTitle : suggestCaseName(request);
 }
 
 /** The engine the session runs on; Stigmer when its row is gone. */

@@ -118,6 +118,14 @@
           "outputType": "EvalCaseArchive",
           "outputFullType": "ai.stigmer.agentic.eval.v1.EvalCaseArchive",
           "description": "Build an eval case from a run, to keep on disk or push in an eval.\n\n The case is the turn the run answered: its request as the prompt, the\n conversation before it as the case's history (so the case resumes where\n the person was), each MCP tool answer the run got as a fixed mock under\n the server name the turn gave it, and a rubric to fill in, seeded with\n why the run went wrong (an AI judge's failing reason, or the caller's\n own thumbs-down note). It never carries a verdict of its own.\n\n Error Cases:\n\n - NOT_FOUND: no such run\n - PERMISSION_DENIED: the caller may not view the run\n - FAILED_PRECONDITION: the run has not ended\n - RESOURCE_EXHAUSTED: the case is too large to answer inline; add it\n   to an eval with addCaseFromRun, which writes it on the server"
+        },
+        {
+          "name": "ListCasesBySession",
+          "inputType": "ListEvalCasesBySessionRequest",
+          "inputFullType": "ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest",
+          "outputType": "EvalCaseSourceList",
+          "outputFullType": "ai.stigmer.agentic.eval.v1.EvalCaseSourceList",
+          "description": "List the eval cases made from the answers in one conversation, newest\n first, each with the eval that holds it and the newest eval run of\n it, so a conversation shows the test made from each answer.\n\n Lists only the evals the caller may view, at most 100 cases. Requires\n can_view on the session."
         }
       ]
     }
@@ -273,7 +281,7 @@
           "type": {
             "kind": "string"
           },
-          "description": "The case's directory name. Empty suggests one from the request. A name\n the eval already holds is refused.",
+          "description": "The case's directory name. Empty suggests one from the conversation's\n title, else from the request. A name the eval already holds is refused.",
           "required": false,
           "validation": {
             "maxLength": 63,
@@ -894,7 +902,7 @@
           "type": {
             "kind": "string"
           },
-          "description": "The case's directory name. Empty suggests one from the request.",
+          "description": "The case's directory name. Empty suggests one from the conversation's\n title, else from the request.",
           "required": false,
           "validation": {
             "maxLength": 63,
@@ -991,6 +999,49 @@
             }
           },
           "description": "What the case leaves out or keeps differently from the run, one\n sentence each: a tool answered differently on a later call, a platform\n tool no mock stands in for, an attachment, a tool use the conversation\n never answered. Empty when the case is the run's turn whole.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ListEvalCasesBySessionRequest",
+      "description": "ListEvalCasesBySessionRequest names the conversation whose answers'\n eval cases to list.",
+      "protoType": "ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest",
+      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
+      "fields": [
+        {
+          "name": "SessionId",
+          "jsonName": "sessionId",
+          "protoField": "session_id",
+          "type": {
+            "kind": "string"
+          },
+          "description": "ID of the session whose answers' eval cases to list.",
+          "required": false,
+          "validation": {
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "EvalCaseSourceList",
+      "description": "EvalCaseSourceList is the eval cases made from one conversation's\n answers.",
+      "protoType": "ai.stigmer.agentic.eval.v1.EvalCaseSourceList",
+      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
+      "fields": [
+        {
+          "name": "Entries",
+          "jsonName": "entries",
+          "protoField": "entries",
+          "type": {
+            "kind": "array",
+            "elementType": {
+              "kind": "message",
+              "messageType": "SessionEvalCase"
+            }
+          },
+          "description": "The cases, newest first.",
           "required": false
         }
       ]
@@ -1266,6 +1317,20 @@
         },
         "description": "The MCP servers the folder's mocks stand in for, by the directory names\n under mocks/, sorted.",
         "required": false
+      },
+      {
+        "name": "CaseSources",
+        "jsonName": "caseSources",
+        "protoField": "case_sources",
+        "type": {
+          "kind": "array",
+          "elementType": {
+            "kind": "message",
+            "messageType": "EvalCaseSource"
+          }
+        },
+        "description": "Which of the eval's cases were made from an answer in a conversation,\n and from which: one entry per case addCaseFromRun added, newest last,\n at most 200.",
+        "required": false
       }
     ]
   },
@@ -1414,6 +1479,54 @@
             "kind": "string"
           },
           "description": "Type of the last event (e.g., \"created\", \"updated\").",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "EvalCaseSource",
+      "description": "EvalCaseSource says which answer one of an eval's cases was made from.",
+      "protoType": "ai.stigmer.agentic.eval.v1.EvalCaseSource",
+      "protoFile": "apis/ai/stigmer/agentic/eval/v1/status.proto",
+      "fields": [
+        {
+          "name": "CaseName",
+          "jsonName": "caseName",
+          "protoField": "case_name",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The case's name, as cases lists it.",
+          "required": false
+        },
+        {
+          "name": "RunId",
+          "jsonName": "runId",
+          "protoField": "run_id",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The run whose turn became the case.",
+          "required": false
+        },
+        {
+          "name": "SessionId",
+          "jsonName": "sessionId",
+          "protoField": "session_id",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The conversation that run belongs to.",
+          "required": false
+        },
+        {
+          "name": "AddedAt",
+          "jsonName": "addedAt",
+          "protoField": "added_at",
+          "type": {
+            "kind": "timestamp"
+          },
+          "description": "When the case was added.",
           "required": false
         }
       ]

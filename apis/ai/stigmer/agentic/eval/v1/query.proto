@@ -107,4 +107,26 @@ service EvalQueryController {
   rpc buildCaseFromRun(BuildEvalCaseFromRunRequest) returns (EvalCaseArchive) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
+
+  // List the eval cases made from the answers in one conversation, newest
+  // first, each with the eval that holds it and the newest eval run of
+  // it, so a conversation shows the test made from each answer.
+  //
+  // Lists only the evals the caller may view, at most 100 cases. Requires
+  // can_view on the session.
+  //
+  // @internal
+  // Authorized as ScoreQueryController.listBySession is. The handler reads
+  // the session's organization's evals through the eval list index, up to
+  // a stated cap (a warning line names the organization when it is
+  // reached), keeps those whose status.case_sources name the session, and
+  // offers only those to the list read scope. Each entry's newest eval run
+  // is read from its run's agent's eval runs (the eval run list index's
+  // agent key, one page), narrowed by the read scope as well.
+  rpc listCasesBySession(ListEvalCasesBySessionRequest) returns (EvalCaseSourceList) {
+    option (ai.stigmer.commons.rpc.config).resource_kind = session;
+    option (ai.stigmer.commons.rpc.config).permission = can_view;
+    option (ai.stigmer.commons.rpc.config).field_path = "session_id";
+    option (ai.stigmer.commons.rpc.config).error_msg = "unauthorized to list eval cases of session";
+  }
 }

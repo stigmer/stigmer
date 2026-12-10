@@ -104,7 +104,9 @@ import ai.stigmer.agentic.eval.v1.EvalArchive;
 import ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl;
 import ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl;
 import ai.stigmer.agentic.eval.v1.EvalCaseArchive;
+import ai.stigmer.agentic.eval.v1.EvalCaseSourceList;
 import ai.stigmer.agentic.eval.v1.EvalList;
+import ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest;
 import ai.stigmer.agentic.eval.v1.ListEvalVersionsInput;
 import ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse;
 import ai.stigmer.agentic.eval.v1.ListEvalsRequest;
@@ -131,6 +133,7 @@ Eval evalResource = client.eval.get("evs_01j5q3k7m8r2s4tnz2hfp0q0c3");
 | [`getByReference`](#getbyreference) | Get an eval by API resource reference, at a version. |
 | [`getDownloadUrl`](#getdownloadurl) | Mint a URL for downloading one version of an eval over HTTP. |
 | [`list`](#list) | List an organization's evals, newest first. |
+| [`listCasesBySession`](#listcasesbysession) | List the eval cases made from the answers in one conversation, newest first, each with the eval that holds it and the newest eval run of it, so a conversation shows the test made from each answer. |
 | [`listVersions`](#listversions) | List an eval's versions, newest first, each with its digest, tag, message and who pushed it. |
 | [`updateVisibility`](#updatevisibility) | Update the visibility of an eval: the whole organization, or its owner alone. |
 | [`delete`](#delete) | Delete an eval and every version of it. |
@@ -292,6 +295,47 @@ EvalList result = client.eval.list(ListEvalsRequest.newBuilder()
 **Returns**: [`EvalList`](#evallist)
 
 **Every page**: `listAll` (Go `ListAll`, Python `list_all`, Java `listAll`) takes the same input and yields every entry, following `nextPageToken` from the token the input names.
+
+### listCasesBySession
+
+List the eval cases made from the answers in one conversation, newest first, each with the eval that holds it and the newest eval run of it, so a conversation shows the test made from each answer.
+
+Lists only the evals the caller may view, at most 100 cases. Requires can_view on the session.
+
+<SDKTabs>
+<Tab value="TypeScript">
+```typescript
+const result = await stigmer.eval.listCasesBySession({
+  sessionId: "...",
+});
+```
+</Tab>
+<Tab value="Go">
+```go
+result, err := client.Eval.ListCasesBySession(ctx, &evalv1.ListEvalCasesBySessionRequest{
+  SessionId: "...",
+})
+```
+</Tab>
+<Tab value="Python">
+```python
+result = client.evals.list_cases_by_session(io_pb2.ListEvalCasesBySessionRequest(
+    session_id="...",
+))
+```
+</Tab>
+<Tab value="Java">
+```java
+EvalCaseSourceList result = client.eval.listCasesBySession(ListEvalCasesBySessionRequest.newBuilder()
+    .setSessionId("...")
+    .build());
+```
+</Tab>
+</SDKTabs>
+
+**Parameters**: [`ListEvalCasesBySessionRequest`](#listevalcasesbysessionrequest)
+
+**Returns**: [`EvalCaseSourceList`](#evalcasesourcelist)
 
 ### listVersions
 
@@ -957,6 +1001,26 @@ EvalCaseArchive is one eval case folder as a ZIP archive: the case's directory a
   }}
 />
 
+### ListEvalCasesBySessionRequest
+
+ListEvalCasesBySessionRequest names the conversation whose answers' eval cases to list.
+
+<TypeTable
+  type={{
+    sessionId: { type: "string", description: "ID of the session whose answers' eval cases to list." },
+  }}
+/>
+
+### EvalCaseSourceList
+
+EvalCaseSourceList is the eval cases made from one conversation's answers.
+
+<TypeTable
+  type={{
+    entries: { type: "SessionEvalCaseInput[]", description: "The cases, newest first." },
+  }}
+/>
+
 ### Eval
 
 Eval is a set of test cases for an agent: an evals/ folder in Claude Code's plugin-eval format, pushed whole and kept with every version.
@@ -984,6 +1048,20 @@ EvalStatus is what an eval's current version holds: its digest and its test case
     cases: { type: "EvalCaseSummary[]", description: "Each case, in directory order: at most 200.", typeDescriptionLink: "#evalcasesummary" },
     findings: { type: "EvalFinding[]", description: "Problems reading the folder: a case that cannot load, an unknown field, a mock directory whose name no MCP server could have.", typeDescriptionLink: "#evalfinding" },
     mockServers: { type: "string[]", description: "The MCP servers the folder's mocks stand in for, by the directory names under mocks/, sorted." },
+    caseSources: { type: "EvalCaseSource[]", description: "Which of the eval's cases were made from an answer in a conversation, and from which: one entry per case addCaseFromRun added, newest last, at most 200.", typeDescriptionLink: "#evalcasesource" },
+  }}
+/>
+
+### EvalCaseSource
+
+EvalCaseSource says which answer one of an eval's cases was made from.
+
+<TypeTable
+  type={{
+    caseName: { type: "string", description: "The case's name, as cases lists it." },
+    runId: { type: "string", description: "The run whose turn became the case." },
+    sessionId: { type: "string", description: "The conversation that run belongs to." },
+    addedAt: { type: "string", description: "When the case was added." },
   }}
 />
 

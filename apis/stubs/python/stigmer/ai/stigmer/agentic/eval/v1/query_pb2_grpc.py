@@ -52,6 +52,11 @@ class EvalQueryControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.BuildEvalCaseFromRunRequest.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseArchive.FromString,
                 _registered_method=True)
+        self.listCasesBySession = channel.unary_unary(
+                '/ai.stigmer.agentic.eval.v1.EvalQueryController/listCasesBySession',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalCasesBySessionRequest.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseSourceList.FromString,
+                _registered_method=True)
 
 
 class EvalQueryControllerServicer(object):
@@ -137,6 +142,18 @@ class EvalQueryControllerServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def listCasesBySession(self, request, context):
+        """List the eval cases made from the answers in one conversation, newest
+        first, each with the eval that holds it and the newest eval run of
+        it, so a conversation shows the test made from each answer.
+
+        Lists only the evals the caller may view, at most 100 cases. Requires
+        can_view on the session.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_EvalQueryControllerServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -174,6 +191,11 @@ def add_EvalQueryControllerServicer_to_server(servicer, server):
                     servicer.buildCaseFromRun,
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.BuildEvalCaseFromRunRequest.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseArchive.SerializeToString,
+            ),
+            'listCasesBySession': grpc.unary_unary_rpc_method_handler(
+                    servicer.listCasesBySession,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalCasesBySessionRequest.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseSourceList.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -366,6 +388,33 @@ class EvalQueryController(object):
             '/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun',
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.BuildEvalCaseFromRunRequest.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseArchive.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def listCasesBySession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.eval.v1.EvalQueryController/listCasesBySession',
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalCasesBySessionRequest.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseSourceList.FromString,
             options,
             channel_credentials,
             insecure,

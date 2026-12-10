@@ -32,6 +32,11 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_eval_v1_EvalStatus_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSource_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSource_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -53,47 +58,60 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
       "\n\'ai/stigmer/agentic/eval/v1/status.prot" +
       "o\022\032ai.stigmer.agentic.eval.v1\032+ai/stigme" +
       "r/commons/apiresource/status.proto\032\033buf/" +
-      "validate/validate.proto\"\355\002\n\nEvalStatus\022F" +
-      "\n\005audit\030c \001(\01320.ai.stigmer.commons.apire" +
-      "source.ApiResourceAuditR\005audit\0220\n\006digest" +
-      "\030\001 \001(\tB\030\272H\025r\0232\021^$|^[a-f0-9]{64}$R\006digest" +
-      "\022\035\n\ncase_count\030\002 \001(\005R\tcaseCount\022\033\n\tcase_" +
-      "tags\030\003 \003(\tR\010caseTags\022A\n\005cases\030\004 \003(\0132+.ai" +
-      ".stigmer.agentic.eval.v1.EvalCaseSummary" +
-      "R\005cases\022C\n\010findings\030\005 \003(\0132\'.ai.stigmer.a" +
-      "gentic.eval.v1.EvalFindingR\010findings\022!\n\014" +
-      "mock_servers\030\006 \003(\tR\013mockServers\"\201\001\n\017Eval" +
-      "CaseSummary\022\033\n\tcase_name\030\001 \001(\tR\010caseName" +
-      "\022\022\n\004path\030\002 \001(\tR\004path\022\033\n\tcase_tags\030\003 \003(\tR" +
-      "\010caseTags\022 \n\013unsupported\030\004 \001(\tR\013unsuppor" +
-      "ted\"O\n\013EvalFinding\022\022\n\004kind\030\001 \001(\tR\004kind\022\030" +
-      "\n\007message\030\002 \001(\tR\007message\022\022\n\004path\030\003 \001(\tR\004" +
-      "pathB\234\001B\013StatusProtoP\001\242\002\004ASAE\252\002\032Ai.Stigm" +
-      "er.Agentic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\" +
-      "Eval_\\V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\G" +
-      "PBMetadata\352\002\036Ai::Stigmer::Agentic::Eval:" +
-      ":V1b\006proto3"
+      "validate/validate.proto\032\037google/protobuf" +
+      "/timestamp.proto\"\274\003\n\nEvalStatus\022F\n\005audit" +
+      "\030c \001(\01320.ai.stigmer.commons.apiresource." +
+      "ApiResourceAuditR\005audit\0220\n\006digest\030\001 \001(\tB" +
+      "\030\272H\025r\0232\021^$|^[a-f0-9]{64}$R\006digest\022\035\n\ncas" +
+      "e_count\030\002 \001(\005R\tcaseCount\022\033\n\tcase_tags\030\003 " +
+      "\003(\tR\010caseTags\022A\n\005cases\030\004 \003(\0132+.ai.stigme" +
+      "r.agentic.eval.v1.EvalCaseSummaryR\005cases" +
+      "\022C\n\010findings\030\005 \003(\0132\'.ai.stigmer.agentic." +
+      "eval.v1.EvalFindingR\010findings\022!\n\014mock_se" +
+      "rvers\030\006 \003(\tR\013mockServers\022M\n\014case_sources" +
+      "\030\007 \003(\0132*.ai.stigmer.agentic.eval.v1.Eval" +
+      "CaseSourceR\013caseSources\"\232\001\n\016EvalCaseSour" +
+      "ce\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022\025\n\006run_i" +
+      "d\030\002 \001(\tR\005runId\022\035\n\nsession_id\030\003 \001(\tR\tsess" +
+      "ionId\0225\n\010added_at\030\004 \001(\0132\032.google.protobu" +
+      "f.TimestampR\007addedAt\"\201\001\n\017EvalCaseSummary" +
+      "\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022\022\n\004path\030\002 " +
+      "\001(\tR\004path\022\033\n\tcase_tags\030\003 \003(\tR\010caseTags\022 " +
+      "\n\013unsupported\030\004 \001(\tR\013unsupported\"O\n\013Eval" +
+      "Finding\022\022\n\004kind\030\001 \001(\tR\004kind\022\030\n\007message\030\002" +
+      " \001(\tR\007message\022\022\n\004path\030\003 \001(\tR\004pathB\234\001B\013St" +
+      "atusProtoP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic." +
+      "Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'" +
+      "Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\352" +
+      "\002\036Ai::Stigmer::Agentic::Eval::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           ai.stigmer.commons.apiresource.StatusProto.getDescriptor(),
           build.buf.validate.ValidateProto.getDescriptor(),
+          com.google.protobuf.TimestampProto.getDescriptor(),
         });
     internal_static_ai_stigmer_agentic_eval_v1_EvalStatus_descriptor =
       getDescriptor().getMessageType(0);
     internal_static_ai_stigmer_agentic_eval_v1_EvalStatus_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalStatus_descriptor,
-        new java.lang.String[] { "Audit", "Digest", "CaseCount", "CaseTags", "Cases", "Findings", "MockServers", });
-    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_descriptor =
+        new java.lang.String[] { "Audit", "Digest", "CaseCount", "CaseTags", "Cases", "Findings", "MockServers", "CaseSources", });
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSource_descriptor =
       getDescriptor().getMessageType(1);
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSource_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSource_descriptor,
+        new java.lang.String[] { "CaseName", "RunId", "SessionId", "AddedAt", });
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_descriptor =
+      getDescriptor().getMessageType(2);
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSummary_descriptor,
         new java.lang.String[] { "CaseName", "Path", "CaseTags", "Unsupported", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalFinding_descriptor =
-      getDescriptor().getMessageType(2);
+      getDescriptor().getMessageType(3);
     internal_static_ai_stigmer_agentic_eval_v1_EvalFinding_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalFinding_descriptor,
@@ -101,6 +119,7 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
     descriptor.resolveAllFeaturesImmutable();
     ai.stigmer.commons.apiresource.StatusProto.getDescriptor();
     build.buf.validate.ValidateProto.getDescriptor();
+    com.google.protobuf.TimestampProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(build.buf.validate.ValidateProto.field);

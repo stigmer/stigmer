@@ -12,7 +12,10 @@
  * then runs the push's own chain, so it asks what a push asks, and an
  * add to a slug the organization holds no eval under makes that eval, as
  * a push of a new slug does. The conversation's files reach the case as
- * the caller reads them: each File's own can_view, then its bytes.
+ * the caller reads them: each File's own can_view, then its bytes. The add
+ * hands the push its case's source (the run and its conversation), which
+ * the eval's status keeps, and `listCasesBySession` reads those sources
+ * back for one conversation (cases-by-session.ts).
  *
  * Every download names the eval at a version, resolved by the same ladder
  * as getByReference, and asks can_view on it before a byte or a URL
@@ -34,6 +37,7 @@
  * eval.conformance.test.ts.
  */
 import { create } from "@bufbuild/protobuf";
+import { timestampNow } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { ConnectRouter, HandlerContext } from "@connectrpc/connect";
 
@@ -63,7 +67,7 @@ import type {
   PushEvalRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
-import { EvalStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import { EvalCaseSourceSchema, EvalStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { FileSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import type { File } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import { FileIdSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/io_pb";
@@ -160,6 +164,7 @@ import {
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 import type { FileBlobs } from "../file/blobs.js";
+import { sessionIdOf } from "../run/target.js";
 import type { ArchiveStaging, DownloadCapability, StagedUpload } from "../skill/transfer/staging.js";
 import { buildCaseFromRun, caseArchiveOf, caseSkillOf, RESERVED_CASE_NAMES } from "./case-from-run.js";
 import type { CaseFileReader } from "./case-from-run.js";
@@ -181,8 +186,10 @@ import {
   newBuildInitialEvalStep,
   newPopulateEvalFieldsStep,
   newReadEvalFolderStep,
+  NEW_CASE_SOURCE_KEY,
   writeTargetsOf,
 } from "./push.js";
+import { listCasesBySession } from "./cases-by-session.js";
 import { evalVersionBinding } from "./versions.js";
 
 export interface EvalControllerDeps {
@@ -220,6 +227,7 @@ export function registerEvalServices(router: ConnectRouter, deps: EvalController
     download: (ref, ctx) => download(deps, ref, ctx),
     getDownloadUrl: (ref, ctx) => getDownloadUrl(deps, ref, ctx),
     buildCaseFromRun: (req, ctx) => buildCaseFromRunHandler(deps, req, ctx),
+    listCasesBySession: (req, ctx) => listCasesBySession(deps, req, ctx),
   });
 }
 
@@ -452,7 +460,7 @@ async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunR
       message: req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId),
       tag: req.tag,
     });
-    return runPushChains(deps, new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx)), {
+    return runPushChains(deps, caseFromRunPushContext(pushReq, caller, ctx, run, built.caseName), {
       id: head.metadata?.id ?? "",
       digest,
     });
@@ -494,13 +502,38 @@ async function makeEvalWithCase(
     tag: req.tag,
   });
   try {
-    return await runPushChains(deps, new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx)), NO_EVAL_YET);
+    return await runPushChains(deps, caseFromRunPushContext(pushReq, caller, ctx, run, built.caseName), NO_EVAL_YET);
   } catch (error) {
     if (error instanceof ConnectError && error.code === Code.AlreadyExists && (await evalOfSlug(deps, org, slug)) !== undefined) {
       throw writeConflictError(ApiResourceKind.eval, org, slug);
     }
     throw error;
   }
+}
+
+/**
+ * The request context of an add's push: the push request, carrying the
+ * new case's source (which run's answer it was made from, in which
+ * conversation) for PopulateEvalFields to keep in the eval's status.
+ */
+function caseFromRunPushContext(
+  pushReq: PushEvalRequest,
+  caller: CallerIdentity,
+  ctx: HandlerContext,
+  run: Run,
+  caseName: string,
+): RequestContext<PushDesc> {
+  const reqCtx = new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx));
+  reqCtx.set(
+    NEW_CASE_SOURCE_KEY,
+    create(EvalCaseSourceSchema, {
+      caseName,
+      runId: run.metadata?.id ?? "",
+      sessionId: sessionIdOf(run.spec),
+      addedAt: timestampNow(),
+    }),
+  );
+  return reqCtx;
 }
 
 /** The eval under `slug` in the organization, or undefined when it holds none. */

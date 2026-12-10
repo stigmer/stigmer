@@ -68,8 +68,8 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
 
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request. A name
-   * the eval already holds is refused.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request. A name the eval already holds is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -78,8 +78,8 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
   java.lang.String getCaseName();
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request. A name
-   * the eval already holds is refused.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request. A name the eval already holds is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>

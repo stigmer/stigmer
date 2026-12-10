@@ -27,6 +27,9 @@
  *   - the tag is the request's (the skill's discipline): a push naming a
  *     tag moves it, even onto a version already archived, and a re-push of
  *     the held folder with a new tag moves only the tag;
+ *   - the status keeps which cases were made from a run's answer
+ *     (case_sources): the stored entries whose case the folder still
+ *     holds, and the one an add from a run hands in;
  *   - an unspecified level and an empty display name keep the stored ones,
  *     so a pipeline that pushes on every merge never re-levels an eval
  *     someone made private.
@@ -37,7 +40,7 @@
 import { create } from "@bufbuild/protobuf";
 import type { DescMessage, MessageShape } from "@bufbuild/protobuf";
 
-import { readEvalFolder, summariseEvalSuite } from "@stigmer/plugin-package";
+import { EVAL_SUMMARY_MAX_CASES, readEvalFolder, summariseEvalSuite } from "@stigmer/plugin-package";
 import type { EvalSuite } from "@stigmer/plugin-package";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
@@ -48,7 +51,7 @@ import {
   EvalFindingSchema,
   EvalStatusSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
-import type { EvalStatus } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import type { EvalCaseSource, EvalStatus } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import {
@@ -276,6 +279,11 @@ export function newPopulateEvalFieldsStep(): PipelineStep<PushDesc> {
       // archived version holds.
       head.spec = create(EvalSpecSchema, { tag: ctx.input.tag });
       head.status = statusOf(suite, archive.digest);
+      head.status.caseSources = caseSourcesOf(
+        existing?.status?.caseSources ?? [],
+        ctx.get(NEW_CASE_SOURCE_KEY) as EvalCaseSource | undefined,
+        suite,
+      );
 
       if (shouldCreate) {
         setAuditFieldsForCreate(EvalSchema, head, ctx.callerIdentity);
@@ -290,6 +298,37 @@ export function newPopulateEvalFieldsStep(): PipelineStep<PushDesc> {
       }
     },
   };
+}
+
+/**
+ * The request-context key under which an in-process push that adds a case
+ * from a run (the controller's addCaseFromRun) hands PopulateEvalFields the
+ * case's source; a client's push sets none.
+ */
+export const NEW_CASE_SOURCE_KEY = "evalNewCaseSource";
+
+/** The most case sources an eval's status keeps: the summary's case bound, so the status stays one API message. */
+export const EVAL_MAX_CASE_SOURCES = EVAL_SUMMARY_MAX_CASES;
+
+/**
+ * The case sources the new version keeps: the stored ones and the one this
+ * push adds, each only while the folder still holds its case (by every case
+ * the folder reads, not the listed summary), one per case name with the
+ * latest winning, oldest first, the newest {@link EVAL_MAX_CASE_SOURCES}.
+ */
+export function caseSourcesOf(
+  stored: ReadonlyArray<EvalCaseSource>,
+  added: EvalCaseSource | undefined,
+  suite: EvalSuite,
+): EvalCaseSource[] {
+  const held = new Set(suite.cases.map((evalCase) => evalCase.name));
+  const byCase = new Map<string, EvalCaseSource>();
+  for (const source of added === undefined ? stored : [...stored, added]) {
+    if (!held.has(source.caseName)) continue;
+    byCase.delete(source.caseName);
+    byCase.set(source.caseName, source);
+  }
+  return [...byCase.values()].slice(-EVAL_MAX_CASE_SOURCES);
 }
 
 /** The folder's reading as the eval's status, bounded by the library's summary. */
