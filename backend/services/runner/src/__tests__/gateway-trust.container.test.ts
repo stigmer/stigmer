@@ -17,7 +17,8 @@
  * curl, given no variable at all, passes too (it reads the same store);
  * a second boot finds the store current; and a rotation that drops the
  * server's CA from the pool takes it out of the store, so wget refuses that
- * server again. Red first, in the same container: without the step, wget
+ * server again. SSL_CERT_FILE naming Debian's own store adds no anchor:
+ * every certificate is found already trusted. Red first, in the same container: without the step, wget
  * still fails with every variable set. The step's cost, on a first boot
  * and on a woken one, is reported for the pull request.
  *
@@ -89,6 +90,7 @@ const timed = (f) => {
 
 const report = { before: wget() };
 if (mode === "with-step") {
+  report.systemBundle = trustGatewayInSystemStore({ SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt" });
   const env = { SSL_CERT_FILE: ${JSON.stringify(BUNDLE)} };
   report.firstBoot = timed(() => trustGatewayInSystemStore(env));
   report.after = wget();
@@ -119,6 +121,7 @@ interface Timed {
 interface Report {
   readonly before: Tried;
   readonly after: Tried;
+  readonly systemBundle?: Timed["outcome"];
   readonly curlNoVariable?: Tried;
   readonly firstBoot?: Timed;
   readonly wokenBoot?: Timed;
@@ -167,6 +170,7 @@ describe.skipIf(!RUN)("wget behind the egress gateway, in a container shaped as 
     const report = runProof("with-step");
     expect(report.before.ok, "the issue: wget refuses the gateway with every variable set").toBe(false);
     expect(report.before.stderr).toContain("not trusted");
+    expect(report.systemBundle, "SSL_CERT_FILE naming Debian's own store adds nothing to it").toEqual({ kind: "current", certificates: 0 });
     expect(report.firstBoot?.outcome).toEqual({ kind: "rebuilt", certificates: 2, removed: 0 });
     expect(report.after.ok, `wget as the agent, after the step: ${report.after.stderr}`).toBe(true);
     expect(report.curlNoVariable?.ok, `curl with no variable reads the same store: ${report.curlNoVariable?.stderr}`).toBe(true);
