@@ -353,6 +353,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-finished-test-saved": () => sessionTestAfterReloadScene("saved"),
   "session-finished-test-after-reload-running": () => sessionTestAfterReloadScene("running"),
   "session-finished-test-after-reload-failed": () => sessionTestAfterReloadScene("failed", true),
+  "session-finished-test-after-reload-passed": () => sessionTestAfterReloadScene("passed", true),
   "session-finished-test-reopened": () => sessionTestAfterReloadScene("failed", true),
   "session-answer-table-row": () => sessionScene("markdown", { inspector: true }),
   "session-inspector": () => sessionScene("finished", { inspector: true }),

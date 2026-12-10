@@ -12,13 +12,14 @@
  * Pinned by `__tests__/test-case-view.test.ts`.
  */
 
-import { isPermissionDenied, StigmerError } from "@stigmer/client";
+import { isPermissionDenied, resolvedSubject, StigmerError } from "@stigmer/client";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import {
   EvalRunPhase,
   EvalRunTryState,
   type EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { failureReasonOf } from "../eval-run/eval-view.js";
 
 /** The longest case name the server suggests. */
 const MAX_CASE_NAME = 48;
@@ -57,17 +58,30 @@ export function suggestCaseName(request: string): string {
 }
 
 /**
- * What a case is named from: the conversation's title when it has one,
- * the name the builder knows it by, else the request (stigmer/stigmer#3741).
- * The server names a case it is given no name for by the same rule.
+ * The name a case gets, as the server names one it is given no name for
+ * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`,
+ * `defaultCaseName`): from the conversation's title, the name the builder
+ * knows it by (stigmer/stigmer#3741); else, when there is no title, only
+ * the placeholder a new conversation carries until its title is written,
+ * or a title with no letters or digits, from the request.
  */
-export function caseNameSourceOf(title: string, request: string): string {
-  return title.trim() !== "" ? title : request;
+export function defaultCaseNameOf(title: string, request: string): string {
+  const titled = resolvedSubject(title.trim()) ?? "";
+  const fromTitle = titled === "" ? DEFAULT_CASE_NAME : suggestCaseName(titled);
+  return fromTitle !== DEFAULT_CASE_NAME ? fromTitle : suggestCaseName(request);
 }
 
-/** What a test is called in words: the conversation's title, else its case name. */
+/**
+ * What a test is called in words: the conversation's title when the case is
+ * the title's own (named from it), the title with the case's name when the
+ * case is another (a "-2" beside a first test, or one named from the
+ * request before the title was written), so two tests of one conversation
+ * read apart and the case the Evals tab shows is named; else the case name.
+ */
 export function testNameOf(title: string, caseName: string): string {
-  return title.trim() !== "" ? title.trim() : caseName;
+  const titled = resolvedSubject(title.trim()) ?? "";
+  if (titled === "") return caseName;
+  return suggestCaseName(titled) === caseName ? titled : `${titled} (${caseName})`;
 }
 
 /** The case name to try after `attempt` names were taken: the name, then "-2", "-3"... */
@@ -189,7 +203,8 @@ function tryViewOf(entry: EvalRunTry): TryView {
     case EvalRunTryState.graded:
       return entry.failure === ""
         ? { ...base, verdict: "passed", why: "" }
-        : { ...base, verdict: "failed", why: entry.failure };
+        : // The failing check's name stays; a judge's vote count is lifted out (eval-view.ts).
+          { ...base, verdict: "failed", why: failureReasonOf(entry.failure) };
     case EvalRunTryState.not_graded:
       return { ...base, verdict: "not graded", why: entry.notGradedReason };
     case EvalRunTryState.running:
@@ -247,7 +262,11 @@ export function tryMarksLabel(marks: readonly TryMark[]): string {
   return marks.map((mark, at) => `${at === 0 ? "Try" : "try"} ${at + 1} ${mark}`).join(", ");
 }
 
-/** A finished test's first reason: its first failed, errored or ungraded try's; empty when every try passed. */
+/**
+ * A finished test's first reason: its first failed, errored or ungraded
+ * try's, the failing check's name kept and a judge's vote count lifted out
+ * (eval-view.ts `failureReasonOf`); empty when every try passed.
+ */
 export function firstReasonOf(tries: readonly TryView[]): string {
-  return tries.find((entry) => entry.verdict !== "passed" && entry.why !== "")?.why ?? "";
+  return failureReasonOf(tries.find((entry) => entry.verdict !== "passed" && entry.why !== "")?.why ?? "");
 }

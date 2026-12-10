@@ -84,7 +84,7 @@ import { Button } from "../button/Button.js";
 import { Field, FieldError, SaveButton, Select, TextArea, TextInput } from "../internal/form/index.js";
 import {
   caseNameAttempt,
-  caseNameSourceOf,
+  defaultCaseNameOf,
   caseRunViewOf,
   MAX_SENTENCE,
   oneLine,
@@ -92,7 +92,6 @@ import {
   RUN_IT_NOW_MAX_COST_USD,
   runRefusalText,
   saveRefusalText,
-  suggestCaseName,
   testNameOf,
   tryMarksLabel,
   tryMarksOf,
@@ -320,7 +319,7 @@ function WriteTheCase({
 
   const passLine = oneLine(pass);
   const failLine = oneLine(fail);
-  const baseName = suggestCaseName(caseNameSourceOf(title, request));
+  const baseName = defaultCaseNameOf(title, request);
   const canSave =
     passLine !== "" &&
     destination !== null &&

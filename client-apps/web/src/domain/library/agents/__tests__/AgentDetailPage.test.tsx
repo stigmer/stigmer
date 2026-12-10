@@ -193,4 +193,22 @@ describe("web AgentDetailPageInner", () => {
     expect(view?.initialEvalRunId).toBe("evr_1");
     window.history.replaceState({}, "", "/");
   });
+
+  it("opens the eval run a link names on a client-side arrival, read once the address holds it", () => {
+    // The conversation's "See the run" pushes the address: the first render runs before it moves.
+    window.history.replaceState({}, "", "/sessions/ses_9");
+    const { rerender } = render(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+    expect(page.view.at(-1)?.initialEvalRunId).toBeUndefined();
+
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_1");
+    rerender(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+    expect(page.view.at(-1)?.activeTab).toBe("evals");
+    expect(page.view.at(-1)?.initialEvalRunId).toBe("evr_1");
+
+    // A later link to another run moves it again.
+    window.history.replaceState({}, "", "/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_2");
+    rerender(<AgentDetailPageInner org="acme" slug="variance-reporter" />);
+    expect(page.view.at(-1)?.initialEvalRunId).toBe("evr_2");
+    window.history.replaceState({}, "", "/");
+  });
 });

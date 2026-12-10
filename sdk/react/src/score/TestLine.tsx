@@ -9,11 +9,17 @@
  *
  *   - no eval run yet: "Test saved · Overall Budget Status Check, in
  *     variance-reporter-evals", and Run it now;
+ *   - not read yet: "Test · <name>, in <eval>", never "running" for a test
+ *     that may have ended; a read refused: "The test's run could not be
+ *     read", with why;
  *   - running: "Test running: 2 of 3 tries done", one mark per try;
- *   - ended: "Test failed on 3 of 3 tries · <name>, in <eval>", the first
- *     reason ("The judge: …"), then See the run (when the host has a route
- *     for an eval run) and Run it again;
- *   - not run: why, in words.
+ *   - ended: "Test failed on 3 of 3 tries · <name>, in <eval>" (or passed),
+ *     the first failing check's reason under its own name, then See the
+ *     run (when the host has a route for an eval run) and Run it again;
+ *   - not run: why, in words, and Run it again.
+ *
+ * A run the line starts is the one it follows from then on, so Run it
+ * again is not offered over a run already under way.
  *
  * Run it now and Run it again are offered to the agent's editors, as the
  * panel offers them (MakeTestCasePanel.tsx `useStartTest`). The line is
@@ -24,6 +30,7 @@
  * through `--stgm-*` tokens.
  */
 
+import { useState } from "react";
 import type { SessionEvalCase } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { cn } from "@stigmer/design-tokens";
 import { useEvalRun } from "../eval-run/useEvalRun.js";
@@ -49,25 +56,37 @@ export interface TestLineProps {
 
 /** The answer's test, at rest under it (the module header). */
 export function TestLine({ test, org, agentId, title, onStarted, onOpenEvalRun }: TestLineProps) {
-  const { evalRun } = useEvalRun(test.latestEvalRunId);
-  const start = useStartTest(org, agentId, test, () => onStarted());
-  const view: CaseRunView | null = evalRun !== null && test.latestEvalRunId !== "" ? caseRunViewOf(evalRun, test.caseName) : null;
+  // The run this line follows: the one it started, once it starts one, so
+  // the line moves to it at once (as the panel does) and never offers Run
+  // it again over a run already paid for; else the server's newest.
+  const [startedId, setStartedId] = useState("");
+  const evalRunId = startedId !== "" ? startedId : test.latestEvalRunId;
+  const { evalRun, error } = useEvalRun(evalRunId);
+  const start = useStartTest(org, agentId, test, (id) => {
+    setStartedId(id);
+    onStarted();
+  });
+  // Only the run this line follows is read: never another's, still in hand while the next loads.
+  const read = evalRun !== null && evalRun.metadata?.id === evalRunId ? evalRun : null;
+  const view: CaseRunView | null = read !== null && evalRunId !== "" ? caseRunViewOf(read, test.caseName) : null;
   const named = `${testNameOf(title, test.caseName)}, in ${test.evalSlug}`;
   const mayRun = agentId !== "" && start.mayRun.allowed;
   const seeTheRun =
-    onOpenEvalRun !== undefined && agentId !== "" && test.latestEvalRunId !== ""
-      ? () => onOpenEvalRun(agentId, test.latestEvalRunId)
-      : undefined;
+    onOpenEvalRun !== undefined && agentId !== "" && evalRunId !== "" ? () => onOpenEvalRun(agentId, evalRunId) : undefined;
 
   let headline: string;
   let detail = "";
   let acts: "run" | "again" | "none" = "none";
-  if (test.latestEvalRunId === "") {
+  if (evalRunId === "") {
     headline = "Test saved";
     acts = "run";
-  } else if (view === null || view.kind === "running") {
-    headline =
-      view === null || view.finished === 0 ? "Test running: starting the first try" : `Test running: ${view.finished} of ${view.total} tries done`;
+  } else if (view === null) {
+    // Not read yet: a neutral line, never "running" for a test that may
+    // have ended; a read the server refused says so, as the panel does.
+    headline = error !== null ? "The test's run could not be read" : "Test";
+    detail = error !== null ? error.message : "";
+  } else if (view.kind === "running") {
+    headline = view.finished === 0 ? "Test running: starting the first try" : `Test running: ${view.finished} of ${view.total} tries done`;
   } else if (view.kind === "not-run") {
     headline = "Test did not run";
     detail = view.reason;
@@ -76,12 +95,13 @@ export function TestLine({ test, org, agentId, title, onStarted, onOpenEvalRun }
     headline = view.passed
       ? `Test passed on ${view.passedTries} of ${view.total} tries`
       : `Test failed on ${view.total - view.passedTries} of ${view.total} tries`;
-    const reason = firstReasonOf(view.tries);
-    const judged = view.tries.some((entry) => entry.verdict === "failed" && entry.why === reason);
-    detail = reason === "" ? "" : judged ? `The judge: “${reason}”` : reason;
+    // The failing check's own name leads the reason (eval-view.ts `failureReasonOf`).
+    detail = firstReasonOf(view.tries);
     acts = "again";
   }
-  const running = test.latestEvalRunId !== "" && (view === null || view.kind === "running");
+  const running = view?.kind === "running";
+  // Acts wait for the line to know where its run stands.
+  const settled = evalRunId === "" || (view !== null && !running);
 
   return (
     <div
@@ -99,12 +119,12 @@ export function TestLine({ test, org, agentId, title, onStarted, onOpenEvalRun }
           </p>
           {running && (
             <span className="stg:ml-auto">
-              <TryMarks marks={view?.kind === "running" ? tryMarksOf(view.tries, view.total) : []} />
+              <TryMarks marks={view.kind === "running" ? tryMarksOf(view.tries, view.total) : []} />
             </span>
           )}
         </div>
         {detail !== "" && <p className="stg:m-0 stg:min-w-0 stg:break-words stg:text-xs stg:text-muted-foreground">{detail}</p>}
-        {(seeTheRun !== undefined || (acts !== "none" && mayRun)) && !running && (
+        {(seeTheRun !== undefined || (acts !== "none" && mayRun)) && settled && (
           <div className="stg:flex stg:flex-wrap stg:gap-4 stg:text-xs">
             {seeTheRun !== undefined && (
               <button type="button" onClick={seeTheRun} className={QUIET_LINK_CLASSES}>

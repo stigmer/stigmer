@@ -15,10 +15,10 @@ import {
   EvalRunPhase,
   EvalRunTryState,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { StigmerError } from "@stigmer/client";
+import { PENDING_SUBJECT, StigmerError } from "@stigmer/client";
 import {
   caseNameAttempt,
-  caseNameSourceOf,
+  defaultCaseNameOf,
   caseRunViewOf,
   firstReasonOf,
   oneLine,
@@ -230,17 +230,23 @@ describe("an eval run's one case", () => {
 });
 
 describe("the test is named after its conversation (stigmer/stigmer#3741)", () => {
-  it("names the case from the conversation's title, falling back to the request", () => {
-    expect(caseNameSourceOf("Overall Budget Status Check", "Just tell me in one sentence whether we are over budget overall.")).toBe(
-      "Overall Budget Status Check",
+  it("names the case as the server does: from the title, else (no title, the placeholder, or no letters or digits) from the request", () => {
+    expect(defaultCaseNameOf("Overall Budget Status Check", "Just tell me in one sentence whether we are over budget overall.")).toBe(
+      "overall-budget-status-check",
     );
-    expect(suggestCaseName(caseNameSourceOf("Overall Budget Status Check", "Just tell me."))).toBe("overall-budget-status-check");
-    expect(caseNameSourceOf("  ", "Just tell me.")).toBe("Just tell me.");
+    expect(defaultCaseNameOf("  ", "Just tell me.")).toBe("just-tell-me");
+    expect(defaultCaseNameOf(PENDING_SUBJECT, "Just tell me.")).toBe("just-tell-me");
+    expect(defaultCaseNameOf("!!! ???", "Just tell me.")).toBe("just-tell-me");
+    expect(defaultCaseNameOf("", "")).toBe("case-from-run");
   });
 
-  it("calls the test by the conversation's title, else its case name", () => {
+  it("calls the test by the title when the case is the title's own, else the title with its case name, else the case name", () => {
     expect(testNameOf("Overall Budget Status Check", "overall-budget-status-check")).toBe("Overall Budget Status Check");
+    expect(testNameOf("Overall Budget Status Check", "overall-budget-status-check-2")).toBe(
+      "Overall Budget Status Check (overall-budget-status-check-2)",
+    );
     expect(testNameOf("", "overall-budget-status-check")).toBe("overall-budget-status-check");
+    expect(testNameOf(PENDING_SUBJECT, "just-tell-me")).toBe("just-tell-me");
   });
 });
 
@@ -265,6 +271,9 @@ describe("a running test's marks", () => {
         { index: 3, verdict: "failed", why: "Mixed currencies.", runId: "" },
       ]),
     ).toBe("The response writes no variance-report.md file at all.");
+    expect(firstReasonOf([{ index: 1, verdict: "failed", why: "criteria: 0 of 3 votes passed: no report file", runId: "" }])).toBe(
+      "criteria: no report file",
+    );
     expect(firstReasonOf([{ index: 1, verdict: "passed", why: "", runId: "" }])).toBe("");
   });
 });

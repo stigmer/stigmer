@@ -150,10 +150,10 @@ export interface AgentDetailViewProps {
    */
   readonly activeTab?: string;
   /**
-   * An eval run the Evals tab opens on when it first draws, as in a link
-   * from a conversation's test to its run (the console's
-   * `?tab=evals&evalRun=<id>`). The Quality tab's version table opens an
-   * eval run the same way.
+   * An eval run the Evals tab opens on, as in a link from a conversation's
+   * test to its run (the console's `?tab=evals&evalRun=<id>`); a later
+   * value moves the tab to that run. The Quality tab's version table opens
+   * an eval run the same way.
    */
   readonly initialEvalRunId?: string;
   /**
@@ -412,6 +412,14 @@ export function AgentDetailView({
   // The eval run the Quality tab's version table last opened, or the one a
   // link named: the Evals tab mounts on it.
   const [openEvalId, setOpenEvalId] = useState<string | null>(initialEvalRunId ?? null);
+  // A link that names another eval run once the view is drawn (a host's
+  // client-side arrival reads its address a render late) moves to it; set
+  // during render, as React allows for a component's own state.
+  const [linkedEvalRunId, setLinkedEvalRunId] = useState(initialEvalRunId);
+  if (initialEvalRunId !== linkedEvalRunId) {
+    setLinkedEvalRunId(initialEvalRunId);
+    if (initialEvalRunId !== undefined) setOpenEvalId(initialEvalRunId);
+  }
   // The Evals tab's "The agent's plugins" opens Overview at its Plugins
   // section: scrolled to once Overview has drawn it.
   const [revealPlugins, setRevealPlugins] = useState(false);

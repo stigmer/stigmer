@@ -512,7 +512,12 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-test-after-reload-failed",
-    title: "Session: after a reload, the test made from the answer failed on 3 of 3 tries, the judge's first reason, See the run and Run it again",
+    title: "Session: after a reload, the test made from the answer failed on 3 of 3 tries, the first failing check's reason, See the run and Run it again",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-passed",
+    title: "Session: after a reload, the test made from the answer passed on 3 of 3 tries, See the run and Run it again",
     widths: ["desktop", "narrow"],
   },
   {

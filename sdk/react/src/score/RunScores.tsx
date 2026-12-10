@@ -164,12 +164,16 @@ export function RunScores({ runId, className }: RunScoresProps) {
     }
   };
 
-  const toggle = (detail: Detail): void =>
+  const toggle = (detail: Detail): void => {
+    // A test is named after the conversation's title: read it again first
+    // if the thread has none yet (a new conversation's is written late).
+    if (detail === "case" && !open.has("case")) data.refreshTitle();
     setOpen((was) => {
       const next = new Set(was);
       if (!next.delete(detail)) next.add(detail);
       return next;
     });
+  };
   const idOf = (detail: Detail): string => `${baseId}-${detail}`;
   // Each detail that is open and has something to show, in the chips' order.
   const details: { readonly detail: Detail; readonly body: ReactNode }[] = [];
