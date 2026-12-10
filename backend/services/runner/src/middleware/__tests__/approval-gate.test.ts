@@ -7,6 +7,8 @@
  * under the classic gate), and the shadow receipt with its provenance and
  * engine version, and the refusal event a secret block writes so the
  * refused write's row settles failed, naming the file and never its content.
+ * A host app's own tool is handed straight to its handler, whatever its name,
+ * and an MCP tool takes no built-in category from its bare name.
  * `interrupt()` is mocked.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -212,6 +214,17 @@ describe("ApprovalGateMiddleware", () => {
     expect((result as ToolMessage).content).not.toContain("terminated");
   });
 
+  it("hands a call of the host app's own tool straight to its handler, even one named like a built-in the default asks for", async () => {
+    const hostDelete = makeRequest({ name: "delete", args: { path: "/b.txt" } });
+    const result = await createApprovalGateMiddleware(makeConfig({ customToolNames: new Set(["delete"]) })).wrapToolCall!(hostDelete, passthrough);
+    expect((result as ToolMessage).content).toBe("tool result");
+    expect(mockedInterrupt).not.toHaveBeenCalled();
+
+    // The same call, not the host's, asks.
+    await createApprovalGateMiddleware(makeConfig()).wrapToolCall!(hostDelete, passthrough);
+    expect(mockedInterrupt).toHaveBeenCalledOnce();
+  });
+
   describe("platform tool defaults", () => {
     it("auto-approves safe platform tools (read, ls, glob, grep, think)", async () => {
       const mw = createApprovalGateMiddleware(makeConfig());
@@ -347,6 +360,14 @@ describe("ApprovalGateMiddleware", () => {
       // the receipt carries no policy source.
       expect(r[0].policySource).toBe("");
       expect(r[0].policyEngineVersion).toBe("hooks-3");
+    });
+
+    it("gives an MCP tool named like a built-in no built-in category on its receipt", async () => {
+      const mw = createApprovalGateMiddleware(makeConfig({ mcpIndex: McpToolIndex.of([{ slug: "github", tools: ["write_file"] }]) }));
+
+      await mw.wrapToolCall!(makeRequest({ name: "mcp__github__write_file", args: { path: "/a.txt" } }), passthrough);
+
+      expect(receipts().map((r) => [r.toolName, r.mcpServerSlug, r.category])).toEqual([["write_file", "github", ""]]);
     });
 
     it("stamps the destructive-annotation source on a user-approved MCP gate", async () => {

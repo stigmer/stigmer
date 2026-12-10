@@ -605,7 +605,8 @@ async function withHookFeedback(
   if (result instanceof ToolMessage) return appendTo(result);
 
   const update = result.update;
-  const messages = update !== null && typeof update === "object" && !Array.isArray(update) ? (update as Record<string, unknown>)["messages"] : undefined;
+  if (!isArgsObject(update)) return result;
+  const messages = update["messages"];
   if (!Array.isArray(messages)) return result;
   const index = messages.findIndex((m) => m instanceof ToolMessage && m.tool_call_id === call.toolCall.id);
   if (index === -1) return result;
@@ -613,13 +614,18 @@ async function withHookFeedback(
   const appended = await appendTo(original);
   if (appended === original) return result;
   return new Command({
-    update: { ...(update as Record<string, unknown>), messages: messages.map((m, i) => (i === index ? appended : m)) },
-    ...(result.graph !== undefined ? { graph: result.graph } : {}),
-    ...(result.goto !== undefined ? { goto: result.goto } : {}),
-    ...(result.resume !== undefined ? { resume: result.resume } : {}),
+    update: { ...update, messages: messages.map((m, i) => (i === index ? appended : m)) },
+    graph: result.graph,
+    goto: result.goto,
+    resume: result.resume,
   });
 }
 
+/**
+ * The result with the hooks' feedback appended. It keeps every field but its
+ * content, as the runner's other rebuilds of a tool result do: a background
+ * command's start and end are recorded in its `artifact` (`shell-tool.ts`).
+ */
 async function appendHookFeedback(
   result: ToolMessage,
   call: ToolCallRequest,
@@ -647,7 +653,12 @@ async function appendHookFeedback(
       : [...result.content, { type: "text", text: appended }],
     tool_call_id: result.tool_call_id,
     name: result.name,
-    ...(result.status !== undefined ? { status: result.status } : {}),
+    id: result.id,
+    artifact: result.artifact,
+    status: result.status,
+    metadata: result.metadata,
+    additional_kwargs: result.additional_kwargs,
+    response_metadata: result.response_metadata,
   });
 }
 

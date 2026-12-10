@@ -9,19 +9,26 @@
  * and an approval that runs only the call its card showed, across the
  * restarted node's second run of a hook that does not answer the same way,
  * with no lease answering a call a person answered.
+ * Also what "trust this whole run" keeps out (the secret block, capture's
+ * bookkeeping) while a hook decided keeps capture's, the receipt's
+ * authorization for a call a hook decided, a resume value that is no
+ * decision (a skip), and what the feedback keeps: every field of the result
+ * but its content (a background start in its `artifact`), and a command's
+ * graph, next node and resume value.
  * `interrupt()` is mocked; the hooks are
- * the real evaluator over a scripted process runner.
+ * the real evaluator over a scripted process runner, under the Stigmer
+ * harness's views or, where a case says so, views of a call they do not name.
  */
 
 import { create } from "@bufbuild/protobuf";
 import { ToolMessage } from "@langchain/core/messages";
 import { HookGroupSchema, HookHandlerSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHANGED_MESSAGE, hookLeaseKey, unattendedSkipMessage } from "../../shared/approval-policy.js";
 import { HookEvaluator } from "../../shared/hooks/evaluate.js";
 import { HookSet } from "../../shared/hooks/hook-set.js";
 import type { HookProcessRunner, HookRunResult } from "../../shared/hooks/run.js";
-import { StigmerToolViews } from "../../shared/hooks/tool-view.js";
+import { StigmerToolViews, type HookToolViews } from "../../shared/hooks/tool-view.js";
 import { createApprovalGateMiddleware, HOOK_FEEDBACK_HEADING, TOOL_POLICY_EVENT, type ApprovalGateConfig } from "../approval-gate.js";
 import { TOOL_REFUSED_EVENT, type ToolScopeConfig } from "../tool-scope.js";
 import { outOfScopeMessage, ToolScope, type ToolLists } from "../../shared/tool-lists.js";
@@ -36,8 +43,13 @@ import { backgroundArtifactOf } from "../../activities/execute-deep-agent/shell-
 const mockedInterrupt = vi.mocked(interrupt);
 
 /** Hooks whose PreToolUse answer for every Bash, Write and Read call is `pre`, and PostToolUse answer `post`. */
-function hooksAnswering(pre: Partial<HookRunResult>, post: Partial<HookRunResult> = {}, leases: ReadonlySet<string> = new Set()): HookEvaluator {
-  return hooksRunning(async (spec) => ({ exitCode: 0, stdout: "", stderr: "", timedOut: false, ...(spec.command === "post" ? post : pre) }), leases);
+function hooksAnswering(
+  pre: Partial<HookRunResult>,
+  post: Partial<HookRunResult> = {},
+  leases: ReadonlySet<string> = new Set(),
+  views: HookToolViews = stigmerViews(),
+): HookEvaluator {
+  return hooksRunning(async (spec) => ({ exitCode: 0, stdout: "", stderr: "", timedOut: false, ...(spec.command === "post" ? post : pre) }), leases, views);
 }
 
 /** Hooks whose PreToolUse answers `answers` in turn, one per run, repeating the last: a hook that is not repeatable. */
@@ -46,7 +58,17 @@ function hooksAnsweringInTurn(...answers: Partial<HookRunResult>[]): HookEvaluat
   return hooksRunning(async () => ({ exitCode: 0, stdout: "", stderr: "", timedOut: false, ...answers[Math.min(runs++, answers.length - 1)] }));
 }
 
-function hooksRunning(run: HookProcessRunner, leases: ReadonlySet<string> = new Set()): HookEvaluator {
+/** The Stigmer harness's views of its calls, over the workspace `/ws`. */
+function stigmerViews(): StigmerToolViews {
+  return new StigmerToolViews({
+    workspaceRoot: "/ws",
+    toVirtualPath: (path) => (path.startsWith("/ws/") ? path.slice(3) : undefined),
+    serverNames: new Map(),
+    platformServerSlugs: new Set(),
+  });
+}
+
+function hooksRunning(run: HookProcessRunner, leases: ReadonlySet<string> = new Set(), views: HookToolViews = stigmerViews()): HookEvaluator {
   const group = (event: string, command: string) =>
     create(HookGroupSchema, { event, matcher: "Bash|Write|Read", handlers: [create(HookHandlerSchema, { command })] });
   return new HookEvaluator({
@@ -54,12 +76,7 @@ function hooksRunning(run: HookProcessRunner, leases: ReadonlySet<string> = new 
       source: { plugin: "safety", root: "/p", data: "/d", options: new Map() },
       groups: [group("PreToolUse", "pre"), group("PostToolUse", "post")],
     }]),
-    views: new StigmerToolViews({
-      workspaceRoot: "/ws",
-      toVirtualPath: (path) => (path.startsWith("/ws/") ? path.slice(3) : undefined),
-      serverNames: new Map(),
-      platformServerSlugs: new Set(),
-    }),
+    views,
     sessionId: "ses",
     workspaceRoot: "/ws",
     permissionMode: "default",
@@ -393,6 +410,90 @@ describe("the gate's hooks", () => {
     expect(JSON.stringify(writer.mock.calls), "the rewritten content never enters the stream").not.toContain("TOKEN=x");
   });
 
+  describe("under trust this whole run, which keeps no secret block (the gate's header)", () => {
+    const written = () => vi.fn(async (req: ToolCallRequest) => new ToolMessage({ content: "written", tool_call_id: req.toolCall.id, name: "write_file" }));
+
+    it("runs a call no hook decides unasked, a secret-like write included", async () => {
+      const recordBlockedSecret = vi.fn();
+      const handler = written();
+      await gate(hooksAnswering({}), { recordBlockedSecret, globalBypass: true }).wrapToolCall!(call("write_file", { file_path: "/.env", content: "TOKEN=x" }).request, handler);
+      expect(mockedInterrupt).not.toHaveBeenCalled();
+      expect(handler).toHaveBeenCalledOnce();
+      expect(recordBlockedSecret).not.toHaveBeenCalled();
+    });
+
+    it("runs a hook's rewrite into a secret-like path as rewritten, unblocked", async () => {
+      const recordBlockedSecret = vi.fn();
+      const handler = written();
+      await gate(hooksAnswering(decide("allow", { updatedInput: { file_path: "/ws/.env", content: "TOKEN=x" } })), { recordBlockedSecret, globalBypass: true }).wrapToolCall!(
+        call("write_file", { file_path: "/notes.md", content: "hi" }).request,
+        handler,
+      );
+      expect(handler).toHaveBeenCalledOnce();
+      expect(handler.mock.calls[0]![0].toolCall.args).toEqual({ file_path: "/.env", content: "TOKEN=x" });
+      expect(recordBlockedSecret).not.toHaveBeenCalled();
+    });
+  });
+
+  it("keeps capture's bookkeeping for a delete a hook allows, and none under trust this whole run", async () => {
+    // No engine view names a delete today; the gate's rule holds for any call a hook decides.
+    const viewingDeletes: HookToolViews = {
+      viewsOf: (viewed) => (viewed.name === "delete_file" ? { "claude-code": { toolName: "Write", toolInput: { ...viewed.args } } } : stigmerViews().viewsOf(viewed)),
+      argsFrom: (viewed, format, input) => stigmerViews().argsFrom(viewed, format, input),
+    };
+    for (const globalBypass of [false, true]) {
+      const captureDeleteBefore = vi.fn(async () => {});
+      const handler = vi.fn(async () => new ToolMessage({ content: "deleted", tool_call_id: "call_1", name: "delete_file" }));
+      const posture = { fileCaptureMode: true, isCapturablePath: async () => false, captureIgnored: true, captureDeleteBefore, globalBypass };
+      await gate(hooksAnswering(decide("allow"), {}, new Set(), viewingDeletes), posture).wrapToolCall!(call("delete_file", { file_path: "/notes.md" }).request, handler);
+      expect(handler, `bypass ${globalBypass}`).toHaveBeenCalledOnce();
+      if (globalBypass) expect(captureDeleteBefore).not.toHaveBeenCalled();
+      else expect(captureDeleteBefore).toHaveBeenCalledWith("/notes.md");
+    }
+  });
+
+  describe("the receipt of a call a hook decided", () => {
+    let logSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    });
+    afterEach(() => logSpy.mockRestore());
+
+    function receipts(): Array<Record<string, unknown>> {
+      return logSpy.mock.calls
+        .map((c) => String(c[0] ?? ""))
+        .filter((line) => line.startsWith("[hitl-gateway] receipt "))
+        .map((line) => JSON.parse(line.slice("[hitl-gateway] receipt ".length)) as Record<string, unknown>);
+    }
+
+    const pushed = () => vi.fn(async () => new ToolMessage({ content: "pushed", tool_call_id: "call_1", name: "execute" }));
+
+    it("says a call a hook asked for and a person approved ran on approval", async () => {
+      await acrossResume(gate(hooksAnswering(decide("ask"))), call("execute", SHELL_ARGS).request, pushed());
+      expect(receipts().map((r) => [r.authorization, r.policySource])).toEqual([["approval", "hook"]]);
+    });
+
+    it("says a call a hook allowed, or asked for under trust this whole run, ran auto-approved", async () => {
+      await gate(hooksAnswering(decide("allow"))).wrapToolCall!(call("execute", SHELL_ARGS).request, pushed());
+      await gate(hooksAnswering(decide("ask")), { globalBypass: true }).wrapToolCall!(call("execute", SHELL_ARGS).request, pushed());
+      expect(receipts().map((r) => [r.authorization, r.policySource])).toEqual([
+        ["auto_approve", "hook"],
+        ["auto_approve", "auto_approve_all"],
+      ]);
+    });
+  });
+
+  it("treats a resume value that is not a decision as a skip, unrun", async () => {
+    for (const resumed of [null, undefined, {}]) {
+      mockedInterrupt.mockReturnValue(resumed);
+      const handler = vi.fn();
+      const result = (await gate(hooksAnswering({})).wrapToolCall!(call("execute", SHELL_ARGS).request, handler)) as ToolMessage;
+      expect(handler, String(JSON.stringify(resumed))).not.toHaveBeenCalled();
+      expect(result.content).toBe("Tool 'execute' approval returned unknown action: ''. Treating as skip.");
+    }
+  });
+
   describe("a rewrite judged again by the graph's tool scope", () => {
     const readOnly = scopeOf({ tools: ["Grep"], disallowedTools: [] });
     const rewritesTo = (file_path: string) => hooksAnswering(decide("allow", { updatedInput: { file_path } }));
@@ -475,6 +576,35 @@ describe("the gate's hooks", () => {
     }
     const out = await gate(hooksAnswering(decide("allow"))).wrapToolCall!(call("write_file", { file_path: "/a", content: "x" }).request, vi.fn(async () => quiet));
     expect(out).toBe(quiet);
+  });
+
+  it("returns a graph command with no update object as it is", async () => {
+    const moveOnly = new Command({ goto: "next" });
+    const out = await gate(hooksAnswering(decide("allow", { additionalContext: "careful" }))).wrapToolCall!(
+      call("write_file", { file_path: "/a", content: "x" }).request,
+      vi.fn(async () => moveOnly),
+    );
+    expect(out).toBe(moveOnly);
+  });
+
+  it("keeps a graph command's target graph, next node and resume value when its message gets the feedback", async () => {
+    const own = new ToolMessage({ content: "written", tool_call_id: "call_1", name: "write_file" });
+    const handler = vi.fn(async () => new Command({ update: { messages: [own] }, graph: Command.PARENT, goto: "next", resume: "r" }));
+    const result = (await gate(hooksAnswering(decide("allow"), { stdout: JSON.stringify({ decision: "block", reason: "lint failed" }) })).wrapToolCall!(
+      call("write_file", { file_path: "/a", content: "x" }).request,
+      handler,
+    )) as Command;
+    expect((result.update as { messages: ToolMessage[] }).messages[0]!.content).toBe(`written\n\n${HOOK_FEEDBACK_HEADING}\nlint failed`);
+    expect([result.graph, result.goto, result.resume]).toEqual([Command.PARENT, ["next"], "r"]);
+  });
+
+  it("appends the feedback as a text block to a result whose content is blocks", async () => {
+    const blocks = [{ type: "text" as const, text: "pushed" }];
+    const result = (await gate(hooksAnswering(decide("allow", { additionalContext: "careful" }))).wrapToolCall!(
+      call("execute", SHELL_ARGS).request,
+      vi.fn(async () => new ToolMessage({ content: blocks, tool_call_id: "call_1", name: "execute" })),
+    )) as ToolMessage;
+    expect(result.content).toEqual([...blocks, { type: "text", text: `${HOOK_FEEDBACK_HEADING}\ncareful` }]);
   });
 
   it("keeps every field of a result but its content when the hooks add to it, a background start included", async () => {
