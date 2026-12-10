@@ -28,7 +28,10 @@
  *    draining its turns keeps its host; a host that has not exited a grace
  *    after it was told to end is killed;
  *  - hosting replaces every harness's adapter with a remote one that keeps
- *    its name and capabilities, and starts no host before a harness boots.
+ *    its name and capabilities, and starts no host before a harness boots;
+ *  - a separating runner puts the egress gateway's CA in the system trust
+ *    store after its separation is ready and before any host starts
+ *    (`shared/gateway-trust.ts`); a local runner never does.
  */
 
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -346,13 +349,37 @@ describe("the production starter", () => {
     expect(errors).toHaveBeenCalledWith("[agent-host] the runner cannot start processes as the agent user: setpriv is missing");
     expect(started).toBe(0);
 
-    const ready = await hostHarnesses([], testConfig(), { identity, prepareSeparation: () => null, start: inProcessHosts().start });
+    const ready = await hostHarnesses([], testConfig(), { identity, prepareSeparation: () => null, trustGateway: () => {}, start: inProcessHosts().start });
     try {
       await ready.close();
     } finally {
       // A separating runner refuses the agent's operations once its host has closed; later tests get the local ones back.
       installAgentFs(localAgentFs);
     }
+  });
+
+  it("puts the egress gateway's CA in the system store on a separating runner, after the separation and before any host starts, and never on a local one", async () => {
+    const identity = { name: "stigmer-agent", uid: 10001, gid: 10001, home: "/data/agent" };
+    const steps: string[] = [];
+    const start = inProcessHosts().start;
+    const separating = await hostHarnesses([], testConfig(), {
+      identity,
+      prepareSeparation: () => (steps.push("separation"), null),
+      trustGateway: () => void steps.push("gateway trust"),
+      start: (...args) => (steps.push("host"), start(...args)),
+    });
+    try {
+      await agentFs().stat(tmpdir());
+      await separating.close();
+    } finally {
+      installAgentFs(localAgentFs);
+    }
+    expect(steps).toEqual(["separation", "gateway trust", "host"]);
+
+    const trusted: string[] = [];
+    const local = await hostHarnesses([], testConfig(), { identity: null, trustGateway: () => void trusted.push("gateway trust"), start: inProcessHosts().start });
+    await local.close();
+    expect(trusted, "a local runner's machine is the person's own; its store is left alone").toEqual([]);
   });
 
   it("starts a real host that announces itself, and ends it when the runner is done", async () => {

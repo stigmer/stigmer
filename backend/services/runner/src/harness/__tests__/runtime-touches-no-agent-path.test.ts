@@ -110,7 +110,7 @@ describe("the turn runtime and the agent's paths", () => {
 
   it("refuses them after the host closes on a runner that separates, never performing them itself", async () => {
     const identity = { name: "stigmer-agent", uid: 10001, gid: 10001, home: "/home/stigmer-agent" };
-    const hosted = await hostHarnesses([], testConfig(), { identity, prepareSeparation: () => null, start: async () => ({ channel: loopbackChannels()[0], kill: () => {} }) });
+    const hosted = await hostHarnesses([], testConfig(), { identity, prepareSeparation: () => null, trustGateway: () => {}, start: async () => ({ channel: loopbackChannels()[0], kill: () => {} }) });
     await hosted.close();
     try {
       await expect(agentFs().readFile("/etc/hostname")).rejects.toThrow("the agent host has closed; the runner performs no operation on the agent's paths itself");
