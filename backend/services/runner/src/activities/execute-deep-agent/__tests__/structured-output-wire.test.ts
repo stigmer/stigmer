@@ -21,6 +21,7 @@ import { describe, expect, it } from "vitest";
 import { createAgent } from "langchain";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { structuredOutputFormat } from "../structured-output-format.js";
+import type { LlmProvider } from "../../../shared/llm-proxy.js";
 import {
   capturingAnthropic,
   capturingOpenAI,
@@ -29,12 +30,12 @@ import {
 } from "../../../__test-utils__/captured-llm-request.js";
 import { ANSWER_FORM } from "../../../__test-utils__/answer-form-fixture.js";
 
-async function firstRequest(model: BaseChatModel, graphThinks: boolean): Promise<Record<string, unknown>> {
+async function firstRequest(model: BaseChatModel, provider: LlmProvider, thinks: boolean): Promise<Record<string, unknown>> {
   const sink = (model as unknown as { __sink: CapturedBodies }).__sink;
   const agent = createAgent({
     model,
     tools: [],
-    responseFormat: structuredOutputFormat(ANSWER_FORM, graphThinks) as never,
+    responseFormat: structuredOutputFormat(ANSWER_FORM, { provider, thinks }) as never,
   });
   await expect(agent.invoke({ messages: [{ role: "user", content: "Review the candidate." }] })).rejects.toThrow();
   expect(sink, "exactly one request reached the transport").toHaveLength(1);
@@ -51,16 +52,16 @@ function withSink<M extends BaseChatModel>(build: (sink: CapturedBodies) => M): 
 describe("structured output on the wire", () => {
   it("each provider receives the recorded answer form", async () => {
     // ── Arrange ──────────────────────────────────────────────────────────────
-    const cases: Array<[string, BaseChatModel, boolean]> = [
-      ["anthropic, not thinking", withSink((s) => capturingAnthropic(s, "claude-sonnet-4-5")), false],
-      ["anthropic, thinking", withSink((s) => capturingAnthropic(s, "claude-sonnet-4-5", { type: "enabled", budget_tokens: 1024 })), true],
-      ["openai, not thinking", withSink((s) => capturingOpenAI(s, "gpt-4.1")), false],
-      ["gemini on an openai-compatible endpoint, not thinking", withSink((s) => capturingOpenAI(s, "gemini-2.5-flash", "https://gemini.example.invalid/v1")), false],
+    const cases: Array<[string, BaseChatModel, LlmProvider, boolean]> = [
+      ["anthropic, not thinking", withSink((s) => capturingAnthropic(s, "claude-sonnet-4-5")), "anthropic", false],
+      ["anthropic, thinking", withSink((s) => capturingAnthropic(s, "claude-sonnet-4-5", { type: "enabled", budget_tokens: 1024 })), "anthropic", true],
+      ["openai, not thinking", withSink((s) => capturingOpenAI(s, "gpt-4.1")), "openai", false],
+      ["gemini on an openai-compatible endpoint, not thinking", withSink((s) => capturingOpenAI(s, "gemini-2.5-flash", "https://gemini.example.invalid/v1")), "google", false],
     ];
 
     // ── Act ──────────────────────────────────────────────────────────────────
     const recorded: Record<string, unknown> = {};
-    for (const [label, model, thinks] of cases) recorded[label] = await firstRequest(model, thinks);
+    for (const [label, model, provider, thinks] of cases) recorded[label] = await firstRequest(model, provider, thinks);
 
     // ── Assert ───────────────────────────────────────────────────────────────
     await expect(JSON.stringify(recorded, null, 2) + "\n").toMatchFileSnapshot("./goldens/structured-output-wire.json");
