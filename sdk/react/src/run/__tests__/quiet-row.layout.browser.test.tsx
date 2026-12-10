@@ -314,8 +314,10 @@ describe("KIT-15 the row under an answer keeps clear of its neighbours", () => {
 });
 
 describe("KIT-15 the row's buttons show as one piece with it", () => {
-  // Each test starts with the browser's own hover, whatever an earlier one
-  // left behind (a reload can cut a test off before its afterEach).
+  // Each test starts with the emulation off, whatever an earlier one left
+  // behind (a reload can cut a test off before its afterEach). Off is the
+  // browser's own hover on macOS; in Linux headless Chromium it stays
+  // "(hover: none)", which is why the no-hover test is the file's last.
   beforeEach(async () => {
     await commands.emulateNoHover(false);
   });
@@ -331,16 +333,6 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
     (document.activeElement as HTMLElement | null)?.blur();
     const thumb = screen.getByRole("button", { name: "Good answer" });
     expect(await settledOpacity(thumb, "1"), "the unpressed thumb while the panel is open").toBe("1");
-  });
-
-  it("on a screen with no hover, the thumbs and Make a test case are shown", async () => {
-    await commands.emulateNoHover(true);
-    renderThread();
-    const testCase = await screen.findByRole("button", { name: "Make a test case" });
-    expect(await settledOpacity(quietRow(), "1"), "the row").toBe("1");
-    for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
-      expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with no hover`).toBe("1");
-    }
   });
 
   it("with the keyboard's focus on Copy, and the pointer away, the thumbs and Make a test case are shown", async () => {
@@ -383,6 +375,9 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
   });
 
   it("on an answer rated up with no test, Make a test case waits for the row to be pointed at", async () => {
+    // The assertion means something only where the page can hover: never
+    // after a test that emulated a touch screen (see the file's last test).
+    expect(matchMedia("(hover: hover)").matches, "the page can hover: no earlier test left a touch screen emulated").toBe(true);
     const thumbsUp = myThumbsDown("");
     thumbsUp.spec!.value = { case: "passed", value: true };
     renderThread([thumbsUp]);
@@ -419,5 +414,18 @@ describe("KIT-15 the row's buttons show as one piece with it", () => {
     await userEvent.hover(thumb);
     expect(await settledOpacity(thumb, "1"), "the thumb under the pointer").toBe("1");
     expect(await settledOpacity(testCase, "1"), "Make a test case beside it").toBe("1");
+  });
+  // Last in the file on purpose: in Linux headless Chromium (CI's browser)
+  // a page that has emulated a touch screen keeps "(hover: none)" after the
+  // emulation is turned off, even across a reload (measured 2026-12-10), so
+  // every test that needs a hovering pointer runs before this one.
+  it("on a screen with no hover, the thumbs and Make a test case are shown", async () => {
+    await commands.emulateNoHover(true);
+    renderThread();
+    const testCase = await screen.findByRole("button", { name: "Make a test case" });
+    expect(await settledOpacity(quietRow(), "1"), "the row").toBe("1");
+    for (const button of [screen.getByRole("button", { name: "Good answer" }), screen.getByRole("button", { name: "Bad answer" }), testCase]) {
+      expect(await settledOpacity(button, "1"), `${button.textContent || button.getAttribute("aria-label")} with no hover`).toBe("1");
+    }
   });
 });

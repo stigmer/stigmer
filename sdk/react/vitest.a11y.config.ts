@@ -15,7 +15,11 @@ const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = as
 /**
  * Emulates a touch screen (a phone's: `(hover: none)`, `(pointer: coarse)`)
  * for the page the tests run in, so a suite can hold what a control shows
- * where nothing can hover it; `false` restores the browser's own. Playwright's
+ * where nothing can hover it; `false` turns it off. Off restores hover on
+ * macOS, but in Linux headless Chromium (CI's browser) the page keeps
+ * `(hover: none)` and `(pointer: none)`, even across a reload, since it
+ * then reads its real input devices and has none (measured 2026-12-10): a
+ * suite that turns it on does so in its last test. Playwright's
  * `emulateMedia` has no hover feature, and Chromium's media emulation leaves
  * `hover` alone, so this turns on Chromium's touch emulation through the
  * DevTools protocol, which moves the hover and pointer media with it, in the
