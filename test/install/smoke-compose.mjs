@@ -155,6 +155,9 @@ const PAGE_STATES_POLL_MS = 3_000;
 // OTEL_BSP_SCHEDULE_DELAY), and its exports retry: the bound leaves room for both.
 const TRACES_TIMEOUT_MS = 30_000;
 const TRACES_POLL_MS = 500;
+// After the first span, one more batch interval and some, so an export the
+// agent's side sends in a later batch is read too before refusals are counted.
+const TRACES_SETTLE_MS = 7_000;
 const PTY_RUN = fileURLToPath(new URL("./lib/pty-run.py", import.meta.url));
 // The address the compose file gives the server when .env sets none, as the Install steps leave it.
 const COMPOSE_DEFAULT_PUBLIC_URL = `http://localhost:${COMPOSE_SERVER_PORT}`;
@@ -308,10 +311,10 @@ async function probe(stack, { publicUrl, fake, collector }) {
 }
 
 /**
- * Wait, bounded, for the collector to hold a span; fail on any export that
- * came without the login. Resolves what arrived: the span count, how long
- * it took, and which processes sent them (the runner, and the agent's side
- * when the run's engine has one).
+ * Wait, bounded, for the collector to hold a span, then one more batch
+ * interval; fail on any export that came without the login. Resolves what
+ * arrived: the span count, how long it took, and which processes sent them
+ * (the runner, and the agent's side when the run's engine has one).
  */
 async function assertTracesArrived(collector) {
   const started = Date.now();
@@ -321,11 +324,13 @@ async function assertTracesArrived(collector) {
     }
     await new Promise((resolve) => setTimeout(resolve, TRACES_POLL_MS));
   }
+  const waited = Date.now() - started;
+  if (collector.refused() === 0) await new Promise((resolve) => setTimeout(resolve, TRACES_SETTLE_MS));
   if (collector.refused() > 0) {
     throw new Error(`${collector.refused()} export(s) reached the collector without the login: the env file's OTEL_EXPORTER_OTLP_HEADERS did not travel with them`);
   }
   const processes = [...new Set(collector.spans().map((span) => span.process || "runner"))].sort();
-  return `${collector.spans().length} span(s) with the login, waited ${((Date.now() - started) / 1000).toFixed(1)} s, from ${processes.join(" and ")}`;
+  return `${collector.spans().length} span(s) with the login, the first after ${(waited / 1000).toFixed(1)} s, from ${processes.join(" and ")}; none refused`;
 }
 
 // The page's Install steps, in its order, in the reader's folder: the
