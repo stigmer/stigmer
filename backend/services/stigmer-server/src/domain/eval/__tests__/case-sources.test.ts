@@ -31,9 +31,9 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
 import { openArchiveFiles } from "../../../archive/open-files.js";
+import { writeArchive } from "../../../archive/write.js";
 import type { Authorizer, AuthzCheck, AuthzDecision } from "../../../extensions/authorizer.js";
 import type { CallerIdentity } from "../../../extensions/identity.js";
-import { writeArchive } from "../../../archive/write.js";
 import { DEFAULT_CASE_NAME, defaultCaseName } from "../case-from-run.js";
 import { mayViewEvalRun, ranCase } from "../cases-by-session.js";
 import { EVAL_MAX_CASE_SOURCES, caseSourcesOf } from "../push.js";
@@ -154,4 +154,3 @@ describe("mayViewEvalRun", () => {
     expect(await mayViewEvalRun(never, { ...person, callerClass: "internal" }, "evr_1")).toBe(true);
   });
 });
-
