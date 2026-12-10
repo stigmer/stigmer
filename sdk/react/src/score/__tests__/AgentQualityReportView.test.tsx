@@ -140,7 +140,7 @@ describe("AgentQualityReportView in the Quality tab", () => {
     });
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("too many grades to count at once: pick fewer days");
-    expect(await screen.findByRole("list", { name: "Flagged runs" })).toBeDefined();
+    expect(await screen.findByRole("list", { name: "Flagged conversations" })).toBeDefined();
   });
 
   it("shows a permission refusal in the SDK's error pattern", async () => {
@@ -227,24 +227,30 @@ describe("AgentQualityReportView in the Quality tab", () => {
     expect(onOpenEval).toHaveBeenCalledWith("evr_late");
   });
 
-  it("names each flagged conversation and why, dated in UTC, and opens one through onNavigateToRun", async () => {
+  it("lists each flagged conversation as a row: its title and why, the badge, the time and the version, and the row opens it", async () => {
     const onNavigateToRun = vi.fn();
     render(<AgentQualityTab agent={agent} onNavigateToRun={onNavigateToRun} />, {
       wrapper: orgWrapper(client(async () => qualityReport())),
     });
-    const list = await screen.findByRole("list", { name: "Flagged runs" });
+    const list = await screen.findByRole("list", { name: "Flagged conversations" });
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
+    expect(screen.getByText("2 in the last 30 days")).toBeDefined();
     const [health, thumbs] = within(list).getAllByRole("listitem");
     expect(await within(health!).findByText("Reconcile the October ledger")).toBeDefined();
     expect(within(health!).getByText("Run health: private reason for loop")).toBeDefined();
-    expect(within(health!).getByText("2026-12-03 17:48 UTC")).toBeDefined();
-    expect(health!.textContent).toContain("v2 · check");
+    // The trailing cells, each with its column's words for a screen reader.
+    const cells = (row: HTMLElement) => row.querySelector(".stg\\:max-sm\\:hidden")?.textContent;
+    expect(cells(health!)).toBe("Why: Check failedWhen: 2026-12-03 17:48 UTCVersion: v2");
     // No title: the request's first words stand in, read from the run.
     expect(await within(thumbs!).findByText("Pull the budget lines for marketing and\u2026")).toBeDefined();
     expect(within(thumbs!).getByText("Your note: \u201cIt never wrote the variance report.\u201d")).toBeDefined();
-    expect(thumbs!.textContent).toContain("unversioned · thumbs down");
-    fireEvent.click(within(list).getByRole("button", { name: /^Open run: Reconcile the October ledger, 2026-12-03 17:48 UTC/ }));
+    expect(cells(thumbs!)).toBe("Why: Thumbs downWhen: 2026-10-10 12:00 UTCVersion: unversioned");
+    // One act per row, the conversation's title: no "Open run" beside it.
+    expect(within(health!).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(within(health!).getByRole("button", { name: "Reconcile the October ledger" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_health_1");
+    // The column line is for the eye alone.
+    expect(screen.getByText("When (UTC)").closest("[aria-hidden]")).not.toBeNull();
   });
 
   it("keeps another member's note theirs", async () => {
@@ -254,7 +260,7 @@ describe("AgentQualityReportView in the Quality tab", () => {
       nextPageToken: "",
     });
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
-    const list = await screen.findByRole("list", { name: "Flagged runs" });
+    const list = await screen.findByRole("list", { name: "Flagged conversations" });
     expect(await within(list).findByText("Thumbs down from another member.")).toBeDefined();
     expect(list.textContent).not.toContain("their own words");
   });
@@ -277,9 +283,9 @@ describe("AgentQualityReportView in the Quality tab", () => {
     expect(head.className).not.toContain("stg:whitespace-nowrap");
   });
 
-  it("lists flagged runs without links when the host gives no route", async () => {
+  it("lists flagged conversations without links when the host gives no route", async () => {
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => qualityReport())) });
-    const list = await screen.findByRole("list", { name: "Flagged runs" });
+    const list = await screen.findByRole("list", { name: "Flagged conversations" });
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
     expect(within(list).queryByRole("button")).toBeNull();
   });
@@ -312,9 +318,9 @@ describe("AgentQualityReportView in the Quality tab", () => {
     const mock = client(async () => qualityReport());
     mock.score.listFlaggedByAgent.mockResolvedValueOnce({ entries: [], nextPageToken: "t1" });
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
-    expect(await screen.findByText("No flagged runs among the most recent grades.")).toBeDefined();
+    expect(await screen.findByText("No flagged conversations among the most recent grades.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Look further back" }));
-    const list = await screen.findByRole("list", { name: "Flagged runs" });
+    const list = await screen.findByRole("list", { name: "Flagged conversations" });
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(2));
     expect(mock.score.listFlaggedByAgent).toHaveBeenLastCalledWith(expect.objectContaining({ pageToken: "t1" }));
   });

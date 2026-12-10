@@ -2,11 +2,17 @@
  * Pins the agent's Quality tab's grading settings, below the quality
  * report (pinned by `score/__tests__/AgentQualityReportView.test.tsx`,
  * mounted here over an empty report): an agent with no scoring rule shows grading
- * off and, when editable, switching it on creates the scoring rule with one
- * run in ten and ten dollars a month; a stored scoring rule shows its
- * settings and this month's spend and last not-graded reason, and a save
- * updates it by id and says "Saved"; read-only, the controls are disabled
- * and no save is offered. The judge's questions are listed in words; a
+ * off as one sentence with the settings' values and no field, "Change these
+ * settings" opens the grid without turning grading on, and, when editable,
+ * switching it on creates the scoring rule with one run in ten and ten
+ * dollars a month; a stored scoring rule shows its settings and this
+ * month's spend and last not-graded reason; Save and Discard show only
+ * once something changed, beside the change in words, Discard returns the
+ * stored settings, and a save updates it by id and says "Saved", after
+ * which focus goes to the switch; read-only, the controls are disabled
+ * and no save is offered. The judge's model is named from the registry
+ * when none is picked. The judge's questions are listed in words, each
+ * with what it checks; a
  * judge model this organization has no key for is asked about before Save
  * keeps it, and while the judge's model has no key (by the picked model,
  * or by the last run's reason) the tab says so and links Models & providers.
@@ -31,12 +37,23 @@ import {
   ProviderAvailability,
 } from "@stigmer/apis/ai/stigmer/platform/v1/model_readiness_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import type { ModelInfo } from "@stigmer/react-core";
+import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 
 vi.mock("../../models/ModelSelector.js", () => ({
-  ModelSelector: ({ onValueChange }: { onValueChange: (modelId: string) => void }) => (
-    <button type="button" onClick={() => onValueChange("claude-haiku-4-5")}>
-      pick a model
-    </button>
+  ModelSelector: ({
+    onValueChange,
+    placeholderLabel,
+  }: {
+    onValueChange: (modelId: string) => void;
+    placeholderLabel?: string;
+  }) => (
+    <>
+      <button type="button" onClick={() => onValueChange("claude-haiku-4-5")}>
+        pick a model
+      </button>
+      <span>{placeholderLabel}</span>
+    </>
   ),
 }));
 
@@ -121,6 +138,28 @@ function wrap(mock: ReturnType<typeof client>) {
   return orgWrapper(mock);
 }
 
+/** The engine's default as the registry lists it: featured and standard cost. */
+const SONNET = {
+  modelId: "claude-sonnet-4-6",
+  displayName: "Claude Sonnet 4.6",
+  provider: "anthropic",
+  harness: "stigmer",
+  featured: true,
+  costTier: "standard",
+} as unknown as ModelInfo;
+
+/** {@link wrap} under a model registry that lists the engine's default. */
+function wrapWithRegistry(mock: ReturnType<typeof client>) {
+  const Base = wrap(mock);
+  return function Registry({ children }: { children: ReactNode }) {
+    return (
+      <ModelRegistryContext.Provider value={{ models: [SONNET], isLoading: false, error: null, refetch: () => {} }}>
+        <Base>{children}</Base>
+      </ModelRegistryContext.Provider>
+    );
+  };
+}
+
 describe("AgentQualityTab", () => {
   it("switches grading on for an agent that has none, with the defaults", async () => {
     const mock = client(null);
@@ -143,12 +182,12 @@ describe("AgentQualityTab", () => {
   it("shows the stored settings and this month, and updates by id", async () => {
     const mock = client(stored());
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
-    const oneIn = (await screen.findByLabelText("Grade one in N runs")) as HTMLInputElement;
+    const oneIn = (await screen.findByLabelText("How often")) as HTMLInputElement;
     expect(oneIn.value).toBe("2");
     expect(screen.getByText("$1.50")).toBeDefined();
     expect(screen.getByText("$0.25")).toBeDefined();
     expect(screen.getByText("Last not graded: judge timed out")).toBeDefined();
-    fireEvent.change(screen.getByLabelText("Monthly limit (USD, estimated model spend)"), {
+    fireEvent.change(screen.getByLabelText("Monthly limit"), {
       target: { value: "30" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -161,7 +200,7 @@ describe("AgentQualityTab", () => {
 
   it("warns that a limit below one grade's maximum cost grades no run", async () => {
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(client(stored())) });
-    const limit = await screen.findByLabelText("Monthly limit (USD, estimated model spend)");
+    const limit = await screen.findByLabelText("Monthly limit");
     expect(screen.queryByText(/a limit\s+below \$0\.25 grades no run/)).toBeNull();
     fireEvent.change(limit, { target: { value: "0.1" } });
     expect(screen.getByText(/a limit\s+below \$0\.25 grades no run/)).toBeDefined();
@@ -173,7 +212,7 @@ describe("AgentQualityTab", () => {
     mock.platform.getModelReadiness = vi.fn(async () => create(GetModelReadinessOutputSchema, {}));
     mock.scoringrule.update.mockRejectedValueOnce(new Error("unauthorized to update scoring rule"));
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
-    fireEvent.change(await screen.findByLabelText("Grade one in N runs"), { target: { value: "4" } });
+    fireEvent.change(await screen.findByLabelText("How often"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "pick a model" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toBeDefined();
@@ -191,12 +230,82 @@ describe("AgentQualityTab", () => {
     expect(await screen.findByText(/server unavailable/)).toBeDefined();
   });
 
-  it("lists the judge's questions in words", async () => {
+  it("lists the judge's questions in words, each with what it checks", async () => {
     render(<AgentQualityTab agent={agent} />, { wrapper: wrap(client(stored())) });
     await screen.findByRole("switch");
-    for (const question of ["Did the task", "Made nothing up", "Did only what was asked", "Asked when unclear"]) {
+    for (const question of ["Did the task.", "Made nothing up.", "Did only what was asked.", "Asked when unclear."]) {
       expect(screen.getByText(question)).toBeDefined();
     }
+    expect(screen.getByText("It did what was asked, all of it, or said what it left out.")).toBeDefined();
+  });
+
+  it("says off in one sentence with the settings' values, and no field, until the person asks to change them", async () => {
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrapWithRegistry(client(null)) });
+    const toggle = await screen.findByRole("switch", { name: "Grade this agent\u2019s runs with an AI judge" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(
+      screen.getByText((_, node) => node?.tagName === "P" && node.textContent?.startsWith("Turn it on") === true)
+        .textContent,
+    ).toBe(
+      "Turn it on and an AI judge grades about 1 in 10 of this agent's finished runs, with Claude Sonnet 4.6, up to $10 a month on your organization's key.",
+    );
+    expect(screen.queryByLabelText("How often")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change these settings" }));
+    expect(screen.getByLabelText("How often")).toBeDefined();
+    expect(screen.getByText("Claude Sonnet 4.6 (default)")).toBeDefined();
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("offers Save and Discard only once something changed, saying the change, and Discard returns the stored settings", async () => {
+    const mock = client(stored());
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
+    const oneIn = (await screen.findByLabelText("How often")) as HTMLInputElement;
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
+
+    fireEvent.change(oneIn, { target: { value: "1" } });
+    expect(screen.getByText("1 change: grade every run")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(oneIn.value).toBe("2");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(mock.scoringrule.update).not.toHaveBeenCalled();
+  });
+
+  it("gives focus to the switch once Saved has stood and nothing is left to save", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const mock = client(stored());
+      mock.scoringrule.getByAgent = vi
+        .fn()
+        .mockResolvedValueOnce(stored())
+        .mockResolvedValue(stored({}, "judge timed out", 1_800_000_000n));
+      render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
+      fireEvent.change(await screen.findByLabelText("Monthly limit"), { target: { value: "30" } });
+      const save = screen.getByRole("button", { name: "Save" });
+      save.focus();
+      fireEvent.click(save);
+      // The save's fresh read remounts the form with the stored limit: nothing is left to save.
+      await waitFor(() => expect(mock.scoringrule.getByAgent).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect((screen.getByLabelText("Monthly limit") as HTMLInputElement).value).toBe("20"));
+      await waitFor(() => expect(document.activeElement?.textContent).toBe("Saved"));
+      act(() => vi.advanceTimersByTime(3000));
+      await waitFor(() => expect(document.activeElement?.getAttribute("role")).toBe("switch"));
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says what grading would do to a person who cannot change it, offering no change", async () => {
+    render(<AgentQualityTab agent={agent} />, { wrapper: wrap(client(null)) });
+    await screen.findByRole("switch");
+    expect(screen.getByText(/^While it is on, an\s+AI judge grades/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Change these settings" })).toBeNull();
   });
 
   it("asks before keeping a judge model this organization has no key for, then says Saved", async () => {
@@ -293,13 +402,13 @@ describe("AgentQualityTab", () => {
       .mockResolvedValueOnce(stored())
       .mockResolvedValue(stored({}, "judge timed out", 1_800_000_000n));
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
-    fireEvent.change(await screen.findByLabelText("Monthly limit (USD, estimated model spend)"), {
+    fireEvent.change(await screen.findByLabelText("Monthly limit"), {
       target: { value: "30" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mock.scoringrule.getByAgent).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect((screen.getByLabelText("Monthly limit (USD, estimated model spend)") as HTMLInputElement).value).toBe("20"),
+      expect((screen.getByLabelText("Monthly limit") as HTMLInputElement).value).toBe("20"),
     );
     expect(screen.getAllByRole("status").some((region) => region.textContent === "Saved")).toBe(true);
   });
@@ -311,7 +420,7 @@ describe("AgentQualityTab", () => {
       .mockResolvedValueOnce(stored())
       .mockResolvedValue(stored({}, "judge timed out", 1_800_000_000n));
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
-    fireEvent.change(await screen.findByLabelText("Monthly limit (USD, estimated model spend)"), {
+    fireEvent.change(await screen.findByLabelText("Monthly limit"), {
       target: { value: "30" },
     });
     const save = screen.getByRole("button", { name: "Save" });
@@ -325,7 +434,7 @@ describe("AgentQualityTab", () => {
   it("says nothing was saved for another agent shown right after a save", async () => {
     const mock = client(stored());
     const { rerender } = render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
-    fireEvent.change(await screen.findByLabelText("Monthly limit (USD, estimated model spend)"), {
+    fireEvent.change(await screen.findByLabelText("Monthly limit"), {
       target: { value: "30" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -334,8 +443,8 @@ describe("AgentQualityTab", () => {
     );
     const other = create(AgentSchema, { metadata: { id: "agt_2", org: "org_acme", name: "billing" } });
     rerender(<AgentQualityTab agent={other} editable />);
-    await screen.findByLabelText("Monthly limit (USD, estimated model spend)");
-    expect(screen.getAllByRole("status").some((region) => region.textContent === "Saved")).toBe(false);
+    await screen.findByLabelText("Monthly limit");
+    expect(screen.queryAllByRole("status").some((region) => region.textContent === "Saved")).toBe(false);
   });
 
   it("gives focus to Saved once the Keep question's save lands, through the remount its fresh read brings", async () => {

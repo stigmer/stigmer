@@ -1,5 +1,5 @@
 /**
- * Pure reads over an agent's quality report and flagged runs for the
+ * Pure reads over an agent's quality report and flagged conversations for the
  * Quality tab: pass rates, the evaluator version each metric is read at,
  * the daily series the trend charts draw, the days the agent's version
  * changed, why a run was flagged and how a version is named, and the
@@ -254,23 +254,32 @@ export function flaggedWhyOf(score: Score, mine: boolean): string {
   return failed.reason === "" ? `${lead}: ${failed.name} failed.` : `${lead}: ${failed.reason}`;
 }
 
-/** Who flagged the run, as the row's last word: "thumbs down", "AI judge" or "check". */
+/**
+ * What flagged the run, as the flagged row's badge: "Thumbs down", "Judge:
+ * failed" or "Check failed"; another metric reads as its label and
+ * "failed".
+ */
 export function flaggedByOf(score: Score): string {
   switch (score.spec?.metric ?? "") {
     case FEEDBACK_METRIC:
-      return "thumbs down";
+      return "Thumbs down";
     case JUDGE_METRIC:
-      return "AI judge";
+      return "Judge: failed";
     case RUN_HEALTH_METRIC:
-      return "check";
+      return "Check failed";
     default:
-      return metricLabelOf(score.spec?.metric ?? "");
+      return `${metricLabelOf(score.spec?.metric ?? "")} failed`;
   }
 }
 
 /** A moment as the Quality tab's dates read, to the minute: "2026-12-06 14:32 UTC". */
 export function utcMinuteOf(at: Date): string {
-  return `${at.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return `${utcMinuteBareOf(at)} UTC`;
+}
+
+/** {@link utcMinuteOf} without " UTC", for a column whose heading says UTC: "2026-12-06 14:32". */
+export function utcMinuteBareOf(at: Date): string {
+  return at.toISOString().slice(0, 16).replace("T", " ");
 }
 
 /** The agent version entries {@link versionNameOf} reads: an id, its tag, when it was applied. */

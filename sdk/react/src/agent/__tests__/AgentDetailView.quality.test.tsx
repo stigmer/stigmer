@@ -117,7 +117,7 @@ describe("AgentDetailView's Quality tab", () => {
       ),
     });
     fireEvent.click(await screen.findByRole("tab", { name: "Quality" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Open run: Triage the inbox/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Triage the inbox" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_judged");
 
     fireEvent.click(await screen.findByRole("button", { name: "100% of 1 case" }));

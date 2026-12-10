@@ -103,7 +103,9 @@ export type SceneId =
   | "agent-profile-evals-failed"
   | "agent-profile-versions"
   | "agent-profile-quality-empty"
+  | "agent-profile-quality-empty-settings"
   | "agent-profile-quality"
+  | "agent-profile-quality-one-change"
   | "agent-profile-quality-no-key"
   | "agent-profile-quality-no-key-picker"
   | "agent-page-loading"
@@ -1813,15 +1815,27 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-profile-quality-empty",
-    title: "Agent page, Quality: the ledger agent with no graded run yet and AI grading off",
-    widths: ["desktop"],
+    title: "Agent page, Quality: the ledger agent with no graded run yet and AI grading off, said in one sentence with the settings' values",
+    widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }],
   },
   {
+    id: "agent-profile-quality-empty-settings",
+    title: "Agent page, Quality: AI grading off and Change these settings pressed, the grid open while grading stays off",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "Change these settings", role: "button" }],
+  },
+  {
     id: "agent-profile-quality",
-    title: "Agent page, Quality: the ledger agent's month graded, four flagged runs each named with why, AI grading on with this month's spend",
+    title: "Agent page, Quality: the ledger agent's month graded, four flagged conversations as rows with why, when and the version, AI grading on in one grid with this month's spend",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality-one-change",
+    title: "Agent page, Quality: AI grading on with How often changed to every run, the change said beside Discard and Save",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { fill: "How often", with: "1" }],
   },
   {
     id: "agent-profile-quality-no-key",
