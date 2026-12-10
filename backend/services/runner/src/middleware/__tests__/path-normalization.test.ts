@@ -1,3 +1,16 @@
+/**
+ * Pins the runner's path guard (path-normalization.ts) on both of its
+ * promises. It repairs the paths a model writes for the built-in file tools:
+ * a workspace-relative path, a real path under the workspace root, an interior
+ * `..` that stays inside, a run of leading slashes, a glob pattern that opens
+ * with the real root. And it never turns a refusal into an allowance: an
+ * escape, a whole `~` segment and a non-string are left raw for the tool's own
+ * refusal, a relative path is never resolved against the runner's own folder,
+ * and a call with nothing to repair reaches the tool as the very same request.
+ * Each case pins one of the two.
+ */
+
+import { dirname } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { ToolMessage } from "@langchain/core/messages";
 import {
@@ -70,6 +83,11 @@ describe("normalizeWorkspacePathArg", () => {
     expect(normalizeWorkspacePathArg("/", ROOT)).toBeUndefined();
   });
 
+  it("collapses a run of leading slashes", () => {
+    expect(normalizeWorkspacePathArg("//src/main.py", ROOT)).toBe("/src/main.py");
+    expect(normalizeWorkspacePathArg("///etc/hosts", ROOT)).toBe("/etc/hosts");
+  });
+
   it("refuses to rewrite relatives that escape the workspace root", () => {
     // posix.normalize would silently swallow a leading ".." on an absolute
     // path — rewriting the call onto a DIFFERENT in-root file. The escape is
@@ -77,11 +95,29 @@ describe("normalizeWorkspacePathArg", () => {
     expect(normalizeWorkspacePathArg("../sibling/secret.txt", ROOT)).toBeUndefined();
     expect(normalizeWorkspacePathArg("src/../../escape.txt", ROOT)).toBeUndefined();
     expect(normalizeWorkspacePathArg("/src/../../escape.txt", ROOT)).toBeUndefined();
+    // A bare parent is an escape too, however it is spelled.
+    expect(normalizeWorkspacePathArg("..", ROOT)).toBeUndefined();
+    expect(normalizeWorkspacePathArg("src/../..", ROOT)).toBeUndefined();
+  });
+
+  it("never resolves a relative path against the runner's own folder", () => {
+    // The root is the process folder's parent: the one layout in which
+    // resolving "../x" against the process folder would land inside the root
+    // and turn the escape into an allowed in-root path.
+    const root = dirname(process.cwd());
+    expect(normalizeWorkspacePathArg("../x", root)).toBeUndefined();
+    expect(normalizeWorkspacePathArg("src/../../x", root)).toBeUndefined();
   });
 
   it("leaves ~-carrying paths untouched (upstream refuses them either way)", () => {
     expect(normalizeWorkspacePathArg("~/notes.md", ROOT)).toBeUndefined();
     expect(normalizeWorkspacePathArg("docs/~/x.md", ROOT)).toBeUndefined();
+  });
+
+  it("treats a ~ inside a name as an ordinary character", () => {
+    // Upstream refuses only a whole `~` segment; an editor backup name such as
+    // notes~.md is a plain file and gets the same repair as any other.
+    expect(normalizeWorkspacePathArg("src/notes~.md", ROOT)).toBe("/src/notes~.md");
   });
 
   it("leaves the empty string untouched", () => {
@@ -131,6 +167,22 @@ describe("createPathNormalizationMiddleware", () => {
   it("passes canonical virtual paths through byte-untouched", async () => {
     const args = await argsSeenByHandler("read_file", { file_path: "/etc/hosts" });
     expect(args.file_path).toBe("/etc/hosts");
+  });
+
+  it("hands a call with nothing to repair to the tool as the very same request", async () => {
+    // "Byte-untouched" at its strongest: no copy is made when nothing changes.
+    const mw = createPathNormalizationMiddleware({ rootDir: ROOT });
+    for (const original of [
+      makeRequest("read_file", { file_path: "/etc/hosts" }),
+      makeRequest("ls", {}),
+    ]) {
+      const handler = vi.fn(async (req: ToolCallRequest) => {
+        return new ToolMessage({ content: "ok", tool_call_id: req.toolCall.id, name: req.toolCall.name });
+      });
+      await mw.wrapToolCall!(original, handler);
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(handler.mock.calls[0][0]).toBe(original);
+    }
   });
 
   it("leaves an omitted base path alone — the tools' '/' default IS the workspace root now", async () => {
