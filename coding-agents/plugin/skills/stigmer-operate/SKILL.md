@@ -147,9 +147,11 @@ the `Stigmer` resource's `spec.runner.extraEnv`, the login read from a Secret; o
 header built from its public and secret keys. Page:
 https://stigmer.ai/docs/guides/self-hosting/tracing.
 
-- On Docker Compose the runner can't take these settings today; the page
-  says so and links the issue. Never offer an edit to `docker-compose.yml`
-  or an override file as the fix.
+- On Docker Compose they go in `.env`, then `docker compose up -d`: the
+  four on the page's table and no other tracing setting. A
+  `docker-compose.yml` with no `OTEL_` lines predates this; the fix is the
+  page's `git pull`, never an edit to `docker-compose.yml` or an override
+  file.
 - Never state which release added something without reading it from the
   docs or the release notes.
 

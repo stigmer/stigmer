@@ -772,8 +772,10 @@ The machinery this suite shares with the e2e and install suites lives once in
 `test/support` (`@stigmer/test-support`, imported as
 `@stigmer/test-support/<module>`): `ts-build`, `server-process`, `ports`,
 `temporal`, `child-process`, `runner-build`, `runner-process`, `mock-llm` and
-its `llm-wire`, `fake-llm-upstream`, `jwt`, `local-oidc-issuer` and
-`oauth-authorization-server`. `src/harness/` holds the rest, the suite's own.
+its `llm-wire`, `fake-llm-upstream`, `fake-otlp-collector` (the run-traces
+suite's trace receiver, shared with the Compose install smoke), `jwt`,
+`local-oidc-issuer` and `oauth-authorization-server`. `src/harness/` holds the
+rest, the suite's own.
 
 `ts-build` compiles the server once per run (vitest `globalSetup`); each suite
 file boots its own instance (`server-process`) against a private temp dir, on

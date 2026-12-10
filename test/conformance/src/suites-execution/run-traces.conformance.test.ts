@@ -1,8 +1,8 @@
 // Conformance suite for a run's trace: what a tracing tool receives from the
 // runner, over the standard OpenTelemetry settings.
 // Domain: agentic / run — read where an operator's collector sees it, the
-// target's fake OTLP receiver (harness/fake-otlp-collector.ts), with the
-// scripted model.
+// target's fake OTLP receiver (test/support/src/fake-otlp-collector.ts), with
+// the scripted model.
 //
 // The target boots its runner with OTEL_EXPORTER_OTLP_ENDPOINT pointed at the
 // receiver, OTEL_EXPORTER_OTLP_PROTOCOL=http/json, a login header the
@@ -31,7 +31,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { anthropicText, anthropicToolUse } from "@stigmer/test-support/mock-llm";
 import type { ConformanceClients } from "../harness/clients";
-import type { FakeOtlpCollector, ReceivedSpan } from "../harness/fake-otlp-collector";
+import type { FakeOtlpCollector, ReceivedSpan } from "@stigmer/test-support/fake-otlp-collector";
 import { FixtureTracker } from "../harness/fixtures";
 import { ECHO_TOOL_NAME, type McpToolFixture } from "../harness/mcp-server";
 import { agentRefOf, createSubagents, makeAgent, subagentSlugsOf } from "../support/agents";
