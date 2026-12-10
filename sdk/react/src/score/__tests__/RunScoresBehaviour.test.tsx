@@ -138,6 +138,8 @@ function client() {
       get: vi.fn(),
       update: vi.fn().mockImplementation(async () => create(ScoreSchema, {})),
     },
+    session: { get: vi.fn(async () => ({ spec: { subject: "" } })) },
+    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })) },
     identityAccount: {
       whoAmI: vi
         .fn()
@@ -438,7 +440,7 @@ describe("what the scores open", () => {
     );
     const withEvals = {
       ...mock,
-      eval: { list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
+      eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })), list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
       grant: { checkMyPermission: vi.fn().mockResolvedValue({ isAuthorized: true }) },
     };
     const asked = create(RunSchema, {

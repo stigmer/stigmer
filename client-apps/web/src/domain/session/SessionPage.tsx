@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
   SessionInspector,
   SessionViewer,
@@ -19,6 +21,7 @@ import {
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
 import { useJourneyLinks } from "@/domain/journey/journey-links";
+import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { ThreadSkeleton } from "@stigmer/react-sdk";
 
 export default function SessionPage() {
@@ -45,6 +48,21 @@ export function SessionPageInner({ id }: { id: string }) {
   const slugForOrg = useOrgSlugForId();
   const deploymentMode = useDeploymentMode();
   const journeyLinks = useJourneyLinks();
+  const router = useRouter();
+  const { navigateToRun } = useRunNavigation();
+  // A test made from an answer runs on the conversation's agent, so "See
+  // the run" opens that agent's Evals tab on the eval run.
+  const agentRef = session?.spec?.agentRef;
+  const agentPath =
+    agentRef !== undefined && agentRef.slug !== ""
+      ? `/library/agents/${slugForOrg(agentRef.org)}/${agentRef.slug}`
+      : null;
+  const openEvalRun = useCallback(
+    (_agentId: string, evalRunId: string) => {
+      if (agentPath !== null) router.push(`${agentPath}?tab=evals&evalRun=${encodeURIComponent(evalRunId)}`);
+    },
+    [agentPath, router],
+  );
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -63,6 +81,8 @@ export function SessionPageInner({ id }: { id: string }) {
           `/library/routines/${slugForOrg(routine.metadata?.org ?? "")}/${routine.metadata?.slug ?? ""}`
         }
         agentHref={(agent) => `/library/agents/${slugForOrg(agent.org)}/${agent.slug}`}
+        onOpenEvalRun={agentPath !== null ? openEvalRun : undefined}
+        onNavigateToRun={navigateToRun}
         // The open-source edition shares a session with no one (its grants
         // are on organizations only), so it offers no Manage access.
         accessSlot={

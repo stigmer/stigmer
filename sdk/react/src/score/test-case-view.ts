@@ -1,7 +1,8 @@
 /**
- * Pure view logic for "Make a test case": the name a case gets, the
- * agent's own eval, the eval a case is saved to, a refusal said as who may
- * do the act, and an eval run's one case read as tries and a verdict.
+ * Pure view logic for "Make a test case": the name a case gets and what it
+ * is called, the agent's own eval, the eval a case is saved to, a refusal
+ * said as who may do the act, and an eval run's one case read as tries, a
+ * mark per try while it runs, and a verdict with its first reason.
  *
  * The case name mirrors the server's suggestion
  * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`,
@@ -11,13 +12,14 @@
  * Pinned by `__tests__/test-case-view.test.ts`.
  */
 
-import { isPermissionDenied, StigmerError } from "@stigmer/client";
+import { isPermissionDenied, resolvedSubject, StigmerError } from "@stigmer/client";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import {
   EvalRunPhase,
   EvalRunTryState,
   type EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { failureReasonOf } from "../eval-run/eval-view.js";
 
 /** The longest case name the server suggests. */
 const MAX_CASE_NAME = 48;
@@ -53,6 +55,33 @@ export function suggestCaseName(request: string): string {
       ? name
       : (words[0]?.slice(0, MAX_CASE_NAME) ?? DEFAULT_CASE_NAME);
   return RESERVED_CASE_NAMES.has(suggested) ? `${suggested}-case` : suggested;
+}
+
+/**
+ * The name a case gets, as the server names one it is given no name for
+ * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`,
+ * `defaultCaseName`): from the conversation's title, the name the builder
+ * knows it by (stigmer/stigmer#3741); else, when there is no title, only
+ * the placeholder a new conversation carries until its title is written,
+ * or a title with no letters or digits, from the request.
+ */
+export function defaultCaseNameOf(title: string, request: string): string {
+  const titled = resolvedSubject(title.trim()) ?? "";
+  const fromTitle = titled === "" ? DEFAULT_CASE_NAME : suggestCaseName(titled);
+  return fromTitle !== DEFAULT_CASE_NAME ? fromTitle : suggestCaseName(request);
+}
+
+/**
+ * What a test is called in words: the conversation's title when the case is
+ * the title's own (named from it), the title with the case's name when the
+ * case is another (a "-2" beside a first test, or one named from the
+ * request before the title was written), so two tests of one conversation
+ * read apart and the case the Evals tab shows is named; else the case name.
+ */
+export function testNameOf(title: string, caseName: string): string {
+  const titled = resolvedSubject(title.trim()) ?? "";
+  if (titled === "") return caseName;
+  return suggestCaseName(titled) === caseName ? titled : `${titled} (${caseName})`;
 }
 
 /** The case name to try after `attempt` names were taken: the name, then "-2", "-3"... */
@@ -174,7 +203,8 @@ function tryViewOf(entry: EvalRunTry): TryView {
     case EvalRunTryState.graded:
       return entry.failure === ""
         ? { ...base, verdict: "passed", why: "" }
-        : { ...base, verdict: "failed", why: entry.failure };
+        : // The failing check's name stays; a judge's vote count is lifted out (eval-view.ts).
+          { ...base, verdict: "failed", why: failureReasonOf(entry.failure) };
     case EvalRunTryState.not_graded:
       return { ...base, verdict: "not graded", why: entry.notGradedReason };
     case EvalRunTryState.running:
@@ -213,4 +243,30 @@ export const MAX_SENTENCE = 500;
 /** A sentence on one line, cut to what the server takes. */
 export function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim().slice(0, MAX_SENTENCE);
+}
+
+/** One try's mark while a test runs: done, running, or not started. */
+export type TryMark = "done" | "running" | "waiting";
+
+/** One mark per try, `total` of them, filled as each try finishes. */
+export function tryMarksOf(tries: readonly TryView[], total: number): TryMark[] {
+  return Array.from({ length: Math.max(total, tries.length) }, (_, at) => {
+    const verdict = tries[at]?.verdict;
+    if (verdict === undefined || verdict === "waiting") return "waiting";
+    return verdict === "running" ? "running" : "done";
+  });
+}
+
+/** The marks read out as words, as in "Try 1 done, try 2 done, try 3 running". */
+export function tryMarksLabel(marks: readonly TryMark[]): string {
+  return marks.map((mark, at) => `${at === 0 ? "Try" : "try"} ${at + 1} ${mark}`).join(", ");
+}
+
+/**
+ * A finished test's first reason: its first failed, errored or ungraded
+ * try's, the failing check's name kept and a judge's vote count lifted out
+ * (eval-view.ts `failureReasonOf`); empty when every try passed.
+ */
+export function firstReasonOf(tries: readonly TryView[]): string {
+  return failureReasonOf(tries.find((entry) => entry.verdict !== "passed" && entry.why !== "")?.why ?? "");
 }

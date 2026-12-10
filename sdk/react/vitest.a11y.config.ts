@@ -15,7 +15,11 @@ const emulateColorScheme: BrowserCommand<[scheme: "light" | "dark" | null]> = as
 /**
  * Emulates a touch screen (a phone's: `(hover: none)`, `(pointer: coarse)`)
  * for the page the tests run in, so a suite can hold what a control shows
- * where nothing can hover it; `false` restores the browser's own. Playwright's
+ * where nothing can hover it; `false` turns it off. Off restores hover on
+ * macOS, but in Linux headless Chromium (CI's browser) the page keeps
+ * `(hover: none)` and `(pointer: none)`, even across a reload, since it
+ * then reads its real input devices and has none (measured 2026-12-10): a
+ * suite that turns it on does so in its last test. Playwright's
  * `emulateMedia` has no hover feature, and Chromium's media emulation leaves
  * `hover` alone, so this turns on Chromium's touch emulation through the
  * DevTools protocol, which moves the hover and pointer media with it, in the
@@ -68,6 +72,11 @@ const emulateNoHover: BrowserCommand<[on: boolean]> = async (context, on) => {
  * excludes the same globs so the two suites never overlap.
  */
 export default defineConfig({
+  // Bundled before the first file runs: optimized late, Vite reloads the
+  // page mid-suite ("Vite unexpectedly reloaded a test"), which can cut a
+  // test off before its afterEach resets an emulation (seen in CI on
+  // 2026-12-10: the no-hover emulation left on, a hidden part read shown).
+  optimizeDeps: { include: ["react/jsx-dev-runtime"] },
   test: {
     include: ["src/**/*.browser.test.ts", "src/**/*.browser.test.tsx"],
     // One file at a time: these tests measure REAL layout, paint, rAF

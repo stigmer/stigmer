@@ -334,6 +334,17 @@ export interface SessionViewerProps {
    */
   readonly messageActions?: (message: MessageInfo) => readonly MessageAction[];
   /**
+   * Opens an eval run in the host, where the test made from an answer says
+   * "See the run" — forwarded to the inner {@link MessageThread}. Absent,
+   * the test's state is words with no link.
+   */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /**
+   * Opens a run in the host, from each try of the test made from an answer
+   * — forwarded to the inner {@link MessageThread}. Absent, a try is words.
+   */
+  readonly onNavigateToRun?: (runId: string) => void;
+  /**
    * Hears each call of the app's own tools (the session's `custom_tools`)
    * that waits for the app's answer, for a host that answers it outside the
    * chat, in its own panel: `call` is the view a tool card gets, and
@@ -418,6 +429,8 @@ export function SessionViewer({
   onApplied,
   threadSlots,
   messageActions,
+  onOpenEvalRun,
+  onNavigateToRun,
   onCustomToolUse,
   className,
 }: SessionViewerProps) {
@@ -927,6 +940,8 @@ export function SessionViewer({
           modelSelectorVisible={modelSelectorVisible}
           threadSlots={threadSlots}
           messageActions={messageActions}
+          onOpenEvalRun={onOpenEvalRun}
+          onNavigateToRun={onNavigateToRun}
           files={files}
           onOpenOutputFile={handleOpenOutputFile}
           canOpenTurnChange={canOpenTurnChange}
@@ -1063,6 +1078,10 @@ interface ConversationColumnProps {
   readonly modelSelectorVisible: boolean;
   readonly threadSlots?: MessageThreadSlots;
   readonly messageActions?: (message: MessageInfo) => readonly MessageAction[];
+  /** Opens an eval run in the host (`SessionViewer`'s `onOpenEvalRun`). */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /** Opens a run in the host (`SessionViewer`'s `onNavigateToRun`). */
+  readonly onNavigateToRun?: (runId: string) => void;
   readonly files: readonly StigmerFile[];
   /** Opens a File a turn returned, in place. */
   readonly onOpenOutputFile: (file: StigmerFile) => void;
@@ -1128,6 +1147,8 @@ const ConversationColumn = memo(function ConversationColumn({
   modelSelectorVisible,
   threadSlots,
   messageActions,
+  onOpenEvalRun,
+  onNavigateToRun,
   files,
   onOpenOutputFile,
   canOpenTurnChange,
@@ -1395,6 +1416,8 @@ const ConversationColumn = memo(function ConversationColumn({
         runScores={runScores}
         sessionId={sessionId}
         messageActions={messageActions}
+        onOpenEvalRun={onOpenEvalRun}
+        onNavigateToRun={onNavigateToRun}
         turnOutcome={renderTurnOutcome}
         showWorkingSteps={showWorkingSteps}
         // The header's pill and the plan say what the turn does; the

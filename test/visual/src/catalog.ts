@@ -497,6 +497,38 @@ const SESSION_SCENES = [
     ],
   },
   {
+    id: "session-finished-rated-make-test-case",
+    title: "Session: the answer rated down with a note, Make a test case pressed: the note line, then the panel, both from the answer's left edge",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Make a test case", role: "button" }],
+  },
+  {
+    id: "session-finished-test-saved",
+    title: "Session: after a reload, the test made from the answer saved and never run: its line under the answer with Run it now",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-running",
+    title: "Session: after a reload mid-run, the test made from the answer reads Test running, one of three tries done, one mark per try",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-failed",
+    title: "Session: after a reload, the test made from the answer failed on 3 of 3 tries, the first failing check's reason, See the run and Run it again",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-passed",
+    title: "Session: after a reload, the test made from the answer passed on 3 of 3 tries, See the run and Run it again",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-reopened",
+    title: "Session: Open the test pressed after a reload: the saved test reopened on its result, each try linked, never a blank form",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Open the test", role: "button" }],
+  },
+  {
     id: "session-file-review",
     title: "Session: the turn ended with two file edits, shown once under Changed with their Undo",
     widths: ["desktop", "narrow"],

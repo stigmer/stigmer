@@ -42,6 +42,7 @@ import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
+import { SessionEvalCaseSchema, type SessionEvalCase } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunCommandController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/command_pb";
 import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
@@ -108,6 +109,12 @@ export interface Framing {
    * thread races the thread's own pinning to its newest content.
    */
   readonly height?: number;
+  /**
+   * The console's routes for an eval run and a run, so the test made from
+   * an answer offers See the run and each try links to its conversation.
+   * None by default: the words stay words.
+   */
+  readonly links?: boolean;
 }
 
 /**
@@ -207,10 +214,16 @@ export interface Answering {
    * eval run it starts reads as `evalRun` every time.
    */
   readonly testCase?: { readonly evalRun: EvalRun };
+  /**
+   * The tests the server lists as made from the conversation's answers
+   * (`listCasesBySession`), as after a reload; without it the call answers
+   * Unimplemented, which the kit reads as no tests, as an older server's.
+   */
+  readonly tests?: readonly SessionEvalCase[];
 }
 
 /** The calls the viewer makes for `scenario`, answered as for the session's owner. */
-export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [], testCase, scores = [] }: Answering = {}) {
+export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [], testCase, scores = [], tests }: Answering = {}) {
   const replays = [scenario, ...others];
   // With one conversation every call is answered from it, whatever id it
   // names, as the scenes always have; with more, from the one it names.
@@ -293,6 +306,7 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
         if (held === undefined) throw new ConnectError(`no eval ${request.slug}`, Code.NotFound);
         return held;
       },
+      ...(tests === undefined ? {} : { listCasesBySession: () => ({ entries: [...tests] }) }),
     });
     if (testCase !== undefined) {
       router.service(EvalCommandController, {
@@ -346,6 +360,25 @@ export type TestCaseRun = "running" | "passed" | "failed";
  */
 export function sessionTestCaseRunScene(run: TestCaseRun): Drawing {
   return sessionDrawing(scenarios.finished, { inspector: true }, { testCase: { evalRun: testCaseEvalRun(run) } });
+}
+
+/**
+ * The test made from the finished turn's answer, as the server lists it
+ * after a reload (stigmer/stigmer#3690): saved and never run, its run
+ * running, or its run ended. The line rests under the answer; `links` gives
+ * the console's routes (See the run, each try).
+ */
+export function sessionTestAfterReloadScene(run: TestCaseRun | "saved", links = false): Drawing {
+  const finished = scenarios.finished;
+  const evalRun = testCaseEvalRun(run === "saved" ? "running" : run);
+  const test = create(SessionEvalCaseSchema, {
+    evalId: "evl_00000000000000000000000095",
+    evalSlug: "variance-reporter-evals",
+    caseName: TEST_CASE_NAME,
+    runId: finished.runs.at(-1)?.metadata?.id ?? "",
+    latestEvalRunId: run === "saved" ? "" : (evalRun.metadata?.id ?? ""),
+  });
+  return sessionDrawing(finished, { inspector: true, links }, { testCase: { evalRun }, tests: [test] });
 }
 
 /**
@@ -560,6 +593,8 @@ export function sessionDrawing(source: SessionReplay, framing: Framing = {}, ans
           audience={framing.audience}
           inspector={framing.inspector ? <SessionInspector /> : undefined}
           agentHref={(agent) => `/library/agents/${agent.org}/${agent.slug}`}
+          onOpenEvalRun={framing.links ? () => undefined : undefined}
+          onNavigateToRun={framing.links ? () => undefined : undefined}
         />
       </div>
     ),

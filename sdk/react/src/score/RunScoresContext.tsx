@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -10,8 +11,12 @@ import {
 } from "react";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import type { SessionEvalCase } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
-import { useWhoAmI } from "@stigmer/react-core";
+import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
+import { resolvedSubject } from "@stigmer/client";
+import { useStigmer, useWhoAmI } from "@stigmer/react-core";
+import { useFetch } from "@stigmer/react-core/internal";
 import {
   judgeScoreOf,
   runHealthScoreOf,
@@ -19,6 +24,7 @@ import {
   type ViewerIdentity,
 } from "./score-view.js";
 import { useSessionScores } from "./useSessionScores.js";
+import { testOfRun, useSessionTestCases } from "./useSessionTestCases.js";
 
 /**
  * The thread's scores, shared by every {@link RunScores} it renders:
@@ -28,7 +34,12 @@ import { useSessionScores } from "./useSessionScores.js";
  * each run ran (a test case joins its eval and runs on it), the files sent
  * in the conversation up to each run and how many turns came before it
  * (what goes with a test case), the viewer's identity, and a refetch for
- * after a rating.
+ * after a rating. Beside the scores, the conversation's title (a test made
+ * from an answer is named after it) and the tests made from its answers,
+ * read once per thread (useSessionTestCases.ts) with a refetch for after a
+ * save or a run's start, so each answer can say which test came from it
+ * across a reload; and the host's ways to open an eval run and a run, when
+ * it has routes for them.
  *
  * Two contexts on purpose. `RunScoresEnabledContext` is a constant the
  * thread's row renderer reads to decide whether to render the control at
@@ -51,6 +62,22 @@ export interface RunScoresData {
   readonly earlierTurnsOf: (runId: string) => number;
   readonly viewer: ViewerIdentity | null;
   readonly refetch: () => void;
+  /**
+   * The conversation's title; empty before it has one, and while it holds
+   * only the placeholder a new conversation carries until its title is
+   * written (`PENDING_SUBJECT`).
+   */
+  readonly title: string;
+  /** Reads the title again while it is empty: before a test is named after it. */
+  readonly refreshTitle: () => void;
+  /** The newest test made from the run's answer, or `undefined`. */
+  readonly testOf: (runId: string) => SessionEvalCase | undefined;
+  /** Reads the conversation's tests again: after a save, or a run's start. */
+  readonly refetchTests: () => void;
+  /** Opens an eval run in the host; absent where the host has no route for one. */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /** Opens a run (a try's conversation) in the host; absent where the host has no route for one. */
+  readonly onNavigateToRun?: (runId: string) => void;
 }
 
 const RunScoresDataContext = createContext<RunScoresData | null>(null);
@@ -111,6 +138,10 @@ export interface RunScoresProviderProps {
   /** Every run the thread renders, completed and streaming. */
   readonly runs: readonly Run[];
   readonly children: ReactNode;
+  /** Opens an eval run in the host (`MessageThread`'s `onOpenEvalRun`). */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /** Opens a run in the host (`MessageThread`'s `onNavigateToRun`). */
+  readonly onNavigateToRun?: (runId: string) => void;
 }
 
 /**
@@ -120,9 +151,18 @@ export interface RunScoresProviderProps {
  *
  * @internal Not part of the public `@stigmer/react-sdk` API.
  */
-export function RunScoresProvider({ runs, children }: RunScoresProviderProps) {
+export function RunScoresProvider({ runs, children, onOpenEvalRun, onNavigateToRun }: RunScoresProviderProps) {
   const sessionId = sessionIdOfRuns(runs);
   const { scores, refetch } = useSessionScores(sessionId);
+  const { cases, refetch: refetchTests } = useSessionTestCases(sessionId);
+  const { title, refetch: refetchTitle } = useConversationTitleOf(sessionId);
+  // The title a new conversation gets is written once its first turn
+  // starts, after the thread first reads it: until it is, a completed run
+  // and an opened test panel read it again (refreshTitle).
+  const untitled = title === "";
+  const refreshTitle = useCallback(() => {
+    if (untitled) refetchTitle();
+  }, [untitled, refetchTitle]);
   const { account } = useWhoAmI();
 
   const byRun = useMemo(() => scoresByRun(scores), [scores]);
@@ -164,7 +204,7 @@ export function RunScoresProvider({ runs, children }: RunScoresProviderProps) {
     [account],
   );
 
-  useRefetchOnCompletion(runs, byRun, refetch);
+  useRefetchOnCompletion(runs, byRun, refetch, refreshTitle);
 
   const data = useMemo<RunScoresData>(
     () => ({
@@ -176,8 +216,14 @@ export function RunScoresProvider({ runs, children }: RunScoresProviderProps) {
       earlierTurnsOf: (runId) => sentByRun.get(runId)?.earlierTurns ?? 0,
       viewer,
       refetch,
+      title,
+      refreshTitle,
+      testOf: (runId) => testOfRun(cases, runId),
+      refetchTests,
+      onOpenEvalRun,
+      onNavigateToRun,
     }),
-    [byRun, orgByRun, requestByRun, agentByRun, sentByRun, viewer, refetch],
+    [byRun, orgByRun, requestByRun, agentByRun, sentByRun, viewer, refetch, title, refreshTitle, cases, refetchTests, onOpenEvalRun, onNavigateToRun],
   );
 
   return (
@@ -187,6 +233,24 @@ export function RunScoresProvider({ runs, children }: RunScoresProviderProps) {
       </RunScoresDataContext.Provider>
     </RunScoresEnabledContext.Provider>
   );
+}
+
+/**
+ * The conversation's title (its session's subject), read under the cache
+ * key `useSession` and the Quality tab's rows read it under
+ * (`session:<id>`), so the session is fetched once for all of them; empty
+ * before it has one, while it is read, and while it holds the placeholder
+ * (`resolvedSubject`).
+ */
+function useConversationTitleOf(sessionId: string | null): { readonly title: string; readonly refetch: () => void } {
+  const stigmer = useStigmer();
+  const { data, refetch } = useFetch(
+    sessionId ? async (): Promise<Session | null> => stigmer.session.get(sessionId) : null,
+    [sessionId, stigmer],
+    null,
+    { cacheKey: sessionId ? `session:${sessionId}` : undefined },
+  );
+  return { title: resolvedSubject(data?.spec?.subject) ?? "", refetch };
 }
 
 /** The session the thread's runs belong to, or `null` before the first run. */
@@ -210,6 +274,7 @@ function useRefetchOnCompletion(
   runs: readonly Run[],
   byRun: ReadonlyMap<string, readonly Score[]>,
   refetch: () => void,
+  onCompleted: () => void,
 ): void {
   const seenPhase = useRef(new Map<string, RunPhase>());
   const waiting = useRef(new Set<string>());
@@ -232,6 +297,7 @@ function useRefetchOnCompletion(
         phase === RunPhase.RUN_COMPLETED
       ) {
         waiting.current.add(id);
+        onCompleted();
         for (const delay of GRADING_REFETCH_DELAYS_MS) {
           timers.current.push(
             setTimeout(() => {
@@ -249,7 +315,7 @@ function useRefetchOnCompletion(
         }
       }
     }
-  }, [runs, refetch]);
+  }, [runs, refetch, onCompleted]);
 
   useEffect(() => {
     const pending = timers.current;
