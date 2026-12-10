@@ -34,6 +34,7 @@ import { StigmerContext } from "@stigmer/react-core";
 import { DeploymentModeContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { EvalRunResults } from "../EvalRunResults";
+import { utcMinuteOf } from "../../score/quality-view";
 import { GPT, SONNET, evalStartOf, evalWith } from "./eval-fixture";
 
 afterEach(() => {
@@ -97,7 +98,7 @@ describe("EvalRunResults", () => {
     });
     expect(
       await screen.findByText(
-        `thermos · started ${evalStartOf("evr_1").toLocaleString()}`,
+        `thermos · started ${utcMinuteOf(evalStartOf("evr_1"))}`,
       ),
     ).toBeDefined();
   });

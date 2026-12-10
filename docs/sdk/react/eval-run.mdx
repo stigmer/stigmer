@@ -213,6 +213,7 @@ The results of one eval run, plugin by plugin and case by case.
     canEdit: { type: "boolean", description: "When `true`, a pending or running eval run offers Cancel." },
     className: { type: "string", description: "Additional CSS class names for the root element." },
     evalRunId: { type: "string", description: "The eval run's id.", required: true },
+    nameVersion: { type: "(hash: string) => string", description: "Names the agent version an eval run about an agent ran, as the agent's Quality tab names it (\"v3\", \"applied 2026-12-09\"); the Evals tab passes its agent's namer. Its short hash when omitted." },
     onChanged: { type: "() => void", description: "Called after a cancel, so a list showing the eval run can read it again." },
     onNavigateToRun: { type: "(runId: string) => void", description: "Called with a try's run id when the person opens it; tries carry no link when omitted, nor where the viewer cannot open them (outside Stigmer Cloud, anyone but the eval run's creator)." },
     subjectSlug: { type: "string", description: "The slug of what the eval run is about, for the heading of one about a plugin and for the result document's `subject.slug` and its file name." },
@@ -363,7 +364,7 @@ Where a case is on one target, in one line: a word or two, then why.
 <TypeTable
   type={{
     detail: { type: "string", description: "Why, in a sentence: the first try's failure, \"No try finished yet: 3 tries waiting or running.\", \"Waiting for a turn.\"; empty when there is nothing to add.", required: true },
-    status: { type: "string", description: "\"Failed, 0 of 3\", \"Running\", \"Running, 1 of 3 tries finished\", \"Not run yet\", \"Not run\", \"Not graded\".", required: true },
+    status: { type: "string", description: "\"Failed on 3 of 3 tries\", \"Running\", \"Running, 1 of 3 tries finished\", \"Not run yet\", \"Not run\", \"Not graded\".", required: true },
   }}
 />
 
@@ -543,13 +544,17 @@ How an eval run is labelled where it is listed or headed, with when it
 started (its id when it carries no start): on a plugin, by the plugin's
 name, as "thermos · started 10/10/2026, 5:40:12 AM"; on an agent, by the
 version it ran and the plugin it compared, as "Version 1a2b3c4d with and
-without payroll · started …". `formatTime` defaults to the
-reader's locale.
+without payroll · started …". `formatTime` defaults to the reader's
+locale; the Evals tab passes the Quality tab's `utcMinuteOf`.
+`nameVersion` names a stamped version, its short hash by default; the
+tab passes the Quality tab's namer (`useVersionName`), so a version
+reads "Version v3" or "Version applied 2026-12-09" on both tabs. A run
+not yet stamped reads "Version current" whatever the namer.
 
 ```tsx
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 // ---cut---
-function evalRunLabelOf(evalRun: EvalRun, pluginName?: string, formatTime?: (at: Date) => string): string
+function evalRunLabelOf(evalRun: EvalRun, pluginName?: string, formatTime?: (at: Date) => string, nameVersion?: (hash: string) => string): string
 ```
 
 

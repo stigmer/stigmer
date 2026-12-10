@@ -74,8 +74,8 @@ const VARIANCE_REPORTER_EVAL_RUN: EvalRun = create(EvalRunSchema, {
                   gradedTries: 3,
                   perfectRuns: 0,
                   tries: [
-                    failedTry(1, "criteria: answered in chat and wrote no report file"),
-                    failedTry(2, "criteria: asked which option to use; no report file"),
+                    failedTry(1, "criteria: 0 of 3 votes passed: answered in chat and wrote no report file"),
+                    failedTry(2, "criteria: 1 of 3 votes passed: asked which option to use; no report file"),
                     failedTry(3, "criteria: wrote a summary in chat and no report file"),
                   ],
                 },
@@ -102,7 +102,8 @@ const VARIANCE_REPORTER_EVAL_RUN: EvalRun = create(EvalRunSchema, {
  * the ways to a first test; `pick`, the same reporter in an organization
  * holding variance-reporter-evals, its form shown with nothing picked;
  * `failing`, the reporter's running eval run, a case failed with its
- * reasons and two not finished.
+ * reasons (two of them the AI judge's, its vote tally on the wire and lifted
+ * off on screen) and two not finished, the tab opening on that run.
  */
 export function varianceReporterEvalsScene(state: "first" | "pick" | "failing"): Drawing {
   const agent = state === "failing" ? VARIANCE_REPORTER : VARIANCE_REPORTER_NO_PLUGINS;

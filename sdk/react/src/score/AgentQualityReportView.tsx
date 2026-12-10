@@ -43,7 +43,7 @@ import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { cn } from "@stigmer/design-tokens";
-import { useAgentVersions, useSession, useStigmer, useWhoAmI } from "@stigmer/react-core";
+import { useSession, useStigmer, useWhoAmI } from "@stigmer/react-core";
 import { useFetch } from "@stigmer/react-core/internal";
 import { TrendChart } from "../charts/TrendChart.js";
 import type { TrendMarker } from "../charts/trend-layout.js";
@@ -72,7 +72,6 @@ import {
   metricTallyOf,
   utcMinuteBareOf,
   versionChangesOf,
-  versionNameOf,
   type PassRate,
   type QualityWindow,
 } from "./quality-view.js";
@@ -81,6 +80,7 @@ import { FEEDBACK_METRIC, JUDGE_METRIC, RUN_HEALTH_METRIC, type ViewerIdentity }
 import { useAgentQualityReport } from "./useAgentQualityReport.js";
 import { useFlaggedRuns } from "./useFlaggedRuns.js";
 import { useLatestFinishedEvals } from "./useLatestFinishedEvals.js";
+import { useVersionName } from "./useVersionName.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
 
 /** Props for {@link AgentQualityReportView}. */
@@ -131,11 +131,10 @@ export function AgentQualityReportView({
   const { isLoading: orgLoading } = useOrg();
   const org = useActiveOrgId();
   const { report, isLoading, error, refetch } = useAgentQualityReport(agentId, days);
-  const { versions } = useAgentVersions(
+  const labelOf: VersionLabeller = useVersionName(
     agent.metadata?.org ?? null,
     agent.metadata?.slug ?? null,
   );
-  const labelOf: VersionLabeller = (hash) => versionNameOf(versions, hash);
 
   let body: ReactNode;
   if (orgLoading || isLoading) {

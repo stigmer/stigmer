@@ -138,6 +138,7 @@ export type SceneId =
   | "agent-profile-variance-reporter-evals-pick-one"
   | "agent-profile-variance-reporter-evals-failing"
   | "agent-profile-variance-reporter-evals-failing-tries"
+  | "agent-profile-variance-reporter-evals-run-evals"
   | "agent-profile-variance-reporter-share-children"
   | "agent-make-it-yours"
   | "agent-make-it-yours-member"
@@ -1955,7 +1956,7 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-profile-variance-reporter-evals-failing",
-    title: "Agent page, Evals: a running eval run, a case failed with why and two cases with no try finished yet",
+    title: "Agent page, Evals: a running eval run first, its version named as on the Quality tab, a case failed on 3 of 3 tries with why and two cases with no try finished yet, Run evals folded below",
     widths: ["desktop", "narrow"],
     opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
   },
@@ -1966,6 +1967,15 @@ const LISTED: readonly Scene[] = [
     opens: [
       { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
       { press: "never-wrote-the-report", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-run-evals",
+    title: "Agent page, Evals: with an eval run to show, Run evals under the results opened by Show, what an eval run is above the form",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "Show Run evals", role: "button", exact: true },
     ],
   },
   // The one-organization-per-customer page shows this scene: the chip opens Manage access, Child organizations asks first, and the confirm (the kit's "Make <level>") shares it.
