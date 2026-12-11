@@ -73,7 +73,7 @@ export async function runInkSession(opts: InkSessionOptions): Promise<InkSession
   let mounted = true;
   let actionFailed = false;
   // Assigned before Ink can report a turn: render() returns before any effect runs.
-  let leave: (() => void) | undefined;
+  let leave: (() => Promise<void>) | undefined;
 
   const onTurnEnd = (turn: Turn, context: TurnEndContext): void => {
     const say = (line: string): void => {
@@ -102,7 +102,15 @@ export async function runInkSession(opts: InkSessionOptions): Promise<InkSession
     </InkStigmerProvider>,
     { exitOnCtrlC: false, kittyKeyboard: { mode: "auto" } },
   );
-  leave = () => instance.unmount();
+  leave = async () => {
+    // Flush the final turn and any download notes into Ink's static history
+    // before clearing the live composer for the CLI's completion summary.
+    await instance.waitUntilRenderFlush();
+    if (mounted) {
+      instance.clear();
+      instance.unmount();
+    }
+  };
 
   const onSignal = (): void => instance.unmount();
   process.once("SIGINT", onSignal);
