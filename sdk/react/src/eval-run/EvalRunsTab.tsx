@@ -41,8 +41,13 @@
  * first read that fails shows the error alone); the eval run opened
  * ({@link EvalRunResults}); and Compare, which puts two eval runs side by
  * side plugin by plugin, then Eval by Eval, and case by case, how a new
- * version is judged against the last, marks a source whose version differs
- * between them, and
+ * version is judged against the last, its columns named by version, or by
+ * when each run started when both ran one version (by run id when both
+ * started in one second); says in words that a source's version differs
+ * between them ("After ran another version of the eval"), never as a hash;
+ * names each case's model by the registry's name, with its harness when
+ * the targets span harnesses; reads a case a run lacked as "Not in this
+ * run" and one it held but did not run as "Not run"; and
  * shows a read that failed rather than loading forever.
  *
  * On an agent with eval runs to show, the order turns over, because a
@@ -89,22 +94,20 @@ import {
   MAX_EVAL_RUNS,
   evalFormForAgent,
   compareEvalRuns,
+  compareHeadingsOf,
+  compareVersionNoteOf,
   evalFormProblem,
   PICK_A_CASE_SOURCE,
   evalRunInputOf,
   evalRunLabelOf,
-  evalRunVersionOf,
   formatDelta,
   formatScore,
   formatUsd,
-  isAboutAgent,
   isComparing,
   isEvalActive,
   parseAllowTools,
   parseCaseTags,
   phaseLabel,
-  shortDigest,
-  shortVersion,
   type EvalFormSettings,
   type EvalRunCompareSection,
   type EvalSubjectRef,
@@ -117,6 +120,7 @@ import {
 } from "./EvalFormFields.js";
 import { EvalRunResults } from "./EvalRunResults.js";
 import { useEvalRun } from "./useEvalRun.js";
+import { useTargetModelName } from "./useTargetModelName.js";
 import { useEvalRuns } from "./useEvalRuns.js";
 import { useStartEvalRun } from "./useStartEvalRun.js";
 import { Checkbox, FIELD_LABEL_CLASSES, FieldError, Select, TextArea, TextInput } from "../internal/form/index.js";
@@ -1148,10 +1152,7 @@ function CompareEvalRuns({
   const withDelta =
     (before.evalRun !== null && isComparing(before.evalRun)) ||
     (after.evalRun !== null && isComparing(after.evalRun));
-  const heading = (label: string, evalRun: EvalRun | null): string =>
-    evalRun !== null && isAboutAgent(evalRun)
-      ? `${label} (version ${versionWords(evalRunVersionOf(evalRun), nameVersion)})`
-      : label;
+  const headings = compareHeadingsOf(before.evalRun, after.evalRun, nameVersion, utcMinuteOf);
 
   const picker = (
     id: string,
@@ -1212,8 +1213,9 @@ function CompareEvalRuns({
             <CompareSectionView
               key={`${section.kind}:${section.slug}`}
               section={section}
-              beforeHeading={heading("Before", before.evalRun)}
-              afterHeading={heading("After", after.evalRun)}
+              beforeHeading={headings.before}
+              afterHeading={headings.after}
+              versionNote={compareVersionNoteOf(section)}
               withDelta={withDelta}
             />
           ))
@@ -1227,14 +1229,18 @@ function CompareSectionView({
   section,
   beforeHeading,
   afterHeading,
+  versionNote,
   withDelta,
 }: {
   readonly section: EvalRunCompareSection;
   readonly beforeHeading: string;
   readonly afterHeading: string;
+  /** How its version moved between the runs, in words; empty when it did not (`compareVersionNoteOf`). */
+  readonly versionNote: string;
   /** Show each side's difference: either eval run compares a plugin. */
   readonly withDelta: boolean;
 }) {
+  const modelNameOf = useTargetModelName([...new Set(section.rows.map((row) => row.target))]);
   return (
     <section
       aria-label={`Compare ${section.kind} ${section.slug}`}
@@ -1245,19 +1251,8 @@ function CompareSectionView({
         <span className="stg:font-medium stg:text-foreground">
           {section.slug}
         </span>
-        <span className="stg:font-mono stg:text-muted-foreground">
-          {section.beforeDigest === null
-            ? "not in Before"
-            : shortDigest(section.beforeDigest)}
-          {" → "}
-          {section.afterDigest === null
-            ? "not in After"
-            : shortDigest(section.afterDigest)}
-        </span>
-        {section.digestChanged && (
-          <span className="stg:font-normal stg:text-status-degraded">
-            {section.kind} version changed: its cases may differ
-          </span>
+        {versionNote !== "" && (
+          <span className="stg:font-normal stg:text-foreground">{versionNote}</span>
         )}
       </SubHeading>
       {[
@@ -1320,16 +1315,14 @@ function CompareSectionView({
                       <span className="stg:ml-1 stg:text-status-degraded">changed</span>
                     )}
                   </th>
-                  <td className={cn(CELL_CLASS, "stg:font-mono")}>
-                    {row.target}
-                  </td>
+                  <td className={CELL_CLASS}>{modelNameOf(row.target)}</td>
                   <td className={CELL_CLASS}>
                     {row.before === null
-                      ? "not run"
+                      ? missingWords(row.beforeHeld)
                       : formatScore(row.before.score)}
                   </td>
                   <td className={CELL_CLASS}>
-                    {row.after === null ? "not run" : formatScore(row.after.score)}
+                    {row.after === null ? missingWords(row.afterHeld) : formatScore(row.after.score)}
                   </td>
                   {withDelta && (
                     <>
@@ -1353,7 +1346,11 @@ function CompareSectionView({
 
 const CELL_CLASS = "stg:px-2 stg:py-1.5";
 
-/** A version in words: the namer's for a stamped one, "current" before the server stamps it. */
-function versionWords(hash: string, nameVersion: VersionNamer): string {
-  return hash === "" ? shortVersion(hash) : nameVersion(hash);
+/**
+ * A compared case with no score on one side, in that side's column: "Not
+ * run" when the run held it but did not run it (not selected, or never
+ * reached), "Not in this run" when the run did not hold it at all.
+ */
+function missingWords(held: boolean): string {
+  return held ? "Not run" : "Not in this run";
 }

@@ -25,6 +25,7 @@ import {
   flaggedByOf,
   flaggedWhyOf,
   utcMinuteBareOf,
+  utcDayOf,
   utcMinuteOf,
   versionNameOf,
   formatPassRate,
@@ -145,6 +146,11 @@ describe("flagged grades in words", () => {
   it("dates to the minute in UTC, as the tab's other dates read", () => {
     expect(utcMinuteOf(new Date(Date.UTC(2026, 11, 6, 14, 32, 59)))).toBe("2026-12-06 14:32 UTC");
     expect(utcMinuteBareOf(new Date(Date.UTC(2026, 11, 6, 14, 32, 59)))).toBe("2026-12-06 14:32");
+  });
+
+  it("dates to the day in UTC, the same form without the time", () => {
+    expect(utcDayOf(new Date(Date.UTC(2026, 11, 9, 23, 59, 59)))).toBe("2026-12-09");
+    expect(utcDayOf(new Date(Date.UTC(2026, 11, 10, 0, 0, 0)))).toBe("2026-12-10");
   });
 });
 

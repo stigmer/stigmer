@@ -418,7 +418,9 @@ One case on one target, in two eval runs.
 <TypeTable
   type={{
     after: { type: "EvalCompareSide | null", description: "", required: true },
+    afterHeld: { type: "boolean", description: "EvalCompareRow.beforeHeld for the `after` eval run.", required: true },
     before: { type: "EvalCompareSide | null", description: "`null` when the case did not run there on that eval run.", required: true },
+    beforeHeld: { type: "boolean", description: "Whether that eval run held the case on this target, run or not: a side that is `null` and held was not run there (not selected, or never reached); one not held was not in that run at all.", required: true },
     changed: { type: "boolean", description: "", required: true },
     name: { type: "string", description: "", required: true },
     target: { type: "string", description: "", required: true },
@@ -662,7 +664,7 @@ One try, as a cell's try list shows it.
     finished: { type: "boolean", description: "Whether it ended: graded, or not graded with a reason.", required: true },
     index: { type: "number", description: "", required: true },
     runId: { type: "string", description: "", required: true },
-    summary: { type: "string", description: "\"passed\", \"failed · criteria: no report file\", \"failed · 0.50 · criteria: …\", \"failed · aborted by tracker.create_issue: …\", \"not graded: platform busy\", \"waiting or running\", \"waiting\", \"not run\".", required: true },
+    summary: { type: "string", description: "\"passed\", \"failed · no report file\", \"failed · 0.50 · tone: too curt\", \"failed · aborted by tracker.create_issue: …\", \"not graded: platform busy\", \"waiting or running\", \"waiting\", \"not run\".", required: true },
   }}
 />
 
