@@ -51,6 +51,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunAblation, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
+import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
@@ -539,7 +540,7 @@ describe("EvalRunsTab on an agent", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
-  it("compares two evals labelled with both agent versions, saying in words that a plugin's version moved, and marking a changed case", async () => {
+  it("compares two evals labelled with both agent versions, saying in words that a plugin's version differs, and marking a changed case", async () => {
     const older = agentEvalRunWith(
       [
         { slug: "thermos", digest: digestOf("aaaa"), cases: [{ name: "steady", score: 1 }, { name: "better", score: 0 }] },
@@ -560,7 +561,7 @@ describe("EvalRunsTab on an agent", () => {
     const thermos = await screen.findByRole("region", { name: "Compare plugin thermos" });
     expect(thermos.getAttribute("data-digest-changed")).toBe("true");
     // In words and in the foreground colour, never a hash or a warning.
-    const moved = within(thermos).getByText("After ran a newer version of the plugin");
+    const moved = within(thermos).getByText("After ran another version of the plugin");
     expect(moved.className).toContain("stg:text-foreground");
     expect(moved.className).not.toContain("stg:text-status-degraded");
     expect(within(thermos).queryByText(/aaaa00000000|bbbb00000000/)).toBeNull();
@@ -577,14 +578,22 @@ describe("EvalRunsTab on an agent", () => {
     expect(within(linter).queryByText(/version of the plugin/)).toBeNull();
   });
 
-  it("names Compare's columns by when each run started when both ran one agent version, and a case one run lacked as not in it", async () => {
+  it("names Compare's columns by when each run started when both ran one agent version, and tells a case a run lacked from one it held but did not run", async () => {
     const target = create(EvalRunTargetSchema, {});
     const older = agentEvalRunWith(
-      [{ slug: "thermos", digest: digestOf("bbbb"), cases: [{ name: "steady", score: 1 }] }],
+      [{ slug: "thermos", digest: digestOf("bbbb"), cases: [{ name: "steady", score: 1 }, { name: "skipped", score: 1 }] }],
       { id: "evr_1", version: "22222222ffff", caseTargets: [target] },
     );
+    // The older run held "skipped" and did not run it.
+    older.status!.plugins[0]!.cases[1]!.notRunReason = "not selected";
     const newer = agentEvalRunWith(
-      [{ slug: "thermos", digest: digestOf("aaaa"), cases: [{ name: "steady", score: 1 }, { name: "fresh", score: 1 }] }],
+      [
+        {
+          slug: "thermos",
+          digest: digestOf("aaaa"),
+          cases: [{ name: "steady", score: 1 }, { name: "skipped", score: 1 }, { name: "fresh", score: 1 }],
+        },
+      ],
       { id: "evr_2", version: "22222222ffff", caseTargets: [target] },
     );
     render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([newer, older])) });
@@ -592,19 +601,59 @@ describe("EvalRunsTab on an agent", () => {
     // The fixture starts both runs in one minute, so the second tells them apart.
     expect(within(thermos).getByRole("columnheader", { name: "Before (run of 2026-10-10 05:40:01 UTC)" })).toBeDefined();
     expect(within(thermos).getByRole("columnheader", { name: "After (run of 2026-10-10 05:40:02 UTC)" })).toBeDefined();
-    expect(within(thermos).getByText("After ran a newer version of the plugin")).toBeDefined();
+    expect(within(thermos).getByText("After ran another version of the plugin")).toBeDefined();
     const fresh = within(thermos).getByRole("row", { name: /fresh/ });
     expect(within(fresh).getByText("Not in this run")).toBeDefined();
-    expect(within(thermos).queryByText("not run")).toBeNull();
+    const skipped = within(thermos).getByRole("row", { name: /skipped/ });
+    expect(within(skipped).getByText("Not run")).toBeDefined();
+    expect(within(skipped).queryByText("Not in this run")).toBeNull();
     // The platform's default model when the target names none, never "stigmer/default".
     expect(within(fresh).getByText("the platform\u2019s default model")).toBeDefined();
     expect(within(thermos).queryByText("stigmer/default")).toBeNull();
+  });
 
-    // The other way round, After is the run that read the older version.
-    fireEvent.change(screen.getByLabelText("Before"), { target: { value: "evr_2" } });
-    fireEvent.change(screen.getByLabelText("After"), { target: { value: "evr_1" } });
-    const swapped = await screen.findByText("After ran an older version of the plugin");
-    expect(swapped).toBeDefined();
+  it("names one model on two harnesses apart, and each harness's default by that harness, in the results and Compare", async () => {
+    const opus = (harness: Harness) => create(EvalRunTargetSchema, { harness, modelName: "claude-opus-4.8" });
+    const targets = [
+      opus(Harness.STIGMER),
+      opus(Harness.CLAUDE),
+      create(EvalRunTargetSchema, {}),
+      create(EvalRunTargetSchema, { harness: Harness.CLAUDE }),
+    ];
+    const run = (id: string) =>
+      agentEvalRunWith([{ slug: "thermos", cases: [{ name: "steady", score: 1 }] }], { id, targets });
+    const models: ModelInfo[] = (["stigmer", "claude"] as const).map((harness) => ({
+      ...SONNET,
+      modelId: "claude-opus-4.8",
+      displayName: "Claude Opus 4.8",
+      harness,
+    }));
+    render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([run("evr_2"), run("evr_1")]), models) });
+    const results = await screen.findByRole("region", { name: "Plugin thermos" });
+    const table = within(results).getByRole("table");
+    for (const name of [
+      "Claude Opus 4.8 on Stigmer",
+      "Claude Opus 4.8 on Claude Agent",
+      "the platform\u2019s default model",
+      "Claude Agent\u2019s default model",
+    ]) {
+      expect(within(table).getByRole("columnheader", { name })).toBeDefined();
+    }
+    fireEvent.click(within(table).getByRole("button", { name: "steady" }));
+    expect(within(results).getByRole("list", { name: "Tries on Claude Opus 4.8 on Stigmer" })).toBeDefined();
+    expect(within(results).getByRole("list", { name: "Tries on Claude Opus 4.8 on Claude Agent" })).toBeDefined();
+
+    const compare = screen.getByRole("region", { name: "Compare plugin thermos" });
+    const modelCells = within(compare)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+    expect(modelCells).toEqual([
+      "Claude Opus 4.8 on Stigmer",
+      "Claude Opus 4.8 on Claude Agent",
+      "the platform\u2019s default model",
+      "Claude Agent\u2019s default model",
+    ]);
   });
 
   it("sends every plugin once a cleared one is picked again, and the case filters and tries at once as typed", async () => {

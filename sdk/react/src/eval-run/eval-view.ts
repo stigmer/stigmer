@@ -74,6 +74,7 @@ import {
   type EvalRunTargetInput,
 } from "@stigmer/client";
 import { toProtoHarness, type HarnessOption } from "@stigmer/react-core";
+import { HARNESS_META, isNamedHarness } from "@stigmer/react-core/internal";
 
 /** The most targets an eval run runs on. */
 export const MAX_EVAL_TARGETS = 6;
@@ -737,10 +738,10 @@ const JUDGE_FAILURE = /^([^:]{1,64}): \d+ of \d+ votes? passed: /;
 
 /**
  * The grader a case built from an answer always carries,
- * `graders/criteria.md`: the rubric of its PASS and FAIL lines. It mirrors
- * the server's `CASE_RUBRIC_GRADER`
- * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`),
- * which names the file the case builder writes.
+ * `graders/criteria.md`: the rubric of its PASS and FAIL lines. The
+ * server's case builder names this grader `criteria` (stigmer-server
+ * `domain/eval/case-from-run.ts`); the two are kept equal by hand, as
+ * `score/test-case-view.ts` mirrors the builder's case names.
  */
 export const CASE_RUBRIC_GRADER = "criteria";
 
@@ -871,25 +872,56 @@ function trySummary(attempt: EvalRunTry, unfinished: string): string {
   }
 }
 
-/** A target that names no model, as a person reads it. */
+/** A Stigmer-harness target that names no model, as a person reads it: the platform's default. */
 export const DEFAULT_MODEL_WORDS = "the platform\u2019s default model";
 
+/** A target key's harness word (`evalRunTargetLabel`: "stigmer" or "claude") as the kit names it, `HARNESS_META`'s label. */
+function harnessWordOf(harness: string): string {
+  return isNamedHarness(harness) ? HARNESS_META[harness].label : harness;
+}
+
 /**
- * A target's model as a person reads it: the model registry's display name
- * for the target's key, else the model's id; {@link DEFAULT_MODEL_WORDS}
- * for a target that names none ("stigmer/default"). `displayNameOf` looks
- * a `harness/model` key up in the registry (`useModelRegistry`'s
- * `getByKey`). Display only: the key ({@link evalRunTargetLabel}) stays
- * the downloaded result document's key and the one a case's cells are
- * matched by.
+ * A target's model as a person reads it, from its key ({@link
+ * evalRunTargetLabel}, "stigmer/claude-opus-4.8"): the model registry's
+ * display name for the key, else the model's id. A target that names no
+ * model runs its harness's default (`EvalRunTarget.model_name`): on the
+ * Stigmer harness that is {@link DEFAULT_MODEL_WORDS}, on another its own
+ * ("Claude Agent's default model"). With `withHarness`, a named model
+ * also says its harness, as the model hub says it ("Claude Opus 4.8 on
+ * Claude Agent"), so two targets on one model read apart. `displayNameOf`
+ * looks a `harness/model` key up in the registry (`useModelRegistry`'s
+ * `getByKey`). Display only: the key stays the downloaded result
+ * document's key and the one a case's cells are matched by.
  */
 export function targetModelNameOf(
   label: string,
   displayNameOf: (key: string) => string | undefined,
+  withHarness = false,
 ): string {
-  const model = label.slice(label.indexOf("/") + 1);
-  if (model === "default") return DEFAULT_MODEL_WORDS;
-  return displayNameOf(label) ?? model;
+  const slash = label.indexOf("/");
+  const harness = slash < 0 ? "stigmer" : label.slice(0, slash);
+  const model = label.slice(slash + 1);
+  if (model === "default") {
+    return harness === "stigmer" ? DEFAULT_MODEL_WORDS : `${harnessWordOf(harness)}\u2019s default model`;
+  }
+  const name = displayNameOf(label) ?? model;
+  return withHarness ? `${name} on ${harnessWordOf(harness)}` : name;
+}
+
+/**
+ * Every target key of one table in words, each unique: {@link
+ * targetModelNameOf}'s, with each named model's harness when the keys span
+ * harnesses, and the key itself for any two that would still read alike.
+ */
+export function targetModelNamesOf(
+  labels: readonly string[],
+  displayNameOf: (key: string) => string | undefined,
+): ReadonlyMap<string, string> {
+  const harnesses = new Set(labels.map((label) => label.slice(0, Math.max(label.indexOf("/"), 0)) || "stigmer"));
+  const named = labels.map((label) => [label, targetModelNameOf(label, displayNameOf, harnesses.size > 1)] as const);
+  const counts = new Map<string, number>();
+  for (const [, name] of named) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return new Map(named.map(([label, name]) => [label, (counts.get(name) ?? 0) > 1 ? label : name]));
 }
 
 /** When an eval run started, read from its audit; `null` when it carries no start. */
@@ -909,7 +941,8 @@ function utcSecondOf(at: Date): string {
  * read by version ("Before (version applied 2026-12-09)"), as the tab names
  * a version through `nameVersion`; two at one version read by when each
  * started ("Before (run of 2026-12-09 05:38 UTC)"), through `formatTime`,
- * to the second in UTC when both started in one minute. A run about a
+ * to the second in UTC when both started in one minute, and by their ids
+ * when both started in one second. A run about a
  * plugin, or one with no start, reads by its version or bare.
  */
 export function compareHeadingsOf(
@@ -926,6 +959,10 @@ export function compareHeadingsOf(
   const nowStart = startOf(after);
   if (was !== null && was === now && wasStart !== null && nowStart !== null) {
     const sameMinute = formatTime(wasStart) === formatTime(nowStart);
+    if (sameMinute && utcSecondOf(wasStart) === utcSecondOf(nowStart)) {
+      // Started in one second, so no time tells them apart: their ids do.
+      return { before: `Before (run ${before?.metadata?.id ?? ""})`, after: `After (run ${after?.metadata?.id ?? ""})` };
+    }
     const when = (at: Date): string => (sameMinute ? utcSecondOf(at) : formatTime(at));
     return { before: `Before (run of ${when(wasStart)})`, after: `After (run of ${when(nowStart)})` };
   }
@@ -935,26 +972,19 @@ export function compareHeadingsOf(
 }
 
 /**
- * How a compared plugin's or Eval's version moved between the two runs, in
- * words and never as a hash: "After ran a newer version of the eval" (or
- * "an older version") when the two runs read it at different versions, by
- * which run started later, "another version" when either carries no start;
- * "not in Before" or "not in After" when one run lacked it; empty when both
- * read the same version.
+ * Whether a compared plugin's or Eval's version differs between the two
+ * runs, in words and never as a hash: "After ran another version of the
+ * eval" when the two runs read it at different versions; "not in Before"
+ * or "not in After" when one run lacked it; empty when both read the same
+ * version. Which of two versions is newer is not said: the wire orders no
+ * versions, and a run may read an older one on purpose (a pinned plugin,
+ * an eval run's `plugin_digest`), so the later run need not hold the newer.
  */
-export function compareVersionNoteOf(
-  section: EvalRunCompareSection,
-  before: EvalRun | null,
-  after: EvalRun | null,
-): string {
+export function compareVersionNoteOf(section: EvalRunCompareSection): string {
   if (section.beforeDigest === null) return "not in Before";
   if (section.afterDigest === null) return "not in After";
   if (!section.digestChanged) return "";
-  const what = section.kind === "eval" ? "the eval" : "the plugin";
-  const wasStart = startOf(before);
-  const nowStart = startOf(after);
-  if (wasStart === null || nowStart === null) return `After ran another version of ${what}`;
-  return `After ran ${nowStart >= wasStart ? "a newer" : "an older"} version of ${what}`;
+  return `After ran another version of ${section.kind === "eval" ? "the eval" : "the plugin"}`;
 }
 
 /** One side of a comparison: a case's score and difference on one target. */
@@ -970,6 +1000,14 @@ export interface EvalCompareRow {
   /** `null` when the case did not run there on that eval run. */
   readonly before: EvalCompareSide | null;
   readonly after: EvalCompareSide | null;
+  /**
+   * Whether that eval run held the case on this target, run or not: a side
+   * that is `null` and held was not run there (not selected, or never
+   * reached); one not held was not in that run at all.
+   */
+  readonly beforeHeld: boolean;
+  /** {@link EvalCompareRow.beforeHeld} for the `after` eval run. */
+  readonly afterHeld: boolean;
   readonly changed: boolean;
 }
 
@@ -1081,6 +1119,13 @@ export function compareCaseSources(
     }
     return map;
   };
+  const held = (source: EvalCaseSource): ((name: string, target: string) => boolean) => {
+    const names = new Set(source.cases.map((evalCase) => evalCase.caseName));
+    const labels = caseSourceTargetLabelsOf(source);
+    return (name, target) => names.has(name) && labels.includes(target);
+  };
+  const heldBefore = held(before);
+  const heldAfter = held(after);
   const was = sides(before);
   const now = sides(after);
   const row = (
@@ -1092,6 +1137,8 @@ export function compareCaseSources(
     target: ref.target,
     before: a?.side ?? null,
     after: b?.side ?? null,
+    beforeHeld: heldBefore(ref.name, ref.target),
+    afterHeld: heldAfter(ref.name, ref.target),
     changed:
       a === undefined ||
       b === undefined ||

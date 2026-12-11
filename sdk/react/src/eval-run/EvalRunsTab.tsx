@@ -42,10 +42,12 @@
  * ({@link EvalRunResults}); and Compare, which puts two eval runs side by
  * side plugin by plugin, then Eval by Eval, and case by case, how a new
  * version is judged against the last, its columns named by version, or by
- * when each run started when both ran one version; says in words which way
- * a source's version moved between them ("After ran a newer version of the
- * eval"), never as a hash; names each case's model by the registry's name;
- * reads a case one run lacked as "Not in this run"; and
+ * when each run started when both ran one version (by run id when both
+ * started in one second); says in words that a source's version differs
+ * between them ("After ran another version of the eval"), never as a hash;
+ * names each case's model by the registry's name, with its harness when
+ * the targets span harnesses; reads a case a run lacked as "Not in this
+ * run" and one it held but did not run as "Not run"; and
  * shows a read that failed rather than loading forever.
  *
  * On an agent with eval runs to show, the order turns over, because a
@@ -1213,7 +1215,7 @@ function CompareEvalRuns({
               section={section}
               beforeHeading={headings.before}
               afterHeading={headings.after}
-              versionNote={compareVersionNoteOf(section, before.evalRun, after.evalRun)}
+              versionNote={compareVersionNoteOf(section)}
               withDelta={withDelta}
             />
           ))
@@ -1238,7 +1240,7 @@ function CompareSectionView({
   /** Show each side's difference: either eval run compares a plugin. */
   readonly withDelta: boolean;
 }) {
-  const modelNameOf = useTargetModelName();
+  const modelNameOf = useTargetModelName([...new Set(section.rows.map((row) => row.target))]);
   return (
     <section
       aria-label={`Compare ${section.kind} ${section.slug}`}
@@ -1316,11 +1318,11 @@ function CompareSectionView({
                   <td className={CELL_CLASS}>{modelNameOf(row.target)}</td>
                   <td className={CELL_CLASS}>
                     {row.before === null
-                      ? NOT_IN_RUN
+                      ? missingWords(row.beforeHeld)
                       : formatScore(row.before.score)}
                   </td>
                   <td className={CELL_CLASS}>
-                    {row.after === null ? NOT_IN_RUN : formatScore(row.after.score)}
+                    {row.after === null ? missingWords(row.afterHeld) : formatScore(row.after.score)}
                   </td>
                   {withDelta && (
                     <>
@@ -1344,5 +1346,11 @@ function CompareSectionView({
 
 const CELL_CLASS = "stg:px-2 stg:py-1.5";
 
-/** A compared case one of the two runs did not hold, in its score column. */
-const NOT_IN_RUN = "Not in this run";
+/**
+ * A compared case with no score on one side, in that side's column: "Not
+ * run" when the run held it but did not run it (not selected, or never
+ * reached), "Not in this run" when the run did not hold it at all.
+ */
+function missingWords(held: boolean): string {
+  return held ? "Not run" : "Not in this run";
+}

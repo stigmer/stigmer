@@ -401,7 +401,7 @@ describe("compareEvals", () => {
     expect(deltas[0]?.changed, "both differences read 0.00").toBe(false);
   });
 
-  it("treats a case not run on a target as absent from that eval there", () => {
+  it("treats a case not run on a target as scoreless there, though that eval held it", () => {
     const before = evalWith([{ name: "a", score: 1, delta: 0.5 }]);
     const after = evalWith([{ name: "a", score: 1, delta: 0.5 }]);
     casesOf(after)[0]!.targets[0]!.notRunReason =
@@ -412,8 +412,19 @@ describe("compareEvals", () => {
         target: "stigmer/claude-sonnet-4-6",
         before: { score: 1, delta: 0.5 },
         after: null,
+        beforeHeld: true,
+        afterHeld: true,
         changed: true,
       },
+    ]);
+  });
+
+  it("says a side did not hold a case it lacked", () => {
+    const before = evalWith([{ name: "a", score: 1 }]);
+    const after = evalWith([{ name: "b", score: 1 }]);
+    expect(compareRows(before, after).map((row) => [row.name, row.beforeHeld, row.afterHeld])).toEqual([
+      ["b", false, true],
+      ["a", true, false],
     ]);
   });
 

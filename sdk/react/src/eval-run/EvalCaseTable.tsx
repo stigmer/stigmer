@@ -19,7 +19,11 @@
  * because the console's other tabs speak in tries; the CLI keeps Claude
  * Code's heading. The form is the caller's choice, never inferred
  * from one plugin's data, so every plugin block of an eval run keeps the
- * same columns.
+ * same columns. Headers are in sentence case ("Score"), and a target reads
+ * as its model's name from the registry, with its harness when the run's
+ * targets span harnesses, or its harness's default ("the platform's
+ * default model"), never its key ("stigmer/default"); each reads unique
+ * (`useTargetModelName`).
  *
  * Kept apart from the results view so each plugin block renders one
  * table. Pinned through `__tests__/EvalRunResults.test.tsx` and the tab
@@ -62,7 +66,7 @@ export function EvalCaseTable({
 }: EvalCaseTableProps) {
   const [openCase, setOpenCase] = useState<string | null>(null);
   // A target's key ("stigmer/default") is the cells' match key; people read its model's name.
-  const nameOf = useTargetModelName();
+  const nameOf = useTargetModelName(labels);
   const ran = rows.filter((row) => row.notRun === "");
   const notRun = rows.filter((row) => row.notRun !== "");
   const span = arms === "both" ? 4 : 2;
