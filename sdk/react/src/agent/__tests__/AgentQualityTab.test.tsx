@@ -242,7 +242,7 @@ describe("AgentQualityTab", () => {
     expect(screen.getByText("It did what was asked, all of it, or said what it left out.")).toBeDefined();
   });
 
-  it("says off in one sentence with the settings' values, and no field, until the person asks to change them", async () => {
+  it("says off in one sentence with the settings' values, and shows the settings only while the switch is on", async () => {
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrapWithRegistry(client(null)) });
     const toggle = await screen.findByRole("switch", { name: "Grade this agent\u2019s runs with an AI judge" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
@@ -254,11 +254,17 @@ describe("AgentQualityTab", () => {
     );
     expect(screen.queryByLabelText("How often")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change these settings" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Change these settings" }));
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(screen.getByLabelText("How often")).toBeDefined();
     expect(screen.getByText("Claude Sonnet 4.6 (default)")).toBeDefined();
+    expect(screen.getByText("1 change: turn grading on")).toBeDefined();
+
+    fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByLabelText("How often")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
@@ -340,34 +346,59 @@ describe("AgentQualityTab", () => {
     expect(screen.queryByText("A whole number from 1 to 100.")).toBeNull();
   });
 
-  it("says, with grading off and the settings open, the draft's valid values and never an invalid one", async () => {
+  it("puts every setting back when grading stored off is switched on, changed and off again: no change, no bar", async () => {
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrapWithRegistry(client(null)) });
-    fireEvent.click(await screen.findByRole("button", { name: "Change these settings" }));
-    const sentence = () =>
-      screen.getByText((_, node) => node?.tagName === "P" && node.textContent?.startsWith("Turn it on") === true)
-        .textContent;
+    const toggle = await screen.findByRole("switch");
+    fireEvent.click(toggle);
     fireEvent.change(screen.getByLabelText("Monthly limit"), { target: { value: "25" } });
-    fireEvent.change(screen.getByLabelText("How often"), { target: { value: "4" } });
-    expect(sentence()).toContain("about 1 in 4 of this agent's finished runs");
-    expect(sentence()).toContain("up to $25 a month");
-    fireEvent.change(screen.getByLabelText("Monthly limit"), { target: { value: "-3" } });
     fireEvent.change(screen.getByLabelText("How often"), { target: { value: "500" } });
-    expect(sentence()).toContain("about 1 in 10 of this agent's finished runs");
-    expect(sentence()).toContain("up to $10 a month");
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText("How often")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
+    const sentence = screen.getByText(
+      (_, node) => node?.tagName === "P" && node.textContent?.startsWith("Turn it on") === true,
+    ).textContent;
+    expect(sentence).toContain("about 1 in 10 of this agent's finished runs");
+    expect(sentence).toContain("up to $10 a month");
+
+    fireEvent.click(toggle);
+    expect((screen.getByLabelText("How often") as HTMLInputElement).value).toBe("10");
+    expect((screen.getByLabelText("Monthly limit") as HTMLInputElement).value).toBe("10");
+    expect(screen.getByText("1 change: turn grading on")).toBeDefined();
+  });
+
+  it("leaves exactly turning grading off when grading stored on is changed and switched off, and saves only that", async () => {
+    const mock = client(stored());
+    render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(mock) });
+    fireEvent.change(await screen.findByLabelText("Monthly limit"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("How often"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.queryByLabelText("How often")).toBeNull();
+    expect(screen.getByText("1 change: turn grading off")).toBeDefined();
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(mock.scoringrule.update).toHaveBeenCalledTimes(1));
+    expect(sentUpdate<ScoringRule>(mock.scoringrule.update).resource.spec).toMatchObject({
+      enabled: false,
+      sampleRate: 0.5,
+      monthlyLimitUsd: 20,
+    });
   });
 
   it("says what How often means to a screen reader: one run in N", async () => {
     render(<AgentQualityTab agent={agent} editable />, { wrapper: wrap(client(stored())) });
     const oneIn = await screen.findByLabelText("How often");
     const hint = document.getElementById(oneIn.getAttribute("aria-describedby") ?? "");
-    expect(hint?.textContent).toContain("one run in N");
+    expect(hint?.textContent).toBe("Grades one run in N. Set 1 to grade every run.");
   });
 
   it("says what grading would do to a person who cannot change it, offering no change", async () => {
     render(<AgentQualityTab agent={agent} />, { wrapper: wrap(client(null)) });
     await screen.findByRole("switch");
     expect(screen.getByText(/^While it is on, an\s+AI judge grades/)).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Change these settings" })).toBeNull();
+    expect(screen.queryByLabelText("How often")).toBeNull();
   });
 
   it("asks before keeping a judge model this organization has no key for, then says Saved", async () => {
