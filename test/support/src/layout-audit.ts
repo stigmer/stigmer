@@ -20,6 +20,12 @@
 //   (`test/e2e/tests/functional/layout.spec.ts`) and over every page the
 //   first-hour journey opens (`test/e2e/helpers/text-placement.ts`), and a
 //   walk of a flow over the page it is on.
+// - `auditDocumentScroll` holds the page's own rule: a console page never
+//   scrolls the document, only its own regions. The console's layout spec
+//   runs it on every page it measures (`documentScrollBreaks` in
+//   `test/e2e/helpers/text-placement.ts`), at a short window too, and a walk
+//   of a flow at the page's resting height; never where the document may
+//   scroll by design (a sign-in or host page, a gallery scene).
 
 /** One break of the kit's layout rules: what broke, and the element's text or tag to find it by. */
 export interface LayoutBreak {
@@ -711,4 +717,78 @@ export function auditTextPlacement(selector: string): PlacementBreak[] {
     }
   }
   return [...breaks.values()].map((held) => held.found);
+}
+
+/** One break of a page as a whole: the document scrolls past the app it holds. */
+export interface PageBreak {
+  readonly rule: "document-scroll";
+  readonly where: string;
+  readonly detail: string;
+}
+
+/**
+ * Audits the page as a whole: `document-scroll`, the document taller than
+ * the window by more than a pixel. A console page is an app: its shell
+ * fills the window and only its own regions scroll, so a document that
+ * scrolls slides the whole app up and shows an empty strip below it
+ * (stigmer#3765: a screen-reader-only span, absolutely positioned, escaped
+ * an unpositioned scroll region and made the page 680px tall in a 600px
+ * window). Run it only where the console is the whole document: a sign-in
+ * page, a host page that embeds the kit, or a gallery scene scrolls by
+ * design.
+ *
+ * The break names the lowest element that reaches below the window and
+ * that no overflow box clips. An element is clipped by the overflow boxes
+ * on its containing-block chain alone: an absolutely positioned one skips
+ * every ancestor up to the nearest positioned one, which is how such a
+ * span escapes a scroll region that is not positioned; a fixed one is
+ * pinned to the window and never makes the document taller. When no
+ * element reaches below (a margin or the body's own height), the break
+ * names the body. One break at most.
+ */
+export function auditDocumentScroll(): PageBreak[] {
+  const scrolling = document.scrollingElement ?? document.documentElement;
+  const tall = scrolling.scrollHeight;
+  const height = window.innerHeight;
+  if (tall <= height + 1) return [];
+  const root = document.documentElement;
+  const body = document.body;
+  // Whether `element`'s box is cut by an overflow box before the page.
+  const escapes = (element: Element): boolean => {
+    let current: Element = element;
+    for (;;) {
+      const position = getComputedStyle(current).position;
+      if (position === "fixed") return false;
+      let block: Element | null = current.parentElement;
+      if (position === "absolute") {
+        while (block !== null && block !== root && block !== body && getComputedStyle(block).position === "static") {
+          block = block.parentElement;
+        }
+      }
+      if (block === null || block === root || block === body) return true;
+      const style = getComputedStyle(block);
+      if (style.overflowX !== "visible" || style.overflowY !== "visible") return false;
+      current = block;
+    }
+  };
+  let lowest: { element: Element; bottom: number } | undefined;
+  for (const element of body.querySelectorAll("*")) {
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    const bottom = box.bottom + window.scrollY;
+    if (bottom <= height + 1) continue;
+    if (lowest !== undefined && bottom < lowest.bottom) continue;
+    if (!escapes(element)) continue;
+    lowest = { element, bottom };
+  }
+  const describe = (element: Element): string => {
+    const text = (element.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const tag = element.tagName.toLowerCase();
+    const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).slice(0, 3).join(".") : "";
+    const named = classes === "" ? tag : `${tag}.${classes}`;
+    return text === "" ? named : `${named} "${text}"`;
+  };
+  const where = lowest === undefined ? "body" : describe(lowest.element);
+  const reach = lowest === undefined ? "" : `; it reaches ${Math.round(lowest.bottom)}px`;
+  return [{ rule: "document-scroll", where, detail: `the document is ${tall}px tall in a ${height}px window${reach}` }];
 }

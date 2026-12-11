@@ -9,8 +9,15 @@
  * first-hour journey, which measures every page its steps open, so both read
  * a page the same way. A journey step adds one line, `expectTextPlaced`,
  * after its own assertion has held; a red names the page it measured.
+ *
+ * `documentScrollBreaks` reads the page as a whole: a console page never
+ * scrolls the document, only its own regions (test/support's
+ * `auditDocumentScroll`, stigmer#3765). The layout spec runs it on every
+ * console page it measures; `expectTextPlaced` does not, because the
+ * journey also measures sign-in and host pages, whose documents scroll by
+ * design.
  */
-import { auditTextPlacement, type PlacementBreak } from "@stigmer/test-support/layout-audit";
+import { auditDocumentScroll, auditTextPlacement, type PageBreak, type PlacementBreak } from "@stigmer/test-support/layout-audit";
 import { expect, type Page } from "@playwright/test";
 import { settled } from "./console-pages";
 
@@ -28,4 +35,10 @@ export async function placementBreaks(page: Page, selector = "body"): Promise<st
 export async function expectTextPlaced(page: Page, selector = "body"): Promise<void> {
   await settled(page);
   expect(await placementBreaks(page, selector), `text placement on ${page.url()} (${selector})`).toEqual([]);
+}
+
+/** The page's own breaks: the document taller than the window, naming the lowest element that escapes. */
+export async function documentScrollBreaks(page: Page): Promise<string[]> {
+  const found: readonly PageBreak[] = await page.evaluate(auditDocumentScroll);
+  return found.map((one) => `${one.rule} ${one.where}: ${one.detail}`);
 }
