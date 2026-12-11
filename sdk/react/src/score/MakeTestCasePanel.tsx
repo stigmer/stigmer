@@ -656,13 +656,13 @@ function RunTheCase({
             {view.tries.map((entry) => (
               <li
                 key={entry.index}
-                className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
+                className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
               >
                 {onNavigateToRun !== undefined && entry.runId !== "" ? (
                   <button
                     type="button"
                     onClick={() => onNavigateToRun(entry.runId)}
-                    className={cn(QUIET_LINK_CLASSES, "stg:justify-self-start stg:text-muted-foreground")}
+                    className={cn(QUIET_LINK_CLASSES, "stg:self-start stg:justify-self-start stg:text-muted-foreground")}
                   >
                     Try {entry.index}
                   </button>

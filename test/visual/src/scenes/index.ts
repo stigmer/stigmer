@@ -211,7 +211,6 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-profile-evals-failed": () => agentProfileScene("owner"),
   "agent-profile-versions": () => agentProfileScene("owner"),
   "agent-profile-quality-empty": () => agentQualityScene("empty"),
-  "agent-profile-quality-empty-settings": () => agentQualityScene("empty"),
   "agent-profile-quality": () => agentQualityScene("graded"),
   "agent-profile-quality-one-change": () => agentQualityScene("graded"),
   "agent-profile-quality-no-key": () => agentQualityScene("no-key"),

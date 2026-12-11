@@ -79,16 +79,17 @@ export interface AgentQualityTabProps {
  * Off, one sentence says what turning it on would do and cost, with the
  * settings' values in it ("about 1 in 10 of this agent's finished runs,
  * with Claude Sonnet 4.6, up to $10 a month"), and no field looks editable
- * while nothing would use it; "Change these settings" opens the grid
- * without turning grading on. On, this month's runs graded and spend lead,
- * then the settings in one grid: label and help at the left, every control
- * the same width at the right, units inside the fields ("1 in [10] runs",
- * "$[10] a month"). The judge's model is named as the model it is: an
- * empty setting is the engine's unpinned default, which the registry names
- * ("Claude Sonnet 4.6 (default)"). Each of the judge's questions says what
- * it checks (`rubric-labels.ts`). Save and a ghost Discard show only once
- * something changed, beside the change in words ("1 change: grade every
- * run"); Save waits for the write, then "Saved" stands for a few seconds.
+ * while nothing would use it. The settings show only while the switch is
+ * on, so turning it off hides them again. On, this month's runs graded and
+ * spend lead, then the settings in one grid: label and help at the left,
+ * every control the same width at the right, units inside the fields
+ * ("1 in [10] runs", "$[10] a month"). The judge's model is named as the
+ * model it is: an empty setting is the engine's unpinned default, which
+ * the registry names ("Claude Sonnet 4.6 (default)"). Each of the judge's
+ * questions says what it checks (`rubric-labels.ts`). Save and a ghost
+ * Discard show only once something changed, beside the change in words
+ * ("1 change: grade every run"); Save waits for the write, then "Saved"
+ * stands for a few seconds.
  *
  * The judge's model picker marks a model this organization has no key for
  * ("Needs an OpenAI key"), Save asks before keeping one, and while the
@@ -221,9 +222,6 @@ function QualityForm({
       : settingsOf(scoringRule);
   const [draft, setDraftState] = useState<GradingSettings>(stored);
   const [limitText, setLimitTextState] = useState(String(stored.monthlyLimitUsd));
-  // "Change these settings" pressed while grading is off: the grid shows
-  // without grading being switched on.
-  const [opened, setOpened] = useState(false);
   // A keyless model picked, waiting for the person's word before Save keeps it.
   const [askingKeep, setAskingKeep] = useState(false);
   // The Keep question closes once its save lands, so "Saved" takes focus.
@@ -330,9 +328,9 @@ function QualityForm({
         ? "The judge\u2019s model has no key in this organization, so runs are not graded."
         : undefined;
 
-  // Off, the panel says what "on" would do; the grid shows while grading
-  // is on, or once the person asked to change the settings.
-  const gridShown = draft.enabled || opened;
+  // Off, the panel says what "on" would do; the grid follows the switch,
+  // so turning grading off hides the settings again.
+  const gridShown = draft.enabled;
   const disabled = !editable || isSaving;
   const judgeProvider = getModel(draft.modelName === "" ? (defaultModel?.modelId ?? "") : draft.modelName)?.provider;
   // The sentence reads the draft's values once each is valid, else the
@@ -406,7 +404,7 @@ function QualityForm({
                 hint={
                   <>
                     {/* The units in the field are for the eye; the hint says them. */}
-                    <span className="stg:sr-only">Grades one run in N. </span>1 grades every run.
+                    <span className="stg:sr-only">Grades one run in N. </span>Set 1 to grade every run.
                   </>
                 }
                 hintId={`${baseId}-one-in-hint`}
@@ -503,13 +501,6 @@ function QualityForm({
               ))}
             </ul>
           </div>
-          {editable && !gridShown && (
-            <div>
-              <Button variant="outline" size="xs" onClick={() => setOpened(true)}>
-                Change these settings
-              </Button>
-            </div>
-          )}
           {editable && askingKeep && draftKeyless !== undefined && (
             <div role="alert" className="stg:flex stg:flex-col stg:gap-2 stg:text-xs stg:text-foreground">
               <p>

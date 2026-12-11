@@ -103,7 +103,6 @@ export type SceneId =
   | "agent-profile-evals-failed"
   | "agent-profile-versions"
   | "agent-profile-quality-empty"
-  | "agent-profile-quality-empty-settings"
   | "agent-profile-quality"
   | "agent-profile-quality-one-change"
   | "agent-profile-quality-no-key"
@@ -1851,12 +1850,6 @@ const LISTED: readonly Scene[] = [
     title: "Agent page, Quality: the ledger agent with no graded run yet and AI grading off, said in one sentence with the settings' values",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Quality", role: "tab" }],
-  },
-  {
-    id: "agent-profile-quality-empty-settings",
-    title: "Agent page, Quality: AI grading off and Change these settings pressed, the grid open while grading stays off",
-    widths: ["desktop"],
-    opens: [{ press: "Quality", role: "tab" }, { press: "Change these settings", role: "button" }],
   },
   {
     id: "agent-profile-quality",
