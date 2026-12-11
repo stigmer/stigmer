@@ -314,6 +314,12 @@ describe("EncryptionScope (its validation invariants)", () => {
       EncryptionScope.forOrganizationResource("acme", "channelapp", "  "),
     ).toThrow("encryption scope id must not be blank");
     expect(() =>
+      EncryptionScope.forPlatformResource("Runner_Payload", "acc_1"),
+    ).toThrow("encryption scope kind must be a lowercase server-side constant");
+    expect(() =>
+      EncryptionScope.forPlatformResource("runnerpayloadkey", "  "),
+    ).toThrow("encryption scope id must not be blank");
+    expect(() =>
       EncryptionScope.forOrganization("acme").withKeyName("client_secret"),
     ).toThrow("keyName requires a located scope");
     expect(() =>
