@@ -129,6 +129,13 @@ test("the runner image's start script runs every lane that boots the compose run
   }
 });
 
+test("the shared trace receiver runs the compose smoke, which loads it, and the run-traces suite", () => {
+  const lanes = selected(["test/support/src/fake-otlp-collector.ts"]);
+  for (const lane of ["compose-stack", "conformance-execution"]) {
+    assert.ok(lanes.includes(lane), `the trace receiver does not run ${lane}`);
+  }
+});
+
 test("a lane's own workflow file runs that lane, and the workflow audit", () => {
   // ci.workflows.yaml audits every file under .github, so it runs beside the lane.
   assert.deepEqual(selected([".github/workflows/ci.crate.yaml"]), ["crate", "ts-workspace", "workflows"]);

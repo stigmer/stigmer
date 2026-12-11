@@ -95,11 +95,26 @@ extraEnv:
 
 Then `kubectl apply` the resource; the operator rolls the runner with them.
 
-**On Docker Compose, the runner can't send traces today.** The Compose file
-gives the runner a fixed list of settings, and these aren't on it, so lines in
-`.env` never reach the runner. Run the stack on Kubernetes, or the runner on a
-laptop with `stigmer up`, to trace runs; the Compose stack's support is
-[stigmer#3376](https://github.com/stigmer/stigmer/issues/3376).
+**On Docker Compose**, put them in `.env` beside your model key, then run
+`docker compose up -d` again to restart the runner with them:
+
+```text title=".env"
+OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64 of pk:sk>
+```
+
+Add `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` only if you want
+the conversation's text sent too.
+
+The Compose file passes the runner these four and no other tracing setting: the
+per-signal forms, `OTEL_SDK_DISABLED` and the timeout, compression and
+certificate settings work on a laptop and on Kubernetes only. To turn tracing
+off, empty `OTEL_EXPORTER_OTLP_ENDPOINT`. If your `docker-compose.yml` has no
+`OTEL_` lines, your clone predates them: run `git pull` in it first.
+
+**In the all-in-one container**, the runner inherits the container's
+environment: pass them to `docker run` with `-e`, the login included.
 
 **Sandboxed runners** (a per-Session runner the server provisions, see
 [the runner page](./runners)) get them through the server's two lists. Put the

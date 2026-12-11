@@ -5,7 +5,7 @@
 // nothing, so this runs in the unit arms with no server.
 import { describe, expect, it } from "vitest";
 
-import { FakeOtlpCollector } from "../../harness/fake-otlp-collector";
+import { FakeOtlpCollector } from "@stigmer/test-support/fake-otlp-collector";
 import { LocalExecutionTarget } from "../local-execution";
 
 describe("the local execution target before setup", () => {

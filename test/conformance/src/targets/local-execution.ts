@@ -25,7 +25,7 @@ import {
 import type { SiblingEnforcingLane } from "../harness/enforcing-lane";
 import { newSiblingEnforcingExecutionLane } from "../harness/enforcing-execution-lane";
 import { McpToolFixture } from "../harness/mcp-server";
-import { COLLECTOR_LOGIN, FakeOtlpCollector } from "../harness/fake-otlp-collector";
+import { COLLECTOR_LOGIN, FakeOtlpCollector } from "@stigmer/test-support/fake-otlp-collector";
 import { MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { fetchModelRegistryDocument, type ModelRegistryDocument } from "../harness/model-registry";
 import { ensureRunnerBuilt } from "@stigmer/test-support/runner-build";

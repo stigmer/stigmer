@@ -338,6 +338,18 @@ services:
       # Google's (a Gemini key; the runner never reads GOOGLE_API_KEY).
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Tracing to a tool such as Langfuse, each optional and off while the
+      # endpoint is empty (see .env.example and the tracing guide): where
+      # to send, which protocol, the tool's login, and whether a span
+      # carries the conversation's text. The runner moves the login out of
+      # its environment at start and never hands it to the agent's side,
+      # whose spans it forwards with the login added. The per-signal and
+      # tuning settings are not carried here; the laptop and Kubernetes
+      # take them.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: ${OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT:-}
       # The runner's own API key (the Kubernetes operator mints its own); an empty
       # value reads as unset, and the authentication guide says when to set
       # it. Each run the runner serves is attributed to the member who

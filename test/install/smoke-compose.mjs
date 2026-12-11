@@ -38,7 +38,15 @@
  *   8. the runner found the Claude engine its runner layer carries and
  *      logged it ready at the version this checkout pins
  *      (test/install/lib/claude-engine.mjs);
- *   9. clean teardown (`docker compose down --volumes`).
+ *   9. the runner sent the run's traces where the env file's tracing lines
+ *      told it to (stigmer#3376): the stack's `.env` carries the tracing
+ *      guide's endpoint, protocol (http/json) and login, pointed at a fake
+ *      collector on this host (test/support/src/fake-otlp-collector.ts),
+ *      and at least one span must arrive with the login and none without
+ *      it. That proves the compose file passes the settings through, the
+ *      login travels as the runner's secret, and the shipped image loads
+ *      its exporter; the span tree is the run-traces conformance suite's;
+ *  10. clean teardown (`docker compose down --volumes`).
  *
  * Then, from source (`--build`) only, the same stack a second time, started
  * by the Docker Compose page itself (docs/guides/self-hosting/docker-compose.mdx):
@@ -60,8 +68,9 @@
  * (test/install/lib/table-excerpt.mjs), rerun until it does as a reader
  * would. Probes 1 to 8 then hold on the page's stack, probe
  * 4 against the compose file's default address, which the Install steps
- * leave in place. The published mode skips it: it has no source images to
- * run the page on, and the release's pages are the merged ones.
+ * leave in place; the page sets no tracing, so probe 9 is the first
+ * stack's alone. The published mode skips the page's run: it has no source
+ * images to run the page on, and the release's pages are the merged ones.
  *
  * Usage:
  *   node test/install/smoke-compose.mjs --build
@@ -128,6 +137,7 @@ import {
   settingNamedBy,
 } from "./lib/install-compose.mjs";
 import { LAYER_ENGINES, assertClaudeReady } from "./lib/claude-engine.mjs";
+import { COLLECTOR_LOGIN, FakeOtlpCollector } from "../support/src/fake-otlp-collector.ts";
 
 // First boot pulls/starts six containers, runs Temporal's schema and namespace
 // steps, and waits for the server's start-period; generous on shared CI hosts.
@@ -141,6 +151,13 @@ const PAGE_COMMAND_TIMEOUT_MS = 300_000;
 const PAGE_STATES_TIMEOUT_MS = 180_000;
 /** The wait between two runs of the page's health check. */
 const PAGE_STATES_POLL_MS = 3_000;
+// The runner's batch exporter sends every 5 s by default (Compose carries no
+// OTEL_BSP_SCHEDULE_DELAY), and its exports retry: the bound leaves room for both.
+const TRACES_TIMEOUT_MS = 30_000;
+const TRACES_POLL_MS = 500;
+// After the first span, one more batch interval and some, so an export the
+// agent's side sends in a later batch is read too before refusals are counted.
+const TRACES_SETTLE_MS = 7_000;
 const PTY_RUN = fileURLToPath(new URL("./lib/pty-run.py", import.meta.url));
 // The address the compose file gives the server when .env sets none, as the Install steps leave it.
 const COMPOSE_DEFAULT_PUBLIC_URL = `http://localhost:${COMPOSE_SERVER_PORT}`;
@@ -196,12 +213,21 @@ async function main() {
   // runner container reaches through the gateway name the override maps.
   const fake = await startFakeModel({ host: "0.0.0.0", mode: fakeModel });
   const model = fakeModelEnv(fake, "host.docker.internal");
+  // Where the runner sends its traces: the tracing guide's lines in the
+  // stack's .env, pointed at a fake collector on this host.
+  const collector = new FakeOtlpCollector();
+  await collector.start({ host: "0.0.0.0" });
+  const tracing = {
+    endpoint: collector.endpoint("host.docker.internal"),
+    protocol: "http/json",
+    headers: `authorization=${encodeURIComponent(COLLECTOR_LOGIN)}`,
+  };
 
   let failed = false;
-  const stack = createComposeStack({ model, log });
+  const stack = createComposeStack({ model, tracing, log });
   try {
     await stack.start(release);
-    await probe(stack, { publicUrl: COMPOSE_PUBLIC_URL, fake });
+    await probe(stack, { publicUrl: COMPOSE_PUBLIC_URL, fake, collector });
     log("PASS");
   } catch (error) {
     failed = true;
@@ -226,12 +252,14 @@ async function main() {
     }
   }
   await fake.close();
+  await collector.close();
   process.exit(failed ? 1 : 0);
 }
 
-// Probes 1 to 8 (the header's list) on a started stack: the source boot's,
-// or the page's, whose public address is the compose file's default.
-async function probe(stack, { publicUrl, fake }) {
+// Probes 1 to 9 (the header's list) on a started stack: the source boot's,
+// or the page's, whose public address is the compose file's default and
+// which sets no tracing (no `collector`, so no probe 9).
+async function probe(stack, { publicUrl, fake, collector }) {
   const { baseUrl } = stack;
 
   // 1. The server healthy — through compose depends_on this also proves
@@ -276,6 +304,33 @@ async function probe(stack, { publicUrl, fake }) {
 
   // 8. The runner found the Claude engine its runner layer carries.
   log(`claude: ${assertClaudeReady(stack.logs("stigmer-runner"), LAYER_ENGINES)}`);
+
+  // 9. The runner sent the run's traces to the env file's collector, with
+  // its login: at least one span, and no export refused.
+  if (collector !== undefined) log(`traces: ${await assertTracesArrived(collector)}`);
+}
+
+/**
+ * Wait, bounded, for the collector to hold a span, then one more batch
+ * interval; fail on any export that came without the login. Resolves what
+ * arrived: the span count, how long it took, and which processes sent them
+ * (the runner, and the agent's side when the run's engine has one).
+ */
+async function assertTracesArrived(collector) {
+  const started = Date.now();
+  while (collector.spans().length === 0 && collector.refused() === 0) {
+    if (Date.now() - started > TRACES_TIMEOUT_MS) {
+      throw new Error(`no span reached the collector within ${TRACES_TIMEOUT_MS / 1000} s: the runner did not export with the env file's tracing lines`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, TRACES_POLL_MS));
+  }
+  const waited = Date.now() - started;
+  if (collector.refused() === 0) await new Promise((resolve) => setTimeout(resolve, TRACES_SETTLE_MS));
+  if (collector.refused() > 0) {
+    throw new Error(`${collector.refused()} export(s) reached the collector without the login: the env file's OTEL_EXPORTER_OTLP_HEADERS did not travel with them`);
+  }
+  const processes = [...new Set(collector.spans().map((span) => span.process || "runner"))].sort();
+  return `${collector.spans().length} span(s) with the login, the first after ${(waited / 1000).toFixed(1)} s, from ${processes.join(" and ")}; none refused`;
 }
 
 // The page's Install steps, in its order, in the reader's folder: the
