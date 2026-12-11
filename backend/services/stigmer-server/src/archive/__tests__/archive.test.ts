@@ -147,6 +147,25 @@ describe("inflateEntry", () => {
     expect(failure?.detail).toBe("zip: checksum error");
   });
 
+  it("refuses a payload zlib cannot read as read-failed, not too-large", () => {
+    const zip = buildZip([{ name: "d", content: "hello", method: "deflated" }]);
+    const [entry] = parseZipStructure(zip);
+    // 0xff opens a final block of type 3, which the deflate format reserves:
+    // every inflater refuses it as "invalid block type".
+    const garbage = {
+      ...entry!,
+      compressedData: new Uint8Array([0xff, 0xff, 0xff, 0xff]),
+    };
+    let failure: InflateError | undefined;
+    try {
+      inflateEntry(garbage, 1024);
+    } catch (error) {
+      failure = error instanceof InflateError ? error : undefined;
+    }
+    expect(failure?.kind).toBe("read-failed");
+    expect(failure?.detail).toBe("invalid block type");
+  });
+
   it("refuses a compression method the platform does not register", () => {
     const zip = buildZip([{ name: "s", content: "hello" }]);
     const [entry] = parseZipStructure(zip);

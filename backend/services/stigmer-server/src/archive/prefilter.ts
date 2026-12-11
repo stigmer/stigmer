@@ -49,11 +49,9 @@ import type { ZipStructuralEntry } from "@stigmer/zip-structure";
  */
 export function sanitizePath(input: string): string {
   const sanitized = sanitizeCore(input);
-  if (
-    input.length > 0 &&
-    (input.endsWith("/") || input.endsWith("\\")) &&
-    sanitized.length > 0
-  ) {
+  // Go's `len(in) > 0 &&` guards its index of the last byte; `endsWith`
+  // needs no guard, and an empty input sanitizes to "" anyway.
+  if ((input.endsWith("/") || input.endsWith("\\")) && sanitized.length > 0) {
     return `${sanitized}/`;
   }
   return sanitized;
