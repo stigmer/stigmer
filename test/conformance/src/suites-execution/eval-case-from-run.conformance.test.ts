@@ -21,11 +21,15 @@
 //     the mock stands in for the server (which is never connected) and
 //     offers the model the tool as the run offered it, and the case is
 //     graded on its rubric's votes;
-//   - a turn sent a file, added to a slug the organization holds no eval
-//     under with the caller's PASS sentence, makes that eval: the case
-//     keeps the file under `files/`, its try is told of the file as one the
-//     case brings, the judge reads the PASS sentence, and a try the judge
-//     fails says why on its slot (`failure`).
+//   - a turn sent a file, which wrote its report, added to a slug the
+//     organization holds no eval under with the caller's PASS sentence,
+//     makes that eval: the case keeps the file under `files/` and lists the
+//     tools the answer used (`allowed_tools: [Write, Read]` in `prompt.md`),
+//     its rubric has no FAIL line (nothing said what went wrong), its try
+//     is told of the file as one the case brings and, an agent's eval
+//     granting every built-in tool its case lists, writes its own report
+//     with no `allow_tools`; the judge reads the PASS sentence, and a try
+//     the judge fails says why on its slot (`failure`).
 //
 // The refusals that need no finished run are Class A's
 // (suites/eval-case-from-run.conformance.test.ts).
@@ -127,6 +131,27 @@ const SECOND_REQUEST = "It is order 4821.";
 const LOOKUP = "ORD-4821";
 const DONE = "Order ORD-4821 is on its way.";
 const CASE = "order-4821";
+
+/** Where the file-sent arm's answer, and its try, write the report. */
+const REPORT_PATH = "variance-report.md";
+
+/** A tool result block of an Anthropic request. */
+interface ToolResultBlock {
+  readonly type: "tool_result";
+  readonly tool_use_id: string;
+  readonly is_error?: boolean;
+  readonly content?: unknown;
+}
+
+/** Every tool result an Anthropic request sends the model. */
+function toolResultsOf(body: unknown): ToolResultBlock[] {
+  const messages = (body as { messages?: Array<{ content?: unknown }> }).messages ?? [];
+  return messages.flatMap((message) =>
+    Array.isArray(message.content)
+      ? (message.content as Array<{ type?: string }>).filter((block): block is ToolResultBlock => block.type === "tool_result")
+      : [],
+  );
+}
 
 // One judge vote on the case's rubric (graders/criteria.md).
 const vote = (result: "passed" | "failed") =>
@@ -272,7 +297,7 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     expect(refused.rawMessage).toBe(EVAL_CASE_OTHER_ORGANIZATION);
   }, 300_000);
 
-  it("[rpc:EvalCommandController.addCaseFromRun] [rpc:EvalRunCommandController.create] a turn sent a file, added to a new slug with a PASS sentence, makes the eval, and its failing try says why", async () => {
+  it("[rpc:EvalCommandController.addCaseFromRun] [rpc:EvalRunCommandController.create] a turn sent a file that wrote its report, added to a new slug with a PASS sentence, makes the eval, its try may write too, and its failing try says why", async () => {
     const agent = await createAgentWith(clients, fixtures, tenancy.org, [], {
       name: uniqueName("ecr-agent"),
       instructions: "Write the variance report from the ledger.",
@@ -283,7 +308,8 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
       source: { case: "data", value: new TextEncoder().encode("account,budget,actual\nrent,1000,1200\n") },
     });
     fixtures.defer(() => clients.fileCommand.delete({ value: ledger.metadata!.id }).then(() => undefined));
-    mock.enqueue(anthropicText("I could not write the report."));
+    mock.enqueue(anthropicToolUse("call_write", "write_file", { file_path: REPORT_PATH, content: "rent is 20% over\n" }));
+    mock.enqueue(anthropicText("I wrote the report."));
     const sent = await turn({
       org: tenancy.org,
       name: uniqueName("ecr-file"),
@@ -300,9 +326,13 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     const files = caseArchiveText((await clients.evalQuery.download({ org: tenancy.org, slug })).artifact);
     expect(files["variance/files/ledger.csv"]).toBe("account,budget,actual\nrent,1000,1200\n");
     expect(files["variance/case.yaml"]).toContain("add_dirs:");
-    expect(files["variance/graders/criteria.md"]).toContain(`PASS if the response does this: ${passWhen}.`);
+    expect(files["variance/prompt.md"], "the tools the answer used, and Read for the files").toBe(
+      "---\nallowed_tools: [Write, Read]\n---\nWrite the variance report.\n",
+    );
+    expect(files["variance/graders/criteria.md"]).toBe(`---\ntype: llm\n---\n\nPASS if the response does this: ${passWhen}.\n`);
 
     mock.reset();
+    mock.enqueue(anthropicToolUse("call_try_write", "write_file", { file_path: REPORT_PATH, content: "rent is fine\n" }));
     mock.enqueue(anthropicText("Rent is fine."));
     mock.enqueue(vote("failed"));
     mock.enqueue(vote("failed"));
@@ -316,6 +346,12 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;
     expect([attempt?.state, attempt?.score], why).toEqual([EvalRunTryState.graded, 0]);
     expect(attempt?.failure).toMatch(/^criteria: .*The judge's failed vote\.$/);
+    // No allow_tools on the eval run: the case's own list grants Write.
+    const tryRun = await clients.agentExecutionQuery.get({ value: attempt?.runId ?? "" });
+    expect(tryRun.spec?.tools, "the try is granted the tools its case lists").toEqual(expect.arrayContaining(["Write", "Read"]));
+    const written = mock.scriptedRequests().flatMap((request) => toolResultsOf(request.body)).find((result) => result.tool_use_id === "call_try_write");
+    expect(written, "the try's write is answered").toBeDefined();
+    expect(written?.is_error ?? false, `the try's write succeeds: ${JSON.stringify(written?.content)}`).toBe(false);
     const bodies = mock.scriptedRequests().map((request) => JSON.stringify(request.body));
     expect(bodies.some((body) => body.includes("inputs/files/ledger.csv")), "the try is told of the file the case brings").toBe(true);
     expect(bodies.some((body) => body.includes(passWhen)), "the judge reads the PASS sentence").toBe(true);

@@ -8,9 +8,17 @@
  *
  *   - `prompt.md`: the turn's user message as the session recorded it (what
  *     the model was given, a channel's digest included), else the run's
- *     request, behind an empty frontmatter block: the case takes the
- *     format's defaults and the agent's own tools, and a request that opens
- *     with a `---` block of its own is still read whole as the prompt;
+ *     request, behind a frontmatter block of the case's own, so a request
+ *     that opens with a `---` block of its own is still read whole as the
+ *     prompt. The block's `allowed_tools` lists the built-in tools the
+ *     turn used, as the graders name them (../score/eval/trace.ts
+ *     `evalTraceOf`: a read of a mounted skill is `Skill`), in first-use
+ *     order, with `Skill` when the case checks a skill fired and `Read`
+ *     when it brings the conversation's files: a try grants an agent's
+ *     Eval every built-in tool its case lists (../eval-run/try-run.ts
+ *     `caseGrants`), so the test's try may do what the answer did. MCP
+ *     calls stay off the list: their mocks answer them. With nothing to
+ *     list, the block is empty and the try gets the format's default;
  *   - `history.jsonl` and `case.yaml` (`context.history_file`), when the
  *     session holds turns before this one (in the log's order; for a turn
  *     that recorded no events, the runs created before it): every earlier
@@ -53,12 +61,14 @@
  *     " (2)" before its extension. A try sees them as files the case
  *     brings, under `.stigmer/inputs/files/`, not as files sent with the
  *     message: an image is a path, not shown inline;
- *   - `graders/criteria.md`: an `llm` rubric whose PASS line is the
- *     caller's sentence of what a good answer does (a line to fill in when
- *     they gave none) and whose FAIL line names what went wrong: the
- *     caller's own sentence, else the first failing reason of the run's AI
- *     judge, else of its eval run, else the caller's own thumbs-down note.
- *     It is never a verdict;
+ *   - `graders/criteria.md` ({@link CASE_RUBRIC_GRADER}): an `llm` rubric
+ *     whose PASS line is the caller's sentence of what a good answer does
+ *     (a line to fill in when they gave none) and whose FAIL line names
+ *     what went wrong: the caller's own sentence, else the first failing
+ *     reason of the run's AI judge, else of its eval run, else the
+ *     caller's own thumbs-down note. When none says, the rubric has no
+ *     FAIL line: the judge is handed the rubric as text, so a PASS line
+ *     alone is a whole rubric. It is never a verdict;
  *   - `graders/skill-fired.md`, when the caller names a skill the run
  *     should have read: a `tool_used: Skill` check, by the skill's bare or
  *     plugin-qualified name.
@@ -85,6 +95,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 
 import { parseToolsList, type SavedTool } from "@stigmer/eval-runtime";
 import { EVAL_ENGINE_UNSUPPORTED_FEATURES, isToolNameSegment, type EvalEngine } from "@stigmer/plugin-package";
+import { isClaudeTool } from "@stigmer/tool-vocabulary";
 import { EvalCaseArchiveSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { EvalCaseArchive } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -110,6 +121,7 @@ import { evalTraceOf } from "../score/eval/trace.js";
 import { listRunScores } from "../score/queries.js";
 import { toolUsesOf, turnOfTranscript } from "../score/turn.js";
 import { readSessionEvents } from "../session/events/run-events.js";
+import type { RunTranscript } from "../session/events/run-events.js";
 import { invalidArgumentError } from "../../pipeline/errors.js";
 import { MAX_CASE_ARCHIVE_BYTES, MAX_CASE_INPUT_BYTES, evalCaseSkillMessage, evalCaseTooLargeMessage } from "./constants.js";
 
@@ -160,6 +172,14 @@ export type CaseFileReader = (fileId: string) => Promise<CaseInputFile | undefin
 /** The folder of a case that holds the conversation's files: the name `context.add_dirs` lists. */
 export const CASE_FILES_DIR = "files";
 
+/**
+ * The grader name of the rubric every case from a run carries
+ * (`graders/criteria.md`). The React kit mirrors it (sdk/react
+ * `CASE_RUBRIC_GRADER`, in src/eval-run/eval-view.ts) to leave it off a
+ * try's failing reason, the one grader such a case always has.
+ */
+export const CASE_RUBRIC_GRADER = "criteria";
+
 /** The case folder: its name, its files under `<case>/`, and how it differs from the run. */
 export interface BuiltCase {
   readonly caseName: string;
@@ -201,7 +221,10 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   const request = turn?.userMessage?.text || run.spec?.message || "";
   const caseName = input.caseName !== "" ? input.caseName : defaultCaseName(await titleOf(store, sessionId), request);
   const notes: string[] = [];
-  const files: ArchiveFile[] = [{ path: "prompt.md", bytes: encoder.encode(promptFile(request)) }];
+  const harness = await harnessOf(store, sessionId);
+  const used = await toolsUsedOf({ run, events: own?.events ?? [] }, harness);
+  const listed = input.skill !== "" && !used.includes("Skill") ? [...used, "Skill"] : used;
+  const files: ArchiveFile[] = [];
   const inputs = await inputFilesOf(
     [...earlier.flatMap(({ row }) => row.spec?.fileIds ?? []), ...(run.spec?.fileIds ?? [])],
     input.files,
@@ -210,19 +233,11 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   const context: string[] = [];
 
   if (earlier.length > 0) {
-    const harness = await harnessOf(store, sessionId);
     const lines: string[] = [];
     let unanswered = 0;
     for (const previous of earlier) {
       const transcript = { run: previous.row, events: previous.turn.events };
-      const trace = await evalTraceOf(transcript, {
-        pluginName: "",
-        harness,
-        pluginsByDigest: new Map(),
-        wantedFiles: [],
-        /* v8 ignore next -- @preserve: wantedFiles is empty, so the trace reads no file */
-        readArtifact: () => Promise.reject(new Error("a history reads no file")),
-      });
+      const trace = await evalTraceOf(transcript, traceDeps(harness));
       lines.push(...trace.traceLines);
       unanswered += toolUsesOf(turnOfTranscript(transcript)).filter((use) => use.result === undefined).length;
     }
@@ -239,17 +254,43 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
 
   const texts = mockFilesOf(toolUsesOf(turn), definitionsOf(own?.events ?? []), input.suiteText, notes);
   const fail = input.failWhen !== "" ? oneLine(input.failWhen) : failureOf(await listRunScores(store, logger, runId), input.callerId);
-  texts.push({ path: "graders/criteria.md", content: criteriaFile(oneLine(input.passWhen), fail) });
+  texts.push({ path: `graders/${CASE_RUBRIC_GRADER}.md`, content: criteriaFile(oneLine(input.passWhen), fail) });
   if (input.skill !== "") {
     texts.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
   }
   files.push(...texts.map((file) => ({ path: file.path, bytes: encoder.encode(file.content) })));
-  return { caseName, files: withinArchiveLimit(caseName, files, context, inputs, notes), notes };
+  return { caseName, files: withinArchiveLimit(caseName, request, listed, files, context, inputs, notes), notes };
 }
 
 /**
- * The case's files under `<case>/`, with the conversation's files and
- * `case.yaml`, zipped no larger than {@link MAX_CASE_ARCHIVE_BYTES}: while
+ * What the graders' reader needs to read a turn the case was made from: no
+ * plugin and no file, so it reads only the turn's events.
+ */
+function traceDeps(harness: Harness): Parameters<typeof evalTraceOf>[1] {
+  return {
+    pluginName: "",
+    harness,
+    pluginsByDigest: new Map(),
+    wantedFiles: [],
+    /* v8 ignore next -- @preserve: wantedFiles is empty, so the trace reads no file */
+    readArtifact: () => Promise.reject(new Error("a turn read for its case reads no file")),
+  };
+}
+
+/**
+ * The built-in tools `transcript`'s turn called, as the graders name them
+ * (`Skill` for a read of a mounted skill), each once, in first-use order:
+ * the list a case's `allowed_tools` starts from (the module header).
+ */
+async function toolsUsedOf(transcript: RunTranscript, harness: Harness): Promise<string[]> {
+  const trace = await evalTraceOf(transcript, traceDeps(harness));
+  return [...new Set(trace.toolCalls.map((call) => call.name).filter(isClaudeTool))];
+}
+
+/**
+ * The case's files under `<case>/`, with `prompt.md` first (listing `Read`
+ * too while any of the conversation's files is kept), the conversation's
+ * files and `case.yaml`, zipped no larger than {@link MAX_CASE_ARCHIVE_BYTES}: while
  * the zip is larger (files that do not compress, such as a photo or a PDF,
  * beside a long history), the largest file kept is left out with the same
  * note as a file past the budget. The download and the add read this one
@@ -258,6 +299,8 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
  */
 function withinArchiveLimit(
   caseName: string,
+  request: string,
+  tools: ReadonlyArray<string>,
   files: ReadonlyArray<ArchiveFile>,
   context: ReadonlyArray<string>,
   inputs: ReadonlyArray<KeptInput>,
@@ -266,7 +309,9 @@ function withinArchiveLimit(
   let kept = [...inputs];
   for (;;) {
     const lines = kept.length > 0 ? [...context, `  add_dirs:\n    - ${CASE_FILES_DIR}`] : [...context];
-    const all = [...files, ...kept.map(({ path, bytes }) => ({ path, bytes }))];
+    const allowed = kept.length > 0 && !tools.includes("Read") ? [...tools, "Read"] : tools;
+    const prompt = { path: "prompt.md", bytes: encoder.encode(promptFile(request, allowed)) };
+    const all = [prompt, ...files, ...kept.map(({ path, bytes }) => ({ path, bytes }))];
     if (lines.length > 0) {
       all.push({
         path: "case.yaml",
@@ -687,24 +732,27 @@ function failureOf(scores: ReadonlyArray<Score>, callerId: string): string {
 }
 
 /**
- * The prompt file: the request verbatim behind an empty frontmatter block.
- * The format reads a leading `---` block as the case's settings, so a
- * request that opens with one of its own (a sender's `allowed_tools`, a
+ * The prompt file: the request verbatim behind the case's own frontmatter
+ * block, which lists `tools` as `allowed_tools` (empty when there are
+ * none). The format reads a leading `---` block as the case's settings, so
+ * a request that opens with one of its own (a sender's `allowed_tools`, a
  * lone rule) would otherwise choose the case's tools or fail it; behind
- * the empty block, the body is read whole as the prompt.
+ * the case's block, the body is read whole as the prompt. Every name is a
+ * built-in tool's, so the YAML list needs no quoting.
  */
-function promptFile(request: string): string {
-  return `---\n---\n${request.trim()}\n`;
+function promptFile(request: string, tools: ReadonlyArray<string>): string {
+  const settings = tools.length === 0 ? "" : `allowed_tools: [${tools.join(", ")}]\n`;
+  return `---\n${settings}---\n${request.trim()}\n`;
 }
 
-/** The rubric: the caller's PASS sentence, else a line to fill in; the FAIL line from what went wrong (the module header). */
+/**
+ * The rubric: the caller's PASS sentence, else a line to fill in; the FAIL
+ * line from what went wrong, and none when nothing says (the module header).
+ */
 function criteriaFile(passWhen: string, failure: string): string {
   const pass = passWhen === "" ? "PASS if <what a correct response contains>." : `PASS if the response does this: ${withStop(passWhen)}`;
-  const fail =
-    failure === ""
-      ? "FAIL if <what a wrong or missing response looks like>."
-      : `FAIL if the response repeats what went wrong in the run this case was made from: ${withStop(failure)}`;
-  return `---\ntype: llm\n---\n\n${pass}\n${fail}\n`;
+  const fail = failure === "" ? "" : `FAIL if the response repeats what went wrong in the run this case was made from: ${withStop(failure)}\n`;
+  return `---\ntype: llm\n---\n\n${pass}\n${fail}`;
 }
 
 /** A `tool_used: Skill` check matching `skill` by its bare or plugin-qualified name. */

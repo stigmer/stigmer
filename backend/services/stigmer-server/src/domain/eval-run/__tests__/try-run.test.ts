@@ -91,6 +91,7 @@ describe("a try's tools", () => {
     const tools = tryToolsOf(
       evalCase({ allowedTools: ["Read", "Grep", "Bash"] }),
       spec({ allowTools: ["Write"] }),
+      "plugin",
       [],
     );
     expect(tools.tools).toEqual(["Read", "Grep", "Write"]);
@@ -106,6 +107,7 @@ describe("a try's tools", () => {
         allowedTools: ["Read", "Skill", "AskUserQuestion", "NotebookRead"],
       }),
       spec(),
+      "plugin",
       [],
     );
     expect(tools.tools).toEqual(["Read", "Skill"]);
@@ -117,22 +119,48 @@ describe("a try's tools", () => {
     // tool every engine's main loop has that acts on nothing outside the
     // run: the engines' extras and any other MCP server are out of scope,
     // as for a read-only case.
-    const none = tryToolsOf(evalCase(), spec(), [GITHUB, JIRA]);
+    const none = tryToolsOf(evalCase(), spec(), "plugin", [GITHUB, JIRA]);
     expect(none.tools).toEqual(["TodoWrite"]);
     expect(none.disallowedTools).toEqual([
       "Skill",
       `mcp__${SEGMENT}`,
       "mcp__plugin_thermos_jira",
     ]);
-    const read = tryToolsOf(evalCase({ allowedTools: ["Read"] }), spec(), [GITHUB, JIRA]);
+    const read = tryToolsOf(evalCase({ allowedTools: ["Read"] }), spec(), "plugin", [GITHUB, JIRA]);
     expect(read.disallowedTools).toEqual(none.disallowedTools);
     const real = tryToolsOf(
       evalCase({ allowedTools: ["Skill"] }),
       spec({ realMcpServers: true, allowTools: [`mcp__${SEGMENT}__*`] }),
+      "plugin",
       [GITHUB],
     );
     expect(real.tools).toEqual(["Skill", `mcp__${SEGMENT}__*`]);
     expect(real.disallowedTools).toEqual([]);
+  });
+
+  it("grants an agent's eval every built-in tool its case lists, and a plugin's suite only the read-only ones, the notes agreeing", () => {
+    // An Eval's try is the agent's own run in its own sandbox, under the
+    // agent's tool lists, which a try can only narrow; a plugin's suite
+    // keeps the format's rule, its write tools granted by allow_tools.
+    const listed = evalCase({ allowedTools: ["Read", "Write", "Bash(git *)", "mcp__billing__refund"] });
+    const ofEval = tryToolsOf(listed, spec(), "eval", []);
+    expect(ofEval.tools).toEqual(["Read", "Write", "Bash(git *)"]);
+    expect(ofEval.disallowedTools).toEqual(["Skill"]);
+    expect(ofEval.notes).toEqual(["mcp__billing__refund not granted: the eval run's allow_tools does not grant it"]);
+    expect(caseNotesOf(listed, spec(), "eval")).toEqual(ofEval.notes);
+    const ofPlugin = tryToolsOf(listed, spec(), "plugin", []);
+    expect(ofPlugin.tools).toEqual(["Read"]);
+    expect(ofPlugin.notes).toEqual([
+      "Write not granted: the eval run's allow_tools does not grant it",
+      "Bash(git *) not granted: the eval run's allow_tools does not grant it",
+      "mcp__billing__refund not granted: the eval run's allow_tools does not grant it",
+    ]);
+    expect(caseNotesOf(listed, spec(), "plugin")).toEqual(ofPlugin.notes);
+    expect(tryToolsOf(evalCase({ allowedTools: ["Write", "Skill"] }), spec(), "eval", [])).toEqual({
+      tools: ["Write", "Skill"],
+      disallowedTools: [],
+      notes: [],
+    });
   });
 
   it("clamps max_turns to the run's tool rounds, with a note", () => {
@@ -143,7 +171,7 @@ describe("a try's tools", () => {
     expect(toolRoundsOf(200)).toEqual({ rounds: 200 });
     expect(toolRoundsOf(5000).rounds).toBe(1000);
     expect(
-      caseNotesOf(evalCase({ maxTurns: 3, allowedTools: ["Edit"] }), spec()),
+      caseNotesOf(evalCase({ maxTurns: 3, allowedTools: ["Edit"] }), spec(), "plugin"),
     ).toHaveLength(2);
   });
 });
@@ -341,16 +369,16 @@ describe("a case's mocks and context", () => {
   });
 
   it("grants each mocked tool while the case's plugin is loaded and leaves its server off the deny-list", () => {
-    const withArm = tryToolsOf(mocked, spec(), [TRACKER, GITHUB], true);
+    const withArm = tryToolsOf(mocked, spec(), "plugin", [TRACKER, GITHUB], true);
     expect(withArm.tools).toEqual(["mcp__tracker-acme__close_issue", "mcp__tracker-acme__create_issue"]);
     expect(withArm.disallowedTools).toEqual(["Skill", `mcp__${SEGMENT}`]);
-    const without = tryToolsOf(mocked, spec(), [TRACKER, GITHUB], false);
+    const without = tryToolsOf(mocked, spec(), "plugin", [TRACKER, GITHUB], false);
     expect(without.tools).toEqual(["TodoWrite"]);
     expect(without.disallowedTools).toEqual(["Skill", `mcp__${SEGMENT}`]);
   });
 
   it("starts the unmocked servers with allow_real_servers, their tools granted only by allow_tools", () => {
-    const tools = tryToolsOf(mocked, spec({ allowRealServers: true }), [TRACKER, GITHUB], true);
+    const tools = tryToolsOf(mocked, spec({ allowRealServers: true }), "plugin", [TRACKER, GITHUB], true);
     expect(tools.disallowedTools).toEqual(["Skill"]);
     expect(tools.tools).not.toContain(`mcp__${SEGMENT}`);
   });
@@ -445,7 +473,7 @@ describe("a case's mocks and context", () => {
   });
 
   it("notes a resumed conversation and adopted replays", () => {
-    expect(caseNotesOf(evalCase({ context: { addDirs: [], historyFile: "h.jsonl" }, replays: true }), spec())).toEqual([
+    expect(caseNotesOf(evalCase({ context: { addDirs: [], historyFile: "h.jsonl" }, replays: true }), spec(), "plugin")).toEqual([
       "resumed from h.jsonl",
       REPLAYS_NOT_READ_NOTE,
     ]);
