@@ -70,6 +70,21 @@
 
 @custom-variant dark (&:is([data-stgm-color-mode="dark"] *));
 
+/* The kit's focus ring follows the keyboard, not every key (#3766). A browser
+   matches `:focus-visible` after a click too, as soon as any key is pressed
+   while the clicked control holds focus (Shift, Cmd, a dictation hotkey), so
+   a clicked switch grew a ring the person never asked for. This redefines
+   Tailwind's own `focus-visible` variant (and with it `group-focus-visible`
+   and `peer-focus-visible`) to stay off while the document carries
+   `data-stgm-input="pointer"`, the mark `internal/input-modality.ts` sets on
+   a pointer press and clears on a navigation key or on focus in a text field.
+   Inside the kit, `focus-visible:` therefore means "focused from the
+   keyboard", as `dark:` above means the kit's own dark mode, and no class
+   list changes. Without a provider the mark is never set, and the variant is
+   the browser's. The base rule below hides the browser's own outline in
+   pointer mode, which a `focus-visible:outline-none` no longer reaches. */
+@custom-variant focus-visible (&:focus-visible:not(:where([data-stgm-input="pointer"]) *));
+
 
 @utility z-popover {
   z-index: var(--stgm-z-popover);
@@ -143,6 +158,16 @@
     background-color: transparent;
     opacity: 1;
   }
+
+  /* No browser focus outline after a click (#3766): in pointer mode the
+     kit's `focus-visible:` rings are off (the variant at the top of this
+     file), and so is the outline the browser draws by itself, which most
+     kit controls hide only under that same variant. A text field clears
+     pointer mode when it takes focus, so it keeps its ring. */
+  .stgm :focus-visible:where([data-stgm-input="pointer"] *) {
+    outline: none;
+  }
+
   /* The kit's own paragraphs and headings start at no margin. A browser
      gives a paragraph a line's height above and below, and a heading most
      of one, and a host without Tailwind's preflight (a customer's site, the
