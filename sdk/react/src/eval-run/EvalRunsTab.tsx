@@ -551,8 +551,8 @@ function FirstEval({
             <p>
               Push an evals/ folder in Claude Code&apos;s plugin-eval format:
             </p>
-            <code className="stg:self-start stg:break-all stg:rounded-md stg:bg-muted stg:px-2 stg:py-1 stg:font-mono stg:text-foreground">
-              stigmer push eval evals --name {evalSlug}
+            <code className="stg:max-w-full stg:self-start stg:overflow-x-auto stg:rounded-md stg:bg-muted stg:px-2 stg:py-1 stg:font-mono stg:text-foreground">
+              stigmer push eval evals --name <span className="stg:whitespace-nowrap">{evalSlug}</span>
             </code>
             <a
               href={WRITE_CASES_DOCS_URL}
