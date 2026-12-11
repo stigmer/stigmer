@@ -13,12 +13,15 @@
  * or not, picked among the organization's plugins) sends it by id with the
  * comparison as the ablation and runs its cases by default; the past eval
  * runs list each by its agent version and score; an eval run with two
- * plugins shows a section per plugin with its slug and short digest, its
+ * plugins shows a section per plugin with its slug and no hash, its
  * one-arm table (no W/OUT, no Δ) with each try a link to its run, and a
  * plugin whose cases did not run with its reason; one that compares a
  * plugin shows WITH, W/OUT and Δ and marks the compared plugin; the result
- * document downloads; Compare labels both agent versions and marks a
- * plugin whose digest differs, and a changed case. Also: a plugin cleared
+ * document downloads; Compare labels both agent versions, or when both
+ * ran one version, when each started; says in words, in the foreground
+ * colour, that a plugin's version moved and which way; names each case's
+ * model by the registry's name; reads a case one run lacked as not in it;
+ * and marks a changed case. Also: a plugin cleared
  * and picked again sends no case source (every plugin) and the case
  * filters and tries at once are sent as typed; a past eval run picked from
  * the list opens; one whose read fails shows the error; Compare asks for
@@ -47,10 +50,11 @@ import { create } from "@bufbuild/protobuf";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
-import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
+import { EvalRunAblation, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { StigmerContext } from "@stigmer/react-core";
+import { StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
+import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 import { EvalRunsTab } from "../EvalRunsTab";
 import { agentEvalRunWith, digestOf } from "./eval-fixture.agent";
 import { evalRunOf, pending } from "./eval-fixture.reasons";
@@ -158,15 +162,30 @@ async function permissionSettled(mock: ReturnType<typeof client>): Promise<void>
   });
 }
 
-function wrap(mock: unknown) {
+function wrap(mock: unknown, models: readonly ModelInfo[] = []) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <FetchCacheContext.Provider value={null}>
-        <StigmerContext.Provider value={mock as never}>{children}</StigmerContext.Provider>
+        <ModelRegistryContext.Provider value={{ models, isLoading: false, error: null, refetch: () => {} }}>
+          <StigmerContext.Provider value={mock as never}>{children}</StigmerContext.Provider>
+        </ModelRegistryContext.Provider>
       </FetchCacheContext.Provider>
     );
   };
 }
+
+/** The registry's entry for the model the fixture's cases ran on. */
+const SONNET: ModelInfo = {
+  modelId: "claude-sonnet-4-6",
+  provider: "anthropic",
+  displayName: "Claude Sonnet 4.6",
+  shortDescription: "Balanced default",
+  speedTier: "balanced",
+  costTier: "standard",
+  harness: "stigmer",
+  featured: true,
+  serviceTiers: [],
+};
 
 const TWO_PLUGINS = agentEvalRunWith(
   [
@@ -340,7 +359,7 @@ describe("EvalRunsTab on an agent", () => {
     });
     render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([withEval])) });
     const section = await screen.findByRole("region", { name: "Eval support-evals" });
-    expect(within(section).getByText("5e4444000000")).toBeDefined();
+    expect(within(section).queryByText(/5e4444/)).toBeNull();
     expect(within(section).getByText("eval")).toBeDefined();
     expect(within(section).getByRole("button", { name: "refund-window" })).toBeDefined();
     const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
@@ -460,9 +479,10 @@ describe("EvalRunsTab on an agent", () => {
     expect(within(list).getByRole("button").textContent).toMatch(/^Version feedc0de99 · started 2026-10-10 05:40 UTC · Completed · score 0\.75 · 1\/2 passed · \$1\.50$/);
 
     const thermos = await screen.findByRole("region", { name: "Plugin thermos" });
-    expect(within(thermos).getByText("abcdef123456")).toBeDefined();
+    // The section names its plugin; its version's hash is the store's word, not the reader's.
+    expect(within(thermos).queryByText(/abcdef123456/)).toBeNull();
     const table = within(thermos).getByRole("table");
-    expect(within(table).getByRole("columnheader", { name: /^Score/ })).toBeDefined();
+    expect(within(table).getByRole("columnheader", { name: /^Score/ }).textContent).toBe("Score");
     expect(within(table).queryByText("W/OUT")).toBeNull();
     expect(within(table).queryByText("Δ")).toBeNull();
     fireEvent.click(within(table).getByRole("button", { name: "review-fires" }));
@@ -519,7 +539,7 @@ describe("EvalRunsTab on an agent", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
-  it("compares two evals labelled with both agent versions, marking a plugin whose digest differs and a changed case", async () => {
+  it("compares two evals labelled with both agent versions, saying in words that a plugin's version moved, and marking a changed case", async () => {
     const older = agentEvalRunWith(
       [
         { slug: "thermos", digest: digestOf("aaaa"), cases: [{ name: "steady", score: 1 }, { name: "better", score: 0 }] },
@@ -535,14 +555,18 @@ describe("EvalRunsTab on an agent", () => {
       { id: "evr_2", version: "22222222ffff" },
     );
     render(<EvalRunsTab agent={agentWith(["thermos", "linter"])} />, {
-      wrapper: wrap(client([newer, older])),
+      wrapper: wrap(client([newer, older]), [SONNET]),
     });
     const thermos = await screen.findByRole("region", { name: "Compare plugin thermos" });
     expect(thermos.getAttribute("data-digest-changed")).toBe("true");
-    expect(within(thermos).getByText(/plugin version changed/).className).toContain(
-      "stg:text-status-degraded",
-    );
-    expect(within(thermos).getByText("aaaa00000000 → bbbb00000000")).toBeDefined();
+    // In words and in the foreground colour, never a hash or a warning.
+    const moved = within(thermos).getByText("After ran a newer version of the plugin");
+    expect(moved.className).toContain("stg:text-foreground");
+    expect(moved.className).not.toContain("stg:text-status-degraded");
+    expect(within(thermos).queryByText(/aaaa00000000|bbbb00000000/)).toBeNull();
+    // The model by the registry's name, never the target's key.
+    expect(within(thermos).getAllByRole("cell", { name: "Claude Sonnet 4.6" }).length).toBeGreaterThan(0);
+    expect(within(thermos).queryByText("stigmer/claude-sonnet-4-6")).toBeNull();
     expect(within(thermos).getByRole("columnheader", { name: "Before (version 11111111ffff)" })).toBeDefined();
     expect(within(thermos).getByRole("columnheader", { name: "After (version 22222222ffff)" })).toBeDefined();
     expect(within(thermos).getByRole("row", { name: /better/ }).getAttribute("data-changed")).toBe("true");
@@ -550,7 +574,37 @@ describe("EvalRunsTab on an agent", () => {
 
     const linter = screen.getByRole("region", { name: "Compare plugin linter" });
     expect(linter.getAttribute("data-digest-changed")).toBeNull();
-    expect(within(linter).queryByText(/plugin version changed/)).toBeNull();
+    expect(within(linter).queryByText(/version of the plugin/)).toBeNull();
+  });
+
+  it("names Compare's columns by when each run started when both ran one agent version, and a case one run lacked as not in it", async () => {
+    const target = create(EvalRunTargetSchema, {});
+    const older = agentEvalRunWith(
+      [{ slug: "thermos", digest: digestOf("bbbb"), cases: [{ name: "steady", score: 1 }] }],
+      { id: "evr_1", version: "22222222ffff", caseTargets: [target] },
+    );
+    const newer = agentEvalRunWith(
+      [{ slug: "thermos", digest: digestOf("aaaa"), cases: [{ name: "steady", score: 1 }, { name: "fresh", score: 1 }] }],
+      { id: "evr_2", version: "22222222ffff", caseTargets: [target] },
+    );
+    render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([newer, older])) });
+    const thermos = await screen.findByRole("region", { name: "Compare plugin thermos" });
+    // The fixture starts both runs in one minute, so the second tells them apart.
+    expect(within(thermos).getByRole("columnheader", { name: "Before (run of 2026-10-10 05:40:01 UTC)" })).toBeDefined();
+    expect(within(thermos).getByRole("columnheader", { name: "After (run of 2026-10-10 05:40:02 UTC)" })).toBeDefined();
+    expect(within(thermos).getByText("After ran a newer version of the plugin")).toBeDefined();
+    const fresh = within(thermos).getByRole("row", { name: /fresh/ });
+    expect(within(fresh).getByText("Not in this run")).toBeDefined();
+    expect(within(thermos).queryByText("not run")).toBeNull();
+    // The platform's default model when the target names none, never "stigmer/default".
+    expect(within(fresh).getByText("the platform\u2019s default model")).toBeDefined();
+    expect(within(thermos).queryByText("stigmer/default")).toBeNull();
+
+    // The other way round, After is the run that read the older version.
+    fireEvent.change(screen.getByLabelText("Before"), { target: { value: "evr_2" } });
+    fireEvent.change(screen.getByLabelText("After"), { target: { value: "evr_1" } });
+    const swapped = await screen.findByText("After ran an older version of the plugin");
+    expect(swapped).toBeDefined();
   });
 
   it("sends every plugin once a cleared one is picked again, and the case filters and tries at once as typed", async () => {

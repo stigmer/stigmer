@@ -193,7 +193,7 @@ describe("an eval run's one case", () => {
       total: 4,
       tries: [
         { index: 1, runId: "", verdict: "passed", why: "" },
-        { index: 2, runId: "", verdict: "failed", why: "criteria: no report" },
+        { index: 2, runId: "", verdict: "failed", why: "no report" },
         {
           index: 3,
           runId: "",
@@ -272,7 +272,7 @@ describe("a running test's marks", () => {
       ]),
     ).toBe("The response writes no variance-report.md file at all.");
     expect(firstReasonOf([{ index: 1, verdict: "failed", why: "criteria: 0 of 3 votes passed: no report file", runId: "" }])).toBe(
-      "criteria: no report file",
+      "no report file",
     );
     expect(firstReasonOf([{ index: 1, verdict: "passed", why: "", runId: "" }])).toBe("");
   });

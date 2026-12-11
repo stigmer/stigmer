@@ -17,7 +17,7 @@ import {
   EvalRunPhase,
   EvalRunTryState,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { caseProgressOf, evalRunSectionsOf, failureReasonOf } from "../eval-view.js";
+import { CASE_RUBRIC_GRADER, caseProgressOf, evalRunSectionsOf, failureReasonOf } from "../eval-view.js";
 import { evalRunOf, graded, pending } from "./eval-fixture.reasons.js";
 
 function cellOf(evalRun: EvalRun, name: string) {
@@ -41,15 +41,15 @@ describe("why a case failed", () => {
   it("says a failing case failed, on how many of its tries, and its first try's failure", () => {
     expect(cellOf(evalRun, "never-wrote-the-report").line).toEqual({
       status: "Failed on 3 of 3 tries",
-      detail: "criteria: answered in chat and wrote no report file",
+      detail: "answered in chat and wrote no report file",
     });
   });
 
   it("lists each try with its own result and failure, a partial score before it", () => {
     expect(cellOf(evalRun, "never-wrote-the-report").tries.map((t) => t.summary)).toEqual([
-      "failed · criteria: answered in chat and wrote no report file",
-      "failed · criteria: asked which option to use; no report file",
-      "failed · 0.50 · criteria: wrote a summary in chat and no report file",
+      "failed · answered in chat and wrote no report file",
+      "failed · asked which option to use; no report file",
+      "failed · 0.50 · wrote a summary in chat and no report file",
     ]);
   });
 
@@ -80,7 +80,7 @@ describe("why a case failed", () => {
     ]);
     expect(cellOf(mixed, "late-invoice").line).toEqual({
       status: "Failed on 1 of 3 tries",
-      detail: "criteria: no report file",
+      detail: "no report file",
     });
   });
 
@@ -95,10 +95,10 @@ describe("why a case failed", () => {
       },
     ]);
     const cell = cellOf(judged, "budget-status");
-    expect(cell.line).toEqual({ status: "Failed on 2 of 2 tries", detail: "criteria: the reply named no figure for March" });
+    expect(cell.line).toEqual({ status: "Failed on 2 of 2 tries", detail: "the reply named no figure for March" });
     expect(cell.tries.map((t) => t.summary)).toEqual([
-      "failed · criteria: the reply named no figure for March",
-      "failed · criteria: the reply gave no total",
+      "failed · the reply named no figure for March",
+      "failed · the reply gave no total",
     ]);
   });
 
@@ -111,7 +111,7 @@ describe("why a case failed", () => {
     ]);
     expect(cellOf(partly, "late-invoice").line).toEqual({
       status: "Failed on 2 of 2 tries",
-      detail: "criteria: no report file",
+      detail: "no report file",
     });
   });
 
@@ -157,7 +157,7 @@ describe("a case not run yet is not failed", () => {
     ]);
     expect(cellOf(evalRun, "never-wrote-the-report").line).toEqual({
       status: "Running, 1 of 3 tries finished",
-      detail: "criteria: no report file",
+      detail: "no report file",
     });
   });
 });
@@ -174,8 +174,7 @@ describe("caseProgressOf", () => {
 });
 
 describe("failureReasonOf", () => {
-  it("lifts the vote tally out of a judge's reason, keeping the grader's name", () => {
-    expect(failureReasonOf("criteria: 0 of 3 votes passed: no figure for March")).toBe("criteria: no figure for March");
+  it("lifts the vote tally out of a judge's reason, keeping a grader's name", () => {
     expect(failureReasonOf("tone: 1 of 3 votes passed: too curt")).toBe("tone: too curt");
   });
 
@@ -184,8 +183,15 @@ describe("failureReasonOf", () => {
     expect(failureReasonOf("one vote: 0 of 1 vote passed: no total")).toBe("one vote: no total");
   });
 
-  it("leaves every other failure as the server wrote it", () => {
-    expect(failureReasonOf("criteria: no report file")).toBe("criteria: no report file");
+  it("drops the name of the rubric a test made from an answer writes, judged or not", () => {
+    expect(CASE_RUBRIC_GRADER).toBe("criteria");
+    expect(failureReasonOf("criteria: 0 of 3 votes passed: no figure for March")).toBe("no figure for March");
+    expect(failureReasonOf("criteria: no report file")).toBe("no report file");
+  });
+
+  it("keeps every other grader's name, and leaves the rest as the server wrote it", () => {
+    expect(failureReasonOf("skill-fired: Skill was never used")).toBe("skill-fired: Skill was never used");
+    expect(failureReasonOf("criteria check: no report file")).toBe("criteria check: no report file");
     expect(failureReasonOf("timed out after 300s")).toBe("timed out after 300s");
     expect(failureReasonOf("")).toBe("");
   });

@@ -32,7 +32,9 @@
  * error ("scaffold failed: …"), its score first when it is neither 0 nor
  * 1. The AI judge's vote tally the server writes between the grader's name
  * and its reason ("criteria: 0 of 3 votes passed: …") is lifted out for
- * display, the name kept ({@link failureReasonOf}); the wire keeps it. A
+ * display; the grader's name is kept, so two graders stay apart, except
+ * `criteria`, the one rubric a test made from an answer writes, whose name
+ * tells its reader nothing ({@link failureReasonOf}); the wire keeps both. A
  * case on a target says where it is in one line beside its score
  * (`EvalCaseCell.line`), in the words the panel that ran it uses, every
  * try counted as it counts them: "Failed on 3 of 3 tries" (the tries that
@@ -352,11 +354,6 @@ export function shortVersion(hash: string): string {
   return hash === "" ? "current" : hash.slice(0, 8);
 }
 
-/** A plugin digest as the tab shows it: its first 12 characters, or a dash. */
-export function shortDigest(digest: string): string {
-  return digest === "" ? "—" : digest.slice(0, 12);
-}
-
 /** The plugin an eval run about an agent compares, as its status lists it; undefined when it compares none. */
 export function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined {
   if (!isAboutAgent(evalRun)) return undefined;
@@ -447,7 +444,7 @@ export interface EvalTryView {
   readonly runId: string;
   /** Whether it ended: graded, or not graded with a reason. */
   readonly finished: boolean;
-  /** "passed", "failed · criteria: no report file", "failed · 0.50 · criteria: …", "failed · aborted by tracker.create_issue: …", "not graded: platform busy", "waiting or running", "waiting", "not run". */
+  /** "passed", "failed · no report file", "failed · 0.50 · tone: too curt", "failed · aborted by tracker.create_issue: …", "not graded: platform busy", "waiting or running", "waiting", "not run". */
   readonly summary: string;
 }
 
@@ -739,16 +736,31 @@ function tryPassed(attempt: EvalRunTry): boolean {
 const JUDGE_FAILURE = /^([^:]{1,64}): \d+ of \d+ votes? passed: /;
 
 /**
+ * The grader a case built from an answer always carries,
+ * `graders/criteria.md`: the rubric of its PASS and FAIL lines. It mirrors
+ * the server's `CASE_RUBRIC_GRADER`
+ * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`),
+ * which names the file the case builder writes.
+ */
+export const CASE_RUBRIC_GRADER = "criteria";
+
+/**
  * A try's failure as a person reads it: an AI judge's reason with the vote
  * tally lifted out and the grader's name kept, so two judges stay apart
- * ("criteria: 0 of 3 votes passed: no figure for March" reads "criteria:
- * no figure for March"); every other failure as the server wrote it
- * ("criteria: no report file"). The wire keeps the tally, and the
- * downloaded result document carries it whole. Exported for the kit's
- * other views of a try's result.
+ * ("tone: 1 of 3 votes passed: too curt" reads "tone: too curt"); every
+ * other failure as the server wrote it ("skill-fired: Skill was never
+ * used"). The one name dropped is {@link CASE_RUBRIC_GRADER}'s: a test made
+ * from an answer grades with that rubric, and "criteria:" before its reason
+ * reads as an internal word ("criteria: 0 of 3 votes passed: no figure for
+ * March" reads "no figure for March"). Any other grader on the case keeps
+ * its name, so the two still read apart. The wire keeps the name and the
+ * tally, and the downloaded result document carries them whole. Exported
+ * for the kit's other views of a try's result.
  */
 export function failureReasonOf(failure: string): string {
-  return failure.replace(JUDGE_FAILURE, "$1: ");
+  const reason = failure.replace(JUDGE_FAILURE, "$1: ");
+  const rubric = `${CASE_RUBRIC_GRADER}: `;
+  return reason.startsWith(rubric) ? reason.slice(rubric.length) : reason;
 }
 
 /** "1 try", "3 tries". */
@@ -857,6 +869,92 @@ function trySummary(attempt: EvalRunTry, unfinished: string): string {
       return `unknown state ${String(unknown)}`;
     }
   }
+}
+
+/** A target that names no model, as a person reads it. */
+export const DEFAULT_MODEL_WORDS = "the platform\u2019s default model";
+
+/**
+ * A target's model as a person reads it: the model registry's display name
+ * for the target's key, else the model's id; {@link DEFAULT_MODEL_WORDS}
+ * for a target that names none ("stigmer/default"). `displayNameOf` looks
+ * a `harness/model` key up in the registry (`useModelRegistry`'s
+ * `getByKey`). Display only: the key ({@link evalRunTargetLabel}) stays
+ * the downloaded result document's key and the one a case's cells are
+ * matched by.
+ */
+export function targetModelNameOf(
+  label: string,
+  displayNameOf: (key: string) => string | undefined,
+): string {
+  const model = label.slice(label.indexOf("/") + 1);
+  if (model === "default") return DEFAULT_MODEL_WORDS;
+  return displayNameOf(label) ?? model;
+}
+
+/** When an eval run started, read from its audit; `null` when it carries no start. */
+function startOf(evalRun: EvalRun | null): Date | null {
+  const createdAt = evalRun?.status?.audit?.specAudit?.createdAt;
+  return createdAt === undefined ? null : timestampDate(createdAt);
+}
+
+/** A start to the second in UTC, for two runs started in one minute: "2026-12-09 05:38:12 UTC". */
+function utcSecondOf(at: Date): string {
+  return `${at.toISOString().slice(0, 19).replace("T", " ")} UTC`;
+}
+
+/**
+ * Compare's two score columns' headings, "Before" and "After" with what
+ * tells the two runs apart. Two runs about an agent at different versions
+ * read by version ("Before (version applied 2026-12-09)"), as the tab names
+ * a version through `nameVersion`; two at one version read by when each
+ * started ("Before (run of 2026-12-09 05:38 UTC)"), through `formatTime`,
+ * to the second in UTC when both started in one minute. A run about a
+ * plugin, or one with no start, reads by its version or bare.
+ */
+export function compareHeadingsOf(
+  before: EvalRun | null,
+  after: EvalRun | null,
+  nameVersion: (hash: string) => string,
+  formatTime: (at: Date) => string,
+): { readonly before: string; readonly after: string } {
+  const versionOf = (evalRun: EvalRun | null): string | null =>
+    evalRun !== null && isAboutAgent(evalRun) ? evalRunVersionOf(evalRun) : null;
+  const was = versionOf(before);
+  const now = versionOf(after);
+  const wasStart = startOf(before);
+  const nowStart = startOf(after);
+  if (was !== null && was === now && wasStart !== null && nowStart !== null) {
+    const sameMinute = formatTime(wasStart) === formatTime(nowStart);
+    const when = (at: Date): string => (sameMinute ? utcSecondOf(at) : formatTime(at));
+    return { before: `Before (run of ${when(wasStart)})`, after: `After (run of ${when(nowStart)})` };
+  }
+  const byVersion = (label: string, hash: string | null): string =>
+    hash === null ? label : `${label} (version ${hash === "" ? shortVersion(hash) : nameVersion(hash)})`;
+  return { before: byVersion("Before", was), after: byVersion("After", now) };
+}
+
+/**
+ * How a compared plugin's or Eval's version moved between the two runs, in
+ * words and never as a hash: "After ran a newer version of the eval" (or
+ * "an older version") when the two runs read it at different versions, by
+ * which run started later, "another version" when either carries no start;
+ * "not in Before" or "not in After" when one run lacked it; empty when both
+ * read the same version.
+ */
+export function compareVersionNoteOf(
+  section: EvalRunCompareSection,
+  before: EvalRun | null,
+  after: EvalRun | null,
+): string {
+  if (section.beforeDigest === null) return "not in Before";
+  if (section.afterDigest === null) return "not in After";
+  if (!section.digestChanged) return "";
+  const what = section.kind === "eval" ? "the eval" : "the plugin";
+  const wasStart = startOf(before);
+  const nowStart = startOf(after);
+  if (wasStart === null || nowStart === null) return `After ran another version of ${what}`;
+  return `After ran ${nowStart >= wasStart ? "a newer" : "an older"} version of ${what}`;
 }
 
 /** One side of a comparison: a case's score and difference on one target. */

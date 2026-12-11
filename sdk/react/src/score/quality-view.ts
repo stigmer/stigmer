@@ -277,6 +277,15 @@ export function utcMinuteOf(at: Date): string {
   return `${utcMinuteBareOf(at)} UTC`;
 }
 
+/**
+ * A moment as a date alone, its UTC day: "2026-12-09". The day form of
+ * {@link utcMinuteOf}, for a line that needs no time, such as the agent
+ * header's "Updated 2026-12-09" above the tabs that date in UTC.
+ */
+export function utcDayOf(at: Date): string {
+  return at.toISOString().slice(0, 10);
+}
+
 /** {@link utcMinuteOf} without " UTC", for a column whose heading says UTC: "2026-12-06 14:32". */
 export function utcMinuteBareOf(at: Date): string {
   return at.toISOString().slice(0, 16).replace("T", " ");

@@ -22,14 +22,16 @@ import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import {
   compareEvalRuns,
+  compareHeadingsOf,
+  compareVersionNoteOf,
   evalFormForAgent,
   evalFormProblem,
   evalRunInputOf,
   evalRunLabelOf,
   evalRunSectionsOf,
   parseCaseTags,
-  shortDigest,
   shortVersion,
+  targetModelNameOf,
   type EvalFormSettings,
 } from "../eval-view";
 import { utcMinuteOf } from "../../score/quality-view";
@@ -216,8 +218,6 @@ describe("an eval run about an agent: its label and sections", () => {
       `Version abcdef01 · started ${evalStartOf("evr_3").toLocaleString()}`,
     );
     expect(shortVersion("")).toBe("current");
-    expect(shortDigest(digestOf("9f"))).toBe("9f0000000000");
-    expect(shortDigest("")).toBe("—");
   });
 
   it("reads one section per plugin with its one-arm rows, and a plugin not run with its reason", () => {
@@ -344,5 +344,63 @@ describe("compareEvalRuns on an agent", () => {
       afterNotRun: "",
       digestChanged: false,
     });
+  });
+});
+
+describe("Compare in words", () => {
+  const named = (hash: string): string => `named ${hash.slice(0, 4)}`;
+
+  it("heads the columns by version when the two runs ran different agent versions", () => {
+    const before = agentEvalRunWith([], { id: "evr_1", version: "11111111ffff" });
+    const after = agentEvalRunWith([], { id: "evr_2", version: "22222222ffff" });
+    expect(compareHeadingsOf(before, after, named, utcMinuteOf)).toEqual({
+      before: "Before (version named 1111)",
+      after: "After (version named 2222)",
+    });
+  });
+
+  it("heads the columns by start, to the minute, when both ran one version in different minutes", () => {
+    const before = agentEvalRunWith([], { id: "evr_1", version: "11111111ffff" });
+    const after = agentEvalRunWith([], { id: "evr_75", version: "11111111ffff" });
+    expect(compareHeadingsOf(before, after, named, utcMinuteOf)).toEqual({
+      before: "Before (run of 2026-10-10 05:40 UTC)",
+      after: "After (run of 2026-10-10 05:41 UTC)",
+    });
+  });
+
+  it("leaves a side bare when it has no run read yet", () => {
+    const after = agentEvalRunWith([], { id: "evr_2", version: "22222222ffff" });
+    expect(compareHeadingsOf(null, after, named, utcMinuteOf)).toEqual({
+      before: "Before",
+      after: "After (version named 2222)",
+    });
+  });
+
+  it("says which way a source's version moved by which run started later, and a source one run lacked", () => {
+    const older = agentEvalRunWith([{ slug: "thermos", digest: digestOf("aa") }], { id: "evr_1" });
+    const newer = agentEvalRunWith([{ slug: "thermos", digest: digestOf("bb") }], { id: "evr_2" });
+    const [forward] = compareEvalRuns(older, newer);
+    expect(compareVersionNoteOf(forward!, older, newer)).toBe("After ran a newer version of the plugin");
+    const [backward] = compareEvalRuns(newer, older);
+    expect(compareVersionNoteOf(backward!, newer, older)).toBe("After ran an older version of the plugin");
+    const undated = agentEvalRunWith([{ slug: "thermos", digest: digestOf("cc") }], { id: "evr_3" });
+    undated.status!.audit = undefined;
+    const [unknown] = compareEvalRuns(older, undated);
+    expect(compareVersionNoteOf(unknown!, older, undated)).toBe("After ran another version of the plugin");
+    const [same] = compareEvalRuns(older, older);
+    expect(compareVersionNoteOf(same!, older, older)).toBe("");
+    const lacking = agentEvalRunWith([], { id: "evr_4" });
+    const [gone] = compareEvalRuns(older, lacking);
+    expect(compareVersionNoteOf(gone!, older, lacking)).toBe("not in After");
+    const [arrived] = compareEvalRuns(lacking, older);
+    expect(compareVersionNoteOf(arrived!, lacking, older)).toBe("not in Before");
+  });
+
+  it("names a target's model by the registry, else its id, and the platform's default for none", () => {
+    const registry = (key: string): string | undefined =>
+      key === "claude/claude-opus-4-8" ? "Claude Opus 4.8" : undefined;
+    expect(targetModelNameOf("claude/claude-opus-4-8", registry)).toBe("Claude Opus 4.8");
+    expect(targetModelNameOf("stigmer/gpt-5", registry)).toBe("gpt-5");
+    expect(targetModelNameOf("stigmer/default", registry)).toBe("the platform\u2019s default model");
   });
 });

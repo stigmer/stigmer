@@ -7,6 +7,8 @@
 // its version history's first page, and its list of channels, the one read
 // the Channels tab shares, so an add or a delete there changes the count
 // here too. None is "when it last ran", which no ordered read answers.
+// The day it was last updated reads as its UTC day ("Updated 2026-12-09"),
+// the form every date on the tabs below it takes.
 
 import type { ReactNode } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -16,6 +18,7 @@ import { cn } from "@stigmer/design-tokens";
 import { useModelRegistry } from "../models/useModelRegistry.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { tagClasses } from "../internal/surface/Tag.js";
+import { utcDayOf } from "../score/quality-view.js";
 import { agentHarnessOf } from "./run-defaults.js";
 
 /** Props for {@link AgentProfileHeader}. */
@@ -73,7 +76,7 @@ export function AgentProfileHeader({ agent, icon, visibilityControl, versionCoun
           {updated && (
             <>
               <span aria-hidden="true">·</span>
-              <span>Updated {updated.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+              <span>Updated {utcDayOf(updated)}</span>
             </>
           )}
         </p>
