@@ -23,9 +23,10 @@
 // - `auditDocumentScroll` holds the page's own rule: a console page never
 //   scrolls the document, only its own regions. The console's layout spec
 //   runs it on every page it measures (`documentScrollBreaks` in
-//   `test/e2e/helpers/text-placement.ts`), at a short window too, and a walk
-//   of a flow at the page's resting height; never where the document may
-//   scroll by design (a sign-in or host page, a gallery scene).
+//   `test/e2e/helpers/text-placement.ts`), at a short window too, and the
+//   pre-walk harness that walks flows runs it at each window's resting
+//   height; never where the document may scroll by design (a sign-in or
+//   host page, a gallery scene).
 
 /** One break of the kit's layout rules: what broke, and the element's text or tag to find it by. */
 export interface LayoutBreak {
@@ -728,11 +729,13 @@ export interface PageBreak {
 
 /**
  * Audits the page as a whole: `document-scroll`, the document taller than
- * the window by more than a pixel. A console page is an app: its shell
+ * the window by more than a pixel. The window is the document's client
+ * height, the part a horizontal scrollbar leaves, so that scrollbar cannot
+ * hide a vertical escape. A console page is an app: its shell
  * fills the window and only its own regions scroll, so a document that
  * scrolls slides the whole app up and shows an empty strip below it
  * (stigmer#3765: a screen-reader-only span, absolutely positioned, escaped
- * an unpositioned scroll region and made the page 680px tall in a 600px
+ * an unpositioned scroll region and made the page 620px tall in a 600px
  * window). Run it only where the console is the whole document: a sign-in
  * page, a host page that embeds the kit, or a gallery scene scrolls by
  * design.
@@ -749,7 +752,7 @@ export interface PageBreak {
 export function auditDocumentScroll(): PageBreak[] {
   const scrolling = document.scrollingElement ?? document.documentElement;
   const tall = scrolling.scrollHeight;
-  const height = window.innerHeight;
+  const height = scrolling.clientHeight;
   if (tall <= height + 1) return [];
   const root = document.documentElement;
   const body = document.body;
