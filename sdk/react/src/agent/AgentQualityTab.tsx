@@ -266,6 +266,17 @@ function QualityForm({
     setDraft(stored);
     setLimitTextState(String(stored.monthlyLimitUsd));
   };
+  // Off puts every other setting back to its stored value: the fields are
+  // hidden then, so no change or invalid value may wait behind them. On
+  // keeps the draft, so the grid opens as the person left it.
+  const switchTo = (enabled: boolean): void => {
+    if (enabled) {
+      setDraft({ ...draft, enabled });
+      return;
+    }
+    setDraft({ ...stored, enabled: false });
+    setLimitTextState(String(stored.monthlyLimitUsd));
+  };
 
   const limit = Number(limitText);
   const limitValid = isValidLimit(limit);
@@ -333,11 +344,9 @@ function QualityForm({
   const gridShown = draft.enabled;
   const disabled = !editable || isSaving;
   const judgeProvider = getModel(draft.modelName === "" ? (defaultModel?.modelId ?? "") : draft.modelName)?.provider;
-  // The sentence reads the draft's values once each is valid, else the
-  // stored one: never a value Save would refuse.
-  const shownOneIn = oneInValid ? draft.oneIn : stored.oneIn;
-  const shownLimit = limitValid ? limit : stored.monthlyLimitUsd;
-  const sample = shownOneIn === 1 ? "every one" : `about 1 in ${shownOneIn}`;
+  // The off sentence shows only while the switch is off, when the draft is
+  // the stored settings (`switchTo`), so it reads the stored values.
+  const sample = stored.oneIn === 1 ? "every one" : `about 1 in ${stored.oneIn}`;
   const B = "stg:font-medium stg:text-foreground";
 
   return (
@@ -353,7 +362,7 @@ function QualityForm({
               id={`${baseId}-enabled`}
               aria-label={"Grade this agent\u2019s runs with an AI judge"}
               checked={draft.enabled}
-              onCheckedChange={(enabled) => setDraft({ ...draft, enabled })}
+              onCheckedChange={switchTo}
               disabled={disabled}
             />
           </div>
@@ -381,8 +390,8 @@ function QualityForm({
             <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
               {editable ? "Turn it on and an" : "While it is on, an"} AI judge grades{" "}
               <b className={B}>{sample}</b> of this agent&apos;s finished runs, with{" "}
-              <b className={B}>{modelNameOf(draft.modelName)}</b>, up to{" "}
-              <b className={B}>{limitWords(shownLimit)} a month</b> on your organization&apos;s key.
+              <b className={B}>{modelNameOf(stored.modelName)}</b>, up to{" "}
+              <b className={B}>{limitWords(stored.monthlyLimitUsd)} a month</b> on your organization&apos;s key.
             </p>
           )}
           {stored.enabled && draft.enabled && (

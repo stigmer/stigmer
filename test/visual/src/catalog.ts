@@ -486,7 +486,7 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case-failed",
-    title: "Session: Make a test case run at once, failed on 3 of 3 tries, each try's reason in place under the answer",
+    title: "Session: Make a test case run at once, failed on 3 of 3 tries, each try's reason in place under the answer, a long one wrapping beside its Try link, every cell starting at the top",
     widths: ["desktop", "narrow"],
     opens: [
       { press: "Make a test case", role: "button" },

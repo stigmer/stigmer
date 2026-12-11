@@ -349,7 +349,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-finished-make-test-case-saved": () => sessionTestCaseRunScene("running"),
   "session-finished-make-test-case-running": () => sessionTestCaseRunScene("running"),
   "session-finished-make-test-case-passed": () => sessionTestCaseRunScene("passed"),
-  "session-finished-make-test-case-failed": () => sessionTestCaseRunScene("failed"),
+  "session-finished-make-test-case-failed": () => sessionTestCaseRunScene("failed", true),
   "session-finished-rated-make-test-case": () => sessionRatedScene(),
   "session-finished-test-saved": () => sessionTestAfterReloadScene("saved"),
   "session-finished-test-after-reload-running": () => sessionTestAfterReloadScene("running"),
