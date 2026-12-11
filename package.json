@@ -60,7 +60,7 @@
   "devDependencies": {
     "@tailwindcss/cli": "^4.2.1",
     "@types/fontkit": "^2.0.9",
-    "@vitest/coverage-v8": "3.2.4",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^9.39.4",
     "fontkit": "2.0.4",
     "husky": "^9.1.7",
@@ -69,10 +69,10 @@
     "pyright": "1.1.414",
     "roughjs": "4.6.6",
     "semver": "7.8.5",
-    "sharp": "0.34.5",
+    "sharp": "0.35.5",
     "tsx": "^4.21.0",
     "turbo": "2.10.12",
-    "vitest": "3.2.4",
+    "vitest": "5.1.2",
     "yaml": "2.9.0"
   },
   "overrides": {
