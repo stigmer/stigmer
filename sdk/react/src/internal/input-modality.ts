@@ -9,7 +9,11 @@
  * So clicking a switch and then pressing Cmd drew a ring around it that the
  * person never asked for. The rule here:
  *
- * - a `pointerdown` anywhere marks the document `data-stgm-input="pointer"`;
+ * - a `pointerdown` marks the document `data-stgm-input="pointer"`, unless
+ *   focus is in a text field: a press inside the field (moving the caret,
+ *   selecting text) or on a combobox's option keeps focus there, and the
+ *   field keeps its ring for the whole press; if the press does move focus,
+ *   to a control that is not a text field, the mark is set as focus lands;
  * - a navigation key (Tab, an arrow, Enter, Space, Escape, Home, End, Page Up,
  *   Page Down) clears it, so the ring is back the moment the keyboard moves
  *   or acts;
@@ -56,18 +60,30 @@ function isTextField(target: EventTarget | null): boolean {
         (target instanceof HTMLElement && target.isContentEditable);
 }
 
+/** Whether a pointer press is held: focus a press moves to a control marks the document. */
+let pressing = false;
+
 function onInput(event: Event): void {
   const root = document.documentElement;
-  if (event.type === "pointerdown") {
-    root.setAttribute(INPUT_MODALITY_ATTRIBUTE, "pointer");
-  } else if (
-    event instanceof KeyboardEvent
-      ? NAVIGATION_KEY.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey
-      : // focusin: the field taking focus; pointerup: the field a press left focused.
-        isTextField(event.type === "focusin" ? event.target : document.activeElement)
-  ) {
-    root.removeAttribute(INPUT_MODALITY_ATTRIBUTE);
+  const type = event.type;
+  // focusin: the element taking focus; a press: the element focused now.
+  const text = isTextField(type === "focusin" ? event.target : document.activeElement);
+  let pointer: boolean | undefined;
+  if (event instanceof KeyboardEvent) {
+    pressing = false;
+    if (NAVIGATION_KEY.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) pointer = false;
+  } else if (type === "pointerdown") {
+    pressing = true;
+    if (!text) pointer = true;
+  } else if (type === "pointerup") {
+    pressing = false;
+    if (text) pointer = false;
+  } else {
+    // focusin: a text field clears the mark; a control a held press focuses sets it.
+    pointer = text ? false : pressing || undefined;
   }
+  if (pointer) root.setAttribute(INPUT_MODALITY_ATTRIBUTE, "pointer");
+  else if (pointer === false) root.removeAttribute(INPUT_MODALITY_ATTRIBUTE);
 }
 
 let installs = 0;
@@ -87,6 +103,7 @@ export function installInputModality(): () => void {
     if (--installs === 0) {
       for (const type of EVENTS) document.removeEventListener(type, onInput, true);
       document.documentElement.removeAttribute(INPUT_MODALITY_ATTRIBUTE);
+      pressing = false;
     }
   };
 }

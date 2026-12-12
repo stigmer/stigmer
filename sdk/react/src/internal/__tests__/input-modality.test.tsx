@@ -1,6 +1,7 @@
 /**
  * Pins the input-modality tracker the kit's focus ring reads (#3766): a
- * pointer press marks the document, a navigation key or focus in a text
+ * pointer press marks the document (one made while a text field holds focus
+ * only if it moves focus to a control), a navigation key or focus in a text
  * field clears the mark, a modifier alone or a chord leaves it, and several
  * providers share one counted set of listeners. The screen itself (no ring
  * after a click and Shift, a ring after Tab) is pinned in a real browser by
@@ -109,16 +110,55 @@ describe("installInputModality", () => {
     }
   });
 
-  it("clears the mark when a press ends with a text field still focused, as a combobox's option keeps it", () => {
+  it("leaves no mark through a press made while a text field holds focus, inside it or on a combobox's option", () => {
     install();
     const field = Object.assign(document.createElement("input"), { type: "text" });
     const option = document.createElement("div");
     document.body.append(field, option);
     field.focus();
-    press(option);
+    for (const target of [field, option]) {
+      press(target);
+      expect(mark()).toBeNull();
+      target.dispatchEvent(new Event("pointerup", { bubbles: true }));
+      expect(document.activeElement).toBe(field);
+      expect(mark()).toBeNull();
+    }
+  });
+
+  it("clears the mark when a press ends with a text field still focused", () => {
+    install();
+    const field = Object.assign(document.createElement("input"), { type: "text" });
+    document.body.appendChild(field);
+    press();
     expect(mark()).toBe("pointer");
-    option.dispatchEvent(new Event("pointerup", { bubbles: true }));
-    expect(document.activeElement).toBe(field);
+    field.focus();
+    document.body.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    expect(mark()).toBeNull();
+  });
+
+  it("marks the document when a press moves focus from a text field to a control", () => {
+    install();
+    const field = Object.assign(document.createElement("input"), { type: "text" });
+    const button = document.createElement("button");
+    document.body.append(field, button);
+    field.focus();
+    press(button);
+    expect(mark()).toBeNull();
+    button.focus();
+    expect(mark()).toBe("pointer");
+    button.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    expect(mark()).toBe("pointer");
+  });
+
+  it("does not mark a control the keyboard focuses after a press whose release was never heard", () => {
+    install();
+    const field = Object.assign(document.createElement("input"), { type: "text" });
+    const button = document.createElement("button");
+    document.body.append(field, button);
+    field.focus();
+    press(field);
+    key("a");
+    focusIn(button);
     expect(mark()).toBeNull();
   });
 

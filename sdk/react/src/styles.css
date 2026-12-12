@@ -163,8 +163,10 @@
      kit's `focus-visible:` rings are off (the variant at the top of this
      file), and so is the outline the browser draws by itself, which most
      kit controls hide only under that same variant. A text field clears
-     pointer mode when it takes focus, so it keeps its ring. */
-  .stgm :focus-visible:where([data-stgm-input="pointer"] *) {
+     pointer mode when it takes focus, so it keeps its ring. Only the kit's
+     own elements (a `stg:` class) lose the outline: a host's control inside
+     the provider keeps the browser's ring, whatever moved focus to it. */
+  .stgm [class*="stg:"]:focus-visible:where([data-stgm-input="pointer"] *) {
     outline: none;
   }
 

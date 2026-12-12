@@ -6,7 +6,9 @@
 // `focus-visible` variant and base rule (`styles.css`), a click followed by a
 // modifier shows no ring, the kit's or the browser's; Tab or an arrow brings
 // it back; a clicked text field keeps its ring, since it marks where the
-// typing goes. The tracker's rules themselves are pinned in happy-dom by
+// typing goes, and keeps it while a press inside it is held; a host's own
+// control inside the provider keeps the browser's outline. The tracker's
+// rules themselves are pinned in happy-dom by
 // `internal/__tests__/input-modality.test.tsx`.
 
 import "../../dist/styles.css";
@@ -37,8 +39,12 @@ function Screen() {
     <div style={{ display: "flex", gap: 24, padding: 32 }}>
       <Switch checked={first} onCheckedChange={setFirst} aria-label="First" />
       <Switch checked={second} onCheckedChange={setSecond} aria-label="Second" />
-      {/* A control with no ring classes of its own: only the browser draws its focus. */}
-      <button type="button">Plain</button>
+      {/* A kit control with no ring classes of its own: only the browser draws its focus. */}
+      <button type="button" className="stg:px-2">
+        Plain
+      </button>
+      {/* The host's own control: no kit class, so the kit never styles its focus. */}
+      <button type="button">Host</button>
       <TextInput aria-label="Name" />
       {/* Pressed without taking focus, as a combobox's option is. */}
       <button type="button" onMouseDown={(event) => event.preventDefault()}>
@@ -131,6 +137,29 @@ describe("the focus ring", () => {
     await userEvent.click(field);
     expect(document.activeElement).toBe(field);
     expect(ringOf(field).shadow).not.toBe("none");
+  });
+
+  it("keeps the ring on a focused text field while a press inside it is held", async () => {
+    const { getByRole } = renderScreen();
+    const field = getByRole("textbox", { name: "Name" });
+    await userEvent.click(field);
+    field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(document.documentElement.getAttribute("data-stgm-input")).toBeNull();
+    expect(ringOf(field).shadow).not.toBe("none");
+    field.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    expect(ringOf(field).shadow).not.toBe("none");
+  });
+
+  it("leaves the browser's outline on the host's own control, though pointer mode is on", async () => {
+    const { getByRole } = renderScreen();
+    await userEvent.click(getByRole("switch", { name: "First" }));
+    await userEvent.keyboard("{Shift}");
+    expect(document.documentElement.getAttribute("data-stgm-input")).toBe("pointer");
+    // A host shortcut moving focus with no navigation key.
+    const host = getByRole("button", { name: "Host" });
+    host.focus();
+    expect(host.matches(":focus-visible")).toBe(true);
+    expect(ringOf(host).outline).not.toBe("none");
   });
 
   it("keeps the ring on a text field while something pressed beside it leaves its focus where it is", async () => {
