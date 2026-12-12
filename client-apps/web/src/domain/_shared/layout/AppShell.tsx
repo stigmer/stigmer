@@ -117,7 +117,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Signed-in only: the banner reads the organization's journey,
               and a public route must never seed its first-seen key. */}
           <ShellDesktopBanner />
-          <div className="min-w-0 flex-1 overflow-y-auto">
+          {/* Positioned, so a positioned descendant (every screen-reader-only
+              span) is clipped by this region and counted in its scroll, never
+              in the document's: the document never scrolls (stigmer#3765). */}
+          <div className="relative min-w-0 flex-1 overflow-y-auto">
             {isManagementZone ? (
               children
             ) : isExecutionZone && activeRunId ? (

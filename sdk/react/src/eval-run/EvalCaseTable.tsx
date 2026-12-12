@@ -19,7 +19,11 @@
  * because the console's other tabs speak in tries; the CLI keeps Claude
  * Code's heading. The form is the caller's choice, never inferred
  * from one plugin's data, so every plugin block of an eval run keeps the
- * same columns.
+ * same columns. Headers are in sentence case ("Score"), and a target reads
+ * as its model's name from the registry, with its harness when the run's
+ * targets span harnesses, or its harness's default ("the platform's
+ * default model"), never its key ("stigmer/default"); each reads unique
+ * (`useTargetModelName`).
  *
  * Kept apart from the results view so each plugin block renders one
  * table. Pinned through `__tests__/EvalRunResults.test.tsx` and the tab
@@ -31,6 +35,7 @@
 import { useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
+import { useTargetModelName } from "./useTargetModelName.js";
 import {
   formatDelta,
   formatScore,
@@ -60,6 +65,8 @@ export function EvalCaseTable({
   onNavigateToRun,
 }: EvalCaseTableProps) {
   const [openCase, setOpenCase] = useState<string | null>(null);
+  // A target's key ("stigmer/default") is the cells' match key; people read its model's name.
+  const nameOf = useTargetModelName(labels);
   const ran = rows.filter((row) => row.notRun === "");
   const notRun = rows.filter((row) => row.notRun !== "");
   const span = arms === "both" ? 4 : 2;
@@ -78,9 +85,9 @@ export function EvalCaseTable({
                       key={label}
                       scope="colgroup"
                       colSpan={span}
-                      className={cn(CELL_CLASS, "stg:font-mono")}
+                      className={CELL_CLASS}
                     >
-                      {label}
+                      {nameOf(label)}
                     </th>
                   ))}
                 </tr>
@@ -90,7 +97,7 @@ export function EvalCaseTable({
                   Case
                 </th>
                 {labels.map((label) => (
-                  <TargetHeaders key={label} label={label} arms={arms} />
+                  <TargetHeaders key={label} label={nameOf(label)} arms={arms} />
                 ))}
               </tr>
             </thead>
@@ -100,6 +107,7 @@ export function EvalCaseTable({
                   key={row.name}
                   row={row}
                   labels={labels}
+                  nameOf={nameOf}
                   arms={arms}
                   open={openCase === row.name}
                   onToggle={() =>
@@ -142,7 +150,7 @@ function TargetHeaders({
     return (
       <>
         <th scope="col" className={CELL_CLASS} aria-label={`Score, ${label}`}>
-          SCORE
+          Score
         </th>
         <th
           scope="col"
@@ -191,6 +199,7 @@ function TargetHeaders({
 function CaseRowView({
   row,
   labels,
+  nameOf,
   arms,
   open,
   onToggle,
@@ -198,6 +207,8 @@ function CaseRowView({
 }: {
   readonly row: EvalCaseRow;
   readonly labels: readonly string[];
+  /** A target's key in words: its model's name. */
+  readonly nameOf: (label: string) => string;
   readonly arms: EvalCaseTableArms;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -246,7 +257,7 @@ function CaseRowView({
               {lines.map((cell) => (
                 <li key={cell.target}>
                   {labels.length > 1 && (
-                    <span className="stg:font-mono">{cell.target}: </span>
+                    <span>{nameOf(cell.target)}: </span>
                   )}
                   <span className="stg:font-medium stg:text-foreground">
                     {cell.line?.status}
@@ -264,7 +275,7 @@ function CaseRowView({
             colSpan={colSpan}
             className={cn(CELL_CLASS, "stg:bg-muted-subtle")}
           >
-            <TryList row={row} arms={arms} onNavigateToRun={onNavigateToRun} />
+            <TryList row={row} nameOf={nameOf} arms={arms} onNavigateToRun={onNavigateToRun} />
           </td>
         </tr>
       )}
@@ -327,10 +338,12 @@ function CellView({
 
 function TryList({
   row,
+  nameOf,
   arms,
   onNavigateToRun,
 }: {
   readonly row: EvalCaseRow;
+  readonly nameOf: (label: string) => string;
   readonly arms: EvalCaseTableArms;
   readonly onNavigateToRun?: (runId: string) => void;
 }) {
@@ -358,12 +371,12 @@ function TryList({
       )}
       {row.cells.map((cell) => (
         <div key={cell.target} className="stg:flex stg:flex-col stg:gap-0.5">
-          <span className="stg:font-mono stg:text-muted-foreground">
-            {cell.target}
+          <span className="stg:text-muted-foreground">
+            {nameOf(cell.target)}
           </span>
           <ul
             className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5")}
-            aria-label={`Tries on ${cell.target}`}
+            aria-label={`Tries on ${nameOf(cell.target)}`}
           >
             {cell.tries.map((attempt) => {
               const name =

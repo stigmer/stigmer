@@ -95,7 +95,7 @@ export function TestLine({ test, org, agentId, title, onStarted, onOpenEvalRun }
     headline = view.passed
       ? `Test passed on ${view.passedTries} of ${view.total} tries`
       : `Test failed on ${view.total - view.passedTries} of ${view.total} tries`;
-    // The failing check's own name leads the reason (eval-view.ts `failureReasonOf`).
+    // The failing check's name leads the reason, except the rubric a test made from an answer grades with (eval-view.ts `failureReasonOf`).
     detail = firstReasonOf(view.tries);
     acts = "again";
   }
