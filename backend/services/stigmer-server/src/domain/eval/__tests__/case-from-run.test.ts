@@ -187,7 +187,7 @@ describe("a case from a single turn", () => {
     const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "", skill: "", callerId: CALLER, ...PLAIN });
 
     expect(built.caseName).toBe("refund-order-1042");
-    expect(fileOf(built, "prompt.md")).toBe("---\n---\nRefund order 1042.\n");
+    expect(fileOf(built, "prompt.md")).toBe("---\nallowed_tools: [Read]\n---\nRefund order 1042.\n");
     expect([fileOf(built, "history.jsonl"), fileOf(built, "case.yaml")]).toEqual([undefined, undefined]);
     expect(built.files.map((file) => file.path).filter((path) => path.includes("/mocks/"))).toEqual([
       "refund-order-1042/mocks/billing/lookup_order.md",
@@ -208,6 +208,40 @@ describe("a case from a single turn", () => {
         "(it ran before tools' definitions were recorded, or its server's tools could not be listed): their mocks offer a generic description and an input schema that accepts anything",
     ]);
     expectLoads(built);
+  });
+
+  it("lists the built-in tools the turn used in prompt.md, as the graders name them, so its try may use them", async () => {
+    await seedSession();
+    const run = await seedRun(
+      runRow("run_3", "Write the variance report."),
+      new RunEventsBuilder("run_3")
+        .user("Write the variance report.")
+        .turnMessage("Reading.", [
+          { id: "c1", name: "read_file", input: { file_path: "/work/.stigmer/skills/variance/SKILL.md" }, result: "# Variance" },
+          { id: "c2", name: "write_file", input: { file_path: "variance-report.md" }, result: "written" },
+          { id: "c3", name: "lookup_order", mcpServer: "billing", result: "order 1042" },
+          { id: "c4", name: "write_file", input: { file_path: "summary.md" }, result: "written" },
+          { id: "c5", name: "an_engine_extra", input: {}, result: "done" },
+          { id: "c6", name: "read_file", input: { file_path: "ledger.csv" }, result: "account,amount" },
+        ])
+        .turnMessage("Done."),
+    );
+    const built = await buildCaseFromRun(temp.store, logger, { run, caseName: "variance", skill: "", callerId: CALLER, ...PLAIN });
+    expect(fileOf(built, "prompt.md")).toBe("---\nallowed_tools: [Skill, Write, Read]\n---\nWrite the variance report.\n");
+    expect(built.notes).not.toContainEqual(expect.stringContaining("allowed_tools"));
+    const suite = readEvalFolder(inMemoryPluginFiles(new Map(built.files.map((file) => [file.path, file.bytes]))));
+    expect(suite.findings).toEqual([]);
+    expect(suite.cases[0]?.allowedTools).toEqual(["Skill", "Write", "Read"]);
+    // A skill check and the conversation's files add Skill and Read only when the turn did not use them.
+    const withChecks = await buildCaseFromRun(temp.store, logger, {
+      run: runRow("run_3", "Write the variance report.", SESSION, ["file_ledger"]),
+      caseName: "variance",
+      skill: "acme:variance",
+      callerId: CALLER,
+      ...PLAIN,
+      files: filesOf({ file_ledger: ["ledger.csv", "account,amount\n"] }),
+    });
+    expect(fileOf(withChecks, "prompt.md")).toBe("---\nallowed_tools: [Skill, Write, Read]\n---\nWrite the variance report.\n");
   });
 
   it("lists each mocked server's tools as the turn offered them, in _tools.json, and notes what it could not", async () => {
@@ -363,6 +397,7 @@ describe("a case keeps the files its conversation was sent", () => {
     expect(fileOf(built, "files/ledger.csv")).toBe("account,amount\nrent,1200\n");
     expect(fileOf(built, "files/notes.txt")).toBe("Q3");
     expect(fileOf(built, "case.yaml")).toBe('schema_version: "1.1"\nname: report\ncontext:\n  add_dirs:\n    - files\n');
+    expect(fileOf(built, "prompt.md")).toBe("---\nallowed_tools: [Read]\n---\nWrite the variance report.\n");
     expect(built.notes).toEqual([]);
     const suite = readEvalFolder(inMemoryPluginFiles(new Map(built.files.map((file) => [file.path, file.bytes]))));
     expect(suite.findings).toEqual([]);
@@ -603,9 +638,10 @@ describe("a case's rubric", () => {
     expectLoads(built);
   });
 
-  it("leaves a placeholder when nothing says what went wrong, and adds a skill check by name", async () => {
+  it("writes no FAIL line when nothing says what went wrong, and adds a skill check by name, with Skill listed for its try", async () => {
     const built = await failLine("thermos:refund-policy");
-    expect(fileOf(built, "graders/criteria.md")).toContain("FAIL if <what a wrong or missing response looks like>.\n");
+    expect(fileOf(built, "graders/criteria.md")).toBe("---\ntype: llm\n---\n\nPASS if <what a correct response contains>.\n");
+    expect(fileOf(built, "prompt.md")).toBe("---\nallowed_tools: [Skill]\n---\nRefund it.\n");
     expect(fileOf(built, "graders/skill-fired.md")).toBe(
       "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?refund-policy\"'\n---\n",
     );

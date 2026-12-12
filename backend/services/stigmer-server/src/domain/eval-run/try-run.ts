@@ -25,9 +25,20 @@
  *   - `auto_approve_all`: a try never stops to ask, as in the format;
  *   - `max_tool_rounds` from the case's `max_turns`, clamped to the run's
  *     10 to 1000 (a case note says so when clamped);
- *   - the tools, as the format grants them: the case's `allowed_tools`
- *     that are in the read-only set, plus the eval run's `allow_tools`, as
- *     `tools`; `Skill` in `disallowed_tools` when the case does not list
+ *   - the tools (caseGrants): for a plugin's case, as the format grants
+ *     them, the case's `allowed_tools` that are in the read-only set; for
+ *     an Eval's case, every built-in tool it lists when the eval run's
+ *     creator may edit the Eval (stamped at create as the Eval's
+ *     `case_tools_granted`), since its try is the agent's own run in its
+ *     own sandbox, under the agent's own tool lists, which a try can only
+ *     narrow (the format's write gate guards a developer's own machine),
+ *     and the person starting it could have written that list themselves;
+ *     else the read-only ones alone, as for a plugin's case, so a person
+ *     who may only view an Eval never runs its write and shell tools
+ *     unasked; a non-read-only tool the case grants is named in a note;
+ *     and the eval run's `allow_tools`, as
+ *     `tools`. A case's MCP entry is granted by its mock or by
+ *     `allow_tools` alone, whatever the case's source; `Skill` in `disallowed_tools` when the case does not list
  *     it, since an allow-list without `Skill` keeps skills in Stigmer; and,
  *     unless the eval run runs real servers, each of the case's plugin's
  *     MCP servers disallowed, and every server of the other plugins a try
@@ -194,14 +205,59 @@ function mocksOf(evalCase: Pick<EvalCase, "mocks">, key: string): CaseMockServer
   return server !== undefined && server.tools.length > 0 ? server : undefined;
 }
 
+/**
+ * What decides how a case's own `allowed_tools` are granted (caseGrants):
+ * its source's kind, and for an Eval's case whether the eval run's creator
+ * may edit the Eval (its stamped `case_tools_granted`).
+ */
+export type CaseToolSource =
+  | { readonly kind: "plugin" }
+  | { readonly kind: "eval"; readonly caseToolsGranted: boolean };
+
+/**
+ * Whether a case's own `allowed_tools` entry `name` is granted without the
+ * eval run's `allow_tools` (the module header): a read-only tool always, as
+ * the format grants it; any other built-in tool only on an Eval's case whose
+ * eval run's creator may edit the Eval. Such a try is the agent's own run,
+ * in a sandbox of its own, under the agent's own tool lists, which a try's
+ * list can only narrow, and the person starting it could have written the
+ * list; the format keeps write tools behind `--allow-tools` because its run
+ * is on the developer's own machine. A try runs with `auto_approve_all`, so
+ * a person who may only view an Eval gets the format's rule: its author's
+ * write and shell tools never run in their tries unasked. A plugin's suite
+ * keeps the format's rule too, so a `claude plugin eval` line runs it the
+ * same.
+ */
+export function caseGrants(name: string, source: CaseToolSource): boolean {
+  if (READ_ONLY_EVAL_TOOLS.includes(name)) return true;
+  return source.kind === "eval" && source.caseToolsGranted && ownGrantable(name);
+}
+
+/** Whether an Eval's case could grant `name` itself: a built-in tool Stigmer runs, never an MCP entry. */
+function ownGrantable(name: string): boolean {
+  return !name.startsWith("mcp__") && runnable(name);
+}
+
+/** The note on a case whose own list grants `entry`, a tool outside the read-only set. */
+export function caseGrantedNote(entry: string): string {
+  return `${entry} granted by the case: the eval run's creator may edit this eval`;
+}
+
+/** The note on a case whose `entry` neither its own list nor the eval run's `allow_tools` grants. */
+export function notGrantedNote(entry: string, source: CaseToolSource): string {
+  return source.kind === "eval" && ownGrantable(baseName(entry))
+    ? `${entry} not granted: the eval run's creator may not edit this eval, and its allow_tools does not grant it`
+    : `${entry} not granted: the eval run's allow_tools does not grant it`;
+}
+
 export function tryToolsOf(
   evalCase: Pick<EvalCase, "allowedTools" | "mocks">,
   spec: Pick<EvalRunSpec, "allowTools" | "realMcpServers" | "allowRealServers">,
+  source: CaseToolSource,
   pluginServers: ReadonlyArray<PluginServer>,
   caseLoaded = true,
   otherServers: ReadonlyArray<PluginServer> = [],
 ): TryTools {
-  const readOnly = new Set(READ_ONLY_EVAL_TOOLS);
   const granted: string[] = [];
   const notes: string[] = [];
   const add = (entry: string): void => {
@@ -212,12 +268,13 @@ export function tryToolsOf(
   const allowedByEval = new Set(spec.allowTools.map(baseName));
   for (const entry of evalCase.allowedTools) {
     const name = baseName(entry);
-    if (readOnly.has(name)) {
+    if (caseGrants(name, source)) {
       add(entry);
+      if (!READ_ONLY_EVAL_TOOLS.includes(name) && !allowedByEval.has(name)) {
+        notes.push(caseGrantedNote(entry));
+      }
     } else if (!allowedByEval.has(name)) {
-      notes.push(
-        `${entry} not granted: the eval run's allow_tools does not grant it`,
-      );
+      notes.push(notGrantedNote(entry, source));
     }
   }
   for (const entry of spec.allowTools) {
@@ -247,16 +304,17 @@ export function tryToolsOf(
   };
 }
 
-/** Every note a case carries before it runs: the turn clamp and the tool grants. */
+/** Every note a case carries before it runs: the turn clamp and the tool grants, by its source's rule. */
 export function caseNotesOf(
   evalCase: Pick<EvalCase, "allowedTools" | "maxTurns" | "mocks" | "replays" | "context">,
   spec: Pick<EvalRunSpec, "allowTools" | "realMcpServers" | "allowRealServers">,
+  source: CaseToolSource,
 ): string[] {
   const rounds = toolRoundsOf(evalCase.maxTurns);
   const history = evalCase.context.historyFile;
   return [
     ...(rounds.note === undefined ? [] : [rounds.note]),
-    ...tryToolsOf(evalCase, spec, []).notes,
+    ...tryToolsOf(evalCase, spec, source, []).notes,
     ...(history === undefined ? [] : [`resumed from ${history}`]),
     ...(evalCase.replays && !spec.realMcpServers ? [REPLAYS_NOT_READ_NOTE] : []),
   ];
@@ -327,6 +385,8 @@ export type CaseSource =
       readonly evalId: string;
       /** The archive digest the eval run stamped; the suite is the archive's root. */
       readonly digest: string;
+      /** Whether the eval run's creator may edit the Eval, as create stamped it (caseGrants). */
+      readonly caseToolsGranted: boolean;
     };
 
 /** Whether the case's own source is in the try's arm: an Eval always is, a plugin unless the arm leaves it out. */
@@ -486,7 +546,7 @@ export function tryRunRequest(input: {
   readonly source: CaseSource;
 }): Run {
   const caseLoaded = caseLoadedIn(input.source, input.attachment);
-  const tools = tryToolsOf(input.evalCase, input.spec, input.pluginServers, caseLoaded, input.otherServers);
+  const tools = tryToolsOf(input.evalCase, input.spec, input.source, input.pluginServers, caseLoaded, input.otherServers);
   const caseContext = tryCaseContextOf({
     evalCase: input.evalCase,
     spec: input.spec,

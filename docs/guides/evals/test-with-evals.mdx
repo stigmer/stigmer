@@ -149,12 +149,18 @@ case's own files is not used, and the case notes so. When you name models, each
 case runs on each of them instead, without the Agent's tier and thinking
 choices, as any conversation that names a model does.
 
-A try may use the tools its case grants within the format's read-only set, plus
-the tools the eval run allows, within the Agent's own tool lists. No try stops
-to ask for approval. So the Agent's Skills, its hand-offs to subagents and any
-other tool it works with run in a try only when the case lists them or the eval
-run allows them: name them in **Allowed tools** (`--allow-tools Skill Agent`),
-and the case's notes name each tool it asked for and did not get.
+A try may use the tools its case lists and the tools the eval run allows, within
+the Agent's own tool lists. A case of an Agent's eval is granted every built-in
+tool it lists, such as `Write`, when the person who starts the eval run may edit
+that eval; a case of a plugin's suite, and an eval you may only view, are
+granted only the format's read-only tools from their own list, as in Claude
+Code, and need the eval run to allow the rest. No try stops to ask for approval,
+so another person's eval never runs its `Write` or `Bash` in your tries unless
+you allow them. So the Agent's Skills, its hand-offs to subagents and any other
+tool it works with run in a try only when the case lists them or the eval run
+allows them: name them in **Allowed tools** (`--allow-tools Skill Agent`), and
+the case's notes name each tool it asked for and did not get, and each one
+beyond the read-only tools that it granted itself.
 
 A try never acts through a connection its case did not mock: the servers a case
 mocks answer from its mocks, and the Agent's other servers are off in its tries,
@@ -265,7 +271,7 @@ as each try finishes, then the table and a summary line.
 | `--threshold <0..1>`            | The score a case needs to pass; 1.0 by default                                                                              |
 | `--max-cost-usd <usd>`          | The eval run's cost limit; Stigmer requires one, so the CLI uses 5 when you give none and says so                           |
 | `-j, --concurrency <n>`         | Tries running at once, 1 to 8                                                                                               |
-| `--allow-tools <tools>`         | Tools every try may use beyond the case's own read-only list, in Claude Code's names                                        |
+| `--allow-tools <tools>`         | Tools every try may use beyond what its case grants itself, in Claude Code's names                                          |
 | `--judge-model <model>`         | The model for `llm` and `baseline` graders; the platform's default judge model otherwise                                    |
 | `--mocks record\|off`           | `record`, the default, answers MCP calls from the cases' mocks; `off` ignores the mocks and runs every server for real      |
 | `--real-mcp-servers`            | The same as `--mocks off`                                                                                                   |
@@ -499,6 +505,13 @@ reading the cases and not loaded, and the rest still runs.
 
 ## How Stigmer differs from claude plugin eval
 
+- **An Agent's eval grants every tool its case lists.** A case of an Agent's
+  eval that lists `Write` or `Bash` is granted it, with no `--allow-tools`, when
+  the person who starts the eval run may edit the eval: the try is the Agent's
+  own run, in a sandbox of its own, under the Agent's own tool lists. Claude
+  Code grants a case only its read-only tools, so the same case run there needs
+  `--allow-tools Write`. A plugin's suite, and an eval you may only view, follow
+  Claude Code's rule here too.
 - **A tool specifier grants the whole tool.** `--allow-tools "Bash(npm test *)"`
   grants `Bash`, because every Stigmer tool list reads a specifier that way.
   Each try runs in a fresh Workspace of its own.
@@ -584,7 +597,10 @@ ready to run:
 
 The case holds:
 
-- `prompt.md`: the request the run answered, as the Agent was given it;
+- `prompt.md`: the request the run answered, as the Agent was given it, with
+  `allowed_tools` listing the built-in tools the run used (a Skill it read is
+  `Skill`), plus `Skill` with `--skill` and `Read` when the case keeps the
+  conversation's files, so a try may do what the run did;
 - `history.jsonl` and `case.yaml`, when the run continued a conversation: the
   conversation before it, so the case resumes where the person was;
 - `files/` and `context.add_dirs` in `case.yaml`: the files the conversation was
@@ -609,8 +625,8 @@ The case holds:
   of what went wrong, else the AI judge's failing reason, else an eval run's
   failing check, else the comment you left with your own thumbs-down. When none
   of those says what went wrong (the run was never graded, or your thumbs-down
-  carried no comment), the FAIL line is a placeholder too,
-  `FAIL if <what a wrong or missing response looks like>.`;
+  carried no comment), the rubric has no FAIL line, and the PASS line alone
+  decides;
 - `graders/skill-fired.md` with `--skill`: a `tool_used: Skill` grader that
   passes when the try used that Skill.
 

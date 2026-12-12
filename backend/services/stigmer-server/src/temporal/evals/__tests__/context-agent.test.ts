@@ -137,9 +137,9 @@ describe("an eval run's context about an agent", () => {
     expect(others).toContainEqual(expect.objectContaining({ slug: "zendesk", key: "zendesk" }));
     const evalCase = { allowedTools: [], mocks: [] };
     const knobs = { allowTools: [], realMcpServers: false, allowRealServers: false };
-    expect(tryToolsOf(evalCase, knobs, [], true, others).disallowedTools).toContain("mcp__zendesk");
-    expect(tryToolsOf(evalCase, { ...knobs, realMcpServers: true }, [], true, others).disallowedTools).not.toContain("mcp__zendesk");
-    expect(tryToolsOf(evalCase, { ...knobs, allowRealServers: true }, [], true, others).disallowedTools).not.toContain("mcp__zendesk");
+    expect(tryToolsOf(evalCase, knobs, { kind: "eval", caseToolsGranted: true }, [], true, others).disallowedTools).toContain("mcp__zendesk");
+    expect(tryToolsOf(evalCase, { ...knobs, realMcpServers: true }, { kind: "eval", caseToolsGranted: true }, [], true, others).disallowedTools).not.toContain("mcp__zendesk");
+    expect(tryToolsOf(evalCase, { ...knobs, allowRealServers: true }, { kind: "eval", caseToolsGranted: true }, [], true, others).disallowedTools).not.toContain("mcp__zendesk");
   });
 
   it("is undefined for an eval run stored with no spec, reading no suite", async () => {
