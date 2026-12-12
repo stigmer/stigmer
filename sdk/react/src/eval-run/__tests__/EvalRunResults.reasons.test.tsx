@@ -78,18 +78,18 @@ describe("EvalRunResults: why a case failed, and not run yet", () => {
     await screen.findByRole("table");
     const { row, line } = rowsOf("never-wrote-the-report");
     expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0.00", "no"]);
-    expect(line).toBe("Failed on 3 of 3 tries: criteria: it asked which option to use and wrote no report file");
+    expect(line).toBe("Failed on 3 of 3 tries: it asked which option to use and wrote no report file");
   });
 
   it("lists each try of an opened case with its own result and reason, each opening its run", async () => {
     const onNavigateToRun = vi.fn();
     render(<EvalRunResults evalRunId="evr_1" onNavigateToRun={onNavigateToRun} />, { wrapper: wrap(RUNNING) });
     fireEvent.click(await screen.findByRole("button", { name: "never-wrote-the-report" }));
-    const tries = screen.getByRole("list", { name: "Tries on stigmer/claude-sonnet-4-6" });
+    const tries = screen.getByRole("list", { name: "Tries on claude-sonnet-4-6" });
     expect(within(tries).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Try 1 · failed · criteria: it asked which option to use and wrote no report fileOpen",
-      "Try 2 · failed · criteria: asked which option to use; no report fileOpen",
-      "Try 3 · failed · criteria: wrote a summary in chat and no report fileOpen",
+      "Try 1 · failed · it asked which option to use and wrote no report fileOpen",
+      "Try 2 · failed · asked which option to use; no report fileOpen",
+      "Try 3 · failed · wrote a summary in chat and no report fileOpen",
     ]);
     fireEvent.click(within(tries).getByRole("button", { name: "Open try 2" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_never-wrote-the-report_2");

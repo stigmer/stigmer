@@ -350,7 +350,7 @@ describe("Make a test case", () => {
     await save(panel);
     fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
     expect(await within(panel).findByText("Failed on 3 of 3 tries")).toBeDefined();
-    expect(within(panel).getByText("criteria: answered in chat and wrote no report file")).toBeDefined();
+    expect(within(panel).getByText("answered in chat and wrote no report file")).toBeDefined();
     expect(starts.map((input) => [input.org, input.agentId, input.caseGlob, input.maxCostUsd, input.cases?.[0]?.eval?.id])).toEqual([
       ["org_acme", "agt_1", CASE, 2, "evs_own"],
     ]);
@@ -696,7 +696,7 @@ describe("the answer remembers its test", () => {
     // The case was named from the request, so its name stands beside the title.
     expect(within(line).getByText(`· Overall Budget Status Check (${CASE}), in variance-reporter-evals`)).toBeDefined();
     // The failing check's own name leads its reason; nothing credits the judge.
-    expect(within(line).getByText("criteria: answered in chat and wrote no report file")).toBeDefined();
+    expect(within(line).getByText("answered in chat and wrote no report file")).toBeDefined();
     expect(within(line).queryByText(/The judge/)).toBeNull();
     fireEvent.click(within(line).getByRole("button", { name: "See the run" }));
     expect(onOpenEvalRun).toHaveBeenCalledWith("agt_1", "evr_1");

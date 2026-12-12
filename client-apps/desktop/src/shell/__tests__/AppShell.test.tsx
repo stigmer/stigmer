@@ -46,4 +46,23 @@ describe("AppShell", () => {
       true,
     ]);
   });
+
+  // jsdom lays nothing out, so the rule is pinned by its cause: a scroll
+  // region that is not positioned lets a positioned descendant (every
+  // screen-reader-only span) escape its overflow and make the document
+  // taller than the window (stigmer#3765; the console's e2e layout spec
+  // measures the same rule in a real browser).
+  it("positions the page's scroll region, so nothing inside it can scroll the document", () => {
+    render(
+      <MemoryRouter initialEntries={["/sessions/s1"]}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/sessions/:id" element={<p>the conversation</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    const region = screen.getByText("the conversation").parentElement;
+    expect(region?.className.split(/\s+/)).toEqual(expect.arrayContaining(["relative", "overflow-y-auto"]));
+  });
 });

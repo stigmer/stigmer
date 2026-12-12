@@ -843,35 +843,41 @@ start at the same moment share the node's cores, and on one such node
 for one alone. Under gVisor each setting is also the sandbox's ceiling, so a
 smaller CPU value fits more Sessions on a worker and slows each busy turn, and
 the runner's own start, to that share of a core. Substrate requires both limits,
-so the CPU setting can't be 0. On one machine (2026-11-19, a local cluster with
-room to spare), 1000 against 2000 left a lone Session's start unchanged at about
-5 s, made five Sessions starting at once take about 1.9 s longer at the median
-(6.5 s against 4.6 s), and doubled the time of work spread across two processes
-(1.6 s against 0.8 s); work in one process took the same. A sandbox that reaches
-its memory ceiling is stopped whole by Substrate, not one command in it. The
-turn that ran the command then ends, about two minutes after the stop, with stop
-cause `failed`, stop detail `sandbox_out_of_memory` and an error that says the
-sandbox ran out of memory; it isn't run again, since the same command would be
-stopped the same way. The sandbox goes back to its last snapshot in storage. A
-sleep's snapshot is copied to storage in the background, so files changed since
-an earlier sleep, or since the sandbox started, may be gone, and with them the
-conversation's own history, which open source keeps in the agent's home. The
-conversation's next message wakes the sandbox as usual. So lower the memory
-setting only with room for the largest build or install your agents run.
-Changing either setting makes a new template: an awake Session on the old one
-sleeps as soon as it isn't busy, and wakes on the new one at its next message. A
-worker full of idle Sessions still takes a new run: one of them sleeps to make
-room for it, so a worker's count limits how many Sessions work at once, not how
-many people have open conversations.
+so the CPU setting can't be 0. A size larger than every worker can hold never
+fits: on Substrate v1.1 the run's error says so and names the two settings, and
+on v1.0 the run waits for room as it would on full workers. On one machine
+(2026-11-19, a local cluster with room to spare), 1000 against 2000 left a lone
+Session's start unchanged at about 5 s, made five Sessions starting at once take
+about 1.9 s longer at the median (6.5 s against 4.6 s), and doubled the time of
+work spread across two processes (1.6 s against 0.8 s); work in one process took
+the same. A sandbox that reaches its memory ceiling is stopped whole by
+Substrate, not one command in it. The turn that ran the command then ends, about
+two minutes after the stop, with stop cause `failed`, stop detail
+`sandbox_out_of_memory` and an error that says the sandbox ran out of memory; it
+isn't run again, since the same command would be stopped the same way. The
+sandbox goes back to its last snapshot in storage. A sleep's snapshot is copied
+to storage in the background, so files changed since an earlier sleep, or since
+the sandbox started, may be gone, and with them the conversation's own history,
+which open source keeps in the agent's home. The conversation's next message
+wakes the sandbox as usual. So lower the memory setting only with room for the
+largest build or install your agents run. Changing either setting makes a new
+template: an awake Session on the old one sleeps as soon as it isn't busy, and
+wakes on the new one at its next message. A worker full of idle Sessions still
+takes a new run: one of them sleeps to make room for it, so a worker's count
+limits how many Sessions work at once, not how many people have open
+conversations.
 
 What the driver needs:
 
-- **Agent Substrate v1.0.0, exactly.** Substrate refuses fields it doesn't know,
-  so the server speaks the one release its stubs were generated from, and v1.0.0
-  moved its API to the `substrate.ateapi.v1` package, so a server built for an
-  earlier release can't call it at all. Install it from a v1.0.0 checkout with
-  Substrate's published images:
-  `go run ./cmd/ate-setup deploy ate-system --image-repo ghcr.io/agent-substrate/substrate --image-tag v1.0.0 --credential-provider='{"enabled":false}'`,
+- **Agent Substrate v1.0.x or v1.1.x.** The server's calls are generated from
+  Substrate v1.0.0, and Substrate upgrades the programs that call it last: an
+  older client talking to a newer control plane is a supported pair, one minor
+  release apart, and a newer client talking to an older one isn't. So the server
+  runs against v1.0 and v1.1, and never against a release before 1.0: v1.0.0
+  moved the API to the `substrate.ateapi.v1` package, so a server built for an
+  earlier release can't call it at all. Install it from a checkout of the
+  release with Substrate's published images, v1.0.1 here:
+  `go run ./cmd/ate-setup deploy ate-system --image-repo ghcr.io/agent-substrate/substrate --image-tag v1.0.1 --credential-provider='{"enabled":false}'`,
   with the flags below and Substrate's own storage settings
   (`--storage-bucket-name`, or `--snapshot-location`). `ate-setup` requires a
   credential provider; Stigmer turns it off, because the server pushes a
@@ -879,16 +885,17 @@ What the driver needs:
   before 1.0 is a reinstall: the new install starts with no actors, so every
   Session's sandbox starts again empty at its next turn. Upgrade the server in
   the same window. From 1.0, you upgrade Substrate one minor release at a time,
-  in place, and each move takes the Stigmer release that names the new Substrate
-  release here, deployed in the same window: a server runs only against the
-  Substrate release this guide names, and against any other the first Session
-  fails with a message naming both releases. On GKE, the install also needs a
-  service account of its own for snapshot transfers
-  (`--snapshot-transfer-gsa-name`) and an asset bucket beside the snapshot
-  bucket, which `tools/setup-gcp create bucket` and `create iam` in
+  in place, Substrate first and Stigmer after: the server you run keeps working
+  on the next minor release, and a later Stigmer release, naming the next range
+  here, follows once your Substrate has moved. Against a release outside the
+  range this guide names, the first Session fails with a message naming the
+  releases the server runs against. On GKE, the install also needs a service
+  account of its own for snapshot transfers (`--snapshot-transfer-gsa-name`) and
+  an asset bucket beside the snapshot bucket, which
+  `tools/setup-gcp create bucket` and `create iam` in
   [substrate-gke](https://github.com/ai-on-gke/substrate-gke/blob/main/tools/setup-gcp/README.md)
   make (Substrate's
-  [operator install guide](https://github.com/agent-substrate/substrate/blob/v1.0.0/docs/guides/operator-install.md)).
+  [operator install guide](https://github.com/agent-substrate/substrate/blob/v1.0.1/docs/guides/operator-install.md)).
   Add `--sandbox-classes=gvisor` unless you also run microVM sandboxes.
 - **Its Control API**: `STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT` (an `https://`
   URL; in the cluster, `https://api.ate-system.svc:443`), the CA that signs it
