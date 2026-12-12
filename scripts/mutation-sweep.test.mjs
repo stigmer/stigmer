@@ -323,6 +323,22 @@ test("a disable comment without a reason is listed; one with a reason, and a res
   assert.ok(hasWork(summary));
 });
 
+test("a block-comment disable without a reason is listed, inline or not", () => {
+  const source = [
+    "/* Stryker disable next-line BlockStatement */",
+    "} catch /* Stryker disable next-line BlockStatement: a catch block needs it here */ {",
+    "/* Stryker disable all: known */",
+    "/* Stryker disable next-line EqualityOperator */ const y = 1;",
+    "/* Stryker disable next-line EqualityOperator: a star * is fine */",
+    "/* Stryker disable next-line",
+    "   Rule: */",
+  ].join("\n");
+  assert.deepEqual(
+    reasonlessDisables(source).map((d) => d.line),
+    [1, 4, 6],
+  );
+});
+
 test("a refuted finding is dropped and counted caught; a confirmed one is marked", () => {
   const mutants = [mutant("1", "Survived", "EqualityOperator", 2, 21, 28, "cap >= 0"), mutant("2", "Survived", "LogicalOperator", 2, 7, 28, "used < cap || cap > 0")];
   const first = summarize(report(mutants), "pkg");
