@@ -103,7 +103,7 @@ function contextOf(compared: boolean): EvalContext {
     loaded: [attachedPluginOf(thermos, PLUGIN_DIGEST)],
     comparedPluginId: compared ? "plg_thermos" : undefined,
     ownServers: [{ slug: "billing", key: "billing", home: { kind: "agent", agentId: "agt_1", server: "billing" } }],
-    sources: [{ kind: "eval", eval: evalRow, digest: DIGEST, files: { entries: [], read: () => new Uint8Array() }, suite: suite([evalCaseRow]), evalIndex: 0 }],
+    sources: [{ kind: "eval", eval: evalRow, digest: DIGEST, files: { entries: [], read: () => new Uint8Array() }, suite: suite([evalCaseRow]), evalIndex: 0, caseToolsGranted: true }],
     caseSources: [0],
     matrix: {
       cases: [{ evalCase: evalCaseRow, targets: [{ target: { harness: Harness.STIGMER, modelName: "" }, runs: 1 }] }],
@@ -146,7 +146,7 @@ describe("an Eval's case on its agent", () => {
       pluginServers: caseServersOf(context, 0, "with") ?? [],
       otherServers: otherServersOf(context, 0),
       attachment,
-      source: { kind: "eval", evalId: "evs_1", digest: DIGEST },
+      source: { kind: "eval", evalId: "evs_1", digest: DIGEST, caseToolsGranted: true },
     });
     const caseContext = run.spec?.evalCase;
     expect([caseContext?.evalId, caseContext?.evalDigest, caseContext?.pluginId, caseContext?.suiteDir]).toEqual(["evs_1", DIGEST, "", ""]);

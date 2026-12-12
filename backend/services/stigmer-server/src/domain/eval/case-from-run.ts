@@ -15,8 +15,9 @@
  *     `evalTraceOf`: a read of a mounted skill is `Skill`), in first-use
  *     order, with `Skill` when the case checks a skill fired and `Read`
  *     when it brings the conversation's files: a try grants an agent's
- *     Eval every built-in tool its case lists (../eval-run/try-run.ts
- *     `caseGrants`), so the test's try may do what the answer did. MCP
+ *     Eval every built-in tool its case lists when the person running it
+ *     may edit the Eval (../eval-run/try-run.ts `caseGrants`), so the
+ *     builder's test may do what the answer did. MCP
  *     calls stay off the list: their mocks answer them. With nothing to
  *     list, the block is empty and the try gets the format's default;
  *   - `history.jsonl` and `case.yaml` (`context.history_file`), when the

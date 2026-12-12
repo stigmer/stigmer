@@ -86,12 +86,17 @@ const facts = { org: "acme", id: "plg_1", slug: "thermos", digest: "sha256:0123a
 const onPlugin = (arm: "with" | "without") =>
   tryAttachment({ agent: undefined, plugins: [facts], comparedPluginId: facts.id }, arm);
 
+/** A plugin's case, and an Eval's case whose eval run's creator may edit the Eval or may only view it (try-run.ts caseGrants). */
+const PLUGIN_CASE = { kind: "plugin" } as const;
+const EDITED_EVAL = { kind: "eval", caseToolsGranted: true } as const;
+const VIEWED_EVAL = { kind: "eval", caseToolsGranted: false } as const;
+
 describe("a try's tools", () => {
   it("grants the case's read-only tools and the eval's, and withholds Skill unless listed", () => {
     const tools = tryToolsOf(
       evalCase({ allowedTools: ["Read", "Grep", "Bash"] }),
       spec({ allowTools: ["Write"] }),
-      "plugin",
+      PLUGIN_CASE,
       [],
     );
     expect(tools.tools).toEqual(["Read", "Grep", "Write"]);
@@ -107,7 +112,7 @@ describe("a try's tools", () => {
         allowedTools: ["Read", "Skill", "AskUserQuestion", "NotebookRead"],
       }),
       spec(),
-      "plugin",
+      PLUGIN_CASE,
       [],
     );
     expect(tools.tools).toEqual(["Read", "Skill"]);
@@ -119,44 +124,62 @@ describe("a try's tools", () => {
     // tool every engine's main loop has that acts on nothing outside the
     // run: the engines' extras and any other MCP server are out of scope,
     // as for a read-only case.
-    const none = tryToolsOf(evalCase(), spec(), "plugin", [GITHUB, JIRA]);
+    const none = tryToolsOf(evalCase(), spec(), PLUGIN_CASE, [GITHUB, JIRA]);
     expect(none.tools).toEqual(["TodoWrite"]);
     expect(none.disallowedTools).toEqual([
       "Skill",
       `mcp__${SEGMENT}`,
       "mcp__plugin_thermos_jira",
     ]);
-    const read = tryToolsOf(evalCase({ allowedTools: ["Read"] }), spec(), "plugin", [GITHUB, JIRA]);
+    const read = tryToolsOf(evalCase({ allowedTools: ["Read"] }), spec(), PLUGIN_CASE, [GITHUB, JIRA]);
     expect(read.disallowedTools).toEqual(none.disallowedTools);
     const real = tryToolsOf(
       evalCase({ allowedTools: ["Skill"] }),
       spec({ realMcpServers: true, allowTools: [`mcp__${SEGMENT}__*`] }),
-      "plugin",
+      PLUGIN_CASE,
       [GITHUB],
     );
     expect(real.tools).toEqual(["Skill", `mcp__${SEGMENT}__*`]);
     expect(real.disallowedTools).toEqual([]);
   });
 
-  it("grants an agent's eval every built-in tool its case lists, and a plugin's suite only the read-only ones, the notes agreeing", () => {
+  it("grants an eval's case every built-in tool it lists when the eval run's creator may edit the eval, else the read-only ones, as a plugin's suite; the notes agreeing", () => {
     // An Eval's try is the agent's own run in its own sandbox, under the
-    // agent's tool lists, which a try can only narrow; a plugin's suite
-    // keeps the format's rule, its write tools granted by allow_tools.
+    // agent's tool lists, which a try can only narrow, and it runs with
+    // auto_approve_all: its case's write and shell tools reach only the
+    // tries of a person who could have changed the Eval. A person who may
+    // only view it, and a plugin's suite, keep the format's rule, their
+    // write tools granted by allow_tools.
     const listed = evalCase({ allowedTools: ["Read", "Write", "Bash(git *)", "mcp__billing__refund"] });
-    const ofEval = tryToolsOf(listed, spec(), "eval", []);
-    expect(ofEval.tools).toEqual(["Read", "Write", "Bash(git *)"]);
-    expect(ofEval.disallowedTools).toEqual(["Skill"]);
-    expect(ofEval.notes).toEqual(["mcp__billing__refund not granted: the eval run's allow_tools does not grant it"]);
-    expect(caseNotesOf(listed, spec(), "eval")).toEqual(ofEval.notes);
-    const ofPlugin = tryToolsOf(listed, spec(), "plugin", []);
+    const ofEditor = tryToolsOf(listed, spec(), EDITED_EVAL, []);
+    expect(ofEditor.tools).toEqual(["Read", "Write", "Bash(git *)"]);
+    expect(ofEditor.disallowedTools).toEqual(["Skill"]);
+    expect(ofEditor.notes).toEqual([
+      "Write granted by the case: the eval run's creator may edit this eval",
+      "Bash(git *) granted by the case: the eval run's creator may edit this eval",
+      "mcp__billing__refund not granted: the eval run's allow_tools does not grant it",
+    ]);
+    expect(caseNotesOf(listed, spec(), EDITED_EVAL)).toEqual(ofEditor.notes);
+    const ofViewer = tryToolsOf(listed, spec(), VIEWED_EVAL, []);
+    expect(ofViewer.tools).toEqual(["Read"]);
+    expect(ofViewer.notes).toEqual([
+      "Write not granted: the eval run's creator may not edit this eval, and its allow_tools does not grant it",
+      "Bash(git *) not granted: the eval run's creator may not edit this eval, and its allow_tools does not grant it",
+      "mcp__billing__refund not granted: the eval run's allow_tools does not grant it",
+    ]);
+    expect(caseNotesOf(listed, spec(), VIEWED_EVAL)).toEqual(ofViewer.notes);
+    // The viewer's own allow_tools still grants, with no note.
+    expect(tryToolsOf(listed, spec({ allowTools: ["Write"] }), VIEWED_EVAL, []).tools).toEqual(["Read", "Write"]);
+    const ofPlugin = tryToolsOf(listed, spec(), PLUGIN_CASE, []);
     expect(ofPlugin.tools).toEqual(["Read"]);
     expect(ofPlugin.notes).toEqual([
       "Write not granted: the eval run's allow_tools does not grant it",
       "Bash(git *) not granted: the eval run's allow_tools does not grant it",
       "mcp__billing__refund not granted: the eval run's allow_tools does not grant it",
     ]);
-    expect(caseNotesOf(listed, spec(), "plugin")).toEqual(ofPlugin.notes);
-    expect(tryToolsOf(evalCase({ allowedTools: ["Write", "Skill"] }), spec(), "eval", [])).toEqual({
+    expect(caseNotesOf(listed, spec(), PLUGIN_CASE)).toEqual(ofPlugin.notes);
+    // A tool the eval run's allow_tools grants as well needs no note; Skill is read-only.
+    expect(tryToolsOf(evalCase({ allowedTools: ["Write", "Skill"] }), spec({ allowTools: ["Write"] }), EDITED_EVAL, [])).toEqual({
       tools: ["Write", "Skill"],
       disallowedTools: [],
       notes: [],
@@ -171,7 +194,7 @@ describe("a try's tools", () => {
     expect(toolRoundsOf(200)).toEqual({ rounds: 200 });
     expect(toolRoundsOf(5000).rounds).toBe(1000);
     expect(
-      caseNotesOf(evalCase({ maxTurns: 3, allowedTools: ["Edit"] }), spec(), "plugin"),
+      caseNotesOf(evalCase({ maxTurns: 3, allowedTools: ["Edit"] }), spec(), PLUGIN_CASE),
     ).toHaveLength(2);
   });
 });
@@ -369,16 +392,16 @@ describe("a case's mocks and context", () => {
   });
 
   it("grants each mocked tool while the case's plugin is loaded and leaves its server off the deny-list", () => {
-    const withArm = tryToolsOf(mocked, spec(), "plugin", [TRACKER, GITHUB], true);
+    const withArm = tryToolsOf(mocked, spec(), PLUGIN_CASE, [TRACKER, GITHUB], true);
     expect(withArm.tools).toEqual(["mcp__tracker-acme__close_issue", "mcp__tracker-acme__create_issue"]);
     expect(withArm.disallowedTools).toEqual(["Skill", `mcp__${SEGMENT}`]);
-    const without = tryToolsOf(mocked, spec(), "plugin", [TRACKER, GITHUB], false);
+    const without = tryToolsOf(mocked, spec(), PLUGIN_CASE, [TRACKER, GITHUB], false);
     expect(without.tools).toEqual(["TodoWrite"]);
     expect(without.disallowedTools).toEqual(["Skill", `mcp__${SEGMENT}`]);
   });
 
   it("starts the unmocked servers with allow_real_servers, their tools granted only by allow_tools", () => {
-    const tools = tryToolsOf(mocked, spec({ allowRealServers: true }), "plugin", [TRACKER, GITHUB], true);
+    const tools = tryToolsOf(mocked, spec({ allowRealServers: true }), PLUGIN_CASE, [TRACKER, GITHUB], true);
     expect(tools.disallowedTools).toEqual(["Skill"]);
     expect(tools.tools).not.toContain(`mcp__${SEGMENT}`);
   });
@@ -473,7 +496,7 @@ describe("a case's mocks and context", () => {
   });
 
   it("notes a resumed conversation and adopted replays", () => {
-    expect(caseNotesOf(evalCase({ context: { addDirs: [], historyFile: "h.jsonl" }, replays: true }), spec(), "plugin")).toEqual([
+    expect(caseNotesOf(evalCase({ context: { addDirs: [], historyFile: "h.jsonl" }, replays: true }), spec(), PLUGIN_CASE)).toEqual([
       "resumed from h.jsonl",
       REPLAYS_NOT_READ_NOTE,
     ]);

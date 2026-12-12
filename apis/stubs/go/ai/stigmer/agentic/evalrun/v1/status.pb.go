@@ -501,9 +501,16 @@ type EvalRunEval struct {
 	// The Eval's cases, in directory order, each with its results.
 	Cases []*EvalRunCase `protobuf:"bytes,5,rep,name=cases,proto3" json:"cases,omitempty"`
 	// This Eval's totals.
-	Aggregates    *EvalRunAggregates `protobuf:"bytes,6,opt,name=aggregates,proto3" json:"aggregates,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Aggregates *EvalRunAggregates `protobuf:"bytes,6,opt,name=aggregates,proto3" json:"aggregates,omitempty"`
+	// Whether the Eval's cases are granted every built-in tool their own
+	// allowed_tools lists: true when the eval run's creator may edit the
+	// Eval, so a case's tools reach only the tries of a person who could
+	// have changed them. False, a case is granted only its read-only tools,
+	// as a plugin's case is, and the rest come from allow_tools; each case's
+	// notes say which.
+	CaseToolsGranted bool `protobuf:"varint,7,opt,name=case_tools_granted,json=caseToolsGranted,proto3" json:"case_tools_granted,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *EvalRunEval) Reset() {
@@ -576,6 +583,13 @@ func (x *EvalRunEval) GetAggregates() *EvalRunAggregates {
 		return x.Aggregates
 	}
 	return nil
+}
+
+func (x *EvalRunEval) GetCaseToolsGranted() bool {
+	if x != nil {
+		return x.CaseToolsGranted
+	}
+	return false
 }
 
 // EvalRunCase is one case of the suite and its results.
@@ -1259,7 +1273,7 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\x05cases\x18\a \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunCaseR\x05cases\x12P\n" +
 	"\n" +
 	"aggregates\x18\b \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
-	"aggregates\"\x9e\x02\n" +
+	"aggregates\"\xcc\x02\n" +
 	"\vEvalRunEval\x12\x17\n" +
 	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1b\n" +
 	"\teval_slug\x18\x02 \x01(\tR\bevalSlug\x12\x1f\n" +
@@ -1269,7 +1283,8 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\x05cases\x18\x05 \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunCaseR\x05cases\x12P\n" +
 	"\n" +
 	"aggregates\x18\x06 \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
-	"aggregates\"\xbe\x02\n" +
+	"aggregates\x12,\n" +
+	"\x12case_tools_granted\x18\a \x01(\bR\x10caseToolsGranted\"\xbe\x02\n" +
 	"\vEvalRunCase\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +

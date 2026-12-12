@@ -49,7 +49,7 @@ import type { Logger } from "../../boot/logger.js";
 import { EVAL_RUN_SUITES_UNREADABLE_ERROR } from "../../domain/eval-run/constants.js";
 import type { PlannedCase } from "../../domain/eval-run/matrix.js";
 import { caseNotesOf, mockedServersOf } from "../../domain/eval-run/try-run.js";
-import type { CaseSource, PluginServer } from "../../domain/eval-run/try-run.js";
+import type { CaseToolSource, PluginServer } from "../../domain/eval-run/try-run.js";
 import type { Store } from "../../store/interface.js";
 import { evalRunStatusBook } from "./run-status.js";
 import { SKIP_WRITE } from "./status-book.js";
@@ -279,7 +279,7 @@ export function skeletonCaseOf(
   planned: PlannedCase,
   spec: Parameters<typeof caseNotesOf>[1] | undefined,
   servers: ReadonlyArray<PluginServer>,
-  source: CaseSource["kind"],
+  source: CaseToolSource,
   twoArms: boolean,
   extraNotes: ReadonlyArray<string> = [],
 ): EvalRunCase {
@@ -303,7 +303,7 @@ export function skeletonCaseOf(
         : [],
     mockedServers:
       planned.notRunReason === undefined && spec !== undefined
-        ? mockedServersOf(planned.evalCase, spec, servers, source === "eval")
+        ? mockedServersOf(planned.evalCase, spec, servers, source.kind === "eval")
         : [],
     targets: planned.targets.map((target) =>
       create(EvalRunCaseTargetSchema, {

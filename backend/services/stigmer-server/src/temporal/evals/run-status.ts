@@ -106,7 +106,7 @@ export function writeSkeleton(status: EvalRunStatus, context: EvalContext): void
         planned,
         spec,
         servers,
-        source.kind,
+        source,
         context.twoArms,
         runsAgentModel ? caseModelNotes(planned.evalCase) : [],
       ),
