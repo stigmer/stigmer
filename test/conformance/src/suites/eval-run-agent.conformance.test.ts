@@ -58,7 +58,9 @@
 // organization's viewer of an agent its parent shares gets an empty
 // listByAgent and is refused get, because a try spends the parent's money.
 // On the same lane a member runs an organization Eval on an agent of their
-// own, and naming another person's private Eval is refused exactly as an
+// own, its cases' own tools not granted, since the member may view the Eval
+// and not edit it (a try runs unasked, so another person's write and shell
+// tools never run in it); and naming another person's private Eval is refused exactly as an
 // Eval that is not there (INVALID_ARGUMENT, the same sentence), so a
 // refusal never tells a private Eval exists.
 // A target with no enforcing lane skips those arms visibly. The relations
@@ -862,7 +864,7 @@ describe("EvalRun about an agent — who may run and read an eval run", () => {
     }
   });
 
-  it("[rpc:EvalRunCommandController.create] a member runs an organization Eval on an agent of their own; naming another person's private Eval is refused as an Eval that is not there", async (ctx) => {
+  it("[rpc:EvalRunCommandController.create] a member runs an organization Eval on an agent of their own, its cases' own tools not granted; naming another person's private Eval is refused as an Eval that is not there", async (ctx) => {
     const enforcing = await enforcingLaneOf(target);
     if (enforcing.lane === undefined) return ctx.skip(enforcing.reason);
     const lane = enforcing.lane;
@@ -887,6 +889,10 @@ describe("EvalRun about an agent — who may run and read an eval run", () => {
     expect(created.status?.evals.map((e) => e.evalId), "the member's eval run stamps the organization's Eval").toEqual([
       shared.metadata!.id,
     ]);
+    expect(
+      created.status?.evals.map((e) => e.caseToolsGranted),
+      "the member may view the Eval and not edit it, so its cases' own tools are not granted",
+    ).toEqual([false]);
 
     const hiddenSlug = hidden.metadata!.slug;
     const refused = await expectGrpcCode(

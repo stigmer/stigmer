@@ -27,8 +27,9 @@
 //     tools the answer used (`allowed_tools: [Write, Read]` in `prompt.md`),
 //     its rubric has no FAIL line (nothing said what went wrong), its try
 //     is told of the file as one the case brings and, an agent's eval
-//     granting every built-in tool its case lists, writes its own report
-//     with no `allow_tools`; the judge reads the PASS sentence, and a try
+//     granting every built-in tool its case lists to a person who may edit
+//     it (the eval run stamps `case_tools_granted`, and the case's notes
+//     name the tool), writes its own report with no `allow_tools`; the judge reads the PASS sentence, and a try
 //     the judge fails says why on its slot (`failure`).
 //
 // The refusals that need no finished run are Class A's
@@ -346,7 +347,10 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;
     expect([attempt?.state, attempt?.score], why).toEqual([EvalRunTryState.graded, 0]);
     expect(attempt?.failure).toMatch(/^criteria: .*The judge's failed vote\.$/);
-    // No allow_tools on the eval run: the case's own list grants Write.
+    // No allow_tools on the eval run: the case's own list grants Write, as
+    // its creator may edit the Eval, and the case's notes say so.
+    expect(ended.status?.evals[0]?.caseToolsGranted, "the Eval's creator may edit it").toBe(true);
+    expect(ended.status?.evals[0]?.cases[0]?.notes).toContain("Write granted by the case: the eval run's creator may edit this eval");
     const tryRun = await clients.agentExecutionQuery.get({ value: attempt?.runId ?? "" });
     expect(tryRun.spec?.tools, "the try is granted the tools its case lists").toEqual(expect.arrayContaining(["Write", "Read"]));
     const written = mock.scriptedRequests().flatMap((request) => toolResultsOf(request.body)).find((result) => result.tool_use_id === "call_try_write");

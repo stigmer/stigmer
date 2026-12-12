@@ -151,13 +151,16 @@ choices, as any conversation that names a model does.
 
 A try may use the tools its case lists and the tools the eval run allows, within
 the Agent's own tool lists. A case of an Agent's eval is granted every built-in
-tool it lists, such as `Write`; a case of a plugin's suite is granted only the
-format's read-only tools from its own list, as in Claude Code, and needs the
-eval run to allow the rest. No try stops to ask for approval. So the Agent's
-Skills, its hand-offs to subagents and any other tool it works with run in a try
-only when the case lists them or the eval run allows them: name them in
-**Allowed tools** (`--allow-tools Skill Agent`), and the case's notes name each
-tool it asked for and did not get.
+tool it lists, such as `Write`, when the person who starts the eval run may edit
+that eval; a case of a plugin's suite, and an eval you may only view, are
+granted only the format's read-only tools from their own list, as in Claude
+Code, and need the eval run to allow the rest. No try stops to ask for approval,
+so another person's eval never runs its `Write` or `Bash` in your tries unless
+you allow them. So the Agent's Skills, its hand-offs to subagents and any other
+tool it works with run in a try only when the case lists them or the eval run
+allows them: name them in **Allowed tools** (`--allow-tools Skill Agent`), and
+the case's notes name each tool it asked for and did not get, and each one
+beyond the read-only tools that it granted itself.
 
 A try never acts through a connection its case did not mock: the servers a case
 mocks answer from its mocks, and the Agent's other servers are off in its tries,
@@ -503,11 +506,12 @@ reading the cases and not loaded, and the rest still runs.
 ## How Stigmer differs from claude plugin eval
 
 - **An Agent's eval grants every tool its case lists.** A case of an Agent's
-  eval that lists `Write` or `Bash` is granted it, with no `--allow-tools`: the
-  try is the Agent's own run, in a sandbox of its own, under the Agent's own
-  tool lists. Claude Code grants a case only its read-only tools, so the same
-  case run there needs `--allow-tools Write`. A plugin's suite follows Claude
-  Code's rule here too.
+  eval that lists `Write` or `Bash` is granted it, with no `--allow-tools`, when
+  the person who starts the eval run may edit the eval: the try is the Agent's
+  own run, in a sandbox of its own, under the Agent's own tool lists. Claude
+  Code grants a case only its read-only tools, so the same case run there needs
+  `--allow-tools Write`. A plugin's suite, and an eval you may only view, follow
+  Claude Code's rule here too.
 - **A tool specifier grants the whole tool.** `--allow-tools "Bash(npm test *)"`
   grants `Bash`, because every Stigmer tool list reads a specifier that way.
   Each try runs in a fresh Workspace of its own.
