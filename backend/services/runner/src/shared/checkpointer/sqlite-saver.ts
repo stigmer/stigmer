@@ -262,10 +262,9 @@ export class SqliteCheckpointRows implements CheckpointRows {
   private writesOf(row: CheckpointRow): WriteRow[] {
     return this.db
       .prepare(
-        `SELECT task_id, channel, type, value
+        `SELECT task_id, idx, channel, type, value
          FROM writes
-         WHERE thread_id = ? AND checkpoint_ns = ? AND checkpoint_id = ?
-         ORDER BY task_id, idx`,
+         WHERE thread_id = ? AND checkpoint_ns = ? AND checkpoint_id = ?`,
       )
       .all(row.thread_id, row.checkpoint_ns, row.checkpoint_id) as unknown as WriteRow[];
   }
