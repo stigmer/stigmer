@@ -30,9 +30,10 @@
  * Recording a fixture (only on the engine that is about to be left behind,
  * before its upgrade lands; the same switch as the root net,
  * `hermetic/resume-across-engine-upgrade.test.ts`):
- *   RECORD_ENGINE_UPGRADE_FIXTURE=1 npx vitest run src/activities/execute-deep-agent/__tests__/subagent-parallel-gates.test.ts
- * The fixture's name never matches the root net's prefix, so that net does
- * not read it.
+ *   RECORD_ENGINE_UPGRADE_FIXTURE=1 npx vitest run src/activities/execute-deep-agent/__tests__/subagent-parallel-gates.test.ts -t "records the paused session"
+ * (the other arms are this engine's, and the filter leaves them out). The
+ * fixture's name never matches the root net's prefix, so that net does not
+ * read it.
  */
 
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -161,7 +162,7 @@ describe("a sub-agent's two gated calls at once", () => {
     writeFileSync(target, JSON.stringify(fixture, null, 2) + "\n");
   });
 
-  it.skipIf(RECORDING)("keeps both cards, and approving one and rejecting the other runs exactly the approved call, once", async () => {
+  it("keeps both cards, and approving one and rejecting the other runs exactly the approved call, once", async () => {
     const p = await buildParent(freshDbPath());
     await p.parent.invoke({ messages: [new HumanMessage({ content: "go" })] }, p.config);
     expect(readPendingInterrupts(await p.state()).map((c) => c.toolCallId).sort()).toEqual([WRITE_A.id, WRITE_B.id]);
@@ -173,7 +174,7 @@ describe("a sub-agent's two gated calls at once", () => {
     expect(readPendingInterrupts(await p.state())).toEqual([]);
   });
 
-  it.skipIf(RECORDING)("refuses unrun an approval that reaches another call's interrupt", async () => {
+  it("refuses unrun an approval that reaches another call's interrupt", async () => {
     const p = await buildParent(freshDbPath());
     await p.parent.invoke({ messages: [new HumanMessage({ content: "go" })] }, p.config);
     const cards = readPendingInterrupts(await p.state());
@@ -191,7 +192,7 @@ describe("a sub-agent's two gated calls at once", () => {
     expect(p.results).toEqual([MISDIRECTED_MESSAGE, MISDIRECTED_MESSAGE]);
   });
 
-  describe.skipIf(RECORDING).each(committedFixtures())("%s", (file) => {
+  describe.each(committedFixtures())("%s", (file) => {
     const fixture = JSON.parse(readFileSync(join(FIXTURE_DIR, file), "utf8")) as SubagentPausedFixture;
 
     it("resumes on this engine: the answered call runs once, the unanswered one comes back as a card", async () => {
