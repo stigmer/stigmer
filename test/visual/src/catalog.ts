@@ -454,7 +454,7 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case-saved",
-    title: "Session: Make a test case saved to the agent's own eval, its PASS and FAIL lines shown, with Run it now",
+    title: "Session: Make a test case saved to the agent's own eval, its PASS line shown and no FAIL row, since none was written, with Run it now",
     widths: ["desktop", "narrow"],
     opens: [
       { press: "Make a test case", role: "button" },
