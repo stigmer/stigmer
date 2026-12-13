@@ -7,10 +7,16 @@
  * 2. createErrorHintsMiddleware() — wrapToolCall middleware that catches
  *    tool execution errors and enriches the ToolMessage with hints.
  *
- * Zero external dependencies beyond LangChain messages.
+ * What it never catches: a graph pausing or ending is not a tool failing.
+ * A sub-agent's approval gate pauses by `interrupt()`, and the pause leaves
+ * the sub-agent graph through the parent's `task` tool as a LangGraph
+ * bubble-up, which must reach the parent's checkpoint so the person sees
+ * the card (stigmer#3793); a turn-boundary halt must end the turn unsaved.
+ * Both are rethrown.
  */
 
 import { ToolMessage } from "@langchain/core/messages";
+import { isGraphBubbleUp } from "@langchain/langgraph";
 import type { StigmerMiddleware } from "./types.js";
 import { isTurnBoundaryHalt } from "./turn-boundary.js";
 
@@ -114,7 +120,8 @@ export function enrichErrorMessage(toolName: string, error: string): string {
  * with the enriched error text instead of letting the error propagate
  * as a raw string. A sub-agent stopped at its model call is not a tool
  * failing: its `task` step must fail unsaved, so the halt is rethrown
- * (`turn-boundary.ts`).
+ * (`turn-boundary.ts`). A sub-agent paused at its approval gate is not one
+ * either: the interrupt is rethrown, as `otel-spans.ts` leaves it unmarked.
  */
 export function createErrorHintsMiddleware(): StigmerMiddleware {
   return {
@@ -124,7 +131,7 @@ export function createErrorHintsMiddleware(): StigmerMiddleware {
       try {
         return await handler(request);
       } catch (err: unknown) {
-        if (isTurnBoundaryHalt(err)) throw err;
+        if (isTurnBoundaryHalt(err) || isGraphBubbleUp(err)) throw err;
         const errorMessage = err instanceof Error ? err.message : String(err);
         const toolName = request.toolCall.name;
         const enriched = enrichErrorMessage(toolName, errorMessage);

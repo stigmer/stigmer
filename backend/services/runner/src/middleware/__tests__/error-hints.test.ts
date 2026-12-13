@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { ToolMessage } from "@langchain/core/messages";
+import { GraphInterrupt } from "@langchain/langgraph";
 import { enrichErrorMessage, createErrorHintsMiddleware } from "../error-hints.js";
 import { TurnBoundaryHalt } from "../turn-boundary.js";
 import type { ToolCallRequest } from "../types.js";
@@ -98,3 +99,10 @@ describe("createErrorHintsMiddleware and the turn boundary", () => {
   });
 });
 
+describe("createErrorHintsMiddleware and a sub-agent's pause", () => {
+  it("rethrows a sub-agent's approval interrupt so the parent pauses on the card (stigmer#3793)", async () => {
+    const pause = new GraphInterrupt([{ id: "intr-1", value: { tool_call_id: "call-sub-1", tool_name: "execute" } }]);
+    const handler = vi.fn(async () => { throw pause; });
+    await expect(createErrorHintsMiddleware().wrapToolCall!(makeRequest("task"), handler)).rejects.toBe(pause);
+  });
+});
