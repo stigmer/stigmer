@@ -275,6 +275,21 @@ describe("Make a test case", () => {
       ["run_1", ApiResourceKind.eval, "org_acme", "variance-reporter-evals", "", CASE, PASS, "it only asked which option I prefer"],
     ]);
     expect(within(panel).getByText(PASS)).toBeDefined();
+    expect(within(panel).getByText("FAIL")).toBeDefined();
+    expect(within(panel).getByText("it only asked which option I prefer")).toBeDefined();
+  });
+
+  it("shows no FAIL row for a test saved with What went wrong left empty, since the case may hold none", async () => {
+    const { mock, adds } = client();
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    await within(panel).findByText(/Saved to/);
+    expect(adds.map((req) => [req.passWhen, req.failWhen])).toEqual([[PASS, ""]]);
+    expect(within(panel).getByText("PASS")).toBeDefined();
+    expect(within(panel).queryByText("FAIL")).toBeNull();
+    expect(within(panel).queryByText(/as the case records it/)).toBeNull();
   });
 
   it("offers the organization's other evals with the agent's own first, and a new eval by name", async () => {
