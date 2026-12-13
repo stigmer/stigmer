@@ -63,8 +63,12 @@
  * otherwise stamp them as a side effect. Attribution is every call's.
  *
  * The scope, in LangGraph's v3 grammar (read at @langchain/langgraph 1.3.2,
- * and unchanged at 1.4.18 — the delegation, to-do, tool-call, structured-
- * output and approval-resume streams were recorded on both and compared;
+ * and unchanged at 1.4.18 and at 1.8.0 — the delegation, to-do, tool-call,
+ * structured-output and approval-resume streams were recorded on each and
+ * compared, and at 1.8.0 a sub-agent's approval paused and resumed too
+ * (`__tests__/hermetic/sub-agent-approval.test.ts`): 1.8.0 drops the paused
+ * `task` tool's `tool-error`, and core's bridge models stream a call's
+ * arguments as `tool-call-delta`, which this drops;
  * deepagents' own `createSubagentTransformer`, which this once mirrored, left
  * with deepagents 1.14 and langchain's `createAgent` registers its
  * successor): the root's model events arrive under

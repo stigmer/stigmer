@@ -61,7 +61,7 @@ import type { CheckpointRowsOp, CheckpointRowsReply } from "../shared/checkpoint
 import type { RuntimeFieldsWire, WireOffload, WireProjection, WireTurnInput } from "./codec.js";
 import type { HostFenceReport } from "./fence.js";
 
-export const AGENT_HOST_PROTOCOL_VERSION = 21;
+export const AGENT_HOST_PROTOCOL_VERSION = 22;
 
 /**
  * The largest single message either side sends or accepts. A turn's input

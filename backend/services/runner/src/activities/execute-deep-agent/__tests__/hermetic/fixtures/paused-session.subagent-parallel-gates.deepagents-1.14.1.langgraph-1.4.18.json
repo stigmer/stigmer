@@ -1,0 +1,180 @@
+{
+  "recordedWith": {
+    "deepagents": "1.14.1",
+    "@langchain/langgraph": "1.4.18",
+    "@langchain/langgraph-checkpoint": "1.1.5",
+    "@langchain/core": "1.2.20"
+  },
+  "threadId": "thread-subagent-parallel-gates",
+  "checkpoints": [
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f1f6c40-ec2b-63e0-8002-5925a2752e0d",
+      "parent_checkpoint_id": "1f1f6c40-ec26-65c0-8001-72a41e103e2c",
+      "type": "json",
+      "checkpoint": {
+        "encoding": "utf8",
+        "data": "{\"v\":4,\"id\":\"1f1f6c40-ec2b-63e0-8002-5925a2752e0d\",\"ts\":\"2026-12-13T07:08:54.686Z\",\"channel_values\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"go\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"18ce8d1e-7de5-4e62-b2c9-9fb4b43fcee5\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"structuredResponse\":{\"lc\":2,\"type\":\"undefined\"},\"__pregel_tasks\":[],\"branch:to:model_request\":null},\"channel_versions\":{\"__start__\":2,\"messages\":2,\"branch:to:FilesystemMiddleware.before_agent\":3,\"jumpTo\":4,\"branch:to:patchToolCallsMiddleware.before_agent\":4,\"branch:to:model_request\":4},\"versions_seen\":{\"__input__\":{},\"__start__\":{\"__start__\":1},\"FilesystemMiddleware.before_agent\":{\"branch:to:FilesystemMiddleware.before_agent\":2},\"patchToolCallsMiddleware.before_agent\":{\"branch:to:patchToolCallsMiddleware.before_agent\":3}}}"
+      },
+      "metadata": {
+        "encoding": "utf8",
+        "data": "{\"source\":\"loop\",\"step\":2,\"parents\":{}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f1f6c40-ec48-68a0-8003-f72e2f924af2",
+      "parent_checkpoint_id": "1f1f6c40-ec2b-63e0-8002-5925a2752e0d",
+      "type": "json",
+      "checkpoint": {
+        "encoding": "utf8",
+        "data": "{\"v\":4,\"id\":\"1f1f6c40-ec48-68a0-8003-f72e2f924af2\",\"ts\":\"2026-12-13T07:08:54.698Z\",\"channel_values\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"go\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"18ce8d1e-7de5-4e62-b2c9-9fb4b43fcee5\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"task_1\",\"name\":\"task\",\"args\":\"{\\\"description\\\":\\\"write both files\\\",\\\"subagent_type\\\":\\\"worker\\\"}\",\"index\":0}],\"tool_calls\":[{\"name\":\"task\",\"args\":{\"description\":\"write both files\",\"subagent_type\":\"worker\"},\"id\":\"task_1\",\"type\":\"tool_call\"}],\"id\":\"3930e62f-ad6b-40fe-b25f-4387b22cd762\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"structuredResponse\":{\"lc\":2,\"type\":\"undefined\"},\"__pregel_tasks\":[{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"go\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"18ce8d1e-7de5-4e62-b2c9-9fb4b43fcee5\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"task_1\",\"name\":\"task\",\"args\":\"{\\\"description\\\":\\\"write both files\\\",\\\"subagent_type\\\":\\\"worker\\\"}\",\"index\":0}],\"tool_calls\":[{\"name\":\"task\",\"args\":{\"description\":\"write both files\",\"subagent_type\":\"worker\"},\"id\":\"task_1\",\"type\":\"tool_call\"}],\"id\":\"3930e62f-ad6b-40fe-b25f-4387b22cd762\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"name\":\"task\",\"args\":{\"description\":\"write both files\",\"subagent_type\":\"worker\"},\"id\":\"task_1\",\"type\":\"tool_call\"}}}]},\"channel_versions\":{\"__start__\":2,\"messages\":5,\"branch:to:FilesystemMiddleware.before_agent\":3,\"jumpTo\":4,\"branch:to:patchToolCallsMiddleware.before_agent\":4,\"branch:to:model_request\":5,\"__pregel_tasks\":5},\"versions_seen\":{\"__input__\":{},\"__start__\":{\"__start__\":1},\"FilesystemMiddleware.before_agent\":{\"branch:to:FilesystemMiddleware.before_agent\":2},\"patchToolCallsMiddleware.before_agent\":{\"branch:to:patchToolCallsMiddleware.before_agent\":3},\"model_request\":{\"branch:to:model_request\":4}}}"
+      },
+      "metadata": {
+        "encoding": "utf8",
+        "data": "{\"source\":\"loop\",\"step\":3,\"parents\":{}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec60-6f40-8002-9ed21311535f",
+      "parent_checkpoint_id": "1f1f6c40-ec5c-6120-8001-386ca627dc47",
+      "type": "json",
+      "checkpoint": {
+        "encoding": "utf8",
+        "data": "{\"v\":4,\"id\":\"1f1f6c40-ec60-6f40-8002-9ed21311535f\",\"ts\":\"2026-12-13T07:08:54.708Z\",\"channel_values\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"write both files\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"02e77d77-a2d0-4c57-894e-9d800f9402d1\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"structuredResponse\":{\"lc\":2,\"type\":\"undefined\"},\"__pregel_tasks\":[],\"branch:to:model_request\":null},\"channel_versions\":{\"__start__\":2,\"files\":2,\"messages\":2,\"branch:to:FilesystemMiddleware.before_agent\":3,\"jumpTo\":4,\"branch:to:patchToolCallsMiddleware.before_agent\":4,\"branch:to:model_request\":4},\"versions_seen\":{\"__input__\":{},\"__start__\":{\"__start__\":1},\"FilesystemMiddleware.before_agent\":{\"branch:to:FilesystemMiddleware.before_agent\":2},\"patchToolCallsMiddleware.before_agent\":{\"branch:to:patchToolCallsMiddleware.before_agent\":3}}}"
+      },
+      "metadata": {
+        "encoding": "utf8",
+        "data": "{\"source\":\"loop\",\"step\":2,\"parents\":{\"\":\"1f1f6c40-ec48-68a0-8003-f72e2f924af2\"}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec6d-6290-8003-338eca2a693a",
+      "parent_checkpoint_id": "1f1f6c40-ec60-6f40-8002-9ed21311535f",
+      "type": "json",
+      "checkpoint": {
+        "encoding": "utf8",
+        "data": "{\"v\":4,\"id\":\"1f1f6c40-ec6d-6290-8003-338eca2a693a\",\"ts\":\"2026-12-13T07:08:54.713Z\",\"channel_values\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"write both files\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"02e77d77-a2d0-4c57-894e-9d800f9402d1\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"write_a\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/a.txt\\\",\\\"content\\\":\\\"a\\\"}\",\"index\":0},{\"type\":\"tool_call_chunk\",\"id\":\"write_b\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/b.txt\\\",\\\"content\\\":\\\"b\\\"}\",\"index\":1}],\"tool_calls\":[{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"},{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}],\"id\":\"a8834147-c0fd-4afd-bbf3-dbf16c7605cb\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"structuredResponse\":{\"lc\":2,\"type\":\"undefined\"},\"__pregel_tasks\":[{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"write both files\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"02e77d77-a2d0-4c57-894e-9d800f9402d1\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"write_a\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/a.txt\\\",\\\"content\\\":\\\"a\\\"}\",\"index\":0},{\"type\":\"tool_call_chunk\",\"id\":\"write_b\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/b.txt\\\",\\\"content\\\":\\\"b\\\"}\",\"index\":1}],\"tool_calls\":[{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"},{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}],\"id\":\"a8834147-c0fd-4afd-bbf3-dbf16c7605cb\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"}}},{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"write both files\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"02e77d77-a2d0-4c57-894e-9d800f9402d1\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"write_a\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/a.txt\\\",\\\"content\\\":\\\"a\\\"}\",\"index\":0},{\"type\":\"tool_call_chunk\",\"id\":\"write_b\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/b.txt\\\",\\\"content\\\":\\\"b\\\"}\",\"index\":1}],\"tool_calls\":[{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"},{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}],\"id\":\"a8834147-c0fd-4afd-bbf3-dbf16c7605cb\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}}}]},\"channel_versions\":{\"__start__\":2,\"files\":2,\"messages\":5,\"branch:to:FilesystemMiddleware.before_agent\":3,\"jumpTo\":4,\"branch:to:patchToolCallsMiddleware.before_agent\":4,\"branch:to:model_request\":5,\"__pregel_tasks\":5},\"versions_seen\":{\"__input__\":{},\"__start__\":{\"__start__\":1},\"FilesystemMiddleware.before_agent\":{\"branch:to:FilesystemMiddleware.before_agent\":2},\"patchToolCallsMiddleware.before_agent\":{\"branch:to:patchToolCallsMiddleware.before_agent\":3},\"model_request\":{\"branch:to:model_request\":4}}}"
+      },
+      "metadata": {
+        "encoding": "utf8",
+        "data": "{\"source\":\"loop\",\"step\":3,\"parents\":{\"\":\"1f1f6c40-ec48-68a0-8003-f72e2f924af2\"}}"
+      }
+    }
+  ],
+  "writes": [
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f1f6c40-ec2b-63e0-8002-5925a2752e0d",
+      "task_id": "0041b155-43e8-5f4a-a976-eaca11890914",
+      "idx": 0,
+      "channel": "messages",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"task_1\",\"name\":\"task\",\"args\":\"{\\\"description\\\":\\\"write both files\\\",\\\"subagent_type\\\":\\\"worker\\\"}\",\"index\":0}],\"tool_calls\":[{\"name\":\"task\",\"args\":{\"description\":\"write both files\",\"subagent_type\":\"worker\"},\"id\":\"task_1\",\"type\":\"tool_call\"}],\"id\":\"3930e62f-ad6b-40fe-b25f-4387b22cd762\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}]"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f1f6c40-ec2b-63e0-8002-5925a2752e0d",
+      "task_id": "0041b155-43e8-5f4a-a976-eaca11890914",
+      "idx": 1,
+      "channel": "__pregel_tasks",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"go\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"18ce8d1e-7de5-4e62-b2c9-9fb4b43fcee5\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"task_1\",\"name\":\"task\",\"args\":\"{\\\"description\\\":\\\"write both files\\\",\\\"subagent_type\\\":\\\"worker\\\"}\",\"index\":0}],\"tool_calls\":[{\"name\":\"task\",\"args\":{\"description\":\"write both files\",\"subagent_type\":\"worker\"},\"id\":\"task_1\",\"type\":\"tool_call\"}],\"id\":\"3930e62f-ad6b-40fe-b25f-4387b22cd762\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"name\":\"task\",\"args\":{\"description\":\"write both files\",\"subagent_type\":\"worker\"},\"id\":\"task_1\",\"type\":\"tool_call\"}}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f1f6c40-ec48-68a0-8003-f72e2f924af2",
+      "task_id": "4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "idx": -3,
+      "channel": "__interrupt__",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"id\":\"d2da04a21376bd60e07f139476063d47\",\"value\":{\"tool_call_id\":\"write_b\",\"tool_name\":\"overwrite_file\",\"mcp_server_slug\":\"\",\"message\":\"Write file: /b.txt\",\"policy_source\":\"builtin_category\"}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec60-6f40-8002-9ed21311535f",
+      "task_id": "88599a7c-7a1b-5034-b8a0-be8401379636",
+      "idx": 0,
+      "channel": "messages",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"write_a\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/a.txt\\\",\\\"content\\\":\\\"a\\\"}\",\"index\":0},{\"type\":\"tool_call_chunk\",\"id\":\"write_b\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/b.txt\\\",\\\"content\\\":\\\"b\\\"}\",\"index\":1}],\"tool_calls\":[{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"},{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}],\"id\":\"a8834147-c0fd-4afd-bbf3-dbf16c7605cb\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}]"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec60-6f40-8002-9ed21311535f",
+      "task_id": "88599a7c-7a1b-5034-b8a0-be8401379636",
+      "idx": 1,
+      "channel": "__pregel_tasks",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"write both files\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"02e77d77-a2d0-4c57-894e-9d800f9402d1\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"write_a\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/a.txt\\\",\\\"content\\\":\\\"a\\\"}\",\"index\":0},{\"type\":\"tool_call_chunk\",\"id\":\"write_b\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/b.txt\\\",\\\"content\\\":\\\"b\\\"}\",\"index\":1}],\"tool_calls\":[{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"},{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}],\"id\":\"a8834147-c0fd-4afd-bbf3-dbf16c7605cb\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"}}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec60-6f40-8002-9ed21311535f",
+      "task_id": "88599a7c-7a1b-5034-b8a0-be8401379636",
+      "idx": 2,
+      "channel": "__pregel_tasks",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"write both files\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"02e77d77-a2d0-4c57-894e-9d800f9402d1\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessageChunk\"],\"kwargs\":{\"content\":\"\",\"additional_kwargs\":{},\"response_metadata\":{},\"tool_call_chunks\":[{\"type\":\"tool_call_chunk\",\"id\":\"write_a\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/a.txt\\\",\\\"content\\\":\\\"a\\\"}\",\"index\":0},{\"type\":\"tool_call_chunk\",\"id\":\"write_b\",\"name\":\"overwrite_file\",\"args\":\"{\\\"path\\\":\\\"/b.txt\\\",\\\"content\\\":\\\"b\\\"}\",\"index\":1}],\"tool_calls\":[{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/a.txt\",\"content\":\"a\"},\"id\":\"write_a\",\"type\":\"tool_call\"},{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}],\"id\":\"a8834147-c0fd-4afd-bbf3-dbf16c7605cb\",\"usage_metadata\":{\"lc\":2,\"type\":\"undefined\"},\"invalid_tool_calls\":[],\"name\":\"model\"}}],\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"name\":\"overwrite_file\",\"args\":{\"path\":\"/b.txt\",\"content\":\"b\"},\"id\":\"write_b\",\"type\":\"tool_call\"}}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec6d-6290-8003-338eca2a693a",
+      "task_id": "7e888418-c4b4-5fcf-8b86-637109ef0174",
+      "idx": -3,
+      "channel": "__interrupt__",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"id\":\"d2da04a21376bd60e07f139476063d47\",\"value\":{\"tool_call_id\":\"write_b\",\"tool_name\":\"overwrite_file\",\"mcp_server_slug\":\"\",\"message\":\"Write file: /b.txt\",\"policy_source\":\"builtin_category\"}}"
+      }
+    },
+    {
+      "thread_id": "thread-subagent-parallel-gates",
+      "checkpoint_ns": "tools:4bdb0705-0c59-5d50-afce-ee9134ca63f0",
+      "checkpoint_id": "1f1f6c40-ec6d-6290-8003-338eca2a693a",
+      "task_id": "96fb24f8-99dd-53e4-9512-00125fe15772",
+      "idx": -3,
+      "channel": "__interrupt__",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"id\":\"12cd86ce8b2a9aee8121450daa79559c\",\"value\":{\"tool_call_id\":\"write_a\",\"tool_name\":\"overwrite_file\",\"mcp_server_slug\":\"\",\"message\":\"Write file: /a.txt\",\"policy_source\":\"builtin_category\"}}"
+      }
+    }
+  ],
+  "cards": [
+    "write_b"
+  ]
+}

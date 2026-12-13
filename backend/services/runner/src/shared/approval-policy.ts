@@ -226,6 +226,16 @@ export function unattendedSkipMessage(toolName: string): string {
 export const CHANGED_MESSAGE = "This call changed after it was approved; it was not run.";
 
 /**
+ * The tool-result text for a call whose pause received an answer a person
+ * gave for another call. Each answer names the tool call it was given for
+ * (`activities/execute-deep-agent/hitl.ts` `resolveResumeInput`), and the
+ * deep-agent gate decides nothing on an answer that names a different one, so
+ * the call is not run. The engine routes an answer by its interrupt's id; the
+ * name makes "approve" mean "run that call" whatever ids the engine mints.
+ */
+export const MISDIRECTED_MESSAGE = "This answer was given for a different call; this call was not run.";
+
+/**
  * Provenance of a gate decision: which policy layer (or decision point) is
  * responsible for the final requires-approval verdict.
  *

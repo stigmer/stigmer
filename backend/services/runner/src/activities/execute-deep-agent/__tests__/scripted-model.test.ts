@@ -264,7 +264,7 @@ describe("ScriptedModel — streaming is the production event path", () => {
     usage: { inputTokens: 1_000, outputTokens: 40 },
   };
 
-  it("emits opener + delta for reasoning, a text delta, a JSON-string tool_call_chunk, and usage on finish", async () => {
+  it("emits opener + delta for reasoning, a text delta, a tool call's block then its JSON-string arguments, and usage on finish", async () => {
     const model = new ScriptedModel(() => ({ turns: [turn] }));
     const events: Array<Record<string, unknown>> = [];
     for await (const ev of model.streamEvents(transcriptWithRounds(0))) {
@@ -275,14 +275,19 @@ describe("ScriptedModel — streaming is the production event path", () => {
     expect(kinds.at(-1)).toBe("message-finish");
 
     const deltas = events.filter((e) => e.event === "content-block-delta").map((e) => e.delta as Record<string, unknown>);
-    expect(deltas.map((d) => d.type)).toEqual(["reasoning-delta", "text-delta", "block-delta"]);
+    // Since @langchain/core 1.3 the bridge every `_streamResponseChunks` model
+    // goes through opens a call's block with its id and name, and streams its
+    // arguments as `tool-call-delta` (langchainjs#11986).
+    expect(deltas.map((d) => d.type)).toEqual(["reasoning-delta", "text-delta", "tool-call-delta"]);
     expect(deltas[0].reasoning).toBe("Let me think.");
     expect(deltas[1].text).toBe("Reading the file.");
-    const fields = deltas[2].fields as Record<string, unknown>;
-    expect(fields.type).toBe("tool_call_chunk");
-    expect(fields.id).toBe("call_1");
-    expect(fields.name).toBe("probe");
-    expect(fields.args, "args ride the stream as a JSON string, as every provider sends them").toBe(
+    const opened = events
+      .filter((e) => e.event === "content-block-start")
+      .map((e) => e.content as Record<string, unknown>)
+      .find((block) => block.type === "tool_call_chunk");
+    expect(opened?.id).toBe("call_1");
+    expect(opened?.name).toBe("probe");
+    expect(deltas[2].args, "args ride the stream as a JSON string, as every provider sends them").toBe(
       JSON.stringify(CALL.args),
     );
 

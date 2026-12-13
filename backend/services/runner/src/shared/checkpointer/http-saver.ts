@@ -58,6 +58,7 @@ import type { TokenRef } from "../../config.js";
 import type { RetryOptions } from "../grpc-retry.js";
 import { turnKeyHeader } from "../execution-context.js";
 import { fetchWithRetry, type FetchRetryPolicy } from "../http-retry.js";
+import { inWritesOrder } from "./writes-order.js";
 
 function encodeB64(data: Uint8Array): string {
   if (typeof Buffer !== "undefined") {
@@ -313,10 +314,15 @@ export class HttpCheckpointSaver extends BaseCheckpointSaver {
     }
   }
 
+  /**
+   * `_taskPath` is LangGraph's (checkpoint 1.2), and is not sent: no graph of
+   * the runner's reads a stored write order (`writes-order.ts`).
+   */
   async putWrites(
     config: RunnableConfig,
     writes: PendingWrite[],
     taskId: string,
+    _taskPath?: string,
   ): Promise<void> {
     const threadId = configThread(config);
     const checkpointNs = configNs(config);
@@ -443,11 +449,15 @@ export class HttpCheckpointSaver extends BaseCheckpointSaver {
     };
   }
 
+  /**
+   * The lane's writes, deserialized in the contract's order
+   * (`writes-order.ts`): the lane answers in index order alone.
+   */
   private async parseWrites(
     data: Record<string, any>,
   ): Promise<CheckpointPendingWrite[]> {
     const result: CheckpointPendingWrite[] = [];
-    for (const w of data.writes ?? []) {
+    for (const w of inWritesOrder<{ task_id: string; idx: number; channel: string; type?: string; value: BinaryObj }>(data.writes ?? [])) {
       const wType = w.type ?? "json";
       const value = await this.serde.loadsTyped(wType, decodeBinary(w.value));
       result.push([w.task_id, w.channel, value]);
