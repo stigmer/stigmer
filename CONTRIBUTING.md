@@ -19,12 +19,12 @@ Comment on the issue, for example "I'd like to take this". A maintainer replies 
 Fork the repository, then install Node.js at the version in `.nvmrc` (`nvm use` reads it). Most issues need nothing more than this:
 
 ```bash
-git clone https://github.com/<your-account>/stigmer.git
+git clone --filter=blob:none https://github.com/<your-account>/stigmer.git
 cd stigmer
 npm ci
 ```
 
-Then run the command the issue names. For the TypeScript client, for example, `node scripts/turbo-set.mjs workspace test --only=@stigmer/client` builds what that package needs and runs its tests. Work that spans the platform needs the [full setup](#full-setup).
+`--filter=blob:none` leaves out the contents of old versions of files, which git fetches only if you ask for them, so the clone is about a fifth of the size. Then run the command the issue names. For the TypeScript client, for example, `node scripts/turbo-set.mjs workspace test --only=@stigmer/client` builds what that package needs and runs its tests. Work that spans the platform needs the [full setup](#full-setup).
 
 ### 4. Use a coding agent if you like
 
