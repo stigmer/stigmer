@@ -67,7 +67,8 @@ checks.
   - the verdict is posted as usual (step 4), as the record of what was found,
     even a `changes-needed`.
 
-  Every other pull request gets none. The boundaries:
+  Every other pull request gets none, unless the third case below applies. The
+  boundaries:
   - the server's `backend/services/stigmer-server/src/authorization`,
     `backend/services/stigmer-server/src/identity`,
     `backend/services/stigmer-server/src/runnerauth`,
@@ -121,16 +122,23 @@ checks.
 
 - **A pull request from outside the Stigmer team** gets a first reply within two
   business days of its opening and **one** round by the procedure below,
-  whatever `checks` lists; while `checks` lists `Review verdict`, the first
-  case's chain runs in place of the one round, under the same rules. Its author
-  is outside when they are neither a maintainer (GitHub's author association
-  `OWNER`, `MEMBER` or `COLLABORATOR`, read with a maintainer's token: one that
-  cannot see the organization's private members reads a maintainer as
-  `CONTRIBUTOR`) nor someone the team names as its own. A bot is never outside.
-  For such a pull request:
+  whatever `checks` lists. This case takes precedence over the second case and
+  over procedure step 5: a finding either would fix by a push is asked of the
+  author instead. While `checks` lists `Review verdict`, the first case's chain
+  runs in place of the one round, under the rules below, and a blocking finding
+  the author leaves open keeps the pull request open: two fix-checks that leave
+  it `unresolved` stop it for a maintainer, as step 5 says. Its author is
+  outside when they are none of these: a maintainer listed in `CONTRIBUTORS.md`
+  (the list `.agents/skills/credit-a-contributor/SKILL.md` reads); an account
+  whose author association is `OWNER`, `MEMBER` or `COLLABORATOR`, read with a
+  maintainer's token (one that cannot see the organization's private members
+  reads a maintainer as `CONTRIBUTOR`); someone the team names as its own. A bot
+  is never outside. For such a pull request:
   - runs held for a first-time contributor are approved only after the diff is
-    read for anything that would misuse a runner: a change under `.github/`, a
-    new network call, a script the checks run;
+    read for anything that would misuse a runner, for example a change under
+    `.github/`, a new or changed dependency (its install scripts run in
+    `npm ci`), a new network call, or a test, script or build config the checks
+    run;
   - blocking findings, security ones included, are asked of the author in a
     reply, and nobody pushes to their branch;
   - their next push gets a fix-check. A blocking finding that push still leaves
