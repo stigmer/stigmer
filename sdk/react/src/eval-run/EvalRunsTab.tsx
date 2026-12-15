@@ -74,6 +74,7 @@ import { ErrorMessage } from "../error/ErrorMessage.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
+import { SCROLL_REGION_FOCUS, scrollRegion } from "../internal/scroll-region.js";
 import { usePluginList } from "../plugin/usePluginList.js";
 import { Section } from "../resource-detail/Section.js";
 import { Switch } from "../switch/Switch.js";
@@ -551,7 +552,13 @@ function FirstEval({
             <p>
               Push an evals/ folder in Claude Code&apos;s plugin-eval format:
             </p>
-            <code className="stg:max-w-full stg:self-start stg:overflow-x-auto stg:rounded-md stg:bg-muted stg:px-2 stg:py-1 stg:font-mono stg:text-foreground">
+            <code
+              {...scrollRegion("Eval push command")}
+              className={cn(
+                "stg:max-w-full stg:self-start stg:overflow-x-auto stg:rounded-md stg:bg-muted stg:px-2 stg:py-1 stg:font-mono stg:text-foreground",
+                SCROLL_REGION_FOCUS,
+              )}
+            >
               stigmer push eval evals --name <span className="stg:whitespace-nowrap">{evalSlug}</span>
             </code>
             <a
