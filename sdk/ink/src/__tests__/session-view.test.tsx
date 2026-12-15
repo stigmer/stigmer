@@ -107,6 +107,16 @@ describe("SessionView — load states", () => {
     expect(lastFrame()).toContain("Loading session...");
   });
 
+  it("drops the loading indicator when leaving before the session loads", async () => {
+    conversation = makeConversation({ isLoading: true });
+    const { lastFrame, rerender } = render(<SessionView sessionId="ses_1" org="acme" />);
+    expect(lastFrame()).toContain("Loading session...");
+
+    rerender(<SessionView sessionId="ses_1" org="acme" finalizing />);
+    await settle();
+    expect(lastFrame() ?? "").toBe("");
+  });
+
   it("INK-05 says what failed, the address tried and what to do, keeping the raw message as details", () => {
     conversation = makeConversation({ loadError: new Error("connect ECONNREFUSED 127.0.0.1:7234") });
     const frame = render(<SessionView sessionId="ses_1" org="acme" />).lastFrame() ?? "";
@@ -114,6 +124,25 @@ describe("SessionView — load states", () => {
     expect(frame).toContain("Unable to connect to the server.");
     expect(frame).toContain("Is the server running? Start one with `stigmer up`, or pass --base-url.");
     expect(frame).toContain("Details: connect ECONNREFUSED 127.0.0.1:7234");
+  });
+
+  it("writes a load failure to the final transcript before clearing the live frame", async () => {
+    conversation = makeConversation({ loadError: new Error("connect ECONNREFUSED 127.0.0.1:7234") });
+    const { instance, stdout } = renderOnTerminal(<SessionView sessionId="ses_1" org="acme" />, 100, 40);
+    try {
+      await instance.waitUntilRenderFlush();
+      const before = stdout.output().length;
+      instance.rerender(<SessionView sessionId="ses_1" org="acme" finalizing />);
+      await instance.waitUntilRenderFlush();
+      instance.clear();
+
+      const final = stripVTControlCharacters(stdout.output().slice(before));
+      expect(final).toContain("Could not load the session from http://localhost:7234.");
+      expect(final).toContain("Details: connect ECONNREFUSED 127.0.0.1:7234");
+    } finally {
+      instance.unmount();
+      await instance.waitUntilExit();
+    }
   });
 
   it("INK-05 says a dropped stream as a warning, while the conversation stays", () => {

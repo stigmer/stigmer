@@ -194,6 +194,18 @@ describe("CLI-11 the live session ends the way its mode promises", () => {
     expect(rendered.teardown).toEqual(["rerender", "flush", "clear", "unmount"]);
   });
 
+  it("does not clear or unmount if Ink exits while the final frame is flushing", async () => {
+    let flush = (): void => undefined;
+    rendered.flushing = new Promise<void>((resolve) => (flush = resolve));
+    const done = runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent" });
+    viewLeave()();
+    expect(await done).toEqual({ actionFailed: false });
+
+    flush();
+    await tick();
+    expect(rendered.teardown).toEqual(["rerender", "flush"]);
+  });
+
   it("unmounts and reports a failure to flush", async () => {
     rendered.stayUp = true;
     const error = new Error("could not write the terminal frame");
