@@ -1,78 +1,89 @@
 # Contributing to Stigmer
 
-Thank you for your interest in contributing to Stigmer! This document provides guidelines for contributing to the project.
+Thank you for wanting to help make Stigmer better.
+
+## Start here
+
+New to Stigmer? This is the whole path, and none of it needs a meeting.
+
+### 1. Pick an issue
+
+Issues labelled [good first issue](https://github.com/stigmer/stigmer/labels/good%20first%20issue) are written for someone new to the code: each says why it matters, what done looks like, the files to start in, the one command that tests that part, and roughly how big it is. Once one of yours has merged, [help wanted](https://github.com/stigmer/stigmer/labels/help%20wanted) issues are bigger.
+
+### 2. Claim it
+
+Comment on the issue, for example "I'd like to take this". A maintainer replies within two business days and assigns it to you. Hold one at a time until your first pull request merges. If you can't finish, say so on the issue so someone else can take it.
+
+### 3. Set up only what the issue needs
+
+Fork the repository, then install Node.js at the version in `.nvmrc` (`nvm use` reads it). Most issues need nothing more than this:
+
+```bash
+git clone --filter=blob:none https://github.com/<your-account>/stigmer.git
+cd stigmer
+npm ci
+```
+
+`--filter=blob:none` leaves out the contents of old versions of files, which git fetches only if you ask for them, so the clone is about a fifth of the size. Then run the command the issue names. For the TypeScript client, for example, `node scripts/turbo-set.mjs workspace test --only=@stigmer/client` builds what that package needs and runs its tests. Work that spans the platform needs the [full setup](#full-setup).
+
+### 4. Use a coding agent if you like
+
+Claude Code, Cursor, Codex and others read this repository's `AGENTS.md` on their own; it holds the [house rules](#house-rules). The change is still yours: read it before you open a pull request.
+
+### 5. Open a pull request
+
+From your fork, with `Fixes #<issue>` in its description.
+
+### 6. What happens next
+
+- Your checks may show "waiting for approval": GitHub holds a first-time contributor's runs until a maintainer has read the diff. That is normal.
+- Within two business days you get a first reply and one review. Claude reviews for the maintainers. Anything that must change is asked of you; nobody pushes to your branch. Minor points are suggestions.
+- Your next push is checked. What is still open after it usually becomes a follow-up issue and your pull request merges; a security problem, a weakened test gate or something that must not be public has to be fixed first.
+- When it merges, a maintainer thanks you and asks once whether we may name you in [CONTRIBUTORS.md](CONTRIBUTORS.md) and the release notes ([Recognition](#recognition)).
+
+### Stuck?
+
+Ask on the issue or in [Discord](https://discord.com/invite/EtANnfsJ8B).
 
 ## Code of Conduct
 
-This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating, you agree to uphold this code.
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By taking part, you agree to uphold it. Report unacceptable behaviour to contributors@stigmer.ai.
 
-## Getting Started
+## Full setup
 
-### Development Setup
+Work on the server, the runner, the protos or the Go, Python and Java SDKs needs more than Node. Install what your change touches:
 
-**Prerequisites**:
-- Node.js 22 (22.19 or newer) or Node.js 24 or newer (server, runner, CLI, web console)
-- Go 1.25 or later (Go SDK, codegen tools, integration harnesses)
-- `buf` CLI tool
+- Node.js 22 (22.19 or newer) or Node.js 24 or newer: everything TypeScript (server, runner, CLI, web console, SDKs). `.nvmrc` names the version CI uses.
+- Go 1.25 or later: the Go SDK, the codegen tools and the integration harnesses. `make setup` stops without it.
+- [`lychee`](https://github.com/lycheeverse/lychee), the link checker the docs use: `make setup` stops without it. It installs [Vale](https://vale.sh), the prose linter, itself.
+- [`buf`](https://buf.build/docs/installation): only to change the protos in `apis/`.
+- Python 3.11 or later, or a JDK 17 with Maven: only for the Python or Java SDK ([`sdk/CONTRIBUTING.md`](sdk/CONTRIBUTING.md)).
 
-**Clone and build**:
-
-```bash
-git clone https://github.com/stigmer/stigmer.git
-cd stigmer
-make setup     # Install Go dependencies and git hooks
-npm install    # Install Node.js dependencies (web console + proto stubs)
-make local     # Build the local server and runner (the CLI runs from @stigmer/cli)
-make test      # Run tests
-```
-
-**Development workflow**:
+Then, from the clone:
 
 ```bash
-# Rebuild the local server and runner after backend changes
-make local
-
-# Run the CLI from source (resolves the local server and runner builds automatically)
-npm start -w @stigmer/cli -- up
+make setup     # Go modules, git hooks, the docs toolchain and the runner (one time)
+make local     # Build the local server and runner, and a `stigmer` command
 ```
 
-### Project Structure
+Run the CLI from source with `npm start -w @stigmer/cli -- up`; it finds the local server and runner builds on its own. Rebuild them with `make local` after a backend change.
 
-```
-stigmer/
-├── apis/                          # Protobuf definitions and generated stubs
-├── backend/
-│   ├── libs/                      # Shared libraries (TypeScript)
-│   └── services/
-│       ├── stigmer-server/        # Main gRPC server (TypeScript)
-│       └── runner/                # Unified TypeScript runner (agent sessions)
-│           └── src/harness/README.md  # Adding a harness: start here
-├── client-apps/
-│   ├── cli/                       # TypeScript CLI (stigmer command)
-│   └── web/                       # Next.js web console
-├── sdk/go/                        # Go SDK
-├── mcp-server/                    # MCP server
-└── docs/                          # Documentation
-```
-
-### Running Tests
-
-```bash
-# Run all tests
-make test
-```
+`make test` runs the Go modules' tests and the runner's suite, not the TypeScript packages; `make check` runs the whole CI gate locally. Most changes need only the checks for the folders they touch, which the [verification map](AGENTS.md#verification-map) in `AGENTS.md` lists, folder by folder. Where everything lives is in its [repository map](AGENTS.md#repository-map).
 
 Coverage is measured in the gate: a line your change adds must run under a test, and each package keeps its coverage floor. [`test/README.md`](test/README.md#the-rules-every-test-keeps) has the rules, and the command that shows a refusal before you push.
 
-### Code Generation
+After changing a `.proto` file in `apis/`, run `make codegen`: it regenerates every language's stubs, the SDK docs, the IPC fixtures and the authorization model, and CI checks that each one is current.
 
-Protocol Buffer definitions are in `apis/`. After modifying protos:
+## House rules
 
-```bash
-make protos
-```
+Every change is held to these, and a reviewer will ask for them:
 
-This generates Go, Java, Python, and TypeScript stubs from `.proto` files.
+- **Every module and test file opens with an intent header**: a short comment saying what it is for, the trade-offs it makes, and what its tests pin.
+- **TypeScript is strict**: no `any`, and no `@ts-ignore` without a one-line reason.
+- **No TODO comments**: fix it, or file an issue.
+- **A change in behaviour changes its tests**: a bug fix starts with the smallest test that fails without it.
+
+The full list is in [`AGENTS.md`, "Hard laws"](AGENTS.md#hard-laws); the rules for tests are in [`test/README.md`](test/README.md#the-rules-every-test-keeps); a package with conventions of its own has its own `AGENTS.md`, which coding agents read on their own.
 
 ## How to Contribute
 
@@ -113,14 +124,9 @@ Feature requests are welcome! Please include:
 2. **Make changes**
    - Write tests for new functionality
    - Update documentation
-   - Follow code style guidelines (below)
+   - Keep the [house rules](#house-rules)
 
-3. **Run checks**
-   ```bash
-   make lint      # Run linters
-   make test      # Run tests
-   make build     # Ensure it builds
-   ```
+3. **Run checks**: the ones for the folders you changed, from the [verification map](AGENTS.md#verification-map). `make check` runs the whole gate, if you have the [full setup](#full-setup).
 
 4. **Commit with clear messages**
    ```bash
@@ -148,7 +154,7 @@ Feature requests are welcome! Please include:
 ### PR Review Process
 
 1. **Automated checks** run on all PRs. `Gate` (every lane your change needs: tests, linting, build) and `Test integrity` are required, and so is `Review verdict` whenever the ruleset on `main` lists it; CodeQL's high-severity security alerts and errors also block a merge. Your tests must keep the rules in [`test/README.md`](test/README.md#the-rules-every-test-keeps): `Gate` refuses a line your change adds that no test runs, and a removed, skipped or quarantined test, or a lowered coverage floor, is declared in the PR body, as that section shows.
-2. **Review** (usually within 2-3 business days), when one is needed: [the review brief](.agents/skills/review-pull-request/SKILL.md) has when. The review verdict is a comment, posted by an account with write access, for a reviewer who did not write the PR, and bound to the change and the declarations it read; a push that changes the change, or an edited declaration, needs a new verdict.
+2. **Review**: a first reply within two business days ([what happens next](#6-what-happens-next)), when one is needed: [the review brief](.agents/skills/review-pull-request/SKILL.md) has when. The review verdict is a comment, posted by an account with write access, for a reviewer who did not write the PR, and bound to the change and the declarations it read; a push that changes the change, or an edited declaration, needs a new verdict.
 3. **Address feedback** if requested
 4. **Merge** once the required checks pass. While the ruleset has a merge queue, the queue runs `Gate` and the tree rules of `Test integrity` again on the exact commit it lands, and merges only when they pass; without one, a PR lands on the checks of its own head, and `main` is not re-tested before it lands. The verdict and the change rules are read on the PR itself.
 
@@ -156,173 +162,9 @@ Feature requests are welcome! Please include:
 
 The repository carries its own guidance for coding agents (Cursor, Codex and similar): `AGENTS.md` at the root is the always-on guide, each package with binding conventions has its own `AGENTS.md`, and repeatable procedures live as skills under `.agents/skills/`. `.agents/README.md` explains how the pieces load and how to add to them. If you change a package's entry points or commands, update its guide in the same PR; `make agents-check` verifies that every path the guidance cites still exists.
 
-## Code Style
-
-### Go
-
-**Follow standard Go conventions**:
-- `gofmt` for formatting (enforced by CI)
-- Clear, descriptive variable names
-- Comments for exported functions and types
-- Error handling with wrapped errors
-
-**Example**:
-
-```go
-// CreateSession creates a new session with an agent in the backend.
-// Returns an error if the agent is not found.
-func (b *Backend) CreateSession(ctx context.Context, req *pb.CreateSessionRequest) (*pb.Session, error) {
-    if req.AgentId == "" {
-        return nil, errors.New("agent_id is required")
-    }
-    
-    // Implementation...
-    
-    return session, nil
-}
-```
-
-### Python (applies to `sdk/python`)
-
-**Follow PEP 8**:
-- Type hints for function signatures
-- Docstrings for classes and functions
-
-**Example**:
-
-```python
-def create_session(agent_id: str, inputs: dict[str, str]) -> Session:
-    """Create a new session with an agent.
-    
-    Args:
-        agent_id: Unique identifier for the agent
-        inputs: Key-value pairs for the session's inputs
-        
-    Returns:
-        The created session object
-        
-    Raises:
-        ValueError: If agent_id is empty
-    """
-    if not agent_id:
-        raise ValueError("agent_id is required")
-    
-    # Implementation...
-    
-    return session
-```
-
-### Protobuf
-
-- Use `buf` for linting and formatting
-- Include comments for all messages and fields
-- Follow [Buf style guide](https://buf.build/docs/best-practices/style-guide)
-
-## Testing Guidelines
-
-### Unit Tests
-
-**Required for**:
-- All new backend functionality
-- SDK methods
-- Agent execution logic
-
-**Example**:
-
-```go
-func TestCreateSession(t *testing.T) {
-    backend := setupTestBackend(t)
-    
-    req := &pb.CreateSessionRequest{
-        AgentId: "agt-test-123",
-        Inputs: map[string]string{"key": "value"},
-    }
-    
-    session, err := backend.CreateSession(context.Background(), req)
-    assert.NoError(t, err)
-    assert.NotEmpty(t, session.Id)
-    assert.Equal(t, "agt-test-123", session.AgentId)
-}
-```
-
-### Integration Tests
-
-Integration tests live in `tests/integration/`. They test complete flows:
-
-```go
-func TestLocalBackendEndToEnd(t *testing.T) {
-    // Initialize local backend
-    backend := setupLocalBackend(t)
-    
-    // Create agent
-    agent := createTestAgent(t, backend)
-    
-    // Execute
-    run := executeAgent(t, backend, agent.Id)
-    
-    // Verify results
-    assert.Equal(t, pb.ExecutionStatus_COMPLETED, run.Status)
-}
-```
-
-### Test Helpers
-
-Use shared test utilities in `internal/testutil/`:
-
-```go
-import "github.com/stigmer/stigmer/internal/testutil"
-
-func TestSomething(t *testing.T) {
-    db := testutil.NewTestDB(t)           // Auto-cleanup BadgerDB
-    backend := testutil.NewTestBackend(t) // Mock backend
-    // ...
-}
-```
-
 ## Documentation
 
-### Updating Docs
-
-Documentation lives in `docs/`:
-
-```
-docs/
-├── architecture/        # System design and architecture
-├── getting-started/     # Tutorials and guides
-└── api/                 # API reference
-```
-
-**When to update**:
-- New features require getting-started guides
-- API changes need reference doc updates
-- Architecture changes need design documentation
-
-**Style**:
-- Clear, concise writing
-- Code examples that work
-- Screenshots for UI-related changes
-
-### API Documentation
-
-Generated from Protobuf comments:
-
-```protobuf
-// CreateSession creates a new session with an agent.
-// The agent must exist in the backend.
-rpc CreateSession(CreateSessionRequest) returns (Session);
-```
-
-Appears in generated docs automatically.
-
-## Release Process
-
-Maintainers handle releases, but here's the process:
-
-1. Version bump in `VERSION` file
-2. Update `CHANGELOG.md`
-3. Tag release: `git tag v1.2.3`
-4. Push tag: `git push origin v1.2.3`
-5. CI builds and publishes binaries
+The docs live in `docs/` and are published at [stigmer.ai/docs](https://stigmer.ai/docs). How to write, lint and preview them is in [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
 
 ## Getting Help
 
