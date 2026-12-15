@@ -37,6 +37,16 @@ const MANIFEST_ACCEPT = [
 ].join(", ");
 const REQUEST_TIMEOUT_MS = 30_000;
 
+/** Name the timed operation without including any request headers or body. */
+async function registryOperation(operation, signal, read) {
+  try {
+    return await read();
+  } catch (error) {
+    if (error?.name !== "TimeoutError" && !(error?.name === "AbortError" && signal.aborted)) throw error;
+    throw new Error(`${operation} timed out after ${REQUEST_TIMEOUT_MS / 1000}s`, { cause: error });
+  }
+}
+
 /**
  * What an install of `artifact` pulls at release `version`: ghcr.io
  * references (images are tagged `v<version>`) and npm package names.
@@ -63,17 +73,21 @@ export async function ociPublished(reference, { fetchImpl = fetch } = {}) {
   const match = reference.match(/^ghcr\.io\/([a-z0-9][a-z0-9._/-]*):([A-Za-z0-9._-]+)$/);
   if (match === null) throw new Error(`not a ghcr.io image reference: ${reference}`);
   const [, repository, tag] = match;
-  const tokenResponse = await fetchImpl(`https://ghcr.io/token?scope=repository:${repository}:pull`, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  const tokenSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const tokenResponse = await registryOperation(`anonymous token request for ${reference}`, tokenSignal, () =>
+    fetchImpl(`https://ghcr.io/token?scope=repository:${repository}:pull`, { signal: tokenSignal }),
+  );
   if (!tokenResponse.ok) throw new Error(`ghcr.io refused an anonymous token for ${repository}: HTTP ${tokenResponse.status}`);
-  const { token } = await tokenResponse.json();
+  const { token } = await registryOperation(`reading the anonymous token response body for ${reference}`, tokenSignal, () => tokenResponse.json());
   if (typeof token !== "string" || token === "") throw new Error(`ghcr.io answered no token for ${repository}`);
-  const manifest = await fetchImpl(`https://ghcr.io/v2/${repository}/manifests/${tag}`, {
-    method: "HEAD",
-    headers: { authorization: `Bearer ${token}`, accept: MANIFEST_ACCEPT },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  const manifestSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const manifest = await registryOperation(`manifest HEAD for ${reference}`, manifestSignal, () =>
+    fetchImpl(`https://ghcr.io/v2/${repository}/manifests/${tag}`, {
+      method: "HEAD",
+      headers: { authorization: `Bearer ${token}`, accept: MANIFEST_ACCEPT },
+      signal: manifestSignal,
+    }),
+  );
   if (manifest.status === 404) return false;
   if (!manifest.ok) throw new Error(`ghcr.io answered HTTP ${manifest.status} for ${reference}`);
   return true;

@@ -45,7 +45,61 @@ test("a 404 manifest is not published; any other answer, a refused token or a ba
   assert.equal(await ociPublished("ghcr.io/stigmer/stigmer:v3.41.0", registry(404)), false);
   await assert.rejects(ociPublished("ghcr.io/stigmer/stigmer:v3.41.0", registry(503)), /ghcr\.io answered HTTP 503 for ghcr\.io\/stigmer\/stigmer:v3\.41\.0/);
   await assert.rejects(ociPublished("ghcr.io/stigmer/stigmer:v3.41.0", registry(200, { tokenStatus: 401 })), /refused an anonymous token .*HTTP 401/);
+  await assert.rejects(ociPublished("ghcr.io/stigmer/stigmer:v3.41.0", registry(200, { tokenStatus: 404 })), /refused an anonymous token .*HTTP 404/);
   await assert.rejects(ociPublished("docker.io/library/postgres:16", registry(200)), /not a ghcr\.io image reference/);
+});
+
+test("each registry timeout names the operation and image while keeping the cause", async () => {
+  const image = "ghcr.io/stigmer/stigmer:v3.41.0";
+  const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const timeOut = () => {
+    throw timeout;
+  };
+  const failHead = async (url) => {
+    if (url.includes("/token?")) return new Response(JSON.stringify({ token: "anonymous-secret" }));
+    throw timeout;
+  };
+  for (const [operation, fetchImpl] of [
+    ["token request", timeOut],
+    ["token response body", async () => ({ ok: true, json: timeOut })],
+    ["manifest HEAD", failHead],
+  ]) {
+    await assert.rejects(ociPublished(image, { fetchImpl }), (error) => {
+      assert.ok(error.message.includes(operation), error.message);
+      assert.ok(error.message.includes(image), error.message);
+      assert.match(error.message, /timed out after 30s/);
+      assert.doesNotMatch(error.message, /anonymous-secret/);
+      assert.equal(error.cause, timeout);
+      return true;
+    });
+  }
+});
+
+test("an AbortError reading a token body is a timeout when its request has timed out", async (t) => {
+  const abort = new DOMException("The operation was aborted", "AbortError");
+  const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort(timeout));
+  const fetchImpl = async () => ({
+    ok: true,
+    async json() {
+      throw abort;
+    },
+  });
+  await assert.rejects(ociPublished("ghcr.io/stigmer/stigmer:v3.41.0", { fetchImpl }), {
+    message: "reading the anonymous token response body for ghcr.io/stigmer/stigmer:v3.41.0 timed out after 30s",
+    cause: abort,
+  });
+});
+
+test("registry failures other than a timeout keep their diagnostics", async () => {
+  const failure = new SyntaxError("token response is not JSON");
+  const fetchImpl = async () => ({
+    ok: true,
+    async json() {
+      throw failure;
+    },
+  });
+  await assert.rejects(ociPublished("ghcr.io/stigmer/stigmer:v3.41.0", { fetchImpl }), (error) => error === failure);
 });
 
 test("npm's answer: installable is published, an unlisted version is not, any other gap throws", async () => {

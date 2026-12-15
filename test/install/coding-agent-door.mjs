@@ -503,46 +503,70 @@ function keepFinished(dir, appDir, secrets, videoPath, stream) {
   log(`kept what the walk made in ${dir}: ${kept.length} file(s) of the app${videoPath === undefined ? "" : ", the chat's video"}, the transcript`);
 }
 
+function writeReport(args, { passed = false, target, step, failure }) {
+  if (args.report === "") return;
+  const targetName = target?.name ?? (args.target === "" ? "local" : "deployed");
+  const verdict = passed
+    ? { verdict: "passed", target: targetName }
+    : { verdict: "failed", target: targetName, step, reason: failure instanceof Error ? failure.message : String(failure ?? "stopped") };
+  writeFileSync(args.report, `${JSON.stringify(verdict, null, 2)}\n`);
+}
+
+/** Prepare the walk before starting services or entering their cleanup boundary. */
+async function prepareDoor(args) {
+  let target;
+  try {
+    // The guide installs or updates the plugin in these settings, which must not be a person's own.
+    check(
+      !pluginPresent(process.env),
+      "this Claude Code already has Stigmer's plugin, and the guide would install or update it in these settings: run the walk under a scratch HOME (HOME=<an empty folder>, with CLAUDE_CONFIG_DIR unset or inside it), with PLAYWRIGHT_BROWSERS_PATH naming your Playwright browsers by a literal path and Claude Code signed in there (on a Mac, link <HOME>/Library/Keychains to your own) or DOOR_ANTHROPIC_API_KEY set",
+    );
+    // Read before anything starts, so a page without the prompt leaves nothing to tear down.
+    let promptBody = PROMPT;
+    if (args.published && args.prompt === "checkout") {
+      log(`the prompt, from this checkout (--prompt=checkout): ${promptBody}`);
+    } else if (args.published) {
+      promptBody = await fetchPagePrompt();
+      log(`the prompt, from the live page${promptBody === PROMPT ? " (the same words as this checkout's)" : " (this checkout's words differ)"}: ${promptBody}`);
+    }
+    target = args.target === "" ? undefined : await loadDoorTarget(args.target);
+    if (target === undefined) {
+      for (const [what, path] of stageBuildPaths()) {
+        check(existsSync(path), `${what} not built: ${path} (make build-server build-runner build-libs)`);
+      }
+    }
+    const scratch = mkdtempSync(join(tmpdir(), "stigmer-door-"));
+    const appDir = join(scratch, DOOR_APP_FOLDERS[args.repo]);
+    const npmPrefix = join(scratch, "npm-global");
+    const npmBin = join(scratch, "npm-bin");
+    const streamPath = join(scratch, "stream.jsonl");
+    for (const dir of [appDir, npmPrefix, npmBin]) mkdirSync(dir, { recursive: true });
+    const realNpm = join(dirname(process.execPath), "npm");
+    check(existsSync(realNpm), `no npm beside this Node: ${realNpm}`);
+    // The stage's shim and a deployed target's both live here (lib/hermetic-stage.mjs `binDir`, deployedDoor).
+    const doorShim = join(scratch, "bin", "stigmer");
+    writeFileSync(join(npmBin, "npm"), npmStandIn(realNpm, npmPrefix, doorShim), { mode: 0o755 });
+    log(`scratch=${scratch}; the folder: ${args.repo}; the target: ${target?.name ?? "local"}`);
+    return { promptBody, target, scratch, appDir, npmPrefix, npmBin, streamPath, doorShim };
+  } catch (error) {
+    try {
+      writeReport(args, { target, step: "setup", failure: error });
+    } catch (reportError) {
+      log(`the verdict could not be written: ${reportError instanceof Error ? reportError.message : String(reportError)}`);
+    }
+    throw error;
+  }
+}
+
 async function main() {
   const args = parseDoorArgs(process.argv.slice(2));
   if (args.help) {
     process.stdout.write(`${USAGE}\n`);
     return;
   }
-  // In its first seconds, before anything is installed or started: the guide
-  // installs or updates the plugin in these settings, which must not be a person's own.
-  check(
-    !pluginPresent(process.env),
-    "this Claude Code already has Stigmer's plugin, and the guide would install or update it in these settings: run the walk under a scratch HOME (HOME=<an empty folder>, with CLAUDE_CONFIG_DIR unset or inside it), with PLAYWRIGHT_BROWSERS_PATH naming your Playwright browsers by a literal path and Claude Code signed in there (on a Mac, link <HOME>/Library/Keychains to your own) or DOOR_ANTHROPIC_API_KEY set",
-  );
+  const { promptBody, target, scratch, appDir, npmPrefix, npmBin, streamPath, doorShim } = await prepareDoor(args);
   const repo = REPOS[args.repo];
   const tool = DOOR_TOOLS[args.repo].tool;
-  // Read before anything starts, so a page without the prompt leaves nothing to tear down.
-  let promptBody = PROMPT;
-  if (args.published && args.prompt === "checkout") {
-    log(`the prompt, from this checkout (--prompt=checkout): ${promptBody}`);
-  } else if (args.published) {
-    promptBody = await fetchPagePrompt();
-    log(`the prompt, from the live page${promptBody === PROMPT ? " (the same words as this checkout's)" : " (this checkout's words differ)"}: ${promptBody}`);
-  }
-  const target = args.target === "" ? undefined : await loadDoorTarget(args.target);
-  if (target === undefined) {
-    for (const [what, path] of stageBuildPaths()) {
-      check(existsSync(path), `${what} not built: ${path} (make build-server build-runner build-libs)`);
-    }
-  }
-  const scratch = mkdtempSync(join(tmpdir(), "stigmer-door-"));
-  const appDir = join(scratch, DOOR_APP_FOLDERS[args.repo]);
-  const npmPrefix = join(scratch, "npm-global");
-  const npmBin = join(scratch, "npm-bin");
-  const streamPath = join(scratch, "stream.jsonl");
-  for (const dir of [appDir, npmPrefix, npmBin]) mkdirSync(dir, { recursive: true });
-  const realNpm = join(dirname(process.execPath), "npm");
-  check(existsSync(realNpm), `no npm beside this Node: ${realNpm}`);
-  // The stage's shim and a deployed target's both live here (lib/hermetic-stage.mjs `binDir`, deployedDoor).
-  const doorShim = join(scratch, "bin", "stigmer");
-  writeFileSync(join(npmBin, "npm"), npmStandIn(realNpm, npmPrefix, doorShim), { mode: 0o755 });
-  log(`scratch=${scratch}; the folder: ${args.repo}; the target: ${target?.name ?? "local"}`);
 
   // Stopped by hand (Ctrl-C, a kill), the run still tears its stack down.
   const stop = new AbortController();
@@ -878,12 +902,7 @@ async function main() {
     if (target !== undefined) {
       await target.cleanup().catch((error) => log(`the target's cleanup failed: ${error instanceof Error ? error.message : String(error)}`));
     }
-    if (args.report !== "") {
-      const verdict = passed
-        ? { verdict: "passed", target: target?.name ?? "local" }
-        : { verdict: "failed", target: target?.name ?? "local", step, reason: failure instanceof Error ? failure.message : String(failure ?? "stopped") };
-      writeFileSync(args.report, `${JSON.stringify(verdict, null, 2)}\n`);
-    }
+    writeReport(args, { passed, target, step, failure });
     // After the stage stops, so the server's and runner's logs are whole.
     if (!passed && args.evidenceDir !== "") {
       const to = join(args.evidenceDir, args.repo);
