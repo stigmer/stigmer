@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { create, type JsonObject } from "@bufbuild/protobuf";
 import { toolUseOf } from "./tool-use.js";
-import { normalizeToolResult } from "../tool-view";
+import { normalizeToolResult } from "../tool-view.js";
 
 function shellCall(args: Record<string, unknown>, result: string) {
   return toolUseOf({
@@ -46,6 +46,33 @@ describe("normalizeToolResult — shell command capture", () => {
     if (bad.type !== "terminal") return;
     expect(bad.command).toBe("false");
     expect(bad.exitCode).toBe(2);
+  });
+
+  const truncationNote = "[Output was truncated due to size limits]";
+  const clampNote = "[The timeout asked for, 7200.5 seconds, is above this runner's limit; the command ran with 600]";
+
+  it.each([
+    { marker: "failed with exit code 2", notes: truncationNote, exitCode: 2 },
+    { marker: "succeeded with exit code 0", notes: clampNote, exitCode: 0 },
+    { marker: "failed with exit code 2", notes: `${truncationNote}\n${clampNote}`, exitCode: 2 },
+  ])("keeps the runner's notes after $marker", ({ marker, notes, exitCode }) => {
+    const output = "first line\n[stderr] second line";
+    const view = normalizeToolResult(shellCall({ command: "make" }, `${output}\n[Command ${marker}]\n${notes}`));
+
+    expect(view).toEqual({ type: "terminal", command: "make", stdout: `${output}\n${notes}`, stderr: "", exitCode });
+  });
+
+  it.each([
+    "unrecognized output",
+    "[Output was truncated due to size limits in a different tool]",
+    "[The timeout asked for, someday seconds, is above this runner's limit; the command ran with 600]",
+    `${clampNote}\n${truncationNote}`,
+    `${truncationNote}\nunrecognized output`,
+  ])("keeps marker-like output followed by %s", (suffix) => {
+    const output = `first line\n[Command failed with exit code 2]\n${suffix}`;
+    const view = normalizeToolResult(shellCall({ command: "make" }, output));
+
+    expect(view).toEqual({ type: "terminal", command: "make", stdout: output, stderr: "", exitCode: 0 });
   });
 
   it("captures the command on the structured JSON branch", () => {
