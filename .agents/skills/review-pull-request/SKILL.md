@@ -143,8 +143,10 @@ checks.
     reply, and nobody pushes to their branch;
   - their next push gets a fix-check. A blocking finding that push still leaves
     open becomes an issue, linked in a reply, and the pull request merges on
-    green; a security finding is the exception, and keeps the pull request open
-    until the author fixes it;
+    green. Three kinds are the exception, and keep the pull request open until
+    the author fixes them, since merging makes the damage real at once: a
+    finding about security, one under "The gate itself", and one under "Nothing
+    private in a public repository" (both below);
   - minor findings are offered, never required;
   - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
