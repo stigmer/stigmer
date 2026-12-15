@@ -40,11 +40,15 @@ export function UsageWidget({ runs }: UsageWidgetProps) {
 
   if (!usage.hasUsage) return null;
 
-  const parts = [`${formatCompactTokenCount(usage.totalTokens)} tokens${usage.isEstimated ? " (estimated)" : ""}`];
+  const parts: string[] = [];
+  if (usage.totalTokens > 0) {
+    parts.push(`${formatCompactTokenCount(usage.totalTokens)} tokens${usage.isEstimated ? " (estimated)" : ""}`);
+  }
   if (usage.llmCallCount > 0) {
     parts.push(`${usage.llmCallCount} ${usage.llmCallCount === 1 ? "call" : "calls"}`);
   }
   if (usage.primaryModel !== "") parts.push(usage.primaryModel);
+  if (parts.length === 0) return null;
 
   return (
     <Box paddingLeft={1} gap={1}>
