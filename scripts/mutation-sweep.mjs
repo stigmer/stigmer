@@ -290,17 +290,27 @@ export function findingKey(file, mutator, original, replacement, occurrence) {
   return digest.slice(0, 12);
 }
 
-/** A `// Stryker disable` comment; group 1 is what it disables, group 2 the reason after a colon. */
-const DISABLE = /\/\/\s*Stryker\s+disable\b(?:\s+next-line)?\s*([^:\n]*?)\s*(?::\s*(.*?))?\s*$/;
+/**
+ * A Stryker disable comment; group 1 is what it disables, group 2 the reason
+ * after a colon. The line form runs to the end of its line; the block form
+ * runs to its closing star-slash and may span lines.
+ */
+const DISABLE_LINE = /\/\/[ \t]*Stryker\s+disable\b(?:\s+next-line)?[ \t]*([^:\n]*?)[ \t]*(?::[ \t]*(.*?))?[ \t]*$/gm;
+const DISABLE_BLOCK = /\/\*[ \t]*Stryker\s+disable\b(?:\s+next-line)?[ \t]*([^:*]*?)[ \t]*(?::[ \t]*([\s\S]*?))?[ \t]*\*\//g;
 
-/** Every `// Stryker disable` comment in `source` that gives no reason, by line. */
+/** Every Stryker disable comment in `source` that gives no reason, by line. */
 export function reasonlessDisables(source) {
   const found = [];
-  source.split("\n").forEach((text, index) => {
-    const match = DISABLE.exec(text);
-    if (match && !(match[2] ?? "").trim()) found.push({ line: index + 1, text: text.trim() });
-  });
-  return found;
+  const collect = (pattern, textOf) => {
+    for (const match of source.matchAll(pattern)) {
+      if ((match[2] ?? "").trim()) continue;
+      const line = source.slice(0, match.index).split("\n").length;
+      found.push({ line, text: textOf(match) });
+    }
+  };
+  collect(DISABLE_LINE, (match) => match[0].trim());
+  collect(DISABLE_BLOCK, (match) => match[0].replace(/\s+/g, " ").trim());
+  return found.sort((a, b) => a.line - b.line);
 }
 
 /** A short hash of a file's content, so a cached confirmation is dropped when the file changes. */
