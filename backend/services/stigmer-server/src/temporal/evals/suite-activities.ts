@@ -49,7 +49,7 @@ import type { Logger } from "../../boot/logger.js";
 import { EVAL_RUN_SUITES_UNREADABLE_ERROR } from "../../domain/eval-run/constants.js";
 import type { PlannedCase } from "../../domain/eval-run/matrix.js";
 import { caseNotesOf, mockedServersOf } from "../../domain/eval-run/try-run.js";
-import type { PluginServer } from "../../domain/eval-run/try-run.js";
+import type { CaseToolSource, PluginServer } from "../../domain/eval-run/try-run.js";
 import type { Store } from "../../store/interface.js";
 import { evalRunStatusBook } from "./run-status.js";
 import { SKIP_WRITE } from "./status-book.js";
@@ -269,9 +269,9 @@ export function createSuiteActivities(
 }
 
 /**
- * One planned case's skeleton: its tags, notes and mocked servers (the
- * servers it may mock, and with `unmatched`, an Eval's case's mock
- * directories that name none), each target with its pending tries in the
+ * One planned case's skeleton: its tags, notes (by its source's grant
+ * rule) and mocked servers (the servers it may mock, and for an Eval's
+ * case, its mock directories that name none), each target with its pending tries in the
  * with-plugin arm, and in the without-plugin arm too when the eval
  * compares (`twoArms`).
  */
@@ -279,7 +279,7 @@ export function skeletonCaseOf(
   planned: PlannedCase,
   spec: Parameters<typeof caseNotesOf>[1] | undefined,
   servers: ReadonlyArray<PluginServer>,
-  unmatched: boolean,
+  source: CaseToolSource,
   twoArms: boolean,
   extraNotes: ReadonlyArray<string> = [],
 ): EvalRunCase {
@@ -299,11 +299,11 @@ export function skeletonCaseOf(
     notRunReason: planned.notRunReason ?? "",
     notes:
       planned.notRunReason === undefined && spec !== undefined
-        ? [...caseNotesOf(planned.evalCase, spec), ...extraNotes]
+        ? [...caseNotesOf(planned.evalCase, spec, source), ...extraNotes]
         : [],
     mockedServers:
       planned.notRunReason === undefined && spec !== undefined
-        ? mockedServersOf(planned.evalCase, spec, servers, unmatched)
+        ? mockedServersOf(planned.evalCase, spec, servers, source.kind === "eval")
         : [],
     targets: planned.targets.map((target) =>
       create(EvalRunCaseTargetSchema, {

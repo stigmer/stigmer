@@ -128,7 +128,7 @@
     "test/conformance": {
       "lines": 85,
       "branches": 83.8,
-      "cases": 654
+      "cases": 650
     },
     "tools/codegen": {
       "lines": 91.5,

@@ -127,74 +127,75 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
       "gmer.agentic.evalrun.v1.EvalRunCaseR\005cas" +
       "es\022P\n\naggregates\030\010 \001(\01320.ai.stigmer.agen" +
       "tic.evalrun.v1.EvalRunAggregatesR\naggreg" +
-      "ates\"\236\002\n\013EvalRunEval\022\027\n\007eval_id\030\001 \001(\tR\006e" +
+      "ates\"\314\002\n\013EvalRunEval\022\027\n\007eval_id\030\001 \001(\tR\006e" +
       "valId\022\033\n\teval_slug\030\002 \001(\tR\010evalSlug\022\037\n\013ev" +
       "al_digest\030\003 \001(\tR\nevalDigest\022$\n\016not_run_r" +
       "eason\030\004 \001(\tR\014notRunReason\022@\n\005cases\030\005 \003(\013" +
       "2*.ai.stigmer.agentic.evalrun.v1.EvalRun" +
       "CaseR\005cases\022P\n\naggregates\030\006 \001(\01320.ai.sti" +
       "gmer.agentic.evalrun.v1.EvalRunAggregate" +
-      "sR\naggregates\"\276\002\n\013EvalRunCase\022\033\n\tcase_na" +
-      "me\030\001 \001(\tR\010caseName\022\022\n\004path\030\002 \001(\tR\004path\022\033" +
-      "\n\tcase_tags\030\003 \003(\tR\010caseTags\022$\n\016not_run_r" +
-      "eason\030\004 \001(\tR\014notRunReason\022J\n\007targets\030\005 \003" +
-      "(\01320.ai.stigmer.agentic.evalrun.v1.EvalR" +
-      "unCaseTargetR\007targets\022\024\n\005notes\030\006 \003(\tR\005no" +
-      "tes\022Y\n\016mocked_servers\030\007 \003(\01322.ai.stigmer" +
-      ".agentic.evalrun.v1.EvalRunMockedServerR" +
-      "\rmockedServers\"m\n\023EvalRunMockedServer\022\022\n" +
-      "\004name\030\001 \001(\tR\004name\022\024\n\005tools\030\002 \003(\tR\005tools\022" +
-      ",\n\022not_started_reason\030\003 \001(\tR\020notStartedR" +
-      "eason\"\361\002\n\021EvalRunCaseTarget\022D\n\006target\030\001 " +
-      "\001(\0132,.ai.stigmer.agentic.evalrun.v1.Eval" +
-      "RunTargetR\006target\022$\n\016not_run_reason\030\002 \001(" +
-      "\tR\014notRunReason\022J\n\013with_plugin\030\003 \001(\0132).a" +
-      "i.stigmer.agentic.evalrun.v1.EvalRunArmR" +
-      "\nwithPlugin\022P\n\016without_plugin\030\004 \001(\0132).ai" +
-      ".stigmer.agentic.evalrun.v1.EvalRunArmR\r" +
-      "withoutPlugin\022\031\n\005delta\030\005 \001(\001H\000R\005delta\210\001\001" +
-      "\022\026\n\006passed\030\006 \001(\010R\006passed\022\025\n\006pass_k\030\007 \001(\010" +
-      "R\005passKB\010\n\006_delta\"\270\001\n\nEvalRunArm\022\031\n\005scor" +
-      "e\030\001 \001(\001H\000R\005score\210\001\001\022!\n\014perfect_runs\030\002 \001(" +
-      "\005R\013perfectRuns\022!\n\014graded_tries\030\003 \001(\005R\013gr" +
-      "adedTries\022?\n\005tries\030\004 \003(\0132).ai.stigmer.ag" +
-      "entic.evalrun.v1.EvalRunTryR\005triesB\010\n\006_s" +
-      "core\"\235\003\n\nEvalRunTry\022\024\n\005index\030\001 \001(\005R\005inde" +
-      "x\022\035\n\nsession_id\030\002 \001(\tR\tsessionId\022\025\n\006run_" +
-      "id\030\003 \001(\tR\005runId\022D\n\005state\030\004 \001(\0162..ai.stig" +
-      "mer.agentic.evalrun.v1.EvalRunTryStateR\005" +
-      "state\022\024\n\005score\030\005 \001(\001R\005score\022*\n\021not_grade" +
-      "d_reason\030\006 \001(\tR\017notGradedReason\022\024\n\005error" +
-      "\030\007 \001(\tR\005error\022\031\n\010cost_usd\030\010 \001(\001R\007costUsd" +
-      "\022)\n\020duration_seconds\030\t \001(\001R\017durationSeco" +
-      "nds\022E\n\007aborted\030\n \001(\0132+.ai.stigmer.agenti" +
-      "c.evalrun.v1.EvalRunAbortR\007aborted\022\030\n\007fa" +
-      "ilure\030\013 \001(\tR\007failure\"R\n\014EvalRunAbort\022\026\n\006" +
-      "server\030\001 \001(\tR\006server\022\022\n\004tool\030\002 \001(\tR\004tool" +
-      "\022\026\n\006reason\030\003 \001(\tR\006reason\"\323\001\n\021EvalRunAggr" +
-      "egates\022#\n\roverall_score\030\001 \001(\001R\014overallSc" +
-      "ore\022!\n\014cases_passed\030\002 \001(\005R\013casesPassed\022\037" +
-      "\n\013cases_total\030\003 \001(\005R\ncasesTotal\022\"\n\nmean_" +
-      "delta\030\004 \001(\001H\000R\tmeanDelta\210\001\001\022\"\n\rcases_not" +
-      "_run\030\005 \001(\005R\013casesNotRunB\r\n\013_mean_delta*\273" +
-      "\001\n\014EvalRunPhase\022\036\n\032eval_run_phase_unspec" +
-      "ified\020\000\022\032\n\026eval_run_phase_pending\020\001\022\032\n\026e" +
-      "val_run_phase_running\020\002\022\034\n\030eval_run_phas" +
-      "e_completed\020\003\022\032\n\026eval_run_phase_partial\020" +
-      "\004\022\031\n\025eval_run_phase_failed\020\005*\220\001\n\024EvalRun" +
-      "PartialReason\022\'\n#eval_run_partial_reason" +
-      "_unspecified\020\000\022(\n$eval_run_partial_reaso" +
-      "n_cost_ceiling\020\001\022%\n!eval_run_partial_rea" +
-      "son_cancelled\020\002*\267\001\n\017EvalRunTryState\022\"\n\036e" +
-      "val_run_try_state_unspecified\020\000\022\036\n\032eval_" +
-      "run_try_state_pending\020\001\022\036\n\032eval_run_try_" +
-      "state_running\020\002\022\035\n\031eval_run_try_state_gr" +
-      "aded\020\003\022!\n\035eval_run_try_state_not_graded\020" +
-      "\004B\246\001B\013StatusProtoP\001\242\002\004ASAE\252\002\035Ai.Stigmer." +
-      "Agentic.Evalrun.V1\312\002\035Ai\\Stigmer\\Agentic\\" +
-      "Evalrun\\V1\342\002)Ai\\Stigmer\\Agentic\\Evalrun\\" +
-      "V1\\GPBMetadata\352\002!Ai::Stigmer::Agentic::E" +
-      "valrun::V1b\006proto3"
+      "sR\naggregates\022,\n\022case_tools_granted\030\007 \001(" +
+      "\010R\020caseToolsGranted\"\276\002\n\013EvalRunCase\022\033\n\tc" +
+      "ase_name\030\001 \001(\tR\010caseName\022\022\n\004path\030\002 \001(\tR\004" +
+      "path\022\033\n\tcase_tags\030\003 \003(\tR\010caseTags\022$\n\016not" +
+      "_run_reason\030\004 \001(\tR\014notRunReason\022J\n\007targe" +
+      "ts\030\005 \003(\01320.ai.stigmer.agentic.evalrun.v1" +
+      ".EvalRunCaseTargetR\007targets\022\024\n\005notes\030\006 \003" +
+      "(\tR\005notes\022Y\n\016mocked_servers\030\007 \003(\01322.ai.s" +
+      "tigmer.agentic.evalrun.v1.EvalRunMockedS" +
+      "erverR\rmockedServers\"m\n\023EvalRunMockedSer" +
+      "ver\022\022\n\004name\030\001 \001(\tR\004name\022\024\n\005tools\030\002 \003(\tR\005" +
+      "tools\022,\n\022not_started_reason\030\003 \001(\tR\020notSt" +
+      "artedReason\"\361\002\n\021EvalRunCaseTarget\022D\n\006tar" +
+      "get\030\001 \001(\0132,.ai.stigmer.agentic.evalrun.v" +
+      "1.EvalRunTargetR\006target\022$\n\016not_run_reaso" +
+      "n\030\002 \001(\tR\014notRunReason\022J\n\013with_plugin\030\003 \001" +
+      "(\0132).ai.stigmer.agentic.evalrun.v1.EvalR" +
+      "unArmR\nwithPlugin\022P\n\016without_plugin\030\004 \001(" +
+      "\0132).ai.stigmer.agentic.evalrun.v1.EvalRu" +
+      "nArmR\rwithoutPlugin\022\031\n\005delta\030\005 \001(\001H\000R\005de" +
+      "lta\210\001\001\022\026\n\006passed\030\006 \001(\010R\006passed\022\025\n\006pass_k" +
+      "\030\007 \001(\010R\005passKB\010\n\006_delta\"\270\001\n\nEvalRunArm\022\031" +
+      "\n\005score\030\001 \001(\001H\000R\005score\210\001\001\022!\n\014perfect_run" +
+      "s\030\002 \001(\005R\013perfectRuns\022!\n\014graded_tries\030\003 \001" +
+      "(\005R\013gradedTries\022?\n\005tries\030\004 \003(\0132).ai.stig" +
+      "mer.agentic.evalrun.v1.EvalRunTryR\005tries" +
+      "B\010\n\006_score\"\235\003\n\nEvalRunTry\022\024\n\005index\030\001 \001(\005" +
+      "R\005index\022\035\n\nsession_id\030\002 \001(\tR\tsessionId\022\025" +
+      "\n\006run_id\030\003 \001(\tR\005runId\022D\n\005state\030\004 \001(\0162..a" +
+      "i.stigmer.agentic.evalrun.v1.EvalRunTryS" +
+      "tateR\005state\022\024\n\005score\030\005 \001(\001R\005score\022*\n\021not" +
+      "_graded_reason\030\006 \001(\tR\017notGradedReason\022\024\n" +
+      "\005error\030\007 \001(\tR\005error\022\031\n\010cost_usd\030\010 \001(\001R\007c" +
+      "ostUsd\022)\n\020duration_seconds\030\t \001(\001R\017durati" +
+      "onSeconds\022E\n\007aborted\030\n \001(\0132+.ai.stigmer." +
+      "agentic.evalrun.v1.EvalRunAbortR\007aborted" +
+      "\022\030\n\007failure\030\013 \001(\tR\007failure\"R\n\014EvalRunAbo" +
+      "rt\022\026\n\006server\030\001 \001(\tR\006server\022\022\n\004tool\030\002 \001(\t" +
+      "R\004tool\022\026\n\006reason\030\003 \001(\tR\006reason\"\323\001\n\021EvalR" +
+      "unAggregates\022#\n\roverall_score\030\001 \001(\001R\014ove" +
+      "rallScore\022!\n\014cases_passed\030\002 \001(\005R\013casesPa" +
+      "ssed\022\037\n\013cases_total\030\003 \001(\005R\ncasesTotal\022\"\n" +
+      "\nmean_delta\030\004 \001(\001H\000R\tmeanDelta\210\001\001\022\"\n\rcas" +
+      "es_not_run\030\005 \001(\005R\013casesNotRunB\r\n\013_mean_d" +
+      "elta*\273\001\n\014EvalRunPhase\022\036\n\032eval_run_phase_" +
+      "unspecified\020\000\022\032\n\026eval_run_phase_pending\020" +
+      "\001\022\032\n\026eval_run_phase_running\020\002\022\034\n\030eval_ru" +
+      "n_phase_completed\020\003\022\032\n\026eval_run_phase_pa" +
+      "rtial\020\004\022\031\n\025eval_run_phase_failed\020\005*\220\001\n\024E" +
+      "valRunPartialReason\022\'\n#eval_run_partial_" +
+      "reason_unspecified\020\000\022(\n$eval_run_partial" +
+      "_reason_cost_ceiling\020\001\022%\n!eval_run_parti" +
+      "al_reason_cancelled\020\002*\267\001\n\017EvalRunTryStat" +
+      "e\022\"\n\036eval_run_try_state_unspecified\020\000\022\036\n" +
+      "\032eval_run_try_state_pending\020\001\022\036\n\032eval_ru" +
+      "n_try_state_running\020\002\022\035\n\031eval_run_try_st" +
+      "ate_graded\020\003\022!\n\035eval_run_try_state_not_g" +
+      "raded\020\004B\246\001B\013StatusProtoP\001\242\002\004ASAE\252\002\035Ai.St" +
+      "igmer.Agentic.Evalrun.V1\312\002\035Ai\\Stigmer\\Ag" +
+      "entic\\Evalrun\\V1\342\002)Ai\\Stigmer\\Agentic\\Ev" +
+      "alrun\\V1\\GPBMetadata\352\002!Ai::Stigmer::Agen" +
+      "tic::Evalrun::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -226,7 +227,7 @@ public final class StatusProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunEval_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunEval_descriptor,
-        new java.lang.String[] { "EvalId", "EvalSlug", "EvalDigest", "NotRunReason", "Cases", "Aggregates", });
+        new java.lang.String[] { "EvalId", "EvalSlug", "EvalDigest", "NotRunReason", "Cases", "Aggregates", "CaseToolsGranted", });
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunCase_descriptor =
       getDescriptor().getMessageType(3);
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunCase_fieldAccessorTable = new

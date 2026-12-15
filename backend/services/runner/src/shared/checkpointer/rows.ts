@@ -31,6 +31,7 @@ import {
   type PendingWrite,
   type SerializerProtocol,
 } from "@langchain/langgraph-checkpoint";
+import { inWritesOrder } from "./writes-order.js";
 
 /** One checkpoint, as stored: its keys, its parent, and the serializer's type and bytes. */
 export interface CheckpointRow {
@@ -46,12 +47,14 @@ export interface CheckpointRow {
 /** One pending write of a checkpoint, as stored. */
 export interface WriteRow {
   readonly task_id: string;
+  /** Its index in its task's batch: a special channel's fixed negative one (`WRITES_IDX_MAP`), else its ordinal. */
+  readonly idx: number;
   readonly channel: string;
   readonly type: string | null;
   readonly value: Uint8Array;
 }
 
-/** A checkpoint row with its pending writes, ordered by task and index. */
+/** A checkpoint row with its pending writes, in any order: the saver orders them (`writes-order.ts`). */
 export interface StoredCheckpoint {
   readonly row: CheckpointRow;
   readonly writes: readonly WriteRow[];
@@ -162,7 +165,11 @@ export class RowsCheckpointSaver extends BaseCheckpointSaver {
     return { configurable: { thread_id: threadId, checkpoint_ns: checkpointNs, checkpoint_id: checkpoint.id } };
   }
 
-  async putWrites(config: RunnableConfig, writes: PendingWrite[], taskId: string): Promise<void> {
+  /**
+   * `_taskPath` is LangGraph's (checkpoint 1.2), and is not stored: no graph
+   * of the runner's reads a stored write order (`writes-order.ts`).
+   */
+  async putWrites(config: RunnableConfig, writes: PendingWrite[], taskId: string, _taskPath?: string): Promise<void> {
     const threadId = config.configurable?.thread_id as string | undefined;
     if (!threadId) throw new Error("Missing thread_id field in config.configurable.");
     const checkpointId = config.configurable?.checkpoint_id as string | undefined;
@@ -199,7 +206,7 @@ export class RowsCheckpointSaver extends BaseCheckpointSaver {
     const checkpoint = (await this.serde.loadsTyped(type, row.checkpoint)) as Checkpoint;
     const metadata = (await this.serde.loadsTyped(type, row.metadata)) as CheckpointMetadata;
     const pendingWrites = await Promise.all(
-      writes.map(async (w) => [w.task_id, w.channel, await this.serde.loadsTyped(w.type ?? "json", w.value)] as CheckpointPendingWrite),
+      inWritesOrder(writes).map(async (w) => [w.task_id, w.channel, await this.serde.loadsTyped(w.type ?? "json", w.value)] as CheckpointPendingWrite),
     );
     return {
       config: { configurable: { thread_id: row.thread_id, checkpoint_ns: row.checkpoint_ns, checkpoint_id: row.checkpoint_id } },

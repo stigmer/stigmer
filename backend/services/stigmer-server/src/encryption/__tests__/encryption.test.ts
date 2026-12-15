@@ -129,16 +129,40 @@ describe("SecretService error taxonomy", () => {
   });
 
   it("fails with InvalidCiphertextError on corrupted base64", async () => {
-    await expect(enabled().decrypt("enc:v1:!!!not-base64!!!")).rejects.toThrow(
+    const corrupted = "enc:v1:!!!not-base64!!!";
+    await expect(enabled().decrypt(corrupted)).rejects.toThrow(
       InvalidCiphertextError,
+    );
+    await expect(enabled().decrypt(corrupted)).rejects.toThrow(
+      "invalid ciphertext format: invalid base64 encoding",
     );
   });
 
   it("fails with InvalidCiphertextError on truncated sealed bytes", async () => {
-    const short = Buffer.alloc(GCM_NONCE_SIZE + GCM_TAG_SIZE - 1, 1);
+    // Each length fails differently without the length check: 0 bytes is
+    // an invalid IV and 10 an invalid tag length (plain Errors outside
+    // the taxonomy), 27 a GCM authentication failure. The check refuses
+    // all three as too short, before any of them reaches the cipher.
+    for (const length of [0, 10, GCM_NONCE_SIZE + GCM_TAG_SIZE - 1]) {
+      const short =
+        ENCRYPTED_PREFIX + Buffer.alloc(length, 1).toString("base64");
+      await expect(enabled().decrypt(short), `${length} bytes`).rejects.toThrow(
+        InvalidCiphertextError,
+      );
+      await expect(enabled().decrypt(short), `${length} bytes`).rejects.toThrow(
+        "invalid ciphertext format: ciphertext too short",
+      );
+    }
+  });
+
+  it("lets exactly a nonce and a tag through the length check", async () => {
+    // The boundary's other side: the shortest sealed value (an empty
+    // plaintext) is a nonce and a tag, so junk of that length reaches GCM
+    // and fails authentication rather than the length check.
+    const junk = Buffer.alloc(GCM_NONCE_SIZE + GCM_TAG_SIZE, 1);
     await expect(
-      enabled().decrypt(ENCRYPTED_PREFIX + short.toString("base64")),
-    ).rejects.toThrow(InvalidCiphertextError);
+      enabled().decrypt(ENCRYPTED_PREFIX + junk.toString("base64")),
+    ).rejects.toThrow(DecryptionFailedError);
   });
 
   it("fails CLOSED on unregistered-version prefixes as the unavailable arm", async () => {
@@ -226,6 +250,46 @@ describe("enc:v1: golden vectors", () => {
     for (const entry of fixture.entries) {
       expect(await svc.decrypt(entry.ciphertext), entry.name).toBe(
         entry.plaintext,
+      );
+    }
+  });
+
+  it("refuses a golden ciphertext whose Base64 text was altered, though a lenient decoder still opens it", async () => {
+    // Strict, standard, padded Base64 is part of the frozen format. Node's
+    // decoder skips stray characters, accepts missing padding and reads
+    // URL-safe letters, so without the codec's strict check each altered
+    // value below would decrypt and return the secret. A value changed in
+    // storage is refused as damaged, never guessed at.
+    const svc = SecretService.create(Buffer.from(fixture.keyBase64, "base64"));
+    const entry = fixture.entries.find((e) => e.name === "api-key-like");
+    if (entry === undefined) {
+      throw new Error("golden vector api-key-like is missing");
+    }
+    const payload = entry.ciphertext.slice(ENCRYPTED_PREFIX.length);
+    // The padding and URL-safe variants alter the value only while the
+    // payload is padded and holds a "+" or "/"; the vector is frozen, so
+    // these hold on every run.
+    expect(payload.endsWith("=")).toBe(true);
+    expect(payload).toMatch(/[+/]/);
+    expect(await svc.decrypt(entry.ciphertext)).toBe(entry.plaintext);
+
+    const mid = Math.floor(payload.length / 2);
+    const insert = (junk: string): string =>
+      payload.slice(0, mid) + junk + payload.slice(mid);
+    const variants: ReadonlyArray<readonly [string, string]> = [
+      ["a space inside", insert(" ")],
+      ["a newline inside", insert("\n")],
+      ["a non-Base64 character inside", insert("*")],
+      ["its padding stripped", payload.replace(/=+$/, "")],
+      ["URL-safe letters", payload.replaceAll("+", "-").replaceAll("/", "_")],
+    ];
+    for (const [name, altered] of variants) {
+      const value = ENCRYPTED_PREFIX + altered;
+      await expect(svc.decrypt(value), name).rejects.toThrow(
+        InvalidCiphertextError,
+      );
+      await expect(svc.decrypt(value), name).rejects.toThrow(
+        "invalid ciphertext format: invalid base64 encoding",
       );
     }
   });

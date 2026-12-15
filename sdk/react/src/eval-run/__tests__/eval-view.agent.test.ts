@@ -22,14 +22,17 @@ import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import {
   compareEvalRuns,
+  compareHeadingsOf,
+  compareVersionNoteOf,
   evalFormForAgent,
   evalFormProblem,
   evalRunInputOf,
   evalRunLabelOf,
   evalRunSectionsOf,
   parseCaseTags,
-  shortDigest,
   shortVersion,
+  targetModelNameOf,
+  targetModelNamesOf,
   type EvalFormSettings,
 } from "../eval-view";
 import { utcMinuteOf } from "../../score/quality-view";
@@ -216,8 +219,6 @@ describe("an eval run about an agent: its label and sections", () => {
       `Version abcdef01 · started ${evalStartOf("evr_3").toLocaleString()}`,
     );
     expect(shortVersion("")).toBe("current");
-    expect(shortDigest(digestOf("9f"))).toBe("9f0000000000");
-    expect(shortDigest("")).toBe("—");
   });
 
   it("reads one section per plugin with its one-arm rows, and a plugin not run with its reason", () => {
@@ -344,5 +345,97 @@ describe("compareEvalRuns on an agent", () => {
       afterNotRun: "",
       digestChanged: false,
     });
+  });
+});
+
+describe("Compare in words", () => {
+  const named = (hash: string): string => `named ${hash.slice(0, 4)}`;
+
+  it("heads the columns by version when the two runs ran different agent versions", () => {
+    const before = agentEvalRunWith([], { id: "evr_1", version: "11111111ffff" });
+    const after = agentEvalRunWith([], { id: "evr_2", version: "22222222ffff" });
+    expect(compareHeadingsOf(before, after, named, utcMinuteOf)).toEqual({
+      before: "Before (version named 1111)",
+      after: "After (version named 2222)",
+    });
+  });
+
+  it("heads the columns by start, to the minute, when both ran one version in different minutes", () => {
+    const before = agentEvalRunWith([], { id: "evr_1", version: "11111111ffff" });
+    const after = agentEvalRunWith([], { id: "evr_75", version: "11111111ffff" });
+    expect(compareHeadingsOf(before, after, named, utcMinuteOf)).toEqual({
+      before: "Before (run of 2026-10-10 05:40 UTC)",
+      after: "After (run of 2026-10-10 05:41 UTC)",
+    });
+  });
+
+  it("leaves a side bare when it has no run read yet", () => {
+    const after = agentEvalRunWith([], { id: "evr_2", version: "22222222ffff" });
+    expect(compareHeadingsOf(null, after, named, utcMinuteOf)).toEqual({
+      before: "Before",
+      after: "After (version named 2222)",
+    });
+  });
+
+  it("heads the columns by run id when both ran one version in one second, since no time tells them apart", () => {
+    const before = agentEvalRunWith([], { id: "evr_1", version: "11111111ffff" });
+    const after = agentEvalRunWith([], { id: "evr_01", version: "11111111ffff" });
+    expect(compareHeadingsOf(before, after, named, utcMinuteOf)).toEqual({
+      before: "Before (run evr_1)",
+      after: "After (run evr_01)",
+    });
+  });
+
+  it("says a source's version differs between the runs, never which is newer, and names a source one run lacked", () => {
+    const older = agentEvalRunWith([{ slug: "thermos", digest: digestOf("aa") }], { id: "evr_1" });
+    const newer = agentEvalRunWith([{ slug: "thermos", digest: digestOf("bb") }], { id: "evr_2" });
+    // Either way round, the later run need not hold the newer version (a pin, a named digest).
+    const [forward] = compareEvalRuns(older, newer);
+    expect(compareVersionNoteOf(forward!)).toBe("After ran another version of the plugin");
+    const [backward] = compareEvalRuns(newer, older);
+    expect(compareVersionNoteOf(backward!)).toBe("After ran another version of the plugin");
+    const withEval = (id: string, digest: string) =>
+      agentEvalRunWith([], { id, evals: [{ slug: "support", digest: digestOf(digest), cases: [{ name: "e", score: 1 }] }] });
+    const [evalMoved] = compareEvalRuns(withEval("evr_5", "aa"), withEval("evr_6", "bb"));
+    expect(compareVersionNoteOf(evalMoved!)).toBe("After ran another version of the eval");
+    const [same] = compareEvalRuns(older, older);
+    expect(compareVersionNoteOf(same!)).toBe("");
+    const lacking = agentEvalRunWith([], { id: "evr_4" });
+    const [gone] = compareEvalRuns(older, lacking);
+    expect(compareVersionNoteOf(gone!)).toBe("not in After");
+    const [arrived] = compareEvalRuns(lacking, older);
+    expect(compareVersionNoteOf(arrived!)).toBe("not in Before");
+  });
+
+  it("names a target's model by the registry, else its id, and a harness's default by that harness", () => {
+    const registry = (key: string): string | undefined =>
+      key === "claude/claude-opus-4.8" || key === "stigmer/claude-opus-4.8" ? "Claude Opus 4.8" : undefined;
+    expect(targetModelNameOf("claude/claude-opus-4.8", registry)).toBe("Claude Opus 4.8");
+    expect(targetModelNameOf("stigmer/gpt-5", registry)).toBe("gpt-5");
+    expect(targetModelNameOf("stigmer/default", registry)).toBe("the platform\u2019s default model");
+    expect(targetModelNameOf("claude/default", registry)).toBe("Claude Agent\u2019s default model");
+    expect(targetModelNameOf("claude/claude-opus-4.8", registry, true)).toBe("Claude Opus 4.8 on Claude Agent");
+  });
+
+  it("names one model on two harnesses apart, and both harnesses' defaults apart", () => {
+    const registry = (key: string): string | undefined => (key.endsWith("/claude-opus-4.8") ? "Claude Opus 4.8" : undefined);
+    const names = targetModelNamesOf(
+      ["stigmer/claude-opus-4.8", "claude/claude-opus-4.8", "stigmer/default", "claude/default"],
+      registry,
+    );
+    expect([...names.values()]).toEqual([
+      "Claude Opus 4.8 on Stigmer",
+      "Claude Opus 4.8 on Claude Agent",
+      "the platform\u2019s default model",
+      "Claude Agent\u2019s default model",
+    ]);
+    // One harness: no harness word.
+    expect([...targetModelNamesOf(["stigmer/claude-opus-4.8", "stigmer/gpt-5"], registry).values()]).toEqual([
+      "Claude Opus 4.8",
+      "gpt-5",
+    ]);
+    // Two that would still read alike fall back to their keys.
+    const alike = (key: string): string | undefined => (key.startsWith("stigmer/") ? "Same name" : undefined);
+    expect([...targetModelNamesOf(["stigmer/a", "stigmer/b"], alike).values()]).toEqual(["stigmer/a", "stigmer/b"]);
   });
 });

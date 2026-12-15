@@ -26,7 +26,8 @@
  *   - whose cases run: the case sources the spec names (each a plugin a
  *     try loads, or an Eval of the agent's organization the caller may
  *     view, read at the version the reference names or its current one and
- *     stamped by digest), else the compared plugin's, else every attached
+ *     stamped by digest, with whether the caller may also edit it, which
+ *     decides whether its cases' own tools are granted), else the compared plugin's, else every attached
  *     plugin's; the matrix plans two arms exactly when a plugin is compared
  *     and the ablation is not none.
  *
@@ -174,6 +175,8 @@ export interface LoadedPlugin {
 export interface SelectedEval {
   readonly eval: Eval;
   readonly digest: string;
+  /** Whether the caller may edit the Eval, so its cases' own tools are granted (readEvalSource). */
+  readonly caseToolsGranted: boolean;
 }
 
 /** What a create's tries load, and whose cases run (the module header). */
@@ -574,12 +577,17 @@ async function selectedSources(
  * An Eval case source: its current row first, which must be the agent's
  * organization's and one the caller may view (one refusal for an Eval
  * that is not there, is another organization's or is hidden from the
- * caller, so it reveals none of them); then the version the reference
+ * caller, so it reveals none of them); then whether the caller may edit
+ * it, which decides whether its cases' own tools are granted (a try runs
+ * with `auto_approve_all`, so an Eval's write and shell tools reach only
+ * the tries of a person who could have changed the Eval, never the tries
+ * of one who may only view it; try-run.ts caseGrants); then the version the reference
  * names, a tag or a digest, or the current one, whose digest create
  * stamps; a version it does not hold is named with the Eval's slug, which
  * the caller may now see. The refusal names the Eval as the caller sent it
  * (`sentSlug`, else the id it sent), never the id its slug resolved to. A
- * server-composed request asks no question.
+ * server-composed request asks no question and is granted the tools, as
+ * its entry-point request already passed.
  */
 async function readEvalSource(
   store: Store,
@@ -596,21 +604,26 @@ async function readEvalSource(
   if (head === undefined || (head.metadata?.org ?? "") !== agentOrg) {
     throw unreadable();
   }
+  let caseToolsGranted = true;
   if (!isServerComposedRequest(ctx.callerIdentity)) {
-    const decision = await evaluateAuthorizer(authorizer, ctx.callerIdentity, {
-      permission: IamPermission.can_view,
-      resourceKind: ApiResourceKind.eval,
-      resourceId: head.metadata?.id ?? "",
-    });
-    if (decision.kind === "unavailable") {
-      throw internalError(decision.cause, "failed to authorize an eval case source");
-    }
-    if (decision.kind !== "allow") {
+    const ask = async (permission: IamPermission): Promise<boolean> => {
+      const decision = await evaluateAuthorizer(authorizer, ctx.callerIdentity, {
+        permission,
+        resourceKind: ApiResourceKind.eval,
+        resourceId: head.metadata?.id ?? "",
+      });
+      if (decision.kind === "unavailable") {
+        throw internalError(decision.cause, "failed to authorize an eval case source");
+      }
+      return decision.kind === "allow";
+    };
+    if (!(await ask(IamPermission.can_view))) {
       throw unreadable();
     }
+    caseToolsGranted = await ask(IamPermission.can_edit);
   }
   if (ref.version === "" || ref.version === "latest") {
-    return { eval: head, digest: head.status?.digest ?? "" };
+    return { eval: head, digest: head.status?.digest ?? "", caseToolsGranted };
   }
   const version = await evalOrUndefined(() =>
     loadByReferenceWithVersion(store, evalVersionBinding, { ...at, id: head.metadata?.id ?? "", version: ref.version }),
@@ -618,7 +631,7 @@ async function readEvalSource(
   if (version === undefined) {
     throw invalidArgumentError(evalRunEvalVersionMessage(head.metadata?.slug || name, ref.version));
   }
-  return { eval: version, digest: version.status?.digest ?? "" };
+  return { eval: version, digest: version.status?.digest ?? "", caseToolsGranted };
 }
 
 /** An Eval read, or undefined when it or its version is not found. */
@@ -814,6 +827,7 @@ export function newPlanEvalRunStep(
           evalId,
           evalSlug: entry.eval.metadata?.slug ?? "",
           evalDigest: entry.digest,
+          caseToolsGranted: entry.caseToolsGranted,
         });
         stampedEvals.push(stamp);
         let loaded;

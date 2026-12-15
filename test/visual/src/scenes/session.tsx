@@ -356,10 +356,19 @@ export type TestCaseRun = "running" | "passed" | "failed";
 
 /**
  * "Make a test case" saved to the agent's own eval and run at once: the
- * three tries `run` names, read in place under the answer.
+ * three tries `run` names, read in place under the answer; `links` gives
+ * the console's routes (See the run, each try).
  */
-export function sessionTestCaseRunScene(run: TestCaseRun): Drawing {
-  return sessionDrawing(scenarios.finished, { inspector: true }, { testCase: { evalRun: testCaseEvalRun(run) } });
+export function sessionTestCaseRunScene(run: TestCaseRun, links = false): Drawing {
+  // The panel saves the case under the conversation's title
+  // (stigmer/stigmer#3741), so the run's case carries that name, or the
+  // panel finds no case of its own in the run and says the test did not run.
+  const caseName = caseNameOf(scenarios.finished.session?.spec?.subject ?? "");
+  return sessionDrawing(
+    scenarios.finished,
+    { inspector: true, links },
+    { testCase: { evalRun: testCaseEvalRun(run, WRAPPING_TRY_FAILURES, caseName, true) } },
+  );
 }
 
 /**
@@ -405,7 +414,24 @@ const TRY_FAILURES = [
   "criteria: wrote a summary in chat and no audit file.",
 ];
 
-function testCaseEvalRun(run: TestCaseRun): EvalRun {
+/**
+ * The same tries with the second reason long enough to wrap over several
+ * lines in the panel, so the failed scene, whose "Try N" are links to each
+ * try's run, shows every cell of a try's row starting at the top beside it
+ * (stigmer/stigmer#3771).
+ */
+const WRAPPING_TRY_FAILURES = [
+  TRY_FAILURES[0] ?? "",
+  "criteria: asked which invoices to check before starting, then listed every variance in chat with its amount and its budget line, and never wrote the audit file the request asked for, so the person has nothing to open, send or keep.",
+  TRY_FAILURES[2] ?? "",
+];
+
+function testCaseEvalRun(
+  run: TestCaseRun,
+  failures: readonly string[] = TRY_FAILURES,
+  caseName: string = TEST_CASE_NAME,
+  tryRuns = false,
+): EvalRun {
   const states =
     run === "running"
       ? [EvalRunTryState.graded, EvalRunTryState.running, EvalRunTryState.pending]
@@ -420,7 +446,7 @@ function testCaseEvalRun(run: TestCaseRun): EvalRun {
         {
           cases: [
             {
-              caseName: TEST_CASE_NAME,
+              caseName,
               targets: [
                 {
                   passed: run === "passed",
@@ -429,7 +455,9 @@ function testCaseEvalRun(run: TestCaseRun): EvalRun {
                     tries: states.map((state, index) => ({
                       index: index + 1,
                       state,
-                      failure: run === "failed" ? (TRY_FAILURES[index] ?? "") : "",
+                      failure: run === "failed" ? (failures[index] ?? "") : "",
+                      // Each started try's own run, which "Try N" links to when the scene has links.
+                      runId: tryRuns && state !== EvalRunTryState.pending ? `run_0000000000000000000000009${index + 1}` : "",
                     })),
                   },
                 },

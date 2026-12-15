@@ -1,18 +1,21 @@
 // A fake OpenTelemetry collector: OTLP over HTTP with JSON bodies.
-// Domain: conformance harness (execution engine, run traces).
+// Domain: test support (trace receiver).
 //
-// The local execution target boots its runner pointed here with
-// OTEL_EXPORTER_OTLP_PROTOCOL=http/json, a login header this receiver
-// requires, and the conversation's text switched on, so the run-traces suite
-// reads every span a run left as a tracing tool would receive it. JSON keeps
-// the suite free of a protobuf decoder; the protobuf and gRPC forwards are
-// pinned by the runner's own lane tests (agent-proxy/__tests__/
-// otlp-forward.test.ts) on the same code. A request without the login is
-// answered 401 and recorded as refused, so the suite can prove the agent
-// host's spans arrived through the runner, which alone holds the login.
+// The conformance suite's local execution target boots its runner pointed
+// here with OTEL_EXPORTER_OTLP_PROTOCOL=http/json, a login header this
+// receiver requires, and the conversation's text switched on, so the
+// run-traces suite reads every span a run left as a tracing tool would
+// receive it. The Compose install smoke points a stack's runner here the way
+// a reader's `.env` does, listening on every interface (`host`) because the
+// container reaches it through the host gateway. JSON keeps both free of a
+// protobuf decoder; the protobuf and gRPC forwards are pinned by the runner's
+// own lane tests (agent-proxy/__tests__/otlp-forward.test.ts) on the same
+// code. A request without the login is answered 401 and recorded as refused,
+// so a suite can prove the agent host's spans arrived through the runner,
+// which alone holds the login.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { readBody } from "@stigmer/test-support/fake-llm-upstream";
+import { readBody } from "./fake-llm-upstream.ts";
 
 /** The login the runner is given and this receiver requires. */
 export const COLLECTOR_LOGIN = "Bearer conformance-collector";
@@ -78,11 +81,12 @@ export class FakeOtlpCollector {
   private readonly received: ReceivedSpan[] = [];
   private refusedCount = 0;
 
-  async start(): Promise<void> {
+  /** Listen on an ephemeral port of `host`: loopback by default, `0.0.0.0` for a container's host gateway. */
+  async start(options: { readonly host?: string } = {}): Promise<void> {
     this.server = createServer((req, res) => {
       void this.handle(req, res);
     });
-    await new Promise<void>((resolve) => this.server?.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) => this.server?.listen(0, options.host ?? "127.0.0.1", resolve));
   }
 
   async close(): Promise<void> {
@@ -93,10 +97,14 @@ export class FakeOtlpCollector {
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   }
 
-  /** The endpoint the runner is booted with (`OTEL_EXPORTER_OTLP_ENDPOINT`): the exporter appends `/v1/traces`. */
-  endpoint(): string {
+  /**
+   * The endpoint the runner is booted with (`OTEL_EXPORTER_OTLP_ENDPOINT`): the
+   * exporter appends `/v1/traces`. `host` is the name the runner resolves this
+   * machine by (loopback by default, host.docker.internal for a container).
+   */
+  endpoint(host = "127.0.0.1"): string {
     if (this.server === undefined) throw new Error("FakeOtlpCollector.start() must be called before endpoint()");
-    return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+    return `http://${host}:${(this.server.address() as AddressInfo).port}`;
   }
 
   /** Every span received so far. */

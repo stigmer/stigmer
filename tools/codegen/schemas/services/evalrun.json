@@ -1229,6 +1229,16 @@
           },
           "description": "This Eval's totals.",
           "required": false
+        },
+        {
+          "name": "CaseToolsGranted",
+          "jsonName": "caseToolsGranted",
+          "protoField": "case_tools_granted",
+          "type": {
+            "kind": "bool"
+          },
+          "description": "Whether the Eval's cases are granted every built-in tool their own\n allowed_tools lists: true when the eval run's creator may edit the\n Eval, so a case's tools reach only the tries of a person who could\n have changed them. False, a case is granted only its read-only tools,\n as a plugin's case is, and the rest come from allow_tools; each case's\n notes say which.",
+          "required": false
         }
       ]
     },

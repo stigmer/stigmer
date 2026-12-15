@@ -203,7 +203,7 @@ function tryViewOf(entry: EvalRunTry): TryView {
     case EvalRunTryState.graded:
       return entry.failure === ""
         ? { ...base, verdict: "passed", why: "" }
-        : // The failing check's name stays; a judge's vote count is lifted out (eval-view.ts).
+        : // The failing check's name stays, except the answer's rubric; a judge's vote count is lifted out (eval-view.ts).
           { ...base, verdict: "failed", why: failureReasonOf(entry.failure) };
     case EvalRunTryState.not_graded:
       return { ...base, verdict: "not graded", why: entry.notGradedReason };
@@ -264,8 +264,9 @@ export function tryMarksLabel(marks: readonly TryMark[]): string {
 
 /**
  * A finished test's first reason: its first failed, errored or ungraded
- * try's, the failing check's name kept and a judge's vote count lifted out
- * (eval-view.ts `failureReasonOf`); empty when every try passed.
+ * try's, the failing check's name kept (the answer's own rubric's dropped)
+ * and a judge's vote count lifted out (eval-view.ts `failureReasonOf`);
+ * empty when every try passed.
  */
 export function firstReasonOf(tries: readonly TryView[]): string {
   return failureReasonOf(tries.find((entry) => entry.verdict !== "passed" && entry.why !== "")?.why ?? "");

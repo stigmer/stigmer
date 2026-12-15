@@ -105,6 +105,13 @@
  * a hook's rewrite (`hitl.ts` `resolveResumeInput`), the model's own stand
  * otherwise, and a call that would now run with other arguments is refused
  * unrun ({@link CHANGED_MESSAGE}); the model may call again, which asks again.
+ * An answer is held to the call it was given for, too: each names its tool
+ * call (`tool_call_id`, `hitl.ts` `resolveResumeInput`), and one that reaches
+ * another call's pause decides nothing there, failing closed
+ * ({@link MISDIRECTED_MESSAGE}). The engine routes an answer by its
+ * interrupt's id, which LangGraph mints and has changed across releases;
+ * the name keeps "approve" meaning "run that call" whatever the id scheme.
+ * An answer stored before answers named their call names none, and stands.
  * No lease answers a call a person answered, not even the one their "approve
  * all" granted on it: the lease clears later asks, and this call's own is
  * answered by the person, held to the card. A call that runs on another
@@ -130,6 +137,7 @@ import {
   type PolicySource,
   POLICY_ENGINE_VERSION,
   CHANGED_MESSAGE,
+  MISDIRECTED_MESSAGE,
   resolveToolApproval,
   unattendedSkipMessage,
 } from "../shared/approval-policy.js";
@@ -264,6 +272,8 @@ interface ApprovalDecision {
   readonly comment?: string;
   /** The arguments the card showed, present when they were a hook's rewrite. */
   readonly args?: unknown;
+  /** The tool call the person answered; absent on an answer stored before answers named their call. */
+  readonly tool_call_id?: unknown;
 }
 
 /** A call a person refused: skip or reject, and the reason they gave (`""` for none), which the model reads. */
@@ -471,6 +481,7 @@ interface ApprovalRequestPayload {
 async function askPerson(request: ToolCallRequest, call: ToolCallRequest, payload: ApprovalRequestPayload): Promise<"approve" | ToolMessage> {
   const toolName = call.toolCall.name;
   const response = interrupt(payload) as ApprovalDecision;
+  if (!isForThisCall(response, call)) return refuseMisdirected(call);
   const action = (
     typeof response === "object" && response !== null
       ? (response.action ?? "")
@@ -497,6 +508,27 @@ async function askPerson(request: ToolCallRequest, call: ToolCallRequest, payloa
 function isAsShown(response: ApprovalDecision, request: ToolCallRequest, call: ToolCallRequest): boolean {
   const shown = isArgsObject(response.args) ? response.args : request.toolCall.args;
   return sameJson(call.toolCall.args, shown);
+}
+
+/**
+ * Whether an answer was given for this call: it names this call, or, stored
+ * before answers named their call, none. Anything else that sits in the
+ * field names no call this one is, so the answer decides nothing here.
+ */
+function isForThisCall(response: ApprovalDecision, call: ToolCallRequest): boolean {
+  if (typeof response !== "object" || response === null || response.tool_call_id === undefined) return true;
+  return response.tool_call_id === call.toolCall.id;
+}
+
+/**
+ * A pause that received an answer given for another call: the handler never
+ * runs and the model reads why, as for a call that changed after approval
+ * ({@link refuseChanged}); the row fails through the refusal event.
+ */
+function refuseMisdirected(call: ToolCallRequest): ToolMessage {
+  const { id, name } = call.toolCall;
+  writeToolRefused(call, { message: MISDIRECTED_MESSAGE });
+  return new ToolMessage({ content: MISDIRECTED_MESSAGE, tool_call_id: id, name, status: "error" });
 }
 
 /**
@@ -605,7 +637,8 @@ async function withHookFeedback(
   if (result instanceof ToolMessage) return appendTo(result);
 
   const update = result.update;
-  const messages = update !== null && typeof update === "object" && !Array.isArray(update) ? (update as Record<string, unknown>)["messages"] : undefined;
+  if (!isArgsObject(update)) return result;
+  const messages = update["messages"];
   if (!Array.isArray(messages)) return result;
   const index = messages.findIndex((m) => m instanceof ToolMessage && m.tool_call_id === call.toolCall.id);
   if (index === -1) return result;
@@ -613,13 +646,18 @@ async function withHookFeedback(
   const appended = await appendTo(original);
   if (appended === original) return result;
   return new Command({
-    update: { ...(update as Record<string, unknown>), messages: messages.map((m, i) => (i === index ? appended : m)) },
-    ...(result.graph !== undefined ? { graph: result.graph } : {}),
-    ...(result.goto !== undefined ? { goto: result.goto } : {}),
-    ...(result.resume !== undefined ? { resume: result.resume } : {}),
+    update: { ...update, messages: messages.map((m, i) => (i === index ? appended : m)) },
+    graph: result.graph,
+    goto: result.goto,
+    resume: result.resume,
   });
 }
 
+/**
+ * The result with the hooks' feedback appended. It keeps every field but its
+ * content, as the runner's other rebuilds of a tool result do: a background
+ * command's start and end are recorded in its `artifact` (`shell-tool.ts`).
+ */
 async function appendHookFeedback(
   result: ToolMessage,
   call: ToolCallRequest,
@@ -647,7 +685,12 @@ async function appendHookFeedback(
       : [...result.content, { type: "text", text: appended }],
     tool_call_id: result.tool_call_id,
     name: result.name,
-    ...(result.status !== undefined ? { status: result.status } : {}),
+    id: result.id,
+    artifact: result.artifact,
+    status: result.status,
+    metadata: result.metadata,
+    additional_kwargs: result.additional_kwargs,
+    response_metadata: result.response_metadata,
   });
 }
 

@@ -11,7 +11,18 @@
  *     and PERMISSION_DENIED one naming the grant the server needs;
  *     UNIMPLEMENTED for an unknown service or method (gRPC's words, as
  *     Substrate v1.0.0 answers a v0.6 path or a removed method) one naming
- *     the release this server speaks, any other UNIMPLEMENTED passed on;
+ *     the releases this server runs against, any other UNIMPLEMENTED
+ *     passed on;
+ *   - FAILED_PRECONDITION on a resume, in Substrate v1.1's words for an
+ *     actor larger than every worker, one naming the two settings that
+ *     size a sandbox; any other FAILED_PRECONDITION on a resume, and those
+ *     words on any other call, passed on;
+ *   - a write-back keeps what a newer Substrate stored that these stubs do
+ *     not know, sent as raw bytes under a field number they lack: the
+ *     access policy's, at its top level and inside a binding, and the
+ *     actor's a move replaces, while the move sends no status at all; an
+ *     egress policy whose rules differ from the driver's only by such a
+ *     field is unchanged and never written;
  *   - the atespace is read first and created only when it is missing, so
  *     an atespace granted to the server needs no global owner;
  *   - an actor's state is Substrate's, whatever snapshot it holds;
@@ -53,7 +64,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { create } from "@bufbuild/protobuf";
+import { create, type Message } from "@bufbuild/protobuf";
+import { WireType } from "@bufbuild/protobuf/wire";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import {
   Code,
@@ -76,6 +88,7 @@ import {
 import {
   AccessPolicySchema,
   ActorSchema,
+  BindingSchema,
   ActorState,
   ActorTemplateSchema,
   Control,
@@ -97,11 +110,12 @@ import {
   transportFollowingCa,
   type CaGeneration,
   SubstrateAbortedError,
+  SubstrateDoesNotFitError,
   SubstrateNoWorkerError,
   SubstratePermissionError,
   SubstrateReleaseError,
 } from "../gateway.js";
-import { SUBSTRATE_RELEASE } from "../release.js";
+import { servedSubstrateReleases, SUBSTRATE_RELEASE } from "../release.js";
 
 let dir: string;
 let tokenFile: string;
@@ -278,6 +292,44 @@ describe("error translation", () => {
     );
   });
 
+  // Substrate v1.1.0-rc.2's answer, cmd/ateapi/internal/controlapi/workflow_resume.go.
+  const DOES_NOT_FIT =
+    "failed to schedule actor: the actor is larger than every eligible worker";
+
+  it("FAILED_PRECONDITION on a resume for an actor larger than every worker names the settings that size a sandbox", async () => {
+    const gateway = gatewayOver({
+      resumeActor() {
+        throw new ConnectError(DOES_NOT_FIT, Code.FailedPrecondition);
+      },
+    });
+    const refusal = gateway.resumeActor("sbx-a");
+    await expect(refusal).rejects.toBeInstanceOf(SubstrateDoesNotFitError);
+    await expect(refusal).rejects.toThrow(
+      `Substrate cannot place sandbox sbx-a: it is larger than every worker Substrate has (${DOES_NOT_FIT}). A sandbox's size is STIGMER_SANDBOX_SUBSTRATE_CPU_MILLICORES and STIGMER_SANDBOX_SUBSTRATE_MEMORY_MIB; lower them, or give Substrate's workers more CPU and memory. While a worker pool is being resized to bigger machines this answer can last until the bigger workers register`,
+    );
+  });
+
+  it("passes on any other FAILED_PRECONDITION on a resume, and those words on any other call", async () => {
+    const gateway = gatewayOver({
+      resumeActor() {
+        throw new ConnectError("actor is not suspended", Code.FailedPrecondition);
+      },
+      revertActor() {
+        throw new ConnectError(DOES_NOT_FIT, Code.FailedPrecondition);
+      },
+    });
+    const other = gateway.resumeActor("a");
+    await expect(other).rejects.not.toBeInstanceOf(SubstrateDoesNotFitError);
+    await expect(other).rejects.toMatchObject({
+      code: Code.FailedPrecondition,
+    });
+    const revert = gateway.revertActor("a");
+    await expect(revert).rejects.not.toBeInstanceOf(SubstrateDoesNotFitError);
+    await expect(revert).rejects.toMatchObject({
+      code: Code.FailedPrecondition,
+    });
+  });
+
   // gRPC's own words, measured against Substrate v1.0.0 (2026-11-06): a
   // v0.6 server's path, a v1 server's path on a v0.6 control plane, and a
   // method the control plane's release lacks.
@@ -295,7 +347,7 @@ describe("error translation", () => {
       const refusal = gateway.createActor("a", "t");
       await expect(refusal).rejects.toBeInstanceOf(SubstrateReleaseError);
       await expect(refusal).rejects.toThrow(
-        `Substrate's Control API does not serve a call this server makes (${message}): this server speaks Agent Substrate ${SUBSTRATE_RELEASE}, and the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs another release. Install Agent Substrate ${SUBSTRATE_RELEASE} there, or run the Stigmer release that speaks the installed one`,
+        `Substrate's Control API does not serve a call this server makes (${message}): the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs an Agent Substrate release this server does not run against. This server runs against Agent Substrate ${servedSubstrateReleases(SUBSTRATE_RELEASE)}; install one of those there, or run the Stigmer release that serves the installed one`,
       );
     });
   }
@@ -573,6 +625,114 @@ describe("the atespace's access policy", () => {
     await expect(losing.ensureAtespace()).rejects.toBeInstanceOf(
       SubstrateAbortedError,
     );
+  });
+});
+
+describe("fields a newer Substrate stored, which these stubs do not know", () => {
+  // A field number no message here has at v1.0.0, carrying a varint, the
+  // way a newer server's answer brings one.
+  const NEWER = 901;
+  const withNewerField = <T extends Message>(message: T, value: number): T => {
+    message.$unknown = [
+      { no: NEWER, wireType: WireType.Varint, data: new Uint8Array([value]) },
+    ];
+    return message;
+  };
+  const newerField = (message: Message | undefined) =>
+    message?.$unknown?.map((field) => [field.no, [...field.data]]);
+
+  it("survive the access policy's write-back, at its top level and inside a binding", async () => {
+    const SERVER = "system:serviceaccount:stigmer:stigmer-server";
+    let written: Message | undefined;
+    let owner: Message | undefined;
+    const transport = createRouterTransport((router) => {
+      router.service(Control, {
+        getAtespace: () => ({ metadata: { name: "stigmer" } }),
+        getAtespaceAccessPolicy: () =>
+          withNewerField(
+            create(AccessPolicySchema, {
+              metadata: { name: "default", uid: "pol-1", version: 4n },
+              bindings: [
+                withNewerField(
+                  create(BindingSchema, {
+                    role: "owner",
+                    members: ["user:admin"],
+                  }),
+                  7,
+                ),
+              ],
+            }),
+            5,
+          ),
+        updateAtespaceAccessPolicy(request) {
+          written = request.accessPolicy;
+          owner = request.accessPolicy?.bindings[0];
+          return request.accessPolicy ?? {};
+        },
+      });
+    });
+    const gateway = newSubstrateGatewayOverTransport(transport, "stigmer", {
+      principal: () => SERVER,
+    });
+    expect((await gateway.ensureAtespace()).policy).toBe("added");
+    expect(newerField(written)).toEqual([[NEWER, [5]]]);
+    expect(owner).toMatchObject({ role: "owner", members: ["user:admin"] });
+    expect(newerField(owner)).toEqual([[NEWER, [7]]]);
+  });
+
+  it("survive a move at the actor's top level, while the move sends no status, nor the field inside it", async () => {
+    let updated: Message | undefined;
+    const gateway = gatewayOver({
+      getActor: () => {
+        const stored = withNewerField(actor("a", ActorState.SUSPENDED), 3);
+        if (stored.status !== undefined) withNewerField(stored.status, 4);
+        return stored;
+      },
+      updateActor(request) {
+        updated = request.actor;
+        return request.actor ?? actor("a", ActorState.SUSPENDED);
+      },
+    });
+    const view = (await gateway.getActor("a"))!;
+    expect(await gateway.moveActor(view, "stigmer-runner-new")).toBe("moved");
+    expect(newerField(updated)).toEqual([[NEWER, [3]]]);
+    expect((updated as { status?: unknown }).status).toBeUndefined();
+  });
+
+  it("leave an egress policy unchanged, never written, when they are all its rules differ by", async () => {
+    let writes = 0;
+    const rule = create(EgressRuleSchema, {
+      http: { hostnames: ["stigmer.example"], ports: { numbers: [7234] } },
+    });
+    const gateway = gatewayOver({
+      createActorEgressPolicy() {
+        throw new ConnectError("dup", Code.AlreadyExists);
+      },
+      getActorEgressPolicy: () =>
+        withNewerField(
+          create(EgressPolicySchema, {
+            metadata: { name: "default", uid: "pol-1", version: 7n },
+            rules: [
+              withNewerField(
+                create(EgressRuleSchema, {
+                  http: {
+                    hostnames: ["stigmer.example"],
+                    ports: { numbers: [7234] },
+                  },
+                }),
+                9,
+              ),
+            ],
+          }),
+          8,
+        ),
+      updateActorEgressPolicy(request) {
+        writes += 1;
+        return request.egressPolicy ?? create(EgressPolicySchema, {});
+      },
+    });
+    expect(await gateway.ensureEgressPolicy("a", [rule])).toBe("unchanged");
+    expect(writes).toBe(0);
   });
 });
 

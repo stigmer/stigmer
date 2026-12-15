@@ -2,11 +2,12 @@
 // an OTLP/HTTP JSON export carrying the login is recorded span by span, its
 // attributes flattened to plain values and its resource's process named; an
 // export without the login is refused 401 and counted; a metrics export is
-// taken and not read. Driven over loopback with plain fetch; no runner.
-// Domain: conformance harness (execution engine, run traces).
+// taken and not read; it listens on the interface it is given and names
+// the host a container dials. Driven over loopback with plain fetch; no runner.
+// Domain: test support (trace receiver).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { COLLECTOR_LOGIN, FakeOtlpCollector } from "../fake-otlp-collector";
+import { COLLECTOR_LOGIN, FakeOtlpCollector } from "../fake-otlp-collector.ts";
 
 const collector = new FakeOtlpCollector();
 
@@ -94,6 +95,18 @@ describe("the fake OTLP collector", () => {
   it("takes a metrics export without reading it", async () => {
     expect((await post("/v1/metrics", { resourceMetrics: [] }, COLLECTOR_LOGIN)).status).toBe(200);
     expect(collector.spans()).toHaveLength(3);
+  });
+
+  it("listens where it is told and names the host a container dials, on its own port", async () => {
+    const open = new FakeOtlpCollector();
+    await open.start({ host: "0.0.0.0" });
+    try {
+      const port = new URL(open.endpoint()).port;
+      expect(open.endpoint("host.docker.internal")).toBe(`http://host.docker.internal:${port}`);
+      expect((await fetch(`http://127.0.0.1:${port}/v1/metrics`, { method: "POST", headers: { authorization: COLLECTOR_LOGIN }, body: "{}" })).status).toBe(200);
+    } finally {
+      await open.close();
+    }
   });
 
   it("names its missing start when asked for its endpoint too early, and closes when never started", async () => {

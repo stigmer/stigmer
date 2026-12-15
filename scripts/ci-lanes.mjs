@@ -323,14 +323,16 @@ export const LANES = {
       // the build-from-source path runs bundle-slim.mjs, which imports
       // source-map-pragma.mjs (#1087).
       "scripts/lib/**",
-      // The install layer's drivers and probes, and the two test/support
-      // modules it loads (the fake model and its wire); the rest of
-      // test/support is the contract and e2e suites' machinery.
+      // The install layer's drivers and probes, and the three test/support
+      // modules it loads (the fake model, its wire, and the trace receiver
+      // its runner-traces probe reads); the rest of test/support is the
+      // contract and e2e suites' machinery.
       "test/install/lib/**",
       // The hidden-setup split doc-steps.mjs writes a page's files through.
       "site/src/lib/snippet-setup.mjs",
       "test/support/src/fake-llm-upstream.ts",
       "test/support/src/llm-wire.ts",
+      "test/support/src/fake-otlp-collector.ts",
       // The compose-runner image installs the CLI tarballs these two stage
       // (the stage script packs through publish-libs.mjs --only); a change
       // to either is a change to what the runner image contains.

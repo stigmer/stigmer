@@ -109,20 +109,22 @@ class EvalRunPlugin(_message.Message):
     def __init__(self, plugin_id: _Optional[str] = ..., plugin_slug: _Optional[str] = ..., plugin_digest: _Optional[str] = ..., attached: bool = ..., compared: bool = ..., not_run_reason: _Optional[str] = ..., cases: _Optional[_Iterable[_Union[EvalRunCase, _Mapping]]] = ..., aggregates: _Optional[_Union[EvalRunAggregates, _Mapping]] = ...) -> None: ...
 
 class EvalRunEval(_message.Message):
-    __slots__ = ("eval_id", "eval_slug", "eval_digest", "not_run_reason", "cases", "aggregates")
+    __slots__ = ("eval_id", "eval_slug", "eval_digest", "not_run_reason", "cases", "aggregates", "case_tools_granted")
     EVAL_ID_FIELD_NUMBER: _ClassVar[int]
     EVAL_SLUG_FIELD_NUMBER: _ClassVar[int]
     EVAL_DIGEST_FIELD_NUMBER: _ClassVar[int]
     NOT_RUN_REASON_FIELD_NUMBER: _ClassVar[int]
     CASES_FIELD_NUMBER: _ClassVar[int]
     AGGREGATES_FIELD_NUMBER: _ClassVar[int]
+    CASE_TOOLS_GRANTED_FIELD_NUMBER: _ClassVar[int]
     eval_id: str
     eval_slug: str
     eval_digest: str
     not_run_reason: str
     cases: _containers.RepeatedCompositeFieldContainer[EvalRunCase]
     aggregates: EvalRunAggregates
-    def __init__(self, eval_id: _Optional[str] = ..., eval_slug: _Optional[str] = ..., eval_digest: _Optional[str] = ..., not_run_reason: _Optional[str] = ..., cases: _Optional[_Iterable[_Union[EvalRunCase, _Mapping]]] = ..., aggregates: _Optional[_Union[EvalRunAggregates, _Mapping]] = ...) -> None: ...
+    case_tools_granted: bool
+    def __init__(self, eval_id: _Optional[str] = ..., eval_slug: _Optional[str] = ..., eval_digest: _Optional[str] = ..., not_run_reason: _Optional[str] = ..., cases: _Optional[_Iterable[_Union[EvalRunCase, _Mapping]]] = ..., aggregates: _Optional[_Union[EvalRunAggregates, _Mapping]] = ..., case_tools_granted: bool = ...) -> None: ...
 
 class EvalRunCase(_message.Message):
     __slots__ = ("case_name", "path", "case_tags", "not_run_reason", "targets", "notes", "mocked_servers")

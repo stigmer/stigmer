@@ -71,7 +71,7 @@ function wrap(mock: unknown, mode: "cloud" | "local" = "cloud") {
 /** The eval's tries, opened: each try's name, and whether it is a link. */
 async function triesOf(): Promise<{ readonly links: string[]; readonly texts: string[] }> {
   fireEvent.click(await screen.findByRole("button", { name: "a" }));
-  const list = screen.getByRole("list", { name: "Tries on stigmer/claude-sonnet-4-6" });
+  const list = screen.getByRole("list", { name: "Tries on claude-sonnet-4-6" });
   return {
     links: within(list)
       .queryAllByRole("button")
@@ -103,16 +103,18 @@ describe("EvalRunResults", () => {
     ).toBeDefined();
   });
 
-  it("names each target over its column group when the eval ran on several", async () => {
+  it("names each target over its column group by its model when the eval ran on several, never by its key", async () => {
     const evalRun = evalWith([{ name: "a", score: 1 }], [SONNET, GPT]);
     render(<EvalRunResults evalRunId="evr_1" />, {
       wrapper: wrap(client(evalRun)),
     });
     const table = await screen.findByRole("table");
-    for (const label of ["stigmer/claude-sonnet-4-6", "stigmer/gpt-5"]) {
+    // No registry here, so each model reads by its id.
+    for (const label of ["claude-sonnet-4-6", "gpt-5"]) {
       const header = within(table).getByRole("columnheader", { name: label });
       expect(header.getAttribute("colspan")).toBe("4");
     }
+    expect(within(table).queryByText(/stigmer\//)).toBeNull();
   });
 
   it("shows a case not run on a target with the reason there, and a dash where it has no result", async () => {

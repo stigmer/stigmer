@@ -7,12 +7,15 @@
  * under the classic gate), and the shadow receipt with its provenance and
  * engine version, and the refusal event a secret block writes so the
  * refused write's row settles failed, naming the file and never its content.
- * `interrupt()` is mocked.
+ * A host app's own tool is handed straight to its handler, whatever its name,
+ * and an MCP tool takes no built-in category from its bare name. An answer
+ * runs only the call it was given for: one naming another call is refused
+ * unrun. `interrupt()` is mocked.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ToolMessage } from "@langchain/core/messages";
 import { createApprovalGateMiddleware, type ApprovalGateConfig } from "../approval-gate.js";
-import type { McpApprovalDefault } from "../../shared/approval-policy.js";
+import { MISDIRECTED_MESSAGE, type McpApprovalDefault } from "../../shared/approval-policy.js";
 import { secretBlockMessage } from "../../shared/file-edit-policy.js";
 import { TOOL_REFUSED_EVENT } from "../tool-scope.js";
 import type { ToolCallRequest } from "../types.js";
@@ -212,6 +215,57 @@ describe("ApprovalGateMiddleware", () => {
     expect((result as ToolMessage).content).not.toContain("terminated");
   });
 
+  describe("an answer runs only the call it was given for", () => {
+    const gate = () => createApprovalGateMiddleware(makeConfig({
+      mcpDefault: destructive("srv/tool_a"),
+      mcpIndex: McpToolIndex.of([{ slug: "srv", tools: ["tool_a"] }]),
+    }));
+
+    it("runs an approval that names this call", async () => {
+      mockedInterrupt.mockReturnValue({ action: "approve", tool_call_id: "call_abc123" });
+      const handler = vi.fn(passthrough);
+      const result = await gate().wrapToolCall!(makeRequest({ name: "mcp__srv__tool_a" }), handler);
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect((result as ToolMessage).content).toBe("tool result");
+    });
+
+    it("runs an approval stored before answers named their call, as it did", async () => {
+      mockedInterrupt.mockReturnValue({ action: "approve" });
+      const handler = vi.fn(passthrough);
+      await gate().wrapToolCall!(makeRequest({ name: "mcp__srv__tool_a" }), handler);
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { name: "an approval naming another call", answer: { action: "approve", tool_call_id: "call_other" } },
+      { name: "a refusal naming another call", answer: { action: "reject", tool_call_id: "call_other", comment: "not that one" } },
+      { name: "an approval whose call is not an id", answer: { action: "approve", tool_call_id: null } },
+    ])("refuses $name unrun, and the row fails through the refusal event", async ({ answer }) => {
+      mockedInterrupt.mockReturnValue(answer);
+      const handler = vi.fn(passthrough);
+      const { request, writer } = streamingRequest({ name: "mcp__srv__tool_a" });
+
+      const result = (await gate().wrapToolCall!(request, handler)) as ToolMessage;
+
+      expect(handler, "no call runs on an answer given for another").not.toHaveBeenCalled();
+      expect(result.content).toBe(MISDIRECTED_MESSAGE);
+      expect(result.status).toBe("error");
+      expect(result.tool_call_id).toBe("call_abc123");
+      expect(writer).toHaveBeenCalledWith(expect.objectContaining({ name: TOOL_REFUSED_EVENT, tool_call_id: "call_abc123", message: MISDIRECTED_MESSAGE }));
+    });
+  });
+
+  it("hands a call of the host app's own tool straight to its handler, even one named like a built-in the default asks for", async () => {
+    const hostDelete = makeRequest({ name: "delete", args: { path: "/b.txt" } });
+    const result = await createApprovalGateMiddleware(makeConfig({ customToolNames: new Set(["delete"]) })).wrapToolCall!(hostDelete, passthrough);
+    expect((result as ToolMessage).content).toBe("tool result");
+    expect(mockedInterrupt).not.toHaveBeenCalled();
+
+    // The same call, not the host's, asks.
+    await createApprovalGateMiddleware(makeConfig()).wrapToolCall!(hostDelete, passthrough);
+    expect(mockedInterrupt).toHaveBeenCalledOnce();
+  });
+
   describe("platform tool defaults", () => {
     it("auto-approves safe platform tools (read, ls, glob, grep, think)", async () => {
       const mw = createApprovalGateMiddleware(makeConfig());
@@ -347,6 +401,14 @@ describe("ApprovalGateMiddleware", () => {
       // the receipt carries no policy source.
       expect(r[0].policySource).toBe("");
       expect(r[0].policyEngineVersion).toBe("hooks-3");
+    });
+
+    it("gives an MCP tool named like a built-in no built-in category on its receipt", async () => {
+      const mw = createApprovalGateMiddleware(makeConfig({ mcpIndex: McpToolIndex.of([{ slug: "github", tools: ["write_file"] }]) }));
+
+      await mw.wrapToolCall!(makeRequest({ name: "mcp__github__write_file", args: { path: "/a.txt" } }), passthrough);
+
+      expect(receipts().map((r) => [r.toolName, r.mcpServerSlug, r.category])).toEqual([["write_file", "github", ""]]);
     });
 
     it("stamps the destructive-annotation source on a user-approved MCP gate", async () => {

@@ -2,7 +2,9 @@
 // same keys across an upgrade, names the address clients reach the stack on
 // (STIGMER_PUBLIC_URL), and carries STIGMER_VERSION only for a
 // published release (a source build carries the staged CLI's version
-// instead); the override maps host.docker.internal into the runner; and
+// instead); the tracing guide's lines are written only for a stack asked to
+// trace, and the compose file passes each of them to the runner; the
+// override maps host.docker.internal into the runner; and
 // `docker compose ps --format json` is read in both of the shapes compose
 // has printed. For the page boot: a reader's generated key goes into the one
 // empty `.env.example` line its comment names, and the settings a reader must
@@ -49,6 +51,30 @@ test("a source build's env file carries the staged CLI version and no STIGMER_VE
   assert.match(text, /^POSTGRES_PASSWORD=pw\nSTIGMER_ENCRYPTION_KEY=ek\nSTIGMER_RUNNER_TOKEN_KEY=rk\nSTIGMER_PUBLIC_URL=http:\/\/127\.0\.0\.1:7234\n/);
   assert.match(text, /\nSTIGMER_CLI_VERSION=0\.0\.0-dev\.abc1234\n/);
   assert.doesNotMatch(text, /STIGMER_VERSION=/);
+});
+
+test("a stack asked to trace gets the tracing guide's lines after the model, and one not asked gets none", () => {
+  const tracing = { endpoint: "http://host.docker.internal:4318", protocol: "http/json", headers: "authorization=Bearer%20x" };
+  const traced = composeEnvText({ keys: KEYS, publicUrl: PUBLIC_URL, release: { kind: "build" }, runnerCliVersion: "0.0.0-dev.abc1234", model: MODEL, tracing });
+  assert.match(
+    traced,
+    /\nANTHROPIC_BASE_URL=http:\/\/host\.docker\.internal:4000\nOTEL_EXPORTER_OTLP_ENDPOINT=http:\/\/host\.docker\.internal:4318\nOTEL_EXPORTER_OTLP_PROTOCOL=http\/json\nOTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer%20x\n$/,
+  );
+  const plain = composeEnvText({ keys: KEYS, publicUrl: PUBLIC_URL, release: { kind: "published", version: "3.41.0" }, runnerCliVersion: "", model: MODEL });
+  assert.doesNotMatch(plain, /OTEL_/);
+});
+
+test("the compose file passes the runner each tracing setting the guide names, empty when .env sets none", () => {
+  const compose = readFileSync(CHECKOUT_COMPOSE_FILE, "utf8");
+  const runner = compose.slice(compose.indexOf("\n  stigmer-runner:\n"));
+  for (const name of [
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_PROTOCOL",
+    "OTEL_EXPORTER_OTLP_HEADERS",
+    "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT",
+  ]) {
+    assert.ok(runner.includes(`      ${name}: \${${name}:-}\n`), `the runner's environment does not pass ${name}`);
+  }
 });
 
 test("the override maps the host gateway into the runner", () => {

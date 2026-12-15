@@ -386,7 +386,12 @@ export function createCaseActivities(deps: CaseActivityDeps): CaseActivities {
                 digest: source.digest,
                 suiteDir: source.suite.dir,
               }
-            : { kind: "eval", evalId: source.eval.metadata?.id ?? "", digest: source.digest },
+            : {
+                kind: "eval",
+                evalId: source.eval.metadata?.id ?? "",
+                digest: source.digest,
+                caseToolsGranted: source.caseToolsGranted,
+              },
       });
       try {
         const created = await deps.tries().createRun(request, caller);

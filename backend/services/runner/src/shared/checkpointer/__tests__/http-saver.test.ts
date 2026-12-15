@@ -394,6 +394,35 @@ describe("HttpCheckpointSaver", () => {
       expect(tuple?.pendingWrites).toEqual([]);
       expect(writesCalls).toBe(2);
     });
+
+    it("returns pending writes in the contract's order, (task id, idx), whatever order the lane answers in", async () => {
+      // The platform's lane answers in index order alone; checkpoint 1.2's
+      // contract wants path-less writes by task id, then index.
+      const cp = makeCheckpoint();
+      const cpSer = await serializeForProxy(cp);
+      const mdSer = await serializeForProxy(md);
+      const checkpointDoc = {
+        thread_id: "thread-1", checkpoint_ns: "", checkpoint_id: cp.id,
+        type: cpSer.type, checkpoint: cpSer.binary, metadata_type: mdSer.type, metadata: mdSer.binary,
+      };
+      const write = async (task_id: string, idx: number, value: string) => {
+        const ser = await serializeForProxy(value);
+        return { thread_id: "thread-1", checkpoint_ns: "", checkpoint_id: cp.id, task_id, idx, channel: "messages", type: ser.type, value: ser.binary };
+      };
+      const writes = [await write("task-b", 0, "b0"), await write("task-a", 0, "a0"), await write("task-b", 1, "b1"), await write("task-a", 1, "a1")];
+      fetchSpy.mockImplementation((url: string) =>
+        Promise.resolve({ ok: true, json: () => Promise.resolve(url.includes("/writes") ? { writes } : checkpointDoc) }),
+      );
+
+      const tuple = await saver.getTuple(makeConfig());
+
+      expect(tuple?.pendingWrites).toEqual([
+        ["task-a", "messages", "a0"],
+        ["task-a", "messages", "a1"],
+        ["task-b", "messages", "b0"],
+        ["task-b", "messages", "b1"],
+      ]);
+    });
   });
 
   describe("URL construction", () => {

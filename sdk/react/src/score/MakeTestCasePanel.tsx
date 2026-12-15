@@ -49,7 +49,9 @@
  * eval run, never on a blank form, after a reload or on another device.
  * The PASS and FAIL lines live in the test's own files, so they show only
  * in the session that wrote them; a reopened test shows its result and
- * each try's reason.
+ * each try's reason. The FAIL row shows only when the person wrote one:
+ * with none, the server writes a FAIL line only from the run's own reasons,
+ * which the panel cannot see, so it claims none (stigmer/stigmer#3786).
  *
  * "Download as a folder" stays, as a quiet link, for tests kept in git:
  * it downloads the same case (`eval.buildCaseFromRun`) with both sentences
@@ -597,8 +599,12 @@ function RunTheCase({
         <dl className="stg:m-0 stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-md stg:border stg:border-border stg:p-3">
           <dt className="stg:font-semibold">PASS</dt>
           <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.pass}</dd>
-          <dt className="stg:font-semibold">FAIL</dt>
-          <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.fail !== "" ? saved.fail : "What went wrong in the run, as the case records it."}</dd>
+          {saved.fail !== "" && (
+            <>
+              <dt className="stg:font-semibold">FAIL</dt>
+              <dd className="stg:m-0 stg:min-w-0 stg:break-words">{saved.fail}</dd>
+            </>
+          )}
         </dl>
       )}
 
@@ -656,13 +662,13 @@ function RunTheCase({
             {view.tries.map((entry) => (
               <li
                 key={entry.index}
-                className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
+                className="stg:grid stg:grid-cols-[4rem_minmax(0,1fr)] stg:items-start stg:gap-x-3 stg:gap-y-1 stg:sm:grid-cols-[4rem_6rem_minmax(0,1fr)] stg:border-t stg:border-border stg:px-3 stg:py-2 stg:first:border-t-0"
               >
                 {onNavigateToRun !== undefined && entry.runId !== "" ? (
                   <button
                     type="button"
                     onClick={() => onNavigateToRun(entry.runId)}
-                    className={cn(QUIET_LINK_CLASSES, "stg:justify-self-start stg:text-muted-foreground")}
+                    className={cn(QUIET_LINK_CLASSES, "stg:self-start stg:justify-self-start stg:text-muted-foreground")}
                   >
                     Try {entry.index}
                   </button>

@@ -156,9 +156,11 @@ export function composeFileAtRelease(version, dir) {
  * The env file a stack runs with, as text: the same keys on every write, so
  * an upgrade keeps the database password and the encryption keys; the public
  * address; the published version or the staged CLI version the release
- * needs; the model.
+ * needs; the model; and, only when `tracing` is given, the tracing guide's
+ * lines pointing the runner at a collector (`{ endpoint, protocol, headers }`),
+ * which a compose file from before it carried them would never pass on.
  */
-export function composeEnvText({ keys, publicUrl, release, runnerCliVersion, model }) {
+export function composeEnvText({ keys, publicUrl, release, runnerCliVersion, model, tracing }) {
   const lines = [
     `POSTGRES_PASSWORD=${keys.postgresPassword}`,
     `STIGMER_ENCRYPTION_KEY=${keys.encryptionKey}`,
@@ -168,6 +170,13 @@ export function composeEnvText({ keys, publicUrl, release, runnerCliVersion, mod
   if (release.kind === "published") lines.push(`STIGMER_VERSION=v${release.version}`);
   else lines.push(`STIGMER_CLI_VERSION=${runnerCliVersion}`);
   lines.push(`ANTHROPIC_API_KEY=${model.ANTHROPIC_API_KEY}`, `ANTHROPIC_BASE_URL=${model.ANTHROPIC_BASE_URL}`);
+  if (tracing !== undefined) {
+    lines.push(
+      `OTEL_EXPORTER_OTLP_ENDPOINT=${tracing.endpoint}`,
+      `OTEL_EXPORTER_OTLP_PROTOCOL=${tracing.protocol}`,
+      `OTEL_EXPORTER_OTLP_HEADERS=${tracing.headers}`,
+    );
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -251,7 +260,7 @@ export function createPageComposeStack({ images, model, log }) {
 
   // Compose reads COMPOSE_* and the stack's settings from the shell before
   // .env, so a caller's own would override the reader's file.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(COMPOSE_|STIGMER_|ANTHROPIC_)/.test(key)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(COMPOSE_|STIGMER_|ANTHROPIC_|OTEL_)/.test(key)));
   const compose = (args, options = {}) => execFileSync("docker", ["compose", ...args], { cwd: folder, env, encoding: "utf8", ...options });
 
   return {
@@ -330,12 +339,14 @@ function freshKeys() {
 
 /**
  * A compose stack configured with `model` (the ANTHROPIC_API_KEY and
- * ANTHROPIC_BASE_URL a user sets). Nothing runs until `start`, so a caller
+ * ANTHROPIC_BASE_URL a user sets) and, when given, `tracing` (the tracing
+ * guide's lines; the upgrade rehearsal, which boots older releases' compose
+ * files, gives none). Nothing runs until `start`, so a caller
  * holds the stack, and can print its diagnostics and stop it, however far a
  * start got. Waiting for SERVING after `start` or `upgrade` is the caller's,
  * as it is a user's.
  */
-export function createComposeStack({ model, log }) {
+export function createComposeStack({ model, tracing, log }) {
   const workDir = mkdtempSync(join(tmpdir(), "stigmer-compose-"));
   const envFile = join(workDir, "stack.env");
   const overrideFile = join(workDir, "host-gateway.yml");
@@ -345,15 +356,19 @@ export function createComposeStack({ model, log }) {
 
   const configure = (target, file) => {
     const runnerCliVersion = target.kind === "build" ? stagedRunnerCliVersion() : "";
-    writeFileSync(envFile, composeEnvText({ keys, publicUrl: COMPOSE_PUBLIC_URL, release: target, runnerCliVersion, model }));
+    writeFileSync(envFile, composeEnvText({ keys, publicUrl: COMPOSE_PUBLIC_URL, release: target, runnerCliVersion, model, tracing }));
     writeFileSync(overrideFile, composeOverrideText());
     // The first file is the project directory, so after a swap to this
     // checkout's file the dev overlay's build contexts resolve against it.
     files = [file, ...(target.kind === "build" ? [DEV_OVERLAY_FILE] : []), overrideFile];
   };
   const composeArgs = () => ["compose", "-p", project, "--env-file", envFile, ...files.flatMap((file) => ["-f", file])];
+  // Compose reads a setting from the shell before the env file, so a
+  // caller's own tracing settings would send this stack's traces to its tool
+  // and stand in for the env file's.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("OTEL_")));
   const compose = (args, options = {}) =>
-    execFileSync("docker", [...composeArgs(), ...args], { cwd: repoRoot, encoding: "utf8", ...options });
+    execFileSync("docker", [...composeArgs(), ...args], { cwd: repoRoot, env, encoding: "utf8", ...options });
 
   // Starting and upgrading are the same act in compose: the release's file
   // and version in place, then pull and up -d under the one project.
@@ -395,8 +410,8 @@ export function createComposeStack({ model, log }) {
     diagnostics() {
       if (files.length === 0) return "--- the stack was never configured ---";
       // -a: Temporal's two setup steps have exited, and a failed one's exit code is the finding.
-      const ps = spawnSync("docker", [...composeArgs(), "ps", "-a"], { encoding: "utf8" });
-      const logs = spawnSync("docker", [...composeArgs(), "logs", "--tail", "120"], { encoding: "utf8" });
+      const ps = spawnSync("docker", [...composeArgs(), "ps", "-a"], { env, encoding: "utf8" });
+      const logs = spawnSync("docker", [...composeArgs(), "logs", "--tail", "120"], { env, encoding: "utf8" });
       return [
         "--- docker compose ps -a ---",
         ps.stdout ?? "",
@@ -412,7 +427,7 @@ export function createComposeStack({ model, log }) {
         return;
       }
       if (files.length > 0) {
-        spawnSync("docker", [...composeArgs(), "down", "--volumes", "--remove-orphans"], { stdio: "inherit" });
+        spawnSync("docker", [...composeArgs(), "down", "--volumes", "--remove-orphans"], { env, stdio: "inherit" });
       }
       rmSync(workDir, { recursive: true, force: true });
     },

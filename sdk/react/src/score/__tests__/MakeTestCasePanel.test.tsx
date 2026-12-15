@@ -275,6 +275,21 @@ describe("Make a test case", () => {
       ["run_1", ApiResourceKind.eval, "org_acme", "variance-reporter-evals", "", CASE, PASS, "it only asked which option I prefer"],
     ]);
     expect(within(panel).getByText(PASS)).toBeDefined();
+    expect(within(panel).getByText("FAIL")).toBeDefined();
+    expect(within(panel).getByText("it only asked which option I prefer")).toBeDefined();
+  });
+
+  it("shows no FAIL row for a test saved with What went wrong left empty, since the case may hold none", async () => {
+    const { mock, adds } = client();
+    render(<MessageThread {...thread()} runScores />, { wrapper: wrap(mock) });
+    const panel = await openPanel();
+    writePass(panel);
+    await save(panel);
+    await within(panel).findByText(/Saved to/);
+    expect(adds.map((req) => [req.passWhen, req.failWhen])).toEqual([[PASS, ""]]);
+    expect(within(panel).getByText("PASS")).toBeDefined();
+    expect(within(panel).queryByText("FAIL")).toBeNull();
+    expect(within(panel).queryByText(/as the case records it/)).toBeNull();
   });
 
   it("offers the organization's other evals with the agent's own first, and a new eval by name", async () => {
@@ -350,7 +365,7 @@ describe("Make a test case", () => {
     await save(panel);
     fireEvent.click(await within(panel).findByRole("button", { name: "Run it now" }));
     expect(await within(panel).findByText("Failed on 3 of 3 tries")).toBeDefined();
-    expect(within(panel).getByText("criteria: answered in chat and wrote no report file")).toBeDefined();
+    expect(within(panel).getByText("answered in chat and wrote no report file")).toBeDefined();
     expect(starts.map((input) => [input.org, input.agentId, input.caseGlob, input.maxCostUsd, input.cases?.[0]?.eval?.id])).toEqual([
       ["org_acme", "agt_1", CASE, 2, "evs_own"],
     ]);
@@ -696,7 +711,7 @@ describe("the answer remembers its test", () => {
     // The case was named from the request, so its name stands beside the title.
     expect(within(line).getByText(`· Overall Budget Status Check (${CASE}), in variance-reporter-evals`)).toBeDefined();
     // The failing check's own name leads its reason; nothing credits the judge.
-    expect(within(line).getByText("criteria: answered in chat and wrote no report file")).toBeDefined();
+    expect(within(line).getByText("answered in chat and wrote no report file")).toBeDefined();
     expect(within(line).queryByText(/The judge/)).toBeNull();
     fireEvent.click(within(line).getByRole("button", { name: "See the run" }));
     expect(onOpenEvalRun).toHaveBeenCalledWith("agt_1", "evr_1");

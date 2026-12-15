@@ -560,6 +560,38 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
     expect(fault.rawMessage).toBe("failed to authorize an eval case source");
   });
 
+  it("asks can_edit on an Eval the creator may view, and grants its cases' own tools only to an editor", async () => {
+    // A try runs with auto_approve_all: an Eval's write and shell tools must
+    // reach only the tries of a person who could have changed the Eval, not
+    // another person who may only view it (try-run.ts caseGrants).
+    const grantedTo = async (canEdit: boolean) => {
+      const asked: string[] = [];
+      const authorizer: Authorizer = {
+        authorize: (_caller, check) => {
+          asked.push(`${IamPermission[check.permission]} ${ApiResourceKind[check.resourceKind]}:${check.resourceId}`);
+          return Promise.resolve(check.permission === IamPermission.can_edit && !canEdit ? { kind: "deny", reason: "" } : { kind: "allow" });
+        },
+      };
+      const ctx = await namingAnEval();
+      await newResolveEvalRunDefaultsStep(temp.store, authorizer).execute(ctx);
+      const load = ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad;
+      return { asked, granted: load.evals.map((entry) => [entry.eval.metadata?.id, entry.caseToolsGranted]) };
+    };
+    const editor = await grantedTo(true);
+    expect(editor.asked).toEqual(["can_view eval:evs_support", "can_edit eval:evs_support"]);
+    expect(editor.granted).toEqual([["evs_support", true]]);
+    const viewer = await grantedTo(false);
+    expect(viewer.asked).toEqual(editor.asked);
+    expect(viewer.granted).toEqual([["evs_support", false]]);
+    let calls = 0;
+    const editDown: Authorizer = {
+      authorize: () => Promise.resolve(calls++ === 0 ? { kind: "allow" } : { kind: "unavailable", cause: new Error("engine down") }),
+    };
+    const fault = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, editDown).execute(await namingAnEval()));
+    expect(fault.code).toBe(Code.Internal);
+    expect(fault.rawMessage).toBe("failed to authorize an eval case source");
+  });
+
   it("names a source the caller sent by slug by that slug, never the id it resolved to, whether hidden or missing", async () => {
     await temp.store.saveResource(ApiResourceKind.plugin, "plg_candidate", PluginSchema, CANDIDATE);
     await temp.store.saveResource(
@@ -720,8 +752,8 @@ describe("PlanEvalRun on an agent", () => {
     return ctx;
   }
 
-  function anEval(id: string, slug: string, digest: string): EvaluatedLoad["evals"][number] {
-    return { eval: create(EvalSchema, { metadata: { id, slug, name: slug, org: ORG }, status: { digest } }), digest };
+  function anEval(id: string, slug: string, digest: string, caseToolsGranted = false): EvaluatedLoad["evals"][number] {
+    return { eval: create(EvalSchema, { metadata: { id, slug, name: slug, org: ORG }, status: { digest } }), digest, caseToolsGranted };
   }
 
   function planRow(spec: Partial<{ caseGlob: string; runs: number }> = {}): EvalRun {
@@ -802,12 +834,12 @@ describe("PlanEvalRun on an agent", () => {
     const files = source({ [DIGEST]: suiteOf(2), [OTHER_DIGEST]: suiteOf(3, "e") });
     const reads: string[] = [];
     const kinds = { readArchive: (ref: Parameters<EvalSuiteSource["readArchive"]>[0]) => (reads.push(ref.kind), files.readArchive(ref)) };
-    const ctx = planCtx(planRow(), [plugin("plg_1", "thermos", DIGEST)], undefined, [anEval("evs_1", "support", OTHER_DIGEST)]);
+    const ctx = planCtx(planRow(), [plugin("plg_1", "thermos", DIGEST)], undefined, [anEval("evs_1", "support", OTHER_DIGEST, true)]);
     await newPlanEvalRunStep(kinds, catalog).execute(ctx);
     expect(reads).toEqual(["plugin", "eval"]);
     const status = ctx.newState.status;
-    expect(status?.evals.map((entry) => [entry.evalId, entry.evalSlug, entry.evalDigest, entry.notRunReason])).toEqual([
-      ["evs_1", "support", OTHER_DIGEST, ""],
+    expect(status?.evals.map((entry) => [entry.evalId, entry.evalSlug, entry.evalDigest, entry.notRunReason, entry.caseToolsGranted])).toEqual([
+      ["evs_1", "support", OTHER_DIGEST, "", true],
     ]);
     expect(status?.triesTotal).toBe(5);
   });

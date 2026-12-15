@@ -6,15 +6,16 @@
  * tab names it when the host passes `nameVersion`, the plugin it compared,
  * and when it started, in the Quality tab's `YYYY-MM-DD HH:MM UTC`), its
  * totals, then one section per plugin
- * a try loaded, each named by its slug and its version (digest, short),
+ * a try loaded, each named by its slug (its version's hash is the store's
+ * word, left to Compare's "a newer version" and the result document),
  * marked when it is the plugin compared, with its cases in the table's
  * two-arm form when the eval run compares a plugin (`WITH`, `W/OUT`, `Δ`,
  * "Passed every try" per target) and its one-arm form when it compares
  * none (the score and "Passed every try"), each try a link to its run
  * where the viewer can open it; a
  * plugin whose cases did not run shows why. On an agent, a section per
- * Eval whose cases ran follows the plugins, named by its slug and version
- * and marked as an Eval, its cases shown the same way.
+ * Eval whose cases ran follows the plugins, named by its slug and marked
+ * as an Eval, its cases shown the same way.
  *
  * The view reads the eval run again while it is pending or running
  * ({@link useEvalRun}), so tries fill in as they finish; the editors of
@@ -61,7 +62,6 @@ import {
   isEvalActive,
   partialLabel,
   phaseLabel,
-  shortDigest,
   type EvalRunPluginSection,
 } from "./eval-view.js";
 import { utcMinuteOf } from "../score/quality-view.js";
@@ -283,9 +283,6 @@ function PluginSectionView({
       <SubHeading className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-2 stg:text-xs">
         <span className="stg:font-medium stg:text-foreground">
           {section.slug}
-        </span>
-        <span className="stg:font-mono stg:text-muted-foreground">
-          {shortDigest(section.digest)}
         </span>
         {section.kind === "eval" && (
           <span className="stg:text-muted-foreground">eval</span>

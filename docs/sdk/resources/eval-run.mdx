@@ -700,6 +700,7 @@ EvalRunEval is one Eval whose cases an eval run runs, as it ran them.
     notRunReason: { type: "string", description: "Why none of the Eval's cases run, as in \"no eval cases at this version\"; empty when its cases run." },
     cases: { type: "EvalRunCase[]", description: "The Eval's cases, in directory order, each with its results.", typeDescriptionLink: "#evalruncase" },
     aggregates: { type: "EvalRunAggregates", description: "This Eval's totals.", typeDescriptionLink: "#evalrunaggregates" },
+    caseToolsGranted: { type: "boolean", description: "Whether the Eval's cases are granted every built-in tool their own allowed_tools lists: true when the eval run's creator may edit the Eval, so a case's tools reach only the tries of a person who could have changed them." },
   }}
 />
 

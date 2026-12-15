@@ -156,4 +156,19 @@ public interface EvalRunEvalOrBuilder extends
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
    */
   ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesOrBuilder getAggregatesOrBuilder();
+
+  /**
+   * <pre>
+   * Whether the Eval's cases are granted every built-in tool their own
+   * allowed_tools lists: true when the eval run's creator may edit the
+   * Eval, so a case's tools reach only the tries of a person who could
+   * have changed them. False, a case is granted only its read-only tools,
+   * as a plugin's case is, and the rest come from allow_tools; each case's
+   * notes say which.
+   * </pre>
+   *
+   * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+   * @return The caseToolsGranted.
+   */
+  boolean getCaseToolsGranted();
 }

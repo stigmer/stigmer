@@ -341,6 +341,26 @@ private static final long serialVersionUID = 0L;
     return aggregates_ == null ? ai.stigmer.agentic.evalrun.v1.EvalRunAggregates.getDefaultInstance() : aggregates_;
   }
 
+  public static final int CASE_TOOLS_GRANTED_FIELD_NUMBER = 7;
+  private boolean caseToolsGranted_ = false;
+  /**
+   * <pre>
+   * Whether the Eval's cases are granted every built-in tool their own
+   * allowed_tools lists: true when the eval run's creator may edit the
+   * Eval, so a case's tools reach only the tries of a person who could
+   * have changed them. False, a case is granted only its read-only tools,
+   * as a plugin's case is, and the rest come from allow_tools; each case's
+   * notes say which.
+   * </pre>
+   *
+   * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+   * @return The caseToolsGranted.
+   */
+  @java.lang.Override
+  public boolean getCaseToolsGranted() {
+    return caseToolsGranted_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -372,6 +392,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(6, getAggregates());
+    }
+    if (caseToolsGranted_ != false) {
+      output.writeBool(7, caseToolsGranted_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -407,6 +430,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(6, getAggregates());
     }
+    if (caseToolsGranted_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, caseToolsGranted_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -437,6 +464,8 @@ private static final long serialVersionUID = 0L;
       if (!getAggregates()
           .equals(other.getAggregates())) return false;
     }
+    if (getCaseToolsGranted()
+        != other.getCaseToolsGranted()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -464,6 +493,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + AGGREGATES_FIELD_NUMBER;
       hash = (53 * hash) + getAggregates().hashCode();
     }
+    hash = (37 * hash) + CASE_TOOLS_GRANTED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getCaseToolsGranted());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -622,6 +654,7 @@ private static final long serialVersionUID = 0L;
         aggregatesBuilder_.dispose();
         aggregatesBuilder_ = null;
       }
+      caseToolsGranted_ = false;
       return this;
     }
 
@@ -687,6 +720,9 @@ private static final long serialVersionUID = 0L;
             : aggregatesBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.caseToolsGranted_ = caseToolsGranted_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -750,6 +786,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasAggregates()) {
         mergeAggregates(other.getAggregates());
+      }
+      if (other.getCaseToolsGranted() != false) {
+        setCaseToolsGranted(other.getCaseToolsGranted());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -817,6 +856,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 50
+            case 56: {
+              caseToolsGranted_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1659,6 +1703,65 @@ private static final long serialVersionUID = 0L;
         aggregates_ = null;
       }
       return aggregatesBuilder_;
+    }
+
+    private boolean caseToolsGranted_ ;
+    /**
+     * <pre>
+     * Whether the Eval's cases are granted every built-in tool their own
+     * allowed_tools lists: true when the eval run's creator may edit the
+     * Eval, so a case's tools reach only the tries of a person who could
+     * have changed them. False, a case is granted only its read-only tools,
+     * as a plugin's case is, and the rest come from allow_tools; each case's
+     * notes say which.
+     * </pre>
+     *
+     * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+     * @return The caseToolsGranted.
+     */
+    @java.lang.Override
+    public boolean getCaseToolsGranted() {
+      return caseToolsGranted_;
+    }
+    /**
+     * <pre>
+     * Whether the Eval's cases are granted every built-in tool their own
+     * allowed_tools lists: true when the eval run's creator may edit the
+     * Eval, so a case's tools reach only the tries of a person who could
+     * have changed them. False, a case is granted only its read-only tools,
+     * as a plugin's case is, and the rest come from allow_tools; each case's
+     * notes say which.
+     * </pre>
+     *
+     * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+     * @param value The caseToolsGranted to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCaseToolsGranted(boolean value) {
+
+      caseToolsGranted_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Whether the Eval's cases are granted every built-in tool their own
+     * allowed_tools lists: true when the eval run's creator may edit the
+     * Eval, so a case's tools reach only the tries of a person who could
+     * have changed them. False, a case is granted only its read-only tools,
+     * as a plugin's case is, and the rest come from allow_tools; each case's
+     * notes say which.
+     * </pre>
+     *
+     * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCaseToolsGranted() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      caseToolsGranted_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.evalrun.v1.EvalRunEval)

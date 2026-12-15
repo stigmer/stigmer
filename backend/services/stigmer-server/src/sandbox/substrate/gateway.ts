@@ -10,28 +10,47 @@
  * ServiceAccount token rotates under a running server). The CA, like the
  * token, follows its file (pem-files.ts): a changed CA builds a new
  * connection under it, and the old one closes once its calls finish
- * (transportFollowingCa). The stubs are generated from the Substrate
- * release this server speaks to (../../../buf.gen.substrate.yaml):
- * Substrate refuses any field it does not know, so they must match the
- * deployment's release exactly.
+ * (transportFollowingCa). The stubs are generated from one Substrate
+ * release (../../../buf.gen.substrate.yaml), and the server runs against
+ * a control plane at that minor release or the next (release.ts):
+ * Substrate upgrades its clients last, and its API server refuses any
+ * field it does not know, so the stubs never run ahead of the control
+ * plane.
+ *
+ * An object read and written back keeps the fields these stubs do not
+ * know, because Substrate requires it of an older client ("An older
+ * client must not strip fields that a newer server still understands",
+ * version-skew-policy.md, "API fields"): protobuf-es keeps unknown fields
+ * through a binary read and write by default, and every write-back here
+ * sends the stored message, nested messages included (the access policy's
+ * bindings, the actor a move replaces). Two parts are not kept, on
+ * purpose: an actor's status, which a move clears because it is
+ * Substrate's to keep (a v1.0 replica refuses a status field it does not
+ * know during a roll, and from v1.1 the API server ignores unknown fields
+ * inside an update's status), and an egress policy's rules, which are the
+ * driver's own lanes and are replaced whole.
  *
  * Errors are translated where the driver must act on them and passed on
  * otherwise: NOT_FOUND becomes "absent" on reads and success on deletes,
- * ALREADY_EXISTS success on creates, FAILED_PRECONDITION a refused move.
- * ABORTED becomes SubstrateAbortedError and is never retried here,
- * because Substrate uses it both for a lease held by another operation
- * and for an actor that crashed while resuming; the driver answers it by
- * re-reading the actor, which handles both. RESOURCE_EXHAUSTED (no free
- * worker) becomes SubstrateNoWorkerError. PERMISSION_DENIED is thrown
- * with the grant the server lacks named, because an operator meets it
- * once, at the first sandbox. UNIMPLEMENTED for a service or method the
- * control plane does not know ("unknown service ateapi.Control", "unknown
- * method <m> for service <s>", gRPC's own words, given before Substrate's
- * interceptors run, measured on v1.0.0) becomes SubstrateReleaseError,
- * naming the release this server speaks (release.ts): every method this
- * server calls exists on its own release, and Substrate has no version
- * call, so an unknown one means the control plane runs another release.
- * Every call has a deadline.
+ * ALREADY_EXISTS success on creates, FAILED_PRECONDITION on a move a
+ * refused move. ABORTED becomes SubstrateAbortedError and is never
+ * retried here, because Substrate uses it both for a lease held by
+ * another operation and for an actor that crashed while resuming; the
+ * driver answers it by re-reading the actor, which handles both.
+ * RESOURCE_EXHAUSTED (no free worker) becomes SubstrateNoWorkerError.
+ * FAILED_PRECONDITION on a resume for an actor larger than every worker
+ * (v1.1's answer; v1.0 answers RESOURCE_EXHAUSTED and the two read the
+ * same there) becomes SubstrateDoesNotFitError, naming the settings that
+ * size a sandbox. PERMISSION_DENIED is thrown with the grant the server
+ * lacks named, because an operator meets it once, at the first sandbox.
+ * UNIMPLEMENTED for a service or method the control plane does not know
+ * ("unknown service ateapi.Control", "unknown method <m> for service
+ * <s>", gRPC's own words, given before Substrate's interceptors run,
+ * measured on v1.0.0) becomes SubstrateReleaseError, naming the releases
+ * this server runs against (release.ts): every method this server calls
+ * exists on its own release and on the next, and Substrate has no version
+ * call, so an unknown one means the control plane runs a release outside
+ * that range. Every call has a deadline.
  *
  * An actor's state is Substrate's, read as an enum. A crashed actor's
  * reason is Substrate's free text (`ActorCrash.message`, no field a program
@@ -106,12 +125,13 @@ import {
   WorkerState,
   type Actor,
   type ActorTemplate,
+  type Binding,
   type EgressRule,
   type Worker,
 } from "./gen/api/ateapi/v1/ateapi_pb.js";
 import type { SubstrateDriverSettings } from "./config.js";
 import { caFromFile } from "./pem-files.js";
-import { SUBSTRATE_RELEASE } from "./release.js";
+import { servedSubstrateReleases } from "./release.js";
 
 const API_CA_FILE_VARIABLE = "STIGMER_SANDBOX_SUBSTRATE_API_CA_FILE";
 
@@ -131,6 +151,18 @@ export class SubstrateNoWorkerError extends Error {
   }
 }
 
+/**
+ * The sandbox is larger than every worker Substrate has, so no wait makes
+ * room for it: the settings that size it are named for the operator
+ * (module header).
+ */
+export class SubstrateDoesNotFitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SubstrateDoesNotFitError";
+  }
+}
+
 /** The grant the server lacks, named for the operator (module header). */
 export class SubstratePermissionError extends Error {
   constructor(message: string) {
@@ -140,8 +172,9 @@ export class SubstratePermissionError extends Error {
 }
 
 /**
- * The control plane runs another Substrate release than this server
- * speaks, both named for the operator (module header).
+ * The control plane runs a Substrate release this server does not run
+ * against; the releases it does are named for the operator (module
+ * header).
  */
 export class SubstrateReleaseError extends Error {
   constructor(message: string) {
@@ -192,7 +225,8 @@ export interface SubstrateCrashView {
 /**
  * The words Substrate's workers write when the memory guard killed the
  * sandbox: `cmd/ateworker-gvisor/crash.go:62` and
- * `cmd/ateworker-microvm/crash.go:57` at v1.0.0 (the same at v1.0.1). A
+ * `cmd/ateworker-microvm/crash.go:57` at v1.0.0 (the same at v1.0.1 and
+ * v1.1.0-rc.2). A
  * release that rewords them makes a memory kill read as `other`, which
  * reverts and wakes the sandbox as any crash does: safe, but the turn's
  * recovery then runs the same command again.
@@ -520,21 +554,23 @@ export function policyMember(principal: string): string {
 
 /**
  * The bindings `bindings` gains from `grants`: every one it lacks added,
- * none removed; undefined when it lacks none.
+ * none removed; undefined when it lacks none. A member is added to the
+ * stored binding of its role in place, and every stored binding is kept
+ * as the message read, so the fields a newer Substrate stored in it, which
+ * these stubs do not know, are written back with it (module header).
  */
 export function withGrants(
-  bindings: readonly { readonly role: string; readonly members: readonly string[] }[],
+  bindings: readonly Binding[],
   grants: readonly AtespaceGrant[],
-): { role: string; members: string[] }[] | undefined {
-  const merged = bindings.map((binding) => ({
-    role: binding.role,
-    members: [...binding.members],
-  }));
+): Binding[] | undefined {
+  const merged = [...bindings];
   let changed = false;
   for (const grant of grants) {
     const binding = merged.find((candidate) => candidate.role === grant.role);
     if (binding === undefined) {
-      merged.push({ role: grant.role, members: [grant.member] });
+      merged.push(
+        create(BindingSchema, { role: grant.role, members: [grant.member] }),
+      );
       changed = true;
     } else if (!binding.members.includes(grant.member)) {
       binding.members.push(grant.member);
@@ -632,9 +668,7 @@ export function newSubstrateGatewayOverTransport(
               }
               const bindings = withGrants(stored.bindings, grants);
               if (bindings === undefined) return "complete";
-              stored.bindings = bindings.map((binding) =>
-                create(BindingSchema, binding),
-              );
+              stored.bindings = bindings;
               try {
                 await client.updateAtespaceAccessPolicy(
                   { atespace: atespaceRef, accessPolicy: stored },
@@ -729,7 +763,19 @@ export function newSubstrateGatewayOverTransport(
 
     resumeActor: (name) =>
       translate(async () => {
-        await client.resumeActor({ actor: ref(name) }, lifecycle);
+        try {
+          await client.resumeActor({ actor: ref(name) }, lifecycle);
+        } catch (error) {
+          if (
+            hasCode(error, Code.FailedPrecondition) &&
+            (error as ConnectError).rawMessage.includes(DOES_NOT_FIT_WORDS)
+          ) {
+            throw new SubstrateDoesNotFitError(
+              `Substrate cannot place sandbox ${name}: it is larger than every worker Substrate has (${(error as ConnectError).rawMessage}). A sandbox's size is ${SIZE_SETTINGS}; lower them, or give Substrate's workers more CPU and memory. While a worker pool is being resized to bigger machines this answer can last until the bigger workers register`,
+            );
+          }
+          throw error;
+        }
       }),
     suspendActor: (name, options) =>
       translate(async () => {
@@ -794,6 +840,10 @@ export function newSubstrateGatewayOverTransport(
         ) {
           return "unchanged";
         }
+        // The rules are replaced whole, not merged: the policy is this
+        // server's own singleton per actor, and its rules are exactly the
+        // driver's lanes. The rest of the stored policy, unknown fields
+        // included, is written back as read (module header).
         stored.rules = [...rules];
         await client.updateActorEgressPolicy(
           { actor: ref(name), egressPolicy: stored },
@@ -893,6 +943,19 @@ function hasCode(error: unknown, code: Code): boolean {
  */
 const UNKNOWN_CALL = /^unknown (?:service \S+|method \S+ for service \S+)$/;
 
+/**
+ * Substrate's words, from v1.1, for an actor larger than every eligible,
+ * non-draining worker it has registered (`cmd/ateapi/internal/controlapi/
+ * workflow_resume.go` at v1.1.0-rc.2, under FAILED_PRECONDITION). It judges
+ * the workers it has, not their pools' sizes, and answers an actor pinned
+ * to a node RESOURCE_EXHAUSTED still.
+ */
+const DOES_NOT_FIT_WORDS = "larger than every eligible worker";
+
+/** The settings that size every sandbox (config.ts). */
+const SIZE_SETTINGS =
+  "STIGMER_SANDBOX_SUBSTRATE_CPU_MILLICORES and STIGMER_SANDBOX_SUBSTRATE_MEMORY_MIB";
+
 /** ABORTED, RESOURCE_EXHAUSTED, PERMISSION_DENIED and an unknown call into the driver's typed errors (module header). */
 async function translate<T>(body: () => Promise<T>): Promise<T> {
   try {
@@ -903,7 +966,7 @@ async function translate<T>(body: () => Promise<T>): Promise<T> {
       UNKNOWN_CALL.test((error as ConnectError).rawMessage)
     ) {
       throw new SubstrateReleaseError(
-        `Substrate's Control API does not serve a call this server makes (${(error as ConnectError).rawMessage}): this server speaks Agent Substrate ${SUBSTRATE_RELEASE}, and the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs another release. Install Agent Substrate ${SUBSTRATE_RELEASE} there, or run the Stigmer release that speaks the installed one`,
+        `Substrate's Control API does not serve a call this server makes (${(error as ConnectError).rawMessage}): the control plane at STIGMER_SANDBOX_SUBSTRATE_API_ENDPOINT runs an Agent Substrate release this server does not run against. This server runs against Agent Substrate ${servedSubstrateReleases()}; install one of those there, or run the Stigmer release that serves the installed one`,
       );
     }
     if (hasCode(error, Code.PermissionDenied)) {
