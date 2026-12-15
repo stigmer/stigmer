@@ -1,3 +1,5 @@
+// A long slug makes the first-eval command scroll horizontally at 390 px.
+// This test verifies that Tab reaches the command and the arrow keys scroll it.
 import "../../../dist/styles.css";
 
 import { create } from "@bufbuild/protobuf";
