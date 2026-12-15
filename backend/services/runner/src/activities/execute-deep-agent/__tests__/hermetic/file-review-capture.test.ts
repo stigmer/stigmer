@@ -113,6 +113,39 @@ const CHANGE_SET_ID = `${FIXTURE.executionId}:0`;
 const SECRET_FILE = ".env";
 const SECRET_VALUE = "API_KEY=hermetic-secret-2169";
 const SECRET_CALL_ID = "call-hermetic-secret-0001";
+const SECRET_EVENTS_GOLDEN = "./goldens/file-review-secret-refused.events.json";
+
+type ToolEventGolden = {
+  readonly agent_tool_use?: { readonly id: string };
+  readonly agent_tool_result?: { readonly tool_use_id: string };
+};
+
+function secretEventsInGoldenOrder(golden: string, executionId: string, callIds: readonly string[]): string {
+  const events = JSON.parse(golden) as ToolEventGolden[];
+  const observed = callIds.map((id) => toolUseEventId(executionId, id));
+  const uses = events.flatMap((event, index) =>
+    event.agent_tool_use ? [{ index, id: event.agent_tool_use.id }] : [],
+  );
+  const results = events.flatMap((event, index) =>
+    event.agent_tool_result ? [{ index, id: event.agent_tool_result.tool_use_id }] : [],
+  );
+  expect(uses.map(({ id }) => id), "tool uses follow the captured call order").toEqual(observed);
+  expect(results.map(({ id }) => id), "tool results follow the captured call order").toEqual(observed);
+  for (const [position, use] of uses.entries()) {
+    expect(use.index, "each result follows its tool use").toBeLessThan(results[position]!.index);
+  }
+
+  // Separate flushes can interleave uses and results. Write these four
+  // events back into their own slots for the golden, in use-then-result order.
+  const slots = [...uses, ...results].map(({ index }) => index).sort((left, right) => left - right);
+  const goldenIds = [CALL_ID, SECRET_CALL_ID].map((id) => toolUseEventId(executionId, id));
+  const ordered = [uses, results].flatMap((group) =>
+    goldenIds.map((id) => events[group.find((entry) => entry.id === id)!.index]!),
+  );
+  const snapshot = [...events];
+  slots.forEach((index, position) => { snapshot[index] = ordered[position]!; });
+  return JSON.stringify(snapshot, null, 2) + "\n";
+}
 
 function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
@@ -339,8 +372,10 @@ describe("ExecuteDeepAgent hermetic — file-review capture", () => {
     // The refused write is a settled failed row: the file named, the content
     // withheld (the persist backstop clears the preview the builder stamped).
     const final = record.lastFullStatus!;
-    const rows = record.rowsOf(final).messages.flatMap((m) => m.toolCalls);
-    expect(rows.map((tc) => [tc.id, tc.status])).toEqual([
+    const finalRows = record.rowsOf(final);
+    const rows = finalRows.messages.flatMap((m) => m.toolCalls);
+    const byId = (left: { id: string }, right: { id: string }) => left.id.localeCompare(right.id);
+    expect([...rows].sort(byId).map((tc) => [tc.id, tc.status])).toEqual([
       [CALL_ID, ToolCallStatus.TOOL_CALL_COMPLETED],
       [SECRET_CALL_ID, ToolCallStatus.TOOL_CALL_FAILED],
     ]);
@@ -356,11 +391,41 @@ describe("ExecuteDeepAgent hermetic — file-review capture", () => {
       record.sessionEvents.flatMap((e) => (e.event.case === "agentToolResult" && e.event.value.toolUseId === useId ? [e.event.value.isError] : [])),
     ).toEqual([true]);
 
-    const json = statusGolden(final) + rowsGolden(record.rowsOf(final)) + record.eventsGolden();
+    const status = statusGolden(final);
+    const rawRows = rowsGolden(finalRows);
+    const rawEvents = record.eventsGolden();
+    const json = status + rawRows + rawEvents;
     expect(json, "the secret's content reaches nothing persisted").not.toContain(SECRET_VALUE);
     expect(json).not.toContain(env.workspaceRootDir);
-    await expect(statusGolden(final)).toMatchFileSnapshot("./goldens/file-review-secret-refused.status.json");
-    await expect(rowsGolden(record.rowsOf(final))).toMatchFileSnapshot(rowsGoldenPath("./goldens/file-review-secret-refused.status.json"));
-    await expect(record.eventsGolden()).toMatchFileSnapshot("./goldens/file-review-secret-refused.events.json");
+    const snapshotRows = rowsGolden({
+      ...finalRows,
+      messages: finalRows.messages.map((message) => ({ ...message, toolCalls: [...message.toolCalls].sort(byId) })),
+    });
+    const snapshotEvents = secretEventsInGoldenOrder(rawEvents, record.executionId, rows.map((row) => row.id));
+    await expect(status).toMatchFileSnapshot("./goldens/file-review-secret-refused.status.json");
+    await expect(snapshotRows).toMatchFileSnapshot(rowsGoldenPath("./goldens/file-review-secret-refused.status.json"));
+    await expect(snapshotEvents).toMatchFileSnapshot(SECRET_EVENTS_GOLDEN);
   });
+});
+
+it("accepts interleaved refused-write events while preserving call and result order", () => {
+  const golden = readFileSync(new URL(SECRET_EVENTS_GOLDEN, import.meta.url), "utf-8");
+  const events = JSON.parse(golden) as ToolEventGolden[];
+  const edit = toolUseEventId(FIXTURE.executionId, CALL_ID);
+  const secret = toolUseEventId(FIXTURE.executionId, SECRET_CALL_ID);
+  const use = (id: string) => events.find((event) => event.agent_tool_use?.id === id)!;
+  const result = (id: string) => events.find((event) => event.agent_tool_result?.tool_use_id === id)!;
+  const [opening, closing] = events.filter((event) => !event.agent_tool_use && !event.agent_tool_result);
+  const reversed = [opening, use(secret), use(edit), result(secret), result(edit), closing];
+  const interleaved = [opening, use(secret), result(secret), use(edit), result(edit), closing];
+  const editFirst = [opening, use(edit), result(edit), use(secret), result(secret), closing];
+  const mismatched = [opening, use(secret), use(edit), result(edit), result(secret), closing];
+  const resultBeforeUse = [opening, result(secret), use(secret), use(edit), result(edit), closing];
+  const order = [SECRET_CALL_ID, CALL_ID];
+
+  expect(secretEventsInGoldenOrder(JSON.stringify(reversed), FIXTURE.executionId, order)).toBe(golden);
+  expect(secretEventsInGoldenOrder(JSON.stringify(interleaved), FIXTURE.executionId, order)).toBe(golden);
+  expect(secretEventsInGoldenOrder(JSON.stringify(editFirst), FIXTURE.executionId, [...order].reverse())).toBe(golden);
+  expect(() => secretEventsInGoldenOrder(JSON.stringify(mismatched), FIXTURE.executionId, order)).toThrow("tool results follow the captured call order");
+  expect(() => secretEventsInGoldenOrder(JSON.stringify(resultBeforeUse), FIXTURE.executionId, order)).toThrow("each result follows its tool use");
 });
