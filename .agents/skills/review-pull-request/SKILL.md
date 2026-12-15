@@ -119,8 +119,30 @@ checks.
   gh pr diff <n> -R stigmer/stigmer --name-only
   ```
 
-This section depends on the ruleset alone, so it stays true when the ruleset
-changes again. A repository whose own guidance says otherwise follows that.
+- **A pull request from outside the Stigmer team** gets a first reply within two
+  business days of its opening and **one** round by the procedure below,
+  whatever `checks` lists; while `checks` lists `Review verdict`, the first
+  case's chain runs in place of the one round, under the same rules. Its author
+  is outside when they are neither a maintainer (GitHub's author association
+  `OWNER`, `MEMBER` or `COLLABORATOR`, read with a maintainer's token: one that
+  cannot see the organization's private members reads a maintainer as
+  `CONTRIBUTOR`) nor someone the team names as its own. A bot is never outside.
+  For such a pull request:
+  - runs held for a first-time contributor are approved only after the diff is
+    read for anything that would misuse a runner: a change under `.github/`, a
+    new network call, a script the checks run;
+  - blocking findings, security ones included, are asked of the author in a
+    reply, and nobody pushes to their branch;
+  - their next push gets a fix-check. A blocking finding that push still leaves
+    open becomes an issue, linked in a reply, and the pull request merges on
+    green; a security finding is the exception, and keeps the pull request open
+    until the author fixes it;
+  - minor findings are offered, never required;
+  - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
+
+Its first two cases depend on the ruleset alone, and the third on the author, so
+the section stays true when the ruleset changes again. A repository whose own
+guidance says otherwise follows that.
 
 ## Procedure
 
