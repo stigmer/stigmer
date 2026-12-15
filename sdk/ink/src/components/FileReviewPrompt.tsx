@@ -54,6 +54,8 @@ export interface FileReviewPromptProps {
    * Defaults to `true`.
    */
   readonly isActive?: boolean;
+  /** Show the pending filenames and errors without controls in the final transcript. */
+  readonly finalizing?: boolean;
 }
 
 /**
@@ -105,12 +107,13 @@ export function FileReviewPrompt({
   submittingDecisionKeys,
   decisionErrors,
   isActive = true,
+  finalizing = false,
 }: FileReviewPromptProps) {
   const theme = useInkTheme();
   const role = useRoles();
   const [perFile, setPerFile] = useState(false);
   // The per-file view owns the keyboard: Esc leaves it rather than stopping the turn.
-  useKeyClaim(perFile && isActive);
+  useKeyClaim(perFile && isActive && !finalizing);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const files = fileReviewSet.files;
@@ -230,7 +233,7 @@ export function FileReviewPrompt({
       const match = bulkOptions.find((o) => o.shortcut === input.toLowerCase());
       if (match) match.run();
     },
-    { isActive: isActive && !busy },
+    { isActive: isActive && !busy && !finalizing },
   );
 
   return (
@@ -252,7 +255,13 @@ export function FileReviewPrompt({
         />
       </Box>
 
-      {perFile ? (
+      {finalizing ? (
+        <Box flexDirection="column" paddingLeft={2}>
+          {files.map((file) => (
+            <Text key={file.fileChangeId}>{fileDisplayPath(file)}</Text>
+          ))}
+        </Box>
+      ) : perFile ? (
         <PerFileList
           files={files}
           capture={capture}
@@ -281,7 +290,7 @@ export function FileReviewPrompt({
         </Box>
       )}
 
-      {!isActive && !perFile && (
+      {!finalizing && !isActive && !perFile && (
         <Box paddingLeft={2} marginTop={1}>
           <Text dimColor italic>
             Resolve the pending approval first

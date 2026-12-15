@@ -149,6 +149,21 @@ describe("INK-17 leaving a session says the agent keeps working and how to come 
     expect(exited).toBe(true);
   });
 
+  it("asks the host to leave from Ctrl+C and the composer command", async () => {
+    working("busy");
+    const onLeave = vi.fn();
+    const commands: SlashCommand[] = [{ name: "exit", description: "", run: (_args, context) => context.leave() }];
+    const { instance, stdin } = renderOnTerminal(<SessionView sessionId="ses_1" org="demo" canAnswer composer={{ commands }} onLeave={onLeave} />, 100, 40);
+    mounted = instance;
+    await settle(80);
+    await type(stdin, "draft", CTRL_C, CTRL_C);
+    expect(onLeave).not.toHaveBeenCalled();
+    await type(stdin, CTRL_C);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    await type(stdin, "/exit", "\r");
+    expect(onLeave).toHaveBeenCalledTimes(2);
+  });
+
   it("takes any other key as not leaving: the next Ctrl+C asks again", async () => {
     working("busy");
     const { instance, stdin } = renderOnTerminal(<SessionView sessionId="ses_1" org="demo" canAnswer />, 100, 40);

@@ -28,6 +28,7 @@ import type { UseSessionConversationReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { SessionView, type TurnEndContext } from "../app/SessionView.js";
 import { reviewSet, waitingToolUse } from "./session-events.js";
+import { renderOnTerminal } from "./fake-terminal.js";
 
 let conversation: UseSessionConversationReturn;
 
@@ -180,6 +181,39 @@ describe("SessionView — a loaded conversation", () => {
     expect(frame).toContain("1 more awaiting review");
     expect(frame).toContain("File review error: digest mismatch");
     expect(frame).not.toContain("Completed");
+  });
+
+  it("writes the last live items, pending review and errors without replaying history when leaving", async () => {
+    const set = reviewSet([{ id: "a", path: "src/billing/ledger.ts" }]);
+    const reviewFileChanges = vi.fn(async () => {});
+    conversation = makeConversation({
+      pendingUserMessage: "Follow-up in flight",
+      sendError: new Error("send rejected"),
+      fileReviewSets: [set],
+      fileDecisionErrors: new Map([[set.changeSetId, new Error("digest changed")]]),
+      reviewFileChanges,
+    });
+    const { instance, stdout, stdin } = renderOnTerminal(<SessionView sessionId="ses_1" org="acme" canAnswer />, 100, 40);
+    try {
+      await instance.waitUntilRenderFlush();
+      const before = stdout.output().length;
+      instance.rerender(<SessionView sessionId="ses_1" org="acme" canAnswer finalizing />);
+      await instance.waitUntilRenderFlush();
+      stdin.write("a");
+      instance.clear();
+      const final = stripVTControlCharacters(stdout.output().slice(before));
+      expect(final).toContain("Follow-up in flight");
+      expect(final).toContain("1 file awaiting review");
+      expect(final).toContain("src/billing/ledger.ts");
+      expect(final).toContain("Decision failed: digest changed");
+      expect(final).toContain("Send error: send rejected");
+      expect(final).not.toContain("Refactor the billing module");
+      expect(final).not.toContain("Ctrl+C leave");
+      expect(reviewFileChanges).not.toHaveBeenCalled();
+    } finally {
+      instance.unmount();
+      await instance.waitUntilExit();
+    }
   });
 
   it("makes the review prompt yield to a waiting tool use", () => {
