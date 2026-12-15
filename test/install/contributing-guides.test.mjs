@@ -24,6 +24,12 @@
 // fence starts its line where lib/doc-steps.mjs's firstFence reads it (the
 // timed walk read its commands from there), and every promise of time says
 // "two business days", the number the review brief keeps.
+// And the starter issue: each part "Start here" step 1 promises a
+// `good first issue` says is a `##` heading of the template the
+// write-a-starter-issue skill files them from, held as one table of the
+// guide's phrase beside the template's heading (a parser over the guide's
+// sentence would break on a rewording, not on a broken promise), and the
+// template's links into the root guide name its headings.
 // Trade-off: the checks read text, not run it; running the "Start here" path
 // costs a gigabyte clone and a full install, so it was walked once by hand
 // rather than on every change.
@@ -268,6 +274,50 @@ test('every promise of time in the root guide says "two business days"', () => {
   assert.ok(said.length >= 2, "the claim and the review promise a time");
   assert.deepEqual(
     said.filter((word) => word !== "two"),
+    [],
+  );
+});
+
+/** The template every `good first issue` is written from. */
+const STARTER_TEMPLATE =
+  ".agents/skills/write-a-starter-issue/references/issue-template.md";
+
+/** What "Start here" step 1 promises each starter issue says, beside the template heading that says it. */
+const STARTER_PROMISE = [
+  ["why it matters", "Why it matters"],
+  ["what done looks like", "What done looks like"],
+  ["the files to start in", "Where to start"],
+  ["the one command that tests that part", "Set up and test"],
+  ["roughly how big it is", "Size"],
+];
+
+test('the starter issue template keeps what "Start here" promises a good first issue says', () => {
+  const guide = read("CONTRIBUTING.md");
+  const pick =
+    /^### 1\. [^\n]*\n([\s\S]*?)(?=^### )/m
+      .exec(sectionOf(guide, "Start here"))?.[1]
+      .replace(/\s+/g, " ") ?? "";
+  assert.match(pick, /good first issue/, "step 1 is where the promise is made");
+  const template = read(STARTER_TEMPLATE);
+  const headings = new Set(
+    [...proseOf(template).matchAll(/^## (.+)$/gm)].map((match) => match[1]),
+  );
+  for (const [phrase, heading] of STARTER_PROMISE) {
+    assert.ok(pick.includes(phrase), `step 1 promises "${phrase}"`);
+    assert.ok(headings.has(heading), `the template has "## ${heading}"`);
+  }
+  const anchors = anchorsOf(guide);
+  const intoGuide = linksOf(template)
+    .map(
+      (target) =>
+        /^https:\/\/github\.com\/stigmer\/stigmer\/blob\/main\/CONTRIBUTING\.md#(.+)$/.exec(
+          target,
+        )?.[1],
+    )
+    .filter(Boolean);
+  assert.ok(intoGuide.length > 0, "the template links into Start here");
+  assert.deepEqual(
+    intoGuide.filter((anchor) => !anchors.has(anchor)),
     [],
   );
 });
