@@ -49,6 +49,32 @@ test.describe("KIT-03 the look changes only on purpose", () => {
   });
 });
 
+test("agent-profile-variance-reporter-evals-first keeps the command's slug whole at 390 px", async ({ page }) => {
+  const scene = SCENES.find(({ id }) => id === "agent-profile-variance-reporter-evals-first");
+  if (scene === undefined) throw new Error("Missing first-eval scene");
+  await draw(page, scene, "light", WIDTHS.narrow);
+
+  const slug = "variance-reporter-evals";
+  const command = `stigmer push eval evals --name ${slug}`;
+  const code = page.locator("code").filter({ hasText: command });
+  await expect(code).toBeVisible();
+  expect(await code.textContent()).toBe(command);
+  const slugFitsOnOneLine = await code.evaluate((element, slug) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const start = node.textContent?.indexOf(slug) ?? -1;
+      if (start === -1) continue;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, start + slug.length);
+      const rects = range.getClientRects();
+      return rects.length === 1 && rects[0]!.right <= element.getBoundingClientRect().right;
+    }
+    return false;
+  }, slug);
+  expect(slugFitsOnOneLine).toBe(true);
+});
+
 test.describe("KIT-04 every hero screen passes the accessibility audit", () => {
   for (const scene of SCENES) {
     for (const mode of MODES) {

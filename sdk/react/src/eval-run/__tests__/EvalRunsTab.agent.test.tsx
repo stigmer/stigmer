@@ -225,7 +225,10 @@ describe("EvalRunsTab on an agent", () => {
     expect(steps[0]).toMatch(/^1From a conversation that went wrongGive the answer a thumbs down, press Make a test case/);
     expect(steps[1]).toMatch(/^2From a plugin that carries tests/);
     expect(steps[2]).toMatch(/^3From tests you keep in git/);
-    expect(within(first).getByText("stigmer push eval evals --name reviewer-evals")).toBeDefined();
+    expect(within(first).getByText(
+      (_, element) => element?.textContent === "stigmer push eval evals --name reviewer-evals",
+      { selector: "code" },
+    )).toBeDefined();
     expect(within(first).getByRole("link", { name: "How to write test cases" }).getAttribute("href")).toBe(
       "https://stigmer.ai/docs/guides/evals/test-with-evals",
     );
