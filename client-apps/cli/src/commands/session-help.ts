@@ -23,6 +23,8 @@ In the session (on a terminal):
   Enter                       send the message
   \\ Enter, Ctrl+J, Alt+Enter  start a new line (Shift+Enter where the terminal reports it)
   Up, Down                    earlier messages, kept per directory
+  Ctrl+R                      search earlier messages, repeat for older matches
+                              (Enter to edit, Esc or Ctrl+C to cancel)
   Esc                         stop the agent's turn; twice while it stops, end it now
   Ctrl+C                      clear the message; on an empty one, twice to leave
                               (the agent keeps working: come back with stigmer resume)

@@ -5,7 +5,7 @@
 // mode.
 //
 // Keys, on a terminal (key-owner.ts gives a surface that needs them, an open
-// menu or the deny reason, the keyboard first):
+// menu, history search or the deny reason, the keyboard first):
 //   - Esc stops a working turn, a waiting one included; a second Esc while it
 //     winds down terminates it. The composer stays, and so does its draft.
 //   - Ctrl+C clears a draft (the composer's). On an empty composer it says
@@ -244,19 +244,20 @@ function SessionViewBody({
 
   useInput(
     (input, key) => {
+      if (key.eventType === "release") return;
       if (key.ctrl && input === "c") {
-        // A draft is the composer's to clear.
+        // The composer owns Ctrl+C while editing a draft or searching history.
         if (hasDraft) return;
         if (leaveArmed) leave();
         else setLeaveArmed(true);
         return;
       }
       if (leaveArmed) setLeaveArmed(false);
+      if (!keysFree) return;
       if (key.ctrl && input === "o") {
         setExpandTools((e) => !e);
         return;
       }
-      if (!keysFree) return;
       if (key.escape && isStoppable) {
         stopTurn();
         return;
