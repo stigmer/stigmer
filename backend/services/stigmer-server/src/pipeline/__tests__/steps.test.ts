@@ -18,7 +18,8 @@ import { testCallerIdentity } from "./support.js";
 import { trustedLocalIdentity } from "../interceptors/auth.js";
 import { create, clone } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RuntimeError } from "@bufbuild/protovalidate";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -71,7 +72,7 @@ import {
   newValidateReferencesStep,
 } from "../steps/references.js";
 import { generateSlug, newResolveSlugStep } from "../steps/slug.js";
-import { newValidateProtoStep } from "../steps/validation.js";
+import { newValidateProtoStep, validator } from "../steps/validation.js";
 import { newValidateVisibilityStep } from "../steps/validate-visibility.js";
 import { newPermissiveSingleTeamAuthorizer } from "../steps/authorize.js";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -711,6 +712,23 @@ describe("ValidateProto", () => {
       )
       .catch((e: unknown) => e);
     expect((error as ConnectError).code).toBe(Code.InvalidArgument);
+  });
+
+  it("fails the request when the check itself could not run: it is never let through unchecked", async () => {
+    const check = vi.spyOn(validator(), "validate").mockReturnValueOnce({
+      kind: "error",
+      error: new RuntimeError("no such overload"),
+      violations: undefined,
+    } as ReturnType<ReturnType<typeof validator>["validate"]>);
+    try {
+      const error = (await captureError(() =>
+        newValidateProtoStep<typeof OrganizationSchema>().execute(orgCtx()),
+      )) as ConnectError;
+      expect(error.code).toBe(Code.Internal);
+      expect(error.rawMessage).toBe("validation could not run: no such overload");
+    } finally {
+      check.mockRestore();
+    }
   });
 
   // One case per bound on the metadata every kind shares (stigmer#1283):
