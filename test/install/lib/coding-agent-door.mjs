@@ -395,13 +395,15 @@ export function promptFromPage(html, { page = PROMPT_PAGE } = {}) {
 /** The prompt from the live page: it must answer 200 and carry exactly one prompt. */
 export async function fetchPagePrompt({ page = PROMPT_PAGE, fetchImpl = fetch } = {}) {
   let response;
+  let html;
   try {
     response = await fetchImpl(page, { signal: AbortSignal.timeout(30_000), redirect: "follow" });
+    if (response.status === 200) html = await response.text();
   } catch (error) {
-    throw new Error(`could not read the prompt's page ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`could not read the prompt's page ${page}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
   if (response.status !== 200) throw new Error(`the prompt's page ${page} answered HTTP ${response.status}, not 200`);
-  return promptFromPage(await response.text(), { page });
+  return promptFromPage(html, { page });
 }
 
 /** Whether any process of the group led by `pid` is still alive (signal 0 probes without signalling). */

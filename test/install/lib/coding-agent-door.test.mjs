@@ -33,7 +33,8 @@
 // naming it, never an empty table (stigmer/stigmer#3718).
 // The page sample is the code block stigmer.ai
 // served for docs/getting-started/coding-agent.mdx, cut to the block and the
-// prose beside it.
+// prose beside it. Read failures name that page whether they happen before
+// or after the response arrives.
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -91,6 +92,22 @@ test("the page must answer 200", async () => {
   await assert.rejects(fetchPagePrompt({ page: "https://example.test/door", fetchImpl }), /answered HTTP 404, not 200/);
   const served = async () => new Response(SERVED, { status: 200 });
   assert.equal(await fetchPagePrompt({ fetchImpl: served }), CONSOLE_PROMPT);
+});
+
+test("a failed prompt fetch or body read names the page and keeps its cause", async () => {
+  const page = "https://example.test/door";
+  const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const timeOut = async () => {
+    throw timeout;
+  };
+  for (const fetchImpl of [timeOut, async () => ({ status: 200, text: timeOut })]) {
+    await assert.rejects(fetchPagePrompt({ page, fetchImpl }), {
+      message: `could not read the prompt's page ${page}: ${timeout.message}`,
+      cause: timeout,
+    });
+  }
+  const fetchImpl = async () => new Response("no prompt here");
+  await assert.rejects(fetchPagePrompt({ page, fetchImpl }), /^Error: https:\/\/example\.test\/door carries no code block/);
 });
 
 test("a deployed target walks the empty folder against what was published, and nothing else", () => {
