@@ -55,6 +55,41 @@ export function substrateKindConfig(base = { kind: "Cluster", apiVersion: "kind.
 }
 
 /**
+ * The pods of a `kubectl get pods -o json` list that were told to stop and
+ * have not, one line each: where, on which node, when they were told, how
+ * long they may take, and the finalizers holding them. A namespace that will
+ * not go is usually waiting for one of these, and `kubectl get pods` shows
+ * it only as "Terminating". A pod's deletionTimestamp is the moment its
+ * grace period ends, not the moment it was deleted, so the line works the
+ * second back from the first.
+ */
+export function terminatingPods(list) {
+  return (list?.items ?? [])
+    .filter((pod) => pod?.metadata?.deletionTimestamp !== undefined)
+    .map(({ metadata, spec }) => {
+      const grace = metadata.deletionGracePeriodSeconds ?? 0;
+      const told = new Date(Date.parse(metadata.deletionTimestamp) - grace * 1000).toISOString().replace(".000Z", "Z");
+      const finalizers = (metadata.finalizers ?? []).join(", ") || "none";
+      return `${metadata.namespace}/${metadata.name} on ${spec?.nodeName ?? "no node"}: told to stop at ${told}, may take ${grace} s (until ${metadata.deletionTimestamp}), finalizers: ${finalizers}`;
+    });
+}
+
+/**
+ * The terminating-pods section of a failure's diagnostics, from kubectl's
+ * printed list. Empty when the list cannot be read or nothing is stopping: it
+ * runs inside a failure's handler, so it must never throw and hide the
+ * failure it explains.
+ */
+export function terminatingPodsSection(printed) {
+  try {
+    const lines = terminatingPods(JSON.parse(printed));
+    return lines.length === 0 ? [] : ["--- pods told to stop that have not ---", ...lines];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * A kind cluster: `existing` names one the caller owns (left as found);
  * otherwise one is created on `start` and deleted on `stop`.
  */
@@ -94,7 +129,7 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
     kubectlQuiet: (args) => spawnSync("kubectl", [...kubeconfigFlag, "--context", context, ...args], { encoding: "utf8" }),
     /**
      * What a failed step leaves in the cluster: every pod with its node and
-     * state, and the latest events that are not Normal (a pull refused, a
+     * state, what holds each pod that is still stopping, and the latest events that are not Normal (a pull refused, a
      * pod that cannot be scheduled, a probe failing). A step that fails
      * before any Stigmer exists (the front door's controller, say) has no
      * resource of its own to explain it.
@@ -110,6 +145,7 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
         allocated.join("\n") || (nodes.stderr ?? "").trimEnd(),
         "--- pods ---",
         (pods.stdout ?? "").trimEnd() || (pods.stderr ?? "").trimEnd(),
+        ...terminatingPodsSection(cluster.kubectlQuiet(["get", "pods", "--all-namespaces", "-o", "json"]).stdout),
         "--- events that are not Normal, latest 60 ---",
         tail || (events.stderr ?? "").trimEnd(),
       ].join("\n");
