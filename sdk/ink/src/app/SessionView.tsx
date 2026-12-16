@@ -28,7 +28,7 @@
 //
 // Proven by __tests__/session-view.test.tsx and session-frames.test.tsx.
 import React, { useState, useEffect, useRef, useContext, useCallback, useMemo } from "react";
-import { Box, Text, useApp, useInput, useStdin } from "ink";
+import { Box, Static, Text, useApp, useInput, useStdin } from "ink";
 import { resolvedSubject, type Turn, type ToolUse, type TurnPhase } from "@stigmer/client";
 import { useSessionConversation, useStigmer } from "@stigmer/react-core";
 import { MessageThread } from "../components/MessageThread.js";
@@ -107,6 +107,10 @@ export interface SessionViewProps {
    * ses_…`". Omitted, the leave line says only that the agent keeps working.
    */
   readonly leaveHint?: string;
+  /** Invoked when the person leaves. Defaults to exiting Ink. */
+  readonly onLeave?: () => void;
+  /** Finish the live transcript and suspend input before the host clears the frame. */
+  readonly finalizing?: boolean;
   /** The host's slash commands, completions and prompt history for the composer. */
   readonly composer?: ComposerExtensions;
 }
@@ -197,10 +201,13 @@ function SessionViewBody({
   onTurnEnd,
   live = true,
   leaveHint,
+  onLeave,
+  finalizing = false,
   composer,
 }: SessionViewProps) {
   const role = useRoles();
   const { exit } = useApp();
+  const leave = onLeave ?? exit;
   const keysFree = useKeysFree();
   const { isRawModeSupported } = useStdin();
   const canAnswer = canAnswerProp ?? isRawModeSupported;
@@ -240,7 +247,7 @@ function SessionViewBody({
       if (key.ctrl && input === "c") {
         // A draft is the composer's to clear.
         if (hasDraft) return;
-        if (leaveArmed) exit();
+        if (leaveArmed) leave();
         else setLeaveArmed(true);
         return;
       }
@@ -258,7 +265,7 @@ function SessionViewBody({
         setActiveMode((m) => (m === "plan" ? "agent" : "plan"));
       }
     },
-    { isActive: canAnswer },
+    { isActive: canAnswer && !finalizing },
   );
 
   const note = useCallback((text: string) => setNotes((list) => [...list, { id: `note-${list.length}`, text }]), []);
@@ -270,15 +277,15 @@ function SessionViewBody({
       stop: stopTurn,
       note,
       setMode: setActiveMode,
-      leave: exit,
+      leave,
     }),
-    [activeMode, sendFollowUp, stopTurn, note, exit],
+    [activeMode, sendFollowUp, stopTurn, note, leave],
   );
 
   // Off a terminal no one can answer: each ask is settled once, by the default.
   const { asks, answerToolUse } = conv;
   useEffect(() => {
-    if (canAnswer || approveDefault === "leave") return;
+    if (finalizing || canAnswer || approveDefault === "leave") return;
     for (const ask of asks) {
       if (settling.current.has(ask.id)) continue;
       settling.current.add(ask.id);
@@ -288,7 +295,7 @@ function SessionViewBody({
         // The answer's failure shows as the conversation's answerError below.
       });
     }
-  }, [canAnswer, asks, answerToolUse, approveDefault]);
+  }, [finalizing, canAnswer, asks, answerToolUse, approveDefault]);
 
   // Each turn's end is heard once, the turns the load found ended marked so;
   // a watching run (runInTerminal) sees every change.
@@ -309,6 +316,7 @@ function SessionViewBody({
   }, [conv.loadError, watch]);
 
   if (conv.isLoading) {
+    if (finalizing) return null;
     return (
       <Box gap={1} paddingLeft={1}>
         <Spinner style={role.accent} />
@@ -318,7 +326,8 @@ function SessionViewBody({
   }
 
   if (conv.loadError) {
-    return <FailureBlock error={conv.loadError} baseUrl={baseUrl} step="load" />;
+    const failure = <FailureBlock key="load-error" error={conv.loadError} baseUrl={baseUrl} step="load" />;
+    return finalizing ? <Static items={[failure]}>{(item) => item}</Static> : failure;
   }
 
   const activeTodos = conv.activeTurn?.todos ?? [];
@@ -326,39 +335,9 @@ function SessionViewBody({
 
   const subject = resolvedSubject(conv.session?.spec?.subject) ?? undefined;
 
-  return (
-    <Box flexDirection="column">
-      {conv.isConnecting && (
-        <Box gap={1} paddingLeft={1}>
-          <Spinner style={role.accent} />
-          <Text dimColor>Connecting to stream...</Text>
-        </Box>
-      )}
-
-      {conv.isReconnecting && (
-        <Box gap={1} paddingLeft={1}>
-          <Spinner style={role.warning} />
-          <Text dimColor>Reconnecting...</Text>
-        </Box>
-      )}
-
-      {conv.streamError && <FailureBlock error={conv.streamError} baseUrl={baseUrl} step="stream" />}
-
-      <MessageThread
-        turns={conv.turns}
-        runs={conv.runs}
-        pendingUserMessage={conv.pendingUserMessage}
-        queued={conv.queued}
-        onAnswerToolUse={conv.answerToolUse}
-        answeringToolUseIds={conv.answeringToolUseIds}
-        expandToolCalls={expandTools}
-        showFileReviewRecords
-        canAnswer={canAnswer}
-        live={live}
-        subject={subject}
-        notes={notes}
-      />
-
+  const streamFailure = conv.streamError && <FailureBlock error={conv.streamError} baseUrl={baseUrl} step="stream" />;
+  const details = (
+    <>
       {settled.map((ask) => (
         <Box key={ask.id} paddingLeft={1}>
           <Text {...(ask.approved ? role.success : role.warning)}>
@@ -399,7 +378,7 @@ function SessionViewBody({
         </Box>
       )}
 
-      <UsageWidget runs={conv.runs} />
+      {!finalizing && <UsageWidget runs={conv.runs} />}
 
       {/* Mid-turn live capture: the transient "N files changing…" strip
           for a still-running turn, covering shell-made changes with no tool row.
@@ -422,6 +401,7 @@ function SessionViewBody({
             decisionErrors={conv.fileDecisionErrors}
             // Single active decision surface: yield to a tool use that waits.
             isActive={canAnswer && conv.asks.length === 0}
+            finalizing={finalizing}
           />
           {!canAnswer && (
             <Box paddingLeft={2}>
@@ -447,8 +427,46 @@ function SessionViewBody({
           </Text>
         </Box>
       )}
+    </>
+  );
 
-      {live && conv.activePhase !== null && reviewSet === undefined && (
+  return (
+    <Box flexDirection="column">
+      {!finalizing && conv.isConnecting && (
+        <Box gap={1} paddingLeft={1}>
+          <Spinner style={role.accent} />
+          <Text dimColor>Connecting to stream...</Text>
+        </Box>
+      )}
+
+      {!finalizing && conv.isReconnecting && (
+        <Box gap={1} paddingLeft={1}>
+          <Spinner style={role.warning} />
+          <Text dimColor>Reconnecting...</Text>
+        </Box>
+      )}
+
+      {!finalizing && streamFailure}
+
+      <MessageThread
+        turns={conv.turns}
+        runs={conv.runs}
+        pendingUserMessage={conv.pendingUserMessage}
+        queued={conv.queued}
+        onAnswerToolUse={conv.answerToolUse}
+        answeringToolUseIds={conv.answeringToolUseIds}
+        expandToolCalls={expandTools}
+        showFileReviewRecords
+        canAnswer={canAnswer && !finalizing}
+        live={live}
+        subject={subject}
+        notes={notes}
+        finalContent={finalizing ? <>{streamFailure}{details}</> : undefined}
+      />
+
+      {!finalizing && details}
+
+      {!finalizing && live && conv.activePhase !== null && reviewSet === undefined && (
         // Just above the composer, as the one place a person looks while the
         // turn works. Not drawn while a set awaits review: review is not a
         // phase of the turn, and the FileReviewPrompt is the honest cue.
@@ -460,7 +478,7 @@ function SessionViewBody({
         />
       )}
 
-      {conv.canSendFollowUp && canAnswer && (
+      {!finalizing && conv.canSendFollowUp && canAnswer && (
         <Box paddingLeft={1}>
           <Text {...(activeMode === "plan" ? role.warning : role.muted)}>
             {activeMode === "plan"
@@ -470,7 +488,7 @@ function SessionViewBody({
         </Box>
       )}
 
-      {canAnswer && (
+      {!finalizing && canAnswer && (
         <FollowUpInput
           onSubmit={(message, attach) =>
             conv.sendFollowUp(message, { ...attach, interactionMode: activeMode })
@@ -486,7 +504,7 @@ function SessionViewBody({
         />
       )}
 
-      {leaveArmed && (
+      {!finalizing && leaveArmed && (
         <Box paddingLeft={1}>
           <Text {...role.warning}>{leaveLine(conv.activePhase, leaveHint)}</Text>
         </Box>
