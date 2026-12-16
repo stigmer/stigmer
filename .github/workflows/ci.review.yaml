@@ -3,9 +3,9 @@
 # write it approved exactly this change, or a fix-check found every finding
 # of that review fixed in it
 # =============================================================================
-# Runs scripts/review-verdict.mjs, which reads the verdicts posted on the pull
-# request by accounts with write access (the newest `## Review`, then the
-# `## Fix check` comments after it) and passes only when the newest says
+# Runs scripts/review-verdict.mjs, which reads the verdicts that accounts with
+# write access posted as GitHub reviews on the pull request (the newest full
+# review, then the fix-checks after it) and passes only when the newest says
 # `approve` or `resolved` and was bound to the change as it is now: the patch
 # id of the diff from the merge base, and the body's declarations (every kind
 # the integrity tool's grammar reads, `Coverage-drop:` among them). A push
@@ -17,8 +17,8 @@
 # `main`, beside `Gate` (ci.gate.yaml) and `Test integrity`
 # (ci.integrity.yaml).
 #
-# Its own workflow, not a job beside `Test integrity`: a verdict is a comment,
-# which fires no pull-request event, so posting one reruns this workflow's
+# Its own workflow, not a job beside `Test integrity`: a verdict is a GitHub
+# review, which fires none of the events below, so posting one reruns this workflow's
 # newest run for the head (the script's --write). The script waits for that
 # run to finish before rerunning it, and a rerun runs every job again, so
 # inside ci.integrity.yaml each verdict posted would wait on the integrity job
@@ -74,10 +74,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The pull request's head, base and body.
+      # The pull request's head, base and body, and its reviews.
       pull-requests: read
-      # The review comments are issue comments on the pull request.
-      issues: read
     steps:
       # Full commit graph, no blobs: the script finds the merge base and reads
       # only the blobs of the diff it hashes, which git fetches signed in, by
