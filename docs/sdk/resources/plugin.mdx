@@ -279,7 +279,10 @@ PluginArtifactDownloadUrl pluginArtifactDownloadUrl = client.plugin.getArtifactD
 
 Get a plugin by API resource reference with version support.
 
-Version resolution (via ApiResourceReference.version field): - Empty/"latest" → Returns the installed version - Tag name (the manifest version, e.g. "1.2.0") → Resolves to the version holding this tag - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+Version resolution (via ApiResourceReference.version field):
+- Empty/"latest" → Returns the installed version
+- Tag name (the manifest version, e.g. "1.2.0") → Resolves to the version holding this tag
+- SHA-256 digest (64 hex chars) → Returns the exact immutable version
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -408,7 +411,9 @@ PluginFileList result = client.plugin.listFiles(ListPluginFilesInput.newBuilder(
 
 List the tools one of a plugin's MCP servers offers now, signed in as the caller. Nothing is stored.
 
-Errors: - FAILED_PRECONDITION: a key the server needs is in none of the caller's vaults, or the server needs a sign-in the caller has not made - NOT_FOUND: the plugin, or the server in it, does not exist
+Errors:
+- FAILED_PRECONDITION: a key the server needs is in none of the caller's vaults, or the server needs a sign-in the caller has not made
+- NOT_FOUND: the plugin, or the server in it, does not exist
 
 A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
