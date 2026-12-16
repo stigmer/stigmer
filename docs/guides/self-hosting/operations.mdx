@@ -592,8 +592,20 @@ kubectl -n stigmer delete stigmer stigmer
 The keys Secret `stigmer-keys`, your bucket with the database's archive, and a
 certificate cert-manager issued outlive the delete, so a restore stays possible.
 Delete the keys Secret and empty the bucket yourself when you mean the data to
-be gone for good. To remove the operator as well, delete every `Stigmer` first,
-then `helm uninstall stigmer-operator --namespace stigmer-system`.
+be gone for good.
+
+To remove the operator as well, delete every `Stigmer` first, wait until the
+operator says it has cleaned up, then uninstall it:
+
+```bash
+kubectl -n stigmer-system wait deployment/stigmer-operator \
+  --for=condition=stigmer.ai/SafeToUninstall --timeout=10m
+helm uninstall stigmer-operator --namespace stigmer-system
+```
+
+The wait covers everything the operator installed; what another team still uses
+stays, and the wait doesn't hold for it. [Delete](./kubernetes#delete) shows how
+to see what a long wait is waiting for, and which operators are too old to say.
 
 </Tab>
 </Tabs>

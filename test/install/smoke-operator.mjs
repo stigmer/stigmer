@@ -84,8 +84,11 @@
  *   session's next message wakes only its sandbox, with the file its first
  *   turn wrote. The database archives through its fence (BackupHealthy).
  *   Deleting the Stigmer leaves the namespace as the bucket
- *   profile's does, and the janitor then removes the sandbox namespace,
- *   agent-sandbox and CloudNativePG, saying so in the operator's log.
+ *   profile's does, and the janitor removes the sandbox namespace,
+ *   agent-sandbox and CloudNativePG, saying so in the operator's log. The
+ *   operator's Deployment says when that is done: False while the Stigmer
+ *   exists, and once `kubectl wait` returns on it, straight after the
+ *   delete as the docs have it, everything is gone already.
  *
  * substrate: a cluster with Kubernetes' pod-certificate APIs and a local
  *   registry, as Agent Substrate's own kind script makes it; the runner
@@ -114,7 +117,8 @@
  *   and the janitor stops the worker and removes the sandbox namespace,
  *   Substrate (its namespaces, its definitions, its trust bundles), the
  *   backup plugin and CloudNativePG, and withdraws the label that admitted
- *   the namespace to Substrate's API.
+ *   the namespace to Substrate's API. The operator's Deployment says when
+ *   that is done, as in the agent-sandbox profile.
  *
  * upgrade: two builds of this checkout's operator stamped as consecutive
  *   versions (smoke-1, smoke-2), with the source images tagged at both. A
@@ -196,6 +200,8 @@ const SUBSTRATE_READY_TIMEOUT_MS = 30 * 60_000;
 const SERVER_HEALTHY_TIMEOUT_MS = 180_000;
 const RUN_COMPLETED_TIMEOUT_MS = 240_000;
 const GONE_TIMEOUT_MS = 3 * 60_000;
+/** How long the docs give the operator to clean up, as kubectl reads it. */
+const UNINSTALL_TIMEOUT = "10m";
 /** A full backup of a small database to an in-cluster bucket, with margin for a shared CI host. */
 const BACKUP_TIMEOUT_MS = 10 * 60_000;
 const MODEL_SECRET = "anthropic";
@@ -346,6 +352,28 @@ function leftovers(namespace) {
     .map((i) => `${i.kind}/${i.metadata.name}`)
     .filter((n) => n !== "ConfigMap/kube-root-ca.crt")
     .sort();
+}
+
+/** The operator says it cannot be uninstalled while the Stigmer exists. */
+function assertNotSafeToUninstall(stigmer) {
+  const said = operator.safeToUninstall();
+  if (said?.status !== "False" || said.reason !== "StigmerExists" || !said.message.includes(`${stigmer.namespace}/${stigmer.name}`)) {
+    throw new Error(`beside a running Stigmer the operator says ${JSON.stringify(said)} about being uninstalled`);
+  }
+  log(`the operator's Deployment: not safe to uninstall, ${said.message}`);
+}
+
+/**
+ * Wait, as the docs have it, for the operator to say it can be uninstalled,
+ * and hold it to that: each of `removed` (`kubectl get` arguments, kind then
+ * name) must be gone already, with no second look. Whoever reads the answer
+ * uninstalls the operator on it, and what is left then stays for good. Call
+ * it straight after the delete, while there is everything to be wrong about.
+ */
+async function assertGoneOnceSafeToUninstall(removed) {
+  await operator.waitSafeToUninstall(UNINSTALL_TIMEOUT);
+  const left = removed.filter(([kind, name]) => kubectl(["get", kind, name, "--ignore-not-found", "-o", "name"]).trim() !== "");
+  if (left.length > 0) throw new Error(`the operator said it can be uninstalled with ${left.map((r) => r.join(" ")).join(", ")} still there`);
 }
 
 /** The namespace the Kubernetes page installs into, which its excerpt's message names. */
@@ -823,17 +851,19 @@ async function runAgentSandbox(fake, modelBaseUrl) {
   assertOperatorLogClean();
 
   log("arm: deleting the Stigmer removes the sandboxes and what the operator installed");
+  assertNotSafeToUninstall(stigmer);
   stigmer.delete();
+  const deletedAt = Date.now();
+  await assertGoneOnceSafeToUninstall([
+    ["namespace", sandboxes],
+    ["crd", "sandboxes.agents.x-k8s.io"],
+    ["namespace", "agent-sandbox-system"],
+    ["crd", "clusters.postgresql.cnpg.io"],
+    ["namespace", "cnpg-system"],
+  ]);
+  log(`the cluster is clean ${Math.round((Date.now() - deletedAt) / 1000)} s after the delete`);
   const allowed = ["Secret/anthropic", "Secret/bucket", "Secret/stigmer-keys"];
   await pollUntil("everything the Stigmer owned to be removed", GONE_TIMEOUT_MS, () => leftovers(namespace).every((n) => allowed.includes(n)));
-  const gone = (args) => cluster.kubectlQuiet(args).status !== 0;
-  await pollUntil("the janitor to remove the sandbox namespace, agent-sandbox and CloudNativePG", 10 * 60_000, () =>
-    gone(["get", "namespace", sandboxes]) &&
-    gone(["get", "crd", "sandboxes.agents.x-k8s.io"]) &&
-    gone(["get", "namespace", "agent-sandbox-system"]) &&
-    gone(["get", "crd", "clusters.postgresql.cnpg.io"]) &&
-    gone(["get", "namespace", "cnpg-system"]),
-  );
   const said = operator.logs().split("\n").filter((l) => l.includes("cleaned up after the last Stigmer"));
   if (said.length === 0) throw new Error("the janitor said nothing of what it removed");
   log(`the janitor: ${said.pop()}`);
@@ -1074,24 +1104,24 @@ async function runSubstrate(fake, modelBaseUrl) {
     const awake = reader.actors().filter((a) => a.state === "RUNNING");
     if (awake.length !== 1) throw new Error(`one session's next message left ${awake.length} actors running; the delete needs exactly one`);
     log(`arm: deleting the Stigmer while ${awake[0].name} runs removes Substrate and what else the operator installed`);
+    assertNotSafeToUninstall(stigmer);
     stigmer.delete();
   } finally {
     forward.stop();
   }
   const deletedAt = Date.now();
+  await assertGoneOnceSafeToUninstall([
+    ["namespace", sandboxes],
+    ["crd", "workerpools.ate.dev"],
+    ["namespace", "ate-system"],
+    ["namespace", "podcertificate-controller-system"],
+    ["clusterrole", "ate-api-server"],
+    ["crd", "clusters.postgresql.cnpg.io"],
+    ["namespace", "cnpg-system"],
+  ]);
+  log(`the cluster is clean ${Math.round((Date.now() - deletedAt) / 1000)} s after the delete`);
   const allowed = ["Secret/anthropic", "Secret/bucket", "Secret/stigmer-keys", "Service/fake-model", "Service/fake-model-unlisted"];
   await pollUntil("everything the Stigmer owned to be removed", GONE_TIMEOUT_MS, () => leftovers(namespace).every((n) => allowed.includes(n)));
-  const gone = (args) => cluster.kubectlQuiet(args).status !== 0;
-  await pollUntil("the janitor to remove the sandbox namespace, Substrate and CloudNativePG", 10 * 60_000, () =>
-    gone(["get", "namespace", sandboxes]) &&
-    gone(["get", "crd", "workerpools.ate.dev"]) &&
-    gone(["get", "namespace", "ate-system"]) &&
-    gone(["get", "namespace", "podcertificate-controller-system"]) &&
-    gone(["get", "clusterrole", "ate-api-server"]) &&
-    gone(["get", "crd", "clusters.postgresql.cnpg.io"]) &&
-    gone(["get", "namespace", "cnpg-system"]),
-  );
-  log(`the cluster is clean ${Math.round((Date.now() - deletedAt) / 1000)} s after the delete`);
   await pollUntil("Substrate's trust bundles to go with their namespaces", 3 * 60_000, () =>
     cluster.kubectlJson(["get", "clustertrustbundles.certificates.k8s.io"]).items.every((b) => !b.metadata.name.includes("ate.dev")),
   );
