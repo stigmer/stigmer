@@ -48,6 +48,7 @@ export function npmInstallIntoRuntimes(installDir: string, spec: string): void {
         "--omit=dev",
         "--no-audit",
         "--no-fund",
+        "--no-update-notifier",
       ],
       {
         stdio: "inherit",
