@@ -32,6 +32,9 @@
 // template's links into the root guide name its headings. Step 1 also sends
 // people who have merged to `help wanted`, so it links that label and the
 // skill keeps a section on how those bigger issues are written.
+// And the quiet claim: the times step 2 promises before an issue is freed are
+// the times the skill gives whoever asks and frees, and the question keeps the
+// fixed words it is recognised by later.
 // Trade-off: the checks read text, not run it; running the "Start here" path
 // costs a gigabyte clone and a full install, so it was walked once by hand
 // rather than on every change.
@@ -334,6 +337,25 @@ test('the starter issue template keeps what "Start here" promises a good first i
     intoGuide.filter((anchor) => !anchors.has(anchor)),
     [],
   );
+});
+
+/** The question's fixed words: a reader of the issue finds "we asked" by them, so a rewording loses the ask. */
+const STILL_ASK = "are you still working on this one?";
+
+test('a quiet claim is freed when "Start here" says it is, in the words the skill keeps', () => {
+  const claim =
+    /^### 2\. [^\n]*\n([\s\S]*?)(?=^### )/m
+      .exec(sectionOf(read("CONTRIBUTING.md"), "Start here"))?.[1]
+      .replace(/\s+/g, " ") ?? "";
+  assert.match(claim, /nothing for two weeks/, "step 2 says when we ask");
+  assert.match(claim, /after another week/, "step 2 says when it is free");
+  const skill = sectionOf(read(STARTER_SKILL), "5. Answer a claim").replace(
+    /\s+/g,
+    " ",
+  );
+  assert.match(skill, /after two weeks/, "the skill asks then");
+  assert.match(skill, /After a week with no answer/, "the skill frees it then");
+  assert.ok(skill.includes(`@<login>, ${STILL_ASK}`), "the fixed question");
 });
 
 test("the checks refuse what does not exist", () => {
