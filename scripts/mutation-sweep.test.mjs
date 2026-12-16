@@ -8,9 +8,10 @@
 // JSON report, points every output outside the tree and removes its sandbox;
 // a file mode git reports changed is read as the execute bit to put back, and
 // the bit goes back wherever read is allowed, never as a fixed mode;
-// a finding is named by what changed and where, not by Stryker's id or its
-// line, so a line moved by an edit above it keeps its name and two identical
-// changes in one file stay two; only the changes no test noticed and the lines
+// a finding is named by what changed and the line of code it is on, not by
+// Stryker's id or its line number, so a line moved by an edit above it keeps
+// its name, two identical changes in one file stay two, and a new line with
+// the same short text never hides behind an accepted one; only the changes no test noticed and the lines
 // no test runs are findings, in one list; a `// Stryker disable` comment
 // without a reason is listed; every target names a priority from 1 to 3,
 // which its issue carries hidden and in words; the issue body carries its
@@ -312,7 +313,17 @@ test("a finding keeps its name when an identical change before it starts being c
   const both = summarize(report([mutant("1", "Survived", "EqualityOperator", 1, 11, 16, "x <= y"), mutant("2", "Survived", "EqualityOperator", 2, 11, 16, "x <= y")], source), "pkg");
   const firstCaught = summarize(report([mutant("1", "Killed", "EqualityOperator", 1, 11, 16, "x <= y"), mutant("2", "Survived", "EqualityOperator", 2, 11, 16, "x <= y")], source), "pkg");
   assert.equal(firstCaught.findings.length, 1);
-  assert.equal(firstCaught.findings[0].key, both.findings[1].key, "the second change is still the second, so it keeps its own name and cached verdict");
+  assert.equal(firstCaught.findings[0].key, both.findings[1].key, "the second change keeps its own name");
+  assert.equal(firstCaught.findings[0].confirmKey, both.findings[1].confirmKey, "and its cached verdict");
+});
+
+test("on identical lines, each change keeps its own cached verdict when one before it starts being caught", () => {
+  const source = "if (x < y) go();\nif (x < y) go();\n";
+  const at = (line, status) => mutant(String(line), status, "EqualityOperator", line, 5, 10, "x <= y");
+  const both = summarize(report([at(1, "Survived"), at(2, "Survived")], source), "pkg").findings;
+  const second = summarize(report([at(1, "Killed"), at(2, "Survived")], source), "pkg").findings;
+  assert.equal(new Set(both.map((f) => f.key)).size, 2);
+  assert.deepEqual(second.map((f) => f.confirmKey), [both[1].confirmKey]);
 });
 
 test("a disable comment without a reason is listed; one with a reason, and a restore, are not", () => {
@@ -705,7 +716,7 @@ test("a body over the listing budget says how many more there are", () => {
   const { body } = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary });
   assert.match(body, /…and 30 more in the run's `mutation\.json`\. While some are not shown, closing this issue accepts none of them/);
   assert.equal(keysFromBody(body), undefined, "nobody saw the last 30, so the body is marked partial");
-  assert.equal(acceptedKeys({ state: "CLOSED", body }, summary.findings.map((f) => f.key)).size, 0, "and closing it accepts nothing");
+  assert.equal(acceptedKeys({ state: "CLOSED", body }, summary.findings).size, 0, "and closing it accepts nothing");
   assert.ok(body.length < 65_536);
 });
 
@@ -719,7 +730,7 @@ test("a body never passes GitHub's limit: too many keys are left out and marked 
   const full = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(some, "e\n"), "pkg"), accepted });
   assert.ok(full.body.length <= MAX_BODY, `${full.body.length} characters`);
   assert.equal(keysFromBody(full.body).length, 200, "a list shown whole is recorded whole");
-  assert.equal(acceptedKeys({ state: "OPEN", body: full.body }, accepted).size, 1000, "a long accepted list takes its room from the listing, and is kept");
+  assert.equal(acceptedKeys({ state: "OPEN", body: full.body }, accepted.map((key) => ({ key, group: key }))).size, 1000, "a long accepted list takes its room from the listing, and is kept");
 });
 
 test("a body's visible text stops short of GitHub's limit however long its lines are", () => {
@@ -753,20 +764,44 @@ test("a body with no findings says the issue closes itself", () => {
 const A = mutant("1", "Survived", "EqualityOperator", 2, 21, 28, "cap >= 0", ["t1"]);
 const B = mutant("2", "Survived", "LogicalOperator", 2, 7, 28, "used < cap || cap > 0", ["t1"]);
 const C = mutant("3", "NoCoverage", "BlockStatement", 3, 3, 21, "{}");
-const keyOf = (m) => summarize(report([m]), TARGET.package).findings[0].key;
+const findingOf = (m) => summarize(report([m]), TARGET.package).findings[0];
+const keyOf = (m) => findingOf(m).key;
 /** The body of an issue listing `listed`, with `accepted` left by an earlier closing. */
 const bodyOf = (listed, accepted = []) => renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(listed), TARGET.package), accepted: accepted.map(keyOf) }).body;
 
 test("closing an issue accepts what it lists and keeps what was accepted before; an open issue accepts nothing new", () => {
-  const now = [A, B, C].map(keyOf);
+  const now = [A, B, C].map(findingOf);
   const left = (existing, current = now) => [...acceptedKeys(existing, current)].sort();
   assert.deepEqual(left(undefined), []);
   assert.deepEqual(left({ state: "OPEN", body: bodyOf([A, B]) }), []);
   assert.deepEqual(left({ state: "OPEN", body: bodyOf([B], [A]) }), [keyOf(A)]);
   assert.deepEqual(left({ state: "CLOSED", body: bodyOf([A]) }), [keyOf(A)]);
   assert.deepEqual(left({ state: "CLOSED", body: bodyOf([B], [A]) }), [keyOf(A), keyOf(B)].sort());
-  assert.deepEqual(left({ state: "CLOSED", body: bodyOf([B], [A]) }, [keyOf(B)]), [keyOf(B)], "a finding this run no longer has is forgotten, so it is new if it returns");
+  assert.deepEqual(left({ state: "CLOSED", body: bodyOf([B], [A]) }, [findingOf(B)]), [keyOf(B)], "a finding this run no longer has is forgotten, so it is new if it returns");
   assert.deepEqual(left({ state: "CLOSED", body: "an issue closed by hand, with no keys" }), []);
+});
+
+test("a new line with an accepted finding's short text is new, above it or below, and the accepted one stays accepted", () => {
+  const flag = (line, name, status = "Survived") => mutant(name, status, "BooleanLiteral", line, 11, 15, "false");
+  const findingsIn = (source, mutants) => summarize(report(mutants, source), TARGET.package);
+  const listed = findingsIn("const a = true;\n", [flag(1, "a")]);
+  const closed = { state: "CLOSED", body: renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: listed }).body };
+  const left = (summary) => summary.findings.filter((f) => acceptedKeys(closed, summary.findings).has(f.key)).map((f) => f.line);
+
+  assert.deepEqual(left(findingsIn("const z = true;\nconst a = true;\n", [flag(1, "z"), flag(2, "a")])), [2], "an unchecked line above it is new");
+  assert.deepEqual(left(findingsIn("const z = true;\nconst a = true;\n", [flag(1, "z", "Killed"), flag(2, "a")])), [2], "a checked line above it changes nothing");
+  assert.deepEqual(left(findingsIn("  const a = true;\n", [mutant("a", "Survived", "BooleanLiteral", 1, 13, 17, "false")])), [1], "nor does its indent");
+});
+
+test("identical unchecked lines are accepted together: one more than was accepted lists them all", () => {
+  const line = "if (x < y) go();";
+  const run = (statuses) => summarize(report(statuses.map((status, i) => mutant(String(i), status, "EqualityOperator", i + 1, 5, 10, "x <= y")), `${statuses.map(() => line).join("\n")}\n`), TARGET.package).findings;
+  const closed = { state: "CLOSED", body: renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(["Survived", "Survived"].map((status, i) => mutant(String(i), status, "EqualityOperator", i + 1, 5, 10, "x <= y")), `${line}\n${line}\n`), TARGET.package) }).body };
+  const accepted = (statuses) => acceptedKeys(closed, run(statuses)).size;
+  assert.equal(accepted(["Survived", "Survived"]), 2);
+  assert.equal(accepted(["Killed", "Survived", "Survived"]), 2, "a checked copy above them takes neither's place");
+  assert.equal(accepted(["Killed", "Survived"]), 1);
+  assert.equal(accepted(["Survived", "Survived", "Survived"]), 0, "nothing says which of the three is new, so all are listed");
 });
 
 test("an accepted finding is counted in one line, not listed, and a body with nothing else says so", () => {
@@ -946,7 +981,7 @@ test("--report --publish keeps an open issue's accepted list, and closes it once
   const open = { state: "OPEN", body: bodyOf([B], [A]) };
   const still = publishOver(open, [A, B]);
   assert.deepEqual(still.verbs, ["issue edit 41"]);
-  assert.deepEqual([keysFromBody(still.body), [...acceptedKeys({ state: "OPEN", body: still.body }, [A, B].map(keyOf))]], [[keyOf(B)], [keyOf(A)]]);
+  assert.deepEqual([keysFromBody(still.body), [...acceptedKeys({ state: "OPEN", body: still.body }, [A, B].map(findingOf))]], [[keyOf(B)], [keyOf(A)]]);
   const done = publishOver(open, [A, { ...B, status: "Killed" }]);
   assert.deepEqual(done.verbs, ["issue edit 41", "issue comment 41", "issue close 41"]);
   assert.match(done.calls[2], /Nothing new is left: the other 1 was left as it is/);

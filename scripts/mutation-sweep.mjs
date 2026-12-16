@@ -10,8 +10,8 @@
  * threw, and pass for ever, including after someone turns `<` into `<=`. This
  * script drives StrykerJS, which plants small changes in a package's files (a
  * flipped comparison, `&&` for `||`, an emptied function body), switches them
- * on one at a time, and runs the tests that cover each. A change no test notices is a finding: the line is run, and nothing
- * checks it.
+ * on one at a time, and runs the tests that cover each. A change no test
+ * notices is a finding: the line is run, and nothing checks it.
  *
  * The areas swept are a committed targets file:
  *   {
@@ -94,10 +94,14 @@
  *     `--failed` files or comments on one `mutation-sweep-failure` issue
  *     instead, for a run that could not sweep.
  *
- * A finding is named by its file, Stryker's rule, the original text and the
- * replacement, not by Stryker's mutant id (renumbered every run) or its line
- * (moved by every edit above it), so a week-to-week change is honest. Two
- * identical changes in one file are told apart by their order.
+ * A finding is named by its file, Stryker's rule, the text of the line it
+ * starts on, the original text and the replacement, not by Stryker's mutant id
+ * (renumbered every run) or its line number (moved by every edit above it), so
+ * a week-to-week change is honest, and a new unchecked line never takes the
+ * name of one a person accepted. Only the same change on identical lines is
+ * told apart by a number, counted over the findings: when a file holds more of
+ * them than were accepted, nothing says which is the new one, so all of them
+ * are listed.
  *
  * Usage:
  *   node scripts/mutation-sweep.mjs --targets <file> --run <target> --out <dir> [--only <file>] [--budget <minutes>]
@@ -296,10 +300,9 @@ export function oneLine(text, max = 80) {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** A short, stable name for a finding: what changed where, not when or on which line. */
-export function findingKey(file, mutator, original, replacement, occurrence) {
-  const digest = createHash("sha256").update([file, mutator, original, replacement, String(occurrence)].join("\u0000")).digest("hex");
-  return digest.slice(0, 12);
+/** A short, stable name for the parts given, in order. */
+export function findingKey(...parts) {
+  return createHash("sha256").update(parts.map(String).join("\u0000")).digest("hex").slice(0, 12);
 }
 
 /**
@@ -355,7 +358,9 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
     const source = file.source ?? "";
     const hash = contentHash(source);
     for (const disable of reasonlessDisables(source)) reasonless.push({ path, ...disable });
+    const lines = source.split("\n");
     const seen = new Map();
+    const alike = new Map();
     const mutants = [...(file.mutants ?? [])].sort((a, b) => a.location.start.line - b.location.start.line || a.location.start.column - b.location.start.column);
     for (const mutant of mutants) {
       counts.total += 1;
@@ -364,17 +369,17 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
       else if (mutant.status === "NoCoverage") counts.noCoverage += 1;
       else if (mutant.status === "Ignored") counts.ignored += 1;
       else if (mutant.status !== "Survived") counts.errors += 1;
-      // Identical changes are numbered across every mutant, whatever its
-      // status: counting only the findings would hand the first one's name,
-      // and its cached verdict, to the second once a test catches the first.
+      // For the cached verdict, identical changes are numbered across every
+      // mutant, whatever its status: counting only the findings would hand the
+      // first one's verdict to the second once a test catches the first. The
+      // file's content is in the name too, so the numbering never shifts.
       const original = sliceSource(source, mutant.location);
       const replacement = mutant.replacement ?? "";
       const identity = [mutant.mutatorName, original, replacement].join("\u0000");
       const occurrence = seen.get(identity) ?? 0;
       seen.set(identity, occurrence + 1);
       if (!FINDING_STATUSES.has(mutant.status)) continue;
-      const key = findingKey(path, mutant.mutatorName, original, replacement, occurrence);
-      const confirmKey = `${key}@${hash}`;
+      const confirmKey = `${findingKey(path, mutant.mutatorName, original, replacement, occurrence)}@${hash}`;
       if (mutant.status === "Survived") {
         survivedKeys.push(confirmKey);
         if (confirmed[confirmKey] === false) {
@@ -383,8 +388,12 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
         }
         counts.survived += 1;
       }
+      const group = findingKey(path, mutant.mutatorName, (lines[mutant.location.start.line - 1] ?? "").trim(), original, replacement);
+      const copy = alike.get(group) ?? 0;
+      alike.set(group, copy + 1);
       findings.push({
-        key,
+        key: findingKey(group, copy),
+        group,
         confirmKey,
         status: mutant.status,
         path,
@@ -699,13 +708,16 @@ export function keysFromBody(body) {
  * The findings of this run a person decided to leave, as a set of keys.
  * `existing` is the target's issue, if it has one. A closed issue adds every
  * finding its body lists to the ones accepted before it; an open one adds
- * nothing. Cut to `currentKeys`, so a finding that went away is forgotten and
- * is new if it comes back.
+ * nothing. Cut to this run's `findings`, so one that went away is forgotten and
+ * is new if it comes back. Identical findings (one `group`) are accepted
+ * together or not at all: with more of them than were accepted, nothing says
+ * which is the new one.
  */
-export function acceptedKeys(existing, currentKeys) {
+export function acceptedKeys(existing, findings) {
   const decided = new Set(ACCEPTED.read(existing?.body));
   if (existing?.state === "CLOSED") for (const key of keysFromBody(existing.body) ?? []) decided.add(key);
-  return new Set(currentKeys.filter((key) => decided.has(key)));
+  const grew = new Set(findings.filter((f) => !decided.has(f.key)).map((f) => f.group));
+  return new Set(findings.filter((f) => !grew.has(f.group)).map((f) => f.key));
 }
 
 /**
@@ -1134,7 +1146,7 @@ function report(opts) {
     const target = targets[run.target];
     const all = summarize(run.report, target.package, { confirmed: run.confirmed });
     const existing = issues.find((i) => (i.body ?? "").includes(targetMarker(run.target)));
-    const left = acceptedKeys(existing, all.findings.map((f) => f.key));
+    const left = acceptedKeys(existing, all.findings);
     const accepted = [...left];
     const summary = { ...all, findings: all.findings.filter((f) => !left.has(f.key)) };
     const previousKeys = keysFromBody(existing?.body);
