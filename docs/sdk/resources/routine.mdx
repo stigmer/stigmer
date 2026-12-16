@@ -506,7 +506,8 @@ resource.metadata.id names the routine; apply finds one by slug. The slug change
 
 An update is refused with ABORTED carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
-- ETAG_MISMATCH — resource.metadata.etag is set and the routine changed since that etag was read: read it again and make the change again. No metadata. - WRITE_CONFLICT — the routine kept changing while the update was being saved: try again. No metadata.
+- ETAG_MISMATCH — resource.metadata.etag is set and the routine changed since that etag was read: read it again and make the change again. No metadata.
+- WRITE_CONFLICT — the routine kept changing while the update was being saved: try again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">

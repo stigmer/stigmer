@@ -183,7 +183,10 @@ Eval evalResource = client.eval.get("evs_01j5q3k7m8r2s4tnz2hfp0q0c3");
 
 Get an eval by API resource reference, at a version.
 
-Version resolution (via ApiResourceReference.version field): - Empty/"latest" → Returns the current version - Tag name (e.g. "stable") → Resolves to the version holding this tag - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+Version resolution (via ApiResourceReference.version field):
+- Empty/"latest" → Returns the current version
+- Tag name (e.g. "stable") → Resolves to the version holding this tag
+- SHA-256 digest (64 hex chars) → Returns the exact immutable version
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -470,7 +473,10 @@ Add a case built from a run (as buildCaseFromRun builds it) to an eval, as a new
 
 Error Cases:
 
-- NOT_FOUND: no such run, or no eval of that id - PERMISSION_DENIED: the caller may not view the run, may not edit the eval, or may not create evals in the organization when the slug names none - FAILED_PRECONDITION: the run has not ended, or the eval is not of the run's organization - ALREADY_EXISTS: the eval already holds a case of that name
+- NOT_FOUND: no such run, or no eval of that id
+- PERMISSION_DENIED: the caller may not view the run, may not edit the eval, or may not create evals in the organization when the slug names none
+- FAILED_PRECONDITION: the run has not ended, or the eval is not of the run's organization
+- ALREADY_EXISTS: the eval already holds a case of that name
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -543,7 +549,10 @@ The case is the turn the run answered: its request as the prompt, the conversati
 
 Error Cases:
 
-- NOT_FOUND: no such run - PERMISSION_DENIED: the caller may not view the run - FAILED_PRECONDITION: the run has not ended - RESOURCE_EXHAUSTED: the case is too large to answer inline; add it to an eval with addCaseFromRun, which writes it on the server
+- NOT_FOUND: no such run
+- PERMISSION_DENIED: the caller may not view the run
+- FAILED_PRECONDITION: the run has not ended
+- RESOURCE_EXHAUSTED: the case is too large to answer inline; add it to an eval with addCaseFromRun, which writes it on the server
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -682,7 +691,9 @@ Push an evals/ folder as an eval's new version. Creates the eval if the organiza
 
 Error Cases:
 
-- INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no case in it loads; the error lists the problems - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED) - PERMISSION_DENIED: the caller may not create evals in the organization, or may not edit the eval with this slug
+- INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no case in it loads; the error lists the problems
+- FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
+- PERMISSION_DENIED: the caller may not create evals in the organization, or may not edit the eval with this slug
 
 <SDKTabs>
 <Tab value="TypeScript">

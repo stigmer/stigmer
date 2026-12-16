@@ -1417,16 +1417,18 @@ function docExampleResourceName(protoResType: string): string {
 // =========================================================================
 
 function docCleanDesc(desc: string): string {
-  desc = goTrimSpace(desc);
-  const paragraphs = desc.split("\n\n");
-  for (let i = 0; i < paragraphs.length; i++) {
-    const lines = goTrimSpace(paragraphs[i]).split("\n");
-    for (let j = 0; j < lines.length; j++) {
-      lines[j] = goTrimSpace(lines[j]);
-    }
-    paragraphs[i] = lines.join(" ");
+  return goTrimSpace(desc).split("\n\n").map(docJoinParagraphLines).join("\n\n");
+}
+
+// Protobuf comments wrap prose and list continuations across lines. Only
+// bullet markers start a new line in the rendered paragraph.
+function docJoinParagraphLines(paragraph: string): string {
+  const [first, ...rest] = goTrimSpace(paragraph).split("\n").map(goTrimSpace);
+  let result = first;
+  for (const line of rest) {
+    result += (line.startsWith("- ") ? "\n" : " ") + line;
   }
-  return paragraphs.join("\n\n");
+  return result;
 }
 
 function docEscapeMDX(s: string): string {
@@ -1448,6 +1450,7 @@ export function docFirstSentence(desc: string): string {
   desc = docCleanDesc(desc);
   const idx = desc.indexOf("\n\n");
   if (idx >= 0) desc = desc.slice(0, idx);
+  desc = desc.replaceAll("\n", " ");
   const end = docSentenceEnd(desc);
   if (end >= 0) return desc.slice(0, end + 1);
   if (desc.endsWith(".")) return desc;
@@ -1493,11 +1496,7 @@ function docSDKContent(desc: string): string {
     p = goTrimSpace(p);
     if (p.startsWith("## ")) break;
     if (p === "") continue;
-    const lines = p.split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      lines[i] = goTrimSpace(lines[i]);
-    }
-    paragraphs.push(lines.join(" "));
+    paragraphs.push(docJoinParagraphLines(p));
   }
   return goTrimSpace(paragraphs.join("\n\n"));
 }
@@ -1519,32 +1518,19 @@ function docOverviewSummary(desc: string): string {
 
   if (desc === "") return "";
 
-  let firstLine = desc;
-  const nl = desc.indexOf("\n");
-  if (nl >= 0) firstLine = desc.slice(0, nl);
-  const firstLineLower = goTrimSpace(firstLine).toLowerCase();
-  if (firstLineLower.length < 30 && (firstLineLower.endsWith(" spec") || firstLineLower.endsWith(" spec."))) {
+  const paragraphEnd = desc.indexOf("\n\n");
+  const firstParagraph = (paragraphEnd < 0 ? desc : desc.slice(0, paragraphEnd)).replaceAll("\n", " ");
+  const firstParagraphLower = goTrimSpace(firstParagraph).toLowerCase();
+  if (firstParagraphLower.length < 30 && (firstParagraphLower.endsWith(" spec") || firstParagraphLower.endsWith(" spec."))) {
     return "";
   }
 
-  // Strip "XxxSpec defines..." preamble from first paragraph.
-  const words = firstLine.split(/\s+/).filter((w) => w !== "");
+  // Strip "XxxSpec defines..." preamble without flattening the remaining prose.
+  const words = firstParagraph.split(/\s+/).filter((w) => w !== "");
   if (words.length >= 2 && words[0].endsWith("Spec")) {
-    const idx = firstLine.indexOf(". ");
-    if (idx >= 0) {
-      const remainder = goTrimSpace(firstLine.slice(idx + 2));
-      let rest = "";
-      const nlIdx = desc.indexOf("\n\n");
-      if (nlIdx >= 0) rest = goTrimSpace(desc.slice(nlIdx + 2));
-      if (remainder !== "" && rest !== "") return remainder + "\n\n" + rest;
-      if (remainder !== "") return remainder;
-    }
-    const nlIdx = desc.indexOf("\n\n");
-    if (nlIdx >= 0) {
-      const rest = goTrimSpace(desc.slice(nlIdx + 2));
-      if (rest !== "") return rest;
-    }
-    return "";
+    const idx = firstParagraph.indexOf(". ");
+    if (idx >= 0) return goTrimSpace(desc.slice(idx + 2));
+    return paragraphEnd < 0 ? "" : goTrimSpace(desc.slice(paragraphEnd + 2));
   }
 
   return desc;

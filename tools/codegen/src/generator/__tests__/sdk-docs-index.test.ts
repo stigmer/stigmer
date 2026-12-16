@@ -15,6 +15,7 @@ import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { ServiceSchemaFile } from "../gen-common.js";
+import type { SpecSchema } from "../schema.js";
 import { docFirstSentence, docLeadText, generateResourcesIndexPage, runSDKDocsGeneration } from "../sdk-docs.js";
 
 const SCHEMAS = path.resolve(__dirname, "../../../schemas");
@@ -59,6 +60,28 @@ describe("the text a kind's page opens with", () => {
     const lead = docLeadText(agent, null, APIS);
     expect(lead?.fromOverview).toBe(true);
     expect(lead?.text.startsWith("An Agent defines what an AI assistant knows and can do.")).toBe(true);
+  });
+
+  it("keeps list items after the spec preamble in the same paragraph", () => {
+    const spec: SpecSchema = {
+      name: "AgentSpec",
+      description: [
+        "AgentSpec defines an agent. The selected tools determine what it",
+        " can do:",
+        "   - Search documents",
+        "     in a workspace.",
+        "   - Summarize results.",
+        "",
+        "Tools run on demand.",
+      ].join("\n"),
+      protoType: "ai.stigmer.agentic.agent.v1.AgentSpec",
+      protoFile: "ai/stigmer/agentic/agent/v1/spec.proto",
+      fields: [],
+    };
+    expect(docLeadText(agent, spec, "")).toEqual({
+      text: "The selected tools determine what it can do:\n- Search documents in a workspace.\n- Summarize results.\n\nTools run on demand.",
+      fromOverview: false,
+    });
   });
 
   it("is nothing when the kind has no overview and no spec description, so the Resources page refuses it", () => {
