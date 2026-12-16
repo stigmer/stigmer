@@ -10,13 +10,12 @@ import { render, type Instance } from "ink";
 
 /** A fake TTY output stream: its size, and everything written to it. */
 export class FakeStdout extends EventEmitter {
-  readonly isTTY = true;
   columns: number;
   rows: number;
   /** Every chunk written, in order. */
   readonly chunks: string[] = [];
 
-  constructor(columns: number, rows: number) {
+  constructor(columns: number, rows: number, readonly isTTY = true) {
     super();
     this.columns = columns;
     this.rows = rows;
@@ -65,15 +64,15 @@ export class FakeStdin extends EventEmitter {
 /** What clears a terminal and its scrollback (ansi-escapes' clearTerminal), which Ink writes when a frame outgrows the screen. */
 export const CLEAR_TERMINAL = /\u001b\[2J|\u001b\[3J/;
 
-/** Renders `node` on a fake terminal of `columns` × `rows`, as a live screen. */
-export function renderOnTerminal(node: ReactElement, columns = 80, rows = 24): { instance: Instance; stdout: FakeStdout; stdin: FakeStdin } {
-  const stdout = new FakeStdout(columns, rows);
+/** Renders `node` on a fake terminal of `columns` × `rows`, or a pipe when `isTTY` is false. */
+export function renderOnTerminal(node: ReactElement, columns = 80, rows = 24, isTTY = true): { instance: Instance; stdout: FakeStdout; stdin: FakeStdin } {
+  const stdout = new FakeStdout(columns, rows, isTTY);
   const stdin = new FakeStdin();
   const instance = render(node, {
     stdout: stdout as unknown as NodeJS.WriteStream,
     stderr: new FakeStdout(columns, rows) as unknown as NodeJS.WriteStream,
     stdin: stdin as unknown as NodeJS.ReadStream,
-    interactive: true,
+    interactive: isTTY,
     exitOnCtrlC: false,
     patchConsole: false,
   });

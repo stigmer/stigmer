@@ -78,6 +78,8 @@ export interface RunInTerminalOptions {
    * `(id) => "Come back with: mycli resume " + id`.
    */
   readonly leaveHint?: (sessionId: string) => string;
+  /** Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default. */
+  readonly bell?: boolean;
   /** Stops waiting and returns at once; the run itself goes on. */
   readonly signal?: AbortSignal;
   /** Ink's input stream; `process.stdin` by default. */
@@ -126,12 +128,13 @@ interface TerminalRunProps {
   readonly mode: InteractionMode | undefined;
   readonly composer: ComposerExtensions | undefined;
   readonly leaveHint: string | undefined;
+  readonly bell: boolean | undefined;
   readonly onTurn: (turn: Turn) => void;
   readonly onLoadError: (error: Error) => void;
 }
 
 /** The view, watching its own conversation for this run's turn. */
-function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDefault, approveSetting, mode, composer, leaveHint, onTurn, onLoadError }: TerminalRunProps) {
+function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDefault, approveSetting, mode, composer, leaveHint, bell, onTurn, onLoadError }: TerminalRunProps) {
   const { exit } = useApp();
   const watch = useMemo<TurnWatch>(
     () => ({
@@ -146,7 +149,6 @@ function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDef
         exit();
       },
     }),
-    // Stryker disable next-line ArrayDeclaration: the props are fixed for the one render runInTerminal makes, so the memo is never rebuilt either way
     [runId, until, onTurn, onLoadError, exit],
   );
   return (
@@ -161,6 +163,7 @@ function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDef
         approveSetting={approveSetting}
         composer={composer}
         leaveHint={leaveHint}
+        bell={bell}
       />
     </TurnWatchContext.Provider>
   );
@@ -217,6 +220,7 @@ export async function runInTerminal(
         mode={options.mode}
         composer={options.composer}
         leaveHint={options.leaveHint?.(started.sessionId)}
+        bell={options.bell}
         onTurn={(turn) => {
           latest = turn;
         }}
@@ -225,17 +229,14 @@ export async function runInTerminal(
         }}
       />
     </InkStigmerProvider>,
-    // Stryker disable next-line BooleanLiteral: console patching only reroutes the host's own console output; the view and the outcome are the same either way
     { stdin, stdout, stderr, interactive: live, exitOnCtrlC: false, patchConsole: false, kittyKeyboard: { mode: "auto" } },
   );
 
   const stop = () => instance.unmount();
-  // Stryker disable next-line BooleanLiteral,ObjectLiteral: unmounting twice is a no-op in Ink, so a second abort changes nothing
   options.signal?.addEventListener("abort", stop, { once: true });
   if (options.signal?.aborted === true) stop();
   // The view never exits with an error, so the wait only resolves.
   await instance.waitUntilExit();
-  // Stryker disable next-line StringLiteral: a listener left on a spent signal only unmounts an already unmounted view; removing it keeps a long-lived host signal clean
   options.signal?.removeEventListener("abort", stop);
 
   if (loadError !== undefined) {

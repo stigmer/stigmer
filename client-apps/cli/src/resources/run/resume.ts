@@ -42,6 +42,8 @@ export interface OpenSessionDeps {
   readonly outputMode: RunOutputMode;
   /** On a terminal: return when the person leaves (the default) or when the newest turn ends. */
   readonly until?: RunUntil;
+  /** Ring the bell for long turns in the live terminal. */
+  readonly bell?: boolean;
 }
 
 export async function openSession(deps: OpenSessionDeps): Promise<void> {
@@ -82,6 +84,7 @@ export async function openSession(deps: OpenSessionDeps): Promise<void> {
       header,
       workspaceRoots: localWorkspaceRoots(session.spec?.resources ?? []),
       until: deps.until ?? "exit",
+      bell: deps.bell,
     });
     exitByTurn(newest);
     return;
@@ -110,6 +113,7 @@ async function replaySession(
       workspaceRoots,
       // The newest turn has ended: under --until turn, its end at load returns.
       until: deps.until ?? "exit",
+      bell: deps.bell,
       watchRunId: latestId,
     });
     // Follow-ups may have been sent in the view: the newest turn decides.

@@ -2,7 +2,7 @@ name: mutation-sweep
 
 # Every week, plants small bugs in the code that decides access, money and the
 # engine's choices, one at a time, and keeps one issue per area listing the
-# ones no test noticed (scripts/mutation-sweep.mjs has the mechanism; the
+# new ones no test noticed (scripts/mutation-sweep.mjs has the mechanism; the
 # areas are test/mutation-targets.json). A green run says the tests passed and
 # coverage says they ran a line; neither says a test checked what the line
 # does. This lane does, and it never blocks a merge: it reports.
@@ -49,13 +49,14 @@ env:
   # skipped would list every line only they check as run by nothing.
   STIGMER_TEST_GATE: "1"
   TARGETS: test/mutation-targets.json
-  # The pull request's end-to-end check: a file of the target with the
-  # smallest related set of tests and no engine, chosen because it has
-  # not-noticed changes for the confirm step to apply (seven, all confirmed,
-  # 2026-10-02), so the check reaches every stage up to the issue body.
-  SELF_TEST_TARGET: runner-budgets
+  # The pull request's end-to-end check: a file with a small related set of
+  # tests and no engine, chosen because it keeps not-noticed changes nobody
+  # will write a test for (ties and equivalent changes, left on its target's
+  # issue), so the confirm step always has some to apply and the check reaches
+  # every stage up to the issue body.
+  SELF_TEST_TARGET: runner-turn-limits
   SELF_TEST_PACKAGE: backend/services/runner
-  SELF_TEST_FILE: backend/services/runner/src/shared/model-pricing.ts
+  SELF_TEST_FILE: backend/services/runner/src/middleware/loop-detection.ts
 
 jobs:
   targets:
@@ -131,9 +132,9 @@ jobs:
       - name: Build the libraries the packages link
         run: npm run build:runner-deps
 
-      # A target in a workspace member (the CLI, the terminal kit) has no
-      # lockfile of its own: the root install above is its install, and its
-      # tests link every library the workspace builds, not only the runner's.
+      # A target in a workspace member (the TypeScript client) has no lockfile
+      # of its own: the root install above is its install, and its tests link
+      # every library the workspace builds, not only the runner's.
       - name: Install the target's package
         run: |
           if [ -f "$PACKAGE/package-lock.json" ]; then

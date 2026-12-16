@@ -191,7 +191,6 @@ export function useEmbeddedRunner({
       if (running) setHasRun(true);
       setIsRunning(running);
     },
-    // Stryker disable next-line ArrayDeclaration: the callback reads nothing from the render, so any dependency list keeps it alike
     [],
   );
 
@@ -227,7 +226,6 @@ export function useEmbeddedRunner({
         startingRef.current = attempt;
         attempt
           .finally(() => {
-            // Stryker disable next-line ConditionalExpression: no other attempt can begin while this one holds the guard, so the check holds; it keeps a later change from clearing an attempt that is not this one
             if (startingRef.current === attempt) startingRef.current = null;
             setIsStarting(false);
           })
@@ -242,7 +240,6 @@ export function useEmbeddedRunner({
         throw err;
       }
     },
-    // Stryker disable next-line ArrayDeclaration: none of these changes while the provider is mounted (another server mounts another provider), so any dependency list keeps this alike
     [markRunning, server, getAccessToken],
   );
 
@@ -256,7 +253,6 @@ export function useEmbeddedRunner({
       );
       return taskQueue;
     },
-    // Stryker disable next-line ArrayDeclaration: ensureRunning never changes, so any dependency list keeps this alike
     [ensureRunning],
   );
 
@@ -270,7 +266,6 @@ export function useEmbeddedRunner({
         // Status polling is best-effort; a transient IPC failure must not surface.
       }
     },
-    // Stryker disable next-line ArrayDeclaration: markRunning never changes, so any dependency list keeps this alike
     [markRunning],
   );
 
@@ -284,7 +279,6 @@ export function useEmbeddedRunner({
       // stay visible (and drives the "running in background" indicator).
       await refreshStatus();
     },
-    // Stryker disable next-line ArrayDeclaration: refreshStatus never changes, so any dependency list keeps this alike
     [refreshStatus],
   );
 
@@ -298,7 +292,6 @@ export function useEmbeddedRunner({
       }
       await refreshStatus();
     },
-    // Stryker disable next-line ArrayDeclaration: neither callback ever changes, so any dependency list keeps this alike
     [ensureRunning, refreshStatus],
   );
 
@@ -308,7 +301,6 @@ export function useEmbeddedRunner({
       if (!status.running) return;
       await invoke("update_runner_token", { token });
     },
-    // Stryker disable next-line ArrayDeclaration: the callback reads nothing from the render, so any dependency list keeps it alike
     [],
   );
 

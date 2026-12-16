@@ -8,17 +8,22 @@
 // JSON report, points every output outside the tree and removes its sandbox;
 // a file mode git reports changed is read as the execute bit to put back, and
 // the bit goes back wherever read is allowed, never as a fixed mode;
-// a finding is named by what changed and where, not by Stryker's id or its
-// line, so a line moved by an edit above it keeps its name and two identical
-// changes in one file stay two; only the changes no test noticed and the lines
-// no test runs are findings, listed apart; a `// Stryker disable` comment
-// without a reason is listed; every target names a priority from 1 to 4,
+// a finding is named by what changed and the line of code it is on, not by
+// Stryker's id or its line number, so a line moved by an edit above it keeps
+// its name, two identical changes in one file stay two, and a new line with
+// the same short text never hides behind an accepted one; only the changes no test noticed and the lines
+// no test runs are findings, in one list; a `// Stryker disable` comment
+// without a reason is listed; every target names a priority from 1 to 3,
 // which its issue carries hidden and in words; the issue body carries its
 // target and its keys back to the next run; the confirm step applies a change for real, keeps
 // Stryker's verdict only when every related test stays green, always restores
 // the file and refuses one with uncommitted changes, and its cached verdicts
-// drop a refuted finding; blanked strings and emptied objects are listed apart
-// as probably harmless; the body gives the targets file's command for
+// drop a refuted finding; blanked strings and emptied objects are never
+// planted; closing an issue accepts what it lists, so it reopens only for a
+// new finding and lists that alone, while a finding that was caught and comes
+// back is new, a list the page could not show whole accepts nothing, and an
+// issue the sweep closes for a removed target loses its target's name; the
+// body gives the targets file's command for
 // checking a fix, or the script's own with its variable and the file's real
 // path; the publish plan creates, rewrites, comments, closes and reopens
 // exactly when it should; and an open issue whose target left the file is
@@ -44,12 +49,14 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  acceptedKeys,
   applyChange,
   codeSpan,
   compareRuns,
   confirmFindings,
   confirmTimeout,
   defaultCheck,
+  EXCLUDED_RULES,
   executableMode,
   findingKey,
   hasWork,
@@ -76,6 +83,7 @@ import {
   targetOfBody,
   toConfirm,
   verdictsOf,
+  withoutTarget,
 } from "./mutation-sweep.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "mutation-sweep.mjs");
@@ -142,16 +150,16 @@ test("a targets file of the wrong shape names every problem", () => {
   assert.ok(problems.some((p) => p.includes('"concurrency"')));
 });
 
-test("every target names a priority from 1 to 4, and the refusal says what each means", () => {
-  assert.deepEqual(Object.keys(PRIORITIES), ["1", "2", "3", "4"]);
-  for (const priority of [1, 2, 3, 4]) {
+test("every target names a priority from 1 to 3, and the refusal says what each means", () => {
+  assert.deepEqual(Object.keys(PRIORITIES), ["1", "2", "3"]);
+  for (const priority of [1, 2, 3]) {
     assert.deepEqual(readTargets(JSON.stringify({ targets: { "credit-gate": { ...TARGET, priority } } })).problems, [], String(priority));
   }
   const { priority: _dropped, ...unprioritized } = TARGET;
-  for (const target of [unprioritized, { ...TARGET, priority: 0 }, { ...TARGET, priority: 5 }, { ...TARGET, priority: 1.5 }, { ...TARGET, priority: "1" }, { ...TARGET, priority: null }]) {
+  for (const target of [unprioritized, { ...TARGET, priority: 0 }, { ...TARGET, priority: 4 }, { ...TARGET, priority: 1.5 }, { ...TARGET, priority: "1" }, { ...TARGET, priority: null }]) {
     const { problems } = readTargets(JSON.stringify({ targets: { "credit-gate": target } }));
     assert.equal(problems.length, 1, JSON.stringify(target.priority));
-    assert.match(problems[0], /target "credit-gate": "priority" is a whole number from 1 \(most dangerous\) to 4: 1 access and agent safety, 2 money and usage, 3 the engine's other decisions, 4 what users see/);
+    assert.match(problems[0], /target "credit-gate": "priority" is a whole number from 1 \(most dangerous\) to 3: 1 access and agent safety, 2 money and usage, 3 the engine's other decisions$/);
   }
 });
 
@@ -178,6 +186,8 @@ test("every target's config skips static mutants, writes only JSON, keeps output
   assert.equal(config.dryRunTimeoutMinutes, 60);
   assert.equal(config.testFiles, undefined, "every test that imports a file counts, never only the target's own");
   assert.equal(config.ignoreStatic, true);
+  assert.deepEqual(config.mutator.excludedMutations, ["StringLiteral", "ObjectLiteral"]);
+  assert.deepEqual(EXCLUDED_RULES, config.mutator.excludedMutations);
   assert.deepEqual(config.reporters, ["json", "progress"]);
   assert.ok(!config.reporters.includes("dashboard"));
   assert.equal(config.jsonReporter.fileName, "/out/credit-gate/mutation.json");
@@ -266,6 +276,7 @@ test("only the changes no test noticed and the lines no test runs are findings, 
     "backend/services/example",
   );
   assert.deepEqual(summary.counts, { total: 6, killed: 1, survived: 1, refuted: 0, timeout: 1, noCoverage: 1, ignored: 1, errors: 1 });
+  assert.equal(summary.judged, 4, "a change Stryker never planted, or that does not compile, is not one the tests judged");
   assert.equal(summary.score, 50);
   assert.deepEqual(
     summary.findings.map((f) => [f.status, f.path, f.line, f.original, f.replacement, f.tests]),
@@ -302,7 +313,17 @@ test("a finding keeps its name when an identical change before it starts being c
   const both = summarize(report([mutant("1", "Survived", "EqualityOperator", 1, 11, 16, "x <= y"), mutant("2", "Survived", "EqualityOperator", 2, 11, 16, "x <= y")], source), "pkg");
   const firstCaught = summarize(report([mutant("1", "Killed", "EqualityOperator", 1, 11, 16, "x <= y"), mutant("2", "Survived", "EqualityOperator", 2, 11, 16, "x <= y")], source), "pkg");
   assert.equal(firstCaught.findings.length, 1);
-  assert.equal(firstCaught.findings[0].key, both.findings[1].key, "the second change is still the second, so it keeps its own name and cached verdict");
+  assert.equal(firstCaught.findings[0].key, both.findings[1].key, "the second change keeps its own name");
+  assert.equal(firstCaught.findings[0].confirmKey, both.findings[1].confirmKey, "and its cached verdict");
+});
+
+test("on identical lines, each change keeps its own cached verdict when one before it starts being caught", () => {
+  const source = "if (x < y) go();\nif (x < y) go();\n";
+  const at = (line, status) => mutant(String(line), status, "EqualityOperator", line, 5, 10, "x <= y");
+  const both = summarize(report([at(1, "Survived"), at(2, "Survived")], source), "pkg").findings;
+  const second = summarize(report([at(1, "Killed"), at(2, "Survived")], source), "pkg").findings;
+  assert.equal(new Set(both.map((f) => f.key)).size, 2);
+  assert.deepEqual(second.map((f) => f.confirmKey), [both[1].confirmKey]);
 });
 
 test("a disable comment without a reason is listed; one with a reason, and a restore, are not", () => {
@@ -361,17 +382,19 @@ test("a cached verdict no longer applies once its file changes", () => {
   assert.equal(edited.counts.refuted, 0);
 });
 
-test("only the main list's unchecked not-noticed findings are confirmed", () => {
+test("only the unchecked not-noticed findings are confirmed, never a line no test runs", () => {
   const summary = summarize(
     report([
       mutant("1", "Survived", "EqualityOperator", 2, 21, 28, "cap >= 0"),
-      mutant("2", "Survived", "StringLiteral", 1, 1, 2, '""'),
+      mutant("2", "Survived", "LogicalOperator", 2, 7, 28, "x"),
       mutant("3", "NoCoverage", "BlockStatement", 3, 3, 21, "{}"),
     ]),
     "pkg",
+    { confirmed: {} },
   );
+  assert.deepEqual(toConfirm(summary).map((f) => f.mutator), ["LogicalOperator", "EqualityOperator"], "applying a change to a line no test runs would prove nothing");
+  summary.findings[0].confirmed = true;
   assert.deepEqual(toConfirm(summary).map((f) => f.mutator), ["EqualityOperator"]);
-  assert.deepEqual(summary.findings.map((f) => f.harmless), [true, false, false]);
 });
 
 test("a change is applied by its exact location", () => {
@@ -645,13 +668,15 @@ test("the body names its target and carries this run's keys back to the next run
     "backend/services/example",
   );
   const { title, body } = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary, change: { added: ["x"], gone: [] }, commit: "0123456789abcdef", runUrl: "https://example.test/run/1" });
-  assert.equal(title, "Mutation sweep: the credit gate -- 1 change no test notices");
+  assert.equal(title, "Mutation sweep: the credit gate -- 2 changes no test notices", "a line no test runs counts with the rest");
   assert.ok(body.startsWith(`${targetMarker("credit-gate")}\n${priorityMarker(2)}\n`));
   assert.equal(priorityOfBody(body), 2);
-  assert.match(body, /priority 2 of 4: money and usage · \[run\]\(https:\/\/example\.test\/run\/1\)/);
+  assert.match(body, /priority 2 of 3: money and usage · \[run\]\(https:\/\/example\.test\/run\/1\)/);
   assert.deepEqual(keysFromBody(body), summary.findings.map((f) => f.key));
-  assert.match(body, /### Not noticed \(1\)/);
-  assert.match(body, /### Never run by any test \(1\)/);
+  assert.match(body, /### Not noticed \(2\)/);
+  assert.equal(body.match(/^### /gm).length, 1, "one list");
+  assert.match(body, /- L3 `return used < cap;` -> `\{\}` \(BlockStatement\) \(no test runs this line\)/);
+  assert.match(body, /Closing this issue says the rest is not worth a test\. It reopens only for a new one\./);
   assert.match(body, /- L2 `cap > 0` -> `cap >= 0` \(EqualityOperator\) -- ran by: `allows a run under the cap` and 1 more/);
   assert.match(body, /`0123456789`|`012345678`/);
   assert.match(body, /1 new and 0 gone since the last run/);
@@ -674,14 +699,13 @@ test("the body gives the targets file's own command for checking a fix, with the
   assert.ok(!body.includes("node scripts/mutation-sweep.mjs"), body);
 });
 
-test("probably-harmless changes are listed apart and left out of the title's count; a refuted one is reported as caught", () => {
-  const mutants = [mutant("1", "Survived", "EqualityOperator", 2, 21, 28, "cap >= 0"), mutant("2", "Survived", "StringLiteral", 1, 1, 2, '""'), mutant("3", "Survived", "LogicalOperator", 2, 7, 28, "x")];
+test("a change Stryker missed and a re-check caught is reported as caught, and a confirmed one is not marked", () => {
+  const mutants = [mutant("1", "Survived", "EqualityOperator", 2, 21, 28, "cap >= 0"), mutant("3", "Survived", "LogicalOperator", 2, 7, 28, "x")];
   const first = summarize(report(mutants), "pkg");
   const byMutator = Object.fromEntries(first.findings.map((f) => [f.mutator, f.confirmKey]));
   const summary = summarize(report(mutants), "pkg", { confirmed: { [byMutator.EqualityOperator]: true, [byMutator.LogicalOperator]: false } });
   const { title, body } = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary });
   assert.equal(title, "Mutation sweep: the credit gate -- 1 change no test notices");
-  assert.match(body, /### Probably harmless: messages and payloads \(1\)/);
   assert.match(body, /1 that Stryker missed were caught on re-check/);
   assert.doesNotMatch(body, /- L\d+ .*\(not re-checked\)/);
 });
@@ -690,8 +714,9 @@ test("a body over the listing budget says how many more there are", () => {
   const mutants = Array.from({ length: 230 }, (_, i) => mutant(String(i), "Survived", "BooleanLiteral", 1, 1, 2, `v${i}`));
   const summary = summarize(report(mutants, "e\n"), "pkg");
   const { body } = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary });
-  assert.match(body, /…and 30 more/);
-  assert.equal(keysFromBody(body).length, 230);
+  assert.match(body, /…and 30 more in the run's `mutation\.json`\. While some are not shown, closing this issue accepts none of them/);
+  assert.equal(keysFromBody(body), undefined, "nobody saw the last 30, so the body is marked partial");
+  assert.equal(acceptedKeys({ state: "CLOSED", body }, summary.findings).size, 0, "and closing it accepts nothing");
   assert.ok(body.length < 65_536);
 });
 
@@ -700,10 +725,12 @@ test("a body never passes GitHub's limit: too many keys are left out and marked 
   const { body } = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(many, "e\n"), "pkg") });
   assert.ok(body.length <= MAX_BODY, `${body.length} characters`);
   assert.equal(keysFromBody(body), undefined, "the next run cannot compare against a partial list");
-  const some = Array.from({ length: 1000 }, (_, i) => mutant(String(i), "Survived", "ConditionalExpression", 1, 1, 2, `v${i}`));
-  const full = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(some, "e\n"), "pkg") });
+  const accepted = Array.from({ length: 1000 }, (_, i) => i.toString(16).padStart(12, "0"));
+  const some = Array.from({ length: 200 }, (_, i) => mutant(String(i), "Survived", "ConditionalExpression", 1, 1, 2, `v${i}`));
+  const full = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(some, "e\n"), "pkg"), accepted });
   assert.ok(full.body.length <= MAX_BODY, `${full.body.length} characters`);
-  assert.equal(keysFromBody(full.body).length, 1000);
+  assert.equal(keysFromBody(full.body).length, 200, "a list shown whole is recorded whole");
+  assert.equal(acceptedKeys({ state: "OPEN", body: full.body }, accepted.map((key) => ({ key, group: key }))).size, 1000, "a long accepted list takes its room from the listing, and is kept");
 });
 
 test("a body's visible text stops short of GitHub's limit however long its lines are", () => {
@@ -732,6 +759,62 @@ test("a body with no findings says the issue closes itself", () => {
   assert.equal(hasWork(summary), false);
 });
 
+// ─── What closing an issue accepts ─────────────────────────────────────
+
+const A = mutant("1", "Survived", "EqualityOperator", 2, 21, 28, "cap >= 0", ["t1"]);
+const B = mutant("2", "Survived", "LogicalOperator", 2, 7, 28, "used < cap || cap > 0", ["t1"]);
+const C = mutant("3", "NoCoverage", "BlockStatement", 3, 3, 21, "{}");
+const findingOf = (m) => summarize(report([m]), TARGET.package).findings[0];
+const keyOf = (m) => findingOf(m).key;
+/** The body of an issue listing `listed`, with `accepted` left by an earlier closing. */
+const bodyOf = (listed, accepted = []) => renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(listed), TARGET.package), accepted: accepted.map(keyOf) }).body;
+
+test("closing an issue accepts what it lists and keeps what was accepted before; an open issue accepts nothing new", () => {
+  const now = [A, B, C].map(findingOf);
+  const left = (existing, current = now) => [...acceptedKeys(existing, current)].sort();
+  assert.deepEqual(left(undefined), []);
+  assert.deepEqual(left({ state: "OPEN", body: bodyOf([A, B]) }), []);
+  assert.deepEqual(left({ state: "OPEN", body: bodyOf([B], [A]) }), [keyOf(A)]);
+  assert.deepEqual(left({ state: "CLOSED", body: bodyOf([A]) }), [keyOf(A)]);
+  assert.deepEqual(left({ state: "CLOSED", body: bodyOf([B], [A]) }), [keyOf(A), keyOf(B)].sort());
+  assert.deepEqual(left({ state: "CLOSED", body: bodyOf([B], [A]) }, [findingOf(B)]), [keyOf(B)], "a finding this run no longer has is forgotten, so it is new if it returns");
+  assert.deepEqual(left({ state: "CLOSED", body: "an issue closed by hand, with no keys" }), []);
+});
+
+test("a new line with an accepted finding's short text is new, above it or below, and the accepted one stays accepted", () => {
+  const flag = (line, name, status = "Survived") => mutant(name, status, "BooleanLiteral", line, 11, 15, "false");
+  const findingsIn = (source, mutants) => summarize(report(mutants, source), TARGET.package);
+  const listed = findingsIn("const a = true;\n", [flag(1, "a")]);
+  const closed = { state: "CLOSED", body: renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: listed }).body };
+  const left = (summary) => summary.findings.filter((f) => acceptedKeys(closed, summary.findings).has(f.key)).map((f) => f.line);
+
+  assert.deepEqual(left(findingsIn("const z = true;\nconst a = true;\n", [flag(1, "z"), flag(2, "a")])), [2], "an unchecked line above it is new");
+  assert.deepEqual(left(findingsIn("const z = true;\nconst a = true;\n", [flag(1, "z", "Killed"), flag(2, "a")])), [2], "a checked line above it changes nothing");
+  assert.deepEqual(left(findingsIn("  const a = true;\n", [mutant("a", "Survived", "BooleanLiteral", 1, 13, 17, "false")])), [1], "nor does its indent");
+});
+
+test("identical unchecked lines are accepted together: one more than was accepted lists them all", () => {
+  const line = "if (x < y) go();";
+  const run = (statuses) => summarize(report(statuses.map((status, i) => mutant(String(i), status, "EqualityOperator", i + 1, 5, 10, "x <= y")), `${statuses.map(() => line).join("\n")}\n`), TARGET.package).findings;
+  const closed = { state: "CLOSED", body: renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report(["Survived", "Survived"].map((status, i) => mutant(String(i), status, "EqualityOperator", i + 1, 5, 10, "x <= y")), `${line}\n${line}\n`), TARGET.package) }).body };
+  const accepted = (statuses) => acceptedKeys(closed, run(statuses)).size;
+  assert.equal(accepted(["Survived", "Survived"]), 2);
+  assert.equal(accepted(["Killed", "Survived", "Survived"]), 2, "a checked copy above them takes neither's place");
+  assert.equal(accepted(["Killed", "Survived"]), 1);
+  assert.equal(accepted(["Survived", "Survived", "Survived"]), 0, "nothing says which of the three is new, so all are listed");
+});
+
+test("an accepted finding is counted in one line, not listed, and a body with nothing else says so", () => {
+  const one = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report([B]), TARGET.package), accepted: [keyOf(A)] });
+  assert.equal(one.title, "Mutation sweep: the credit gate -- 1 change no test notices");
+  assert.match(one.body, /\n1 more was left as it is when this issue was closed before, and is not listed\.\n/);
+  assert.doesNotMatch(one.body, /cap >= 0/);
+  const none = renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: summarize(report([]), TARGET.package), accepted: [A, C].map(keyOf) });
+  assert.match(none.body, /\n2 more were left as they are when this issue was closed before, and are not listed\.\n/);
+  assert.match(none.body, /Nothing new\. This issue closes itself/);
+  assert.doesNotMatch(none.body, /Every change was caught/);
+});
+
 test("an open issue whose target left the targets file is an orphan; a listed, closed or unmarked one is not", () => {
   const body = (name) => `${targetMarker(name)}\nThe weekly mutation sweep planted …`;
   assert.equal(targetOfBody(body("credit-gate")), "credit-gate");
@@ -748,9 +831,10 @@ test("an open issue whose target left the targets file is an orphan; a listed, c
   assert.deepEqual(orphanedIssues(issues, { "credit-gate": TARGET, "removed-area": TARGET, constructor: TARGET }).map((i) => i.number), []);
 });
 
-test("an issue's priority is read back from its body; a body written before priorities, or naming none of the four, has none", () => {
-  for (const priority of [1, 2, 3, 4]) assert.equal(priorityOfBody(`${targetMarker("credit-gate")}\n${priorityMarker(priority)}\nThe weekly …`), priority);
+test("an issue's priority is read back from its body; a body written before priorities, or naming one there is no longer, has none", () => {
+  for (const priority of [1, 2, 3]) assert.equal(priorityOfBody(`${targetMarker("credit-gate")}\n${priorityMarker(priority)}\nThe weekly …`), priority);
   assert.equal(priorityOfBody(`${targetMarker("credit-gate")}\nThe weekly …`), undefined);
+  assert.equal(priorityOfBody(priorityMarker(4)), undefined);
   assert.equal(priorityOfBody(priorityMarker(7)), undefined);
   assert.equal(priorityOfBody(undefined), undefined);
 });
@@ -788,6 +872,13 @@ test("an open issue whose list changed is rewritten and gets one comment", () =>
 test("an open issue whose list emptied is rewritten, told, and closed", () => {
   const calls = publishPlan({ repo: "o/r", existing: { number: 7, state: "OPEN" }, rendered, work: false, change: { added: [], gone: ["a"] } });
   assert.deepEqual(verbs(calls), ["issue edit", "issue comment", "issue close"]);
+  assert.equal(calls[2].at(-1), "Every change was caught this run.");
+});
+
+test("an open issue left with only accepted findings closes saying that, not that every change was caught", () => {
+  const closing = (accepted) => publishPlan({ repo: "o/r", existing: { number: 7, state: "OPEN" }, rendered, work: false, change: { added: [], gone: ["a"] }, accepted }).at(-1).at(-1);
+  assert.equal(closing(3), "Nothing new is left: the other 3 were left as they are when this issue was closed before.");
+  assert.equal(closing(1), "Nothing new is left: the other 1 was left as it is when this issue was closed before.");
 });
 
 test("a closed issue whose finding returned is reopened, rewritten and told", () => {
@@ -822,11 +913,11 @@ function fakeGh(existingIssues) {
   return { dir, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, calls: () => readFileSync(join(dir, "calls.log"), "utf8").trim().split("\n") };
 }
 
-function writeRun(dir, name, mutants) {
+function writeRun(dir, name, mutants, source) {
   const runDir = join(dir, "runs", name);
   mkdirSync(runDir, { recursive: true });
   writeFileSync(join(runDir, "target.json"), JSON.stringify({ target: name, package: TARGET.package, commit: "abc1234567", only: null }));
-  writeFileSync(join(runDir, "mutation.json"), JSON.stringify(report(mutants)));
+  writeFileSync(join(runDir, "mutation.json"), JSON.stringify(report(mutants, source)));
   writeFileSync(join(dir, "targets.json"), JSON.stringify({ targets: { [name]: TARGET } }));
 }
 
@@ -845,6 +936,68 @@ test("--report --publish files a new issue for a target with findings", () => {
   } finally {
     rmSync(gh.dir, { recursive: true, force: true });
   }
+});
+
+/** Publishes one run of `mutants` against an issue, and returns the gh calls after the listing and the body written. */
+function publishOver(issue, mutants, source) {
+  const gh = fakeGh([{ number: 41, ...issue }]);
+  try {
+    writeRun(gh.dir, "credit-gate", mutants, source);
+    const out = spawnSync(process.execPath, [SCRIPT, "--targets", join(gh.dir, "targets.json"), "--report", "--input", join(gh.dir, "runs"), "--publish", "--repo", "o/r"], { env: gh.env, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr);
+    return { calls: gh.calls().slice(1), verbs: gh.calls().slice(1).map((c) => c.split(" ").slice(0, 3).join(" ")), body: readFileSync(join(gh.dir, "bodies.log"), "utf8") };
+  } finally {
+    rmSync(gh.dir, { recursive: true, force: true });
+  }
+}
+
+test("--report --publish leaves a closed issue closed and silent when it finds nothing new, and remembers what was accepted", () => {
+  const first = publishOver({ state: "CLOSED", body: bodyOf([A, C]) }, [A, C]);
+  assert.deepEqual(first.verbs, ["issue edit 41"]);
+  assert.match(first.calls[0], /-- 0 changes no test notices/);
+  const again = publishOver({ state: "CLOSED", body: first.body }, [A, C]);
+  assert.deepEqual(again.verbs, ["issue edit 41"], "the next run still knows, from the body alone");
+});
+
+test("--report --publish reopens a closed issue for a new finding, and lists that one alone", () => {
+  const { verbs: did, calls, body } = publishOver({ state: "CLOSED", body: bodyOf([A, C]) }, [A, B, C]);
+  assert.deepEqual(did, ["issue reopen 41", "issue edit 41", "issue comment 41"]);
+  assert.match(calls[1], /-- 1 change no test notices/);
+  assert.match(calls[2], /1 new and 0 gone since the last run\./);
+  assert.deepEqual(keysFromBody(body), [keyOf(B)]);
+  assert.match(body, /used < cap \|\| cap > 0/);
+  assert.doesNotMatch(body, /cap >= 0|no test runs this line\)$/m);
+});
+
+test("--report --publish takes an accepted finding that a test caught and that came back as new", () => {
+  const caught = publishOver({ state: "CLOSED", body: bodyOf([A, C]) }, [{ ...A, status: "Killed" }, C]);
+  assert.deepEqual(caught.verbs, ["issue edit 41"]);
+  const back = publishOver({ state: "CLOSED", body: caught.body }, [A, C]);
+  assert.deepEqual(back.verbs, ["issue reopen 41", "issue edit 41", "issue comment 41"]);
+  assert.deepEqual(keysFromBody(back.body), [keyOf(A)]);
+});
+
+test("--report --publish keeps an open issue's accepted list, and closes it once only those are left", () => {
+  const open = { state: "OPEN", body: bodyOf([B], [A]) };
+  const still = publishOver(open, [A, B]);
+  assert.deepEqual(still.verbs, ["issue edit 41"]);
+  assert.deepEqual([keysFromBody(still.body), [...acceptedKeys({ state: "OPEN", body: still.body }, [A, B].map(findingOf))]], [[keyOf(B)], [keyOf(A)]]);
+  const done = publishOver(open, [A, { ...B, status: "Killed" }]);
+  assert.deepEqual(done.verbs, ["issue edit 41", "issue comment 41", "issue close 41"]);
+  assert.match(done.calls[2], /Nothing new is left: the other 1 was left as it is/);
+});
+
+test("--report --publish reopens a closed issue whose list was not shown whole", () => {
+  const many = Array.from({ length: 230 }, (_, i) => mutant(String(i), "Survived", "BooleanLiteral", 2, 7, 11, `v${i}`));
+  const { verbs: did, body } = publishOver({ state: "CLOSED", body: bodyOf(many) }, many);
+  assert.deepEqual(did, ["issue reopen 41", "issue edit 41"]);
+  assert.match(body, /### Not noticed \(230\)/);
+});
+
+test("--report --publish reopens a closed issue for a disable comment with no reason, accepted findings or not", () => {
+  const source = `${SOURCE}// Stryker disable next-line EqualityOperator\n`;
+  const { verbs: did } = publishOver({ state: "CLOSED", body: bodyOf([A]) }, [A], source);
+  assert.deepEqual(did, ["issue reopen 41", "issue edit 41"]);
 });
 
 test("--report --publish closes the target's open issue once every change is caught", () => {
@@ -875,10 +1028,14 @@ test("--report --publish closes an open issue whose target left the file, rewrit
     const out = spawnSync(process.execPath, [SCRIPT, "--targets", join(gh.dir, "targets.json"), "--report", "--input", join(gh.dir, "runs"), "--publish", "--repo", "o/r"], { env: gh.env, encoding: "utf8" });
     assert.equal(out.status, 0, out.stderr);
     const calls = gh.calls().slice(1);
-    assert.deepEqual(calls.map((c) => c.split(" ").slice(0, 3).join(" ")), ["issue edit 41", "issue close 43"]);
-    assert.match(calls[1], /--comment Its target is no longer in the targets file/);
+    assert.deepEqual(calls.map((c) => c.split(" ").slice(0, 3).join(" ")), ["issue edit 41", "issue edit 43", "issue close 43"]);
+    assert.match(calls[2], /--comment Its target is no longer in the targets file/);
     assert.match(out.stdout, /closed #43: its target, removed-area, is no longer in /);
-    assert.ok(readFileSync(join(gh.dir, "bodies.log"), "utf8").includes("\nmake sweep TARGET=credit-gate ONLY=<file>\n"));
+    const bodies = readFileSync(join(gh.dir, "bodies.log"), "utf8");
+    assert.ok(bodies.includes("\nmake sweep TARGET=credit-gate ONLY=<file>\n"));
+    assert.ok(!bodies.includes(targetMarker("removed-area")), "the sweep closing it is nobody's decision, so a target that comes back starts a fresh issue");
+    assert.ok(bodies.endsWith(withoutTarget(removed.body)), "and the rest of its body stays");
+    assert.equal(withoutTarget(removed.body), removed.body.split("\n").slice(1).join("\n"));
   } finally {
     rmSync(gh.dir, { recursive: true, force: true });
   }

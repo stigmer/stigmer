@@ -242,7 +242,7 @@ describe("executeResolvedAgent, attached", () => {
     expect(download.downloadRunOutputs).not.toHaveBeenCalled();
   });
 
-  it("hands the download directory and the run's mode of ending to the stream, then exits by the turn it returns", async () => {
+  it("hands the download directory, ending mode and bell setting to the stream, then exits by the turn it returns", async () => {
     const final = finalRun();
     stream.streamAgentRun.mockResolvedValue(final);
     const { client } = fakeBackend();
@@ -254,10 +254,11 @@ describe("executeResolvedAgent, attached", () => {
       downloadDir: "/tmp/out",
       outputMode: "inline",
       until: "turn",
+      bell: true,
       client,
     });
 
-    expect(stream.streamAgentRun).toHaveBeenCalledWith(expect.objectContaining({ downloadDir: "/tmp/out", until: "turn" }));
+    expect(stream.streamAgentRun).toHaveBeenCalledWith(expect.objectContaining({ downloadDir: "/tmp/out", until: "turn", bell: true }));
     expect(stream.exitByTurn).toHaveBeenCalledWith(final);
     expect(download.downloadRunOutputs).not.toHaveBeenCalled();
   });

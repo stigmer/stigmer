@@ -27,11 +27,12 @@ import {
 import type { OutputFlags } from "../output/format.js";
 import { addStreamFlags, globalOrg, streamFormat, untilOf } from "./shared.js";
 import { requireOrganization } from "../client/single-org.js";
-import { SESSION_HELP, UNTIL_HELP } from "./session-help.js";
+import { BELL_HELP, SESSION_HELP, UNTIL_HELP } from "./session-help.js";
 
 interface RunFlags extends AgentExecOptions, OutputFlags {
   download?: string;
   until?: string;
+  bell?: boolean;
 }
 
 export function registerRun(program: Command): void {
@@ -46,6 +47,7 @@ export function registerRun(program: Command): void {
   addStreamFlags(addAgentExecFlags(run))
     .option("--download <dir>", "save each turn's outputs to directory as the turn ends")
     .option("--until <turn|exit>", "on a terminal, return when the turn ends (turn) or when you leave (exit, the default)")
+    .option("--bell", BELL_HELP)
     .addHelpText("after", UNTIL_HELP)
     .action(
       (agent: string | undefined, options: RunFlags, command: Command) =>
@@ -204,6 +206,7 @@ async function runResolvedAgent(
     downloadDir: options.download ?? "",
     outputMode,
     until: untilOf(options.until),
+    bell: options.bell,
     client,
   });
 }

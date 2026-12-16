@@ -792,11 +792,10 @@ test-site: build-libs ## Build the docs site and audit a sample of its pages wit
 # did, or its open issue. It runs only the files that hold a promise, writing
 # their reports under .test-output-ux-scorecard/. SMOKE=1 adds the library
 # smokes, built first; VISUAL=1 adds the visual suite through the pinned
-# browser image; MUTATION=<dir> reads a sweep's reports for the planted-bug
-# line; FORMAT=markdown prints the table as Markdown.
+# browser image; FORMAT=markdown prints the table as Markdown.
 .PHONY: ux-scorecard
-ux-scorecard: $(if $(SMOKE)$(VISUAL),build-libs) ## Print every UX promise with its tests and their results, or its open issue (SMOKE=1, VISUAL=1, MUTATION=<dir>, FORMAT=markdown)
-	node scripts/ux-scorecard.mjs --run --input .test-output-ux-scorecard $(if $(SMOKE),--smoke) $(if $(VISUAL),--visual) $(if $(MUTATION),--mutation $(MUTATION)) $(if $(FORMAT),--format $(FORMAT))
+ux-scorecard: $(if $(SMOKE)$(VISUAL),build-libs) ## Print every UX promise with its tests and their results, or its open issue (SMOKE=1, VISUAL=1, FORMAT=markdown)
+	node scripts/ux-scorecard.mjs --run --input .test-output-ux-scorecard $(if $(SMOKE),--smoke) $(if $(VISUAL),--visual) $(if $(FORMAT),--format $(FORMAT))
 
 # The bundle targets linux for THIS machine's arch (the docker daemon's
 # native platform), not the host OS — the smoke builds a linux container.

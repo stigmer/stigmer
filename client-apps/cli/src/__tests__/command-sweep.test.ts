@@ -24,7 +24,7 @@ const PRINTS_NO_DATA = new Map([
 /**
  * Every runnable command of a freshly built program. Each test walks it
  * itself, rather than once at import, so a broken walker fails the test that
- * reads it (and a mutation sweep can tell which test that is).
+ * reads it.
  */
 function runnableNow(): Command[] {
   return runnableCommands(buildProgram());

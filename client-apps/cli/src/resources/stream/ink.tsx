@@ -43,6 +43,8 @@ export interface InkSessionOptions {
   readonly workspaceRoots?: readonly string[];
   /** When control returns: "exit" (the default) when the person leaves; "turn" when `watchRunId`'s turn ends. */
   readonly until?: "turn" | "exit";
+  /** Ring the bell for long turns in the live terminal. */
+  readonly bell?: boolean;
   /** The run whose turn's end returns control under `until: "turn"`. */
   readonly watchRunId?: string;
   /** What the host does when a turn ends; its lines go to `say` (module header). */
@@ -98,6 +100,7 @@ export async function runInkSession(opts: InkSessionOptions): Promise<InkSession
         sessionId={opts.sessionId}
         org={opts.org}
         mode={opts.mode}
+        bell={opts.bell}
         composer={composer}
         leaveHint={comeBackHint(opts.sessionId)}
         onLeave={leave}

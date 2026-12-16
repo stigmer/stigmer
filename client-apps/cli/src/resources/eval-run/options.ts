@@ -57,6 +57,9 @@ const MAX_TARGETS = 6;
 /** The most case sources `--cases-from` and `--eval` may name together (the API's limit). */
 const MAX_CASE_SOURCES = 64;
 
+/** The most vault references an eval run accepts. */
+const MAX_VAULTS = 20;
+
 /** The longest agent version the API accepts. */
 const MAX_NAME = 128;
 
@@ -72,6 +75,7 @@ export interface EvalRunFlags {
   readonly plugin?: string;
   readonly casesFrom?: readonly string[];
   readonly eval?: readonly string[];
+  readonly vault?: readonly string[];
   readonly ablation?: string;
   readonly case?: string;
   readonly tag?: readonly string[];
@@ -104,6 +108,8 @@ export interface EvalRunOptions {
   readonly ablation: EvalRunAblation;
   readonly caseGlob: string;
   readonly caseTags: readonly string[];
+  /** Raw references, resolved in the subject's organization when starting the run. */
+  readonly vaults: readonly string[];
   /** 0 uses each case's own value. */
   readonly runs: number;
   readonly targets: readonly EvalRunTargetInput[];
@@ -285,6 +291,10 @@ function sharedOptionsOf(flags: EvalRunFlags): Omit<EvalRunOptions, "subject" | 
   if (targets.length > MAX_TARGETS) {
     throw invalid(`--model may be given at most ${MAX_TARGETS} times`);
   }
+  const vaults = flags.vault ?? [];
+  if (vaults.length > MAX_VAULTS) {
+    throw invalid(`--vault may be given at most ${MAX_VAULTS} times`);
+  }
   const allowTools = flags.allowTools ?? [];
   for (const tool of allowTools) {
     if (!ALLOW_TOOL_PATTERN.test(tool)) {
@@ -305,6 +315,7 @@ function sharedOptionsOf(flags: EvalRunFlags): Omit<EvalRunOptions, "subject" | 
   return {
     caseGlob: (flags.case ?? "").trim(),
     caseTags: (flags.tag ?? []).map((tag) => tag.trim()).filter((tag) => tag !== ""),
+    vaults,
     runs: flags.runs === undefined ? 0 : integer("--runs", flags.runs, 1, 50),
     targets,
     ...(threshold !== undefined && { threshold }),

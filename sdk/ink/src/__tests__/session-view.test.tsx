@@ -7,13 +7,14 @@
 // line announces. Off a terminal (INK-04) the view reads no keys, settles
 // each ask by `approveDefault` and says so, and leaves a file review pending;
 // a load failure (INK-05) says what failed, the address and the next step;
+// The opt-in terminal bell follows new long turns and approval waits.
 // `onTurnEnd` hears each turn end once, marking those the load found ended,
 // and may write a note in the thread. The conversation hook is
 // replaced by a fixture so each state renders exactly as the hook would
 // report it, and the usage widget's hook reports no usage; every
 // component below the hooks is the real Ink tree.
 import React from "react";
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, cleanup } from "ink-testing-library";
 import { renderToString } from "ink";
 import { stripVTControlCharacters } from "node:util";
@@ -24,10 +25,11 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import { FileChangeKind } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
+import type { ToolUse, Turn, TurnPhase } from "@stigmer/client";
 import type { UseSessionConversationReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { SessionView, type TurnEndContext } from "../app/SessionView.js";
-import { reviewSet, waitingToolUse } from "./session-events.js";
+import { reviewSet, turnOf, waitingToolUse } from "./session-events.js";
 import { renderOnTerminal } from "./fake-terminal.js";
 
 let conversation: UseSessionConversationReturn;
@@ -390,4 +392,212 @@ describe("SessionView — onTurnEnd", () => {
     expect(lastFrame()).toContain("Downloaded the outputs of run_b");
     expect(lastFrame()).not.toContain("Downloaded the outputs of run_a");
   });
+});
+
+describe("SessionView — terminal bell", () => {
+  const BELL = "\u0007";
+  const START_MS = Date.parse("2026-07-05T00:00:00Z");
+  const OPEN_MS = START_MS + 5_000;
+
+  function askAt(name: string, elapsedMs: number): ToolUse {
+    const tool = waitingToolUse(name);
+    const processedAt = new Date(START_MS + elapsedMs).toISOString();
+    return { ...tool, processedAt, ask: { ...tool.ask!, processedAt } };
+  }
+
+  const firstAsk = askAt("Write", 12_000);
+  const secondAsk = askAt("Edit", 13_000);
+
+  function turn(phase: TurnPhase, elapsedMs: number, runId = "run_bell", startedMs = START_MS): Turn {
+    const sample = samples.turn({ runId, phase });
+    return {
+      ...sample,
+      userMessage: { ...sample.userMessage!, processedAt: new Date(startedMs).toISOString() },
+      status: { ...sample.status!, processedAt: new Date(startedMs + elapsedMs).toISOString() },
+    };
+  }
+
+  function showBell({ bell, live, tty = true }: { bell?: boolean; live?: boolean; tty?: boolean } = {}) {
+    const view = (sessionId: string) => <SessionView sessionId={sessionId} org="acme" bell={bell} live={live} canAnswer={tty} />;
+    const { instance, stdout } = renderOnTerminal(view("ses_1"), 100, 40, tty);
+    return {
+      bells: () => stdout.chunks.filter((chunk) => chunk.includes(BELL)),
+      refresh: async (state: Partial<UseSessionConversationReturn>, sessionId = "ses_1") => {
+        conversation = makeConversation(state);
+        instance.rerender(view(sessionId));
+        await instance.waitUntilRenderFlush();
+      },
+      close: async () => {
+        const exited = instance.waitUntilExit();
+        instance.unmount();
+        await exited;
+      },
+    };
+  }
+
+  // Set a clock only for elapsed-time reads. Ink still flushes on its real schedule.
+  beforeEach(() => {
+    vi.stubEnv("CI", "false");
+    vi.stubEnv("CONTINUOUS_INTEGRATION", "false");
+    vi.stubEnv("TERM", "xterm");
+    vi.spyOn(Date, "now").mockReturnValue(OPEN_MS);
+    conversation = makeConversation({ isLoading: true });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it.each(["completed", "failed", "cancelled", "terminated"] as const)(
+    "rings once with a single BEL byte when a long turn ends as %s",
+    async (phase) => {
+      const earlier = turn("completed", 12_000, "run_earlier", START_MS - 10_000);
+      const terminal = showBell({ bell: true });
+      try {
+        await terminal.refresh({ turns: [earlier, turn("running", 0)] });
+        expect(terminal.bells()).toEqual([]);
+        const ended = { turns: [earlier, turn(phase, 10_001)] };
+        await terminal.refresh(ended);
+        await terminal.refresh({ turns: [...ended.turns] });
+        expect(terminal.bells()).toEqual([BELL]);
+      } finally {
+        await terminal.close();
+      }
+    },
+  );
+
+  it.each([
+    ["short", { bell: true }, 9_999, false],
+    ["exactly ten seconds", { bell: true }, 10_000, false],
+    ["off by default", {}, 20_000, false],
+    ["piped", { bell: true, tty: false }, 20_000, false],
+    ["off the live screen", { bell: true, live: false }, 20_000, false],
+    ["in CI", { bell: true }, 20_000, true],
+  ] as const)("keeps a turn quiet when %s", async (_name, props, elapsedMs, ci) => {
+    if (ci) vi.stubEnv("CI", "1");
+    const terminal = showBell(props);
+    try {
+      await terminal.refresh({ turns: [turn("running", 0)] });
+      await terminal.refresh({ turns: [turn("completed", elapsedMs)] });
+      expect(terminal.bells()).toEqual([]);
+    } finally {
+      await terminal.close();
+    }
+  });
+
+  it("keeps loaded approvals quiet and rings for each new wait only once", async () => {
+    const terminal = showBell({ bell: true });
+    const waiting = (asks: readonly ToolUse[]) => ({
+      activeTurn: turn("running", 0),
+      asks,
+    });
+    try {
+      const historic = askAt("Read", 3_000);
+      await terminal.refresh(waiting([historic]));
+      vi.mocked(Date.now).mockReturnValue(START_MS + 20_000);
+      await terminal.refresh(waiting([historic, firstAsk]));
+      expect(terminal.bells()).toEqual([]);
+
+      await terminal.refresh(waiting([]));
+      await terminal.refresh(waiting([firstAsk]));
+      expect(terminal.bells()).toEqual([BELL]);
+      await terminal.refresh(waiting([firstAsk, secondAsk]));
+      await terminal.refresh(waiting([secondAsk]));
+      expect(terminal.bells()).toEqual([BELL]);
+
+      await terminal.refresh(waiting([]));
+      await terminal.refresh(waiting([secondAsk]));
+      expect(terminal.bells()).toEqual([BELL, BELL]);
+    } finally {
+      await terminal.close();
+    }
+  });
+
+  it("keeps an approval wait that started early quiet after the threshold passes", async () => {
+    const terminal = showBell({ bell: true });
+    const activeTurn = turn("running", 0);
+    try {
+      await terminal.refresh({ activeTurn });
+      vi.mocked(Date.now).mockReturnValue(START_MS + 10_000);
+      const shortWait = askAt("Write", 10_000);
+      await terminal.refresh({ activeTurn, asks: [shortWait] });
+      vi.mocked(Date.now).mockReturnValue(START_MS + 15_000);
+      await terminal.refresh({ activeTurn, asks: [shortWait, secondAsk] });
+      expect(terminal.bells()).toEqual([]);
+    } finally {
+      await terminal.close();
+    }
+  });
+
+  it.each([
+    ["a new wait", "split", 12_000, [BELL]],
+    ["a replayed wait", "split", 3_000, []],
+    ["a new wait", "together", 12_000, [BELL]],
+    ["a replayed wait", "together", 3_000, []],
+  ] as const)("uses the tool event for %s when approval events arrive %s", async (_name, delivery, elapsedMs, expected) => {
+    const terminal = showBell({ bell: true });
+    const callId = "tool_bell";
+    const user = samples.userMessageEvent("Update the ledger", { processedAt: new Date(START_MS).toISOString() });
+    const tool = samples.toolUseEvent("Write", {}, {
+      id: callId,
+      evaluatedPermission: "ask",
+      processedAt: new Date(START_MS + elapsedMs).toISOString(),
+    });
+    const asked = samples.permissionAskedEvent(callId, { processedAt: new Date(START_MS + 13_000).toISOString() });
+    try {
+      await terminal.refresh({ activeTurn: turnOf([user]) });
+      vi.mocked(Date.now).mockReturnValue(START_MS + 20_000);
+      if (delivery === "split") {
+        const activeTurn = turnOf([user, tool]);
+        expect(activeTurn.asks).toHaveLength(1);
+        expect(activeTurn.asks[0]?.ask).toBeUndefined();
+        await terminal.refresh({ activeTurn, asks: activeTurn.asks });
+        expect(terminal.bells()).toEqual(expected);
+      }
+      const activeTurn = turnOf([user, tool, asked]);
+      expect(activeTurn.asks[0]?.ask).toBeDefined();
+      await terminal.refresh({ activeTurn, asks: activeTurn.asks });
+      expect(terminal.bells()).toEqual(expected);
+    } finally {
+      await terminal.close();
+    }
+  });
+
+  it("keeps historical approvals and turn endings quiet across replay batches", async () => {
+    vi.mocked(Date.now).mockReturnValue(START_MS + 300_000);
+    const terminal = showBell({ bell: true });
+    const activeTurn = turn("running", 0);
+    try {
+      await terminal.refresh({ turns: [activeTurn], activeTurn });
+      await terminal.refresh({ turns: [activeTurn], activeTurn, asks: [askAt("Read", 60_000)] });
+      await terminal.refresh({ turns: [turn("completed", 120_000)] });
+      expect(terminal.bells()).toEqual([]);
+    } finally {
+      await terminal.close();
+    }
+  });
+
+  it("uses the time the new session opens when the view changes sessions", async () => {
+    const terminal = showBell({ bell: true });
+    try {
+      await terminal.refresh({ turns: [turn("running", 0)] });
+      vi.mocked(Date.now).mockReturnValue(START_MS + 300_000);
+      const activeTurn = turn("running", 0, "run_other");
+      await terminal.refresh({ isLoading: true }, "ses_2");
+      await terminal.refresh({ turns: [activeTurn], activeTurn }, "ses_2");
+      await terminal.refresh({ turns: [activeTurn], activeTurn, asks: [askAt("Read", 120_000)] }, "ses_2");
+      await terminal.refresh({ turns: [turn("completed", 180_000, "run_other")] }, "ses_2");
+      expect(terminal.bells()).toEqual([]);
+
+      const next = turn("running", 0, "run_next", START_MS + 300_000);
+      await terminal.refresh({ turns: [next], activeTurn: next }, "ses_2");
+      vi.mocked(Date.now).mockReturnValue(START_MS + 320_000);
+      await terminal.refresh({ turns: [next], activeTurn: next, asks: [askAt("Edit", 320_000)] }, "ses_2");
+      expect(terminal.bells()).toEqual([BELL]);
+    } finally {
+      await terminal.close();
+    }
+  });
+
 });
