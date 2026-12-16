@@ -58,6 +58,9 @@ describe("validateRoutineCron — rejection matrix (byte-pinned copy)", () => {
   it("rejects a TZ= prefix", () => {
     const err = refusal(() => validateRoutineCron("TZ=UTC 0 9 * * *"));
     expect(err.code).toBe(Code.InvalidArgument);
+    expect(err.rawMessage).toBe(
+      "spec.cron must not carry a timezone prefix (CRON_TZ=/TZ=) — spec.time_zone is the single timezone authority",
+    );
   });
 
   it("rejects a trailing comment", () => {
