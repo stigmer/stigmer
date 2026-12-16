@@ -74,21 +74,43 @@ tokens.invalidate();
 
 Every resource type has a typed client accessible as a property on the `Stigmer` instance:
 
-| Property             | Resource           |
-|----------------------|--------------------|
-| `agent`              | Agent              |
-| `run`                | Run                |
-| `apiKey`             | ApiKey             |
-| `grant`              | Grant              |
-| `identityAccount`    | IdentityAccount    |
-| `federationIssuer`   | FederationIssuer   |
-| `organization`       | Organization       |
-| `plugin`             | Plugin             |
-| `session`            | Session            |
-| `skill`              | Skill              |
-| `vault`              | Vault              |
-| `search`             | Cross-resource search |
-| `billing`            | Billing (account, Stripe, model catalog)               |
+| Property           | Resource                                                |
+| ------------------ | ------------------------------------------------------- |
+| `activity`         | Recent Session activity for the caller                  |
+| `agent`            | Agent definitions and versions                          |
+| `apiKey`           | API keys for users and service accounts                 |
+| `billing`          | Billing accounts, Stripe sessions, and model pricing    |
+| `channel`          | Web, Slack, and WhatsApp channels for Agents            |
+| `channelapp`       | Slack and WhatsApp apps that serve Channels             |
+| `environment`      | Sandbox packages and network settings                   |
+| `eval`             | Versioned sets of Agent test cases                      |
+| `evalrun`          | Execute Agent test cases and read results               |
+| `federationIssuer` | Trusted issuers for federated sign-in                   |
+| `file`             | Upload Files, read metadata, and get download URLs      |
+| `github`           | Browse GitHub repositories, branches, and files         |
+| `grant`            | Assign and revoke access roles                          |
+| `identityAccount`  | User and machine identities                             |
+| `invitation`       | Invite people to an Organization                        |
+| `license`          | Signed licenses for self-hosted deployments             |
+| `manifest`         | Apply YAML manifests across resource kinds              |
+| `memory`           | Facts an Agent can recall about a person                |
+| `oauthapp`         | An Organization's OAuth apps for external sign-in       |
+| `organization`     | Organizations and their settings                        |
+| `plan`             | Cloud plans and their entitlements                      |
+| `platform`         | Server information, model readiness, and license status |
+| `plugin`           | Versioned packages of Agent capabilities                |
+| `providerkey`      | An Organization's model provider keys                   |
+| `routine`          | Saved Agent invocations that can run on a schedule      |
+| `run`              | Agent turns, execution events, and usage reports        |
+| `score`            | Human feedback and automated grades for Runs            |
+| `scoringrule`      | AI grading settings for an Agent                        |
+| `search`           | Search across resource kinds                            |
+| `session`          | Conversations with Agents                               |
+| `skill`            | Versioned knowledge and instructions for Agents         |
+| `subscription`     | An Organization's plan, entitlements, and agent hours   |
+| `team`             | Organization members grouped for shared access          |
+| `tokens`           | Mint user tokens with a service account                 |
+| `vault`            | Secrets and connections for Agents                      |
 
 A vault's entries are written through its entry calls, not through `create`
 or `update`: `stigmer.vault.setSecrets`, `setConnection`, `removeSecrets` and
@@ -184,6 +206,30 @@ const results = await stigmer.search.query({
   query: "variance report",
 });
 ```
+
+## Send a message and wait for the answer
+
+With the configured `stigmer` client, use `sendAndWait` to start a Session
+with an Agent, send a message, and wait for the first turn.
+
+```typescript
+import { sendAndWait } from "@stigmer/client";
+
+const org = "my-org";
+const turn = await sendAndWait(stigmer, {
+  org,
+  sessionSpec: { agentRef: { org, slug: "variance-reporter" } },
+  message: "Draft a guide to reviewing a variance report.",
+});
+if (turn.phase !== "completed") {
+  throw new Error(turn.error || `Turn returned in phase ${turn.phase}`);
+}
+console.log(turn.answer);
+```
+
+Use `waitForTurn(stigmer, sessionId, runId)` to wait for a turn you already
+started. If the turn pauses for input, respond to it and resume the wait with
+`{ afterSeq: turn.lastSeq }`.
 
 ## Streaming
 
