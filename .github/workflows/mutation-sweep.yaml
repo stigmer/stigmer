@@ -51,12 +51,14 @@ env:
   TARGETS: test/mutation-targets.json
   # The pull request's end-to-end check: a file with a small related set of
   # tests and no engine, chosen because it keeps not-noticed changes nobody
-  # will write a test for (ties and equivalent changes, left on its target's
-  # issue), so the confirm step always has some to apply and the check reaches
-  # every stage up to the issue body.
-  SELF_TEST_TARGET: runner-turn-limits
+  # will write a test for (equivalent changes and log lines, left on its
+  # target's issue), so the confirm step has some to apply and the check
+  # reaches every stage up to the issue body. Its sweep must leave time for
+  # that step inside the check's budget: weigh a replacement by a timed run,
+  # not by its number of tests.
+  SELF_TEST_TARGET: runner-budgets
   SELF_TEST_PACKAGE: backend/services/runner
-  SELF_TEST_FILE: backend/services/runner/src/middleware/loop-detection.ts
+  SELF_TEST_FILE: backend/services/runner/src/shared/model-pricing.ts
 
 jobs:
   targets:
@@ -219,6 +221,17 @@ jobs:
 
       - name: Sweep one file and confirm its findings
         run: node scripts/mutation-sweep.mjs --targets "$TARGETS" --run "$SELF_TEST_TARGET" --out "$RUNNER_TEMP/sweep" --only "$SELF_TEST_FILE" --budget 30
+
+      # Out of budget, or with nothing left to apply, the confirm step is
+      # skipped and the sweep still succeeds, which would prove nothing here.
+      - name: Check the confirm step judged a change
+        run: |
+          judged=$(jq length "$RUNNER_TEMP/sweep/$SELF_TEST_TARGET.only/confirmed.json" 2>/dev/null || echo 0)
+          echo "Confirm step judged $judged change(s)."
+          if [ "$judged" -eq 0 ]; then
+            echo "::error::the confirm step judged no change in $SELF_TEST_FILE; pick a file that leaves it some, and the time"
+            exit 1
+          fi
 
       - name: Print the issue it would write
         run: node scripts/mutation-sweep.mjs --targets "$TARGETS" --report --input "$RUNNER_TEMP/sweep"

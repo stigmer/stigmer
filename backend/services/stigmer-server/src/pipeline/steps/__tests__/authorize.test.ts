@@ -11,7 +11,9 @@
  * resolved-id pattern the traced ListVersions handlers port onto.
  */
 import { describe, expect, it } from "vitest";
-import { create } from "@bufbuild/protobuf";
+import { clone, create, setExtension } from "@bufbuild/protobuf";
+import type { DescMethodUnary } from "@bufbuild/protobuf";
+import { MethodDescriptorProtoSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
@@ -24,6 +26,9 @@ import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/quer
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import { RpcAuthorizationConfigSchema } from "@stigmer/apis/ai/stigmer/commons/rpc/authorization_config_pb";
+import { config as rpcAuthorizationConfig } from "@stigmer/apis/ai/stigmer/commons/rpc/method_options_pb";
 
 import type {
   Authorizer,
@@ -316,6 +321,45 @@ describe("check-target resolution (never a throw — byte-identity)", () => {
         permission: IamPermission.can_grant_access,
         resourceKind: ApiResourceKind.organization,
         resourceId: "acme",
+      },
+    ]);
+  });
+
+  it("resource_kind_path over the kind enum itself reads its number", async () => {
+    const { authorizer, checks } = fakeAuthorizer({ kind: "allow" });
+    const proto = clone(
+      MethodDescriptorProtoSchema,
+      GrantCommandController.method.create.proto,
+    );
+    setExtension(
+      proto.options!,
+      rpcAuthorizationConfig,
+      create(RpcAuthorizationConfigSchema, {
+        permission: IamPermission.can_view,
+        resourceKindPath: "kind",
+        fieldPath: "id",
+      }),
+    );
+    const method: DescMethodUnary<typeof ApiResourceReferenceSchema> = {
+      ...GrantCommandController.method.create,
+      proto,
+      input: ApiResourceReferenceSchema,
+    };
+    await newAuthorizeStep(method, authorizer).execute(
+      new RequestContext(
+        ApiResourceReferenceSchema,
+        create(ApiResourceReferenceSchema, {
+          kind: ApiResourceKind.agent,
+          id: "agt_1",
+        }),
+        testCallerIdentity(),
+      ),
+    );
+    expect(checks).toEqual([
+      {
+        permission: IamPermission.can_view,
+        resourceKind: ApiResourceKind.agent,
+        resourceId: "agt_1",
       },
     ]);
   });

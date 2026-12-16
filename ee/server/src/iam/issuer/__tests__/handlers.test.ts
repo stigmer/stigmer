@@ -514,6 +514,7 @@ describe("create", () => {
     const refused = await failure(r.commands.create(provider()));
     expect(refused.code).toBe(Code.AlreadyExists);
     expect(refused.rawMessage).toBe(ROUTE_TAKEN);
+    expect(r.dialed, "refused before anything is dialed").toEqual([]);
     expect(r.store.size).toBe(1);
 
     const own = await r.commands.create(provider({ audience: "https://api.acme.test/own" }));
@@ -1171,6 +1172,40 @@ describe("the issuer's endpoints on save, through the egress guard", () => {
       "JWKS URI is not an address this platform can reach: <jwks>",
       "JWKS URI is not an address this platform can reach: <jwks>",
     ]);
+  });
+
+  it("refuses a JWKS served without HTTPS, without dialing it: anyone on the way could swap the keys", async () => {
+    const plain = "http://idp.acme.test/jwks";
+    const r = rig({
+      answers: {
+        [DISCOVERY]: discoveryDocument("https://idp.acme.test", { jwksUri: plain }),
+        [plain]: () => Response.json({ keys: [{ kid: "k1" }] }),
+      },
+    });
+    const error = await failure(r.commands.create(provider({ jwksUri: plain })));
+    expect(error.code).toBe(Code.InvalidArgument);
+    expect(error.rawMessage).toBe(`JWKS URI must use HTTPS: ${plain}`);
+    expect(r.dialed).toEqual([DISCOVERY]);
+    expect(r.store.size).toBe(0);
+  });
+
+  it.each([
+    [
+      "answers an error status, whatever it carries",
+      () => Response.json({ keys: [{ kid: "k1" }] }, { status: 503 }),
+      `JWKS URI returned HTTP 503. Verify the URL is correct: ${JWKS}`,
+    ],
+    [
+      "serves no key",
+      () => Response.json({ keys: [] }),
+      `JWKS URI returned an empty key set (no signing keys): ${JWKS}`,
+    ],
+  ])("refuses a JWKS that %s, writing nothing", async (_case, answer, copy) => {
+    const r = rig({ answers: { [JWKS]: answer } });
+    const error = await failure(r.commands.create(provider()));
+    expect(error.code).toBe(Code.InvalidArgument);
+    expect(error.rawMessage).toBe(copy);
+    expect(r.store.size).toBe(0);
   });
 
   it("says a public JWKS cannot be reached without the fetch's cause", async () => {

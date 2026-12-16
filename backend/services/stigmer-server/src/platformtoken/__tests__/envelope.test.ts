@@ -9,12 +9,14 @@
  *   - the forgeries a JWT verifier must refuse are refused as a bad
  *     signature: `alg: none`, and an HMAC token keyed with the public key;
  *   - expiry is strict (no leeway), a missing `aud` is tolerated, a wrong
- *     one refused, and a missing `sub` refused — each with its pinned copy;
+ *     one refused, and a missing or empty `sub` refused — each with its
+ *     pinned copy; an `aud` that is a list passes when it names this
+ *     environment's, and a ring with no audience asks nothing of it;
  *   - anything that is not a three-part `iss: "stigmer"` JWT is foreign,
  *     never refused, so the next verifier judges it;
  *   - a lane cannot set a claim the envelope owns.
  */
-import { createHmac, generateKeyPairSync } from "node:crypto";
+import { createHmac, generateKeyPairSync, sign } from "node:crypto";
 
 import { Code } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
@@ -67,6 +69,15 @@ const NOW = new Date("2026-09-23T10:00:00Z");
 
 function base64UrlJson(value: object): string {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+/** A token over any payload, signed by the ring's own key: the shapes no lane mints. */
+function signedOver(
+  ring: SigningPlatformTokenKeyRing,
+  payload: object,
+): string {
+  const input = `${base64UrlJson({ alg: "RS256", typ: "JWT" })}.${base64UrlJson(payload)}`;
+  return `${input}.${sign("sha256", Buffer.from(input), ring.signer.key).toString("base64url")}`;
 }
 
 describe("the platform-token envelope", () => {
@@ -227,6 +238,43 @@ describe("the platform-token envelope", () => {
     expect(verifyPlatformToken(expecting, elsewhere, NOW)).toEqual({
       outcome: "refused",
       refusal: "audience",
+    });
+  });
+
+  it("reads an aud that is a list, and asks nothing of one when the ring names no audience", () => {
+    const audience = "https://api.stigmer.ai";
+    const ring = signingRing({ audience });
+    const claims = {
+      iss: "stigmer",
+      sub: "ida_1",
+      exp: NOW.getTime() / 1000 + 60,
+    };
+    const listed = signedOver(ring, {
+      ...claims,
+      aud: ["https://other.example", audience],
+    });
+    expect(verifyPlatformToken(ring, listed, NOW).outcome).toBe("verified");
+
+    for (const aud of [["https://other.example"], [], { [audience]: true }]) {
+      expect(
+        verifyPlatformToken(ring, signedOver(ring, { ...claims, aud }), NOW),
+        JSON.stringify(aud),
+      ).toEqual({
+        outcome: "refused",
+        refusal: "audience",
+      });
+    }
+    expect(verifyPlatformToken(signingRing(), listed, NOW).outcome).toBe(
+      "verified",
+    );
+  });
+
+  it("refuses a token whose subject is empty: it names nobody", () => {
+    const ring = signingRing();
+    const token = signPlatformToken(ring, { sub: "" }, { now: NOW }).token;
+    expect(verifyPlatformToken(ring, token, NOW)).toEqual({
+      outcome: "refused",
+      refusal: "subject",
     });
   });
 

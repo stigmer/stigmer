@@ -644,6 +644,19 @@ describe("store-backed federated verifier", () => {
   });
 });
 
+describe("an external id claim that is empty", () => {
+  it("names no organization, even when a child's own external id is empty", async () => {
+    const fakes = newFakes([
+      provider({ createAccounts: true, signInRole: IamRole.member, externalIdClaim: "org_id" }),
+    ]);
+    fakes.childByExternalId.set("", { parent: "acme", id: "org_without_external_id" });
+    const refused = await refusalOf(verifierOf(fakes).verify(sign({ ...CLAIMS, org_id: "" })));
+    expect(refused.rawMessage).toContain("does not carry its external id claim 'org_id'");
+    expect(fakes.created).toEqual([]);
+    expect(fakes.grants).toEqual([]);
+  });
+});
+
 describe("a returning account's token is bound on every sign-in", () => {
   /** A provider routing to child organizations, an account it already made, and two children. */
   function returning(signInRole = IamRole.member): Fakes {
@@ -789,6 +802,24 @@ describe("a sign-in whose provider's delete has begun", () => {
     expect(await verifier.verify(sign(CLAIMS)), "routed again, the token names no live provider").toBeNull();
     expect(fakes.accountLookups, "no account is read through a provider no longer live").toBe(lookupsBefore);
     expect(fakes.grants.map((grant) => grant.principal?.id)).not.toContain("ida_returning");
+  });
+
+  it("routes a token again once only: a provider still listed but no longer live is refused", async () => {
+    const fakes = newFakes([provider({ createAccounts: true, signInRole: IamRole.viewer })]);
+    fakes.markedFromRead = 1; // marked already, while the routing read still lists it
+    const refused = await refusalOf(verifierOf(fakes).verify(sign(CLAIMS)));
+    expect(refused.rawMessage).toBe("IdP 'acme/acme-sso' is being deleted and signs no one in");
+    expect(fakes.providerReads).toBe(2);
+    expect(fakes.created).toEqual([]);
+  });
+
+  it("leaves a first sign-in another request recorded, when it undoes its own account", async () => {
+    const fakes = newFakes([provider({ createAccounts: true, signInRole: IamRole.viewer })]);
+    await fakes.signInGrants.claim("ida_new", "acme", "fis_1"); // a concurrent sign-in holds the row
+    fakes.markedFromRead = 2;
+    await refusalOf(verifierOf(fakes).verify(sign(CLAIMS)));
+    expect(fakes.accountDeletes).toEqual([{ id: "ida_new", actingFor: "fis_1" }]);
+    expect(fakes.signInGrants.rows.size, "the row is the other sign-in's to release").toBe(1);
   });
 
   it("forgets a cached provider that is gone and routes the token once more, to the provider created since on its route", async () => {
