@@ -278,6 +278,19 @@ func TestClustersWithoutTheirDefinitionCountAsNone(t *testing.T) {
 		})
 	}
 
+	// The definition is there and its kind cannot be read: Clusters may
+	// exist, so the definition is not deleted from under them.
+	t.Run("beside the definition it fails the sweep", func(t *testing.T) {
+		gone := apierrors.NewNotFound(schema.GroupResource{Group: gk.Group, Resource: "clusters"}, "")
+		c := fakeCluster(t, clustersFailWith(gone), definition(render.CNPGClusterCRD))
+		if _, _, err := Sweep(context.Background(), c); err == nil {
+			t.Error("the sweep took Clusters it could not read for none")
+		}
+		if err := c.Get(context.Background(), client.ObjectKey{Name: render.CNPGClusterCRD}, definition(render.CNPGClusterCRD)); err != nil {
+			t.Errorf("CloudNativePG's definition went: %v", err)
+		}
+	})
+
 	t.Run("any other error fails the sweep", func(t *testing.T) {
 		c := fakeCluster(t, clustersFailWith(errors.New("etcd is away")), databasePod("data", "orders-1", "orders", ownedByCluster))
 		if _, _, err := Sweep(context.Background(), c); err == nil || !strings.Contains(err.Error(), "etcd is away") {

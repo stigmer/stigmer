@@ -442,8 +442,10 @@ func databasePods(ctx context.Context, c Client) (leaving, staying []string, err
 	if len(pods.Items) == 0 {
 		return nil, nil, nil
 	}
+	// Without CloudNativePG's definition there are no Clusters. Nothing is
+	// deleted on that answer: these pods still keep what they use.
 	clusters, err := listKind(ctx, c, clusterGVK)
-	if err != nil {
+	if err != nil && !apierrors.IsNotFound(err) && !isNoKind(err) {
 		return nil, nil, err
 	}
 	stays := map[client.ObjectKey]bool{}
@@ -464,16 +466,14 @@ func databasePods(ctx context.Context, c Client) (leaving, staying []string, err
 	return leaving, staying, nil
 }
 
-// listKind lists every object of a kind some prerequisite declares. A
-// cluster that no longer serves the kind has none.
+// listKind lists every object of a kind some prerequisite declares. A kind
+// the cluster does not serve is an error here, not an empty list: beside a
+// definition that is there, objects may exist that cannot be read yet, and
+// the definition must not go before them.
 func listKind(ctx context.Context, c Client, gvk schema.GroupVersionKind) ([]metav1.PartialObjectMetadata, error) {
 	var list metav1.PartialObjectMetadataList
 	list.SetGroupVersionKind(gvk.GroupVersion().WithKind(gvk.Kind + "List"))
-	err := c.List(ctx, &list)
-	if apierrors.IsNotFound(err) || isNoKind(err) {
-		return nil, nil
-	}
-	if err != nil {
+	if err := c.List(ctx, &list); err != nil {
 		return nil, fmt.Errorf("listing %s objects: %w", gvk.Kind, err)
 	}
 	return list.Items, nil
