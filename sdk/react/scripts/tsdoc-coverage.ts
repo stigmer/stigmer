@@ -1,7 +1,7 @@
 /**
  * TSDoc coverage analysis for @stigmer/react-sdk.
  *
- * Reads the TypeDoc JSON output (dist/api.json) and produces a structured
+ * Reads the TypeDoc JSON output (typedoc-output.json) and produces a structured
  * coverage report as markdown tables to stdout. Designed to be run
  * repeatedly during TSDoc backfill to measure progress.
  *
@@ -53,10 +53,12 @@ interface TypeDocRoot {
 
 // ── Classification ─────────────────────────────────────────────────────
 
+const KIND_MODULE = 2;
 const KIND_VARIABLE = 32;
 const KIND_FUNCTION = 64;
 const KIND_INTERFACE = 256;
 const KIND_TYPE_ALIAS = 2097152;
+const KIND_REFERENCE = 4194304;
 
 type ExportCategory =
   | "hook"
@@ -259,11 +261,16 @@ const args = new Set(process.argv.slice(2));
 const showUndocumented = args.has("--undocumented");
 const showFields = args.has("--fields");
 
-const jsonPath = resolve(import.meta.dirname ?? ".", "..", "dist", "api.json");
+const jsonPath = resolve(import.meta.dirname ?? ".", "..", "typedoc-output.json");
 const raw = readFileSync(jsonPath, "utf-8");
 const root: TypeDocRoot = JSON.parse(raw);
 
-const exports = root.children.map(analyzeExport);
+// TypeDoc wraps each entry in a module in multi-entry output. Unwrap only
+// those modules, and count a re-export at its declaration.
+const exports = root.children
+  .flatMap((entry) => entry.kind === KIND_MODULE ? (entry.children ?? []) : [entry])
+  .filter((entry) => entry.kind !== KIND_REFERENCE)
+  .map(analyzeExport);
 
 // ── 1. Overall summary ────────────────────────────────────────────────
 
