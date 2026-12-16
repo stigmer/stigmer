@@ -13,6 +13,10 @@
 // the namespace. The pass ends with one status patch, made only when
 // something changed, and a 30-second requeue; changes to what the Stigmer
 // owns wake it sooner.
+//
+// The janitor (internal/janitor) is held off for the whole pass, and what it
+// says about uninstalling the operator is withdrawn before anything is
+// installed.
 
 package controller
 
@@ -37,6 +41,7 @@ import (
 
 	stigmerv1 "github.com/stigmer/stigmer/deploy/operator/api/v1"
 	"github.com/stigmer/stigmer/deploy/operator/internal/component"
+	"github.com/stigmer/stigmer/deploy/operator/internal/janitor"
 	"github.com/stigmer/stigmer/deploy/operator/internal/render"
 	"github.com/stigmer/stigmer/deploy/operator/internal/singleton"
 	"github.com/stigmer/stigmer/deploy/operator/internal/status"
@@ -76,6 +81,9 @@ type StigmerReconciler struct {
 	// ServerHealth asks the running server whether sessions can start; nil
 	// skips the question, for tests with no server.
 	ServerHealth component.ServerHealth
+	// Janitor is held off while a pass runs; nil when there is none, in
+	// tests.
+	Janitor *janitor.Janitor
 	// Components defaults to Components().
 	Components []component.Component
 	// Now defaults to the wall clock.
@@ -90,6 +98,7 @@ type StigmerReconciler struct {
 // +kubebuilder:rbac:groups="",resources=events,verbs=get;list;watch;create;patch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups=apps,resources=deployments;statefulsets;daemonsets,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=apps,resources=deployments/status,verbs=patch
 // +kubebuilder:rbac:groups="",resources=resourcequotas,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=ate.dev,resources=workerpools;sandboxconfigs;csidriverconfigs,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=certificates.k8s.io,resources=clustertrustbundles,verbs=get;list;watch;patch
@@ -119,6 +128,17 @@ func (r *StigmerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	if st.DeletionTimestamp != nil {
 		return ctrl.Result{}, nil
+	}
+	if r.Janitor != nil {
+		done, exists, err := r.Janitor.HoldForWalk(ctx, &st)
+		if err != nil {
+			log.Info("could not read the Stigmer again before its walk; retrying", "error", err.Error())
+			return ctrl.Result{RequeueAfter: RequeueAfter}, nil
+		}
+		if !exists {
+			return ctrl.Result{}, nil
+		}
+		defer done()
 	}
 	orig := st.DeepCopy()
 	st.Status.ObservedGeneration = st.Generation
