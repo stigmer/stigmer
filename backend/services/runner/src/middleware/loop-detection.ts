@@ -42,9 +42,8 @@ function hashParams(params: Record<string, unknown>): string {
   }
 }
 
+// Both counts are asked right after the judged call joins the history, so it is never empty.
 function detectConsecutive(history: Signature[]): { toolName: string; count: number } {
-  if (history.length === 0) return { toolName: "", count: 0 };
-
   const [recentName, recentHash] = history[history.length - 1];
   let count = 1;
 
@@ -60,8 +59,6 @@ function detectConsecutive(history: Signature[]): { toolName: string; count: num
 }
 
 function detectTotal(history: Signature[]): { toolName: string; count: number } {
-  if (history.length === 0) return { toolName: "", count: 0 };
-
   const [recentName, recentHash] = history[history.length - 1];
   let count = 0;
   for (const [name, hash] of history) {
