@@ -80,6 +80,15 @@ Thank you for this. We'd like to name you for it: in [CONTRIBUTORS.md](https://g
 
 Keep the second sentence word for word: section 3 looks for it.
 
+When this was their first merged pull request here and a `help wanted` issue is
+open (`gh issue list --label "help wanted"`), end the comment with where to go
+next:
+
+<!-- prettier-ignore -->
+```markdown
+If you'd like another, the [help wanted](https://github.com/stigmer/stigmer/labels/help%20wanted) issues are bigger ones, explained the same way.
+```
+
 Help given outside GitHub (a task finished and reported in Discord, say): a
 maintainer asks in Discord with the same words, in the conversation where the
 person reported, and asks which name and link they want listed. Their reply

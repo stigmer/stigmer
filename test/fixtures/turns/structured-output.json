@@ -1,0 +1,141 @@
+{
+  "description": "The turn's structured output is its newest one: another run's output and the turn's own earlier one are not it.",
+  "runId": "run_1",
+  "frames": [
+    {
+      "event": {
+        "seq": "1",
+        "sessionId": "ses_1",
+        "runId": "run_1",
+        "userMessage": {
+          "id": "u1",
+          "content": [
+            {
+              "type": "text",
+              "text": "Classify this ticket."
+            }
+          ],
+          "processedAt": "2026-11-03T10:00:00Z"
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": "2",
+        "sessionId": "ses_1",
+        "runId": "run_1",
+        "stigmerRunStatus": {
+          "id": "st2",
+          "processedAt": "2026-11-03T10:00:00Z",
+          "phase": "running"
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": "3",
+        "sessionId": "ses_1",
+        "runId": "run_1",
+        "stigmerAgentStructuredOutput": {
+          "id": "o3",
+          "processedAt": "2026-11-03T10:00:00Z",
+          "output": {
+            "category": "unknown",
+            "tags": []
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": "4",
+        "sessionId": "ses_1",
+        "runId": "run_1",
+        "stigmerAgentStructuredOutput": {
+          "id": "o4",
+          "processedAt": "2026-11-03T10:00:00Z",
+          "output": {
+            "category": "billing",
+            "urgent": true,
+            "score": 0.5,
+            "tags": [
+              "refund",
+              "card"
+            ],
+            "customer": {
+              "plan": "pro",
+              "seats": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": "5",
+        "sessionId": "ses_1",
+        "runId": "run_2",
+        "stigmerAgentStructuredOutput": {
+          "id": "o5",
+          "processedAt": "2026-11-03T10:00:00Z",
+          "output": {
+            "category": "not mine"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": "6",
+        "sessionId": "ses_1",
+        "runId": "run_1",
+        "agentMessage": {
+          "id": "m6",
+          "content": [
+            {
+              "type": "text",
+              "text": "A billing question."
+            }
+          ],
+          "processedAt": "2026-11-03T10:00:00Z"
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": "7",
+        "sessionId": "ses_1",
+        "runId": "run_1",
+        "stigmerRunStatus": {
+          "id": "st7",
+          "processedAt": "2026-11-03T10:00:00Z",
+          "phase": "completed",
+          "stopCause": "end_turn"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "decided": true,
+    "phase": "completed",
+    "answer": "A billing question.",
+    "structuredOutput": {
+      "category": "billing",
+      "urgent": true,
+      "score": 0.5,
+      "tags": [
+        "refund",
+        "card"
+      ],
+      "customer": {
+        "plan": "pro",
+        "seats": 3
+      }
+    },
+    "stopCause": "end_turn",
+    "error": "",
+    "asks": [],
+    "customToolUses": [],
+    "lastSeq": "7"
+  }
+}

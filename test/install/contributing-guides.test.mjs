@@ -29,7 +29,9 @@
 // write-a-starter-issue skill files them from, held as one table of the
 // guide's phrase beside the template's heading (a parser over the guide's
 // sentence would break on a rewording, not on a broken promise), and the
-// template's links into the root guide name its headings.
+// template's links into the root guide name its headings. Step 1 also sends
+// people who have merged to `help wanted`, so it links that label and the
+// skill keeps a section on how those bigger issues are written.
 // Trade-off: the checks read text, not run it; running the "Start here" path
 // costs a gigabyte clone and a full install, so it was walked once by hand
 // rather than on every change.
@@ -278,6 +280,7 @@ test('every promise of time in the root guide says "two business days"', () => {
   );
 });
 
+const STARTER_SKILL = ".agents/skills/write-a-starter-issue/SKILL.md";
 /** The template every `good first issue` is written from. */
 const STARTER_TEMPLATE =
   ".agents/skills/write-a-starter-issue/references/issue-template.md";
@@ -298,6 +301,17 @@ test('the starter issue template keeps what "Start here" promises a good first i
       .exec(sectionOf(guide, "Start here"))?.[1]
       .replace(/\s+/g, " ") ?? "";
   assert.match(pick, /good first issue/, "step 1 is where the promise is made");
+  assert.ok(
+    linksOf(pick).includes(
+      "https://github.com/stigmer/stigmer/labels/help%20wanted",
+    ),
+    "step 1 links the bigger issues",
+  );
+  assert.match(
+    proseOf(read(STARTER_SKILL)),
+    /^## .*`help wanted`/m,
+    "the skill has a section on the bigger issues step 1 links",
+  );
   const template = read(STARTER_TEMPLATE);
   const headings = new Set(
     [...proseOf(template).matchAll(/^## (.+)$/gm)].map((match) => match[1]),

@@ -30,6 +30,10 @@ Taken from the fold, which is the reference:
 - **Answer.** The text of the turn's last stored message on its primary thread
   (an event with no `thread_id`): a sub-agent's message and a live preview are
   never the answer. Its text blocks are joined with nothing between them.
+- **Structured output.** The output of the turn's newest
+  `stigmer.agent.structured_output` event; another run's never counts. `expect`
+  carries `structuredOutput` only when the turn has one. A reader that returns no
+  structured output leaves this key unread.
 - **Once.** An event already read (by id) is skipped, so a stream resumed from
   an older place reads each event once.
 - **Return.** The wait returns at the first frame after which the turn has ended
