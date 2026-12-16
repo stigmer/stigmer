@@ -224,11 +224,13 @@ gen-substrate-stubs: ## Generate the substrate sandbox driver's Agent Substrate 
 	cd $(SERVER_DIR) && buf generate --template buf.gen.substrate.yaml -o src/sandbox/substrate
 
 gen-substrate-stubs-check: ## Verify the committed Agent Substrate stubs match their generator config (CI)
-	@tmp=$$(mktemp -d) && \
-	(cd $(SERVER_DIR) && buf generate --template buf.gen.substrate.yaml -o $$tmp) && \
-	if ! diff -r $$tmp/gen $(SERVER_DIR)/src/sandbox/substrate/gen > /dev/null; then \
-		rm -rf $$tmp; echo "error: the Agent Substrate stubs are stale — run 'make gen-substrate-stubs'"; exit 1; \
-	fi; rm -rf $$tmp
+	@set -e; \
+	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-substrate.XXXXXX"); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	(cd "$(SERVER_DIR)" && buf generate --template buf.gen.substrate.yaml -o "$$tmp"); \
+	if ! diff -r "$$tmp/gen" "$(SERVER_DIR)/src/sandbox/substrate/gen" > /dev/null; then \
+		echo "error: the Agent Substrate stubs are stale — run 'make gen-substrate-stubs'"; exit 1; \
+	fi
 
 gen-runner-turn-stubs: ## Generate the runner's private turn-row stubs (runner-private, from $(RUNNER_DIR)/proto)
 	rm -rf $(RUNNER_DIR)/src/gen/turn
