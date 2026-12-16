@@ -274,6 +274,20 @@ describe("CheckDuplicate (org-scoped)", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("refuses the create when the name cannot be looked up, rather than skip the check", async () => {
+    const failing = Object.create(store, {
+      resourceNames: {
+        value: { resolve: () => Promise.reject(new Error("database down")) },
+      },
+    }) as SqliteStore;
+    const error = await captureError(() =>
+      newCheckDuplicateStep<typeof AgentSchema>(failing).execute(
+        agentCtx(agent({ slug: "support", org: "tenant-a" })),
+      ),
+    );
+    expect((error as ConnectError | undefined)?.code).toBe(Code.Internal);
+  });
+
   it("names the organization by its slug, not its id", async () => {
     await store.resourceNames.claim(
       { kind: ApiResourceKind[ApiResourceKind.organization], org: "", name: "acme" },
