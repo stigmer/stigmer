@@ -12,7 +12,9 @@
 // its kinds remain, and deletes what carries the operator's stamp once none
 // do, saying draining until it is gone. envtest runs no namespace
 // controller, so a deleted namespace stays terminating and the sweep stops
-// there, which is the order the janitor promises.
+// there, which is the order the janitor promises. It runs no kubelet either,
+// so a deleted pod stays with the grace period it was given, which is what
+// the janitor's shortening of it is read from.
 
 package controller
 
@@ -228,6 +230,139 @@ func TestTheJanitorStopsAtAStampedSandboxNamespace(t *testing.T) {
 		t.Error("the stamped sandbox namespace was not deleted")
 	}
 	unstamp(t, ns.Name)
+}
+
+// TestTheJanitorStopsWhatRunsInAStampedSandboxNamespace pins that a sandbox
+// at work never holds the cleanup for its own grace period (an hour for a
+// Substrate worker, ten minutes for an agent-sandbox pod): every pod in a
+// sandbox namespace the operator made gets the janitor's, in the sweep that
+// deletes the namespace and in one that finds it already terminating. A
+// shorter one is kept, a second sweep changes nothing, and a pod anywhere
+// else is not touched.
+func TestTheJanitorStopsWhatRunsInAStampedSandboxNamespace(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		terminating bool
+	}{
+		{name: "janitor-awake-now"},
+		{name: "janitor-awake-stuck", terminating: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			deleteStigmersElsewhere(t)
+			direct := janitor.Direct{Reader: k8s, Writer: k8s}
+			ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: tc.name, Labels: map[string]string{
+				render.ManagedByLabel: render.ManagedByValue, render.ComponentLabel: render.ComponentSandboxes,
+			}}}
+			if err := k8s.Create(ctx, ns); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { unstamp(t, ns.Name) })
+			elsewhere := namespace(t)
+
+			// A namespace's own deletion stops its pods with the grace period
+			// each declares; "running" is one that deletion has not reached.
+			stopping := map[string]int64{"worker": 3600, "mid-turn": 600, "quick": 10}
+			for name, grace := range stopping {
+				stopPod(t, runningPod(t, ns.Name, name, grace))
+			}
+			runningPod(t, ns.Name, "running", 3600)
+			runningPod(t, elsewhere, "running", 3600)
+			stopPod(t, runningPod(t, elsewhere, "stopping", 3600))
+			if tc.terminating {
+				if err := k8s.Delete(ctx, ns); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			out := sweep(t, direct)
+			if len(out) != 1 || out[0].Verdict != janitor.Draining || !strings.Contains(out[0].Detail, ns.Name+", 4 pods stopping") {
+				t.Errorf("the sweep does not say what it waits for: %+v", out)
+			}
+			after := map[string]string{}
+			for name, want := range map[string]int64{"worker": 30, "mid-turn": 30, "running": 30, "quick": 10} {
+				pod := readPod(t, ns.Name, name)
+				if pod.DeletionGracePeriodSeconds == nil {
+					t.Errorf("pod %s was not told to stop", name)
+				} else if got := *pod.DeletionGracePeriodSeconds; got != want {
+					t.Errorf("pod %s may take %d s to stop, want %d", name, got, want)
+				}
+				after[name] = pod.ResourceVersion
+			}
+			if pod := readPod(t, elsewhere, "running"); pod.DeletionTimestamp != nil {
+				t.Error("a pod outside the sandbox namespace was stopped")
+			}
+			if pod := readPod(t, elsewhere, "stopping"); *pod.DeletionGracePeriodSeconds != 3600 {
+				t.Errorf("a pod outside the sandbox namespace had its grace period cut to %d s", *pod.DeletionGracePeriodSeconds)
+			}
+
+			sweep(t, direct)
+			for name, version := range after {
+				if pod := readPod(t, ns.Name, name); pod.ResourceVersion != version {
+					t.Errorf("a second sweep wrote pod %s again", name)
+				}
+			}
+
+			// One pod left, then none: the count follows.
+			for _, name := range []string{"worker", "mid-turn", "quick"} {
+				removePod(t, ns.Name, name)
+			}
+			if out := sweep(t, direct); !strings.HasSuffix(out[0].Detail, ns.Name+", 1 pod stopping") {
+				t.Errorf("with one pod left: %+v", out)
+			}
+			removePod(t, ns.Name, "running")
+			if out := sweep(t, direct); !strings.HasSuffix(out[0].Detail, ns.Name) {
+				t.Errorf("with no pod left: %+v", out)
+			}
+		})
+	}
+}
+
+// runningPod creates a pod placed on a node: the API server deletes an
+// unplaced one at once, whatever its grace period.
+func runningPod(t *testing.T, ns, name string, graceSeconds int64) *corev1.Pod {
+	t.Helper()
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name},
+		Spec: corev1.PodSpec{
+			NodeName:                      "node-1",
+			TerminationGracePeriodSeconds: &graceSeconds,
+			Containers:                    []corev1.Container{{Name: "c", Image: "example.com/c"}},
+		},
+	}
+	if err := k8s.Create(context.Background(), pod); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { removePod(t, ns, name) })
+	return pod
+}
+
+// stopPod deletes a pod with its own grace period, as a namespace's deletion
+// does.
+func stopPod(t *testing.T, pod *corev1.Pod) {
+	t.Helper()
+	if err := k8s.Delete(context.Background(), pod); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// removePod takes a pod's record away, as the kubelet does once the pod has
+// stopped.
+func removePod(t *testing.T, ns, name string) {
+	t.Helper()
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name}}
+	if err := k8s.Delete(context.Background(), pod, client.GracePeriodSeconds(0)); err != nil && !apierrors.IsNotFound(err) {
+		t.Fatal(err)
+	}
+}
+
+func readPod(t *testing.T, ns, name string) corev1.Pod {
+	t.Helper()
+	var pod corev1.Pod
+	if err := k8s.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: name}, &pod); err != nil {
+		t.Fatal(err)
+	}
+	return pod
 }
 
 // waitGone waits for an object to be deleted.
