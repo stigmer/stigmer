@@ -99,7 +99,6 @@ export function ServerProvider({
         setConnection({ phase: "unusable", detail: messageOf(error) }),
       );
     },
-    // Stryker disable next-line ArrayDeclaration: the effect reads nothing from the render, so any dependency list runs it once
     [],
   );
 
@@ -130,9 +129,7 @@ export function ServerProvider({
   }, [origin, attempt]);
 
   const retry = useCallback(
-    // Stryker disable next-line ArithmeticOperator: the attempt only has to change for the effect to connect again
     () => setAttempt((n) => n + 1),
-    // Stryker disable next-line ArrayDeclaration: the callback reads nothing from the render, so any dependency list keeps it alike
     [],
   );
 
@@ -142,7 +139,6 @@ export function ServerProvider({
         const chosen = await invoke<string>("choose_server", { url });
         if (chosen !== originRef.current) onServerChangedRef.current?.();
         setOrigin(chosen);
-        // Stryker disable next-line ArithmeticOperator: the attempt only has to change, so choosing the same server connects again
         setAttempt((n) => n + 1);
         setChoosing(false);
         return null;
@@ -150,7 +146,6 @@ export function ServerProvider({
         return messageOf(error);
       }
     },
-    // Stryker disable next-line ArrayDeclaration: the callback reads nothing from the render, so any dependency list keeps it alike
     [],
   );
 

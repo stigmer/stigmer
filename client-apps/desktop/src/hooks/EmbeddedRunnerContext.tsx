@@ -42,7 +42,6 @@ export function EmbeddedRunnerProvider({
     () => () => {
       void invoke("kill_runner").catch(() => {});
     },
-    // Stryker disable next-line ArrayDeclaration: the server never changes while the provider is mounted, so any dependency list keeps this alike
     [server],
   );
   const { isRunning, refreshStatus } = runner;

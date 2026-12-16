@@ -3,8 +3,8 @@
 // never the developer's own home, and `os.homedir()`, through both of the
 // ways the CLI imports it, is the setup's own and follows HOME when a test
 // redirects it further. The default pool's homedir follows HOME by itself,
-// so the mock is pinned as installed: the threads pool, where it does not,
-// is the one the mutation sweep runs.
+// so the mock is pinned as installed: it is what keeps a run in the threads
+// pool, where it does not, out of the developer's home.
 import os, { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
