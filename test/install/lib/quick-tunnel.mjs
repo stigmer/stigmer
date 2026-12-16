@@ -24,6 +24,10 @@
 
 import { spawn as spawnProcess } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { setTimeout as sleepFor } from "node:timers/promises";
+
+const EMPTY_TUNNEL_ID = "failed to parse quick Tunnel ID: invalid UUID length: 0";
+const RETRY_DELAYS_MS = [30_000, 90_000];
 
 /** A quick tunnel's address, as `cloudflared` prints it. */
 export const TUNNEL_URL = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
@@ -48,9 +52,29 @@ export function cloudflaredArgs(port) {
  * Starts a quick tunnel to 127.0.0.1:`port`; resolves with its public
  * address and its stop once `cloudflared` has printed the address.
  * `spawn` is the seam a test replaces (a stand-in printing cloudflared's
- * lines); `logFile`, when given, keeps what it printed.
+ * lines). An empty tunnel ID is retried after the process has closed. Each
+ * attempt writes its own output when `logFile` is given.
  */
-export function startQuickTunnel(port, { spawn = (args) => spawnProcess("cloudflared", args, { stdio: ["ignore", "pipe", "pipe"] }), logFile, timeoutMs = ADDRESS_TIMEOUT_MS } = {}) {
+export async function startQuickTunnel(port, {
+  spawn = (args) => spawnProcess("cloudflared", args, { stdio: ["ignore", "pipe", "pipe"] }),
+  logFile,
+  timeoutMs = ADDRESS_TIMEOUT_MS,
+  sleep = sleepFor,
+} = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const attemptLog = logFile === undefined || attempt === 0 ? logFile : `${logFile}.attempt-${attempt + 1}`;
+    const result = await startQuickTunnelAttempt(port, { spawn, logFile: attemptLog, timeoutMs });
+    if ("url" in result) return result;
+
+    const retryDelay = RETRY_DELAYS_MS[attempt];
+    if (retryDelay === undefined || !result.printed.split("\n").some((line) => line.trim() === EMPTY_TUNNEL_ID)) {
+      throw new Error(`cloudflared exited (code ${String(result.code)}) before it printed an address: ${result.printed.trim().slice(-500)}`);
+    }
+    await sleep(retryDelay);
+  }
+}
+
+function startQuickTunnelAttempt(port, { spawn, logFile, timeoutMs }) {
   return new Promise((resolve, reject) => {
     const child = spawn(cloudflaredArgs(port));
     let printed = "";
@@ -83,8 +107,13 @@ export function startQuickTunnel(port, { spawn = (args) => spawnProcess("cloudfl
     child.once("error", (error) =>
       fail(error.code === "ENOENT" ? "cloudflared is not installed (brew install cloudflared): the stage's tool server needs a quick tunnel" : `cloudflared could not start: ${error.message}`),
     );
-    // "close", not "exit": its last lines are read before the refusal quotes them.
-    child.once("close", (code) => fail(`cloudflared exited (code ${String(code)}) before it printed an address: ${printed.trim().slice(-500)}`));
+    // By "close" the last lines are available for the retry decision and refusal.
+    child.once("close", (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ code, printed });
+    });
   });
 }
 
