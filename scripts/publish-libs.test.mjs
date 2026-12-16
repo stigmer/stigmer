@@ -1,6 +1,6 @@
 // Tests for how publish-libs.mjs stages each package's dist/: the generated
 // dist/package.json, the publish set and its closures, and the staged sources
-// and source maps. Run via `node --test scripts/publish-libs.test.mjs` (wired
+// and source maps, including the CLI rebuild that supplies them. Run via `node --test scripts/publish-libs.test.mjs` (wired
 // into root `npm test`).
 //
 // The regressions this guards: publish-libs.mjs once dropped the `bin` field,
@@ -19,9 +19,10 @@
 // so an npmjs.com line there would be a second, wrong statement of it.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
@@ -422,6 +423,46 @@ function syntheticPackage(files) {
   }
   return pkgDir;
 }
+
+test("rebuilding the CLI removes output for a deleted source before staging", () => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const cli = join(root, "client-apps", "cli");
+  const pkgDir = syntheticPackage({
+    "package.json": readFileSync(join(cli, "package.json"), "utf8"),
+    "tsconfig.json": readFileSync(join(cli, "tsconfig.json"), "utf8"),
+    "tsconfig.build.json": readFileSync(join(cli, "tsconfig.build.json"), "utf8"),
+    "src/index.ts": "export const live = true;\n",
+    "src/commands/removed.ts": "export const removed = true;\n",
+  });
+  const env = {
+    ...process.env,
+    PATH: `${join(root, "node_modules", ".bin")}${delimiter}${process.env.PATH}`,
+    npm_config_offline: "true",
+  };
+  // The fixture is a standalone package, including when launched from a workspace test.
+  delete env.npm_config_workspace;
+  delete env.npm_config_workspaces;
+  const build = () => {
+    const result = spawnSync("npm", ["run", "build"], { cwd: pkgDir, env, encoding: "utf8" });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  };
+  const dist = (rel) => join(pkgDir, "dist", rel);
+  const outputs = ["js", "js.map", "d.ts", "d.ts.map"].map((ext) => dist(`commands/removed.${ext}`));
+  try {
+    build();
+    for (const output of outputs) assert.ok(existsSync(output), output);
+
+    rmSync(join(pkgDir, "src/commands/removed.ts"));
+    writeFileSync(join(pkgDir, "src/index.ts"), "export const live = false;\n");
+    build();
+
+    assert.deepEqual(outputs.filter(existsSync), []);
+    assert.match(readFileSync(dist("index.js"), "utf8"), /export const live = false;/);
+  } finally {
+    rmSync(pkgDir, { recursive: true, force: true });
+  }
+});
 
 /** A map the way tsc writes one: sources relative to the map, repository layout. */
 const tscMap = (file, source) =>
