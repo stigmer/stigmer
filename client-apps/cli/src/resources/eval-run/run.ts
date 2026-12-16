@@ -14,8 +14,8 @@
 // organization beside `--agent`, since create takes its id; a plugin named
 // with `--cases-from` is sent as written (an id, or a slug in the agent's
 // organization, or org/slug), and the server matches it against the
-// plugins a try loads. Every read is part of the start: its refusal exits
-// 1, as create's does.
+// plugins a try loads. Vault slugs use the subject's organization. Every
+// read is part of the start: its refusal exits 1, as create's does.
 //
 // The eval run is sent with no name: the server names it by its id, which
 // is short and unique, and a person tells eval runs apart by subject and
@@ -33,6 +33,7 @@
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import type { PluginWarning } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
+import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import {
   toResultDocument,
@@ -45,6 +46,7 @@ import { requireOrganization } from "../../client/single-org.js";
 import { CommandResult } from "../../output/command-result.js";
 import { resolveAgent } from "../agent/resolve.js";
 import { idPrefixOf, parseReference } from "../reference.js";
+import { resolveRunVaults } from "../run/vaults.js";
 import { asStartRefusal, runEval, type EvalIo } from "./follow.js";
 import type { EvalRunOptions, EvalTarget } from "./options.js";
 import { evalExitCode, oneLine, renderEvalReport, type EvalExit } from "./report.js";
@@ -84,6 +86,7 @@ interface ResolvedSubject {
   readonly cancelElsewhere: string;
   /** The plugin `--plugin` named, whose load findings the command reports. */
   readonly named?: Plugin;
+  readonly vaults: readonly ApiResourceReference[];
   /** The create's subject fields. */
   readonly input: Pick<
     EvalRunInput,
@@ -137,13 +140,15 @@ async function resolveSubject(client: Stigmer, org: string, options: EvalRunOpti
   const subject = options.subject;
   if (subject.kind === "plugin") {
     const plugin = await resolvePlugin(client, subject.plugin.ref, org);
+    const pluginOrg = plugin.metadata?.org ?? "";
     const slug = plugin.metadata?.slug || plugin.metadata?.name || subject.plugin.ref;
     return {
       slug,
       on: slug,
       cancelElsewhere: "cancel it from the plugin's Evals tab in the console",
       named: plugin,
-      input: { org: plugin.metadata?.org ?? "", pluginId: plugin.metadata?.id ?? "", pluginDigest: subject.plugin.digest },
+      vaults: await resolveRunVaults(client, options.vaults, pluginOrg),
+      input: { org: pluginOrg, pluginId: plugin.metadata?.id ?? "", pluginDigest: subject.plugin.digest },
     };
   }
   const agent = await resolveAgent(client, subject.agent.ref, org, SET_ORG_WITH);
@@ -156,6 +161,7 @@ async function resolveSubject(client: Stigmer, org: string, options: EvalRunOpti
     on: compared === undefined ? on : `${on} with and without ${compared.metadata?.slug || subject.compared}`,
     cancelElsewhere: "cancel it from the agent's Evals tab in the console",
     ...(compared !== undefined && { named: compared }),
+    vaults: await resolveRunVaults(client, options.vaults, agentOrg),
     input: {
       org: agentOrg,
       agentId: agent.metadata?.id ?? "",
@@ -199,6 +205,9 @@ async function startEvalRun(client: Stigmer, subject: ResolvedSubject, options: 
     return await client.evalrun.create({
       name: "",
       ...subject.input,
+      ...(subject.vaults.length > 0 && {
+        vaults: subject.vaults.map(({ org, slug }) => ({ org, slug })),
+      }),
       targets: [...options.targets],
       runs: options.runs,
       ablation: options.ablation,

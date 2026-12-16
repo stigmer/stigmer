@@ -10,7 +10,8 @@
 // model), `--model` as engine/model with a bare model on the Stigmer
 // harness, `--json` to stdout or to a .json path, `--no-wait`, and that
 // every invalid option exits 1, the format's code, never the CLI's usage
-// code 2, which the format keeps for a partial run.
+// code 2, which the format keeps for a partial run. At most 20 vault
+// references pass through as typed for subject-aware resolution.
 
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -46,6 +47,7 @@ describe("readEvalRunOptions", () => {
       subject: { kind: "plugin", plugin: { ref: "thermos", digest: "" } },
       caseGlob: "",
       caseTags: [],
+      vaults: [],
       runs: 0,
       targets: [],
       ablation: EvalRunAblation.with_without,
@@ -60,6 +62,11 @@ describe("readEvalRunOptions", () => {
       json: { kind: "none" },
       wait: true,
     });
+  });
+
+  it("keeps all 20 raw vault references, including repeats", () => {
+    const vaults = Array.from({ length: 20 }, () => " acme/test-keys ");
+    expect(readPluginSubjectOptions({ vault: vaults }).vaults).toEqual(vaults);
   });
 
   it("reads every option the format and Stigmer share", () => {
@@ -120,6 +127,7 @@ describe("readEvalRunOptions", () => {
   });
 
   it.each([
+    [{ vault: Array.from({ length: 21 }, () => "test-keys") }, "--vault may be given at most 20 times"],
     [{ json: "results.txt" }, "--json output path must end in .json, not 'results.txt'"],
     [{ runs: "0" }, "--runs must be a whole number from 1 to 50"],
     [{ runs: "2.5" }, "--runs must be a whole number from 1 to 50"],

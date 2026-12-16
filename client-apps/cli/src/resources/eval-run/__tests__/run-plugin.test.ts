@@ -1,7 +1,7 @@
 // Pins the `eval run --plugin` dispatch, and the follow loop every eval
 // run shares (follow.ts), against a fake server and fake effects:
 // the plugin is resolved by name and the eval created in its organization
-// with every option; the suite's load findings (each once, on one line) and
+// with every option; a vault slug uses the plugin's organization; the suite's load findings (each once, on one line) and
 // the filled spending limit go to stderr, or under `--json` the findings go
 // into the document's `findings`; each finished try prints once while the command follows the
 // eval; the table and summary go to stdout; `--json` is quiet and writes the
@@ -176,6 +176,16 @@ function run(client: Stigmer, org: string, flags: EvalRunFlags, io: EvalIo) {
 }
 
 describe("runEvalRun about a plugin", () => {
+  it("reads a vault slug in the standalone plugin's organization", async () => {
+    const server = fakeServer([]);
+    const { io } = fakeIo();
+    const code = await run(server.client, "org_current", { plugin: "plg_1", wait: false, vault: ["test-keys"] }, io);
+
+    expect(code).toBe(0);
+    expect(server.calls).toEqual(["plugin.get plg_1", "create"]);
+    expect(server.created[0]?.vaults).toEqual([{ org: "org_acme", slug: "test-keys" }]);
+  });
+
   it("creates the eval in the plugin's organization with every option, follows it, and prints the report", async () => {
     const server = fakeServer([running(), finishedEval()]);
     const fake = fakeIo();
@@ -193,6 +203,7 @@ describe("runEvalRun about a plugin", () => {
       maxCostUsd: 5,
       targets: [{ modelName: "claude-sonnet-4-6" }],
     });
+    expect(server.created[0]).not.toHaveProperty("vaults");
     expect(fake.err()).toContain("Spending limit $5.00, the default; set --max-cost-usd to change it.");
     // Each finished try once, though two reads carried it.
     expect(fake.err().match(/first-case · stigmer\/claude-sonnet-4-6 · with · try 1\/2/g)).toHaveLength(1);
