@@ -12,7 +12,7 @@ other operations.
 
 ```bash
 # Create a new API key
-stigmer apikey create --name "ci-pipeline"
+stigmer apikey create --name "local-development"
 
 # Create a key that never expires
 stigmer apikey create --name "automation" --never-expires
@@ -30,7 +30,7 @@ stigmer apikey fingerprint stk_abc123...
 stigmer list apikey
 
 # Delete a key (via unified verb)
-stigmer delete apikey ak_01abc123
+stigmer delete apikey key_01abc123
 ```
 
 {/* AUTO_FLAGS */}
