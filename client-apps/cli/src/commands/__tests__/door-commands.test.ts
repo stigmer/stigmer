@@ -12,8 +12,8 @@
 // organization, or a one-organization server's own.
 //
 // The commands stand in the scratch folder through a `process.cwd` spy rather
-// than `process.chdir`, which Node refuses in the worker threads the mutation
-// sweep runs tests in; a path a command hands to `fs` unresolved is passed
+// than `process.chdir`, which Node refuses in a worker thread, so the file runs
+// in either vitest pool; a path a command hands to `fs` unresolved is passed
 // absolute.
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

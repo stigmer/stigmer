@@ -149,7 +149,6 @@ function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDef
         exit();
       },
     }),
-    // Stryker disable next-line ArrayDeclaration: the props are fixed for the one render runInTerminal makes, so the memo is never rebuilt either way
     [runId, until, onTurn, onLoadError, exit],
   );
   return (
@@ -230,17 +229,14 @@ export async function runInTerminal(
         }}
       />
     </InkStigmerProvider>,
-    // Stryker disable next-line BooleanLiteral: console patching only reroutes the host's own console output; the view and the outcome are the same either way
     { stdin, stdout, stderr, interactive: live, exitOnCtrlC: false, patchConsole: false, kittyKeyboard: { mode: "auto" } },
   );
 
   const stop = () => instance.unmount();
-  // Stryker disable next-line BooleanLiteral,ObjectLiteral: unmounting twice is a no-op in Ink, so a second abort changes nothing
   options.signal?.addEventListener("abort", stop, { once: true });
   if (options.signal?.aborted === true) stop();
   // The view never exits with an error, so the wait only resolves.
   await instance.waitUntilExit();
-  // Stryker disable next-line StringLiteral: a listener left on a spent signal only unmounts an already unmounted view; removing it keeps a long-lived host signal clean
   options.signal?.removeEventListener("abort", stop);
 
   if (loadError !== undefined) {
