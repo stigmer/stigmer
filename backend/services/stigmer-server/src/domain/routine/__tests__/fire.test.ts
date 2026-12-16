@@ -128,6 +128,7 @@ describe("FireDirectRun — a run the starter started", () => {
     expect(result.refusalReason).toBe("");
     // The answer is the post-fire row, its fire instant stamped.
     expect(result.routine?.status?.lastFireAt).toBeDefined();
+    expect(result.routine?.status?.audit?.statusAudit?.updatedBy?.id, "the one who fired it last touched the status").toBe("ida_alerts");
 
     const runs = await store.listRoutineFires(ROUTINE_ID, undefined, 10);
     const total = runs.length;
