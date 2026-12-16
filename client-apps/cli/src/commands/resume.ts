@@ -8,13 +8,14 @@ import { ensureAuthenticated } from "../config/index.js";
 import { UsageError } from "../errors/index.js";
 import { interactiveBrowseEnabled } from "../resources/picker/tty.js";
 import type { OutputFlags } from "../output/format.js";
-import { SESSION_HELP, UNTIL_HELP } from "./session-help.js";
+import { BELL_HELP, SESSION_HELP, UNTIL_HELP } from "./session-help.js";
 import { addStreamFlags, streamFormat, untilOf } from "./shared.js";
 
 interface ResumeFlags extends OutputFlags {
   verbose?: boolean;
   mode?: string;
   until?: string;
+  bell?: boolean;
 }
 
 export function registerResume(program: Command): void {
@@ -24,6 +25,7 @@ export function registerResume(program: Command): void {
     .option("-v, --verbose", "show all run events")
     .option("--mode <mode>", 'follow-up interaction mode: "agent" (default) or "plan" (read-only)')
     .option("--until <turn|exit>", "on a terminal, return when the working turn ends, or at once when none works (turn), or when you leave (exit, the default)")
+    .option("--bell", BELL_HELP)
     .addHelpText("after", UNTIL_HELP)
     .addHelpText("after", SESSION_HELP)
     .action((reference: string | undefined, options: ResumeFlags) => runResume(reference, options));
@@ -51,7 +53,7 @@ async function runResume(reference: string | undefined, options: ResumeFlags): P
 
   if (reference === undefined) {
     if (interactiveBrowseEnabled(outputMode)) {
-      await browseAndResumeSession("", client, mode, outputMode, until);
+      await browseAndResumeSession("", client, mode, outputMode, until, options.bell);
       return;
     }
     throw browseUnavailableError();
@@ -81,7 +83,7 @@ async function runResume(reference: string | undefined, options: ResumeFlags): P
       );
     }
     const { openSession } = await import("../resources/run/resume.js");
-    await openSession({ client, sessionId: reference, mode, outputMode, until });
+    await openSession({ client, sessionId: reference, mode, outputMode, until, bell: options.bell });
     return;
   }
 
@@ -97,7 +99,7 @@ async function runResume(reference: string | undefined, options: ResumeFlags): P
   // Bare text → interactive session picker (pre-filtered by the text) on a TTY;
   // otherwise actionable guidance.
   if (interactiveBrowseEnabled(outputMode)) {
-    await browseAndResumeSession(reference, client, mode, outputMode, until);
+    await browseAndResumeSession(reference, client, mode, outputMode, until, options.bell);
     return;
   }
   throw browseUnavailableError(reference);
@@ -112,6 +114,7 @@ async function browseAndResumeSession(
   mode: import("../resources/run/prepare.js").RunMode,
   outputMode: "inline" | "json",
   until: "turn" | "exit",
+  bell: boolean | undefined,
 ): Promise<void> {
   const { pickSession } = await import("../resources/picker/ink.js");
   const selected = await pickSession({ client: client.stigmer, initialQuery });
@@ -119,7 +122,7 @@ async function browseAndResumeSession(
   const sessionId = selected.metadata?.id ?? "";
   if (sessionId === "") return;
   const { openSession } = await import("../resources/run/resume.js");
-  await openSession({ client, sessionId, mode, outputMode, until });
+  await openSession({ client, sessionId, mode, outputMode, until, bell });
 }
 
 function browseUnavailableError(query?: string): UsageError {

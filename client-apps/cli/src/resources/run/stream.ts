@@ -67,6 +67,8 @@ export interface StreamDeps {
   readonly clearProgress?: () => void;
   /** On a terminal: return when the person leaves ("exit", the default) or when `runId`'s turn ends. */
   readonly until?: RunUntil;
+  /** Ring the bell for long turns in the live terminal. */
+  readonly bell?: boolean;
   /** Where each turn's outputs are saved as it ends; "" or absent saves nothing. */
   readonly downloadDir?: string;
   /** Where headless download lines go (stderr on a terminal); none by default. */
@@ -188,6 +190,7 @@ async function runInk(deps: StreamDeps): Promise<import("../stream/ink.js").InkS
     mode: deps.mode === "plan" ? "plan" : "agent",
     workspaceRoots: deps.workspaceRoots,
     until: deps.until ?? "exit",
+    bell: deps.bell,
     watchRunId: deps.runId,
     afterTurn: turnDownloader(deps.client, deps.downloadDir ?? "", deps.runId),
   });
