@@ -29,7 +29,7 @@
 //
 // Run via `make gen-cli-docs`, which also formats the output with prettier.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Command, Option } from "commander";
@@ -607,6 +607,13 @@ function parseArgs(argv: string[]): { output: string; enrichmentsDir: string } {
   return { output, enrichmentsDir };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+// Node resolves the module's symlinks but keeps the typed entry path in argv.
+// A non-file entry such as stdin (`-`) can still import the generator.
+const entryPath = process.argv[1];
+if (
+  entryPath &&
+  existsSync(entryPath) &&
+  realpathSync(fileURLToPath(import.meta.url)) === realpathSync(entryPath)
+) {
   main(process.argv.slice(2));
 }

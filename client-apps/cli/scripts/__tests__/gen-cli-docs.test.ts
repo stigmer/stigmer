@@ -1,4 +1,8 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+// Pin the generated command reference and the generator's CLI entry point.
+
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +12,8 @@ import { buildProgram } from "../../src/program.js";
 import { examples } from "../../src/command-tree.js";
 import { checkEnrichment, checkPageExamples, generate, renderDefaultPage, renderEnrichedPage, renderIndexPage } from "../gen-cli-docs.js";
 
+const tsx = createRequire(import.meta.url).resolve("tsx/cli");
+const scriptsDir = fileURLToPath(new URL("../", import.meta.url));
 const enrichmentsDir = join(dirname(fileURLToPath(import.meta.url)), "../../docs/commands");
 
 let outputDir: string;
@@ -18,6 +24,31 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(outputDir, { recursive: true, force: true });
+});
+
+it("runs the generator through a symlinked directory", () => {
+  const linkedScriptsDir = join(outputDir, "scripts");
+  symlinkSync(scriptsDir, linkedScriptsDir, "junction");
+
+  const result = spawnSync(process.execPath, [tsx, join(linkedScriptsDir, "gen-cli-docs.ts")], {
+    encoding: "utf8",
+  });
+
+  expect(result.error).toBeUndefined();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toBe("error: --output is required\n");
+});
+
+it("can be imported by a script run from stdin", () => {
+  const result = spawnSync(process.execPath, [tsx, "-"], {
+    cwd: scriptsDir,
+    encoding: "utf8",
+    input: 'import "./gen-cli-docs.ts";',
+  });
+
+  expect(result.error).toBeUndefined();
+  expect(result.stderr).toBe("");
+  expect(result.status).toBe(0);
 });
 
 describe("generate", () => {
