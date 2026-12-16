@@ -81,10 +81,11 @@ The operator runs with cluster-wide rights, because it installs what Stigmer
 needs when the cluster has none: CloudNativePG and its backup plugin,
 agent-sandbox, and Agent Substrate with its definitions, roles, webhooks and
 admission policy. It labels everything it installs and removes only what carries
-its label, once no `Stigmer` remains. It writes the network fences
-(NetworkPolicies) and the front door (an Ingress or an HTTPRoute, and a
-cert-manager Certificate), reads the Secrets it is pointed at by name, and calls
-only components it runs. Its role is generated from the controller's code.
+its label, once no `Stigmer` remains; the sandbox namespace goes with every pod
+still running in it. It writes the network fences (NetworkPolicies) and the
+front door (an Ingress or an HTTPRoute, and a cert-manager Certificate), reads
+the Secrets it is pointed at by name, and calls only components it runs. Its
+role is generated from the controller's code.
 
 ## Uninstall
 

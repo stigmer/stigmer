@@ -104,12 +104,17 @@
  *   the model answer, and the model under a name that is not a lane, the
  *   database and Temporal do not; the same probe from the server's pod
  *   reaches the database and Temporal, so the probe tells them apart. Both
- *   actors sleep; the first session's next message wakes only its actor,
- *   with the file its first turn wrote. The database archives. Deleting the
- *   Stigmer leaves the namespace as the bucket profile's does, and the
- *   janitor removes the sandbox namespace, Substrate (its namespaces, its
- *   definitions, its trust bundles), the backup plugin and CloudNativePG,
- *   and withdraws the label that admitted the namespace to Substrate's API.
+ *   actors sleep, and the database archives. Then the first session's next
+ *   message wakes only its actor, with the file its first turn wrote, and
+ *   the Stigmer is deleted while that actor runs. The wake comes last on
+ *   purpose: an awake actor's worker refuses to stop for up to 30 minutes,
+ *   so this is the delete the janitor has to handle, and any wait between
+ *   the two would let the actor fall asleep first on some runs and not
+ *   others. The delete leaves the namespace as the bucket profile's does,
+ *   and the janitor stops the worker and removes the sandbox namespace,
+ *   Substrate (its namespaces, its definitions, its trust bundles), the
+ *   backup plugin and CloudNativePG, and withdraws the label that admitted
+ *   the namespace to Substrate's API.
  *
  * upgrade: two builds of this checkout's operator stamped as consecutive
  *   versions (smoke-1, smoke-2), with the source images tagged at both. A
@@ -1058,19 +1063,22 @@ async function runSubstrate(fake, modelBaseUrl) {
     await pollUntil("both actors to sleep", 5 * 60_000, () => reader.actors().every((a) => a.state === "SUSPENDED"), { intervalMs: 5000 });
     log("both actors asleep");
 
+    // Everything that waits comes before the wake, so the delete below
+    // always finds the woken actor running.
+    log(`backups: ${await waitBackupHealthy(stigmer)}`);
+    assertOperatorLogClean();
+
     await runInSession(baseUrl, fake, { orgId: agent.orgId, sessionId: first.sessionId, command: "cat /workspace/sleep-wake.txt", reply: "Read." });
-    const awake = reader.actors().filter((a) => a.state === "RUNNING");
-    if (awake.length !== 1) throw new Error(`one session's next message woke ${awake.length} actors`);
     if (!fake.bodies().slice(-3).some((b) => b.includes(marker))) throw new Error(`the woken actor's file did not read ${marker}`);
     log(`session one woke with its file: ${marker}`);
+    const awake = reader.actors().filter((a) => a.state === "RUNNING");
+    if (awake.length !== 1) throw new Error(`one session's next message left ${awake.length} actors running; the delete needs exactly one`);
+    log(`arm: deleting the Stigmer while ${awake[0].name} runs removes Substrate and what else the operator installed`);
+    stigmer.delete();
   } finally {
     forward.stop();
   }
-  log(`backups: ${await waitBackupHealthy(stigmer)}`);
-  assertOperatorLogClean();
-
-  log("arm: deleting the Stigmer removes Substrate and what else the operator installed");
-  stigmer.delete();
+  const deletedAt = Date.now();
   const allowed = ["Secret/anthropic", "Secret/bucket", "Secret/stigmer-keys", "Service/fake-model", "Service/fake-model-unlisted"];
   await pollUntil("everything the Stigmer owned to be removed", GONE_TIMEOUT_MS, () => leftovers(namespace).every((n) => allowed.includes(n)));
   const gone = (args) => cluster.kubectlQuiet(args).status !== 0;
@@ -1083,6 +1091,7 @@ async function runSubstrate(fake, modelBaseUrl) {
     gone(["get", "crd", "clusters.postgresql.cnpg.io"]) &&
     gone(["get", "namespace", "cnpg-system"]),
   );
+  log(`the cluster is clean ${Math.round((Date.now() - deletedAt) / 1000)} s after the delete`);
   await pollUntil("Substrate's trust bundles to go with their namespaces", 3 * 60_000, () =>
     cluster.kubectlJson(["get", "clustertrustbundles.certificates.k8s.io"]).items.every((b) => !b.metadata.name.includes("ate.dev")),
   );
