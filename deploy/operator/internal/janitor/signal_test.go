@@ -81,6 +81,17 @@ func wantCondition(t *testing.T, c client.Client, status corev1.ConditionStatus,
 
 func newJanitor(c Client) *Janitor { return New(c, operatorNamespace, 15*time.Second) }
 
+// hold begins a walk for a Stigmer that exists.
+func hold(t *testing.T, j *Janitor, st *stigmerv1.Stigmer) (done func()) {
+	t.Helper()
+	done, exists, err := j.HoldForWalk(context.Background(), st)
+	if !exists || err != nil {
+		t.Errorf("the walk stopped: exists %v, %v", exists, err)
+		return func() {}
+	}
+	return done
+}
+
 func create(t *testing.T, c client.Client, o client.Object) {
 	t.Helper()
 	if err := c.Create(context.Background(), o); err != nil {
@@ -224,7 +235,7 @@ func TestAStigmerCreatedDuringASweepIsNeverSafeToUninstall(t *testing.T) {
 	<-h.reached
 	second := aStigmer("stigmer", "second")
 	create(t, h, second)
-	go func() { defer both.Done(); j.HoldForWalk(ctx, second)() }()
+	go func() { defer both.Done(); hold(t, j, second)() }()
 	settle()
 	close(h.released)
 	both.Wait()
@@ -238,7 +249,7 @@ func TestAStigmerDeletedDuringItsWalkIsNotSafeToUninstallUntilTheWalkEnds(t *tes
 	c := fakeCluster(t, interceptor.Funcs{}, st, operatorDeployment(operatorNamespace, "stigmer-operator"))
 	j := newJanitor(c)
 
-	done := j.HoldForWalk(ctx, st)
+	done := hold(t, j, st)
 	remove(t, c, st)
 	swept := make(chan struct{})
 	go func() { defer close(swept); j.Pass(ctx) }()
@@ -253,6 +264,85 @@ func TestAStigmerDeletedDuringItsWalkIsNotSafeToUninstallUntilTheWalkEnds(t *tes
 		"removing CloudNativePG: waiting for CustomResourceDefinition clusters.postgresql.cnpg.io to go")
 }
 
+// TestAWalkForAStigmerDeletedWhileItWaitedInstallsNothing forces the order
+// in which someone could act on a True that a walk was about to make false:
+// the Stigmer is created and deleted while a sweep holds its walk up.
+func TestAWalkForAStigmerDeletedWhileItWaitedInstallsNothing(t *testing.T) {
+	ctx := context.Background()
+	h := newHeldSweep(t, operatorDeployment(operatorNamespace, "stigmer-operator"))
+	j := newJanitor(h)
+	j.Pass(ctx)
+	h.armed.Store(true)
+	var both sync.WaitGroup
+	both.Add(2)
+	go func() { defer both.Done(); j.Pass(ctx) }()
+	<-h.reached
+	st := aStigmer("stigmer", "stigmer")
+	create(t, h, st)
+	go func() {
+		defer both.Done()
+		if done, exists, err := j.HoldForWalk(ctx, st); exists || err != nil || done != nil {
+			t.Errorf("the walk goes on for a Stigmer that is gone: exists %v, %v", exists, err)
+		}
+	}()
+	settle()
+	remove(t, h, st)
+	close(h.released)
+	both.Wait()
+
+	// Nothing is held any more, and the next pass finds nothing to clean up.
+	j.Pass(ctx)
+	wantCondition(t, h, corev1.ConditionTrue, "NothingToCleanUp", "nothing the operator installed remains")
+}
+
+func TestAWalkGoesOnOnlyForTheStigmerItRead(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name    string
+		live    *stigmerv1.Stigmer
+		failure error
+	}{
+		{name: "it is being deleted", live: aStigmer("stigmer", "stigmer", beingDeleted)},
+		{name: "another took its name", live: aStigmer("stigmer", "stigmer", func(o client.Object) { o.SetUID("another") })},
+		{name: "it cannot be read", live: aStigmer("stigmer", "stigmer"), failure: errors.New("etcd is away")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := fakeCluster(t, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+				if _, ok := obj.(*stigmerv1.Stigmer); ok && tc.failure != nil {
+					return tc.failure
+				}
+				return c.Get(ctx, key, obj, opts...)
+			}}, tc.live, operatorDeployment(operatorNamespace, "stigmer-operator"))
+			j := newJanitor(c)
+			done, exists, err := j.HoldForWalk(ctx, aStigmer("stigmer", "stigmer"))
+			if exists || done != nil || !errors.Is(err, tc.failure) {
+				t.Errorf("exists %v, err %v, want a walk that stops with %v", exists, err, tc.failure)
+			}
+			j.Pass(ctx) // blocks for good if the lock was kept
+		})
+	}
+}
+
+// TestTheAnswerIsWithdrawnBeforeTheStigmerIsReadAgain pins that order: read
+// first, a delete between the two would still find a True to act on.
+func TestTheAnswerIsWithdrawnBeforeTheStigmerIsReadAgain(t *testing.T) {
+	var atRead *appsv1.DeploymentCondition
+	c := fakeCluster(t, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+		if _, ok := obj.(*stigmerv1.Stigmer); ok {
+			atRead = conditionOn(t, c, operatorNamespace, "stigmer-operator")
+		}
+		return c.Get(ctx, key, obj, opts...)
+	}}, operatorDeployment(operatorNamespace, "stigmer-operator"))
+	j := newJanitor(c)
+	j.Pass(context.Background())
+	st := aStigmer("stigmer", "stigmer")
+	create(t, c, st)
+	hold(t, j, st)()
+	if atRead == nil || atRead.Status != corev1.ConditionFalse {
+		t.Errorf("when the Stigmer was read again the operator's Deployment said %+v", atRead)
+	}
+}
+
 func TestAWalkWithdrawsTheAnswerBeforeItInstallsAnything(t *testing.T) {
 	ctx := context.Background()
 	c := fakeCluster(t, interceptor.Funcs{}, operatorDeployment(operatorNamespace, "stigmer-operator"))
@@ -262,7 +352,7 @@ func TestAWalkWithdrawsTheAnswerBeforeItInstallsAnything(t *testing.T) {
 
 	st := aStigmer("stigmer", "stigmer")
 	create(t, c, st)
-	defer j.HoldForWalk(ctx, st)()
+	defer hold(t, j, st)()
 	wantCondition(t, c, corev1.ConditionFalse, "StigmerExists", "Stigmer stigmer/stigmer exists; delete it first")
 }
 
@@ -325,8 +415,8 @@ func TestTheConditionIsWrittenOnlyWhenItChangesAndComesBackWhenRemoved(t *testin
 	st := aStigmer("stigmer", "stigmer")
 	create(t, c, st)
 	writes.Store(0)
-	j.HoldForWalk(ctx, st)()
-	j.HoldForWalk(ctx, st)()
+	hold(t, j, st)()
+	hold(t, j, st)()
 	j.Pass(ctx)
 	if n := writes.Load(); n != 1 {
 		t.Errorf("two walks and a sweep wrote the same answer %d times, want 1", n)
@@ -344,14 +434,13 @@ func TestAWriteThatFailsHoldsNothingUpAndIsMadeAgain(t *testing.T) {
 	create(t, c, st)
 
 	failing.Store(true)
-	j.HoldForWalk(ctx, st)()
+	hold(t, j, st)()
 	failing.Store(false)
-	j.HoldForWalk(ctx, st)()
+	hold(t, j, st)()
 	wantCondition(t, c, corev1.ConditionFalse, "StigmerExists", "Stigmer stigmer/stigmer exists; delete it first")
 }
 
 func TestADeploymentThatCannotBeReadHoldsNothingUpAndIsTriedAgain(t *testing.T) {
-	ctx := context.Background()
 	var failing atomic.Bool
 	failing.Store(true)
 	c := fakeCluster(t, interceptor.Funcs{List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
@@ -363,12 +452,12 @@ func TestADeploymentThatCannotBeReadHoldsNothingUpAndIsTriedAgain(t *testing.T) 
 	j := newJanitor(c)
 	st := aStigmer("stigmer", "stigmer")
 	create(t, c, st)
-	j.HoldForWalk(ctx, st)()
+	hold(t, j, st)()
 	if got := conditionOn(t, c, operatorNamespace, "stigmer-operator"); got != nil {
 		t.Fatalf("written without being read: %+v", got)
 	}
 	failing.Store(false)
-	j.HoldForWalk(ctx, st)()
+	hold(t, j, st)()
 	wantCondition(t, c, corev1.ConditionFalse, "StigmerExists", "Stigmer stigmer/stigmer exists; delete it first")
 }
 

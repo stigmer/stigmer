@@ -130,7 +130,15 @@ func (r *StigmerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, nil
 	}
 	if r.Janitor != nil {
-		defer r.Janitor.HoldForWalk(ctx, &st)()
+		done, exists, err := r.Janitor.HoldForWalk(ctx, &st)
+		if err != nil {
+			log.Info("could not read the Stigmer again before its walk; retrying", "error", err.Error())
+			return ctrl.Result{RequeueAfter: RequeueAfter}, nil
+		}
+		if !exists {
+			return ctrl.Result{}, nil
+		}
+		defer done()
 	}
 	orig := st.DeepCopy()
 	st.Status.ObservedGeneration = st.Generation

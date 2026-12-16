@@ -57,10 +57,11 @@
 // is safe to uninstall while something waits or drains; another team's
 // database may stay for good, and nobody waits for it. An object is leaving
 // when it is being deleted or a Stigmer owns it (none exists by then, so
-// garbage collection has yet to reach it); a database pod also when it has
-// an owner and its Cluster is gone or leaving. Everything else is someone
-// else's, a database the owner kept with --cascade=orphan included: that
-// strips the owner.
+// garbage collection has yet to reach it); a database pod also when it goes
+// with its Cluster, and that is gone or leaving. Everything else is someone
+// else's. That includes a database the owner kept with --cascade=orphan,
+// which strips the owner, and a connection pooler in front of a deleted
+// database, which CloudNativePG never removes.
 //
 // The Stigmer carries every other status, and it is gone by now. So the
 // answer goes on the operator's own Deployment, as one condition a pipeline
@@ -165,6 +166,11 @@ type prerequisite struct {
 // cnpgInstanceLabel marks a CloudNativePG database's pods with the name of
 // their Cluster.
 const cnpgInstanceLabel = "cnpg.io/cluster"
+
+// cnpgJobRoleLabel marks the pods of CloudNativePG's own Jobs (the one that
+// creates a database, the one that joins a replica), whose Job the Cluster
+// owns.
+const cnpgJobRoleLabel = "cnpg.io/jobRole"
 
 // clusterGVK is a CloudNativePG database.
 var clusterGVK = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}
@@ -455,15 +461,31 @@ func databasePods(ctx context.Context, c Client) (leaving, staying []string, err
 	for i := range pods.Items {
 		pod := &pods.Items[i]
 		of := client.ObjectKey{Namespace: pod.Namespace, Name: pod.Labels[cnpgInstanceLabel]}
-		// A pod without an owner was orphaned on purpose: its Cluster is gone,
-		// and it is meant to run on.
-		if isLeaving(pod) || len(pod.OwnerReferences) > 0 && !stays[of] {
+		if isLeaving(pod) || goesWithItsCluster(pod) && !stays[of] {
 			leaving = append(leaving, objectName("pod", pod))
 		} else {
 			staying = append(staying, objectName("pod", pod))
 		}
 	}
 	return leaving, staying, nil
+}
+
+// goesWithItsCluster reports a pod that garbage collection removes once its
+// Cluster is gone: one the Cluster owns, or one of CloudNativePG's own Jobs.
+// The label alone does not say so. A pooler's pods carry it and outlive the
+// database, and so does a pod orphaned on purpose; waiting for either would
+// never end.
+func goesWithItsCluster(pod client.Object) bool {
+	_, ofAJob := pod.GetLabels()[cnpgJobRoleLabel]
+	return slices.ContainsFunc(pod.GetOwnerReferences(), func(r metav1.OwnerReference) bool {
+		return isKind(r, clusterGVK.Group, clusterGVK.Kind) || ofAJob && isKind(r, "batch", "Job")
+	})
+}
+
+// isKind reports an owner of the kind, at any version.
+func isKind(r metav1.OwnerReference, group, kind string) bool {
+	gv, err := schema.ParseGroupVersion(r.APIVersion)
+	return err == nil && gv.Group == group && r.Kind == kind
 }
 
 // listKind lists every object of a kind some prerequisite declares. A kind
@@ -483,8 +505,7 @@ func listKind(ctx context.Context, c Client, gvk schema.GroupVersionKind) ([]met
 // owned by a Stigmer, which is asked only once none exists.
 func isLeaving(o client.Object) bool {
 	return o.GetDeletionTimestamp() != nil || slices.ContainsFunc(o.GetOwnerReferences(), func(r metav1.OwnerReference) bool {
-		gv, err := schema.ParseGroupVersion(r.APIVersion)
-		return err == nil && gv.Group == stigmerv1.GroupVersion.Group && r.Kind == "Stigmer"
+		return isKind(r, stigmerv1.GroupVersion.Group, "Stigmer")
 	})
 }
 

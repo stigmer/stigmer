@@ -108,6 +108,14 @@ func ownedBy(apiVersion, kind, name string) func(client.Object) {
 	}
 }
 
+func labelled(key, value string) func(client.Object) {
+	return func(o client.Object) {
+		labels := o.GetLabels()
+		labels[key] = value
+		o.SetLabels(labels)
+	}
+}
+
 var (
 	ownedByStigmer = ownedBy("stigmer.ai/v1", "Stigmer", "stigmer")
 	ownedByCluster = ownedBy("postgresql.cnpg.io/v1", "Cluster", "its-cluster")
@@ -229,6 +237,34 @@ func TestWhatIsLeavingIsToldFromWhatStays(t *testing.T) {
 			on:      cloudNativePG,
 			verdict: KeptInUse,
 			detail:  "pod data/orders-1 uses it",
+		},
+		{
+			name: "a pod of CloudNativePG's own Job, its Cluster gone",
+			objs: []client.Object{databasePod("stigmer", "stigmer-postgres-1-initdb", "stigmer-postgres", ownedBy("batch/v1", "Job", "stigmer-postgres-1-initdb"),
+				labelled(cnpgJobRoleLabel, "initdb"))},
+			on:      cloudNativePG,
+			verdict: Leaving,
+			detail:  "for pod stigmer/stigmer-postgres-1-initdb to go",
+		},
+		{
+			name: "a connection pooler left in front of a deleted database",
+			objs: []client.Object{databasePod("data", "orders-pooler-1", "orders", ownedBy("apps/v1", "ReplicaSet", "orders-pooler"),
+				labelled("cnpg.io/podRole", "pooler"))},
+			on:      cloudNativePG,
+			verdict: KeptInUse,
+			detail:  "pod data/orders-pooler-1 uses it",
+		},
+		{
+			name:    "another team's own Job that carries the database's label",
+			objs:    []client.Object{databasePod("data", "orders-dump-1", "orders", ownedBy("batch/v1", "Job", "orders-dump"))},
+			on:      cloudNativePG,
+			verdict: KeptInUse,
+			detail:  "pod data/orders-dump-1 uses it",
+		},
+		{
+			name: "a pooler that is being deleted",
+			objs: []client.Object{databasePod("data", "orders-pooler-1", "orders", ownedBy("apps/v1", "ReplicaSet", "orders-pooler"), beingDeleted)},
+			on:   cloudNativePG, verdict: Leaving, detail: "for pod data/orders-pooler-1 to go",
 		},
 		{
 			name:    "the plugin, while our database that archives through it is leaving",

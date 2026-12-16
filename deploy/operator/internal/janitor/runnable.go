@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 
@@ -93,15 +94,26 @@ func (j *Janitor) Pass(ctx context.Context) {
 // HoldForWalk is called by the controller before it installs anything for a
 // Stigmer. It waits for a sweep that began before, withdraws a condition
 // that says the operator can be uninstalled, and keeps the janitor out until
-// the walk calls the function it returns. The condition is judged under the
-// lock: judged before it, a sweep already running could still write True
-// over the new Stigmer.
-func (j *Janitor) HoldForWalk(ctx context.Context, st *stigmerv1.Stigmer) (done func()) {
+// the walk calls done. The condition is judged under the lock: judged before
+// it, a sweep already running could still write True over the new Stigmer.
+//
+// exists is false, with nothing held, when the Stigmer was deleted while the
+// walk waited: whoever deleted it may have read the True that stood until
+// now, and uninstalled on it, so nothing may be installed any more. It is
+// read after the condition is withdrawn, so a delete that comes later finds
+// no True to act on. The next pass puts the condition right again.
+func (j *Janitor) HoldForWalk(ctx context.Context, st *stigmerv1.Stigmer) (done func(), exists bool, err error) {
 	j.mu.Lock()
 	if j.written != stigmerv1.ReasonStigmerExists {
 		j.write(ctx, stigmerExists([]stigmerv1.Stigmer{*st}))
 	}
-	return j.mu.Unlock
+	var now stigmerv1.Stigmer
+	err = j.client.Get(ctx, client.ObjectKeyFromObject(st), &now)
+	if err != nil || now.UID != st.UID || now.DeletionTimestamp != nil {
+		j.mu.Unlock()
+		return nil, false, client.IgnoreNotFound(err)
+	}
+	return j.mu.Unlock, true, nil
 }
 
 func summarize(outcomes []Outcome) string {

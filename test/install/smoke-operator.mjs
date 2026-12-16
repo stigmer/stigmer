@@ -858,6 +858,7 @@ async function runAgentSandbox(fake, modelBaseUrl) {
     ["namespace", sandboxes],
     ["crd", "sandboxes.agents.x-k8s.io"],
     ["namespace", "agent-sandbox-system"],
+    ["crd", "objectstores.barmancloud.cnpg.io"],
     ["crd", "clusters.postgresql.cnpg.io"],
     ["namespace", "cnpg-system"],
   ]);
@@ -1116,6 +1117,7 @@ async function runSubstrate(fake, modelBaseUrl) {
     ["namespace", "ate-system"],
     ["namespace", "podcertificate-controller-system"],
     ["clusterrole", "ate-api-server"],
+    ["crd", "objectstores.barmancloud.cnpg.io"],
     ["crd", "clusters.postgresql.cnpg.io"],
     ["namespace", "cnpg-system"],
   ]);
