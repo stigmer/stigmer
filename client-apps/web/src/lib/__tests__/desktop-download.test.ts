@@ -39,6 +39,12 @@ const UA = {
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36",
   chromeOS:
     "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36",
+  iPhone:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+  iPad:
+    "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+  android:
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36",
 };
 
 function setUserAgent(
@@ -150,6 +156,9 @@ describe("detectPlatform", () => {
     ["Windows", UA.windows, { os: "windows", arch: "x64" }],
     ["Linux", UA.linux, { os: "linux", arch: "x64" }],
     ["ChromeOS", UA.chromeOS, { os: null, arch: null }],
+    ["an iPhone", UA.iPhone, { os: null, arch: null }],
+    ["an iPad", UA.iPad, { os: null, arch: null }],
+    ["an Android phone", UA.android, { os: null, arch: null }],
   ])("detects %s", async (_label, ua, expected) => {
     const { detectPlatform } = await load();
     setUserAgent(ua);
