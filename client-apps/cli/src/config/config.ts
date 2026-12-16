@@ -114,7 +114,7 @@ export interface Config {
 
 const SAVE_HEADER = `# Stigmer CLI Configuration
 # For configuration options and examples, see:
-# https://github.com/stigmer/stigmer/blob/main/docs/cli/configuration.md
+# https://github.com/stigmer/stigmer/blob/main/docs/cli/commands/config.mdx
 
 `;
 

@@ -6,6 +6,7 @@ import type { Command } from "commander";
 import { configKeyNames, configPath, getConfigValue, load, save, setConfigValue } from "../../config/index.js";
 import { CommandResult, type OutputFlags, renderResult, renderValue } from "../../output/index.js";
 import { addResultFlags, addValueFlags, resultFormat } from "../shared.js";
+import { refuseStandaloneWrite } from "./write.js";
 
 export function addKvCommands(config: Command): void {
   const path = config
@@ -39,6 +40,7 @@ export function addKvCommands(config: Command): void {
     .command("set <key> <value>")
     .description("set a config value")
     .action((key: string, value: string, options: OutputFlags) => {
+      refuseStandaloneWrite();
       const cfg = load();
       setConfigValue(cfg, key, value);
       save(cfg);

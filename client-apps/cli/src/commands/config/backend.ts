@@ -22,6 +22,7 @@ import {
   renderResult,
 } from "../../output/index.js";
 import { addResultFlags, resultFormat } from "../shared.js";
+import { refuseStandaloneWrite } from "./write.js";
 
 const DEFAULT_CLOUD_ENDPOINT = "api.stigmer.ai:443";
 
@@ -115,6 +116,7 @@ function buildStatus(config: Config): CommandResult {
 }
 
 function applySet(type: string): CommandResult {
+  refuseStandaloneWrite();
   if (type !== "local" && type !== "cloud") {
     throw new UsageError(
       `invalid backend type "${type}" (expected: local, cloud — named backends switch with 'use')`,
@@ -143,6 +145,7 @@ function applySet(type: string): CommandResult {
 }
 
 function applyAdd(name: string, options: AddOptions): CommandResult {
+  refuseStandaloneWrite();
   if (name === LOCAL_BACKEND_NAME) {
     throw new UsageError(
       `"${LOCAL_BACKEND_NAME}" is the managed local daemon — it cannot be redefined`,
@@ -195,6 +198,7 @@ function applyAdd(name: string, options: AddOptions): CommandResult {
 }
 
 function applyUse(name: string): CommandResult {
+  refuseStandaloneWrite();
   const config = load();
   if (name !== LOCAL_BACKEND_NAME && config.backends?.[name] === undefined) {
     throw new UsageError(
@@ -229,6 +233,7 @@ function buildList(config: Config): CommandResult {
 }
 
 function applyRemove(name: string): CommandResult {
+  refuseStandaloneWrite();
   if (name === LOCAL_BACKEND_NAME) {
     throw new UsageError(
       `"${LOCAL_BACKEND_NAME}" is the managed local daemon — it cannot be removed`,
