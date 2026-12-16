@@ -99,6 +99,12 @@ rules:
   - update
   - watch
 - apiGroups:
+  - apps
+  resources:
+  - deployments/status
+  verbs:
+  - patch
+- apiGroups:
   - ate.dev
   resources:
   - csidriverconfigs

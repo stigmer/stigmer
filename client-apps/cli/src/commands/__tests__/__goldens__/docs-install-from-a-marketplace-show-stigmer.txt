@@ -36,7 +36,7 @@ Plugins:
   - daloopa@1.0.0  Pull source-linked fundamentals, KPIs, filings, and prices.
   - docs-canvas@0.1.0  Render documentation as a navigable canvas.
   - dropbox@1.0.0  Dropbox's hosted MCP server: search, read and organise the files and folders in your Dropbox. Sign in with your Dropbox account.
-  - excalidraw@1.0.0  Draw and export hand-drawn diagrams from chat.
+  - excalidraw@1.0.1  Draw and export hand-drawn diagrams from chat.
   - expo@1.0.2  Official Expo skills for building, deploying, upgrading, and debugging Expo and React Native apps.
   - fathom@1.0.0  Search meetings and pull transcripts and summaries.
   - figma@1.0.0  Figma's hosted MCP server: read design files, components, variables and comments. Sign in with your Figma account.
@@ -75,14 +75,14 @@ Plugins:
   - similarweb@1.0.0  Analyze website traffic, audiences, and competitors.
   - smartsheet@1.0.0  Query and update sheets, rows, and workspaces.
   - sp-global@1.0.0  Query S&P Capital IQ financials, prices, and transcripts.
-  - statsig@1.0.0  Inspect and manage feature gates, experiments, dynamic configs, and metrics.
+  - statsig@2.0.0  Inspect and manage feature gates, experiments, dynamic configs, and metrics.
   - stripe@1.0.0  Stripe's hosted MCP server: customers, payments, subscriptions and the Stripe documentation. Sign in with your Stripe account.
   - supabase@1.0.0  Manage Supabase projects directly through ChatGPT. Execute SQL queries on PostgreSQL databases, design and modify table schemas, deploy serverless edge functions, and configure user authentication. Access real-time logs for debugging, create and apply database migrations, and manage development branches through natural language.
   - superpowers@6.3.0  An agentic skills framework & software development methodology that works: planning, TDD, debugging, and collaboration workflows.
   - teaching@1.0.0  Skill mapping, practice plans, and learning retrospectives. Builds personalized roadmaps with milestones and practice checkpoints, and runs periodic reviews to adjust based on progress.
   - temporal@0.4.0  Comprehensive skill for the entire Temporal lifecycle — developing applications, using the Temporal CLI, running and managing Temporal Server, and working with Temporal Cloud.
   - thermos@1.0.0  Thermo-nuclear branch review: deep correctness and security audits plus harsh code-quality rubrics, parallel subagents, thermos orchestration, and optional take-the-wheel and FSD merge-ready flows.
-  - todoist@1.0.0  Create, find, and complete tasks and projects.
+  - todoist@1.0.1  Create, find, and complete tasks and projects.
   - typeform@1.0.0  Build forms, analyze responses, and manage contacts.
   - upwork@1.0.0  Search talent, post jobs, and manage contracts.
   - vercel@1.0.0  Vercel's hosted MCP server: projects, deployments and logs in your Vercel team. Sign in with your Vercel account.

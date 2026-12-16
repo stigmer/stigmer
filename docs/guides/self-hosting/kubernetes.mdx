@@ -537,12 +537,26 @@ things outlive the delete, so a restore stays possible: the keys Secret
 cert-manager issued. A delete while a backup is running waits for it, up to
 about 3 minutes more. A Session at work when you delete is stopped, not saved.
 
-To remove the operator too, delete every `Stigmer` first, so it can clean up,
-then:
+To remove the operator too, delete every `Stigmer` first, wait until the
+operator says it has cleaned up, then uninstall it:
 
 ```bash
+kubectl -n stigmer-system wait deployment/stigmer-operator \
+  --for=condition=stigmer.ai/SafeToUninstall --timeout=10m
 helm uninstall stigmer-operator --namespace stigmer-system
 ```
+
+The wait covers everything the operator installed. What another team still uses,
+such as a database of theirs on CloudNativePG, stays, and the wait doesn't hold
+for it. If it runs long, ask the operator what it is waiting for:
+
+```bash
+kubectl -n stigmer-system get deployment stigmer-operator \
+  -o jsonpath='{.status.conditions[?(@.type=="stigmer.ai/SafeToUninstall")].message}'
+```
+
+An operator at v0.4.4 or older doesn't report this, so the wait times out.
+[Upgrade the operator](#upgrade) first; you can do that after the delete too.
 
 The `Stigmer` definition stays;
 `kubectl delete customresourcedefinition stigmers.stigmer.ai` removes it.

@@ -1,11 +1,13 @@
 /**
- * The catalogue sync, end to end: `npm run sync -w @stigmer/plugins [-- --from-audit <audit.json> --strike <source/name=reason>]`
+ * The catalogue sync, end to end: `npm run sync -w @stigmer/plugins [-- --from-audit <audit.json> --add <source/name> --strike <source/name=reason>]`
  * (or `make sync-plugins ARGS="..."`).
  *
  * One verb: make the tree agree with `vendor.json`. With `--from-audit`,
  * first rewrite `vendor.json` from an audit's verdicts (the audit's sources
- * at the commits it read, one row per `vendor` verdict that is not struck,
- * the strikes carried forward plus any `--strike`). Then, for each source,
+ * at the commits it read, one row per `vendor` verdict that is not struck
+ * and that we already carry or `--add` names, the strikes carried forward
+ * plus any `--strike`); a passing entry nobody added is listed, not copied.
+ * Then, for each source,
  * check the repository out at its pinned commit (one shallow fetch; `git`
  * is the only network), copy every row's folder over ours byte for byte
  * after proving the source digests to what the row pins,
@@ -42,6 +44,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       "from-audit": { type: "string" },
+      add: { type: "string", multiple: true, default: [] },
       strike: { type: "string", multiple: true, default: [] },
     },
     strict: true,
@@ -50,18 +53,24 @@ async function main(): Promise<void> {
   const pinsPath = join(CATALOGUE_ROOT, VENDOR_PINS_FILE);
   const previous = existsSync(pinsPath) ? readVendorPins(pinsPath) : EMPTY_VENDOR_PINS;
 
+  const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
+  const ours = new Set(previous.plugins.map((row) => row.name));
+  const authored = new Set([...onDisk].filter((name) => !ours.has(name)));
+
   let next: VendorPins = previous;
   if (values["from-audit"] !== undefined) {
     const audit = JSON.parse(readFileSync(values["from-audit"], "utf8")) as AuditRun;
     if (!Array.isArray(audit.catalogues) || !Array.isArray(audit.verdicts?.entries)) throw new Error(`${values["from-audit"]} is not an audit.json (no catalogues or verdicts)`);
-    const proposed = pinsFromAudit(audit, previous, values.strike.map(parseStrike));
+    const proposed = pinsFromAudit(audit, previous, { strikes: values.strike.map(parseStrike), add: values.add.map(parseAdd), authored });
     next = proposed.pins;
     for (const skipped of proposed.skipped) progress(`  left out ${skipped.source}/${skipped.name}: ${skipped.reason}`);
+    for (const candidate of proposed.candidates) progress(`  passes, not added: ${candidate.source}/${candidate.name}`);
   } else if (values.strike.length > 0) {
     throw new Error("--strike is applied when the pins are rewritten from an audit; pass --from-audit, or edit vendor.json's 'struck' list by hand");
+  } else if (values.add.length > 0) {
+    throw new Error("--add takes an entry an audit passed; pass --from-audit");
   }
 
-  const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
   const plan = planTree(previous, next, onDisk);
 
   const scratch = mkdtempSync(join(tmpdir(), "stigmer-catalogue-sync-"));
@@ -117,6 +126,12 @@ async function main(): Promise<void> {
   progress(`synced: ${copied} folder${copied === 1 ? "" : "s"} copied, ${unchanged} unchanged, ${plan.deletions.length} removed; ${settled.plugins.length} vendored, ${names.size - settled.plugins.length} authored, ${settled.struck.length} struck`);
 }
 
+/** `source/name` from the command line. */
+function parseAdd(value: string): string {
+  if (!/^[^/]+\/[^/]+$/.test(value)) throw new Error(`--add expects 'source/name', got '${value}'`);
+  return value;
+}
+
 /** `source/name=reason` from the command line. */
 function parseStrike(value: string): VendorStrike {
   const eq = value.indexOf("=");
@@ -136,7 +151,7 @@ function progress(message: string): void {
   process.stderr.write(`${message}\n`);
 }
 
-main().catch((error: unknown) => {
+await main().catch((error: unknown) => {
   process.stderr.write(`sync: ${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);
 });

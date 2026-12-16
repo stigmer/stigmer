@@ -189,6 +189,19 @@ describe("EditResourceYamlDialog — what applying will do", () => {
     expect(screen.queryByText(/Applying will/)).toBeNull();
   });
 
+  it("names the current slug when the document's slug was renamed away from", () => {
+    editState = { target: { action: "renamed", slug: "test-bot", currentSlug: "support-bot" } };
+    renderDialog();
+    expect(
+      screen.getByText(
+        "test-bot was renamed to support-bot. Set metadata.slug to support-bot to apply.",
+      ),
+    ).toBeTruthy();
+    // The server has the last word, so the preview does not block Apply.
+    const apply = screen.getByRole("button", { name: "Apply changes" }) as HTMLButtonElement;
+    expect(apply.disabled).toBe(false);
+  });
+
   it("reads a new resource as a create", () => {
     editState = { target: { action: "create", slug: "second-bot" } };
     renderDialog();

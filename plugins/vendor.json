@@ -2,14 +2,17 @@
   "sources": {
     "cursor-plugins": {
       "repo": "cursor/plugins",
-      "commit": "1f84288b2c047b6d39952da23f51cf486f3b2f7a"
+      "marketplace": ".cursor-plugin/marketplace.json",
+      "commit": "ddb8f8d2a0ba1b73f23431b5f03c80a3dfc6a108"
     },
     "claude-code-plugins": {
       "repo": "anthropics/claude-code",
+      "marketplace": ".claude-plugin/marketplace.json",
       "commit": "6ce37e9f464cf75d172754ba70a42e01c3d876e9"
     },
     "codex-plugins": {
       "repo": "openai/plugins",
+      "marketplace": ".agents/plugins/marketplace.json",
       "commit": "1dc195897af4161d039b80d8471ec0a10c9bbc89"
     }
   },
@@ -166,7 +169,7 @@
       "source": "cursor-plugins",
       "path": "third_party/excalidraw",
       "licence": "LICENSE",
-      "digest": "299c0c061725e66ee2196c16343d435b2c1de66ddfd00f03f43d72a95f6034df"
+      "digest": "7ee5be935127ff55634304af8de5a0faa6454ddb92eafb26ba7a59582d8b69b7"
     },
     {
       "name": "expo",
@@ -215,7 +218,7 @@
       "source": "cursor-plugins",
       "path": "grok-voice",
       "licence": "LICENSE",
-      "digest": "c23bbe69ba2c296a8b3b27fc18d342d97268fd7672c844784e0021c5c3cb63fd"
+      "digest": "7a6e9351383ef3abd384f9d5fd68afa62d8443959a09d264f4c7295ffe17aee8"
     },
     {
       "name": "guru",
@@ -369,7 +372,7 @@
       "source": "cursor-plugins",
       "path": "third_party/statsig",
       "licence": "LICENSE",
-      "digest": "a715124d5335489e8fa6e79bdfa77828591b73bd958721efe2ba6bb177af5557"
+      "digest": "5c1e8ec82f7d954c7a238d472da5bd82ceff81a45303b17cbd054353f09db977"
     },
     {
       "name": "supabase",
@@ -411,7 +414,7 @@
       "source": "cursor-plugins",
       "path": "third_party/todoist",
       "licence": "LICENSE",
-      "digest": "fc83f53221083dc5cb554062c27ad570644e71eed5185c72eb5edc9a4d28f94b"
+      "digest": "1d36101e1d7af898fa39750b4b5bab343591a4fb19a0e2cba3db5054759cd223"
     },
     {
       "name": "typeform",
@@ -445,12 +448,22 @@
   "struck": [
     {
       "source": "cursor-plugins",
+      "name": "dyl-stack",
+      "reason": "carries a .gitignore, which npm consumes as packing rules rather than publishing, so the released package would not be the tree; enters when the plugin selection leaves ignore files out of the archive"
+    },
+    {
+      "source": "cursor-plugins",
       "name": "google-cloud-bigquery",
       "reason": "asks for OAuth only at the tool call, against a login server (accounts.google.com) that does not register clients dynamically; nothing at save or at connect can see the challenge, and Sign in could not complete; enters when Stigmer holds an OAuth app registered with Google"
     },
     {
       "source": "cursor-plugins",
       "name": "orchestrate",
+      "reason": "carries a .gitignore, which npm consumes as packing rules rather than publishing, so the released package would not be the tree; enters when the plugin selection leaves ignore files out of the archive"
+    },
+    {
+      "source": "cursor-plugins",
+      "name": "pstack",
       "reason": "carries a .gitignore, which npm consumes as packing rules rather than publishing, so the released package would not be the tree; enters when the plugin selection leaves ignore files out of the archive"
     }
   ]

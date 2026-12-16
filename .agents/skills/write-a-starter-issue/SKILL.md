@@ -138,9 +138,18 @@ A first reply comes within two business days, the promise in "Start here".
   thank the author, offer another issue, and close the pull request kindly.
   Nobody's work is refused on a technicality, and nobody's claim is taken from
   them.
-- **The claimant goes quiet**: ask on the issue whether they are still on it. Do
-  not reassign without their word or a long silence; say on the issue what
-  happens next either way.
+- **The claimant goes quiet**: after two weeks with no word and no pull request,
+  ask on the issue:
+
+  <!-- prettier-ignore -->
+  ```markdown
+  @<login>, are you still working on this one? No pressure either way. If you'd rather leave it, say so and someone else can take it. If we don't hear from you in a week, we'll free it, and you're welcome to take it again if it's still open.
+  ```
+
+  Keep the first sentence word for word: it is how the question is recognised
+  later. After a week with no answer, or as soon as they give it up, remove the
+  assignee and say the issue is free again. If they say they're still on it,
+  thank them and leave it with them.
 
 The pull request then gets the outside-contributor review in
 `.agents/skills/review-pull-request/SKILL.md` ("When a review is needed"), and
@@ -174,8 +183,3 @@ walked, filed and answered as above, from the same template, except:
 - **Labelled `help wanted`**, never both labels.
 - **A claim**: no limit of one at a time. Someone without a merge yet is
   welcomed and pointed to a starter issue first.
-
-## 7. Not covered here
-
-A timed release of a quiet claim is promised in "Start here" only once something
-keeps it.
