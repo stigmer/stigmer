@@ -121,6 +121,7 @@ describe("cutToBound", () => {
     expect(totalIn(`${line}\n${line}\n`)).toBe(2);
     expect(totalIn(`${line}\n${line}`)).toBe(2);
     expect(totalIn(line)).toBe(1);
+    expect(totalIn(`\n${line}\n${line}`), "a blank first line is a line").toBe(3);
   });
 
   it("cuts a single long line by characters, within the bound", () => {
