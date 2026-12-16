@@ -117,20 +117,24 @@ function graphql(query, variables, api) {
 const THREADS = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) {
     pageInfo { hasNextPage endCursor }
-    nodes { id isResolved comments(first: 1) { nodes { body url pullRequestReview { id } } } }
+    nodes { id isResolved comments(first: 1) { nodes { body url pullRequestReview { id } } } newest: comments(last: 1) { nodes { pullRequestReview { id } } } }
   } } }
 }`;
 
-/** The pull request's review threads: `{ id, resolved, review, body, url }`, the last three from the comment that opened each. */
+/**
+ * The pull request's review threads: `{ id, resolved, review, body, url, last }`.
+ * `review`, `body` and `url` are the comment's that opened each, and `last` is the
+ * review its newest comment was posted with, which says who spoke last.
+ */
 export function readThreads(repo, number, api = gh) {
   const [owner, name] = repo.split("/");
   const threads = [];
   let after = null;
   do {
     const page = graphql(THREADS, { owner, name, number, after }, api).repository.pullRequest.reviewThreads;
-    for (const { id, isResolved, comments } of page.nodes) {
+    for (const { id, isResolved, comments, newest } of page.nodes) {
       const first = comments.nodes[0];
-      threads.push({ id, resolved: isResolved, review: first?.pullRequestReview?.id, body: first?.body ?? "", url: first?.url });
+      threads.push({ id, resolved: isResolved, review: first?.pullRequestReview?.id, body: first?.body ?? "", url: first?.url, last: newest.nodes[0]?.pullRequestReview?.id });
     }
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
   } while (after);

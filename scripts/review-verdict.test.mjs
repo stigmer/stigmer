@@ -868,7 +868,7 @@ test("a request for changes is withdrawn only with an answer to every open findi
 test("settling with nothing to say finishes the closing steps of an earlier run", () => {
   const replaced = opened();
   const first = opened();
-  const fixed = by("owner", fixCheck({ reviewed: REVIEWED }));
+  const fixed = by("owner", fixCheck({ reviewed: REVIEWED }), { state: "APPROVED" });
   const theirs = by("partner", review({ verdict: "changes-needed", findings: [CRASH] }), { state: "CHANGES_REQUESTED" });
   const w = world({ reviews: [theirs, replaced, first, fixed], threads: [thread("T0", replaced, 3), thread("T1", first, 1), thread("T2", first, 2, { resolved: true }), thread("T3", first, 3), { ...thread("X", first, 1), review: "a person's" }] });
   const result = settle(PR, w.lookups);
@@ -876,6 +876,40 @@ test("settling with nothing to say finishes the closing steps of an earlier run"
   assert.deepEqual(w.did.posted, []);
   assert.deepEqual(w.did.resolved, ["T1", "T0"], "the minor finding and a person's own thread stay open");
   assert.deepEqual(w.did.dismissed, [[theirs.id, "Nothing is left to change: https://example.test/r"]]);
+});
+
+test("settling again closes what a settling answered last and opens what a fix-check left open, and says nothing twice", () => {
+  const first = opened();
+  const still = by("owner", fixCheck({ verdict: "unresolved", reviewed: REVIEWED, answers: [no(1), no(2)] }), { state: "CHANGES_REQUESTED" });
+  const settled = by("owner", "What happened.\n\n<!-- review-settled -->\n");
+  const forged = by("drive-by", "<!-- review-settled -->");
+  const w = world({
+    reviews: [first, still, settled, forged],
+    threads: [thread("T1", first, 1, { resolved: true, last: still.id }), thread("T2", first, 2, { last: settled.id }), thread("T3", first, 3, { last: forged.id })],
+  });
+  assert.equal(settle(PR, w.lookups).exit, 0);
+  assert.deepEqual(w.did.posted, []);
+  assert.deepEqual(w.did.resolved, ["T2"], "a settling by an account without write access closes nothing");
+  assert.deepEqual(w.did.reopened, ["T1"]);
+  // One settled after the fix-check stays closed, and so does one this run answers.
+  const closed = world({ reviews: [first, still, settled], threads: [thread("T1", first, 1, { resolved: true, last: settled.id }), thread("T2", first, 2, { resolved: true, last: still.id })] });
+  settle({ ...PR, answers: [{ finding: 2, note: "Filed." }] }, closed.lookups);
+  assert.deepEqual(closed.did.reopened, []);
+  // Nor is a thread that is open already, or one its author closed before any fix-check spoke in it.
+  const open = world({ reviews: [first, still], threads: [thread("T1", first, 1, { last: still.id })] });
+  settle(PR, open.lookups);
+  assert.deepEqual(open.did.reopened, []);
+  const early = world({ reviews: [first], threads: [thread("T1", first, 1, { resolved: true, last: first.id })] });
+  settle(PR, early.lookups);
+  assert.deepEqual(early.did.reopened, []);
+});
+
+test("the maintainer whose request was answered can withdraw it too, when the first try failed", () => {
+  const theirs = by("partner", changesNeeded(), { state: "CHANGES_REQUESTED" });
+  const answered = by("owner", fixCheck({ reviewed: REVIEWED }), { url: "https://example.test/fix" });
+  const w = world({ reviews: [theirs, answered], author: "owner", account: "partner" });
+  assert.equal(settle(PR, w.lookups).exit, 0);
+  assert.deepEqual(w.did.dismissed, [[theirs.id, "Nothing is left to change: https://example.test/fix"]]);
 });
 
 // ─── The permission lookup, and the rerun ───────────────────────────────

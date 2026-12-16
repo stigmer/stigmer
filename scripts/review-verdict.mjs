@@ -53,7 +53,8 @@
  * author has write access to the repository and it was submitted; a draft is
  * nobody's word yet. A verdict GitHub shows as dismissed still says what was
  * found, so it stays in the chain, but a dismissed `approve` or `resolved`
- * approves nothing.
+ * approves nothing. GitHub reruns no check on a dismissal, so `Review verdict`
+ * turns red only at its next run: disarm an armed merge when dismissing.
  *
  * The digest binds the verdict to what the reviewer read, not to a commit:
  *   - the change: `git patch-id --verbatim` of the diff from the merge base
@@ -137,8 +138,10 @@
  * A fix-check is posted only when it continues the newest verdict by a writer
  * and answers exactly the open blocking findings. `--answers-file` holds
  *   [{ "finding": 3, "note": "Fixed in abc1234." }]
- * and `--settle` with neither it nor `--lift` closes what the verdicts already
- * answered, for a run whose last steps failed.
+ * and `--settle` with neither it nor `--lift` takes again the steps an earlier
+ * run failed after it posted: it closes each thread a verdict or a settling
+ * answered last, opens again one a fix-check left open, and withdraws the
+ * requests the newest verdict leaves nothing of.
  *
  * Exit: 0 current (for --status) or done (for --write and --settle); 1 not
  * current, the input was refused, or a step after the posting failed (the
@@ -755,13 +758,13 @@ function attempt(steps) {
 }
 
 const closing = (threads, look) => threads.filter((thread) => thread && !thread.resolved).map((thread) => ({ what: `close ${thread.url}`, act: () => look.resolve(thread.id) }));
+const reopening = (threads, look) => threads.filter((thread) => thread?.resolved).map((thread) => ({ what: `open ${thread.url} again`, act: () => look.reopen(thread.id) }));
 const lifting = (requests, message, look) => requests.map((request) => ({ what: `withdraw ${request.url}`, act: () => look.dismiss(request.id, message) }));
 
-/** Withdraws the other accounts' requests once the newest verdict leaves nothing to change. The posting account's own went when it approved. */
-function liftOthers({ after, reviews, trusted, account }, look) {
+/** Withdraws the requests still standing once the newest verdict leaves nothing to change. An account that approved has none. */
+function liftAnswered({ after, reviews, trusted }, look) {
   if (after.state !== "current") return [];
-  const others = outstandingRequests(reviews, trusted).filter((request) => request.author !== account);
-  return lifting(others, `Nothing is left to change: ${after.review.url}`, look);
+  return lifting(outstandingRequests(reviews, trusted), `Nothing is left to change: ${after.review.url}`, look);
 }
 
 /** Why a fix-check cannot continue the pull request's chain as it stands, or undefined when it can. */
@@ -858,8 +861,8 @@ export function postVerdict({ repo, number, dir, output, words, reviewedHead, re
   const replaced = standing.filter((thread) => after.replaced?.includes(thread.review));
   const failed = attempt([
     ...closing([...threadsOf(true), ...replaced], look),
-    ...threadsOf(false).filter((thread) => thread?.resolved).map((thread) => ({ what: `open ${thread.url} again`, act: () => look.reopen(thread.id) })),
-    ...liftOthers({ after, reviews: all, trusted, account }, look),
+    ...reopening(threadsOf(false), look),
+    ...liftAnswered({ after, reviews: all, trusted }, look),
   ]);
   const lines = [...(draft.line ? [draft.line] : []), `posted ${fix ? "fix-check " : ""}${output.verdict} on ${repo}#${number} at ${pr.headRefOid.slice(0, 10)}: ${posted.url}`];
   if (failed.length > 0) lines.push(...failed, "the verdict is posted and counts; run --settle with nothing else to try the closing steps again");
@@ -890,8 +893,8 @@ function settleProblems(answers, findings) {
  * Says what was done about findings no later reading will answer: replies in
  * each one's thread, as one review, and closes it. `lift` is the reason for
  * withdrawing this script's outstanding requests for changes, and needs an
- * answer to every finding still open. Closes, too, whatever the verdicts have
- * already answered. Writes no verdict, so the state stays as it was.
+ * answer to every finding still open. Takes again, too, any step an earlier run
+ * failed after it posted. Writes no verdict, so the state stays as it was.
  */
 export function settle({ repo, number, dir, answers = [], lift }, lookups = {}) {
   const look = { ...LOOKUPS, ...lookups };
@@ -922,11 +925,14 @@ export function settle({ repo, number, dir, answers = [], lift }, lookups = {}) 
 
   const fixed = now.findings.filter((f) => f.severity === "blocking" && !now.open.includes(f));
   const done = [...told.map(({ finding }) => finding), ...fixed].map((finding) => threadOf(threads, finding));
-  const replaced = threads.filter((thread) => now.replaced.includes(thread.review));
-  const steps = closing([...new Set([...done, ...replaced])], look);
+  const settling = new Set(reviews.filter((review) => review.body.includes(SETTLED) && trusted(review.author)).map((review) => review.id));
+  const over = threads.filter((thread) => now.replaced.includes(thread.review) || settling.has(thread.last));
+  // A fix-check that spoke last in a thread left its finding open, unless it is among the done.
+  const left = now.open.map((finding) => threadOf(threads, finding)).filter((thread) => thread?.last === now.review.id && now.review.kind === "fix-check" && !done.includes(thread));
+  const steps = [...closing([...new Set([...done, ...over])], look), ...reopening(left, look)];
   const requests = lift === undefined ? [] : outstandingRequests(reviews, trusted);
-  const failed = attempt([...steps, ...lifting(requests, lift, look), ...(lift === undefined ? liftOthers({ after: now, reviews, trusted, account: look.viewer() }, look) : [])]);
-  lines.push(`${steps.length} thread(s) to close, ${requests.length} request(s) for changes to withdraw, ${failed.length} failed`, ...failed);
+  const failed = attempt([...steps, ...lifting(requests, lift, look), ...(lift === undefined ? liftAnswered({ after: now, reviews, trusted }, look) : [])]);
+  lines.push(`${steps.length} thread(s) to close or open again, ${requests.length} request(s) for changes to withdraw, ${failed.length} failed`, ...failed);
   return { exit: failed.length > 0 ? 1 : 0, lines };
 }
 

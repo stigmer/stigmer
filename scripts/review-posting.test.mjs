@@ -60,17 +60,17 @@ test("reviews are read oldest first by when they were submitted, with a draft la
 });
 
 test("threads are read to the last page, each by the comment that opened it", () => {
-  const node = (id, over = {}) => ({ id, isResolved: false, comments: { nodes: [{ body: "text", url: "u", pullRequestReview: { id: "R1" } }] }, ...over });
-  const pages = { none: { nodes: [node("T1")], pageInfo: { hasNextPage: true, endCursor: "next" } }, next: { nodes: [node("T2", { isResolved: true }), node("T3", { comments: { nodes: [] } })], pageInfo: { hasNextPage: false } } };
+  const node = (id, over = {}) => ({ id, isResolved: false, comments: { nodes: [{ body: "text", url: "u", pullRequestReview: { id: "R1" } }] }, newest: { nodes: [{ pullRequestReview: { id: "R2" } }] }, ...over });
+  const pages = { none: { nodes: [node("T1")], pageInfo: { hasNextPage: true, endCursor: "next" } }, next: { nodes: [node("T2", { isResolved: true }), node("T3", { comments: { nodes: [] }, newest: { nodes: [] } })], pageInfo: { hasNextPage: false } } };
   const api = (_args, input) => {
     const { variables } = JSON.parse(input);
     assert.deepEqual([variables.owner, variables.name, variables.number], ["o", "r", 7]);
     return JSON.stringify({ data: { repository: { pullRequest: { reviewThreads: pages[variables.after ?? "none"] } } } });
   };
   assert.deepEqual(readThreads("o/r", 7, api), [
-    { id: "T1", resolved: false, review: "R1", body: "text", url: "u" },
-    { id: "T2", resolved: true, review: "R1", body: "text", url: "u" },
-    { id: "T3", resolved: false, review: undefined, body: "", url: undefined },
+    { id: "T1", resolved: false, review: "R1", body: "text", url: "u", last: "R2" },
+    { id: "T2", resolved: true, review: "R1", body: "text", url: "u", last: "R2" },
+    { id: "T3", resolved: false, review: undefined, body: "", url: undefined, last: undefined },
   ]);
 });
 

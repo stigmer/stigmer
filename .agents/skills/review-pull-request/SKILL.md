@@ -100,6 +100,9 @@ checks.
     run;
   - blocking findings, security ones included, are asked of the author in the
     review, and nobody pushes to their branch;
+  - a reply that disputes a finding is answered in its thread, with or without a
+    push: why it stands, or that they are right, and then a fix-check, which
+    reads your reply and can resolve it;
   - their next push gets a fix-check. A blocking finding that push still leaves
     open becomes an issue, linked in its thread by step 6's `--settle` with
     `--lift`, and the pull request merges on green. Three kinds are the
@@ -130,7 +133,7 @@ guidance says otherwise follows that.
    - `current`: nothing more.
    - `missing`: the one full review, steps 2 to 4. It is missing when no review
      exists, when a fix-check answered `needs-review`, or when the approval was
-     dismissed on GitHub.
+     dismissed on GitHub (disarm an armed merge then: no check reruns).
    - `stale`: a fix-check, steps 2 to 4 with step 3's fix-check prompt. A push
      moved the change past the newest verdict.
    - `changes-needed`: fix first (step 5), then a fix-check. A blocking finding
@@ -216,11 +219,9 @@ guidance says otherwise follows that.
    run step 6's command with nothing else to try those steps again. Never write
    a verdict by hand, and never post one the reader did not give.
 
-   Post every verdict, as soon as it arrives and before you act on any finding:
-   an `approve` whose minor findings you are about to fix, and every
-   `changes-needed` and `unresolved`. The reviews are the only record of what
-   each reading found, and a verdict fixed without being posted is lost to
-   everyone who later asks what the reviews catch. A verdict the script refuses
+   Post every verdict, as soon as it arrives and before you act on any finding,
+   an `approve` whose minor findings you are about to fix included. The reviews
+   are the only record of what each reading found. A verdict the script refuses
    because the change moved during the reading cannot be posted: run the same
    kind of reading again on the new head. One refused for its shape goes back to
    a new reader of the same kind.
@@ -230,8 +231,7 @@ guidance says otherwise follows that.
    - On `approve` or `resolved`, the pull request is ready for its merge.
    - On `changes-needed` or `unresolved`, fix each open blocking finding (any
      minor one too, if you choose), verify, push, and run the fix-check (steps 2
-     to 4). A finding you judge wrong is answered in its thread, with the
-     reason; the fix-check reads that reply and judges it.
+     to 4). Answer one you judge wrong in its thread; the fix-check judges that.
    - After an `approve` or a `resolved`, you may still push: its minor findings,
      a red `Gate` fixed. Disarm an armed merge first
      (`gh pr merge <n> -R <owner/repo> --disable-auto`), push, run the
@@ -240,11 +240,11 @@ guidance says otherwise follows that.
    - On `needs-review`, run the one new full review (steps 2 to 4), which
      restarts the chain.
 
-   No full review follows the first except after a `needs-review` or an
-   `invalid` chain (step 1). When two fix-checks in a row answer the same
-   finding `unresolved`, stop: the finding or its fix is the maintainer's call.
-   Hand it back with the finding and both answers, and run no third fix-check
-   for it until they rule.
+   No full review follows the first except after a `needs-review`, a dismissed
+   approval or an `invalid` chain (step 1). When two fix-checks in a row answer
+   the same finding `unresolved`, stop: the finding or its fix is the
+   maintainer's call. Hand it back with the finding and both answers, and run no
+   third fix-check for it until they rule.
 
 6. **Give every thread its ending, before the merge.** A fix-check closes the
    blocking findings it answers. Whatever it will not answer (a minor finding, a
