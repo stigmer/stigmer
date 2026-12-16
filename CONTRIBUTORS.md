@@ -23,6 +23,5 @@ and here once the advisory is public.
 
 ## Contributors
 
-Nobody yet. The [Beta page](https://stigmer.ai/docs/beta#the-bar-for-lifting-beta)
-has four tasks to be first with, and a bug report, a doc fix or an idea counts
-just as much.
+- [@Pavanmandavilli](https://github.com/Pavanmandavilli) (code): kept the Evals
+  command slug intact on mobile (#3770)
