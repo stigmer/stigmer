@@ -28,6 +28,7 @@ import {
 import { CliExitError, ExitCode, UsageError } from "../../errors/index.js";
 import { CommandResult, type OutputFlags, renderResult } from "../../output/index.js";
 import { addResultFlags, resultFormat } from "../shared.js";
+import { refuseStandaloneWrite } from "./write.js";
 
 export function addContextCommands(context: Command): void {
   const show = context
@@ -62,6 +63,7 @@ function buildShow(config: Config): CommandResult {
 }
 
 async function runSet(flags: OutputFlags & { org?: string }): Promise<void> {
+  refuseStandaloneWrite();
   const org = flags.org;
   if (org === undefined) {
     throw new UsageError(
