@@ -43,6 +43,11 @@ export {
   type UseSavedNoticeReturn,
 } from "./SaveButton.js";
 export {
+  NameTaken,
+  type NameTakenKind,
+  type NameTakenProps,
+} from "./NameTaken.js";
+export {
   ReadOnlyField,
   ReadOnlyFields,
   type ReadOnlyFieldProps,

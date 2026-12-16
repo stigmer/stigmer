@@ -17,6 +17,7 @@
 import { useCallback, useState } from "react";
 import type { AgentInput, ResourceRef } from "@stigmer/client";
 import { StigmerError } from "@stigmer/client";
+import { isNameTaken } from "../../internal/name-taken.js";
 import { serverSentence } from "../../internal/server-words.js";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Example } from "@stigmer/examples";
@@ -80,11 +81,6 @@ export interface UseStartFromExampleReturn {
 /** The agent's reference as the server stored it, falling back to what was asked. */
 function refOf(agent: Agent, org: string, slug: string): ResourceRef {
   return { org: agent.metadata?.org || org, slug: agent.metadata?.slug || slug };
-}
-
-/** Whether the server refused because the name is taken. */
-function nameTaken(error: unknown): boolean {
-  return error instanceof StigmerError && error.code === "already-exists";
 }
 
 /** What a failed pick says: who may, for a refusal; the server's own words otherwise. */
@@ -160,7 +156,7 @@ export function useStartFromExample(org: string): UseStartFromExampleReturn {
         try {
           made = await stigmer.agent.create(input);
         } catch (error) {
-          if (!nameTaken(error)) throw error;
+          if (!isNameTaken(error)) throw error;
           // Taken: use the agent of that name as it is, never written over.
           made = await stigmer.agent.getByReference({ org, slug: agent.slug });
         }
@@ -199,7 +195,7 @@ export function useStartFromExample(org: string): UseStartFromExampleReturn {
             });
             return { example: undefined, agentRef: refOf(made, org, slug), agentName: made.metadata?.name || name, files: [], message: undefined };
           } catch (error) {
-            if (!nameTaken(error)) throw error;
+            if (!isNameTaken(error)) throw error;
           }
         }
         setFailure({

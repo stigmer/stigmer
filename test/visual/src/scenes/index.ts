@@ -78,7 +78,7 @@ import { channelAppsScene } from "./channel-app.tsx";
 import { oauthAppsScene, serviceAccountsScene } from "./access.tsx";
 import { conversationsScene, conversationsStateScene } from "./conversations.tsx";
 import { agentEnvironmentScene, environmentNewScene, runSettingsScene } from "./environment.tsx";
-import { routineDetailScene, routineNewFailedScene, routineNewScene, triageRoutineScene } from "./routine.tsx";
+import { routineDetailScene, routineNewRefusedScene, routineNewScene, triageRoutineScene } from "./routine.tsx";
 import { agentNewScene, libraryFirstAgentScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
 import { modelSelectorScene } from "./settings.tsx";
 import {
@@ -297,6 +297,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-new-step-two": () => agentNewScene(),
   "agent-new-creating": () => agentNewScene(false, "creating"),
   "agent-new-refused": () => agentNewScene(false, "refused"),
+  "agent-new-taken": () => agentNewScene(false, "taken"),
   "skill-upload-first": () => skillUploadScene(),
   "skill-upload-dragover": skillUploadDragScene,
   "skill-upload-member": () => skillUploadScene(true),
@@ -423,7 +424,8 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "routine-api-participant": () => triageRoutineScene("api"),
   "routine-history-alerting": () => triageRoutineScene("history"),
   "routine-new-message-empty": () => routineNewScene(),
-  "routine-new-failed": routineNewFailedScene,
+  "routine-new-failed": () => routineNewRefusedScene("agent-gone"),
+  "routine-new-taken": () => routineNewRefusedScene("taken"),
   "routine-edit-cadence": () => routineDetailScene("disabled"),
   "routine-run-dialog": () => routineDetailScene("history"),
   "environment-new": () => environmentNewScene(),

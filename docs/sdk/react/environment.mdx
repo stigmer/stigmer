@@ -302,14 +302,20 @@ function EnvironmentPage({ onOpen }: { onOpen: (href: string) => void }) {
 
 Single-page form for creating an Environment.
 
+A name the organization already has is refused, nothing existing changes,
+and the form says so under Name with a link to the Environment that has it
+(`environmentHref`).
+
 **Props** — `EnvironmentFormProps`
 
 <TypeTable
   type={{
     className: { type: "string", description: "Additional CSS class names for the root form element." },
+    environmentHref: { type: "(ref: ResourceRef) => string", description: "The address of an Environment of this organization, in the host's routing: when the name is already taken, \"Open it\" links there. `ref.org` is `org` as given. No link when omitted." },
     onCancel: { type: "() => void", description: "Fired when the person cancels." },
     onCreated: { type: "(environment: Environment) => void", description: "Fired with the created Environment after a successful submit." },
     org: { type: "string", description: "Organization id the Environment is created in (a slug is also accepted).", required: true },
+    renderLink: { type: "RenderLink", description: "Draws that link; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
   }}
 />
 
@@ -318,6 +324,7 @@ function NewEnvironmentPage({ onOpen }: { onOpen: (href: string) => void }) {
   return (
     <EnvironmentForm
       org="acme"
+      environmentHref={({ slug }) => `/library/environments/${slug}`}
       onCreated={(environment) => onOpen(`/library/environments/${environment.metadata?.slug}`)}
       onCancel={() => onOpen("/library/environments")}
     />

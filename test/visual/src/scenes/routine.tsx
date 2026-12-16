@@ -44,7 +44,7 @@ import {
   VARIANCE_REPORTER,
   varianceRoutine,
 } from "../docs-fixtures.ts";
-import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
+import { ACCOUNT, nameTakenRefusal, ORGANIZATION } from "../fixtures.ts";
 import { serviceAccountServer } from "./access.tsx";
 import type { Drawing } from "./drawing.ts";
 
@@ -217,17 +217,21 @@ export function triageRoutineScene(state: "api" | "history"): Drawing {
   };
 }
 
-/** New routine filled in and sent, refused by the server: the one failure line the form draws today. */
-export function routineNewFailedScene(): Drawing {
+/**
+ * New routine filled in and sent, refused by the server: because the name is
+ * taken (said under it), or because the agent was deleted meanwhile (said
+ * above the buttons, as any other refusal is).
+ */
+export function routineNewRefusedScene(why: "taken" | "agent-gone"): Drawing {
   const routes = routineRoutes(variancePage(false));
   return {
     inOrganization: true,
     routes: (router) => {
       routes(router);
-      // The form sends the routine as an apply.
       router.service(RoutineCommandController, {
-        apply: () => {
-          throw new ConnectError("a routine named daily-variance-report already exists in acme", Code.AlreadyExists);
+        create: () => {
+          if (why === "taken") throw nameTakenRefusal("Routine", "daily-variance-report", "rtn_00000000000000000000000001");
+          throw new ConnectError("Agent not found: variance-reporter", Code.NotFound);
         },
       });
     },
@@ -239,7 +243,7 @@ export function routineNewFailedScene(): Drawing {
             title="New routine"
             description="Start an agent on a schedule, by hand, or from another system."
           />
-          <RoutineForm org={ORG_SLUG} onCancel={() => {}} />
+          <RoutineForm org={ORG_SLUG} routineHref={({ org, slug }) => `/library/routines/${org}/${slug}`} onCancel={() => {}} />
         </>,
       ),
   };

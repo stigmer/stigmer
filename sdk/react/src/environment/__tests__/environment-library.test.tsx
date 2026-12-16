@@ -13,7 +13,9 @@
  *   offered where the server has not said;
  * - the form starts limited, with the registries and code hosts allowed
  *   and no host, where the server can limit networking, and unrestricted
- *   where it cannot or has not said; it creates what was typed;
+ *   where it cannot or has not said; it creates what was typed, and says a
+ *   taken name at the name, in the kit's words, with a way to the one that
+ *   has it;
  * - the detail view shows its pencils only to an editor, saves a section
  *   by mask, and shows a refused save under the section;
  * - a refused delete's toast carries the server's sentence naming what
@@ -57,7 +59,7 @@ vi.mock("../../feedback/toast.js", () => ({ toast: toastMock }));
 import { useCanCreateEnvironment } from "../useCanCreateEnvironment";
 import { useUpdateEnvironment } from "../useUpdateEnvironment";
 import { NetworkingFields, PackagesFields, EMPTY_PACKAGES_DRAFT, type NetworkingDraft } from "../EnvironmentFields";
-import { EnvironmentForm, startingNetworkOf } from "../EnvironmentForm";
+import { EnvironmentForm, startingNetworkOf, type EnvironmentFormProps } from "../EnvironmentForm";
 import { EnvironmentDetailView } from "../EnvironmentDetailView";
 import { describeNetworkShort, describePackagesShort } from "../environmentColumns";
 import { useDeleteResource } from "../../resource-detail/useDeleteResource";
@@ -246,10 +248,11 @@ describe("EnvironmentForm", () => {
   async function renderForm(
     environments?: { applies: boolean; limitedNetworking: boolean; packages: boolean },
     refuseCreate?: { code: Code; message: string },
+    props: Partial<EnvironmentFormProps> = {},
   ) {
     const captured = fresh();
     const onCreated = vi.fn();
-    render(<EnvironmentForm org={ORG} onCreated={onCreated} />, {
+    render(<EnvironmentForm org={ORG} onCreated={onCreated} {...props} />, {
       wrapper: providers(clientWith(captured, { ...(environments ? { environments } : {}), ...(refuseCreate ? { refuseCreate } : {}) })),
     });
     await screen.findByRole("form", { name: "New environment" });
@@ -294,16 +297,27 @@ describe("EnvironmentForm", () => {
     expect(sent?.spec?.packages?.pip).toEqual(["pandas", "sqlalchemy==2.0.30"]);
   });
 
-  it("says a name the organization already holds under the Name field", async () => {
-    await renderForm(undefined, { code: Code.AlreadyExists, message: "an environment named data-science already exists in acme" });
+  it("says a name the organization already holds under the Name field, in the kit's words, with the focus on it", async () => {
+    await renderForm(
+      undefined,
+      { code: Code.AlreadyExists, message: "Environment already exists: slug 'data-science' in org 'acme' (id: env_01example)" },
+      { environmentHref: ({ org, slug }) => `/environments/${org}/${slug}` },
+    );
     const name = screen.getByRole("textbox", { name: "Name" });
-    fireEvent.change(name, { target: { value: "data-science" } });
+    fireEvent.change(name, { target: { value: "Data Science" } });
     fireEvent.click(screen.getByRole("button", { name: "Create environment" }));
 
-    const said = await screen.findByText(/already exists in acme/);
+    const said = await screen.findByText(`${ORG} already has an environment named data-science.`);
     expect(name.getAttribute("aria-invalid")).toBe("true");
-    expect(name.getAttribute("aria-describedby")).toBe(said.closest("[id]")?.id);
+    expect(name.getAttribute("aria-describedby")).toBe(said.id);
+    expect(document.activeElement).toBe(name);
+    expect(screen.queryByText(/env_01example/)).toBeNull();
     expect(screen.queryByText("Couldn't create the environment.")).toBeNull();
+    expect(screen.getByRole("link", { name: "Open it" }).getAttribute("href")).toBe(`/environments/${ORG}/data-science`);
+
+    fireEvent.change(name, { target: { value: "Data Science 2" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(name.getAttribute("aria-invalid")).not.toBe("true");
   });
 
   it("says any other refusal as the form's failure, above its acts", async () => {
