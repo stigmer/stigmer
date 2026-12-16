@@ -116,8 +116,9 @@ afterEach(() => {
 });
 
 describe("streamAgentRun", () => {
-  it("drives the NDJSON renderer for --json and ends in the epilogue with the driver's result", async () => {
-    const result = await streamAgentRun(deps({ outputMode: "json" }));
+  it("drives NDJSON for --json even on a terminal with --bell", async () => {
+    tty.supported = true;
+    const result = await streamAgentRun(deps({ outputMode: "json", bell: true }));
 
     expect(driverDeps().renderer).toBeInstanceOf(NdjsonRenderer);
     expect(driverDeps().sessionId).toBe("ses_1");
@@ -245,10 +246,10 @@ describe("CLI-11 stigmer run ends the way its mode promises", () => {
     download.downloadRunOutputs.mockResolvedValue({ total: 1, downloaded: 1, noOutputs: false });
   });
 
-  it("hands --until turn and the run to watch to the view", async () => {
+  it("hands --until turn, --bell and the run to watch to the view", async () => {
     tty.supported = true;
-    await streamAgentRun(deps({ until: "turn", downloadDir: "./out" }));
-    expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ until: "turn", watchRunId: "run_1", afterTurn: expect.any(Function) }));
+    await streamAgentRun(deps({ until: "turn", bell: true, downloadDir: "./out" }));
+    expect(ink.runInkSession).toHaveBeenCalledWith(expect.objectContaining({ until: "turn", bell: true, watchRunId: "run_1", afterTurn: expect.any(Function) }));
   });
 
   it("saves each turn the view sees end, and of the turns the load found ended only the run it started", async () => {

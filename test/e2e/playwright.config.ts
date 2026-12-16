@@ -43,9 +43,9 @@ import {
  *   visibly without the flag.
  *
  * - **first-hour**: a developer's first hour, sign-up to the agent's first
- *   tool call, as one person across four specs, on the OIDC stack with the
- *   mock model and an OAuth tool server, or on a deployed Stigmer
- *   (helpers/first-hour/target.ts). Run via `make test-e2e-first-hour`, and
+ *   tool call, as one person across the specs in `tests/first-hour`, on the
+ *   OIDC stack with the mock model and an OAuth tool server, or on a deployed
+ *   Stigmer (helpers/first-hour/target.ts). Run via `make test-e2e-first-hour`, and
  *   in CI by ci.first-hour.yaml.
  *
  * - **plugin-manage**: every way to manage a plugin (add, change address,

@@ -535,7 +535,7 @@ backup plugin and CloudNativePG. Anything someone else installed stays. Three
 things outlive the delete, so a restore stays possible: the keys Secret
 `stigmer-keys`, your bucket with the database's archive, and a certificate
 cert-manager issued. A delete while a backup is running waits for it, up to
-about 3 minutes more.
+about 3 minutes more. A Session at work when you delete is stopped, not saved.
 
 To remove the operator too, delete every `Stigmer` first, so it can clean up,
 then:

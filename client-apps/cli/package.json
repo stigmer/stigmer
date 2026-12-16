@@ -80,9 +80,6 @@
   "devDependencies": {
     "@stigmer/design-tokens": "*",
     "@stigmer/react-sdk": "*",
-    "@stryker-mutator/core": "10.0.0",
-    "@stryker-mutator/typescript-checker": "10.0.0",
-    "@stryker-mutator/vitest-runner": "10.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19",
     "ink-testing-library": "^4.0.0",

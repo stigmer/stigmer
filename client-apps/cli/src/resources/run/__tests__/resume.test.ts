@@ -79,10 +79,11 @@ describe("openSession", () => {
       sessionId: "ses_1",
       mode: "",
       outputMode: "json",
+      bell: true,
     });
 
     expect(stream).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionId: "ses_1", org: "acme", runId: "run_1", approveDefault: "" }),
+      expect.objectContaining({ sessionId: "ses_1", org: "acme", runId: "run_1", approveDefault: "", bell: true }),
     );
   });
 
@@ -101,7 +102,7 @@ describe("openSession", () => {
     });
 
     it("replays each stored event as a Managed Agents JSON line with --json", async () => {
-      await openSession({ client, sessionId: "ses_1", mode: "", outputMode: "json" });
+      await openSession({ client, sessionId: "ses_1", mode: "", outputMode: "json", bell: true });
 
       expect(session.events).toHaveBeenCalledWith(client.stigmer, "ses_1");
       expect(stdout.map((line) => JSON.parse(line).type)).toEqual(["user.message", "agent.message", "stigmer.run.status"]);
@@ -128,10 +129,11 @@ describe("openSession", () => {
       sessionId: "ses_1",
       mode: "",
       outputMode: "inline",
+      bell: true,
     });
 
     expect(ink).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionId: "ses_1", org: "acme" }),
+      expect.objectContaining({ sessionId: "ses_1", org: "acme", bell: true }),
     );
   });
 

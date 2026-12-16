@@ -3,7 +3,7 @@
 // flag reaches the dispatch read and checked (`--agent` with a version
 // after @, `--plugin` beside it as the compared plugin or alone as the
 // subject with a digest after @, a repeated --cases-from and --model
-// collect, --tag takes several values and repeats), in the organization
+// collect, --vault repeats, --tag takes several values and repeats), in the organization
 // --org names, with the process's own effects; the dispatch's exit code
 // leaves through a silent CliExitError when it is not 0; a bad option is
 // refused with exit 1 before any call; and `eval cancel` hands the id to
@@ -79,6 +79,10 @@ describe("stigmer eval run", () => {
       "stigmer/claude-sonnet-4-6",
       "--model",
       "claude/claude-sonnet-5",
+      "--vault",
+      "test-keys",
+      "--vault",
+      "acme/accounting",
       "--runs",
       "2",
       "--json",
@@ -96,6 +100,7 @@ describe("stigmer eval run", () => {
         casesFrom: ["refund-policy", "tracker"],
       },
       caseTags: ["smoke", "fast"],
+      vaults: ["test-keys", "acme/accounting"],
       runs: 2,
       targets: [{ modelName: "claude-sonnet-4-6" }, { modelName: "claude-sonnet-5" }],
       json: { kind: "stdout" },
@@ -131,6 +136,10 @@ describe("stigmer eval run", () => {
   });
 
   it.each([
+    [
+      "more than 20 --vault flags",
+      ["--plugin", "thermos", ...Array.from({ length: 21 }).flatMap(() => ["--vault", "test-keys"])],
+    ],
     ["a bad --runs", ["--plugin", "thermos", "--runs", "0"]],
     ["nothing to evaluate", []],
     ["an empty agent version", ["--agent", "support-desk@"]],

@@ -33,6 +33,8 @@ export interface ResolvedAgentExecInput {
   readonly outputMode: RunOutputMode;
   /** On a terminal: return when the person leaves (the default) or when the turn ends. */
   readonly until?: RunUntil;
+  /** Ring the bell for long turns in the live terminal. */
+  readonly bell?: boolean;
   readonly client: BackendClient;
 }
 
@@ -113,6 +115,7 @@ export async function executeResolvedAgent(input: ResolvedAgentExecInput): Promi
     workspaceRoots: localWorkspaceRoots(prepared.resources),
     clearProgress: progress.clear,
     until: input.until ?? "exit",
+    bell: input.bell,
     downloadDir: input.downloadDir,
     progress,
   });

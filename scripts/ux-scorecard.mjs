@@ -36,13 +36,9 @@
  * A case titled from a template (`it.each`, a `${}` title) is matched by its
  * shape: each placeholder stands for any text.
  *
- * With --mutation <dir> (repeatable), the planted-bug line comes from the
- * sweep's own reports, read through scripts/mutation-sweep.mjs's `readRuns`
- * and `summarize`, so the two tools never count differently.
- *
  * Usage:
  *   node scripts/ux-scorecard.mjs --input <dir> [--run] [--smoke] [--visual]
- *       [--mutation <dir>]... [--format text|markdown] [--typescript <dir>]
+ *       [--format text|markdown] [--typescript <dir>]
  * Exit: 0 printed, 2 the script could not judge.
  */
 
@@ -51,7 +47,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync 
 import { basename, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readRuns, summarize } from "./mutation-sweep.mjs";
 import { loadTypeScript } from "./test-integrity.mjs";
 import { holdersOf, readTree } from "./ux-bar.mjs";
 
@@ -216,22 +211,6 @@ export function scoreRows(bar, holders, byFile) {
   });
 }
 
-/** The planted-bug line from the sweep's reports, or undefined with none. */
-export function mutationLine(runs) {
-  if (runs.length === 0) return undefined;
-  const totals = { caught: 0, judged: 0, survived: 0, noCoverage: 0, ignored: 0 };
-  for (const run of runs) {
-    const { counts } = summarize(run.report, run.package ?? "", { confirmed: run.confirmed });
-    const caught = counts.killed + counts.timeout + counts.refuted;
-    totals.caught += caught;
-    totals.judged += caught + counts.survived + counts.noCoverage;
-    totals.survived += counts.survived;
-    totals.noCoverage += counts.noCoverage;
-    totals.ignored += counts.ignored;
-  }
-  return `planted bugs caught: ${totals.caught} of ${totals.judged} (${totals.survived} not noticed, ${totals.noCoverage} never run; ${totals.ignored} disabled with a reason)`;
-}
-
 function truncate(text, width) {
   return text.length > width ? `${text.slice(0, width - 1).trimEnd()}…` : text;
 }
@@ -244,7 +223,7 @@ export function summaryLine(rows) {
 }
 
 /** The table, as text or as Markdown. Pure. */
-export function formatScorecard(rows, { format = "text", mutation } = {}) {
+export function formatScorecard(rows, { format = "text" } = {}) {
   const lines = [];
   if (format === "markdown") {
     lines.push("| Promise | | Held by / open |", "| --- | --- | --- |");
@@ -253,20 +232,18 @@ export function formatScorecard(rows, { format = "text", mutation } = {}) {
   } else {
     for (const r of rows) lines.push(`${r.id}  ${truncate(r.promise, PROMISE_WIDTH).padEnd(PROMISE_WIDTH)}  ${r.cell}`);
   }
-  if (mutation !== undefined) lines.push(mutation);
   lines.push(summaryLine(rows));
   return lines.join("\n");
 }
 
 function parseArgs(argv) {
-  const opts = { input: undefined, run: false, smoke: false, visual: false, mutation: [], format: "text", typescriptDirs: [] };
+  const opts = { input: undefined, run: false, smoke: false, visual: false, format: "text", typescriptDirs: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--input") opts.input = argv[++i];
     else if (arg === "--run") opts.run = true;
     else if (arg === "--smoke") opts.smoke = true;
     else if (arg === "--visual") opts.visual = true;
-    else if (arg === "--mutation") opts.mutation.push(argv[++i]);
     else if (arg === "--format") opts.format = argv[++i];
     else if (arg === "--typescript") opts.typescriptDirs.push(argv[++i]);
     else throw new Error(`unknown argument: ${arg}`);
@@ -313,8 +290,7 @@ function main(argv) {
     : [];
   const real = (p) => (existsSync(p) ? realpathSync(p) : p);
   const rows = scoreRows(bar, holders, resultsByFile(reports, root, real));
-  const mutation = mutationLine(opts.mutation.length > 0 ? readRuns(opts.mutation.map((d) => resolve(d))) : []);
-  console.log(formatScorecard(rows, { format: opts.format, mutation }));
+  console.log(formatScorecard(rows, { format: opts.format }));
   return 0;
 }
 

@@ -1,7 +1,7 @@
 // Pins how `stigmer run` and `stigmer resume` hand the session to the
 // terminal kit (ink.tsx): the view gets the CLI's composer (its commands, `@`
 // over the session's folders, a history per directory) and the words for
-// coming back, and Ink neither exits on Ctrl+C (the view's key) nor goes
+// coming back and the opt-in bell, and Ink neither exits on Ctrl+C (the view's key) nor goes
 // without the kitty keyboard where the terminal offers it. How it ends
 // (CLI-11): under `until: "turn"` it returns once the watched run's turn ends
 // and the host's action for that turn has finished; a turn's action writes
@@ -57,6 +57,12 @@ vi.mock("ink", async (importOriginal) => {
 import { comeBackHint, runInkSession } from "../ink.js";
 
 describe("the live session view", () => {
+  it("gives the view the requested bell setting", async () => {
+    await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "agent", bell: true });
+    const provider = rendered.element as React.ReactElement<{ children: React.ReactElement<Record<string, unknown>> }>;
+    expect(provider.props.children.props).toMatchObject({ bell: true });
+  });
+
   it("gives the view the CLI's composer and its way back, and leaves Ctrl+C to the view", async () => {
     await runInkSession({ client: {} as Stigmer, sessionId: "ses_1", org: "acme", mode: "plan", workspaceRoots: [] });
     expect(rendered.options).toEqual({ exitOnCtrlC: false, kittyKeyboard: { mode: "auto" } });
@@ -64,6 +70,7 @@ describe("the live session view", () => {
     expect(provider.props.deploymentMode).toBe("cloud");
     const view = provider.props.children.props as { mode: string; leaveHint: string; composer: { commands: { name: string }[]; completions: unknown[] } };
     expect(view.mode).toBe("plan");
+    expect(view).not.toMatchObject({ bell: true });
     expect(view.leaveHint).toBe("Come back with `stigmer resume ses_1`.");
     expect(view.composer.commands.map((command) => command.name)).toEqual(["help", "mode", "stop", "exit"]);
     expect(view.composer.completions).toEqual([]);

@@ -114,6 +114,7 @@ then returns its outcome and exit code (module header).
   type={{
     approveDefault: { type: "\"approve\" | \"deny\"", description: "How an ask is settled off a terminal, where no one can answer: denied unless `\"approve\"`." },
     approveSetting: { type: "string", description: "The setting that approves asks, as the view names it when it settles one (`SessionView`'s `approveSetting`)." },
+    bell: { type: "boolean", description: "Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default." },
     composer: { type: "ComposerExtensions", description: "The host's slash commands, completions and prompt history for the composer." },
     env: { type: "Readonly<Record<string, string | undefined>>", description: "The environment the terminal mode reads (CI, TERM); `process.env` by default." },
     leaveHint: { type: "(sessionId: string) => string", description: "How to come back to the session, in the host's words, said when the person presses Ctrl+C to leave: given the session's id, such as `(id) => \"Come back with: mycli resume \" + id`." },
@@ -748,6 +749,7 @@ drop into their Ink apps for a complete agent conversation UI.
   type={{
     approveDefault: { type: "\"approve\" | \"deny\" | \"leave\"", description: "How an ask is settled when no one can answer it (`canAnswer` false): `\"approve\"` allows it, `\"deny\"` (the default) denies it, and the view says which. `\"leave\"` settles nothing, for a view that only watches a session someone else answers. Ignored on a terminal, where a person answers." },
     approveSetting: { type: "string", description: "The setting that approves asks off a terminal, in the host's own words, which the view names when it settles one: `approveDefault: \"approve\"` by default; a host CLI passes its flag (the bin passes `--approve-default approve`)." },
+    bell: { type: "boolean", description: "Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default." },
     canAnswer: { type: "boolean", description: "Whether a person can answer prompts with the keyboard. Off a terminal it is `false` and the view is read-only. When omitted, Ink's own reading is used (stdin supports raw mode); `runInTerminal` passes the fuller rule, which also asks whether the screen is live (`terminalMode`)." },
     composer: { type: "ComposerExtensions", description: "The host's slash commands, completions and prompt history for the composer." },
     finalizing: { type: "boolean", description: "Finish the live transcript and suspend input before the host clears the frame." },

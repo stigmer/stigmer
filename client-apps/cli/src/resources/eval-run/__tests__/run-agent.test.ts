@@ -11,7 +11,9 @@
 // names `get eval-run`; Ctrl+C cancels and exits 130, and a second one
 // names `eval cancel`; reads that are lost cancel the eval run and name
 // `eval cancel` when that fails too; a refused agent read, compared
-// plugin read or create exits 1; and `eval cancel` cancels.
+// plugin read or create exits 1; a vault slug uses the agent's organization,
+// resolved references retain their first positions, and bad vault references
+// exit 1; and `eval cancel` cancels.
 
 import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
@@ -33,7 +35,7 @@ const agent = create(AgentSchema, {
 });
 
 const refundPolicy = create(PluginSchema, {
-  metadata: { id: "plg_refund", org: "org_acme", name: "refund-policy", slug: "refund-policy" },
+  metadata: { id: "plg_refund", org: "org_tools", name: "refund-policy", slug: "refund-policy" },
   status: {
     evals: {
       dir: "evals",
@@ -80,6 +82,15 @@ function fakeServer(
         calls.push(`plugin.ref ${ref.org}/${ref.slug}`);
         if (opts.pluginError !== undefined) throw opts.pluginError;
         return refundPolicy;
+      },
+    },
+    vault: {
+      get: async (id: string) => {
+        calls.push(`vault.get ${id}`);
+        if (id !== "vlt_test_keys") {
+          throw new StigmerError("not-found", "vault not found", Code.NotFound);
+        }
+        return { metadata: { id, org: "org_acme", slug: "test-keys" } };
       },
     },
     evalrun: {
@@ -149,6 +160,59 @@ function run(client: Stigmer, org: string, flags: EvalRunFlags, io: EvalIo) {
 }
 
 describe("runEvalRun about an agent", () => {
+  it.each([
+    ["on its own", { agent: "agt_1" }],
+    ["with a plugin from another organization", { agent: "agt_1", plugin: "org_tools/refund-policy" }],
+  ])("passes vaults in first-occurrence order for an agent %s", async (_name, flags: EvalRunFlags) => {
+    const server = fakeServer([]);
+    const { io } = fakeIo();
+    const code = await run(server.client, "org_current", {
+      ...flags,
+      wait: false,
+      vault: ["vlt_test_keys", "org_shared/accounting", "test-keys", "org_acme/test-keys", "backup"],
+    }, io);
+
+    expect(code).toBe(0);
+    expect(server.calls).toContain("vault.get vlt_test_keys");
+    expect(server.created[0]?.vaults).toEqual([
+      { org: "org_acme", slug: "test-keys" },
+      { org: "org_shared", slug: "accounting" },
+      { org: "org_acme", slug: "backup" },
+    ]);
+  });
+
+  it.each([
+    ["", "invalid --vault value: empty"],
+    ["org_acme/", "invalid --vault value 'org_acme/'"],
+    ["vlt_missing", "vault not found"],
+  ])("refuses vault %j before create with exit 1", async (vault, message) => {
+    const server = fakeServer([]);
+    const { io } = fakeIo();
+    await expect(run(server.client, "org_acme", { wait: false, vault: [vault] }, io)).rejects.toMatchObject({
+      exitCode: 1,
+      message: expect.stringContaining(message),
+    });
+    expect(server.created).toEqual([]);
+  });
+
+  it.each([
+    ["missing", "not-found", Code.NotFound, "vault 'org_acme/missing' not found"],
+    [
+      "my-vault-test-user",
+      "failed-precondition",
+      Code.FailedPrecondition,
+      "a My vault cannot be attached to an eval run, whose tries every viewer of its agent or plugin can read: it serves only its own person's runs. Attach a shared vault that holds what is needed instead",
+    ],
+  ] as const)("relays the server's refusal of vault %s with exit 1", async (slug, status, code, message) => {
+    const server = fakeServer([], { createError: new StigmerError(status, message, code) });
+    const { io } = fakeIo();
+    await expect(run(server.client, "org_acme", { wait: false, vault: [slug] }, io)).rejects.toMatchObject({
+      exitCode: 1,
+      message: expect.stringContaining(message),
+    });
+    expect(server.created[0]?.vaults).toEqual([{ org: "org_acme", slug }]);
+  });
+
   it("creates the eval in the agent's organization with every option, follows it, and prints the report", async () => {
     const server = fakeServer([finishedEvalRunOnAgent(EvalRunPhase.running), finishedEvalRunOnAgent()]);
     const fake = fakeIo();

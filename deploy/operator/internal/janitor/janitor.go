@@ -9,8 +9,9 @@
 // janitor removes those, in an order that lets each controller finish its
 // own objects first:
 //
-//  1. the sandbox namespaces the operator made, with their sandboxes, the
-//     Substrate worker pool and the server's access in them;
+//  1. the sandbox namespaces the operator made, with their sandboxes (the
+//     ones at work included), the Substrate worker pool and the server's
+//     access in them;
 //  2. the label that admitted the server's namespace to Agent Substrate's
 //     API, withdrawn under the field manager that set it;
 //  3. Agent Substrate, once no WorkerPool remains anywhere: its two
@@ -25,6 +26,20 @@
 // must still be running then to clear the Cluster's own finalizer. So there
 // is no finalizer on the Stigmer, and the janitor sweeps again while
 // anything is draining.
+//
+// A sandbox at work is stopped, never waited for. Left to itself it takes
+// minutes to stop: a Substrate worker waits up to 30 for its actor to be
+// saved, an agent-sandbox pod up to 9 for its turn to reach a step the next
+// pod can continue from. Both waits protect an upgrade or a scale-down. Here
+// the server that would save the actor was deleted with the Stigmer and no
+// next pod is coming, so waiting saves nothing and holds everything below it.
+// So the sweep that deletes a sandbox namespace also cuts short the grace
+// period of every pod in it, in that order, because a terminating namespace
+// refuses replacements, and in one sweep, because the next may find a new
+// Stigmer and do nothing. Kubernetes plans its next look at the namespace
+// from the grace period each pod declared, not the one it was left with, so
+// the sweep that finds the last pod gone also writes the namespace once,
+// which brings that look forward.
 //
 // Within one prerequisite, objects of the kinds its own definitions declare
 // (Substrate's gVisor SandboxConfig) go first, and the rest only once they
@@ -43,6 +58,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -83,6 +99,20 @@ type Outcome struct {
 func Done(outcomes []Outcome) bool {
 	return !slices.ContainsFunc(outcomes, func(o Outcome) bool { return o.Verdict == Draining })
 }
+
+// sandboxStopSeconds is how long a pod in a sandbox namespace gets to stop
+// once no Stigmer remains: Kubernetes' own default for an orderly stop. It
+// buys no save. It is never 0, which drops the pod's record before its node
+// has confirmed that the sandbox stopped.
+const sandboxStopSeconds int64 = 30
+
+// podsStoppedAnnotation marks a terminating sandbox namespace whose last pod
+// is gone. Nothing reads it but the janitor, to write it once; the write is
+// the point. The namespace controller comes back to a namespace with pods in
+// it after half the longest grace period they declare (half an hour for a
+// Substrate worker) or at its resync, up to 5 minutes away, and within
+// seconds of any change to the namespace.
+const podsStoppedAnnotation = "stigmer.ai/pods-stopped"
 
 // Client reads straight from the API server and deletes.
 type Client interface {
@@ -183,7 +213,8 @@ func Sweep(ctx context.Context, c Client) ([]Outcome, error) {
 	return outcomes, nil
 }
 
-// sweepSandboxNamespaces deletes the sandbox namespaces the operator made.
+// sweepSandboxNamespaces deletes the sandbox namespaces the operator made and
+// stops what runs in them.
 func sweepSandboxNamespaces(ctx context.Context, c Client) (Outcome, error) {
 	out := Outcome{Name: "sandbox namespaces", Verdict: Removed}
 	var namespaces metav1.PartialObjectMetadataList
@@ -194,18 +225,81 @@ func sweepSandboxNamespaces(ctx context.Context, c Client) (Outcome, error) {
 	}); err != nil {
 		return out, fmt.Errorf("listing sandbox namespaces: %w", err)
 	}
+	var draining []string
 	for i := range namespaces.Items {
 		ns := &namespaces.Items[i]
+		if ns.DeletionTimestamp == nil {
+			if err := c.Delete(ctx, ns); err != nil && !apierrors.IsNotFound(err) {
+				return out, fmt.Errorf("deleting namespace %s: %w", ns.Name, err)
+			}
+		}
+		stopping, err := stopPods(ctx, c, ns.Name)
+		if err != nil {
+			return out, err
+		}
+		if stopping == 0 && ns.DeletionTimestamp != nil {
+			if err := markPodsStopped(ctx, c, ns); err != nil {
+				return out, err
+			}
+		}
+		detail := "namespace " + ns.Name
+		switch stopping {
+		case 0:
+		case 1:
+			detail += ", 1 pod stopping"
+		default:
+			detail += fmt.Sprintf(", %d pods stopping", stopping)
+		}
+		draining = append(draining, detail)
+	}
+	if len(draining) > 0 {
 		out.Verdict = Draining
-		out.Detail = "namespace " + ns.Name
-		if ns.DeletionTimestamp != nil {
-			continue
-		}
-		if err := c.Delete(ctx, ns); err != nil && !apierrors.IsNotFound(err) {
-			return out, fmt.Errorf("deleting namespace %s: %w", ns.Name, err)
-		}
+		out.Detail = strings.Join(draining, " and ")
 	}
 	return out, nil
+}
+
+// markPodsStopped writes podsStoppedAnnotation on a terminating namespace,
+// once.
+func markPodsStopped(ctx context.Context, c Client, ns *metav1.PartialObjectMetadata) error {
+	if _, marked := ns.Annotations[podsStoppedAnnotation]; marked {
+		return nil
+	}
+	before := ns.DeepCopy()
+	metav1.SetMetaDataAnnotation(&ns.ObjectMeta, podsStoppedAnnotation, "true")
+	if err := c.Patch(ctx, ns, client.MergeFrom(before)); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("marking namespace %s emptied of pods: %w", ns.Name, err)
+	}
+	return nil
+}
+
+// stopPods gives every pod in a terminating sandbox namespace at most
+// sandboxStopSeconds to stop, and returns how many have yet to. It takes
+// every pod, whoever labelled it: the operator owns the namespace whole, and
+// agent-sandbox's pods carry the server's label, not the operator's. A second
+// delete may only shorten a terminating pod's grace period, so a pod already
+// within it is left alone.
+func stopPods(ctx context.Context, c Client, namespace string) (int, error) {
+	var pods metav1.PartialObjectMetadataList
+	pods.SetGroupVersionKind(schema.GroupVersionKind{Version: "v1", Kind: "PodList"})
+	if err := c.List(ctx, &pods, client.InNamespace(namespace)); err != nil {
+		return 0, fmt.Errorf("listing pods in namespace %s: %w", namespace, err)
+	}
+	stopping := 0
+	for i := range pods.Items {
+		pod := &pods.Items[i]
+		if grace := pod.DeletionGracePeriodSeconds; grace == nil || *grace > sandboxStopSeconds {
+			err := c.Delete(ctx, pod, client.GracePeriodSeconds(sandboxStopSeconds))
+			if apierrors.IsNotFound(err) {
+				continue
+			}
+			if err != nil {
+				return stopping, fmt.Errorf("stopping pod %s/%s: %w", namespace, pod.Name, err)
+			}
+		}
+		stopping++
+	}
+	return stopping, nil
 }
 
 // sweepPrerequisite removes one prerequisite when it is the operator's own

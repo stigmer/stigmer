@@ -4,6 +4,9 @@
 // composer's (resources/stream/composer.ts); this is their words, kept light
 // so `--help` loads no part of the session view.
 
+/** The shared `--bell` flag description for run and resume. */
+export const BELL_HELP = "on a terminal, ring when a turn over ten seconds ends or starts waiting for approval";
+
 /** What `--help` says about how a run returns and the code it exits with. */
 export const UNTIL_HELP = `
 How it ends:

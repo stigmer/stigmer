@@ -151,7 +151,6 @@ export function FollowUpInput({
         if (!controller.signal.aborted) setCompletions([]);
       });
     return () => controller.abort();
-    // Stryker disable next-line ArrayDeclaration: the query's key names everything the effect reads from it
   }, [queryKey, sources]);
 
   const rows: readonly MenuRow[] =
