@@ -257,6 +257,20 @@ against the last one.
 From the CLI, the command creates the eval run, then follows it: a progress line
 as each try finishes, then the table and a summary line.
 
+If the Agent or plugin needs a key, pass a shared vault that holds it.
+
+```bash
+stigmer eval run --agent support-desk --vault acme/accounting-test
+```
+
+Name a vault by ID, `org/slug`, or a slug in the Agent's Organization (the
+plugin's Organization when you run a plugin on its own). Repeat `--vault` up to
+20 times. When several vaults hold the same key, the first one supplies it.
+
+Anyone who can view the Agent or standalone plugin can read the eval results,
+including each try's transcript. Stigmer refuses your personal vault because a
+try's output could show your credentials to those viewers.
+
 | Option                          | Effect                                                                                                                      |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--agent <agent>[@<version>]`   | The Agent to run cases on, at its current version, or the version hash or tag after `@`                                     |

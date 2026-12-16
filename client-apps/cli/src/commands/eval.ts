@@ -77,6 +77,11 @@ export function registerEval(program: Command): void {
       "with --agent, run this Eval's cases on the agent: <eval>[@<digest|tag>], its current version without a suffix (repeatable, one version of each Eval)",
       collect,
     )
+    .option(
+      "--vault <ref>",
+      "shared vault to use (ID, org/slug or slug in the subject's organization; repeatable, up to 20)",
+      collect,
+    )
     .option("--case <glob>", "run only the cases whose name matches this glob")
     .option("--tag <tag...>", "run only the cases with any of these tags (repeatable)")
     .option("--runs <n>", "tries per case, arm and model, 1 to 50 (default: each case's runs, else 3)")
