@@ -12,6 +12,10 @@
  * run's time in one field so two runs at the same commits differ only
  * there.
  *
+ * The sections the refresh's pull request body carries (`BODY_SECTIONS` in
+ * `../sync/refresh-body.ts`) print a vendor's URLs, server names and issuers
+ * only as code (`../lib/vendor-text.ts`): that body is read by GitHub.
+ *
  * Nothing here knows where the files go or what a maintainer will call
  * them; `main.ts` writes them where `--out` says.
  */
@@ -20,6 +24,11 @@ import type { CatalogueFacts, EntryFacts } from "./entries.js";
 import type { AuditVerdicts, EntryVerdict, ServerJudgement } from "./classify.js";
 import { carriesHooks, describeReachability, isReachable } from "./classify.js";
 import type { ProbeResult } from "./probe.js";
+import { codeSpan } from "../lib/vendor-text.js";
+
+/** How much of a vendor's URL, server name or issuer a line shows. */
+const VENDOR_VALUE_LIMIT = 200;
+const quoted = (value: string): string => codeSpan(value, VENDOR_VALUE_LIMIT);
 
 export interface AuditRun {
   readonly generatedAt: string;
@@ -114,7 +123,7 @@ export function renderMarkdown(run: AuditRun): string {
     out("| URL | Reachability | Named by |");
     out("|---|---|---|");
     for (const candidate of run.verdicts.authoredCandidates) {
-      out(`| ${candidate.url} | ${candidate.reachability} | ${candidate.namedBy.map((n) => `\`${n.source}/${n.entry}\` (${n.server})`).join(", ")} |`);
+      out(`| ${quoted(candidate.url)} | ${candidate.reachability} | ${candidate.namedBy.map((n) => `\`${n.source}/${n.entry}\` (${quoted(n.server)})`).join(", ")} |`);
     }
   }
   out();
@@ -125,8 +134,8 @@ export function renderMarkdown(run: AuditRun): string {
   out();
   if (run.verdicts.preRegisteredVendors.length === 0) out("None.");
   for (const vendor of run.verdicts.preRegisteredVendors) {
-    out(`- ${vendor.issuer} (metadata: ${vendor.metadataUrl})`);
-    for (const server of vendor.servers) out(`  - \`${server.source}/${server.entry}\` ${server.server}: ${server.url}`);
+    out(`- ${quoted(vendor.issuer)} (metadata: ${quoted(vendor.metadataUrl)})`);
+    for (const server of vendor.servers) out(`  - \`${server.source}/${server.entry}\` ${quoted(server.server)}: ${quoted(server.url)}`);
   }
   out();
 
@@ -153,7 +162,7 @@ export function renderMarkdown(run: AuditRun): string {
   out();
   const inferred = run.verdicts.entries.filter((judged) => judged.flags.inferredVariables.length > 0);
   out(`Entries whose variables the reader had to infer (the install asks for them without a description): ${inferred.length === 0 ? "none" : ""}`);
-  for (const judged of inferred) out(`- \`${judged.entry.source.name}/${judged.entry.name}\`: ${judged.flags.inferredVariables.map((v) => `\`${v}\``).join(", ")}`);
+  for (const judged of inferred) out(`- \`${judged.entry.source.name}/${judged.entry.name}\`: ${judged.flags.inferredVariables.map(quoted).join(", ")}`);
   out();
   const hinted = run.verdicts.entries.filter((judged) => judged.flags.vendorAuthHint);
   out(`Entries carrying the vendor's own \`auth\` block, which the reader ignores: ${hinted.length === 0 ? "none" : ""}`);

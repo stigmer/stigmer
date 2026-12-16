@@ -6,8 +6,9 @@
  * audit's commits, minus the struck and minus a folder whose licence is the
  * repository's rather than its own; a passing entry we do not carry is a
  * candidate, never a row, until `--add` names it, and an `--add` that
- * cannot be honoured is refused with the reason; a name is vendored from
- * one source; strikes carry forward and a `--strike` joins them; each
+ * cannot be honoured is refused with the reason, whatever order the
+ * audit listed the sources in; an entry the reader dropped keeps the
+ * reader's reason; a name is vendored from one source; strikes carry forward and a `--strike` joins them; each
  * source keeps the marketplace file it names; the tree plan copies
  * every row, deletes a row that is gone, and refuses a row that would land
  * on a folder the sync did not write; a source's commit stays where it was
@@ -15,7 +16,8 @@
  * name, rendered one entry per line; the notice
  * names every source, commit, folder, path and licence file; the refresh
  * pull request's body lists what was added, updated and removed apart, each
- * removal with its reason, then the candidates as inert text, then the
+ * removal with its reason, then the candidates, every vendor's and server's
+ * word in both cut to a line and inert, then the
  * report's decision sections in the report's order, never the catalogue
  * tables, and stays under GitHub's cap; a copied tree is
  * byte-identical, executable bits included, and a re-copy is detected as
@@ -47,7 +49,7 @@ const CURSOR_PIN = { repo: CURSOR.repo, marketplace: CURSOR.marketplace };
 const CODEX_PIN = { repo: CODEX.repo, marketplace: CODEX.marketplace };
 
 /** An audit run reduced to what `pinsFromAudit` reads: the catalogues' commits and the verdicts' entries. */
-function audit(entries: readonly { source: typeof CURSOR; name: string; dir: string; licencePath?: string; description?: string; verdict: "vendor" | "exclude" }[]): AuditRun {
+function audit(entries: readonly { source: typeof CURSOR; name: string; dir: string; licencePath?: string; description?: string; detail?: string; verdict: "vendor" | "exclude" }[]): AuditRun {
   const run = {
     generatedAt: "2026-09-19T00:00:00.000Z",
     catalogues: [
@@ -66,7 +68,7 @@ function audit(entries: readonly { source: typeof CURSOR; name: string; dir: str
           read: { ok: true, dialect: "cursor", skills: [], subAgents: [], servers: [], variables: [], hookEvents: [], ignored: [], warnings: [], digest: DIGEST, filesIncluded: 1 },
         },
         servers: [],
-        verdict: e.verdict === "vendor" ? { kind: "vendor" } : { kind: "exclude", failures: [{ rule: "3-servers-reachable", detail: `${e.name}'s server answered nothing` }] },
+        verdict: e.verdict === "vendor" ? { kind: "vendor" } : { kind: "exclude", failures: [{ rule: "3-servers-reachable", detail: e.detail ?? `${e.name}'s server answered nothing` }] },
         flags: { personalAccount: false, inferredVariables: [], vendorAuthHint: false },
       })),
       authoredCandidates: [],
@@ -132,6 +134,29 @@ describe("pinsFromAudit", () => {
     expect(add("cursor-plugins/excluded")).toThrow("--add cursor-plugins/excluded: the audit excludes it: excluded's server answered nothing");
     expect(add("cursor-plugins/nowhere")).toThrow("--add cursor-plugins/nowhere: the audit read no such entry");
     expect(add("codex-plugins/thermos")).toThrow("--add codex-plugins/thermos: 'thermos' is already vendored from cursor-plugins; strike one of the two");
+  });
+
+  it("an --add of a name we carry from another source is refused even when the audit lists that source first, and goes through once ours is struck", () => {
+    const carried: VendorPins = { ...PREVIOUS, plugins: [THERMOS, SUPERPOWERS] };
+    const both = audit([
+      { source: CURSOR, name: "superpowers", dir: "superpowers", licencePath: "superpowers/LICENSE", verdict: "vendor" },
+      { source: CODEX, name: "superpowers", dir: "plugins/superpowers", licencePath: "plugins/superpowers/LICENSE", verdict: "vendor" },
+    ]);
+    const add = ["cursor-plugins/superpowers"];
+    expect(() => pinsFromAudit(both, carried, { add })).toThrow("--add cursor-plugins/superpowers: 'superpowers' is already vendored from codex-plugins; strike one of the two");
+    const { pins } = pinsFromAudit(both, carried, { add, strikes: [{ source: "codex-plugins", name: "superpowers", reason: "Cursor's copy instead" }] });
+    expect(pins.plugins).toEqual([row("superpowers", "cursor-plugins", "superpowers")]);
+  });
+
+  it("an entry the vendor lists and the reader does not offer is refused with the reader's reason", () => {
+    const dropped = audit([]);
+    const message = "plugin 'moved' in '.cursor-plugin/marketplace.json' has source 'git-subdir', a form Stigmer does not fetch; not offered";
+    const run = {
+      ...dropped,
+      catalogues: dropped.catalogues.map((catalogue) => (catalogue.source.name === "cursor-plugins" ? { ...catalogue, dropped: [{ source: CURSOR, subject: "moved", finding: { kind: "entry-source-unsupported", message } }] } : catalogue)),
+    };
+    expect(() => pinsFromAudit(run, PREVIOUS, { add: ["cursor-plugins/moved"] })).toThrow(`--add cursor-plugins/moved: the reader does not offer it: ${message}`);
+    expect(() => pinsFromAudit(run, PREVIOUS, { add: ["codex-plugins/moved"] })).toThrow("--add codex-plugins/moved: the audit read no such entry");
   });
 
   it("a name we author is not a candidate", () => {
@@ -274,8 +299,8 @@ describe("renderRefreshBody", () => {
       [
         "### Removed (2)",
         "",
-        "- `attio` (`cursor-plugins`): the audit excludes it: attio's server answered nothing",
-        "- `calendly` (`cursor-plugins`): the audit read no such entry",
+        "- `attio` (`cursor-plugins`): `the audit excludes it: attio's server answered nothing`",
+        "- `calendly` (`cursor-plugins`): `the audit read no such entry`",
         "",
         "### Updated (1)",
         "",
@@ -287,6 +312,17 @@ describe("renderRefreshBody", () => {
       ].join("\n"),
     );
     expect(body).not.toContain("advisor");
+  });
+
+  it("shows a removal's reason on one line, inert and cut, whatever a vendor's server answered", () => {
+    const removing = (detail: string): string => {
+      const judged = audit([{ source: CURSOR, name: "attio", dir: "attio", licencePath: "attio/LICENSE", detail, verdict: "exclude" }]);
+      return renderRefreshBody({ report, audit: judged, before, after: { ...before, plugins: before.plugins.filter((r) => r.name !== "attio") }, authored: new Set(), runUrl: "" });
+    };
+    expect(removing("no\n\nCloses #1 `@stigmer/everyone`\n\n<!-- ")).toContain("\n- `attio` (`cursor-plugins`): `the audit excludes it: no Closes #1 '@stigmer/everyone' <!--`\n");
+    const long = removing("x".repeat(70_000));
+    expect(long).toMatch(/\n- `attio` \(`cursor-plugins`\): `the audit excludes it: x+…`\n/);
+    expect(long.length).toBeLessThan(5_000);
   });
 
   it("lists the passing entries nobody added, as text GitHub will not act on, without the struck and the authored", () => {

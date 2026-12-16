@@ -70,6 +70,7 @@ export interface ProposedPins {
  */
 export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes = [], add = [], authored = new Set() }: PinsOptions = {}): ProposedPins {
   const struck = mergeStrikes(previous.struck, strikes);
+  for (const key of add) refuseSecondSource(key, previous, struck);
   const carried = new Set([...previous.plugins.map((row) => `${row.source}/${row.name}`), ...add]);
   const sources: Record<string, VendorSourcePin> = {};
   for (const catalogue of audit.catalogues) {
@@ -127,6 +128,18 @@ export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes =
   return { pins: { sources, plugins: rows, struck }, candidates, skipped };
 }
 
+/**
+ * Refuse an `add` of a name we carry from another source: whichever source
+ * the audit listed first would otherwise decide whose folder we ship.
+ */
+function refuseSecondSource(key: string, previous: VendorPins, struck: readonly VendorStrike[]): void {
+  const name = key.slice(key.indexOf("/") + 1);
+  const ours = previous.plugins.find((row) => row.name === name);
+  if (ours === undefined || `${ours.source}/${ours.name}` === key) return;
+  if (struck.some((strike) => strike.source === ours.source && strike.name === name)) return;
+  throw new Error(`--add ${key}: ${alreadyVendored(name, ours.source)}`);
+}
+
 function alreadyVendored(name: string, source: string): string {
   return `'${name}' is already vendored from ${source}; strike one of the two`;
 }
@@ -134,13 +147,17 @@ function alreadyVendored(name: string, source: string): string {
 /**
  * Why `source/name` is not a row of the pins an audit produced: the sync's
  * own reason when it left a passing entry out, else every rule the audit
- * found it failing, else that the vendor's list no longer has it.
+ * found it failing, else why the reader does not offer an entry the vendor
+ * still lists, else that the vendor's list no longer has it.
  */
 export function whyNotVendored(audit: AuditRun, skipped: readonly SkippedEntry[], source: string, name: string): string {
   const left = skipped.find((entry) => entry.source === source && entry.name === name);
   if (left !== undefined) return left.reason;
   const judged = audit.verdicts.entries.find((candidate) => candidate.entry.source.name === source && candidate.entry.name === name);
-  if (judged === undefined) return "the audit read no such entry";
+  if (judged === undefined) {
+    const dropped = audit.catalogues.find((catalogue) => catalogue.source.name === source)?.dropped.find((entry) => entry.subject === name);
+    return dropped === undefined ? "the audit read no such entry" : `the reader does not offer it: ${dropped.finding.message}`;
+  }
   if (judged.verdict.kind === "exclude") return `the audit excludes it: ${judged.verdict.failures.map((failure) => failure.detail).join("; ")}`;
   return "the audit passes it";
 }

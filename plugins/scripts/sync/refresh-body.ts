@@ -14,8 +14,10 @@
  * plugin has to say so: the moves are read from the pin file's rows, where
  * a deletion is a row that is gone, not from a list of touched paths, where
  * it looks like an edit. Removals come first, each with the audit's reason.
- * The new plugins are vendors' words, so they sit in a fenced block, where
- * a mention notifies nobody and "fixes #1" closes nothing.
+ * A reason quotes what a vendor's server answered, and a new plugin's line
+ * its vendor's description, so both are cut to a line and sit inside code,
+ * where a mention notifies nobody and "fixes #1" closes nothing
+ * (`../lib/vendor-text.ts`).
  *
  * Then the report's sections a person acts on (the summary and the
  * exclusions by rule, the rule-5 flags, the endpoints to author, the login
@@ -39,6 +41,7 @@ import { comparePaths } from "@stigmer/plugin-package";
 import type { AuditRun } from "../audit/report.js";
 import { CATALOGUE_ROOT, pluginFolders } from "../lib/catalogue-tree.js";
 import { readVendorPins, VENDOR_PINS_FILE, type VendorPins, type VendorPluginRow } from "../lib/vendor-pins.js";
+import { codeSpan, oneLine } from "../lib/vendor-text.js";
 import { type Candidate, pinsFromAudit, type SkippedEntry, whyNotVendored } from "./plan.js";
 
 /** The report headings a body carries, in the order they appear in it. */
@@ -54,6 +57,8 @@ export const BODY_SECTIONS: readonly string[] = [
 const BODY_LIMIT = 65_536;
 /** How much of a vendor's description a line shows. */
 const DESCRIPTION_LIMIT = 160;
+/** How much of a removal's reason a line shows; the whole of it is in the run's `audit.md`. */
+const REASON_LIMIT = 300;
 
 export interface RefreshBodyInput {
   /** The audit report (`audit.md`) as text. */
@@ -109,7 +114,7 @@ function renderMoves(added: readonly VendorPluginRow[], updated: readonly Vendor
   const group = (title: string, rows: readonly VendorPluginRow[], line: (row: VendorPluginRow) => string): readonly string[] =>
     rows.length === 0 ? [] : [`### ${title} (${rows.length})\n\n${[...rows].sort((a, b) => comparePaths(a.name, b.name)).map(line).join("\n")}`];
   const name = (row: VendorPluginRow): string => `- \`${row.name}\` (\`${row.source}\`)`;
-  const groups = [...group("Removed", removed, (row) => `${name(row)}: ${why(row)}`), ...group("Updated", updated, name), ...group("Added", added, name)];
+  const groups = [...group("Removed", removed, (row) => `${name(row)}: ${codeSpan(why(row), REASON_LIMIT)}`), ...group("Updated", updated, name), ...group("Added", added, name)];
   return groups.length === 0 ? ["No vendored plugin moved."] : [groups.join("\n\n")];
 }
 
@@ -137,9 +142,7 @@ function renderCandidates(candidates: readonly Candidate[], budget: number): str
 
 /** `source/name  description` on one line; it starts with a name, so no vendor text can close the fence. */
 function renderCandidate({ source, name, description }: Candidate): string {
-  const words = description.replace(/\s+/g, " ").trim();
-  const shown = words.length > DESCRIPTION_LIMIT ? `${words.slice(0, DESCRIPTION_LIMIT - 1)}…` : words;
-  return `${source}/${name}  ${shown}`.trimEnd();
+  return `${source}/${name}  ${oneLine(description, DESCRIPTION_LIMIT)}`.trimEnd();
 }
 
 /** The report cut at its `##` headings: heading to the text under it. */

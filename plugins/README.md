@@ -93,8 +93,10 @@ A vendored plugin joins when a person names it, through the audit and the sync
    run `make audit-plugins ARGS="--out <dir>"`).
 2. `make sync-plugins ARGS="--from-audit <audit.json> --add <source>/<name>"`,
    with one `--add` per plugin. It refuses an entry the audit does not pass, with
-   the reason. Read what it copied: hooks, scripts and server addresses ship to
-   users.
+   the reason. The same command applies the rest of that audit to the plugins we
+   carry, so merge the week's refresh first, or check the diff for removals
+   before you commit. Read what it copied: hooks, scripts and server addresses
+   ship to users.
 3. Mint the CLI's goldens (`npx vitest run -u src/commands/__tests__/docs.goldens.test.ts`
    in `client-apps/cli`) and move the count in
    `docs/plugins/install-from-a-marketplace.mdx`.
