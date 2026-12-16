@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   containsRedactedSecrets,
   parseManifest,
+  SlugRenamedError,
   type AppliedManifest,
   type ManifestDocument,
 } from "@stigmer/client";
@@ -27,9 +28,18 @@ export interface ManifestPreviewEntry {
   /**
    * What applying will do, resolved against live server state by the
    * apply's own lookup (`stigmer.manifest.resolveTarget`): a document that
-   * carries an id and a new slug renames.
+   * carries an id and a new slug renames. `"renamed"` when the document
+   * names a slug the resource was renamed away from, so applying it as
+   * written is refused; `"unknown"` when the lookup failed for another
+   * reason and the preview cannot tell.
    */
-  readonly action: "create" | "update" | "rename" | "unknown";
+  readonly action: "create" | "update" | "rename" | "renamed" | "unknown";
+  /**
+   * The slug the resource has now, present only when `action` is
+   * `"renamed"`: the document's slug was renamed to this one, and
+   * `metadata.slug` must say it before the document applies.
+   */
+  readonly currentSlug?: string;
   /**
    * `true` when the document declares another slug and its kind has no
    * rename: the resource keeps its slug.
@@ -196,7 +206,10 @@ export function useApplyManifest(org: string): UseApplyManifestReturn {
 
       const resolved = await Promise.all(
         documents.map(async (document): Promise<ManifestPreviewEntry> => {
-          let target: Pick<ManifestPreviewEntry, "action" | "slugKept" | "visibilityKept">;
+          let target: Pick<
+            ManifestPreviewEntry,
+            "action" | "currentSlug" | "slugKept" | "visibilityKept"
+          >;
           try {
             const resolved = await stigmer.manifest.resolveTarget(document);
             target = {
@@ -204,8 +217,19 @@ export function useApplyManifest(org: string): UseApplyManifestReturn {
               slugKept: resolved.action === "update" && resolved.slugKept,
               visibilityKept: resolved.action !== "create" && resolved.visibilityKept,
             };
-          } catch {
-            target = { action: "unknown", slugKept: false, visibilityKept: false };
+          } catch (err) {
+            // A renamed-away slug is the one lookup failure the preview
+            // can name exactly; every other failure (offline, no
+            // permission) degrades to create-or-update.
+            target =
+              err instanceof SlugRenamedError
+                ? {
+                    action: "renamed",
+                    currentSlug: err.currentSlug,
+                    slugKept: false,
+                    visibilityKept: false,
+                  }
+                : { action: "unknown", slugKept: false, visibilityKept: false };
           }
           return { document, ...target, status: "pending" };
         }),

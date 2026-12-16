@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { SlugRenamedError } from "@stigmer/client";
 import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { OrgProvider } from "../../organization/OrgProvider";
@@ -229,6 +230,29 @@ describe("useApplyManifest", () => {
     await act(settleValidation);
 
     expect(result.current.entries![0].action).toBe("unknown");
+    expect(result.current.entries![0]).not.toHaveProperty("currentSlug");
+  });
+
+  it("names a renamed-away slug instead of degrading to create-or-update", async () => {
+    const resolveTarget = vi
+      .fn()
+      .mockRejectedValue(new SlugRenamedError("Agent", "test-bot", "support-bot"));
+    const { result } = renderHook(() => useApplyManifest("acme"), {
+      wrapper: wrapper(createMockStigmer({ resolveTarget })),
+    });
+
+    act(() => {
+      result.current.setContent(AGENT_YAML);
+    });
+    await act(settleValidation);
+
+    expect(result.current.entries![0]).toMatchObject({
+      action: "renamed",
+      currentSlug: "support-bot",
+      slugKept: false,
+      visibilityKept: false,
+      status: "pending",
+    });
   });
 
   it("applies all documents sequentially and reports success", async () => {

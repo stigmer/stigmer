@@ -5,7 +5,7 @@ import type { Message } from "@bufbuild/protobuf";
 import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../internal/DialogShell.js";
 import { getUserMessage, type AppliedManifest } from "@stigmer/client";
 import { toast } from "../feedback/toast.js";
-import { keptChangeSentences } from "./keptChanges.js";
+import { keptChangeSentences, renamedSlugSentence } from "./keptChanges.js";
 import { Notice } from "../internal/surface/Notice.js";
 import { RedactedSecretsNotice } from "./RedactedSecretsNotice.js";
 import { useEditResourceYaml } from "./useEditResourceYaml.js";
@@ -180,6 +180,8 @@ function targetSummary(
         `Applying will rename ${target.from} to ${target.slug}.`,
         ...keptChangeSentences(displayName, { slugKept: false, visibilityKept: target.visibilityKept }),
       ].join(" ");
+    case "renamed":
+      return renamedSlugSentence(target.slug, target.currentSlug);
     case "unknown":
       return `Applying will create or update ${target.slug}.`;
     /* v8 ignore next -- @preserve: the exhaustiveness guard over EditYamlTarget; the hook answers only the arms above */

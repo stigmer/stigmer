@@ -158,6 +158,37 @@ describe("ApplyManifestDialog — preview badge", () => {
   });
 });
 
+describe("ApplyManifestDialog — a slug the resource was renamed away from", () => {
+  it("badges the row Renamed, says the current slug, and keeps Apply enabled", () => {
+    mockEntries = [
+      { ...entry("test-bot", "pending"), action: "renamed", currentSlug: "support-bot" },
+    ];
+    render(<ApplyManifestDialog open onOpenChange={vi.fn()} org="acme" />);
+    expect(screen.getByText("Renamed")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "test-bot was renamed to support-bot. Set metadata.slug to support-bot to apply.",
+      ),
+    ).toBeTruthy();
+    // The server has the last word, so the preview does not block Apply.
+    const apply = screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement;
+    expect(apply.disabled).toBe(false);
+  });
+
+  it("drops the sentence once the row is no longer waiting to be applied", () => {
+    mockEntries = [
+      {
+        ...entry("test-bot", "failed"),
+        action: "renamed",
+        currentSlug: "support-bot",
+        errorMessage: "refused",
+      },
+    ];
+    render(<ApplyManifestDialog open onOpenChange={vi.fn()} org="acme" />);
+    expect(screen.queryByText(/was renamed to support-bot/)).toBeNull();
+  });
+});
+
 describe("ApplyManifestDialog — a declared change the kind keeps", () => {
   it("says, before Apply, that a kind keeps a visibility it cannot change", () => {
     mockEntries = [{ ...entry("nightly", "pending"), action: "update", visibilityKept: true }];
