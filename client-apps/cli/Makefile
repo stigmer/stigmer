@@ -11,7 +11,7 @@ typecheck: ## Run TypeScript type checking
 
 .PHONY: build
 build: ## Build the CLI
-	@npx tsc -p tsconfig.build.json
+	@npm run build
 
 .PHONY: test
 test: ## Run the test suite

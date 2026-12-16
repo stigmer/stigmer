@@ -19,7 +19,7 @@
     "start": "tsx src/cli/stigmer.ts",
     "typecheck": "tsc --noEmit",
     "gen-docs": "tsx scripts/gen-cli-docs.ts --output ../../docs/cli/commands/",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "clean": "rm -rf dist tsconfig.build.tsbuildinfo",
     "test": "vitest run",
     "test:watch": "vitest"
