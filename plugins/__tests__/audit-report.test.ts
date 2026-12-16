@@ -13,7 +13,7 @@ import type { CatalogueFacts, EntryFacts, EntryRead } from "../scripts/audit/ent
 import { renderMarkdown } from "../scripts/audit/report.js";
 import type { AuditSource } from "../scripts/audit/sources.js";
 
-const SOURCE: AuditSource = { name: "cursor-plugins", repo: "cursor/plugins" };
+const SOURCE: AuditSource = { name: "cursor-plugins", repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json" };
 
 const readOk = (overrides: Partial<Extract<EntryRead, { ok: true }>>): EntryRead => ({
   ok: true,

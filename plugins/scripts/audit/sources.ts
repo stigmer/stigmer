@@ -25,6 +25,8 @@ import type { VendorPins } from "../lib/vendor-pins.js";
 export interface AuditSource extends GitTreeSource {
   /** The marketplace name a user installs from (`cursor-plugins`, ...). */
   readonly name: string;
+  /** The marketplace file that lists the source's plugins, tree-relative, as the pin file names it. */
+  readonly marketplace: string;
 }
 
 /** The vendor catalogues in the pin file's order, at their default branch unless a ref pins them. */
@@ -32,7 +34,7 @@ export function auditSources(pins: VendorPins, pinnedRefs: ReadonlyMap<string, s
   const sources: AuditSource[] = [];
   for (const [name, pin] of Object.entries(pins.sources)) {
     const ref = pinnedRefs.get(pin.repo);
-    sources.push(ref === undefined ? { name, repo: pin.repo } : { name, repo: pin.repo, ref });
+    sources.push({ name, repo: pin.repo, marketplace: pin.marketplace, ...(ref !== undefined && { ref }) });
   }
   for (const repo of pinnedRefs.keys()) {
     if (!sources.some((source) => source.repo === repo)) {

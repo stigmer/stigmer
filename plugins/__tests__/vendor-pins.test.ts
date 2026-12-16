@@ -4,11 +4,13 @@
  *
  * Pins: a well-formed file round-trips through the canonical rendering
  * (rows and strikes sorted, so a no-op sync leaves no diff); a source
- * without a full SHA, a row naming an unknown source, a duplicate row, an
+ * without a full SHA, a source whose marketplace file is missing or is not
+ * one the reader knows, a row naming an unknown source, a duplicate row, an
  * escaping path and a strike without a reason are each refused naming the
  * field; `isStruck` reads the strikes; `auditSources` lists the pin file's
- * sources in order at their default branch, applies `--ref` by repository,
- * and refuses a ref for a repository the file does not carry.
+ * sources in order at their default branch, each with the marketplace file
+ * to read, applies `--ref` by repository, and refuses a ref for a
+ * repository the file does not carry.
  */
 
 import { describe, expect, it } from "vitest";
@@ -22,8 +24,8 @@ const DIGEST = "0".repeat(64);
 
 const PINS: VendorPins = {
   sources: {
-    "cursor-plugins": { repo: "cursor/plugins", commit: SHA_A },
-    "codex-plugins": { repo: "openai/plugins", commit: SHA_B },
+    "cursor-plugins": { repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json", commit: SHA_A },
+    "codex-plugins": { repo: "openai/plugins", marketplace: ".agents/plugins/marketplace.json", commit: SHA_B },
   },
   plugins: [
     { name: "thermos", source: "cursor-plugins", path: "thermos", licence: "LICENSE", digest: DIGEST },
@@ -44,14 +46,24 @@ describe("parseVendorPins and renderVendorPins", () => {
     const parsed = parseVendorPins(text, "vendor.json");
     expect(parsed.plugins.map((row) => row.name)).toEqual(["gong", "superpowers", "thermos"]);
     expect(parsed.struck.map((strike) => strike.name)).toEqual(["google-cloud-bigquery", "orchestrate"]);
+    expect(parsed.sources).toEqual(PINS.sources);
     expect(Object.keys(parsed.sources)).toEqual(["cursor-plugins", "codex-plugins"]);
     expect(renderVendorPins(parsed)).toBe(text);
     expect(text.endsWith("\n")).toBe(true);
   });
 
   it("refuses a source without a full SHA, naming it", () => {
-    expect(() => parse({ ...PINS, sources: { "cursor-plugins": { repo: "cursor/plugins", commit: "1f84288" } } })).toThrow(
+    expect(() => parse({ ...PINS, sources: { "cursor-plugins": { repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json", commit: "1f84288" } } })).toThrow(
       "vendor.json: source 'cursor-plugins' has a commit that is not a full SHA: '1f84288'",
+    );
+  });
+
+  it("refuses a source that names no marketplace file, or one the reader does not know", () => {
+    expect(() => parse({ ...PINS, sources: { "cursor-plugins": { repo: "cursor/plugins", commit: SHA_A } } })).toThrow(
+      "vendor.json: source 'cursor-plugins' must carry a 'repo', a 'marketplace' and a 'commit'",
+    );
+    expect(() => parse({ ...PINS, sources: { "cursor-plugins": { repo: "cursor/plugins", marketplace: "plugins.json", commit: SHA_A } } })).toThrow(
+      "vendor.json: source 'cursor-plugins' names a marketplace file the reader does not know: 'plugins.json'; expected one of marketplace.json, .claude-plugin/marketplace.json, .cursor-plugin/marketplace.json, .agents/plugins/marketplace.json",
     );
   });
 
@@ -81,12 +93,12 @@ describe("parseVendorPins and renderVendorPins", () => {
 describe("auditSources", () => {
   it("lists the pin file's sources in order, at their default branch unless a ref pins them", () => {
     expect(auditSources(PINS, new Map())).toEqual([
-      { name: "cursor-plugins", repo: "cursor/plugins" },
-      { name: "codex-plugins", repo: "openai/plugins" },
+      { name: "cursor-plugins", repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json" },
+      { name: "codex-plugins", repo: "openai/plugins", marketplace: ".agents/plugins/marketplace.json" },
     ]);
     expect(auditSources(PINS, parsePinnedRefs([`openai/plugins=${SHA_B}`]))).toEqual([
-      { name: "cursor-plugins", repo: "cursor/plugins" },
-      { name: "codex-plugins", repo: "openai/plugins", ref: SHA_B },
+      { name: "cursor-plugins", repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json" },
+      { name: "codex-plugins", repo: "openai/plugins", marketplace: ".agents/plugins/marketplace.json", ref: SHA_B },
     ]);
   });
 

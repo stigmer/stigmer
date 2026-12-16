@@ -85,8 +85,25 @@ An authored plugin:
 4. `stigmer validate -f plugins/<name>` for the offline read the server will
    repeat, and `stigmer install stigmer/<name>` from a checkout to see it land.
 
-A vendored plugin joins through the audit and the sync (below), never by hand:
-a folder copied by a person has no pin, and the suite refuses it.
+A vendored plugin joins when a person names it, through the audit and the sync
+(below):
+
+1. Pick it from the "New plugins that pass, not added" list in the weekly
+   refresh's pull request, and take `audit.json` from that run's artifacts (or
+   run `make audit-plugins ARGS="--out <dir>"`).
+2. `make sync-plugins ARGS="--from-audit <audit.json> --add <source>/<name>"`,
+   with one `--add` per plugin. It refuses an entry the audit does not pass, with
+   the reason. Read what it copied: hooks, scripts and server addresses ship to
+   users.
+3. Mint the CLI's goldens (`npx vitest run -u src/commands/__tests__/docs.goldens.test.ts`
+   in `client-apps/cli`) and move the count in
+   `docs/plugins/install-from-a-marketplace.mdx`.
+4. Open a pull request of its own, not a commit on `catalogue/refresh`: the
+   next refresh overwrites that branch.
+
+It never joins by hand: a folder copied by a person has no pin, and the suite
+refuses it. And it never joins on its own: passing the rubric means we may carry
+a plugin, not that we chose to.
 
 ## Keeping it out: strikes
 
@@ -94,11 +111,12 @@ a folder copied by a person has no pin, and the suite refuses it.
 would vendor, with the reason it stays out. The sync never re-adds a struck
 entry, so the decision outlives the run that prompted it. Strike with
 `make sync-plugins ARGS="--from-audit <audit.json> --strike <source>/<name>=<reason>"`
-or by editing the list; lift a strike by deleting its row and re-syncing. The
-first two strikes are `google-cloud-bigquery` (it asks for OAuth only at the
-tool call, against a login server that does not register clients) and
-`orchestrate` (it carries a `.gitignore`, which npm consumes rather than
-publishes, so the released package would not be the tree).
+or by editing the list; lift a strike by deleting its row and re-syncing (with
+`--add`, since a struck entry has no row). `google-cloud-bigquery` is struck
+because it asks for OAuth only at the tool call, against a login server that does
+not register clients; `orchestrate`, `pstack` and `dyl-stack` because each
+carries a `.gitignore`, which npm consumes rather than publishes, so the released
+package would not be the tree.
 
 ## Inclusion rubric
 
@@ -158,9 +176,18 @@ produce. It probes every distinct hosted MCP endpoint once, unauthenticated,
 with the request and the 401 rule the runner applies at a first tool call and
 the control plane at save time (`backend/libs/ts/outbound` is the rule's
 home), then follows the challenge's metadata (RFC 9728, then RFC 8414) to
-learn whether the login server registers clients and where it lives. It writes
-`audit.md`, the report a maintainer strikes names from, and `audit.json`, every
-fact and every probe's raw evidence, pinned to the commits read.
+learn whether the login server registers clients and where it lives.
+
+Each source names its `marketplace`, the file in the vendor's repository that
+lists its plugins. A repository may carry one per client, each listing different
+plugins (Cursor's has a short `.claude-plugin/marketplace.json` beside its own),
+so the audit reads the named file and ignores the others, and stops when the
+named file is gone rather than read a different list and report every plugin
+missing from it as dropped.
+
+It writes `audit.md`, the report a maintainer strikes names from, and
+`audit.json`, every fact and every probe's raw evidence, pinned to the commits
+read.
 
 Network, at curation time and in the weekly refresh lane; never in a test. The
 static suite proves the audit's classifier, probe ladder and licence reader
@@ -171,9 +198,10 @@ a test saying so.
 
 `make sync-plugins ARGS="--from-audit <dir>/audit.json"` rewrites `vendor.json`
 from the audit's verdicts (the audit's sources at the commits it read, one row
-per entry the rubric vendors, minus the strikes) and then makes the tree agree
-with it: each source is checked out once at its pinned commit, every row's
-folder is copied over ours byte for byte, folders whose rows are gone are
+per entry that passes the rubric and that we already carry or `--add` names,
+minus the strikes), lists the passing entries nobody added, and then makes the
+tree agree with it: each source is checked out once at its pinned commit, every
+row's folder is copied over ours byte for byte, folders whose rows are gone are
 removed, and `NOTICE` and `marketplace.json`'s plugin list are rewritten. A
 source's commit moves only when the bytes under one of its folders or its rows
 moved, so a vendor's unrelated commits change nothing here. Without
@@ -184,15 +212,27 @@ write (an authored plugin with the same name).
 ## The refresh lane
 
 `.github/workflows/catalogue-refresh.yaml` runs the audit and the sync weekly
-at the vendors' current commits, runs this suite, and opens (or updates) one
-pull request on the `catalogue/refresh` branch whose body is the report's
-decision sections, with the full `audit.md` and `audit.json` as run
-artifacts. Curation is that merge. The human acts it leaves are the ones the
-report asks for: a rule-5 flag moved, an `unrecognised` licence read, a strike
-added, and the merge itself. A pull request that changes the lane's own file
-runs every step short of pushing, as the lane's test. The lane pushes with a
-repository token (`CATALOGUE_REFRESH_TOKEN`) rather than the workflow's own,
-because a pull request opened with the workflow token runs no checks.
+at the vendors' current commits, mints the CLI goldens that print the catalogue,
+runs this suite, and opens (or updates) one pull request on the
+`catalogue/refresh` branch. It updates the plugins we carry and adds none. Its
+body says what was removed (with the audit's reason), updated and added, lists
+the new plugins that pass, and carries the report's decision sections, with the
+full `audit.md` and `audit.json` as run artifacts. Curation is that merge. The
+human acts it leaves:
+
+- check each removal against its evidence and ask the server again: a vendor's
+  brief outage reads like a removal, and is not a reason to drop a plugin;
+- read the updated folders' diffs for new hooks, scripts and server addresses;
+- add a new plugin by name, if one is wanted (above);
+- what the report asks for: a rule-5 flag moved, an `unrecognised` licence read,
+  a strike added;
+- move `docs/plugins/install-from-a-marketplace.mdx` when the plugin count or a
+  line it shows changed (the site's `docs-output` test is red until it does);
+- the merge itself.
+
+A pull request that changes the lane's own file runs every step short of
+pushing, as the lane's test. The lane pushes with a repository token
+(`CATALOGUE_REFRESH_TOKEN`) rather than the workflow's own, because a pull request opened with the workflow token runs no checks.
 
 ## Delivery
 
