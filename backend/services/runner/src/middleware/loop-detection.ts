@@ -42,8 +42,8 @@ function hashParams(params: Record<string, unknown>): string {
   }
 }
 
-function detectConsecutive(history: Signature[]): { isLoop: boolean; toolName: string; count: number } {
-  if (history.length === 0) return { isLoop: false, toolName: "", count: 0 };
+function detectConsecutive(history: Signature[]): { toolName: string; count: number } {
+  if (history.length === 0) return { toolName: "", count: 0 };
 
   const [recentName, recentHash] = history[history.length - 1];
   let count = 1;
@@ -56,11 +56,11 @@ function detectConsecutive(history: Signature[]): { isLoop: boolean; toolName: s
     }
   }
 
-  return { isLoop: false, toolName: recentName, count };
+  return { toolName: recentName, count };
 }
 
-function detectTotal(history: Signature[]): { isExcessive: boolean; toolName: string; count: number } {
-  if (history.length === 0) return { isExcessive: false, toolName: "", count: 0 };
+function detectTotal(history: Signature[]): { toolName: string; count: number } {
+  if (history.length === 0) return { toolName: "", count: 0 };
 
   const [recentName, recentHash] = history[history.length - 1];
   let count = 0;
@@ -68,7 +68,7 @@ function detectTotal(history: Signature[]): { isExcessive: boolean; toolName: st
     if (name === recentName && hash === recentHash) count++;
   }
 
-  return { isExcessive: false, toolName: recentName, count };
+  return { toolName: recentName, count };
 }
 
 function buildIntervention(

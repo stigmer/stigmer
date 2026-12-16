@@ -174,6 +174,44 @@ describe("LoopDetectionMiddleware", () => {
     expect(await nextAdvisory(mw)).toContain("LOOP DETECTED");
   });
 
+  it("counts a call the same whatever order its arguments come in", async () => {
+    const mw = createLoopDetectionMiddleware({ consecutiveThreshold: 2, totalThreshold: 100 });
+    await callModel(mw, responseWithToolCalls([{ name: "read", args: { path: "/a", limit: 5 } }]));
+    await callModel(mw, responseWithToolCalls([{ name: "read", args: { limit: 5, path: "/a" } }]));
+    expect(await nextAdvisory(mw)).toContain("LOOP WARNING");
+  });
+
+  it("never counts another tool's call toward the stop, its arguments the same or not", async () => {
+    const mw = createLoopDetectionMiddleware({ consecutiveThreshold: 100, totalThreshold: 3 });
+    for (const name of ["read", "stat", "read"]) {
+      await callModel(mw, responseWithToolCalls([{ name, args: { path: "/a" } }]));
+    }
+    expect(await nextAdvisory(mw)).toBeUndefined();
+  });
+
+  it("counts toward the stop only the last `historySize` calls", async () => {
+    const again = { name: "read", args: { path: "/a" } };
+    const calls = async (args: string[]): Promise<string | undefined> => {
+      const mw = createLoopDetectionMiddleware({ consecutiveThreshold: 100, totalThreshold: 3, historySize: 3 });
+      for (const path of args) {
+        await callModel(mw, responseWithToolCalls([{ ...again, args: { path } }]));
+      }
+      return nextAdvisory(mw);
+    };
+    expect(await calls(["/a", "/a", "/b", "/c", "/a"]), "the first two have left the window").toBeUndefined();
+    expect(await calls(["/b", "/a", "/a", "/a"]), "the last three are all the window holds").toContain("LOOP DETECTED");
+  });
+
+  it("warns once, however long the run of repeats goes on", async () => {
+    const mw = createLoopDetectionMiddleware({ consecutiveThreshold: 2, totalThreshold: 100 });
+    const response = responseWithToolCalls([{ name: "read", args: { path: "/a" } }]);
+    const advised: boolean[] = [];
+    for (let i = 0; i < 5; i++) {
+      advised.push(advisoryOf(await callModel(mw, response)) !== undefined);
+    }
+    expect(advised).toEqual([false, false, true, false, false]);
+  });
+
   it("tracks different tool signatures independently", async () => {
     const mw = createLoopDetectionMiddleware({
       consecutiveThreshold: 3,

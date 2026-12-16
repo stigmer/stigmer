@@ -109,6 +109,7 @@ describe("FireDirectRun — a run the starter started", () => {
     );
     ctx.set(EXISTING_RESOURCE_KEY, routine);
 
+    const before = Math.floor(Date.now() / 1000) * 1000;
     await step.execute(ctx);
 
     expect(fired.map(({ routine: target }) => target.metadata?.id)).toEqual([ROUTINE_ID]);
@@ -116,6 +117,9 @@ describe("FireDirectRun — a run the starter started", () => {
     expect(fire.origin).toBe("manual");
     expect(fire.text).toBe("Sentry alert SEN-4521 fired");
     expect(fire.fireId).toMatch(/^rtn-fire-\d{8}t\d{6}z-[0-9a-z]{6}$/);
+    expect(fire.nominalFireTime.getTime(), "this moment, in whole seconds").toBeGreaterThanOrEqual(before);
+    expect(fire.nominalFireTime.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(fire.nominalFireTime.getMilliseconds()).toBe(0);
     const result = ctx.get(FIRE_RESULT_KEY) as RoutineFireResult;
     expect(result.$typeName).toBe(RoutineFireResultSchema.typeName);
     expect(result.outcome).toBe(RoutineFireOutcome.STARTED);
