@@ -80,6 +80,14 @@ describe("createTokenCache", () => {
     );
   });
 
+  it("refuses an empty token the same way, and never serves it", async () => {
+    const fetchToken = vi.fn().mockResolvedValueOnce(token("")).mockResolvedValueOnce(token("jwt-1"));
+    const tokens = createTokenCache(fetchToken);
+
+    await expect(tokens.getAccessToken()).rejects.toThrow("the fetched value has no accessToken");
+    await expect(tokens.getAccessToken()).resolves.toBe("jwt-1");
+  });
+
   it("collapses concurrent callers into one fetch", async () => {
     let release!: (value: FetchedToken) => void;
     const fetchToken = vi.fn(

@@ -772,6 +772,37 @@ describe("ValidateProto of the state a write builds", () => {
     }
   });
 
+  it("excuses labels only when every one is as stored: one added, dropped, renamed or revalued is a change", async () => {
+    const stored = withMetadata(org({ slug: "acme" }), { labels: { "team name": "x", tier: "gold" } });
+    const changes: Record<string, string>[] = [
+      { "team name": "x", tier: "gold", region: "eu" },
+      { "team name": "x" },
+      { "team name": "x", level: "gold" },
+      { "team name": "x", tier: "silver" },
+    ];
+    for (const labels of changes) {
+      const error = await refusal(stateCtx(withMetadata(org({ slug: "acme" }), { labels }), stored));
+      expect((error as ConnectError | undefined)?.code, JSON.stringify(labels)).toBe(Code.InvalidArgument);
+    }
+  });
+
+  it("excuses tags only when every one is as stored and in its place", async () => {
+    const stored = withMetadata(org({ slug: "acme" }), { tags: ["Prod", "eu"] });
+    for (const tags of [["Prod", "eu", "gold"], ["Prod"], ["Prod", "us"], ["eu", "Prod"]]) {
+      const error = await refusal(stateCtx(withMetadata(org({ slug: "acme" }), { tags }), stored));
+      expect((error as ConnectError | undefined)?.code, JSON.stringify(tags)).toBe(Code.InvalidArgument);
+    }
+  });
+
+  it("excuses the one left as stored and still refuses the other", async () => {
+    const stored = withMetadata(org({ slug: "acme" }), BREAKING);
+    const error = await refusal(
+      stateCtx(withMetadata(org({ slug: "acme" }), { ...BREAKING, tags: ["Staging"] }), stored),
+    );
+    expect((error as ConnectError).rawMessage).toContain("metadata.tags");
+    expect((error as ConnectError).rawMessage).not.toContain("metadata.labels");
+  });
+
   it("still refuses any other rule a stored row with unchanged labels breaks", async () => {
     const stored = withMetadata(org({ slug: "acme" }), BREAKING);
     const error = await refusal(stateCtx(withMetadata(org({ slug: "BadSlug" }), BREAKING), stored));
