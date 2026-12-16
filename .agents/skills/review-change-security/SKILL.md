@@ -13,7 +13,7 @@ description:
 A change is written against these questions and reviewed against them. The
 author asks them while writing. The reviewer
 (`.agents/skills/review-pull-request/SKILL.md`) answers each one the change
-touches and states the answer in the verdict's `Security:` line. Each question
+touches and states the answer in the verdict's `security` field. Each question
 names what makes it checkable. A question the code cannot answer is a finding.
 
 ## The questions

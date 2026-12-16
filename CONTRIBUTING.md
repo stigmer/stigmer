@@ -37,8 +37,9 @@ From your fork, with `Fixes #<issue>` in its description.
 ### 6. What happens next
 
 - Your checks may show "waiting for approval": GitHub holds a first-time contributor's runs until a maintainer has read the diff. That is normal.
-- Within two business days you get a first reply and one review. Claude reviews for the maintainers. Anything that must change is asked of you; nobody pushes to your branch. Minor points are suggestions.
-- Your next push is checked. What is still open after it usually becomes a follow-up issue and your pull request merges; a security problem, a weakened test gate or something that must not be public has to be fixed first.
+- Within two business days you get one review, with each point on the line it is about. Claude reviews for the maintainers, and the review is posted under a maintainer's name. Anything that must change is asked of you; nobody pushes to your branch. Minor points are suggestions.
+- To answer, reply under the point, accept the suggested edit when there is one, or push a commit. If you think a point is wrong, say why there: a maintainer reads it and answers.
+- Your next push is checked, and each point is answered where it was made. What is still open after it usually becomes a follow-up issue and your pull request merges; a security problem, a weakened test gate or something that must not be public has to be fixed first.
 - When it merges, a maintainer thanks you and asks once whether we may name you in [CONTRIBUTORS.md](CONTRIBUTORS.md) and the release notes ([Recognition](#recognition)).
 
 ### Stuck?
@@ -154,7 +155,7 @@ Feature requests are welcome! Please include:
 ### PR Review Process
 
 1. **Automated checks** run on all PRs. `Gate` (every lane your change needs: tests, linting, build) and `Test integrity` are required, and so is `Review verdict` whenever the ruleset on `main` lists it; CodeQL's high-severity security alerts and errors also block a merge. Your tests must keep the rules in [`test/README.md`](test/README.md#the-rules-every-test-keeps): `Gate` refuses a line your change adds that no test runs, and a removed, skipped or quarantined test, or a lowered coverage floor, is declared in the PR body, as that section shows.
-2. **Review**: a first reply within two business days ([what happens next](#6-what-happens-next)), when one is needed: [the review brief](.agents/skills/review-pull-request/SKILL.md) has when. The review verdict is a comment, posted by an account with write access, for a reviewer who did not write the PR, and bound to the change and the declarations it read; a push that changes the change, or an edited declaration, needs a new verdict.
+2. **Review**: a first reply within two business days ([what happens next](#6-what-happens-next)), when one is needed: [the review brief](.agents/skills/review-pull-request/SKILL.md) has when. The verdict is a GitHub review, posted by an account with write access, for a reviewer who did not write the PR, and bound to the change and the declarations it read; a push that changes the change, or an edited declaration, needs a new verdict. GitHub shows "Approved" or "Changes requested" beside it, or "Commented" on a maintainer's own PR, since nobody can approve their own.
 3. **Address feedback** if requested
 4. **Merge** once the required checks pass. While the ruleset has a merge queue, the queue runs `Gate` and the tree rules of `Test integrity` again on the exact commit it lands, and merges only when they pass; without one, a PR lands on the checks of its own head, and `main` is not re-tested before it lands. The verdict and the change rules are read on the PR itself.
 
