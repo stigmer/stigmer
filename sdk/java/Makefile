@@ -7,13 +7,21 @@ help: ## Display this help message
 	@echo "Stigmer Java SDK - Available targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
+# The SDK compiles against stigmer-apis, the in-tree proto stubs, whose
+# snapshot version is published to no repository: a machine has it only once
+# it is installed from the tree, so every compile installs it first.
+.PHONY: stubs
+stubs: ## Install the in-tree proto stubs into the local Maven repository
+	@echo "Installing proto stubs..."
+	@mvn -f ../../apis/stubs/java install -q -DskipTests
+
 .PHONY: build
-build: ## Compile the SDK
+build: stubs ## Compile the SDK
 	@echo "Building SDK..."
 	@mvn compile -q
 
 .PHONY: test
-test: ## Run all tests
+test: stubs ## Run all tests
 	@echo "Running tests..."
 	@mvn test -q
 

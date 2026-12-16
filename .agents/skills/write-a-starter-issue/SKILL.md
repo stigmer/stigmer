@@ -1,10 +1,11 @@
 ---
 name: write-a-starter-issue
 description:
-  Writes a good first issue a newcomer can pick up alone. Picks work that fits,
-  writes it in the shape CONTRIBUTING.md's "Start here" promises, walks its one
-  test command from a fresh clone before labelling, and answers a claim. Invoke
-  by name when adding starter issues or when someone claims one.
+  Writes an issue a contributor can pick up alone, a good first issue or a
+  bigger help wanted one. Picks work that fits, writes it in the shape
+  CONTRIBUTING.md's "Start here" promises, walks its test command from a fresh
+  clone before labelling, and answers a claim. Invoke by name when adding such
+  issues or when someone claims one.
 disable-model-invocation: true
 ---
 
@@ -19,6 +20,10 @@ for someone with no context at all, and it is checked before anyone sees it.
 The template that keeps that promise is `references/issue-template.md`, beside
 this file; `test/install/contributing-guides.test.mjs` fails if the guide's
 promise and the template's headings drift apart.
+
+Sections 1 to 5 are written for the starter issue. A `help wanted` issue, for
+someone who has merged here before, follows the same steps with the differences
+section 6 lists.
 
 Pass `--repo stigmer/stigmer` to every `gh` call.
 
@@ -42,8 +47,10 @@ written for the team, so the starter issue is a new issue written from the old
 one's work, not a label on the old one (section 4).
 
 Spread a batch across kinds of work (code with a test in different packages,
-docs, tooling) so that most backgrounds find one. Do not invent work to fill a
-gap: an SDK with nothing small and safe open gets no starter issue yet.
+docs, tooling) so that most backgrounds find one, and keep at least one free
+starter issue that is code with a test: people who came to write code leave a
+list that is only docs. Do not invent work to fill a gap: an SDK with nothing
+small and safe open gets no starter issue yet.
 
 ## 2. Write it
 
@@ -121,6 +128,10 @@ A first reply comes within two business days, the promise in "Start here".
 - **One at a time until their first merge**: someone who already holds an
   unmerged starter issue is asked, kindly, to finish that one first, and pointed
   back to it.
+- **Someone who has merged here claims a starter issue**: thank them and offer
+  an open `help wanted` issue instead, by link, since "Start here" asks
+  returning contributors to leave starter issues for newcomers. When no
+  `help wanted` issue is open, the starter issue is theirs.
 - **Someone asks for one that is taken**: offer them another, by link.
 - **A pull request arrives without a claim**: welcome it. If nobody else holds
   the issue, the pull request is the claim: assign its author. If someone does,
@@ -135,8 +146,36 @@ The pull request then gets the outside-contributor review in
 `.agents/skills/review-pull-request/SKILL.md` ("When a review is needed"), and
 its merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
-## 6. Not covered here
+## 6. Bigger issues: `help wanted`
 
-`help wanted` issues are bigger and for people who have merged before; they get
-their own section here when the first ones are written. A timed release of a
-quiet claim is promised in "Start here" only once something keeps it.
+For someone with at least one merged pull request here. It is picked, written,
+walked, filed and answered as above, from the same template, except:
+
+- **Bigger**: roughly 100 to 500 changed lines, in one or two packages. It is
+  still proven by commands that need no Docker, model key or cloud account, and
+  section 1's "Safe" list still holds whole.
+- **Every choice is made in the issue**: whatever a maintainer would be asked
+  about (the flag's name, the default, the key, what happens on an error) is
+  settled under "What done looks like", so nobody spends a week building the
+  wrong thing. A choice the team has not made is made before filing, never left
+  to the contributor.
+- **"Where to start" names the whole route**: the seam the change goes in, the
+  precedent to copy, and each doc or generated page that must change with it,
+  with the command that regenerates it.
+- **Not on a screen that is being redesigned**: ask before filing anything on
+  the console or the React kit's pages.
+- **Its own claiming paragraph** replaces the template's first two sentences:
+
+  <!-- prettier-ignore -->
+  ```markdown
+  This one is for someone who has had a pull request merged here before. Comment "I'd like to take this" and a maintainer replies and assigns it to you within two business days. Claim only what you're starting now, and if you can't finish, say so here so someone else can take it. New here? Start with a [good first issue](https://github.com/stigmer/stigmer/labels/good%20first%20issue), and come back to this one after.
+  ```
+
+- **Labelled `help wanted`**, never both labels.
+- **A claim**: no limit of one at a time. Someone without a merge yet is
+  welcomed and pointed to a starter issue first.
+
+## 7. Not covered here
+
+A timed release of a quiet claim is promised in "Start here" only once something
+keeps it.
