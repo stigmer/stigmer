@@ -148,6 +148,14 @@ describe("pinsFromAudit", () => {
     expect(pins.plugins).toEqual([row("superpowers", "cursor-plugins", "superpowers")]);
   });
 
+  it("one new name added from two sources at once is refused", () => {
+    const both = audit([
+      { source: CURSOR, name: "gong", dir: "gong", licencePath: "gong/LICENSE", verdict: "vendor" },
+      { source: CODEX, name: "gong", dir: "plugins/gong", licencePath: "plugins/gong/LICENSE", verdict: "vendor" },
+    ]);
+    expect(() => pinsFromAudit(both, PREVIOUS, { add: ["cursor-plugins/gong", "codex-plugins/gong"] })).toThrow("--add codex-plugins/gong: 'gong' is already vendored from cursor-plugins; strike one of the two");
+  });
+
   it("an entry the vendor lists and the reader does not offer is refused with the reader's reason", () => {
     const dropped = audit([]);
     const message = "plugin 'moved' in '.cursor-plugin/marketplace.json' has source 'git-subdir', a form Stigmer does not fetch; not offered";
@@ -157,6 +165,13 @@ describe("pinsFromAudit", () => {
     };
     expect(() => pinsFromAudit(run, PREVIOUS, { add: ["cursor-plugins/moved"] })).toThrow(`--add cursor-plugins/moved: the reader does not offer it: ${message}`);
     expect(() => pinsFromAudit(run, PREVIOUS, { add: ["codex-plugins/moved"] })).toThrow("--add codex-plugins/moved: the audit read no such entry");
+  });
+
+  it("an entry graded vendor without a successful read is never a row, and says so", () => {
+    const unread = { ...run, verdicts: { ...run.verdicts, entries: run.verdicts.entries.map((judged) => ({ ...judged, entry: { ...judged.entry, read: { ok: false as const, kind: "refused" as const, errors: [], warnings: [] } } })) } };
+    const { pins, skipped } = pinsFromAudit(unread, PREVIOUS);
+    expect(pins.plugins).toEqual([]);
+    expect(skipped).toContainEqual({ source: "cursor-plugins", name: "thermos", reason: "the audit graded it vendor without a successful read; the report and the verdict disagree" });
   });
 
   it("a name we author is not a candidate", () => {
@@ -323,6 +338,12 @@ describe("renderRefreshBody", () => {
     const long = removing("x".repeat(70_000));
     expect(long).toMatch(/\n- `attio` \(`cursor-plugins`\): `the audit excludes it: x+…`\n/);
     expect(long.length).toBeLessThan(5_000);
+  });
+
+  it("says when a row is gone though the audit passes it, so a hand deletion does not read as the vendor's", () => {
+    const { plugins } = before;
+    const removed = renderRefreshBody({ report, audit: run, before, after: { ...before, plugins: plugins.filter((r) => r.name !== "thermos") }, authored: new Set(), runUrl: "" });
+    expect(removed).toContain("- `thermos` (`cursor-plugins`): `the audit passes it`");
   });
 
   it("lists the passing entries nobody added, as text GitHub will not act on, without the struck and the authored", () => {

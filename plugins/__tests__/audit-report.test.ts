@@ -71,6 +71,21 @@ describe("renderMarkdown", () => {
     expect(rowOf(entries, "rules-only")).toContain("| nothing (rules) |");
   });
 
+  it("lists the variables the reader had to infer, each as code", () => {
+    const catalogue: CatalogueFacts = {
+      source: SOURCE,
+      commit: "a".repeat(40),
+      marketplacePath: "marketplace.json",
+      dialect: "cursor",
+      entries: [entry("keyed", readOk({ skills: ["s"] }))],
+      dropped: [],
+      rootLicence: { licence: "none" },
+    };
+    const judged = classifyCatalogues([catalogue], new Map());
+    const verdicts = { ...judged, entries: judged.entries.map((e) => ({ ...e, flags: { ...e.flags, inferredVariables: ["API_KEY", "REGION"] } })) };
+    expect(renderMarkdown({ generatedAt: "2026-10-12T00:00:00Z", catalogues: [catalogue], verdicts, probes: [] })).toContain("- `cursor-plugins/keyed`: `API_KEY`, `REGION`\n");
+  });
+
   it("prints a vendor's URLs, server names and issuers as code, so nothing of theirs is a mention, a reference or markup", () => {
     const hostile = "https://login.example\n\nCloses #1 `@stigmer/everyone` | <!-- ";
     const inert = "`https://login.example Closes #1 '@stigmer/everyone' \\| <!--`";

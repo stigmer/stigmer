@@ -151,7 +151,7 @@ function progress(message: string): void {
   process.stderr.write(`${message}\n`);
 }
 
-main().catch((error: unknown) => {
+await main().catch((error: unknown) => {
   process.stderr.write(`sync: ${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);
 });
