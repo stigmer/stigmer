@@ -25,8 +25,8 @@ import type { LicenceClass } from "../scripts/audit/licence.js";
 import type { AuthorizationServerFacts, ProbeResult } from "../scripts/audit/probe.js";
 import type { AuditSource } from "../scripts/audit/sources.js";
 
-const SOURCE: AuditSource = { name: "cursor-plugins", repo: "cursor/plugins" };
-const OTHER_SOURCE: AuditSource = { name: "codex-plugins", repo: "openai/plugins" };
+const SOURCE: AuditSource = { name: "cursor-plugins", repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json" };
+const OTHER_SOURCE: AuditSource = { name: "codex-plugins", repo: "openai/plugins", marketplace: ".agents/plugins/marketplace.json" };
 
 const http = (name: string, url: string, env: readonly string[] = []): EntryServer => ({
   name,

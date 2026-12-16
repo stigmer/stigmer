@@ -156,8 +156,8 @@ func TestTheJanitor(t *testing.T) {
 	if err := k8s.Create(ctx, present); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := janitor.Sweep(ctx, direct); err != nil || out != nil {
-		t.Fatalf("a sweep beside a Stigmer: %+v %v", out, err)
+	if found, out, err := janitor.Sweep(ctx, direct); err != nil || out != nil || len(found) != 1 || found[0].Name != "present" {
+		t.Fatalf("a sweep beside a Stigmer: %+v %+v %v", found, out, err)
 	}
 	if err := k8s.Delete(ctx, present); err != nil {
 		t.Fatal(err)
@@ -429,7 +429,7 @@ func waitEstablished(t *testing.T, name string) {
 
 func sweep(t *testing.T, c janitor.Client) []janitor.Outcome {
 	t.Helper()
-	out, err := janitor.Sweep(context.Background(), c)
+	_, out, err := janitor.Sweep(context.Background(), c)
 	if err != nil {
 		t.Fatal(err)
 	}

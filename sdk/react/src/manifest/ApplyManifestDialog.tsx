@@ -9,7 +9,7 @@ import { Tag } from "../internal/surface/Tag.js";
 import type { StatusPhase } from "../resource-workbench/types.js";
 import { StatusBadge } from "../status/StatusBadge.js";
 import { toast } from "../feedback/toast.js";
-import { keptChangeSentences } from "./keptChanges.js";
+import { keptChangeSentences, renamedSlugSentence } from "./keptChanges.js";
 import { RedactedSecretsNotice } from "./RedactedSecretsNotice.js";
 import {
   useApplyManifest,
@@ -249,6 +249,11 @@ function PreviewRow({ entry }: { readonly entry: ManifestPreviewEntry }) {
       {kept.length > 0 && (
         <p className="stg:mt-1 stg:text-xs stg:text-muted-foreground">{kept.join(" ")}</p>
       )}
+      {entry.status === "pending" && entry.action === "renamed" && entry.currentSlug && (
+        <p className="stg:mt-1 stg:text-xs stg:text-muted-foreground">
+          {renamedSlugSentence(entry.document.slug, entry.currentSlug)}
+        </p>
+      )}
       {entry.status === "failed" && entry.errorMessage && (
         <FieldError className="stg:mt-1">
           {entry.errorMessage}
@@ -289,6 +294,8 @@ function badgeLabel(entry: ManifestPreviewEntry): string {
           return "Will update";
         case "rename":
           return "Will rename";
+        case "renamed":
+          return "Renamed";
         case "unknown":
           return "Create or update";
         /* v8 ignore next -- @preserve: the exhaustiveness guard over the preview's actions; the hook answers only the arms above */
