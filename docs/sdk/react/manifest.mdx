@@ -277,7 +277,8 @@ One document of the manifest, with its preview and apply state.
 
 <TypeTable
   type={{
-    action: { type: "\"unknown\" | \"create\" | \"update\" | \"rename\"", description: "What applying will do, resolved against live server state by the apply's own lookup (`stigmer.manifest.resolveTarget`): a document that carries an id and a new slug renames.", required: true },
+    action: { type: "\"unknown\" | \"create\" | \"update\" | \"rename\" | \"renamed\"", description: "What applying will do, resolved against live server state by the apply's own lookup (`stigmer.manifest.resolveTarget`): a document that carries an id and a new slug renames. `\"renamed\"` when the document names a slug the resource was renamed away from, so applying it as written is refused; `\"unknown\"` when the lookup failed for another reason and the preview cannot tell.", required: true },
+    currentSlug: { type: "string", description: "The slug the resource has now, present only when `action` is `\"renamed\"`: the document's slug was renamed to this one, and `metadata.slug` must say it before the document applies." },
     document: { type: "ManifestDocument", description: "The parsed document (kind handler, message, name/slug/org).", required: true },
     errorMessage: { type: "string", description: "User-facing failure message, present when `status` is `\"failed\"`." },
     result: { type: "AppliedManifest", description: "The applied resource, present when `status` is `\"applied\"`." },

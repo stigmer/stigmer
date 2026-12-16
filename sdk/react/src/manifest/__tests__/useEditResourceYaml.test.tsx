@@ -314,6 +314,45 @@ describe("useEditResourceYaml", () => {
     });
   });
 
+  it("resolves the target to 'renamed' when the slug was renamed away from", async () => {
+    // The stored agent answers the slug lookup under its current slug;
+    // the real resolveTarget turns that into a SlugRenamedError.
+    const renamed = create(AgentSchema, {
+      metadata: {
+        id: "agt_01",
+        name: "support-bot",
+        slug: "support-bot",
+        org: "rakeshreddi098",
+      },
+      spec: { instructions: "Short messages." },
+    });
+    const getByReference = vi.fn((_ref: ApiResourceReference) => Promise.resolve(renamed));
+    const { result } = renderHook(
+      () => useEditResourceYaml({ resource: agent }),
+      { wrapper: wrapper(createMockStigmer({ getByReference })) },
+    );
+
+    act(() => {
+      // Without the id, the slug is how the apply finds the resource —
+      // and test-bot is a slug it was renamed away from.
+      result.current.setYaml(
+        result.current.yaml
+          .replace("  id: agt_01\n", "")
+          .replaceAll("clinic-patient-assistant", "test-bot"),
+      );
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS + 10);
+    });
+
+    expect(result.current.target).toEqual({
+      action: "renamed",
+      slug: "test-bot",
+      currentSlug: "support-bot",
+    });
+  });
+
   it("applies the edited document and clears the dirty flag", async () => {
     const apply = vi.fn().mockResolvedValue({
       yamlKind: "Agent",

@@ -6,6 +6,7 @@ import {
   containsRedactedSecrets,
   parseManifest,
   serializeManifest,
+  SlugRenamedError,
   type AppliedManifest,
   type ManifestDocument,
 } from "@stigmer/client";
@@ -52,6 +53,16 @@ export type EditYamlTarget =
       readonly from: string;
       readonly slug: string;
       readonly visibilityKept: boolean;
+    }
+  /**
+   * The document names `slug`, which the resource was renamed away from
+   * to `currentSlug`: applying it as written is refused until
+   * `metadata.slug` says `currentSlug`.
+   */
+  | {
+      readonly action: "renamed";
+      readonly slug: string;
+      readonly currentSlug: string;
     }
   /** Existence lookup failed (offline, permissions) — wording degrades. */
   | { readonly action: "unknown"; readonly slug: string };
@@ -260,8 +271,14 @@ export function useEditResourceYaml({
             throw new Error(`unhandled target ${String(unhandled)}`);
           }
         }
-      } catch {
-        next = { action: "unknown", slug: document.slug };
+      } catch (err) {
+        // A renamed-away slug is the one lookup failure the preview can
+        // name exactly; every other failure (offline, no permission)
+        // degrades to create-or-update.
+        next =
+          err instanceof SlugRenamedError
+            ? { action: "renamed", slug: err.slug, currentSlug: err.currentSlug }
+            : { action: "unknown", slug: document.slug };
       }
       if (checkSeq.current === seq) {
         setTarget(next);
