@@ -25,3 +25,5 @@ and here once the advisory is public.
 
 - [@Pavanmandavilli](https://github.com/Pavanmandavilli) (code): kept the Evals
   command slug intact on mobile (#3770)
+- [@HarshavardhanNetha](https://github.com/HarshavardhanNetha) (code): stopped
+  the console offering a desktop installer to phones and tablets (#3824)
