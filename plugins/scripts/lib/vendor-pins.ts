@@ -4,9 +4,13 @@
  *
  * One file holds three facts, because each is useless without the others
  * and a second home for any of them would drift. `sources` names the
- * vendor catalogues the audit reads and the commit each vendored folder
- * was copied at (the audit reads a source's default branch; the sync reads
- * the commit). `plugins` names each vendored folder and its path in the
+ * vendor catalogues the audit reads, the marketplace file in each that
+ * lists its plugins, and the commit each vendored folder was copied at (the
+ * audit reads a source's default branch; the sync reads the commit). The
+ * file is named because a vendor's repository may carry several, one per
+ * client, each listing different plugins: read by precedence, a vendor
+ * adding a second list would look like it dropping every plugin of the
+ * first. `plugins` names each vendored folder and its path in the
  * source, one row per folder under `plugins/`. `struck` names the entries a
  * person removed from a set the audit would vendor, with the reason, so a
  * later sync from a later audit never quietly puts one back: a strike is a
@@ -24,7 +28,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { comparePaths } from "@stigmer/plugin-package";
+import { comparePaths, MARKETPLACE_LOCATIONS } from "@stigmer/plugin-package";
 
 /** The pin file's name at the catalogue root. */
 export const VENDOR_PINS_FILE = "vendor.json";
@@ -32,6 +36,8 @@ export const VENDOR_PINS_FILE = "vendor.json";
 export interface VendorSourcePin {
   /** `owner/repo` on github.com. */
   readonly repo: string;
+  /** The marketplace file that lists the source's plugins, tree-relative: one of the reader's `MARKETPLACE_LOCATIONS`. */
+  readonly marketplace: string;
   /** The full commit SHA the vendored folders of this source were copied at. */
   readonly commit: string;
 }
@@ -75,6 +81,9 @@ export interface VendorPins {
   readonly struck: readonly VendorStrike[];
 }
 
+/** The marketplace files the reader knows, one per dialect. */
+const KNOWN_MARKETPLACE_FILES: readonly string[] = Object.values(MARKETPLACE_LOCATIONS);
+
 /** A pin file with no sources, rows or strikes: what a catalogue that vendors nothing holds. */
 export const EMPTY_VENDOR_PINS: VendorPins = { sources: {}, plugins: [], struck: [] };
 
@@ -112,12 +121,15 @@ export function parseVendorPins(text: string, path: string): VendorPins {
   if (!isRecord(sources)) throw new Error(`${path}: 'sources' must be an object keyed by marketplace name`);
   const pinnedSources: Record<string, VendorSourcePin> = {};
   for (const [name, pin] of Object.entries(sources)) {
-    if (!isRecord(pin) || typeof pin["repo"] !== "string" || typeof pin["commit"] !== "string") {
-      throw new Error(`${path}: source '${name}' must carry a 'repo' and a 'commit'`);
+    if (!isRecord(pin) || typeof pin["repo"] !== "string" || typeof pin["marketplace"] !== "string" || typeof pin["commit"] !== "string") {
+      throw new Error(`${path}: source '${name}' must carry a 'repo', a 'marketplace' and a 'commit'`);
     }
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(pin["repo"])) throw new Error(`${path}: source '${name}' has a repo that is not 'owner/repo': '${pin["repo"]}'`);
+    if (!KNOWN_MARKETPLACE_FILES.includes(pin["marketplace"])) {
+      throw new Error(`${path}: source '${name}' names a marketplace file the reader does not know: '${pin["marketplace"]}'; expected one of ${KNOWN_MARKETPLACE_FILES.join(", ")}`);
+    }
     if (!/^[0-9a-f]{40}$/.test(pin["commit"])) throw new Error(`${path}: source '${name}' has a commit that is not a full SHA: '${pin["commit"]}'`);
-    pinnedSources[name] = { repo: pin["repo"], commit: pin["commit"] };
+    pinnedSources[name] = { repo: pin["repo"], marketplace: pin["marketplace"], commit: pin["commit"] };
   }
 
   const plugins = value["plugins"];

@@ -2,14 +2,17 @@
   "sources": {
     "cursor-plugins": {
       "repo": "cursor/plugins",
+      "marketplace": ".cursor-plugin/marketplace.json",
       "commit": "1f84288b2c047b6d39952da23f51cf486f3b2f7a"
     },
     "claude-code-plugins": {
       "repo": "anthropics/claude-code",
+      "marketplace": ".claude-plugin/marketplace.json",
       "commit": "6ce37e9f464cf75d172754ba70a42e01c3d876e9"
     },
     "codex-plugins": {
       "repo": "openai/plugins",
+      "marketplace": ".agents/plugins/marketplace.json",
       "commit": "1dc195897af4161d039b80d8471ec0a10c9bbc89"
     }
   },
@@ -445,12 +448,22 @@
   "struck": [
     {
       "source": "cursor-plugins",
+      "name": "dyl-stack",
+      "reason": "carries a .gitignore, which npm consumes as packing rules rather than publishing, so the released package would not be the tree; enters when the plugin selection leaves ignore files out of the archive"
+    },
+    {
+      "source": "cursor-plugins",
       "name": "google-cloud-bigquery",
       "reason": "asks for OAuth only at the tool call, against a login server (accounts.google.com) that does not register clients dynamically; nothing at save or at connect can see the challenge, and Sign in could not complete; enters when Stigmer holds an OAuth app registered with Google"
     },
     {
       "source": "cursor-plugins",
       "name": "orchestrate",
+      "reason": "carries a .gitignore, which npm consumes as packing rules rather than publishing, so the released package would not be the tree; enters when the plugin selection leaves ignore files out of the archive"
+    },
+    {
+      "source": "cursor-plugins",
+      "name": "pstack",
       "reason": "carries a .gitignore, which npm consumes as packing rules rather than publishing, so the released package would not be the tree; enters when the plugin selection leaves ignore files out of the archive"
     }
   ]
