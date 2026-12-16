@@ -3,7 +3,7 @@
 // failed, cancelled or terminated 1); `signal` and Ctrl+C return at once with
 // the phase at that moment and 130; `until: "exit"` keeps the conversation
 // open on a terminal until the person quits, and returns at the turn's end off
-// one; a start failure is written for a person and rejects with its exit code
+// one; the bell is opt-in and rings on a live terminal; a start failure is written for a person and rejects with its exit code
 // (3 with no server), and so does a session that cannot load. The view's
 // conversation is a scripted store; the client is a double that creates the
 // run; the streams are fakes with the TTY flags under test.
@@ -147,6 +147,42 @@ afterEach(() => {
 });
 
 describe("INK-06 runInTerminal returns when the turn ends", () => {
+  it.each([
+    ["a live terminal", true, true, {}, "false", true],
+    ["the default", undefined, true, {}, "false", false],
+    ["a pipe", true, false, {}, "false", false],
+    ["CI", true, true, { CI: "1" }, "false", false],
+    ["an explicit live environment", true, true, { CI: "false", TERM: "xterm" }, "1", true],
+  ] as const)("uses the bell option for %s", async (_name, bell, tty, env, processCi, rings) => {
+    vi.stubEnv("CI", processCi);
+    vi.stubEnv("CONTINUOUS_INTEGRATION", "false");
+    vi.stubEnv("TERM", "xterm");
+    const openedAt = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(openedAt);
+    try {
+      const terminal = streams(tty);
+      const working = samples.turn({ runId: RUN, phase: "running" });
+      store.state = conversation([working]);
+      const run = runInTerminal(startsRun(), INPUT, { ...terminal, bell, env });
+      await tick();
+      const completed = samples.turn({ runId: RUN, phase: "completed" });
+      clock.mockReturnValue(openedAt + 1);
+      const processedAt = new Date(openedAt + 1).toISOString();
+      const startedAt = new Date(openedAt - 10_000).toISOString();
+      store.set({ turns: [{
+        ...completed,
+        userMessage: { ...completed.userMessage!, processedAt: startedAt },
+        status: { ...completed.status!, processedAt },
+      }] });
+      await run;
+      expect((terminal.stdout as unknown as FakeStdout).frames.filter((frame) => frame.includes("\u0007")))
+        .toEqual(rings ? ["\u0007"] : []);
+    } finally {
+      clock.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([
     ["completed", 0],
     ["failed", 1],

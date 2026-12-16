@@ -42,6 +42,7 @@ import { FileReviewPrompt } from "../components/FileReviewPrompt.js";
 import { useRoles } from "../theme.js";
 import { describeConnectionFailure, type FailedStep } from "../errors.js";
 import { TurnWatchContext } from "./turn-watch.js";
+import { useBell } from "./use-bell.js";
 import { KeyOwnerProvider, useKeysFree } from "./key-owner.js";
 import type { ComposerContext, ComposerExtensions } from "../input/extensions.js";
 import type { ThreadNote } from "../thread-items.js";
@@ -101,6 +102,8 @@ export interface SessionViewProps {
    * in order. Defaults to `true`; `runInTerminal` and the bin pass it.
    */
   readonly live?: boolean;
+  /** Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default. */
+  readonly bell?: boolean;
   /**
    * How to come back to the session, in the host's words, said when the
    * person presses Ctrl+C to leave: the CLI's "Come back with `stigmer resume
@@ -199,13 +202,15 @@ function SessionViewBody({
   approveDefault = "deny",
   approveSetting = 'approveDefault: "approve"',
   onTurnEnd,
-  live = true,
+  live: liveProp,
+  bell = false,
   leaveHint,
   onLeave,
   finalizing = false,
   composer,
 }: SessionViewProps) {
   const role = useRoles();
+  const live = liveProp ?? true;
   const { exit } = useApp();
   const leave = onLeave ?? exit;
   const keysFree = useKeysFree();
@@ -297,6 +302,8 @@ function SessionViewBody({
     }
   }, [finalizing, canAnswer, asks, answerToolUse, approveDefault]);
 
+  const ringForTurn = useBell(sessionId, bell && !finalizing, liveProp, conv.isLoading, conv.activeTurn, asks);
+
   // Each turn's end is heard once, the turns the load found ended marked so;
   // a watching run (runInTerminal) sees every change.
   useEffect(() => {
@@ -307,9 +314,10 @@ function SessionViewBody({
     for (const turn of conv.turns) {
       if (turn.status === undefined || !turn.ended || reported.current.has(turn.runId)) continue;
       reported.current.add(turn.runId);
+      ringForTurn(turn);
       onTurnEnd?.(turn, { note, atLoad });
     }
-  }, [conv.turns, conv.isLoading, onTurnEnd, note, watch]);
+  }, [conv.turns, conv.isLoading, onTurnEnd, note, watch, ringForTurn]);
 
   useEffect(() => {
     if (conv.loadError) watch?.onLoadError(conv.loadError);

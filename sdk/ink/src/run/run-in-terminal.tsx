@@ -78,6 +78,8 @@ export interface RunInTerminalOptions {
    * `(id) => "Come back with: mycli resume " + id`.
    */
   readonly leaveHint?: (sessionId: string) => string;
+  /** Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default. */
+  readonly bell?: boolean;
   /** Stops waiting and returns at once; the run itself goes on. */
   readonly signal?: AbortSignal;
   /** Ink's input stream; `process.stdin` by default. */
@@ -126,12 +128,13 @@ interface TerminalRunProps {
   readonly mode: InteractionMode | undefined;
   readonly composer: ComposerExtensions | undefined;
   readonly leaveHint: string | undefined;
+  readonly bell: boolean | undefined;
   readonly onTurn: (turn: Turn) => void;
   readonly onLoadError: (error: Error) => void;
 }
 
 /** The view, watching its own conversation for this run's turn. */
-function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDefault, approveSetting, mode, composer, leaveHint, onTurn, onLoadError }: TerminalRunProps) {
+function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDefault, approveSetting, mode, composer, leaveHint, bell, onTurn, onLoadError }: TerminalRunProps) {
   const { exit } = useApp();
   const watch = useMemo<TurnWatch>(
     () => ({
@@ -161,6 +164,7 @@ function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDef
         approveSetting={approveSetting}
         composer={composer}
         leaveHint={leaveHint}
+        bell={bell}
       />
     </TurnWatchContext.Provider>
   );
@@ -217,6 +221,7 @@ export async function runInTerminal(
         mode={options.mode}
         composer={options.composer}
         leaveHint={options.leaveHint?.(started.sessionId)}
+        bell={options.bell}
         onTurn={(turn) => {
           latest = turn;
         }}
