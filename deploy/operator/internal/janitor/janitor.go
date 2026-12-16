@@ -36,7 +36,10 @@
 // So the sweep that deletes a sandbox namespace also cuts short the grace
 // period of every pod in it, in that order, because a terminating namespace
 // refuses replacements, and in one sweep, because the next may find a new
-// Stigmer and do nothing.
+// Stigmer and do nothing. Kubernetes plans its next look at the namespace
+// from the grace period each pod declared, not the one it was left with, so
+// the sweep that finds the last pod gone also writes the namespace once,
+// which brings that look forward.
 //
 // Within one prerequisite, objects of the kinds its own definitions declare
 // (Substrate's gVisor SandboxConfig) go first, and the rest only once they
@@ -102,6 +105,14 @@ func Done(outcomes []Outcome) bool {
 // buys no save. It is never 0, which drops the pod's record before its node
 // has confirmed that the sandbox stopped.
 const sandboxStopSeconds int64 = 30
+
+// podsStoppedAnnotation marks a terminating sandbox namespace whose last pod
+// is gone. Nothing reads it but the janitor, to write it once; the write is
+// the point. The namespace controller comes back to a namespace with pods in
+// it after half the longest grace period they declare (half an hour for a
+// Substrate worker) or at its resync, up to 5 minutes away, and within
+// seconds of any change to the namespace.
+const podsStoppedAnnotation = "stigmer.ai/pods-stopped"
 
 // Client reads straight from the API server and deletes.
 type Client interface {
@@ -226,6 +237,11 @@ func sweepSandboxNamespaces(ctx context.Context, c Client) (Outcome, error) {
 		if err != nil {
 			return out, err
 		}
+		if stopping == 0 && ns.DeletionTimestamp != nil {
+			if err := markPodsStopped(ctx, c, ns); err != nil {
+				return out, err
+			}
+		}
 		detail := "namespace " + ns.Name
 		switch stopping {
 		case 0:
@@ -241,6 +257,20 @@ func sweepSandboxNamespaces(ctx context.Context, c Client) (Outcome, error) {
 		out.Detail = strings.Join(draining, " and ")
 	}
 	return out, nil
+}
+
+// markPodsStopped writes podsStoppedAnnotation on a terminating namespace,
+// once.
+func markPodsStopped(ctx context.Context, c Client, ns *metav1.PartialObjectMetadata) error {
+	if _, marked := ns.Annotations[podsStoppedAnnotation]; marked {
+		return nil
+	}
+	before := ns.DeepCopy()
+	metav1.SetMetaDataAnnotation(&ns.ObjectMeta, podsStoppedAnnotation, "true")
+	if err := c.Patch(ctx, ns, client.MergeFrom(before)); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("marking namespace %s emptied of pods: %w", ns.Name, err)
+	}
+	return nil
 }
 
 // stopPods gives every pod in a terminating sandbox namespace at most

@@ -238,7 +238,9 @@ func TestTheJanitorStopsAtAStampedSandboxNamespace(t *testing.T) {
 // sandbox namespace the operator made gets the janitor's, in the sweep that
 // deletes the namespace and in one that finds it already terminating. A
 // shorter one is kept, a second sweep changes nothing, and a pod anywhere
-// else is not touched.
+// else is not touched. Once the last pod is gone the namespace is written
+// exactly once, which is what makes Kubernetes look at it again now and not
+// minutes later.
 func TestTheJanitorStopsWhatRunsInAStampedSandboxNamespace(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
@@ -279,6 +281,7 @@ func TestTheJanitorStopsWhatRunsInAStampedSandboxNamespace(t *testing.T) {
 			if len(out) != 1 || out[0].Verdict != janitor.Draining || !strings.Contains(out[0].Detail, ns.Name+", 4 pods stopping") {
 				t.Errorf("the sweep does not say what it waits for: %+v", out)
 			}
+			swept := namespaceVersion(t, ns.Name)
 			after := map[string]string{}
 			for name, want := range map[string]int64{"worker": 30, "mid-turn": 30, "running": 30, "quick": 10} {
 				pod := readPod(t, ns.Name, name)
@@ -303,6 +306,10 @@ func TestTheJanitorStopsWhatRunsInAStampedSandboxNamespace(t *testing.T) {
 				}
 			}
 
+			if version := namespaceVersion(t, ns.Name); version != swept {
+				t.Error("the namespace was written while its pods were still stopping")
+			}
+
 			// One pod left, then none: the count follows.
 			for _, name := range []string{"worker", "mid-turn", "quick"} {
 				removePod(t, ns.Name, name)
@@ -310,9 +317,18 @@ func TestTheJanitorStopsWhatRunsInAStampedSandboxNamespace(t *testing.T) {
 			if out := sweep(t, direct); !strings.HasSuffix(out[0].Detail, ns.Name+", 1 pod stopping") {
 				t.Errorf("with one pod left: %+v", out)
 			}
+			before := namespaceVersion(t, ns.Name)
 			removePod(t, ns.Name, "running")
-			if out := sweep(t, direct); !strings.HasSuffix(out[0].Detail, ns.Name) {
+			if out := sweep(t, direct); len(out) != 1 || out[0].Verdict != janitor.Draining || !strings.HasSuffix(out[0].Detail, ns.Name) {
 				t.Errorf("with no pod left: %+v", out)
+			}
+			marked := namespaceVersion(t, ns.Name)
+			if marked == before {
+				t.Error("the emptied namespace was not written, so Kubernetes returns to it only on its own schedule")
+			}
+			sweep(t, direct)
+			if again := namespaceVersion(t, ns.Name); again != marked {
+				t.Error("a later sweep wrote the emptied namespace again")
 			}
 		})
 	}
@@ -354,6 +370,17 @@ func removePod(t *testing.T, ns, name string) {
 	if err := k8s.Delete(context.Background(), pod, client.GracePeriodSeconds(0)); err != nil && !apierrors.IsNotFound(err) {
 		t.Fatal(err)
 	}
+}
+
+// namespaceVersion is a namespace's resource version, which moves on every
+// write that changes it.
+func namespaceVersion(t *testing.T, name string) string {
+	t.Helper()
+	var ns corev1.Namespace
+	if err := k8s.Get(context.Background(), client.ObjectKey{Name: name}, &ns); err != nil {
+		t.Fatal(err)
+	}
+	return ns.ResourceVersion
 }
 
 func readPod(t *testing.T, ns, name string) corev1.Pod {
