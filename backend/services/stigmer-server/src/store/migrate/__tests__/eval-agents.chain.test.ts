@@ -1,13 +1,15 @@
 /**
- * Pins the SQLite chain's linking step (sqlite/migrations.ts, v4, over
- * ../eval-agents.ts) on a database a release before it left: the shared
- * scenario is seeded at v3, the chain runs on, and each eval holds the
- * agent the scenario says, with only the linked rows' list-index stamp
- * reset so the open re-derives them; the step logs the linked count and one
- * warning naming the unlinked evals with their digests; a reopen runs
- * nothing again; and an eval another server writes between the step's read
- * and its write keeps that server's bytes and is named in the warning. The
- * matcher's own cases are eval-agents.test.ts's.
+ * Pins the SQLite chain's two linking steps (sqlite/migrations.ts, v4 and
+ * v5, over ../eval-agents.ts) on a database a release before them left:
+ * the shared scenario is seeded at v3, the chain runs on, and each eval
+ * holds the agent the scenario says, with only the linked rows' list-index
+ * stamp reset so the open re-derives them; the first step logs the linked
+ * count, and each step one warning naming the unlinked evals with their
+ * digests; a reopen runs nothing again; an eval the previous release made
+ * between the two steps is linked by the second; and an eval another
+ * server writes between the step's read and its write keeps that server's
+ * bytes and is named in the warning. The matcher's own cases are
+ * eval-agents.test.ts's.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,7 +28,10 @@ import {
 
 import { UNLINKED } from "./eval-agents-fixtures.js";
 import {
+  LATECOMER,
+  PROVEN_AT,
   RACED_ID,
+  expectLatecomerLinked,
   expectLinked,
   expectRaced,
   racedData,
@@ -36,6 +41,9 @@ import type { StoredEval } from "./eval-agents-seed.js";
 
 /** The last version before the linking step. */
 const BEFORE_LINKING = 3;
+
+/** The first linking step; the second runs at the next version. */
+const FIRST_LINK = 4;
 
 describe("sqlite chain: linking evals to their agent", () => {
   let dir: string;
@@ -76,7 +84,7 @@ describe("sqlite chain: linking evals to their agent", () => {
     }));
   }
 
-  it("links each eval it can, reports the rest once, and runs once", () => {
+  it("links each eval it can, reports the rest once a step, and runs once", () => {
     const logger = {
       debug: vi.fn(),
       info: vi.fn(),
@@ -88,11 +96,13 @@ describe("sqlite chain: linking evals to their agent", () => {
     expect(logger.info).toHaveBeenCalledWith("evals linked to their agent", {
       count: 3,
     });
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(logger.warn.mock.calls[0]?.[1]).toEqual({
-      count: 4,
-      sample: UNLINKED,
-    });
+    expect(logger.info).toHaveBeenCalledTimes(1);
+    // The second step finds the same evals no agent claims, and says so
+    // again: a database upgraded across both steps hears it twice.
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+    for (const call of logger.warn.mock.calls) {
+      expect(call[1]).toEqual({ count: 4, sample: UNLINKED });
+    }
 
     const before = storedEvals();
     const again = {
@@ -104,6 +114,15 @@ describe("sqlite chain: linking evals to their agent", () => {
     expect(storedEvals()).toEqual(before);
     expect(again.info).not.toHaveBeenCalled();
     expect(again.warn).not.toHaveBeenCalled();
+  });
+
+  it("links an eval the previous release made between the two steps", () => {
+    runMigrations(db, { through: FIRST_LINK });
+    db.prepare(
+      `INSERT INTO resources (kind, id, data, updated_at, list_indexed_at) VALUES ('eval', ?, ?, ?, ?)`,
+    ).run(LATECOMER.id, LATECOMER.data, PROVEN_AT, PROVEN_AT);
+    runMigrations(db);
+    expectLatecomerLinked(storedEvals());
   });
 
   it("keeps an eval another server wrote between the read and the write, and names it", () => {

@@ -369,7 +369,9 @@ export const POSTGRES_MIGRATIONS: ReadonlyArray<PostgresSchemaMigration> = [
     version: 6,
     // The same link, once more, for evals the previous release made after
     // the step above ran: from this version on every eval is made with its
-    // agent, so none is made without one again. Rows only, as above.
+    // agent, so none is made without one again. A database that runs both
+    // steps at once hears the warning about the evals no agent claims once
+    // from each. Rows only, as above.
     statements: [],
     rewrite: linkEvalsToAgentsPostgres,
   },
