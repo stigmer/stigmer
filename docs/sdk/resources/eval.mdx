@@ -179,7 +179,7 @@ Version resolution (AgentEvalsRef.version):
 - Tag name (e.g. "stable") → the version holding this tag
 - SHA-256 digest (64 hex chars) → that exact immutable version
 
-NOT_FOUND when the agent has no evals yet.
+NOT_FOUND when the agent has no evals yet, with the reason AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the agent answers it so. A NOT_FOUND without that reason is an agent that is not there.
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -581,7 +581,7 @@ Error Cases:
 
 - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no case in it loads; the error lists the problems
 - NOT_FOUND: no such agent
-- FAILED_PRECONDITION: replaces is not the current version (the error names the current one); push again from it, or with force
+- FAILED_PRECONDITION: replaces is not the current version, with the reason EVALS_CHANGED and metadata `current`, the current digest (empty when the agent has none); push again from it, or with force
 - PERMISSION_DENIED: the caller may not edit the agent
 
 <SDKTabs>
@@ -649,7 +649,7 @@ Remove one case from an agent's evals, as a new version holding every other case
 
 Error Cases:
 
-- NOT_FOUND: no such agent, the agent has no evals, or they hold no case of that name
+- NOT_FOUND: no such agent, the agent has no evals (the reason AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case of that name
 - PERMISSION_DENIED: the caller may not edit the agent
 
 <SDKTabs>

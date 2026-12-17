@@ -29,8 +29,9 @@ export const EvalCommandController = {
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
      * - NOT_FOUND: no such agent
-     * - FAILED_PRECONDITION: replaces is not the current version (the error
-     *   names the current one); push again from it, or with force
+     * - FAILED_PRECONDITION: replaces is not the current version, with the
+     *   reason EVALS_CHANGED and metadata `current`, the current digest
+     *   (empty when the agent has none); push again from it, or with force
      * - PERMISSION_DENIED: the caller may not edit the agent
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.push
@@ -71,8 +72,9 @@ export const EvalCommandController = {
      *
      * Error Cases:
      *
-     * - NOT_FOUND: no such agent, the agent has no evals, or they hold no
-     *   case of that name
+     * - NOT_FOUND: no such agent, the agent has no evals (the reason
+     *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+     *   of that name
      * - PERMISSION_DENIED: the caller may not edit the agent
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.removeCase

@@ -100,6 +100,7 @@ import {
   EVAL_MAX_LISTED_MOCK_SERVERS,
   EVAL_NOUN,
   EVAL_PUSH_DENIED,
+  EVALS_CHANGED,
   evalReplacesStaleMessage,
 } from "./constants.js";
 
@@ -229,7 +230,10 @@ export function newHoldToReplacedStep(): PipelineStep<PushDesc> {
       const existing = ctx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
       const current = existing?.status?.digest ?? "";
       if (ctx.input.replaces !== current) {
-        throw failedPreconditionError(evalReplacesStaleMessage(ctx.input.replaces, current));
+        throw failedPreconditionError(evalReplacesStaleMessage(ctx.input.replaces, current), {
+          reason: EVALS_CHANGED,
+          metadata: { current },
+        });
       }
     },
   };

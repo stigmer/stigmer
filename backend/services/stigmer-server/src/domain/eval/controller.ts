@@ -141,6 +141,7 @@ import type { FileBlobs } from "../file/blobs.js";
 import { sessionIdOf } from "../run/target.js";
 import type { ArchiveStaging, DownloadCapability, StagedUpload } from "../skill/transfer/staging.js";
 import {
+  agentHasNoEvalsError,
   authorizeAgentEvals,
   agentOrUndefined,
   ensureEvalAgentStillExists,
@@ -158,7 +159,6 @@ import {
   EVAL_PUSH_DENIED,
   EVAL_TRANSFER_LANE_NOT_CONFIGURED,
   EVAL_VIEW_DENIED,
-  agentHasNoEvalsMessage,
   evalCaseExistsMessage,
   evalCaseMissingMessage,
   evalCaseRemovedMessage,
@@ -310,13 +310,12 @@ async function runPushChains(
     .execute(reqCtx)
     .catch(async (error: unknown) => {
       // Another first push or first case for the same agent claimed the
-      // derived name first: run again, onto the evals it made.
-      if (
-        reqCtx.get(SHOULD_CREATE_KEY) === true &&
-        error instanceof ConnectError &&
-        error.code === Code.AlreadyExists &&
-        (await evalOfAgent(deps.store, deps.logger, agentIdOf(reqCtx))) !== undefined
-      ) {
+      // derived name first: run again, onto the evals it made. Its evals
+      // may not be stored yet (the claim and the row are separate writes),
+      // so the retry does not wait to find them: the next attempt reads
+      // again, and runGuardedWrite bounds the attempts.
+      if (reqCtx.get(SHOULD_CREATE_KEY) === true && error instanceof ConnectError && error.code === Code.AlreadyExists) {
+        await releaseNameOnFailure(deps.store, deps.logger, reqCtx)(error).catch(() => undefined);
         throw writeConflictError(ApiResourceKind.eval, orgOf(reqCtx), slugOf(reqCtx));
       }
       return releaseNameOnFailure(deps.store, deps.logger, reqCtx)(error);
@@ -326,10 +325,6 @@ async function runPushChains(
     await ensureEvalAgentStillExists(deps.store, deps.logger, deps.authorizationLifecycle, pushed, reqCtx.callerIdentity);
   }
   return pushed;
-}
-
-function agentIdOf(reqCtx: RequestContext<PushDesc>): string {
-  return (reqCtx.get(EVAL_AGENT_KEY) as Agent | undefined)?.metadata?.id ?? "";
 }
 
 function orgOf(reqCtx: RequestContext<PushDesc>): string {
@@ -542,7 +537,7 @@ async function removeCase(deps: EvalControllerDeps, req: RemoveEvalCaseRequest, 
     const head = await evalOfAgent(deps.store, deps.logger, agent.metadata?.id ?? "");
     await authorizeAgentEvals(deps.authorizer, caller, agent, head, "edit", EVAL_PUSH_DENIED);
     if (head === undefined) {
-      throw notFoundError(EVAL_NOUN, agentHasNoEvalsMessage(agent.metadata?.slug ?? ""));
+      throw agentHasNoEvalsError(agent);
     }
     const digest = head.status?.digest ?? "";
     const suite = await openEvalArchive(deps, digest);

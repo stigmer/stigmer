@@ -44,7 +44,10 @@ type EvalQueryControllerClient interface {
 	// - Tag name (e.g. "stable") → the version holding this tag
 	// - SHA-256 digest (64 hex chars) → that exact immutable version
 	//
-	// NOT_FOUND when the agent has no evals yet.
+	// NOT_FOUND when the agent has no evals yet, with the reason
+	// AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+	// agent answers it so. A NOT_FOUND without that reason is an agent that
+	// is not there.
 	GetByAgent(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*Eval, error)
 	// List the versions of an agent's evals, newest first, each with its
 	// digest, tag, message and who pushed it.
@@ -180,7 +183,10 @@ type EvalQueryControllerServer interface {
 	// - Tag name (e.g. "stable") → the version holding this tag
 	// - SHA-256 digest (64 hex chars) → that exact immutable version
 	//
-	// NOT_FOUND when the agent has no evals yet.
+	// NOT_FOUND when the agent has no evals yet, with the reason
+	// AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+	// agent answers it so. A NOT_FOUND without that reason is an agent that
+	// is not there.
 	GetByAgent(context.Context, *AgentEvalsRef) (*Eval, error)
 	// List the versions of an agent's evals, newest first, each with its
 	// digest, tag, message and who pushed it.

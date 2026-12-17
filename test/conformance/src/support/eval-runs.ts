@@ -93,7 +93,7 @@ export function evalRunNoCasesMessage(dir: string): string {
 }
 
 export const EVAL_RUN_NO_CASE_SOURCES_MESSAGE =
-  "this agent version attaches no plugin, and the eval run compares none and names no eval: run an eval with --eval, attach a plugin with eval cases, or compare one with --plugin";
+  "this agent version attaches no plugin, the agent has no evals you can view, and the eval run compares no plugin: push the agent's evals with stigmer push eval <folder> --agent <agent>, save a case from one of its conversations, attach a plugin with eval cases, or compare one with --plugin";
 
 export const EVAL_RUN_NO_CASES_MESSAGE =
   "none of the plugins whose cases this eval run runs has eval cases at the version it runs";

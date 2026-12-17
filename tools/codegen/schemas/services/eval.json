@@ -14,7 +14,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.PushEvalRequest",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Push an evals/ folder as an agent's evals, replacing every case they\n held: a new version. Makes the agent's evals when it has none; pushing\n the folder they already hold changes nothing, and with a new tag only\n moves the tag. The response's status lists the cases and what could\n not be read.\n\n Error Cases:\n\n - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no\n   case in it loads; the error lists the problems\n - NOT_FOUND: no such agent\n - FAILED_PRECONDITION: replaces is not the current version (the error\n   names the current one); push again from it, or with force\n - PERMISSION_DENIED: the caller may not edit the agent"
+          "description": "Push an evals/ folder as an agent's evals, replacing every case they\n held: a new version. Makes the agent's evals when it has none; pushing\n the folder they already hold changes nothing, and with a new tag only\n moves the tag. The response's status lists the cases and what could\n not be read.\n\n Error Cases:\n\n - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no\n   case in it loads; the error lists the problems\n - NOT_FOUND: no such agent\n - FAILED_PRECONDITION: replaces is not the current version, with the\n   reason EVALS_CHANGED and metadata `current`, the current digest\n   (empty when the agent has none); push again from it, or with force\n - PERMISSION_DENIED: the caller may not edit the agent"
         },
         {
           "name": "AddCaseFromRun",
@@ -30,7 +30,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Remove one case from an agent's evals, as a new version holding every\n other case and file. Removing the last case leaves a version with no\n cases; the history is kept.\n\n Error Cases:\n\n - NOT_FOUND: no such agent, the agent has no evals, or they hold no\n   case of that name\n - PERMISSION_DENIED: the caller may not edit the agent"
+          "description": "Remove one case from an agent's evals, as a new version holding every\n other case and file. Removing the last case leaves a version with no\n cases; the history is kept.\n\n Error Cases:\n\n - NOT_FOUND: no such agent, the agent has no evals (the reason\n   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case\n   of that name\n - PERMISSION_DENIED: the caller may not edit the agent"
         },
         {
           "name": "CreateArtifactUploadUrl",
@@ -61,7 +61,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.AgentEvalsRef",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Get an agent's evals at a version.\n\n Version resolution (AgentEvalsRef.version):\n - Empty/\"latest\" → the current version\n - Tag name (e.g. \"stable\") → the version holding this tag\n - SHA-256 digest (64 hex chars) → that exact immutable version\n\n NOT_FOUND when the agent has no evals yet."
+          "description": "Get an agent's evals at a version.\n\n Version resolution (AgentEvalsRef.version):\n - Empty/\"latest\" → the current version\n - Tag name (e.g. \"stable\") → the version holding this tag\n - SHA-256 digest (64 hex chars) → that exact immutable version\n\n NOT_FOUND when the agent has no evals yet, with the reason\n AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the\n agent answers it so. A NOT_FOUND without that reason is an agent that\n is not there."
         },
         {
           "name": "ListVersions",

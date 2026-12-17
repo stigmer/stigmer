@@ -411,7 +411,7 @@ describe("the copy the suites assert", () => {
       "this plugin version has no eval cases: add a case directory under evals/ holding a prompt.md or a case.yaml",
     );
     expect(EVAL_RUN_NO_CASE_SOURCES_MESSAGE).toBe(
-      "this agent version attaches no plugin, and the eval run compares none and names no eval: run an eval with --eval, attach a plugin with eval cases, or compare one with --plugin",
+      "this agent version attaches no plugin, the agent has no evals you can view, and the eval run compares no plugin: push the agent's evals with stigmer push eval <folder> --agent <agent>, save a case from one of its conversations, attach a plugin with eval cases, or compare one with --plugin",
     );
     expect(EVAL_RUN_NO_CASES_MESSAGE).toBe(
       "none of the plugins whose cases this eval run runs has eval cases at the version it runs",

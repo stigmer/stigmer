@@ -31,9 +31,10 @@
  *   - an agent with no evals gets them on its first case, under the name
  *     derived from the agent, holding the case alone, with the caller's
  *     PASS sentence and the file the conversation was sent; three first
- *     cases racing for one agent keep every case in one set of evals, and
- *     evals pushed for the agent while the add builds are added to, never
- *     replaced;
+ *     cases racing for one agent keep every case in one set of evals, a
+ *     first case whose name claim lost to evals not yet stored retries onto
+ *     them, and evals pushed for the agent while the add builds are added
+ *     to, never replaced;
  *   - a file the conversation was sent that is gone, of another
  *     organization or not the caller's to view is left out with a note
  *     that names no file; a fault deciding whether the caller may read it
@@ -540,6 +541,54 @@ describe("an eval case from a run (built-in posture, composed server)", () => {
     expect(head.status?.cases.map((c) => c.caseName).sort()).toEqual(["first-try", "second-try", "third-try"]);
     const rows = await server.store.queryResources(evalListIndex, { anyKey: [{ name: "agent", value: agentId }] });
     expect(rows).toHaveLength(1);
+  });
+
+  it("keeps a first case whose name claim lost to another not yet stored, adding it to those evals", async () => {
+    const agentId = await agentOf("claim-window");
+    const runId = await seedConversation("ses_claim_window", { owner: carolId, agentId });
+    const saveResource = server.store.saveResource.bind(server.store);
+    const claim = server.store.resourceNames.claim.bind(server.store.resourceNames);
+    // A's evals are held at their save, after A claimed the derived name:
+    // B's claim loses to a name whose evals no read can find yet. B's next
+    // claim lets A finish first.
+    let enterHeld!: () => void;
+    const aHeld = new Promise<void>((resolve) => (enterHeld = resolve));
+    let letAThrough!: () => void;
+    const aReleased = new Promise<void>((resolve) => (letAThrough = resolve));
+    let held = false;
+    let lost = 0;
+    let first: Promise<unknown> | undefined;
+    server.store.saveResource = (async (...args: Parameters<typeof saveResource>) => {
+      if (args[0] === ApiResourceKind.eval && !held) {
+        held = true;
+        enterHeld();
+        await aReleased;
+      }
+      return saveResource(...args);
+    }) as typeof server.store.saveResource;
+    server.store.resourceNames.claim = (async (...args: Parameters<typeof claim>) => {
+      if (args[0].kind === "eval" && lost > 0) {
+        letAThrough();
+        await first;
+      }
+      const claimed = await claim(...args);
+      if (args[0].kind === "eval" && !claimed.claimed) lost += 1;
+      return claimed;
+    }) as typeof server.store.resourceNames.claim;
+    try {
+      first = carolEvals().addCaseFromRun({ runId, caseName: "first-in" });
+      await aHeld;
+      const second = await carolEvals().addCaseFromRun({ runId, caseName: "second-in" });
+      await first;
+      expect(lost).toBeGreaterThan(0);
+      expect(second.status?.cases.map((c) => c.caseName).sort()).toEqual(["first-in", "second-in"]);
+      expect(await server.store.queryResources(evalListIndex, { anyKey: [{ name: "agent", value: agentId }] })).toHaveLength(1);
+    } finally {
+      letAThrough();
+      await first?.catch(() => undefined);
+      server.store.saveResource = saveResource;
+      server.store.resourceNames.claim = claim;
+    }
   });
 
   it("keeps a push landing as the add writes, adding the case to it", async () => {

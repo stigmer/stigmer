@@ -36,6 +36,8 @@
 import { create, fromBinary } from "@bufbuild/protobuf";
 import type { DescMessage } from "@bufbuild/protobuf";
 
+import type { ConnectError } from "@connectrpc/connect";
+
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
@@ -49,7 +51,7 @@ import type { Logger } from "../../boot/logger.js";
 import type { Authorizer } from "../../extensions/authorizer.js";
 import type { CallerIdentity } from "../../extensions/identity.js";
 import type { ResourceAuthorizationLifecycle } from "../../extensions/resource-authorization.js";
-import { internalError, invalidArgumentError, notFoundError } from "../../pipeline/errors.js";
+import { internalError, invalidArgumentError, notFoundError, notFoundWithReasonError } from "../../pipeline/errors.js";
 import { newPipeline } from "../../pipeline/pipeline.js";
 import type { PipelineStep } from "../../pipeline/pipeline.js";
 import { RequestContext } from "../../pipeline/request-context.js";
@@ -62,7 +64,7 @@ import { findByReference } from "../../pipeline/steps/references.js";
 import { newDeleteVersionArchivesStep } from "../../pipeline/steps/version-archive.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
-import { EVAL_AGENT_REFERENCE_REQUIRED, EVAL_NOUN, agentHasNoEvalsMessage } from "./constants.js";
+import { AGENT_HAS_NO_EVALS, EVAL_AGENT_REFERENCE_REQUIRED, EVAL_NOUN, agentHasNoEvalsMessage } from "./constants.js";
 import { evalListIndex } from "./list-index.js";
 
 /**
@@ -179,6 +181,18 @@ export async function authorizeAgentEvals(
 }
 
 /**
+ * The NotFound answering an agent with no evals yet, carrying
+ * AGENT_HAS_NO_EVALS so a client can tell it from an agent not there.
+ */
+export function agentHasNoEvalsError(agent: Agent): ConnectError {
+  const agentId = agent.metadata?.id ?? "";
+  return notFoundWithReasonError(EVAL_NOUN, agentHasNoEvalsMessage(agent.metadata?.slug || agentId), {
+    reason: AGENT_HAS_NO_EVALS,
+    metadata: { agent: agentId },
+  });
+}
+
+/**
  * The agent's evals for a read, once the caller may view them: NotFound
  * when it has none, after the caller may view the agent.
  */
@@ -193,7 +207,7 @@ export async function viewableEvalOfAgent(
   const evals = await evalOfAgent(store, logger, agent.metadata?.id ?? "");
   await authorizeAgentEvals(authorizer, caller, agent, evals, "view", denied);
   if (evals === undefined) {
-    throw notFoundError(EVAL_NOUN, agentHasNoEvalsMessage(agent.metadata?.slug ?? agent.metadata?.id ?? ""));
+    throw agentHasNoEvalsError(agent);
   }
   return evals;
 }

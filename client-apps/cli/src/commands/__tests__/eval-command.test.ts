@@ -10,10 +10,12 @@
 // had none) and no force; --tag is sent only when given, never the flag's
 // `latest` default; --dry-run prints the reading and what the push would
 // change and sends nothing, and says why it shows no change when the evals
-// cannot be read; a push that removes cases the evals hold is refused,
+// cannot be read or the agent is not there (a NotFound without the
+// no-evals reason); a push that removes cases the evals hold is refused,
 // naming them, the download and --force, and pushed with --force, which
 // the request carries; a push the server refuses because the evals moved
-// on reads as the download or --force; a first push says the agent has no
+// on (its EVALS_CHANGED reason) reads as the download or --force, and any
+// other precondition as the server said it; a first push says the agent has no
 // evals yet; --force on another kind is refused; a missing --agent, a
 // `latest` tag, --visibility, a skill-only flag, a plugin folder and a
 // folder where no case loads are refused before any call; the pushed
@@ -39,6 +41,7 @@ import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { connectNodeAdapter } from "@connectrpc/connect-node";
 import { unzipSync, zipSync } from "fflate";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
@@ -73,10 +76,12 @@ interface Backend {
   readonly reads: AgentEvalsRef[];
   /** What the inline download answers with. */
   archive: Uint8Array<ArrayBufferLike>;
-  /** The current version as getByAgent lists it; "none" is NotFound, "down" Unavailable. */
-  head: { readonly cases: readonly string[]; readonly caseCount: number } | "none" | "down";
+  /** The current version as getByAgent lists it; "none" is the no-evals NotFound, "gone" an agent not there, "down" Unavailable. */
+  head: { readonly cases: readonly string[]; readonly caseCount: number } | "none" | "gone" | "down";
   /** Whether a push that names a version is refused as no longer current. */
   moved: boolean;
+  /** Whether a push is refused because the server has no transfer lane, a precondition that is not the evals moving on. */
+  laneMissing: boolean;
   close(): Promise<void>;
 }
 
@@ -88,10 +93,14 @@ async function startEvalBackend(): Promise<Backend> {
     archive: STORED as Uint8Array<ArrayBufferLike>,
     head: { cases: ["refund"], caseCount: 1 } as Backend["head"],
     moved: false,
+    laneMissing: false,
   };
+  const reasoned = (message: string, code: Code, reason: string, metadata: Record<string, string>) =>
+    new ConnectError(message, code, undefined, [{ desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason, domain: "stigmer.ai", metadata }) }]);
   const stored = () => {
     const head = state.head;
-    if (head === "none") throw new ConnectError("the agent has no evals yet", Code.NotFound);
+    if (head === "none") throw reasoned("the agent has no evals yet", Code.NotFound, "AGENT_HAS_NO_EVALS", { agent: AGENT_ID });
+    if (head === "gone") throw new ConnectError("agent not found: support-desk", Code.NotFound);
     if (head === "down") throw new ConnectError("connection refused", Code.Unavailable);
     return create(EvalSchema, {
       metadata: { id: "evs_1", org: "acme", slug: "agt-01support-evals", version: { message: "first cases" } },
@@ -103,8 +112,13 @@ async function startEvalBackend(): Promise<Backend> {
     router.service(EvalCommandController, {
       push: (req) => {
         state.pushes.push(req);
+        if (state.laneMissing) {
+          throw new ConnectError("eval artifact transfer lane is not configured on this server", Code.FailedPrecondition);
+        }
         if (state.moved && !req.force) {
-          throw new ConnectError(`replaces is not the current version: the current one is ${"c".repeat(64)}`, Code.FailedPrecondition);
+          throw reasoned(`replaces is not the current version: the current one is ${"c".repeat(64)}`, Code.FailedPrecondition, "EVALS_CHANGED", {
+            current: "c".repeat(64),
+          });
         }
         // A real server keeps the push's message on the version, and lists
         // the cases that do not load as findings.
@@ -173,6 +187,12 @@ async function startEvalBackend(): Promise<Backend> {
     set moved(next: boolean) {
       state.moved = next;
     },
+    get laneMissing() {
+      return state.laneMissing;
+    },
+    set laneMissing(next: boolean) {
+      state.laneMissing = next;
+    },
     close: async () => {
       for (const session of sessions) session.destroy();
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -198,6 +218,7 @@ beforeEach(() => {
   backend.archive = STORED;
   backend.head = { cases: ["refund"], caseCount: 1 };
   backend.moved = false;
+  backend.laneMissing = false;
   home = useTestHome(backend.port);
   work = mkdtempSync(join(tmpdir(), "stigmer-eval-command-"));
 });
@@ -298,6 +319,15 @@ describe("stigmer push eval", () => {
     expect(backend.pushes.map((pushed) => pushed.force)).toEqual([false, true]);
   });
 
+  it("reads any other precondition of the push as the server said it, never as the evals having moved on", async () => {
+    backend.laneMissing = true;
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk"]);
+    expect(outcome.exitCode).not.toBe(ExitCode.Success);
+    expect(outcome.message).toContain("eval artifact transfer lane is not configured on this server");
+    expect(outcome.message).not.toContain("changed after this push read them");
+    expect(outcome.message).not.toContain("--force");
+  });
+
   it("prints the folder on --dry-run when the evals cannot be read, saying why it shows no change", async () => {
     backend.head = "down";
     const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--dry-run", "--json"]);
@@ -305,6 +335,16 @@ describe("stigmer push eval", () => {
     const payload = JSON.parse(outcome.stdout);
     expect(payload.message).toBe("Dry run: support-desk's evals would hold 1 case");
     expect(payload.data.changeUnknown).toContain("the agent's evals could not be read");
+    expect(backend.pushes).toEqual([]);
+  });
+
+  it("never reads an agent that is not there as one with no evals yet on --dry-run", async () => {
+    backend.head = "gone";
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--dry-run", "--json"]);
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    const payload = JSON.parse(outcome.stdout);
+    expect(payload.data.changeUnknown).toContain("the agent's evals could not be read (agent not found: support-desk)");
+    expect(outcome.stdout).not.toContain("has no evals yet");
     expect(backend.pushes).toEqual([]);
   });
 

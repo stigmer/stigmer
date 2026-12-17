@@ -19,6 +19,23 @@ export const EVAL_VIEW_DENIED = "unauthorized to view the agent's evals: viewing
 /** InvalidArgument copy for an act that names no agent. */
 export const EVAL_AGENT_REFERENCE_REQUIRED = "agent is required: name it by id, or by org and slug";
 
+/**
+ * The ErrorInfo reason of the NotFound answering an agent with no evals
+ * yet, beside agentHasNoEvalsMessage: a NotFound without it is an agent
+ * that is not there. Every read by the agent and removeCase answer it.
+ * Wire contract, documented on getByAgent and removeCase; metadata
+ * `agent`, the agent's id.
+ */
+export const AGENT_HAS_NO_EVALS = "AGENT_HAS_NO_EVALS";
+
+/**
+ * The ErrorInfo reason of the FailedPrecondition refusing a push prepared
+ * against another version than the current one, beside
+ * evalReplacesStaleMessage. Wire contract, documented on push; metadata
+ * `current`, the current digest ("" when the agent has no evals).
+ */
+export const EVALS_CHANGED = "EVALS_CHANGED";
+
 /** NotFound copy (after "eval not found: ") for an agent that has no evals yet. */
 export function agentHasNoEvalsMessage(agent: string): string {
   return `agent '${agent}' has no evals yet; push a folder with stigmer push eval <dir> --agent ${agent}`;

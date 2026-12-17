@@ -44,8 +44,9 @@ type EvalCommandControllerClient interface {
 	//   - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
 	//     case in it loads; the error lists the problems
 	//   - NOT_FOUND: no such agent
-	//   - FAILED_PRECONDITION: replaces is not the current version (the error
-	//     names the current one); push again from it, or with force
+	//   - FAILED_PRECONDITION: replaces is not the current version, with the
+	//     reason EVALS_CHANGED and metadata `current`, the current digest
+	//     (empty when the agent has none); push again from it, or with force
 	//   - PERMISSION_DENIED: the caller may not edit the agent
 	Push(ctx context.Context, in *PushEvalRequest, opts ...grpc.CallOption) (*Eval, error)
 	// Add a case built from a run (as buildCaseFromRun builds it) to the
@@ -68,8 +69,9 @@ type EvalCommandControllerClient interface {
 	//
 	// Error Cases:
 	//
-	//   - NOT_FOUND: no such agent, the agent has no evals, or they hold no
-	//     case of that name
+	//   - NOT_FOUND: no such agent, the agent has no evals (the reason
+	//     AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+	//     of that name
 	//   - PERMISSION_DENIED: the caller may not edit the agent
 	RemoveCase(ctx context.Context, in *RemoveEvalCaseRequest, opts ...grpc.CallOption) (*Eval, error)
 	// Mint a short-lived, single-use upload URL for staging an eval archive
@@ -148,8 +150,9 @@ type EvalCommandControllerServer interface {
 	//   - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
 	//     case in it loads; the error lists the problems
 	//   - NOT_FOUND: no such agent
-	//   - FAILED_PRECONDITION: replaces is not the current version (the error
-	//     names the current one); push again from it, or with force
+	//   - FAILED_PRECONDITION: replaces is not the current version, with the
+	//     reason EVALS_CHANGED and metadata `current`, the current digest
+	//     (empty when the agent has none); push again from it, or with force
 	//   - PERMISSION_DENIED: the caller may not edit the agent
 	Push(context.Context, *PushEvalRequest) (*Eval, error)
 	// Add a case built from a run (as buildCaseFromRun builds it) to the
@@ -172,8 +175,9 @@ type EvalCommandControllerServer interface {
 	//
 	// Error Cases:
 	//
-	//   - NOT_FOUND: no such agent, the agent has no evals, or they hold no
-	//     case of that name
+	//   - NOT_FOUND: no such agent, the agent has no evals (the reason
+	//     AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+	//     of that name
 	//   - PERMISSION_DENIED: the caller may not edit the agent
 	RemoveCase(context.Context, *RemoveEvalCaseRequest) (*Eval, error)
 	// Mint a short-lived, single-use upload URL for staging an eval archive

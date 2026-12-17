@@ -33,14 +33,13 @@
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { create, toJson } from "@bufbuild/protobuf";
-import { Code } from "@connectrpc/connect";
 import { unzipSync } from "fflate";
 import type { EvalSuite, EvalSuiteFinding } from "@stigmer/plugin-package";
 import { prepareEvalArchive } from "@stigmer/plugin-package/client";
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { PushEvalRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { downloadEvalArchive, type Stigmer } from "@stigmer/client";
+import { downloadEvalArchive, getErrorReason, type Stigmer } from "@stigmer/client";
 import { requireOrganization } from "../client/single-org.js";
 import { CliExitError, classify, ExitCode, UsageError } from "../errors/index.js";
 import { CommandResult } from "../output/index.js";
@@ -131,7 +130,13 @@ export interface EvalHead {
   readonly digest: string;
 }
 
-/** The current version of the agent's evals, or undefined when it has none yet. */
+/** The ErrorInfo reason of the NotFound answering an agent with no evals yet; any other NotFound is an agent not there. */
+const REASON_AGENT_HAS_NO_EVALS = "AGENT_HAS_NO_EVALS";
+
+/** The ErrorInfo reason of a push refused because the evals moved on from the version it was prepared against. */
+const REASON_EVALS_CHANGED = "EVALS_CHANGED";
+
+/** The current version of the agent's evals, or undefined when it has none yet; an agent not there throws. */
 export async function readEvalHead(client: Stigmer, agent: AgentRef): Promise<EvalHead | undefined> {
   try {
     const head = await client.eval.getByAgent({ agent });
@@ -141,7 +146,7 @@ export async function readEvalHead(client: Stigmer, agent: AgentRef): Promise<Ev
       digest: head.status?.digest ?? "",
     };
   } catch (error) {
-    if (classify(error)?.exitCode === ExitCode.NotFound) return undefined;
+    if (getErrorReason(error)?.reason === REASON_AGENT_HAS_NO_EVALS) return undefined;
     throw error;
   }
 }
@@ -306,7 +311,7 @@ export async function pushEval(client: Stigmer, prepared: PreparedEvalPush, opti
   try {
     return await client.eval.push(evalPushRequest(prepared, options));
   } catch (error) {
-    if (classify(error)?.code === Code.FailedPrecondition) throw staleRefusal(agent, error);
+    if (getErrorReason(error)?.reason === REASON_EVALS_CHANGED) throw staleRefusal(agent, error);
     throw error;
   }
 }

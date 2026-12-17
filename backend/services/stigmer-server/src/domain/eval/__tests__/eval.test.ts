@@ -49,6 +49,7 @@ import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 
 import { writeArchive } from "../../../archive/write.js";
 import { loadConfig } from "../../../boot/config.js";
@@ -56,11 +57,14 @@ import { composeServer } from "../../../boot/compose.js";
 import type { ComposedServer } from "../../../boot/compose.js";
 import { createLogger } from "../../../boot/logger.js";
 import { defaultVisibilityFor } from "../../../pipeline/apiresource-meta.js";
+import { errorReasonOf } from "../../../pipeline/errors.js";
 import { writeLandsMidUpdate } from "../../../pipeline/__tests__/race-support.js";
 import { organizationId, seedOrganizations } from "../../organization/__tests__/support.js";
 import { evalSlugOfAgent } from "../agent-evals.js";
 import {
+  AGENT_HAS_NO_EVALS,
   EVAL_DISPLAY_NAME,
+  EVALS_CHANGED,
   agentHasNoEvalsMessage,
   evalCaseMissingMessage,
   evalCaseRemovedMessage,
@@ -311,13 +315,16 @@ describe("Eval push", () => {
       Code.FailedPrecondition,
       evalReplacesStaleMessage("", digestOf(v1)),
     );
-    // Prepared against a version someone has since replaced.
+    // Prepared against a version someone has since replaced; the reason
+    // tells this refusal from the push's others, and names the current one.
     await evals.push({ agent: agent.ref, artifact: v2, replaces: digestOf(v1) });
-    await expectCode(
+    const stale = await expectCode(
       evals.push({ agent: agent.ref, artifact: supportCases(" Three."), replaces: digestOf(v1) }),
       Code.FailedPrecondition,
       evalReplacesStaleMessage(digestOf(v1), digestOf(v2)),
     );
+    expect(errorReasonOf(stale)).toBe(EVALS_CHANGED);
+    expect(stale.findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({ current: digestOf(v2) });
     expect(await versionCount(id)).toBe(2);
     expect((await evalQuery.getByAgent({ agent: agent.ref })).status?.digest).toBe(digestOf(v2));
 
@@ -472,7 +479,7 @@ describe("Eval downloads", () => {
     );
   });
 
-  it("answer an agent with no evals as NotFound naming the push that makes them, on every read", async () => {
+  it("answer an agent with no evals as NotFound naming the push that makes them, on every read, told from an agent not there by its reason", async () => {
     const agent = await newAgent("empty");
     const message = agentHasNoEvalsMessage(agent.slug);
     for (const call of [
@@ -480,9 +487,14 @@ describe("Eval downloads", () => {
       () => evalQuery.download({ agent: agent.ref }),
       () => evalQuery.getDownloadUrl({ agent: agent.ref }),
       () => evalQuery.listVersions({ agent: agent.ref }),
+      () => evals.removeCase({ agent: agent.ref, caseName: "any" }),
     ]) {
-      await expectCode(call(), Code.NotFound, message);
+      const refused = await expectCode(call(), Code.NotFound, message);
+      expect(errorReasonOf(refused)).toBe(AGENT_HAS_NO_EVALS);
+      expect(refused.findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({ agent: agent.id });
     }
+    const missing = await expectCode(evalQuery.getByAgent({ agent: { kind: ApiResourceKind.agent, id: "agt_00000000000000000000000000" } }), Code.NotFound);
+    expect(errorReasonOf(missing)).toBeUndefined();
   });
 });
 
