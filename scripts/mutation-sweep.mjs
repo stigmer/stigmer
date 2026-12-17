@@ -232,6 +232,13 @@ const LOGGER_NAMES = new Set(["console", "logger"]);
 /** A function of our own that only writes a log, by its name: `logRefusal`, never `logIn` or `logOut`. */
 const LOG_FUNCTION = /^log(?!(?:In|Out)(?![a-z]))[A-Z]/;
 
+/**
+ * The comment that keeps a log call in the sweep: a line some reader parses
+ * as a record (the approval gate's receipt), whose tests catch a change to
+ * it, put on the line above the call.
+ */
+const RECORD_MARK = /^\s*mutation-sweep: a record\b/;
+
 /** The name an identifier or a plain `a.b` reference ends with, or undefined for anything else. */
 function lastName(node) {
   if (node?.type === "Identifier") return node.name;
@@ -264,6 +271,19 @@ export function onlyLogs(node) {
   }
 }
 
+/** Whether a node lies in a statement marked as a record (`RECORD_MARK`), which the sweep plants in like any code. */
+function inRecord(path) {
+  for (let at = path; at; at = at.parentPath) {
+    if ((at.node?.leadingComments ?? []).some((comment) => RECORD_MARK.test(comment.value))) return true;
+  }
+  return false;
+}
+
+/** Whether Stryker plants nothing at `path`: a log line, outside a record. */
+export function isLogLine(path) {
+  return onlyLogs(path.node) && !inRecord(path);
+}
+
 /** The name the config asks for the ignorer by. */
 const LOG_IGNORER = "log-lines";
 
@@ -275,7 +295,7 @@ const LOG_IGNORER = "log-lines";
  * can be changed. Stryker finds a plugin module by this export's name.
  */
 export const strykerPlugins = [
-  { kind: "Ignore", name: LOG_IGNORER, value: { shouldIgnore: (path) => (onlyLogs(path.node) ? "a log line, which no test has to notice" : undefined) } },
+  { kind: "Ignore", name: LOG_IGNORER, value: { shouldIgnore: (path) => (isLogLine(path) ? "a log line, which no test has to notice" : undefined) } },
 ];
 
 /**

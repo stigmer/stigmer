@@ -67,6 +67,7 @@ import {
   MAX_BODY,
   modeChanges,
   oneLine,
+  isLogLine,
   onlyLogs,
   orphanedIssues,
   PRIORITIES,
@@ -247,6 +248,17 @@ test("a block or an arrow function is a log line only when logging is all it doe
   assert.equal(onlyLogs({ type: "ArrowFunctionExpression", body: call("release") }), false);
   assert.equal(onlyLogs({ type: "IfStatement", test: call("release"), consequent: block(log) }), false, "the condition can do more than decide to log");
   assert.equal(onlyLogs({ type: "ReturnStatement", argument: call("logger.warn") }), false);
+});
+
+test("a log call marked as a record is swept like any code, its call and arguments included", () => {
+  const marked = (value) => {
+    const inner = call("console.log");
+    const outer = { ...statement(inner), leadingComments: [{ type: "CommentLine", value }] };
+    const statementPath = { node: outer, parentPath: { node: block(outer) } };
+    return [statementPath, { node: inner, parentPath: statementPath }];
+  };
+  for (const path of marked(" mutation-sweep: a record its tests parse")) assert.equal(isLogLine(path), false, path.node.type);
+  for (const path of marked(" the receipt")) assert.equal(isLogLine(path), true, `any other comment changes nothing: ${path.node.type}`);
 });
 
 test("Stryker is handed an ignorer that names a reason for a log line, and none for other code", () => {
