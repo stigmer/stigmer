@@ -1,7 +1,6 @@
 /**
  * The pull request body a catalogue refresh opens: what the sync added,
- * updated and removed, the new plugins a person may add, and the decisions
- * the report asks for; pure over the report, the audit and the pin file
+ * updated and removed, and the decisions the report asks for; pure over the report, the audit and the pin file
  * before and after.
  *
  * `npm run refresh-body -w @stigmer/plugins -- --audit <dir> --before <vendor.json> --run-url <url>`
@@ -14,8 +13,8 @@
  * plugin has to say so: the moves are read from the pin file's rows, where
  * a deletion is a row that is gone, not from a list of touched paths, where
  * it looks like an edit. Removals come first, each with the audit's reason.
- * A reason quotes what a vendor's server answered, and a new plugin's line
- * its vendor's description, so both are cut to a line and sit inside code,
+ * A reason quotes what a vendor's server answered, so it is cut to a line
+ * and sits inside code,
  * where a mention notifies nobody and "fixes #1" closes nothing
  * (`../lib/vendor-text.ts`).
  *
@@ -23,9 +22,10 @@
  * exclusions by rule, the rule-5 flags, the endpoints to author, the login
  * servers that refuse registration, the data-quality flags). It leaves out
  * the per-catalogue tables, which run to hundreds of rows and live in the
- * run's artifacts. GitHub caps a body at 65,536 characters; the new-plugins
- * list is the one part that grows with a vendor's catalogue, so it is the
- * one cut to fit, and says how many it left out.
+ * run's artifacts. GitHub caps a body at 65,536 characters; the list of
+ * added plugins is the part that grows with a vendor's catalogue, so it is
+ * the one cut to fit, and says how many it left out (the pin file's diff
+ * has them all).
  *
  * The section headings are the report's own (`audit/report.ts`); a heading
  * that is not found is not an error, because a run may have nothing under
@@ -41,8 +41,8 @@ import { comparePaths } from "@stigmer/plugin-package";
 import type { AuditRun } from "../audit/report.js";
 import { CATALOGUE_ROOT, pluginFolders } from "../lib/catalogue-tree.js";
 import { readVendorPins, VENDOR_PINS_FILE, type VendorPins, type VendorPluginRow } from "../lib/vendor-pins.js";
-import { codeSpan, oneLine } from "../lib/vendor-text.js";
-import { type Candidate, pinsFromAudit, type SkippedEntry, whyNotVendored } from "./plan.js";
+import { codeSpan } from "../lib/vendor-text.js";
+import { pinsFromAudit, type SkippedEntry, whyNotVendored } from "./plan.js";
 
 /** The report headings a body carries, in the order they appear in it. */
 export const BODY_SECTIONS: readonly string[] = [
@@ -55,8 +55,6 @@ export const BODY_SECTIONS: readonly string[] = [
 
 /** GitHub's cap on a pull request body, in characters. */
 const BODY_LIMIT = 65_536;
-/** How much of a vendor's description a line shows. */
-const DESCRIPTION_LIMIT = 160;
 /** How much of a removal's reason a line shows; the whole of it is in the run's `audit.md`. */
 const REASON_LIMIT = 300;
 
@@ -81,17 +79,16 @@ export function renderRefreshBody({ report, audit, before, after, authored, runU
   const added = after.plugins.filter((row) => !carriedBefore.has(row.name));
   const updated = after.plugins.filter((row) => moved(carriedBefore.get(row.name), row));
   const removed = before.plugins.filter((row) => !carriedAfter.has(row.name));
-  // Judged as the sync judged, over everything carried on either side: what is left is what nobody carries.
-  const { candidates, skipped } = pinsFromAudit(audit, { ...before, plugins: [...before.plugins, ...added], struck: after.struck }, { authored });
+  // Judged as the sync judged, for why a removed row left.
+  const { skipped } = pinsFromAudit(audit, { ...before, struck: after.struck }, { authored });
 
   const head = [
-    "Weekly catalogue refresh: the audit at the vendors' current commits, and the sync of the plugins we carry that still pass the rubric. Curation is this merge; the per-catalogue tables and every probe's evidence are the run's artifacts.",
+    "Weekly catalogue refresh: the audit at the vendors' current commits, and the sync of every plugin that passes the rubric, the ones new to the vendors' catalogues included. The per-catalogue tables and every probe's evidence are the run's artifacts.",
     "",
     `Run: ${runUrl}`,
     "",
     "## What moved in the catalogue",
     "",
-    ...renderMoves(added, updated, removed, (row) => whyRemoved(audit, after, skipped, row)),
   ].join("\n");
 
   const sections = splitSections(report);
@@ -101,7 +98,8 @@ export function renderRefreshBody({ report, audit, before, after, authored, runU
   });
 
   const fixed = [head, ...decisions].join("\n\n").length;
-  return `${[head, renderCandidates(candidates, BODY_LIMIT - fixed), ...decisions].join("\n\n").trim()}\n`;
+  const moves = renderMoves(added, updated, removed, (row) => whyRemoved(audit, after, skipped, row), BODY_LIMIT - fixed);
+  return `${[`${head}\n${moves}`, ...decisions].join("\n\n").trim()}\n`;
 }
 
 /** Whether a row carried before is not the same row now; a row that was not there is an addition, not an update. */
@@ -110,39 +108,29 @@ function moved(before: VendorPluginRow | undefined, after: VendorPluginRow): boo
   return before.digest !== after.digest || before.source !== after.source || before.path !== after.path || before.licence !== after.licence;
 }
 
-function renderMoves(added: readonly VendorPluginRow[], updated: readonly VendorPluginRow[], removed: readonly VendorPluginRow[], why: (row: VendorPluginRow) => string): readonly string[] {
-  const group = (title: string, rows: readonly VendorPluginRow[], line: (row: VendorPluginRow) => string): readonly string[] =>
-    rows.length === 0 ? [] : [`### ${title} (${rows.length})\n\n${[...rows].sort((a, b) => comparePaths(a.name, b.name)).map(line).join("\n")}`];
+/** The three groups, the added list cut to what `budget` characters hold. */
+function renderMoves(added: readonly VendorPluginRow[], updated: readonly VendorPluginRow[], removed: readonly VendorPluginRow[], why: (row: VendorPluginRow) => string, budget: number): string {
+  const byName = (rows: readonly VendorPluginRow[]): readonly VendorPluginRow[] => [...rows].sort((a, b) => comparePaths(a.name, b.name));
+  const group = (title: string, count: number, lines: readonly string[], more = ""): readonly string[] =>
+    count === 0 ? [] : [`### ${title} (${count})\n\n${lines.join("\n")}${more}`];
   const name = (row: VendorPluginRow): string => `- \`${row.name}\` (\`${row.source}\`)`;
-  const groups = [...group("Removed", removed, (row) => `${name(row)}: ${codeSpan(why(row), REASON_LIMIT)}`), ...group("Updated", updated, name), ...group("Added", added, name)];
-  return groups.length === 0 ? ["No vendored plugin moved."] : [groups.join("\n\n")];
+  const fixed = [...group("Removed", removed.length, byName(removed).map((row) => `${name(row)}: ${codeSpan(why(row), REASON_LIMIT)}`)), ...group("Updated", updated.length, byName(updated).map(name))];
+  const addedLines = byName(added).map(name);
+  const render = (lines: readonly string[]): string => {
+    const left = added.length - lines.length;
+    const groups = [...fixed, ...group("Added", added.length, lines, left > 0 ? `\n\n${left} more are in \`plugins/vendor.json\`'s diff.` : "")];
+    return groups.length === 0 ? "No vendored plugin moved." : groups.join("\n\n");
+  };
+  // What joins the parts and ends the body, on top of the parts themselves.
+  const separators = 8;
+  while (addedLines.length > 0 && render(addedLines).length + separators > budget) addedLines.pop();
+  return render(addedLines);
 }
 
 /** A strike's own reason when a person struck it, else what the audit found. */
 function whyRemoved(audit: AuditRun, after: VendorPins, skipped: readonly SkippedEntry[], row: VendorPluginRow): string {
   const strike = after.struck.find((candidate) => candidate.source === row.source && candidate.name === row.name);
   return strike === undefined ? whyNotVendored(audit, skipped, row.source, row.name) : `struck: ${strike.reason}`;
-}
-
-/** The candidates one per line in a fenced block, as many as `budget` characters hold. */
-function renderCandidates(candidates: readonly Candidate[], budget: number): string {
-  const heading = `## New plugins that pass, not added (${candidates.length})`;
-  if (candidates.length === 0) return `${heading}\n\nNone.`;
-  const intro = 'To carry one, sync from this run\'s `audit.json` with `--add <source>/<name>` in a pull request of its own (`plugins/README.md`, "How a plugin joins the catalogue").';
-  const render = (lines: readonly string[]): string => {
-    const left = candidates.length - lines.length;
-    return [heading, "", intro, "", "```text", ...lines, "```", ...(left > 0 ? ["", `${left} more are in the run's \`audit.md\`.`] : [])].join("\n");
-  };
-  // What joins the parts and ends the body, on top of the parts themselves.
-  const separators = 8;
-  const lines = candidates.map(renderCandidate);
-  while (lines.length > 0 && render(lines).length + separators > budget) lines.pop();
-  return render(lines);
-}
-
-/** `source/name  description` on one line; it starts with a name, so no vendor text can close the fence. */
-function renderCandidate({ source, name, description }: Candidate): string {
-  return `${source}/${name}  ${oneLine(description, DESCRIPTION_LIMIT)}`.trimEnd();
 }
 
 /** The report cut at its `##` headings: heading to the text under it. */

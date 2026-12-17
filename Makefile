@@ -1030,9 +1030,8 @@ audit-plugins: ## Audit the vendor catalogues against the inclusion rubric (netw
 # plugins/vendor.json, copying every pinned folder from its source at its
 # commit byte for byte and rewriting NOTICE and marketplace.json's plugin
 # list. With `--from-audit <audit.json>` it first rewrites the pins from an
-# audit's verdicts: the plugins we carry that still pass, minus the strikes
-# (plus any `--strike source/name=reason`), and any new one `--add source/name`
-# names.
+# audit's verdicts: every plugin that passes, new ones included, minus the
+# strikes (plus any `--strike source/name=reason`).
 # Network through `git` alone; a second run is a no-op.
 sync-plugins: ## Sync the catalogue's vendored folders with plugins/vendor.json (git; ARGS="--from-audit <audit.json>")
 	@npm run build -w @stigmer/eval-runtime --silent
