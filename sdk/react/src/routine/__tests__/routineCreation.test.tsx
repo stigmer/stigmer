@@ -692,7 +692,7 @@ describe("RoutineForm", () => {
 
       expect(name.getAttribute("aria-invalid")).toBe("true");
       expect(name.getAttribute("aria-describedby")).toBe(said.id);
-      expect(document.activeElement).toBe(name);
+      await waitFor(() => expect(document.activeElement).toBe(name));
       expect(screen.getAllByRole("alert")).toHaveLength(1);
       expect(screen.queryByText("Couldn't create the routine.")).toBeNull();
       expect(client.routine.apply).not.toHaveBeenCalled();
