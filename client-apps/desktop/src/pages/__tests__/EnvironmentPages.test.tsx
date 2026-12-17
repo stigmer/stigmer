@@ -103,6 +103,20 @@ describe("desktop EnvironmentNewPage", () => {
     expect(location()).toBe("/library/environments/acme/data-science");
   });
 
+  it("links a taken name to the Environment that has it, under the org slug", () => {
+    renderAt("/library/environments/new", "/library/environments/new", <EnvironmentNewPage />);
+    const { environmentHref, renderLink } = propsOf("EnvironmentForm") as {
+      environmentHref: (ref: { org: string; slug: string }) => string;
+      renderLink: (link: { href: string; className: string; children: ReactNode }) => ReactNode;
+    };
+    render(
+      <MemoryRouter>
+        {renderLink({ href: environmentHref({ org: "org_acme", slug: "data-science" }), className: "", children: "Open it" })}
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/library/environments/acme/data-science");
+  });
+
   it("meets someone who may not create one with the denied notice", () => {
     page.canCreate = { allowed: false, isLoading: false };
     renderAt("/library/environments/new", "/library/environments/new", <EnvironmentNewPage />);

@@ -9,14 +9,13 @@ import { toError } from "@stigmer/react-core/internal";
 /** Return value of {@link useCreateAgent}. */
 export interface UseCreateAgentReturn {
   /**
-   * Submit an {@link AgentInput} to create (or upsert) an agent blueprint.
-   *
-   * Uses `stigmer.agent.apply()` — the idempotent upsert operation.
-   * Resolves with the server-created/updated `Agent` proto including
-   * populated metadata (id, slug, audit timestamps).
+   * Create an agent from an {@link AgentInput}. Resolves with the stored
+   * `Agent` (its id and slug set); rejects with the server's refusal. A name
+   * the organization already has is refused with the code `already-exists`,
+   * and the agent that has it is left as it was.
    */
   readonly create: (input: AgentInput) => Promise<Agent>;
-  /** `true` while the apply request is in flight. */
+  /** `true` while the create request is in flight. */
   readonly isCreating: boolean;
   /** Error from the last failed create, or `null` when healthy. */
   readonly error: Error | null;
@@ -25,11 +24,11 @@ export interface UseCreateAgentReturn {
 }
 
 /**
- * Behavior hook that wraps `agent.apply()` with loading and error state.
- *
- * Creates an agent blueprint from an {@link AgentInput}. Uses `apply()`
- * (upsert) rather than `create()` so re-submissions are idempotent —
- * matching the CLI's `stigmer apply` semantics.
+ * Behavior hook that wraps `agent.create()` with loading and error state.
+ * Create, not apply: a form names a new agent, and a name already taken is
+ * refused rather than overwriting the agent that has it. To update the agent
+ * of that name when there is one, as `stigmer apply` does, call
+ * `stigmer.agent.apply()`.
  *
  * Follows the established SDK mutation hook pattern: `isCreating` flag,
  * `error` state, `clearError` reset, result returned from the promise
@@ -61,7 +60,7 @@ export function useCreateAgent(): UseCreateAgentReturn {
       setError(null);
 
       try {
-        return await stigmer.agent.apply(input);
+        return await stigmer.agent.create(input);
       } catch (err) {
         setError(toError(err));
         throw err;

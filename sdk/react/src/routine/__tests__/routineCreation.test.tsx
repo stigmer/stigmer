@@ -10,6 +10,8 @@ import {
 import { renderHook, act } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
+import { Code } from "@connectrpc/connect";
+import { StigmerError } from "@stigmer/client";
 import { RoutineSchema } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
 import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { routineNotApplyingCopy } from "../../agent/computer";
@@ -21,7 +23,7 @@ import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 import type { ModelInfo } from "@stigmer/react-core";
 import { useCreateRoutine } from "../useCreateRoutine";
 import { CadenceField } from "../CadenceField";
-import { RoutineForm } from "../RoutineForm";
+import { RoutineForm, type RoutineFormProps } from "../RoutineForm";
 import { browserTimeZone } from "../TimeZoneField";
 import { VaultPicker } from "../../vault/VaultPicker";
 import type { CadencePreset } from "../cadence";
@@ -75,9 +77,9 @@ afterEach(cleanup);
 // ---------------------------------------------------------------------------
 
 describe("useCreateRoutine", () => {
-  it("applies the input and returns the created routine", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = { routine: { apply } };
+  it("creates the input, never applies it, and returns the created routine", async () => {
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = { routine: { create: createRoutine, apply: vi.fn() } };
 
     const { result } = renderHook(() => useCreateRoutine(), {
       wrapper: wrapper(client),
@@ -100,7 +102,8 @@ describe("useCreateRoutine", () => {
       returned = await result.current.create(input);
     });
 
-    expect(apply).toHaveBeenCalledWith(input);
+    expect(createRoutine).toHaveBeenCalledWith(input);
+    expect(client.routine.apply).not.toHaveBeenCalled();
     expect(returned).toBe(CREATED);
     expect(result.current.isCreating).toBe(false);
     expect(result.current.error).toBeNull();
@@ -108,8 +111,8 @@ describe("useCreateRoutine", () => {
 
   it("captures the error, rethrows, and clears via clearError", async () => {
     const failure = new Error("agent 'isc/fee-reminder' not found");
-    const apply = vi.fn().mockRejectedValue(failure);
-    const client = { routine: { apply } };
+    const createRoutine = vi.fn().mockRejectedValue(failure);
+    const client = { routine: { create: createRoutine, apply: vi.fn() } };
 
     const { result } = renderHook(() => useCreateRoutine(), {
       wrapper: wrapper(client),
@@ -209,7 +212,7 @@ describe("CadenceField", () => {
 // ---------------------------------------------------------------------------
 
 function createClient(overrides?: {
-  apply?: ReturnType<typeof vi.fn>;
+  createRoutine?: ReturnType<typeof vi.fn>;
   list?: ReturnType<typeof vi.fn>;
   vault?: { getMine: ReturnType<typeof vi.fn>; list: ReturnType<typeof vi.fn> };
   /** Whether the caller may change the agent picked (creating a routine asks it). */
@@ -222,7 +225,7 @@ function createClient(overrides?: {
   computer?: Computer;
 }) {
   return {
-    routine: { apply: overrides?.apply ?? vi.fn().mockResolvedValue(CREATED) },
+    routine: { create: overrides?.createRoutine ?? vi.fn().mockResolvedValue(CREATED), apply: vi.fn() },
     grant: {
       checkMyPermission: vi.fn(async () => {
         if (overrides?.checkFails) throw new Error("authorizer unavailable");
@@ -274,9 +277,9 @@ const TEAM_VAULT = create(VaultSchema, {
 });
 
 /** A client whose caller has a My vault in "isc" beside one shared vault. */
-function vaultClient(apply = vi.fn().mockResolvedValue(CREATED)) {
+function vaultClient(createRoutine = vi.fn().mockResolvedValue(CREATED)) {
   return createClient({
-    apply,
+    createRoutine,
     vault: {
       getMine: vi.fn().mockResolvedValue(MY_VAULT),
       list: vi.fn().mockResolvedValue({ entries: [MY_VAULT, TEAM_VAULT], nextPageToken: "" }),
@@ -322,8 +325,8 @@ describe("RoutineForm", () => {
   });
 
   it("says under the agent when the caller may not change it, and holds Create", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply, mayEditAgent: false });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine, mayEditAgent: false });
     render(<RoutineForm org="isc" />, { wrapper: wrapper(client) });
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "daily-fee-reminders" } });
@@ -341,12 +344,12 @@ describe("RoutineForm", () => {
     const submit = screen.getByRole("button", { name: "Create routine" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.click(submit);
-    expect(apply).not.toHaveBeenCalled();
+    expect(createRoutine).not.toHaveBeenCalled();
   });
 
   it("holds Create when the check itself fails: a failed check is a no", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply, checkFails: true });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine, checkFails: true });
     render(<RoutineForm org="isc" />, { wrapper: wrapper(client) });
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "daily-fee-reminders" } });
@@ -374,8 +377,8 @@ describe("RoutineForm", () => {
   });
 
   it("submits the generated cron, browser time zone, and staged-disabled default", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
@@ -393,7 +396,7 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    expect(apply).toHaveBeenCalledWith({
+    expect(createRoutine).toHaveBeenCalledWith({
       name: "daily-fee-reminders",
       org: "isc",
       // The default cadence: daily at 09:00.
@@ -409,8 +412,8 @@ describe("RoutineForm", () => {
   });
 
   it("submits the budget as runConfig.maxCostUsd, dropping the blank model", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
@@ -431,15 +434,15 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    const input = apply.mock.calls[0][0];
+    const input = createRoutine.mock.calls[0][0];
     expect(input.agent.runConfig).toEqual({ maxCostUsd: 0.5 });
     // No model picked: neither a model nor a harness is pinned.
     expect(input.agent.harness).toBeUndefined();
   });
 
   it("submits git workspace entries added through the manual URL input", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
@@ -468,7 +471,7 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    const input = apply.mock.calls[0][0];
+    const input = createRoutine.mock.calls[0][0];
     expect(input.agent.resources).toEqual([
       {
         name: "isc/fee-data",
@@ -478,8 +481,8 @@ describe("RoutineForm", () => {
   });
 
   it("names the Library Files picked as file resources, each with no name and no mount path", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
@@ -502,12 +505,12 @@ describe("RoutineForm", () => {
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
     expect(client.file.list.mock.calls[0]![0]).toMatchObject({ org: "isc", withoutSession: true });
-    expect(apply.mock.calls[0][0].agent.resources).toEqual([{ file: { fileId: "file_ledger" } }]);
+    expect(createRoutine.mock.calls[0][0].agent.resources).toEqual([{ file: { fileId: "file_ledger" } }]);
   });
 
   it("picking a model pins the engine it belongs to (harness + model travel together)", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     const registryModel: ModelInfo = {
@@ -562,14 +565,14 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    const input = apply.mock.calls[0][0];
+    const input = createRoutine.mock.calls[0][0];
     expect(input.agent.runConfig).toEqual({ modelName: "claude-sonnet-4-6" });
     expect(input.agent.harness).toBe(Harness.CLAUDE);
   });
 
   it("toggling the fast tier on a capable model lands service_tier on run_config (#357)", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = createClient({ apply });
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     const fastCapable: ModelInfo = {
@@ -623,7 +626,7 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    const input = apply.mock.calls[0][0];
+    const input = createRoutine.mock.calls[0][0];
     expect(input.agent.runConfig).toEqual({
       modelName: "claude-opus-4-8",
       serviceTier: ServiceTier.FAST,
@@ -631,14 +634,14 @@ describe("RoutineForm", () => {
   });
 
   it("surfaces the server error verbatim and stays editable", async () => {
-    const apply = vi
+    const createRoutine = vi
       .fn()
       .mockRejectedValue(
         new Error(
           "spec.cron must be a calendar expression — @every intervals are not supported",
         ),
       );
-    const client = createClient({ apply });
+    const client = createClient({ createRoutine });
     const onComplete = vi.fn();
 
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
@@ -663,9 +666,64 @@ describe("RoutineForm", () => {
     ).toBe(false);
   });
 
+  describe("when the name is taken", () => {
+    /** The server's own refusal of a taken name, id and all. */
+    const taken = new StigmerError(
+      "already-exists",
+      "Routine already exists: slug 'daily-fee-reminders' in org 'isc' (id: rtn_01example)",
+      Code.AlreadyExists,
+    );
+
+    /** The form filled in and sent under a name the organization already has. */
+    async function sendTaken(props: Partial<RoutineFormProps> = {}, createRoutine = vi.fn().mockRejectedValue(taken)) {
+      const client = createClient({ createRoutine });
+      render(<RoutineForm org="isc" {...props} />, { wrapper: wrapper(client) });
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Daily Fee Reminders" } });
+      fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Send today's reminders." } });
+      await pickAgent();
+      screen.getByRole("button", { name: "Create routine" }).focus();
+      fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
+      const said = await screen.findByText("isc already has a routine named daily-fee-reminders.");
+      return { client, said, name: screen.getByLabelText("Name") as HTMLInputElement };
+    }
+
+    it("says it under Name, puts the focus there, and says nothing above the buttons", async () => {
+      const { client, said, name } = await sendTaken();
+
+      expect(name.getAttribute("aria-invalid")).toBe("true");
+      expect(name.getAttribute("aria-describedby")).toBe(said.id);
+      expect(document.activeElement).toBe(name);
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(screen.queryByText("Couldn't create the routine.")).toBeNull();
+      expect(client.routine.apply).not.toHaveBeenCalled();
+      expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toBe("Send today's reminders.");
+    });
+
+    it("clears once the name changes, and Create then makes the routine", async () => {
+      const onComplete = vi.fn();
+      const { name } = await sendTaken({ onComplete }, vi.fn().mockRejectedValueOnce(taken).mockResolvedValue(CREATED));
+
+      fireEvent.change(name, { target: { value: "Weekly fee reminders" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(name.getAttribute("aria-invalid")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
+      await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
+    });
+
+    it("links to the routine that has the name, by the host's address for it", async () => {
+      await sendTaken({ routineHref: ({ org, slug }) => `/routines/${org}/${slug}` });
+      expect(screen.getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/routines/isc/daily-fee-reminders");
+    });
+
+    it("offers no link without an address", async () => {
+      await sendTaken();
+      expect(screen.queryByRole("link", { name: "Open it" })).toBeNull();
+    });
+  });
+
   it("names its creator's My vault by default, and sends it with the routine", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
-    const client = vaultClient(apply);
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
+    const client = vaultClient(createRoutine);
     const onComplete = vi.fn();
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
       wrapper: wrapper(client),
@@ -685,15 +743,15 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    expect(apply.mock.calls[0][0].agent.vaults).toEqual([
+    expect(createRoutine.mock.calls[0][0].agent.vaults).toEqual([
       { org: "isc", slug: "my-vault-0a1b2c" },
     ]);
   });
 
   it("names the agent's default Environment as its first row, and sends the one picked", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
     const onComplete = vi.fn();
-    render(<RoutineForm org="isc" onComplete={onComplete} />, { wrapper: wrapper(createClient({ apply })) });
+    render(<RoutineForm org="isc" onComplete={onComplete} />, { wrapper: wrapper(createClient({ createRoutine })) });
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "nightly-training" } });
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Train tonight's model." } });
@@ -705,13 +763,13 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    expect(apply.mock.calls[0][0].agent.environmentRef).toEqual({ org: "isc", slug: "gpu-box" });
+    expect(createRoutine.mock.calls[0][0].agent.environmentRef).toEqual({ org: "isc", slug: "gpu-box" });
   });
 
   it("sends no Environment when it is left to the defaults", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
     const onComplete = vi.fn();
-    render(<RoutineForm org="isc" onComplete={onComplete} />, { wrapper: wrapper(createClient({ apply })) });
+    render(<RoutineForm org="isc" onComplete={onComplete} />, { wrapper: wrapper(createClient({ createRoutine })) });
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "nightly-training" } });
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Train tonight's model." } });
@@ -719,14 +777,14 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    expect(apply.mock.calls[0][0].agent).not.toHaveProperty("environmentRef");
+    expect(createRoutine.mock.calls[0][0].agent).not.toHaveProperty("environmentRef");
   });
 
   it("leaves out the workspace and Environment for an agent without a computer, saying why, and sends neither", async () => {
-    const apply = vi.fn().mockResolvedValue(CREATED);
+    const createRoutine = vi.fn().mockResolvedValue(CREATED);
     const onComplete = vi.fn();
     render(<RoutineForm org="isc" onComplete={onComplete} />, {
-      wrapper: wrapper(createClient({ apply, computer: Computer.NONE })),
+      wrapper: wrapper(createClient({ createRoutine, computer: Computer.NONE })),
     });
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "ticket-digest" } });
@@ -740,7 +798,7 @@ describe("RoutineForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create routine" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(CREATED));
-    const agent = apply.mock.calls[0][0].agent;
+    const agent = createRoutine.mock.calls[0][0].agent;
     expect(agent).not.toHaveProperty("environmentRef");
     expect(agent).not.toHaveProperty("resources");
   });

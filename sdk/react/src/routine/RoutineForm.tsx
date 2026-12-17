@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useCallback, useId, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import {
   getUserMessage,
@@ -32,7 +32,10 @@ import { cadenceToCron, validateCron, type CadencePreset } from "./cadence.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { Button } from "../button/Button.js";
-import { FIELD_HINT_CLASSES, FIELD_LABEL_CLASSES, FieldError, TextArea, TextInput, fieldControlClasses } from "../internal/form/index.js";
+import type { RenderLink } from "../button/LinkButton.js";
+import { isNameTaken } from "../internal/name-taken.js";
+import { generateSlug } from "../internal/slug.js";
+import { FIELD_HINT_CLASSES, FIELD_LABEL_CLASSES, FieldError, NameTaken, TextArea, TextInput, fieldControlClasses } from "../internal/form/index.js";
 import { useAgent } from "../agent/useAgent.js";
 import { useCheckPermissions } from "../grant/useCheckPermissions.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
@@ -54,6 +57,14 @@ export interface RoutineFormProps {
   readonly onComplete?: (routine: Routine) => void;
   /** Fired when the user cancels. */
   readonly onCancel?: () => void;
+  /**
+   * The address of a routine of this organization, in the host's routing: when
+   * the name is already taken, "Open it" links there. `ref.org` is `org` as
+   * given. No link when omitted.
+   */
+  readonly routineHref?: (ref: ResourceRef) => string;
+  /** Draws that link; a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   /** Additional CSS class names for the root form element. */
   readonly className?: string;
 }
@@ -84,6 +95,10 @@ const MESSAGE_COUNTER_THRESHOLD = 500;
  * recommended practice — create staged-disabled, validate with
  * "Run now" on the detail page, then enable.
  *
+ * A name the organization already has is refused, nothing existing changes,
+ * and the form says so under Name with a link to the routine that has it
+ * (`routineHref`).
+ *
  * Creation only. Editing an existing routine must not flow through
  * this form's curated input — see the note on {@link useCreateRoutine}.
  *
@@ -97,6 +112,7 @@ const MESSAGE_COUNTER_THRESHOLD = 500;
  *   return (
  *     <RoutineForm
  *       org="acme"
+ *       routineHref={({ org, slug }) => `/library/routines/${slugForOrg(org)}/${slug}`}
  *       onComplete={(r) => onOpen(`/library/routines/${slugForOrg(r.metadata?.org ?? "")}/${r.metadata?.slug}`)}
  *       onCancel={() => onOpen("/library/routines")}
  *     />
@@ -108,11 +124,17 @@ export function RoutineForm({
   org,
   onComplete,
   onCancel,
+  routineHref,
+  renderLink,
   className,
 }: RoutineFormProps) {
   const slugForOrg = useOrgSlugForId();
   const baseId = useId();
   const { create, isCreating, error, clearError } = useCreateRoutine();
+  // A name the organization already has is the Name field's to fix, said
+  // under it; any other refusal is the form's, said above its acts.
+  const nameTaken = !isCreating && isNameTaken(error) ? error : null;
+  const nameRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
   const [agentRef, setAgentRef] = useState<ResourceRef | null>(null);
@@ -295,15 +317,34 @@ export function RoutineForm({
           Name
         </label>
         <TextInput
+          ref={nameRef}
           id={`${baseId}-name`}
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            // The sentence names the name that was sent.
+            if (nameTaken) clearError();
+          }}
           placeholder="e.g. daily-fee-reminders"
           disabled={isCreating}
           autoFocus
           required
+          invalid={nameTaken !== null}
+          aria-describedby={nameTaken ? `${baseId}-name-error` : undefined}
         />
+        {nameTaken && (
+          <NameTaken
+            id={`${baseId}-name-error`}
+            kind="routine"
+            org={slugForOrg(org)}
+            slug={generateSlug(trimmedName)}
+            error={nameTaken}
+            field={nameRef}
+            href={routineHref?.({ org, slug: generateSlug(trimmedName) })}
+            renderLink={renderLink}
+          />
+        )}
       </div>
 
       {/* Target agent */}
@@ -590,7 +631,7 @@ export function RoutineForm({
 
       </div>
 
-      {error && <ErrorMessage error={error} title="Couldn't create the routine." />}
+      {error && !nameTaken && <ErrorMessage error={error} title="Couldn't create the routine." />}
 
       <div className="stg:flex stg:items-center stg:gap-2">
         <Button type="submit" disabled={!canSubmit} icon={isCreating ? <SpinnerIcon size={14} /> : undefined}>

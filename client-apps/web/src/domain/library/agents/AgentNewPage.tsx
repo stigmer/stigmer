@@ -16,6 +16,7 @@ import {
 } from "@stigmer/react-sdk";
 import type { CreationPath } from "@stigmer/react-sdk";
 import type { AgentWizardData } from "@stigmer/react-sdk";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 type PageState =
   | { readonly phase: "picking" }
@@ -103,6 +104,8 @@ export function AgentNewPage() {
         <AgentCreationWizard
           org={org}
           initialData={state.initialData}
+          agentHref={({ org: owner, slug }) => `/library/agents/${slugForOrg(owner)}/${slug}`}
+          renderLink={renderJourneyLink}
           onComplete={handleWizardComplete}
           onCancel={handleCancel}
           className="min-h-[480px]"

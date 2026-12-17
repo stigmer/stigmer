@@ -12,6 +12,7 @@
 // not list today, so a picture can show a model that runs beside one that
 // needs a key, and a provider card can show what OpenAI unlocks.
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { PROVIDER_KEY_PROVIDERS, type ProviderKeyProvider } from "@stigmer/react-sdk";
@@ -655,3 +656,13 @@ export const ORGANIZATION_EVALS: readonly Eval[] = [
   create(EvalSchema, { metadata: { id: "evl_00000000000000000000000001", name: "invoice-rounding", slug: "invoice-rounding", org: samples.session().metadata?.org ?? "" } }),
   create(EvalSchema, { metadata: { id: "evl_00000000000000000000000002", name: "month-end-close", slug: "month-end-close", org: samples.session().metadata?.org ?? "" } }),
 ];
+
+/**
+ * The server's refusal of a create whose name the organization already has,
+ * word for word (`nameTakenError`, the server's `pipeline/steps/names.ts`),
+ * the holder's id included: a New page says it in the kit's words, so the
+ * scenes send what a server sends.
+ */
+export function nameTakenRefusal(kind: "Agent" | "Routine" | "Environment", slug: string, holderId: string): ConnectError {
+  return new ConnectError(`${kind} already exists: slug '${slug}' in org '${ORGANIZATION.metadata?.slug ?? ""}' (id: ${holderId})`, Code.AlreadyExists);
+}

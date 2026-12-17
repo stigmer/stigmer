@@ -9,6 +9,7 @@ import {
   useBreadcrumbOverride,
   PageHeader,
 } from "@stigmer/react-sdk";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 /**
  * Console page for creating a new routine.
@@ -34,6 +35,8 @@ export function RoutineNewPage() {
       <PageHeader className="mb-6" headingLevel={1} title="New routine" description="Start an agent on a schedule, by hand, or from another system." />
       <RoutineForm
         org={org}
+        routineHref={({ org: owner, slug }) => `/library/routines/${slugForOrg(owner)}/${slug}`}
+        renderLink={renderJourneyLink}
         onComplete={(routine) =>
           router.push(
             `/library/routines/${slugForOrg(routine.metadata?.org ?? "")}/${routine.metadata?.slug}`,

@@ -9,7 +9,6 @@
 // networking and install packages, as the page's reader needs.
 import { clone, create } from "@bufbuild/protobuf";
 import type { ConnectRouter } from "@connectrpc/connect";
-import { Code, ConnectError } from "@connectrpc/connect";
 import { EnvironmentCommandController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/command_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
 import { EnvironmentSource } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -24,7 +23,7 @@ import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_p
 import { AgentDetailView, EnvironmentCreationDenied, EnvironmentForm } from "@stigmer/react-sdk";
 import { samples, scenarios } from "@stigmer/react-sdk/test";
 import { DATA_ANALYST, DATA_SCIENCE } from "../docs-fixtures.ts";
-import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
+import { ACCOUNT, nameTakenRefusal, ORGANIZATION } from "../fixtures.ts";
 import { agentRoutes, MENU, START_SESSION } from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
 import { sessionDrawing, sessionRoutes } from "./session.tsx";
@@ -54,13 +53,13 @@ export function environmentNewScene(state: "form" | "taken" | "member" = "form")
       // An Environment of the name is already the organization's: the create is refused.
       router.service(EnvironmentCommandController, {
         create: () => {
-          throw new ConnectError(`an environment named data-science already exists in ${ORG_SLUG}`, Code.AlreadyExists);
+          throw nameTakenRefusal("Environment", "data-science", "env_00000000000000000000000001");
         },
       });
     },
     render: () => (
       <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
-        {state === "member" ? <EnvironmentCreationDenied /> : <EnvironmentForm org={ORG_SLUG} onCancel={() => {}} />}
+        {state === "member" ? <EnvironmentCreationDenied /> : <EnvironmentForm org={ORG_SLUG} environmentHref={({ org, slug }) => `/library/environments/${org}/${slug}`} onCancel={() => {}} />}
       </div>
     ),
   };

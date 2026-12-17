@@ -9,15 +9,14 @@ import { toError } from "@stigmer/react-core/internal";
 /** Return value of {@link useCreateRoutine}. */
 export interface UseCreateRoutineReturn {
   /**
-   * Submit a {@link RoutineInput} to create (or upsert) a routine.
-   *
-   * Uses `stigmer.routine.apply()` — the idempotent upsert operation.
-   * Resolves with the server-created `Routine` proto including
-   * populated metadata (id, slug, audit timestamps) and the
-   * platform-computed `status.next_fire_at`.
+   * Create a routine from a {@link RoutineInput}. Resolves with the stored
+   * `Routine` (its id and slug set, and the platform-computed
+   * `status.next_fire_at`); rejects with the server's refusal. A name the
+   * organization already has is refused with the code `already-exists`, and
+   * the routine that has it is left as it was.
    */
   readonly create: (input: RoutineInput) => Promise<Routine>;
-  /** `true` while the apply request is in flight. */
+  /** `true` while the create request is in flight. */
   readonly isCreating: boolean;
   /** Error from the last failed create, or `null` when healthy. */
   readonly error: Error | null;
@@ -26,14 +25,15 @@ export interface UseCreateRoutineReturn {
 }
 
 /**
- * Behavior hook that wraps `routine.apply()` with loading and error
- * state.
+ * Behavior hook that wraps `routine.create()` with loading and error
+ * state. Create, not apply: a form names a new routine, and a name already
+ * taken is refused rather than overwriting the routine that has it. To
+ * update the routine of that name when there is one, as `stigmer apply`
+ * does, call `stigmer.routine.apply()`.
  *
- * Creates a routine from a {@link RoutineInput}. Uses `apply()`
- * (upsert) rather than `create()` so re-submissions are idempotent —
- * matching the CLI's `stigmer apply` semantics and the established SDK
- * mutation hook pattern (`isCreating` flag, `error` state, `clearError`
- * reset, result returned from the promise, not stored in hook state).
+ * Follows the established SDK mutation hook pattern: `isCreating` flag,
+ * `error` state, `clearError` reset, result returned from the promise
+ * (not stored in hook state).
  *
  * NOTE: this hook is for CREATION. Editing an existing routine must
  * NOT go through `RoutineInput` — the input type cannot express every
@@ -73,7 +73,7 @@ export function useCreateRoutine(): UseCreateRoutineReturn {
       setError(null);
 
       try {
-        return await stigmer.routine.apply(input);
+        return await stigmer.routine.create(input);
       } catch (err) {
         setError(toError(err));
         throw err;

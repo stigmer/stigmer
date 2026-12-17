@@ -451,11 +451,11 @@ function useCanCreateAgent(org: string | null): UseCanCreateAgentReturn
 
 ### useCreateAgent
 
-Behavior hook that wraps `agent.apply()` with loading and error state.
-
-Creates an agent blueprint from an `AgentInput`. Uses `apply()`
-(upsert) rather than `create()` so re-submissions are idempotent —
-matching the CLI's `stigmer apply` semantics.
+Behavior hook that wraps `agent.create()` with loading and error state.
+Create, not apply: a form names a new agent, and a name already taken is
+refused rather than overwriting the agent that has it. To update the agent
+of that name when there is one, as `stigmer apply` does, call
+`stigmer.agent.apply()`.
 
 Follows the established SDK mutation hook pattern: `isCreating` flag,
 `error` state, `clearError` reset, result returned from the promise
@@ -472,9 +472,9 @@ function useCreateAgent(): UseCreateAgentReturn
 <TypeTable
   type={{
     clearError: { type: "() => void", description: "Reset `error` to `null`." },
-    create: { type: "(input: AgentInput) => Promise<Agent>", description: "Submit an AgentInput to create (or upsert) an agent blueprint.  Uses `stigmer.agent.apply()` — the idempotent upsert operation. Resolves with the server-created/updated `Agent` proto including populated metadata (id, slug, audit timestamps)." },
+    create: { type: "(input: AgentInput) => Promise<Agent>", description: "Create an agent from an AgentInput. Resolves with the stored `Agent` (its id and slug set); rejects with the server's refusal. A name the organization already has is refused with the code `already-exists`, and the agent that has it is left as it was." },
     error: { type: "Error | null", description: "Error from the last failed create, or `null` when healthy." },
-    isCreating: { type: "boolean", description: "`true` while the apply request is in flight." },
+    isCreating: { type: "boolean", description: "`true` while the create request is in flight." },
   }}
 />
 
@@ -609,6 +609,11 @@ dependencies. Platform builders can mount it anywhere.
 
 `onComplete` receives the organization by id; the URL carries the slug.
 
+A name the organization already has is refused and nothing existing
+changes: the wizard returns to its first step with everything kept, says
+so under the name (or the slug, when the person wrote one) and links to
+the agent that has it (`agentHref`).
+
 It asks the server first whether the viewer may create an agent in
 `org` ([`useCanCreateAgent`](#usecancreateagent)); someone who may not sees
 [`AgentCreationDenied`](#agentcreationdenied) instead of a form whose create would be
@@ -618,11 +623,13 @@ refused.
 
 <TypeTable
   type={{
+    agentHref: { type: "(ref: ResourceRef) => string", description: "The address of an agent of this organization, in the host's routing: when the name is already taken, \"Open it\" links there. `ref.org` is `org` as given. No link when omitted." },
     className: { type: "string", description: "Additional CSS classes for the root container." },
-    initialData: { type: "Partial<AgentWizardData>", description: "Optional partial data to pre-fill the wizard with.  Merged with defaults via `{ ...createInitialWizardData(), ...initialData }`. Use this for template-based creation, resource duplication, or any flow that starts the wizard with pre-populated fields." },
+    initialData: { type: "Partial<AgentWizardData>", description: "Optional partial data to pre-fill the wizard with.  Merged with defaults via `{ ...createInitialWizardData(), ...initialData }`. Use this for template-based creation, resource duplication, or any flow that starts the wizard with pre-populated fields. A name given without a slug starts with the slug it makes." },
     onCancel: { type: "() => void", description: "Called when the user cancels the wizard." },
     onComplete: { type: "(result: AgentCreationResult) => void", description: "Called after the agent is successfully created.", required: true },
     org: { type: "string", description: "Organization to create the agent in.", required: true },
+    renderLink: { type: "RenderLink", description: "Draws that link; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
   }}
 />
 
@@ -632,6 +639,7 @@ function NewAgent({ onOpen }: { onOpen: (href: string) => void }) {
   return (
     <AgentCreationWizard
       org="acme"
+      agentHref={({ org, slug }) => `/agents/${slugForOrg(org)}/${slug}`}
       onComplete={({ org, slug }) => onOpen(`/agents/${slugForOrg(org)}/${slug}`)}
       onCancel={() => onOpen("/agents")}
     />

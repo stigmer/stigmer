@@ -177,6 +177,7 @@ export type SceneId =
   | "agent-new-step-two"
   | "agent-new-creating"
   | "agent-new-refused"
+  | "agent-new-taken"
   | "skill-upload-first"
   | "skill-upload-dragover"
   | "skill-upload-member"
@@ -1112,7 +1113,7 @@ const ROUTINE_SCENES = [
   },
   {
     id: "routine-new-failed",
-    title: "New routine: the daily variance report filled in and Create routine pressed, refused by the server under the form",
+    title: "New routine: the daily variance report filled in and Create routine pressed, its agent deleted meanwhile, refused under the form",
     widths: ["desktop"],
     opens: [
       { fill: ROUTINE_EXAMPLE.nameLabel, with: ROUTINE_EXAMPLE.name, exact: true },
@@ -1120,6 +1121,19 @@ const ROUTINE_SCENES = [
       { press: ROUTINE_EXAMPLE.agent, role: "option" },
       { fill: ROUTINE_EXAMPLE.messageLabel, with: ROUTINE_EXAMPLE.message, exact: true },
       { press: "Create routine", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "routine-new-taken",
+    title: "New routine: the daily variance report sent under a name acme already has, refused at the name",
+    widths: ["desktop"],
+    opens: [
+      { fill: ROUTINE_EXAMPLE.nameLabel, with: ROUTINE_EXAMPLE.name, exact: true },
+      { press: "Agent to run", role: "button" },
+      { press: ROUTINE_EXAMPLE.agent, role: "option" },
+      { fill: ROUTINE_EXAMPLE.messageLabel, with: ROUTINE_EXAMPLE.message, exact: true },
+      { press: "Create routine", role: "button", exact: true },
+      { see: "acme already has a routine named daily-variance-report." },
     ],
   },
   {
@@ -1260,7 +1274,7 @@ const LIBRARY_NEW_SCENES = [
   },
   {
     id: "agent-new-refused",
-    title: "New agent: the review step, Create agent refused by the server",
+    title: "New agent: the review step, Create agent refused: this person may no longer create agents here",
     widths: ["desktop"],
     opens: [
       { press: "Start from scratch", role: "button" },
@@ -1269,6 +1283,20 @@ const LIBRARY_NEW_SCENES = [
       { press: "Next", role: "button", exact: true },
       { press: "Create agent", role: "button", exact: true },
       { see: "Couldn't create the agent." },
+    ],
+  },
+  {
+    id: "agent-new-taken",
+    title: "New agent: the name acme already has, Create refused, back at the name with what was typed kept",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Start from scratch", role: "button" },
+      { fill: "Name", with: "Variance reporter", exact: true },
+      { fill: "Instructions", with: "Review the month's ledger and flag every account that moved more than its threshold." },
+      { press: "Next", role: "button", exact: true },
+      { press: "Next", role: "button", exact: true },
+      { press: "Create agent", role: "button", exact: true },
+      { see: "acme already has an agent named variance-reporter." },
     ],
   },
   { id: "skill-upload-first", title: "Upload skill: the drop zone before a package is chosen", widths: ["desktop", "narrow"] },
@@ -1352,7 +1380,7 @@ const ENVIRONMENT_SCENES = [
     opens: [
       { fill: ENVIRONMENT_EXAMPLE.nameLabel, with: ENVIRONMENT_EXAMPLE.slug, exact: true },
       { press: "Create environment", role: "button", exact: true },
-      { see: "already exists" },
+      { see: "acme already has an environment named data-science." },
     ],
   },
   { id: "environment-new-member", title: "New environment: a member the server would refuse, told who can", widths: ["desktop"] },

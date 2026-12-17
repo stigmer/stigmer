@@ -51,7 +51,7 @@ import {
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { DATA_ANALYST, DATA_SCIENCE, MY_FIRST_AGENT, VARIANCE_REPORT_SKILL, VARIANCE_REPORTER, varianceRoutine } from "../docs-fixtures.ts";
-import { ACCOUNT, LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
+import { ACCOUNT, LEDGER_AGENT, nameTakenRefusal, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
 
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
@@ -280,27 +280,34 @@ function AgentNewPage({ member }: { readonly member: boolean }): ReactElement {
   const [wizard, setWizard] = useState(false);
   if (member) return <AgentCreationDenied />;
   return wizard ? (
-    <AgentCreationWizard org={ORG_SLUG} onComplete={stay} onCancel={() => setWizard(false)} />
+    <AgentCreationWizard
+      org={ORG_SLUG}
+      agentHref={({ org, slug }) => `/library/agents/${org}/${slug}`}
+      onComplete={stay}
+      onCancel={() => setWizard(false)}
+    />
   ) : (
     <CreationPicker resourceLabel="agent" templates={AGENT_TEMPLATES} onSelect={() => setWizard(true)} showHeading={false} />
   );
 }
 
-/** How the wizard's create is answered: not at all (still creating), or refused. */
-export type AgentCreate = "creating" | "refused";
+/** How the wizard's create is answered: not at all (still creating), refused, or refused because the name is taken. */
+export type AgentCreate = "creating" | "refused" | "taken";
 
 /** The console's New agent page, as the Library frames it; with `create`, the wizard's Create agent answered so. */
 export function agentNewScene(member = false, create?: AgentCreate): Drawing {
   const library = libraryRoutes({ member });
   return {
     inOrganization: true,
-    uncounted: create === "creating" ? ["apply"] : undefined,
+    uncounted: create === "creating" ? ["create"] : undefined,
     routes: (router) => {
       library(router);
       router.service(AgentCommandController, {
-        apply: () => {
+        create: () => {
           if (create === "creating") return new Promise<never>(() => {});
-          throw new ConnectError(`an agent with the slug variance-reporter already exists in ${ORG_SLUG}`, Code.AlreadyExists);
+          if (create === "taken") throw nameTakenRefusal("Agent", "variance-reporter", "agt_00000000000000000000000001");
+          // The organization stopped letting this person create agents while they filled the wizard in.
+          throw new ConnectError("unauthorized to create agent in this organization", Code.PermissionDenied);
         },
       });
     },
