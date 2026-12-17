@@ -37,13 +37,14 @@
 // or after the response arrives.
 
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, runClaude, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, stopProcessesIn, streamDigest, withoutTags, workingFolders } from "./coding-agent-door.mjs";
+import { watchReactErrors, DOOR_APP_FOLDERS, DOOR_REPLY, DOOR_TOOLS, INSTALLED_CLI, STUB_MARK, copyEvidence, runClaude, installStub, evidenceFiles, NPM_REGISTRY, PROOF_TEXT, doorAnswer, fetchPagePrompt, npmStandIn, olderRelease, orderProblems, staleUpdateProblems, stalePluginProblems, shellCommands, shopStart, stigmerCommand, toolResultsSeen, npmRegistryFlags, parseDoorArgs, promptFromPage, runnerLogNotes, stopProcessGroup, stopProcessesIn, streamDigest, withoutTags, workingFolders } from "./coding-agent-door.mjs";
 
 const SERVED = `<figure dir="ltr" class="my-4 bg-fd-card rounded-xl shiki relative border"><div class="flex text-fd-muted-foreground items-center gap-2 h-9.5 border-b px-4"><figcaption class="flex-1 truncate">Paste into your coding agent</figcaption></div><div class="text-[13px] py-3.5 overflow-auto max-h-[600px] fd-scroll-container"><pre class="min-w-full w-max *:flex *:flex-col"><code><span class="line"><span>Set up Stigmer for this project. Install the latest command line</span></span>
 <span class="line"><span>(\`npm install -g @stigmer/cli@latest\`, or \`brew install stigmer/tap/stigmer\`),</span></span>
@@ -903,4 +904,22 @@ test("with no hold a turn's end kills at once, and a hold that never settles is 
   const done = await bounded.turn;
   assert.equal(done.holdRanOut, true);
   assert.equal(await goneWithin(waiting, 3_000), true, "the background command outlived the hold's bound");
+});
+
+test("the shop reports its first hydration error even if the chat works", () => {
+  const page = new EventEmitter();
+  const checkReact = watchReactErrors(page);
+  page.emit("console", { type: () => "info", text: () => "React DevTools" });
+  page.emit("console", { type: () => "error", text: () => "Failed to load favicon" });
+  checkReact();
+  page.emit("console", { type: () => "error", text: () => "In HTML, <form> cannot be a descendant of <p>." });
+  page.emit("pageerror", new Error("Hydration failed"));
+  assert.throws(checkReact, /<form> cannot be a descendant of <p>/);
+});
+
+test("an uncaught production React error also fails the walk", () => {
+  const page = new EventEmitter();
+  const checkReact = watchReactErrors(page);
+  page.emit("pageerror", new Error("Minified React error #418"));
+  assert.throws(checkReact, /Minified React error #418/);
 });

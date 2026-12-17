@@ -244,6 +244,13 @@ with that slug already exists, ask before applying over it.
    said. The handover writes `colorMode="light"`: when the app has a dark
    theme (step 2 read it), set it to the app's own mode, or to `"system"` when
    the app itself follows the computer's setting.
+
+   If the handover wrote a token cache, call `tokens.invalidate()` when the
+   user signs out. Keep the app's sign-out form, action and method. In
+   order-desk, move that form into a client component and add
+   `onSubmit={() => tokens.invalidate()}` using the chat's own cache. Pass
+   the email from the server page. Let the form submit normally. Don't add
+   a second form or put a form inside a paragraph.
 4. **On `stigmer up`**, which has nothing to sign in to, the handover is the
    development chat alone, with no token. Say that going live means
    running the agent on Stigmer Cloud or a server that signs people in, and
