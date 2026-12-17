@@ -51,7 +51,9 @@ import {
   evalRunTooLargeMessage,
   evalRunUnknownServerToolMessage,
   evalRunUnloadedCaseSourceMessage,
-  evalRunUnreadableEvalMessage,
+  EVAL_RUN_AGENT_EVALS_TWO_VERSIONS_MESSAGE,
+  EVAL_RUN_NO_AGENT_EVALS_MESSAGE,
+  evalRunAgentEvalsVersionMessage,
   followEvalRun,
   installPlugin,
   lastMessageGrader,
@@ -213,7 +215,7 @@ describe("the eval run fixture about an agent", () => {
       agentVersion: "stable",
       comparedPluginId: "plg_notes",
       cases: [{ org: "org_1", slug: "notes" }],
-      evals: [{ org: "org_1", slug: "support", version: "stable" }, { org: "org_1", slug: "smoke" }],
+      agentEvals: [{ version: "stable" }, {}],
       runs: 3,
       caseGlob: "first",
       maxCostUsd: 0.01,
@@ -227,8 +229,8 @@ describe("the eval run fixture about an agent", () => {
       comparedPluginId: "plg_notes",
       cases: [
         { source: { case: "plugin", value: { org: "org_1", slug: "notes" } } },
-        { source: { case: "eval", value: { kind: ApiResourceKind.eval, org: "org_1", slug: "support", version: "stable" } } },
-        { source: { case: "eval", value: { kind: ApiResourceKind.eval, org: "org_1", slug: "smoke", version: "" } } },
+        { source: { case: "agentEvals", value: { version: "stable" } } },
+        { source: { case: "agentEvals", value: { version: "" } } },
       ],
       runs: 3,
       caseGlob: "first",
@@ -417,9 +419,9 @@ describe("the copy the suites assert", () => {
     expect(evalRunUnloadedCaseSourceMessage("notes")).toBe(
       "spec.cases names plugin 'notes', which this agent version does not attach and the eval run does not compare: a case runs with the plugin it was written for",
     );
-    expect(evalRunUnreadableEvalMessage("support")).toBe(
-      "spec.cases names eval 'support', which is not an eval of the agent's organization you can view",
-    );
+    expect(EVAL_RUN_NO_AGENT_EVALS_MESSAGE).toBe("spec.cases names this agent's evals, but it has no evals you can view yet");
+    expect(evalRunAgentEvalsVersionMessage("beta")).toMatch(/^spec\.cases names this agent's evals at 'beta', a version they do not hold/);
+    expect(EVAL_RUN_AGENT_EVALS_TWO_VERSIONS_MESSAGE).toMatch(/at two versions/);
     expect(evalRunActiveDeleteMessage("evr_1")).toBe("eval run evr_1 is still running: cancel it first, then delete it");
     expect(evalRunActiveOnSubjectDeleteMessage("agent", "evr_1")).toBe(
       "this agent has a running eval run (evr_1): cancel it first, then delete the agent",

@@ -48,7 +48,6 @@ import type {
   EvalRunTry,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { ConformanceClients } from "../harness/clients";
 import type { FixtureTracker } from "../harness/fixtures";
@@ -106,10 +105,17 @@ export function evalRunUnloadedCaseSourceMessage(plugin: string): string {
   );
 }
 
-/** The refusal of an Eval case source that is not there or that the creator cannot view: one sentence for both. */
-export function evalRunUnreadableEvalMessage(name: string): string {
-  return `spec.cases names eval '${name}', which is not an eval of the agent's organization you can view`;
+/** The refusal of the agent's evals named on an agent with none the creator may view: one sentence for both. */
+export const EVAL_RUN_NO_AGENT_EVALS_MESSAGE = "spec.cases names this agent's evals, but it has no evals you can view yet";
+
+/** The refusal of the agent's evals named at a version they do not hold. */
+export function evalRunAgentEvalsVersionMessage(version: string): string {
+  return `spec.cases names this agent's evals at '${version}', a version they do not hold: name a tag they hold, a digest of one of their versions, or no version for their current one`;
 }
+
+/** The refusal of the agent's evals named at two versions: an eval run stamps one version of them. */
+export const EVAL_RUN_AGENT_EVALS_TWO_VERSIONS_MESSAGE =
+  "spec.cases names this agent's evals at two versions; an eval run runs one version of them: name them once";
 
 export function evalRunTooLargeMessage(cases: number, tries: number): string {
   return (
@@ -198,7 +204,7 @@ function markdown(
   return `---\n${fields}---\n\n${body}\n`;
 }
 
-/** The files of one case, by plugin-relative path; `dir` empty puts the case at the root, as a pushed Eval holds it. */
+/** The files of one case, by plugin-relative path; `dir` empty puts the case at the root, as an agent's pushed evals hold it. */
 export function evalCaseFiles(
   evalCase: EvalCaseFixture,
   dir = "evals",
@@ -378,8 +384,12 @@ export type EvalRunSubjectOptions =
       readonly comparedPluginId?: string;
       /** The plugins whose cases run, by org and slug; the default when empty. */
       readonly cases?: ReadonlyArray<{ readonly org: string; readonly slug: string }>;
-      /** The Evals whose cases run, after the plugins, by org and slug at a version (a digest or a tag; empty: the current one). */
-      readonly evals?: ReadonlyArray<{ readonly org: string; readonly slug: string; readonly version?: string }>;
+      /**
+       * The agent's own evals as a case source, after the plugins, each at a
+       * version (a digest or a tag; empty: the current one). With no case
+       * source at all, the agent's own evals run beside the default plugins.
+       */
+      readonly agentEvals?: ReadonlyArray<{ readonly version?: string }>;
     };
 
 /** The options every eval run takes, whatever it is about. */
@@ -421,11 +431,8 @@ function subjectSpecOf(opts: EvalRunSubjectOptions) {
       ...(opts.cases ?? []).map((ref) => ({
         source: { case: "plugin" as const, value: { org: ref.org, slug: ref.slug } },
       })),
-      ...(opts.evals ?? []).map((ref) => ({
-        source: {
-          case: "eval" as const,
-          value: { kind: ApiResourceKind.eval, org: ref.org, slug: ref.slug, version: ref.version ?? "" },
-        },
+      ...(opts.agentEvals ?? []).map((ref) => ({
+        source: { case: "agentEvals" as const, value: { version: ref.version ?? "" } },
       })),
     ],
   };
