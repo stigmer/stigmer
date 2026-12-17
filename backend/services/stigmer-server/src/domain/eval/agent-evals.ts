@@ -28,7 +28,10 @@
  * All three run `evalDeleteSteps`: the version history, the row, the names
  * and the access.
  *
- * Proven by __tests__/agent-evals.test.ts and the eval conformance suite.
+ * Proven by __tests__/eval.test.ts (the reads, the delete cascade),
+ * __tests__/eval-authorization-composed.test.ts (who reaches the evals),
+ * __tests__/faults.test.ts (the store's faults) and the eval conformance
+ * suite.
  */
 import { create, fromBinary } from "@bufbuild/protobuf";
 import type { DescMessage } from "@bufbuild/protobuf";
