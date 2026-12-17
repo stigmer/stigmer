@@ -119,6 +119,21 @@ describe("the sync command", () => {
     expect(second.err).not.toContain("wrote");
   });
 
+  it("never lands a vendor's plugin on the catalogue's own tooling or files, in any case", async () => {
+    write(catalogue, "NOTICE", "Notices.\n");
+    const audit = JSON.parse(readFileSync(join(auditDir, "audit.json"), "utf8")) as { verdicts: { entries: { entry: { name: string; dir: string; licence: { path: string } } }[] } };
+    const [first] = audit.verdicts.entries;
+    for (const name of ["scripts", "vendor.json", "notice"]) {
+      audit.verdicts.entries.push({ ...first!, entry: { ...first!.entry, name, dir: name, licence: { ...first!.entry.licence, path: `${name}/LICENSE` } } });
+    }
+    write(auditDir, "audit.json", JSON.stringify(audit));
+    const synced = await command("main", ...fromAudit());
+    expect(synced.code, synced.err).toBe(0);
+    for (const name of ["scripts", "vendor.json", "notice"]) expect(synced.err).toContain(`  left out cursor-plugins/${name}: '${name}' is a path of the catalogue's own, not a plugin's\n`);
+    expect(pinned().plugins.map((row) => row.name)).toEqual(["gong", "thermos"]);
+    expect(readFileSync(join(catalogue, "NOTICE"), "utf8")).not.toContain("plugins/notice");
+  });
+
   it("--strike takes one out with its reason kept", async () => {
     const struck = await command("main", ...fromAudit(), "--strike", "cursor-plugins/thermos=not wanted");
     expect(struck.code, struck.err).toBe(0);

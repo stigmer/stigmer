@@ -53,7 +53,8 @@ async function main(): Promise<void> {
   const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
   const ours = new Set(previous.plugins.map((row) => row.name));
   const authored = new Set([...onDisk].filter((name) => !ours.has(name)));
-  const reserved = new Set([...NOT_PLUGIN_DIRS, ...readdirSync(CATALOGUE_ROOT)].filter((name) => !ours.has(name) && !authored.has(name)));
+  // Lower-cased: a plugin `notice` beside the file `NOTICE` is one path on a case-insensitive disk.
+  const reserved = new Set([...NOT_PLUGIN_DIRS, ...readdirSync(CATALOGUE_ROOT)].filter((name) => !ours.has(name) && !authored.has(name)).map((name) => name.toLowerCase()));
 
   let next: VendorPins = previous;
   if (values["from-audit"] !== undefined) {

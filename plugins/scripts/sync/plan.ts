@@ -41,7 +41,7 @@ export interface PinsOptions {
   readonly strikes?: readonly VendorStrike[];
   /** The folders Stigmer authors: a vendor's plugin of the same name stays out. */
   readonly authored?: ReadonlySet<string>;
-  /** The catalogue's own paths that are not plugins (its scripts, its files): a plugin of the same name would land on them. */
+  /** The catalogue's own paths that are not plugins (its scripts, its files), lower-cased: a plugin of the same name, in any case, would land on them. */
   readonly reserved?: ReadonlySet<string>;
 }
 
@@ -93,7 +93,7 @@ export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes =
       skipped.push({ source: source.name, name, reason: `Stigmer authors a plugin named '${name}'` });
       continue;
     }
-    if (reserved.has(name)) {
+    if (reserved.has(name.toLowerCase())) {
       skipped.push({ source: source.name, name, reason: `'${name}' is a path of the catalogue's own, not a plugin's` });
       continue;
     }

@@ -387,7 +387,7 @@ describe("renderRefreshBody", () => {
     const files = new Map([
       ["brex", [{ path: "README.md", executable: false }]],
       ["zeta", [{ path: "bin/run", executable: true }, { path: "a.py", executable: false }, { path: "b.sh", executable: false }, { path: "c.JS", executable: false }, { path: "`x`.ts", executable: false }]],
-      ["quiet", [{ path: "skills/a/SKILL.md", executable: false }, { path: "Makefile.", executable: false }]],
+      ["quiet", [{ path: "skills/a/SKILL.md", executable: false }, { path: "Makefile.", executable: false }, { path: ".tsx", executable: false }]],
     ]);
     const listed = renderRefreshBody({ report, audit: hooked, before, after: withCode, authored: new Set(), runUrl: "", addedFiles: files });
     expect(listed).toContain(
@@ -403,6 +403,18 @@ describe("renderRefreshBody", () => {
     expect(listed.indexOf("### Added")).toBeLessThan(listed.indexOf("## Added plugins that run code"));
     expect(listed.indexOf("## Added plugins that run code")).toBeLessThan(listed.indexOf("## Summary"));
     expect(body).toContain("## Added plugins that run code\n\nNone: no added plugin carries a hook or a script.");
+  });
+
+  it("lists at most a hundred added plugins that run code, and says how many more, so the body stays under the cap", () => {
+    const names = Array.from({ length: 130 }, (_, i) => `hooked-${String(i).padStart(3, "0")}`);
+    const many = audit(names.map((name) => ({ source: CURSOR, name, dir: name, licencePath: `${name}/LICENSE`, hookEvents: ["PreToolUse", "PostToolUse"], verdict: "vendor" as const })));
+    const files = new Map(names.map((name) => [name, [{ path: `${"x".repeat(200)}.sh`, executable: true }]]));
+    const long = renderRefreshBody({ report, audit: many, before, after: { ...before, plugins: [...before.plugins, ...names.map((name) => row(name))] }, authored: new Set(), runUrl: "", addedFiles: files });
+    expect(long).toContain("## Added plugins that run code (130)");
+    expect(long).toContain("- `hooked-099` (`cursor-plugins`): `hooks on PreToolUse, PostToolUse; scripts");
+    expect(long).not.toContain("- `hooked-100` (`cursor-plugins`): `hooks");
+    expect(long).toContain("\n\n30 more are not listed here; read their folders in the diff.\n");
+    expect(long.length).toBeLessThanOrEqual(65_536);
   });
 
   it("has no list of plugins left out for a person to add", () => {

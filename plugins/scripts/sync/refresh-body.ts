@@ -66,8 +66,12 @@ const BODY_LIMIT = 65_536;
 const REASON_LIMIT = 300;
 /** How many of an added plugin's scripts its line names. */
 const SCRIPTS_SHOWN = 3;
+/** How many added plugins that run code the body lists; each line is at most a few hundred characters, so this many stays well under the cap. */
+const CODE_LINES_SHOWN = 100;
 /** Files a plugin runs, by extension, beside any file marked executable. */
-const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "py", "js", "mjs", "cjs", "ts", "rb", "pl", "ps1", "bat", "cmd"]);
+const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
+  "sh", "bash", "zsh", "fish", "py", "ipynb", "r", "js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx", "rb", "pl", "php", "lua", "go", "ps", "ps1", "bat", "cmd",
+]);
 
 /** A file of an added plugin's folder, as the tree lister gives it. */
 export interface AddedFile {
@@ -138,7 +142,9 @@ function renderRunsCode(added: readonly VendorPluginRow[], audit: AuditRun, adde
     lines.push(`- \`${row.name}\` (\`${row.source}\`): ${codeSpan(parts.join("; "), REASON_LIMIT)}`);
   }
   if (lines.length === 0) return `${heading}\n\nNone: no added plugin carries a hook or a script.`;
-  return `${heading} (${lines.length})\n\nRead these before the merge: a hook runs on users' tool calls, a script in their sandboxes.\n\n${lines.join("\n")}`;
+  const left = lines.length - CODE_LINES_SHOWN;
+  const more = left > 0 ? `\n\n${left} more are not listed here; read their folders in the diff.` : "";
+  return `${heading} (${lines.length})\n\nRead these before the merge: a hook runs on users' tool calls, a script in their sandboxes.\n\n${lines.slice(0, CODE_LINES_SHOWN).join("\n")}${more}`;
 }
 
 function isScript(file: AddedFile): boolean {
