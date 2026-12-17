@@ -182,6 +182,12 @@ export function AgentQualityReportView({
         title="How runs went"
         headerActions={<WindowPicker days={days} onChange={setDays} />}
       >
+        {org !== "" && !orgLoading && !isLoading && error === null && (
+          <p className="stg:mb-3 stg:text-sm stg:text-muted-foreground">
+            These numbers count only completed runs. Runs that failed before
+            answering are excluded.
+          </p>
+        )}
         {body}
       </Section>
       <FlaggedRuns
