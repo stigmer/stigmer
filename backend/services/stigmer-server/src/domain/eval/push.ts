@@ -276,8 +276,12 @@ export function newPopulateEvalFieldsStep(): PipelineStep<PushDesc> {
             });
       // The request's tag, which the archive step moves here; none leaves
       // the head untagged, and the archive step shows the tag an already
-      // archived version holds.
-      head.spec = create(EvalSpecSchema, { tag: ctx.input.tag });
+      // archived version holds. The agent the evals belong to is set once
+      // and never changes, so a push keeps the stored one.
+      head.spec = create(EvalSpecSchema, {
+        tag: ctx.input.tag,
+        agentId: existing?.spec?.agentId ?? "",
+      });
       head.status = statusOf(suite, archive.digest);
       head.status.caseSources = caseSourcesOf(
         existing?.status?.caseSources ?? [],

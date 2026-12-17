@@ -154,6 +154,7 @@ export interface EvalInput {
   visibility?: ApiResourceVisibility;
   versionMessage?: string;
   tag?: string;
+  agentId?: string;
 }
 
 export function buildEvalProto(input: EvalInput): Eval {
@@ -171,6 +172,7 @@ export function buildEvalProto(input: EvalInput): Eval {
     }),
     spec: Object.assign(create(EvalSpecSchema), stripUndefined({
       tag: input.tag,
+      agentId: input.agentId,
     })),
   }) as Eval;
 }

@@ -21,4 +21,16 @@ message EvalSpec {
     (buf.validate.field).string.max_len = 128,
     (buf.validate.field).string.not_in = "latest"
   ];
+
+  // ID of the agent these evals belong to: each agent keeps one set of
+  // evals, and this names it. Set when the evals are made and never changed
+  // after.
+  //
+  // @internal
+  // A push rebuilds the spec from its request and carries this field over
+  // from the stored eval, so no push clears it. Evals pushed before the
+  // field existed are linked to their agent by the store's schema upgrade
+  // (store/migrate/eval-agents.ts) when one can be found, and keep it empty
+  // otherwise.
+  string agent_id = 2 [(buf.validate.field).string.max_len = 128];
 }

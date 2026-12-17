@@ -154,10 +154,12 @@ class EvalInput:
     visibility: int = 0
     version_message: str = ""
     tag: str = ""
+    agent_id: str = ""
 
     def _to_proto(self) -> api_pb2.Eval:
         spec = spec_pb2.EvalSpec(
             tag=self.tag,
+            agent_id=self.agent_id,
         )
         metadata = metadata_pb2.ApiResourceMetadata(
             name=self.name,

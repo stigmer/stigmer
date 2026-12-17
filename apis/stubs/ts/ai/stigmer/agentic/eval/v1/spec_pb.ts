@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/eval/v1/spec.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_spec: GenFile = /*@__PURE__*/
-  fileDesc("CiVhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9zcGVjLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MSI/CghFdmFsU3BlYxIzCgN0YWcYASABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0YgZwcm90bzM", [file_buf_validate_validate]);
+  fileDesc("CiVhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9zcGVjLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MSJbCghFdmFsU3BlYxIzCgN0YWcYASABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0EhoKCGFnZW50X2lkGAIgASgJQgi6SAVyAxiAAWIGcHJvdG8z", [file_buf_validate_validate]);
 
 /**
  * EvalSpec holds what a push says about the eval's current version.
@@ -30,6 +30,15 @@ export type EvalSpec = Message<"ai.stigmer.agentic.eval.v1.EvalSpec"> & {
    * @generated from field: string tag = 1;
    */
   tag: string;
+
+  /**
+   * ID of the agent these evals belong to: each agent keeps one set of
+   * evals, and this names it. Set when the evals are made and never changed
+   * after.
+   *
+   * @generated from field: string agent_id = 2;
+   */
+  agentId: string;
 };
 
 /**

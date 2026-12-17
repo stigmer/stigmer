@@ -39,4 +39,28 @@ public interface EvalSpecOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTagBytes();
+
+  /**
+   * <pre>
+   * ID of the agent these evals belong to: each agent keeps one set of
+   * evals, and this names it. Set when the evals are made and never changed
+   * after.
+   * </pre>
+   *
+   * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+   * @return The agentId.
+   */
+  java.lang.String getAgentId();
+  /**
+   * <pre>
+   * ID of the agent these evals belong to: each agent keeps one set of
+   * evals, and this names it. Set when the evals are made and never changed
+   * after.
+   * </pre>
+   *
+   * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for agentId.
+   */
+  com.google.protobuf.ByteString
+      getAgentIdBytes();
 }
