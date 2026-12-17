@@ -3,7 +3,7 @@
 // What every Library list section shares: the page header (the kind's name,
 // what it is for, its acts) above the section's list; the row a kind you open
 // draws (its icon, name, tags, one line and when it last changed); the row's
-// acts, each offered only when the server allows it (Copy ID always, Delete
+// acts, each offered only when the server allows it (Copy slug always, Delete
 // only on the server's yes for that row); and the three columns a kind listed
 // through search shows in a table. Each section is then its own kind's words
 // and acts, not a copy of this.
@@ -95,7 +95,7 @@ export interface LibraryRowActionsProps {
   /** The row's name, for the menu's accessible name ("Actions for linear"). */
   readonly name: string;
   /** Copies the row's reference. */
-  readonly onCopyId: () => void;
+  readonly onCopySlug: () => void;
   /** Deletes the row after its confirmation; offered only on the server's yes for `can_delete`. */
   readonly onDelete?: () => void;
   /** The destructive act's word. @default "Delete" */
@@ -103,13 +103,13 @@ export interface LibraryRowActionsProps {
 }
 
 /**
- * A Library row's acts behind one icon button: Copy ID always, and Delete
+ * A Library row's acts behind one icon button: Copy slug always, and Delete
  * only when the server answered yes for this row (asked once per row, fail
  * closed), so a person is never offered an act the server refuses.
  */
-export function LibraryRowActions({ resource, name, onCopyId, onDelete, deleteLabel = "Delete" }: LibraryRowActionsProps) {
+export function LibraryRowActions({ resource, name, onCopySlug, onDelete, deleteLabel = "Delete" }: LibraryRowActionsProps) {
   const actions: DetailAction[] = [
-    { id: "copy-id", label: "Copy ID", icon: <Copy className="stg:size-4" />, group: "row", onAction: onCopyId },
+    { id: "copy-slug", label: "Copy slug", icon: <Copy className="stg:size-4" />, group: "row", onAction: onCopySlug },
   ];
   if (onDelete) {
     actions.push({
@@ -201,7 +201,7 @@ export function useRefetchToken(): readonly [number, () => void] {
 /** Copies a row's `<org slug>/<slug>` reference, the one a person types elsewhere, and says so. */
 export function copyReference(orgSlug: string, slug: string, noun: string): void {
   void navigator.clipboard.writeText(`${orgSlug}/${slug}`);
-  toast.success(`Copied ${noun} ID`);
+  toast.success(`Copied ${noun} slug`);
 }
 
 /** The columns of a kind listed through search: its name, its organization (by slug), and its description. */
