@@ -6,12 +6,17 @@ import { create } from "@bufbuild/protobuf";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Stigmer } from "@stigmer/client";
 import { cleanup, render, screen } from "@testing-library/react";
-import { userEvent } from "@vitest/browser/context";
+import { page, userEvent } from "@vitest/browser/context";
 import { afterEach, expect, it } from "vitest";
 import { StigmerProvider } from "../../provider.js";
 import { EvalRunsTab } from "../EvalRunsTab.js";
 
-afterEach(cleanup);
+import { agentEvalRunWith } from "./eval-fixture.agent.js";
+
+afterEach(async () => {
+  cleanup();
+  await page.viewport(1280, 800);
+});
 
 it("lets the keyboard scroll the first-eval command for a long slug at 390 px", async () => {
   const slug = "customer-support-triage-and-incident-escalation";
@@ -48,4 +53,35 @@ it("lets the keyboard scroll the first-eval command for a long slug at 390 px", 
 
   await userEvent.keyboard("{ArrowRight}");
   await expect.poll(() => code.scrollLeft).toBeGreaterThan(0);
+});
+
+it("leaves room below the selected past run", async () => {
+  const width = 1440;
+  await page.viewport(width, 844);
+  const run = agentEvalRunWith([{ slug: "ledger", cases: [{ name: "never-wrote-the-report", score: 0 }] }]);
+  const agent = create(AgentSchema, {
+    metadata: { id: "agt_support", org: "org_acme", slug: "variance-reporter" },
+  });
+  const emptyPage = async () => ({ entries: [], nextPageToken: "" });
+  const client = {
+    baseUrl: "https://example.test",
+    getAuthCredential: async () => null,
+    eval: { list: emptyPage },
+    evalrun: { listByAgent: async () => ({ entries: [run], nextPageToken: "" }), get: async () => run },
+    agent: { listVersions: emptyPage },
+    grant: { checkMyPermission: async () => ({ isAuthorized: false }) },
+  } as unknown as Stigmer;
+
+  render(
+    <div style={{ width: width - 32 }}>
+      <StigmerProvider client={client}>
+        <EvalRunsTab agent={agent} onOpenPlugins={() => {}} />
+      </StigmerProvider>
+    </div>,
+  );
+
+  const list = await screen.findByRole("list", { name: "Past eval runs" });
+  const selected = list.querySelector("button[aria-current=true]")!;
+  const card = list.closest("section")!;
+  expect(card.getBoundingClientRect().bottom - selected.getBoundingClientRect().bottom).toBeGreaterThan(4);
 });

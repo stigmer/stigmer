@@ -1081,7 +1081,7 @@ function EvalRunList({
     <ul
       className={cn(
         UNSTYLED_LIST,
-        "stg:flex stg:flex-col stg:divide-y stg:divide-border",
+        "stg:flex stg:flex-col stg:divide-y stg:divide-border stg:pb-1",
       )}
       aria-label="Past eval runs"
     >
