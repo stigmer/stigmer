@@ -299,7 +299,8 @@ describe("MarketplaceCatalog: Manage sources", () => {
     // Nothing is chosen for the person, and nothing is added until they choose.
     expect(lists.some((radio) => radio.checked)).toBe(false);
     expect(add().disabled).toBe(true);
-    expect(document.activeElement).toBe(lists[0]);
+    // The focus moves once the lists are drawn, a moment after they appear: wait for it.
+    await waitFor(() => expect(document.activeElement).toBe(lists[0]));
 
     fireEvent.click(lists[1]!);
     expect(add().disabled).toBe(false);
@@ -322,7 +323,7 @@ describe("MarketplaceCatalog: Manage sources", () => {
     const [broken, readable] = (await within(dialog).findAllByRole("radio")) as HTMLInputElement[];
     expect(broken?.disabled).toBe(true);
     expect(broken?.closest("label")?.textContent).toContain("Claude Code's list, cannot be read");
-    expect(document.activeElement).toBe(readable);
+    await waitFor(() => expect(document.activeElement).toBe(readable));
 
     fireEvent.change(repository, { target: { value: "acme/other" } });
     expect(within(dialog).queryByRole("radio")).toBeNull();
