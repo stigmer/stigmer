@@ -25,7 +25,7 @@
       "type": {
         "kind": "string"
       },
-      "description": "ID of the agent these evals belong to: each agent keeps one set of\n evals, and this names it. Set when the evals are made and never changed\n after.",
+      "description": "ID of the agent these evals belong to: each agent keeps one set of\n evals, and this names it. Empty when no agent is known for them yet;\n once set it never changes.",
       "required": false,
       "validation": {
         "maxLength": 128

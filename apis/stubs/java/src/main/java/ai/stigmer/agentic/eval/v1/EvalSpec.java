@@ -117,8 +117,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * ID of the agent these evals belong to: each agent keeps one set of
-   * evals, and this names it. Set when the evals are made and never changed
-   * after.
+   * evals, and this names it. Empty when no agent is known for them yet;
+   * once set it never changes.
    * </pre>
    *
    * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -140,8 +140,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * ID of the agent these evals belong to: each agent keeps one set of
-   * evals, and this names it. Set when the evals are made and never changed
-   * after.
+   * evals, and this names it. Empty when no agent is known for them yet;
+   * once set it never changes.
    * </pre>
    *
    * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -605,8 +605,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Set when the evals are made and never changed
-     * after.
+     * evals, and this names it. Empty when no agent is known for them yet;
+     * once set it never changes.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -627,8 +627,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Set when the evals are made and never changed
-     * after.
+     * evals, and this names it. Empty when no agent is known for them yet;
+     * once set it never changes.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -650,8 +650,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Set when the evals are made and never changed
-     * after.
+     * evals, and this names it. Empty when no agent is known for them yet;
+     * once set it never changes.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -669,8 +669,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Set when the evals are made and never changed
-     * after.
+     * evals, and this names it. Empty when no agent is known for them yet;
+     * once set it never changes.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -685,8 +685,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Set when the evals are made and never changed
-     * after.
+     * evals, and this names it. Empty when no agent is known for them yet;
+     * once set it never changes.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>

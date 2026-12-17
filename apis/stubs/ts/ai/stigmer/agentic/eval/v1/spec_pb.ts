@@ -33,8 +33,8 @@ export type EvalSpec = Message<"ai.stigmer.agentic.eval.v1.EvalSpec"> & {
 
   /**
    * ID of the agent these evals belong to: each agent keeps one set of
-   * evals, and this names it. Set when the evals are made and never changed
-   * after.
+   * evals, and this names it. Empty when no agent is known for them yet;
+   * once set it never changes.
    *
    * @generated from field: string agent_id = 2;
    */

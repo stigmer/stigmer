@@ -33,8 +33,8 @@ type EvalSpec struct {
 	// "latest", already names the current version.
 	Tag string `protobuf:"bytes,1,opt,name=tag,proto3" json:"tag,omitempty"`
 	// ID of the agent these evals belong to: each agent keeps one set of
-	// evals, and this names it. Set when the evals are made and never changed
-	// after.
+	// evals, and this names it. Empty when no agent is known for them yet;
+	// once set it never changes.
 	AgentId       string `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
