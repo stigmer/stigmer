@@ -234,7 +234,7 @@
       "pending": {}
     },
     {
-      "caption": "Agents: A row's acts, for someone who may delete it (someone who may not sees Copy ID only)",
+      "caption": "Agents: A row's acts, for someone who may delete it (someone who may not sees Copy slug only)",
       "narrow": false,
       "built": [
         {
@@ -300,7 +300,7 @@
           ]
         },
         {
-          "text": "Copy ID",
+          "text": "Copy slug",
           "type": [
             14,
             20,
