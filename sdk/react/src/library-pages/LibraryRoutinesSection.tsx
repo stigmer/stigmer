@@ -18,7 +18,8 @@ import { createRoutineColumns } from "../routine/routineColumns.js";
 import { createRoutineListFn } from "../routine/routineListFn.js";
 import { useActiveOrgId } from "../organization/OrgProvider.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
-import { ColumnsAsRow, LibrarySectionFrame, useRefetchToken } from "./LibrarySectionFrame.js";
+import { useOrgSlugForId } from "../organization/useOrgRefs.js";
+import { libraryNameLink, withNameControl, ColumnsAsRow, LibrarySectionFrame, useRefetchToken } from "./LibrarySectionFrame.js";
 
 /** Props for {@link LibraryRoutinesSection}. */
 export interface LibraryRoutinesSectionProps extends LibrarySectionNavigation {
@@ -44,7 +45,10 @@ export function LibraryRoutinesSection({ onOpen, renderLink, createHref = LIBRAR
   const [refetchToken, refreshList] = useRefetchToken();
 
   const listFn = useMemo(() => createRoutineListFn(stigmer), [stigmer]);
-  const columns = useMemo(() => createRoutineColumns(), []);
+  const slugForOrg = useOrgSlugForId();
+  const columns = useMemo(() => withNameControl(createRoutineColumns(), (item, name) =>
+    libraryNameLink({ kind: "routines", org: slugForOrg(item.metadata?.org ?? ""), slug: item.metadata?.slug ?? "" }, name, renderLink),
+  ), [renderLink, slugForOrg]);
   const open = useCallback(
     (item: Routine) => onOpen({ kind: "routines", org: item.metadata?.org ?? "", slug: item.metadata?.slug ?? "" }),
     [onOpen],

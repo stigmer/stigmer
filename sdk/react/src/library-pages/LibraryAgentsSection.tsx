@@ -26,6 +26,7 @@ import { toast } from "../feedback/toast.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
 import {
   LibraryRow,
+  libraryNameLink,
   LibraryRowActions,
   LibrarySectionFrame,
   SEARCH_RESULT_COLUMNS,
@@ -128,7 +129,7 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         renderRow={(item) => (
           <LibraryRow
             icon={<Bot />}
-            name={item.name || item.slug}
+            name={libraryNameLink({ kind: "agents", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}

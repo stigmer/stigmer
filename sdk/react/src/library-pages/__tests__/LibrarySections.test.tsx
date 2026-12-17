@@ -223,7 +223,7 @@ vi.mock("../../file/LibraryFilePreview.js", () => ({
     return <div>preview</div>;
   },
 }));
-vi.mock("../../file/fileColumns.js", () => ({ createFileColumns: () => [] }));
+vi.mock("../../file/fileColumns.js", () => ({ createFileColumns: () => [{ id: "name", cell: () => "tools.zip" }] }));
 vi.mock("../../file/fileListFn.js", () => ({ createFileListFn: () => async () => ({ entries: [] }) }));
 vi.mock("@stigmer/react-core", async () => {
   const kind = {
@@ -314,6 +314,7 @@ describe.each([
 
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
 
+    expect(screen.getByRole("link", { name: "Triage" }).getAttribute("href")).toBe(`/library/${kind}/shared-team/triage`);
     expect(opened).toEqual([{ kind, org: "org_shared", slug: "triage" }]);
   });
 
@@ -433,6 +434,7 @@ describe("LibraryAgentsSection: who may create agents", () => {
       />,
     );
 
+    expect(screen.getByRole("link", { name: "Triage" }).hasAttribute("data-host-link")).toBe(true);
     expect(screen.getByRole("link", { name: "New agent" }).hasAttribute("data-host-link")).toBe(true);
   });
 });
@@ -651,6 +653,7 @@ describe("LibraryRoutinesSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
 
+    expect(screen.getAllByRole("link", { name: "daily-report" })[0]!.getAttribute("href")).toBe("/library/routines/shared-team/nightly");
     expect(opened).toEqual([{ kind: "routines", org: "org_shared", slug: "nightly" }]);
     expect((workbench().getItemId as (item: unknown) => string)(page.row)).toBe("rtn_1");
     expect(screen.getAllByRole("link", { name: "New routine" })[0]!.getAttribute("href")).toBe("/library/routines/new");
@@ -681,6 +684,7 @@ describe("LibraryEnvironmentsSection", () => {
 
     expect(workbench().org).toBe("org_acme");
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
+    expect(screen.getByRole("link", { name: "python" }).getAttribute("href")).toBe("/library/environments/shared-team/python");
     expect(opened).toEqual([{ kind: "environments", org: "org_shared", slug: "python" }]);
   });
 
@@ -750,7 +754,7 @@ describe("LibraryFilesSection", () => {
     page.row = file;
     render(<LibraryFilesSection onOpen={onOpen} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "open row" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "tools.zip" })[0]!);
     const preview = page.props.get("LibraryFilePreview")!;
     expect(preview.file).toBe(file);
 
