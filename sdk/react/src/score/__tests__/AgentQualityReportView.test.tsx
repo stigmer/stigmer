@@ -117,6 +117,7 @@ describe("AgentQualityReportView in the Quality tab", () => {
     const mock = client(async () => emptyReport());
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(mock) });
     expect(await screen.findByText("No graded runs in the last 30 days.")).toBeDefined();
+    expect(screen.getByText(/only completed runs.*failed before answering/)).toBeDefined();
     expect(mock.score.getAgentQualityReport).toHaveBeenCalledWith(
       expect.objectContaining({ org: ACME_ID, agentId: "agt_1", days: 30 }),
     );
@@ -160,6 +161,7 @@ describe("AgentQualityReportView in the Quality tab", () => {
     render(<AgentQualityTab agent={agent} />, { wrapper: orgWrapper(client(async () => qualityReport())) });
     const runs = await screen.findByRole("region", { name: "Runs graded" });
     expect(within(runs).getByText("12")).toBeDefined();
+    expect(screen.getByText(/only completed runs.*failed before answering/)).toBeDefined();
     const health = screen.getByRole("region", { name: "Run health" });
     expect(within(health).getByText("83% passed")).toBeDefined();
     expect(within(health).getByText("of 12 runs checked")).toBeDefined();
