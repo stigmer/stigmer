@@ -172,7 +172,7 @@ import {
   signInAnswers,
   startSignedInProxy,
 } from "./lib/front-door-client.mjs";
-import { ARTIFACT_PORT, SERVER_PORT, createOperator, createStigmer } from "./lib/install-operator.mjs";
+import { ARTIFACT_PORT, SERVER_PORT, createOperator, createStigmer, serverPodForImage } from "./lib/install-operator.mjs";
 import { PROFILES, parseSmokeOperatorArgs } from "./lib/smoke-operator-args.mjs";
 import { firstFence } from "./lib/doc-steps.mjs";
 import { excerptDiff } from "./lib/table-excerpt.mjs";
@@ -1426,8 +1426,12 @@ async function runUpgrade(fake, modelBaseUrl) {
   await pollUntil("the server to roll to smoke-2", READY_TIMEOUT_MS, () => stigmer.images().server.endsWith(":smoke-2"));
   await stigmer.waitReady(READY_TIMEOUT_MS);
   await pollUntil("status.version to read smoke-2", 120_000, () => stigmer.read()?.status?.version === "smoke-2");
-  const pods = cluster.kubectlJson(["-n", namespace, "get", "pods", "-l", "app.kubernetes.io/component=server,app.kubernetes.io/instance=stigmer"]).items;
-  const started = new Date(pods[0].metadata.creationTimestamp);
+  const image = stigmer.images().server;
+  const pod = await pollUntil("the server pod running " + image, READY_TIMEOUT_MS, () => {
+    const pods = cluster.kubectlJson(["-n", namespace, "get", "pods", "-l", "app.kubernetes.io/component=server,app.kubernetes.io/instance=stigmer"]).items;
+    return serverPodForImage(pods, image);
+  });
+  const started = new Date(pod.metadata.creationTimestamp);
   if (started < new Date(backup.status.stoppedAt)) {
     throw new Error(`the server at smoke-2 started at ${started.toISOString()}, before its backup finished at ${backup.status.stoppedAt}`);
   }
