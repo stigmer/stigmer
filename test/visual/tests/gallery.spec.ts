@@ -54,8 +54,8 @@ test("agent-profile-variance-reporter-evals-first keeps the command's slug whole
   if (scene === undefined) throw new Error("Missing first-eval scene");
   await draw(page, scene, "light", WIDTHS.narrow);
 
-  const slug = "variance-reporter-evals";
-  const command = `stigmer push eval evals --name ${slug}`;
+  const slug = "variance-reporter";
+  const command = `stigmer push eval evals --agent ${slug}`;
   const code = page.locator("code").filter({ hasText: command });
   await expect(code).toBeVisible();
   expect(await code.textContent()).toBe(command);

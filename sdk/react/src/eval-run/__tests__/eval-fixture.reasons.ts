@@ -1,5 +1,5 @@
 /**
- * An eval run on an agent of one Eval, `variance-reporter-evals`, built
+ * An eval run of an agent's own cases (its evals), built
  * for the tests of why a case failed and of cases not run yet: one case
  * per entry on Sonnet, each try as given (graded with its score and
  * failure, pending, running, not graded), the with-arm's mean, graded and
@@ -25,7 +25,7 @@ export type TryInit = {
 export const graded = (score: number, failure = ""): TryInit => ({ state: EvalRunTryState.graded, score, failure });
 export const pending: TryInit = { state: EvalRunTryState.pending };
 
-/** An eval run on an agent of one Eval, `variance-reporter-evals`, with one case per entry on Sonnet. */
+/** An eval run of an agent's own cases, with one case per entry on Sonnet. */
 export function evalRunOf(
   phase: EvalRunPhase,
   cases: readonly { readonly name: string; readonly tries: readonly TryInit[]; readonly passed?: boolean }[],
@@ -40,7 +40,6 @@ export function evalRunOf(
       evals: [
         {
           evalId: "evl_1",
-          evalSlug: "variance-reporter-evals",
           evalDigest: "e1".padEnd(64, "0"),
           cases: cases.map((evalCase) => {
             const finished = evalCase.tries.filter((t) => t.state === EvalRunTryState.graded);

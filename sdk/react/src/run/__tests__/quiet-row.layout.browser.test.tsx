@@ -83,7 +83,7 @@ function client(entries = [FLAGGED]) {
     },
     session: { get: vi.fn(async () => ({ spec: { subject: "" } })) },
     identityAccount: { whoAmI: vi.fn().mockResolvedValue({ metadata: { id: "ida_me" }, spec: { idpId: "" } }) },
-    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })), list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
+    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })) },
   };
 }
 
