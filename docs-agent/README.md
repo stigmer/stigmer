@@ -62,14 +62,14 @@ stigmer apply --org stigmer -f agents/stigmer-docs.yaml
 stigmer apply --org stigmer -f channels/stigmer-docs.yaml
 ```
 
-Before a change to the skill or the agent goes out, push the eval and run it
+Before a change to the skill or the agent goes out, push its evals and run them
 against the agent ([Test with evals](https://stigmer.ai/docs/guides/evals/test-with-evals)).
 Each case grants only the `Skill` tool, so the answers come from the skill,
 with no web fetch:
 
 ```bash
-stigmer push eval evals --name stigmer-docs-evals --org stigmer
-stigmer eval run --agent stigmer-docs --eval stigmer-docs-evals --allow-tools Skill --runs 1 --org stigmer
+stigmer --org stigmer push eval evals --agent stigmer-docs
+stigmer --org stigmer eval run --agent stigmer-docs --allow-tools Skill --runs 1
 ```
 
 The hosted chat goes live at `https://app.stigmer.ai/chat/<channel id>`. The
