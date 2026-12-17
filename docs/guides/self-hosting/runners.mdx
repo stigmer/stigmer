@@ -71,12 +71,11 @@ That is the external runner's case. With the `substrate` driver, a full sandbox
 fleet doesn't end a run this way: the run waits for room, as
 [When every sandbox is busy](#when-every-sandbox-is-busy) describes.
 
-A runner that dies in the middle of an Agent turn is a different case. The
-runner reports to Temporal every 30 seconds while it works; when two minutes
-pass without a report, the server resumes the turn from the runner's last
-checkpoint, as long as it has resumed it fewer than ten times within the hour
-and a runner is back within five minutes. The checkpoint lives under the
-runner's own `/data`, which is why the `runner-data` volume and the
+A runner that dies in the middle of an Agent turn is a different case. When
+Temporal receives no heartbeat for two minutes, the server resumes the turn from
+the runner's last checkpoint, as long as it has resumed it fewer than ten times
+within the hour and a runner is back within five minutes. The checkpoint lives
+under the runner's own `/data`, which is why the `runner-data` volume and the
 `stigmer-runner-data` claim exist: lose them and runs in flight lose their
 place, but nothing durable is lost.
 
