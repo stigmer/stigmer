@@ -58,29 +58,27 @@ Rows read `| \`Message.field\` | class |`.
 
 | Field | Class |
 |---|---|
-| `ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.eval` | request reference |
 | `ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.run_id` | stamped id |
+| `ai.stigmer.agentic.eval.v1.AgentEvalsRef.agent` | request reference |
 | `ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest.run_id` | stamped id |
-| `ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest.slug` | request reference |
+| `ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest.agent` | request reference |
 | `ai.stigmer.agentic.eval.v1.EvalCaseSource.run_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.EvalCaseSource.session_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.EvalSpec.agent_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput.run_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.session_id` | stamped id |
-| `ai.stigmer.agentic.eval.v1.ListEvalVersionsInput.slug` | request reference |
-| `ai.stigmer.agentic.eval.v1.PushEvalRequest.slug` | request reference |
+| `ai.stigmer.agentic.eval.v1.ListEvalVersionsInput.agent` | request reference |
+| `ai.stigmer.agentic.eval.v1.PushEvalRequest.agent` | request reference |
+| `ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest.agent` | request reference |
 | `ai.stigmer.agentic.eval.v1.SessionEvalCase.eval_id` | stamped id |
-| `ai.stigmer.agentic.eval.v1.SessionEvalCase.eval_slug` | display slug |
 | `ai.stigmer.agentic.eval.v1.SessionEvalCase.run_id` | stamped id |
 
 ## `ai.stigmer.agentic.evalrun.v1`
 
 | Field | Class |
 |---|---|
-| `ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.eval` | manifest reference |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.plugin` | manifest reference |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunEval.eval_id` | stamped id |
-| `ai.stigmer.agentic.evalrun.v1.EvalRunEval.eval_slug` | display slug |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunPlugin.plugin_id` | stamped id |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunPlugin.plugin_slug` | display slug |
 | `ai.stigmer.agentic.evalrun.v1.EvalRunSpec.agent_id` | stamped id |
