@@ -9,14 +9,15 @@ name: catalogue-refresh
 # goldens that print the catalogue are minted again; the static suite proves
 # the result installs and that npm would publish all of it. When the tree
 # moved, the run pushes ONE fixed branch and opens or updates ONE pull request
-# whose body says what was removed, updated and added, and carries the
-# report's decision sections
+# whose body says what was removed, updated and added, lists the added
+# plugins that run code, and carries the report's decision sections
 # (plugins/scripts/sync/refresh-body.ts), with the full report as run
 # artifacts.
 #
 # The human acts left: each removal checked (a server that was briefly down
-# is not a reason to drop its plugin), the updated folders' diffs read, a
-# rule-5 flag moved, an unrecognised licence read, a strike
+# is not a reason to drop its plugin), the updated folders' diffs read, the
+# hooks and scripts of each added plugin the body lists as running code
+# read, a rule-5 flag moved, an unrecognised licence read, a strike
 # added, the page docs/plugins/install-from-a-marketplace.mdx when the count
 # or a line it shows moved (the site's docs-output test is red until then),
 # and the merge itself.
@@ -131,7 +132,7 @@ jobs:
           jq -r '.plugins[] | "plugins/" + .name' plugins/vendor.json > "$RUNNER_TEMP/vendored.txt"
           git add -- plugins client-apps/cli/src/commands/__tests__/__goldens__
           git --literal-pathspecs add --force --pathspec-from-file="$RUNNER_TEMP/vendored.txt"
-          git commit -m "chore(plugins): catalogue refresh $DATE" -m "The weekly audit at the vendors' current commits and the sync of the plugins we carry that still pass the rubric; the report is the pull request's body and the run's artifacts."
+          git commit -m "chore(plugins): catalogue refresh $DATE" -m "The weekly audit at the vendors' current commits and the sync of every plugin that passes the rubric, new ones included; the report is the pull request's body and the run's artifacts."
           LEFT_OUT=$(tr '\n' '\0' < "$RUNNER_TEMP/vendored.txt" | xargs -0 git --literal-pathspecs ls-files --others --)
           if [ -n "$LEFT_OUT" ]; then
             echo "These vendored files were not committed, so their folders no longer digest to their pins:" >&2

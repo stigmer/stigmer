@@ -203,12 +203,15 @@ at the vendors' current commits, mints the CLI goldens that print the catalogue,
 runs this suite, and opens (or updates) one pull request on the
 `catalogue/refresh` branch. It updates the plugins we carry and adds every new
 one that passes. Its body says what was removed (with the audit's reason),
-updated and added, and carries the report's decision sections, with the full
+updated and added, lists the added plugins that carry hooks or scripts, and
+carries the report's decision sections, with the full
 `audit.md` and `audit.json` as run artifacts. The human acts it leaves:
 
 - check each removal against its evidence and ask the server again: a vendor's
   brief outage reads like a removal, and is not a reason to drop a plugin;
 - read the updated folders' diffs for new hooks, scripts and server addresses;
+- read the hooks and scripts of each plugin the body lists under "Added plugins
+  that run code": they ship to users with nobody else having read them;
 - what the report asks for: a rule-5 flag moved, an `unrecognised` licence read,
   a strike added;
 - move `docs/plugins/install-from-a-marketplace.mdx` when the plugin count or a

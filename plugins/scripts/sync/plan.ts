@@ -4,8 +4,9 @@
  * Three decisions live here and nowhere else. `pinsFromAudit` turns an
  * audit's verdicts into the next pin file: the audit's sources at the
  * commits it read, one row per `vendor` verdict that is not struck, whose
- * folder can carry its own licence and whose name Stigmer does not author,
- * each with the digest the audit computed over the vendor's tree, the
+ * folder can carry its own licence, whose read warns only in the ways a copy
+ * may (`../lib/vendored-warnings.ts`, the catalogue suite's own list) and
+ * whose name is no folder or file of ours, each with the digest the audit computed over the vendor's tree, the
  * strikes carried forward. A new passing entry joins with no one asked: a
  * vendor's catalogue is curated by the vendor, and the rubric is what we
  * add to that.
@@ -25,6 +26,7 @@
 import { comparePaths } from "@stigmer/plugin-package";
 
 import type { AuditRun } from "../audit/report.js";
+import { VENDORED_WARNINGS_ALLOWED } from "../lib/vendored-warnings.js";
 import type { VendorPins, VendorPluginRow, VendorSourcePin, VendorStrike } from "../lib/vendor-pins.js";
 
 /** A `vendor` verdict the next pins leave out, and why; listed in the sync's summary. */
@@ -39,6 +41,8 @@ export interface PinsOptions {
   readonly strikes?: readonly VendorStrike[];
   /** The folders Stigmer authors: a vendor's plugin of the same name stays out. */
   readonly authored?: ReadonlySet<string>;
+  /** The catalogue's own paths that are not plugins (its scripts, its files): a plugin of the same name would land on them. */
+  readonly reserved?: ReadonlySet<string>;
 }
 
 export interface ProposedPins {
@@ -51,12 +55,15 @@ export interface ProposedPins {
  * becomes a source at the commit it was read at, and every `vendor`
  * verdict becomes a row unless it is struck, its licence lives outside its
  * folder (rule 1 for a copy: the copy must carry the text that permits
- * it), or Stigmer authors a plugin of its name. A name two sources list is
- * vendored from one: the source we carry it from while that source still
- * offers it, else the first the audit lists. Strikes carry over from
+ * it), its read warns in a way a copy may not, or its name is a plugin
+ * Stigmer authors or a path of the catalogue's own. A name we carry stays
+ * with the source we carry it from until a person strikes it there: when
+ * that source's entry fails, the row is dropped and reads as a removal,
+ * never as a quiet move to another vendor's folder. A new name two sources
+ * list is vendored from the first the audit lists. Strikes carry over from
  * `previous`, plus `strikes`.
  */
-export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes = [], authored = new Set() }: PinsOptions = {}): ProposedPins {
+export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes = [], authored = new Set(), reserved = new Set() }: PinsOptions = {}): ProposedPins {
   const struck = mergeStrikes(previous.struck, strikes);
   const sources: Record<string, VendorSourcePin> = {};
   for (const catalogue of audit.catalogues) {
@@ -82,21 +89,28 @@ export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes =
       skipped.push({ source: source.name, name, reason: "the audit graded it vendor without a successful read; the report and the verdict disagree" });
       continue;
     }
+    const unfit = judged.entry.read.warnings.filter((warning) => !VENDORED_WARNINGS_ALLOWED.has(warning.kind));
+    if (unfit.length > 0) {
+      skipped.push({ source: source.name, name, reason: `its read warns in a way a vendored copy may not: ${unfit.map((warning) => warning.message).join("; ")}` });
+      continue;
+    }
     if (authored.has(name)) {
       skipped.push({ source: source.name, name, reason: `Stigmer authors a plugin named '${name}'` });
+      continue;
+    }
+    if (reserved.has(name)) {
+      skipped.push({ source: source.name, name, reason: `'${name}' is a path of the catalogue's own, not a plugin's` });
       continue;
     }
     eligible.push({ name, source: source.name, path: dir, licence: licencePath.slice(prefix.length), digest: judged.entry.read.digest });
   }
 
-  // Judged after every eligible entry is known, so the source we carry a name from keeps it whatever the audit's order.
-  const carriedFrom = new Map(previous.plugins.map((row) => [row.name, row.source]));
+  // A carried name belongs to its source until a person strikes it there; a new name to the first source that offers it.
   const owner = new Map<string, string>();
-  for (const row of eligible) {
-    const ours = carriedFrom.get(row.name);
-    const oursStillOffers = ours !== undefined && eligible.some((other) => other.name === row.name && other.source === ours);
-    if (!owner.has(row.name)) owner.set(row.name, oursStillOffers ? ours : row.source);
+  for (const row of previous.plugins) {
+    if (!struck.some((strike) => strike.source === row.source && strike.name === row.name)) owner.set(row.name, row.source);
   }
+  for (const row of eligible) if (!owner.has(row.name)) owner.set(row.name, row.source);
   const rows: VendorPluginRow[] = [];
   for (const row of eligible) {
     const from = owner.get(row.name) ?? row.source;

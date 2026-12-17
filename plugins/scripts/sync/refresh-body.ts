@@ -1,6 +1,7 @@
 /**
  * The pull request body a catalogue refresh opens: what the sync added,
- * updated and removed, and the decisions the report asks for; pure over the report, the audit and the pin file
+ * updated and removed, the added plugins that run code, and the decisions
+ * the report asks for; pure over the report, the audit and the pin file
  * before and after.
  *
  * `npm run refresh-body -w @stigmer/plugins -- --audit <dir> --before <vendor.json> --run-url <url>`
@@ -17,6 +18,11 @@
  * and sits inside code,
  * where a mention notifies nobody and "fixes #1" closes nothing
  * (`../lib/vendor-text.ts`).
+ *
+ * A plugin joins with nobody asked, and its hooks run on users' tool calls
+ * and its scripts in their sandboxes, so the added ones that carry either
+ * are listed apart with what they carry: the part of a refresh a person
+ * reads before the merge.
  *
  * Then the report's sections a person acts on (the summary and the
  * exclusions by rule, the rule-5 flags, the endpoints to author, the login
@@ -40,6 +46,7 @@ import { comparePaths } from "@stigmer/plugin-package";
 
 import type { AuditRun } from "../audit/report.js";
 import { CATALOGUE_ROOT, pluginFolders } from "../lib/catalogue-tree.js";
+import { listTree } from "./tree.js";
 import { readVendorPins, VENDOR_PINS_FILE, type VendorPins, type VendorPluginRow } from "../lib/vendor-pins.js";
 import { codeSpan } from "../lib/vendor-text.js";
 import { pinsFromAudit, type SkippedEntry, whyNotVendored } from "./plan.js";
@@ -57,6 +64,16 @@ export const BODY_SECTIONS: readonly string[] = [
 const BODY_LIMIT = 65_536;
 /** How much of a removal's reason a line shows; the whole of it is in the run's `audit.md`. */
 const REASON_LIMIT = 300;
+/** How many of an added plugin's scripts its line names. */
+const SCRIPTS_SHOWN = 3;
+/** Files a plugin runs, by extension, beside any file marked executable. */
+const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "py", "js", "mjs", "cjs", "ts", "rb", "pl", "ps1", "bat", "cmd"]);
+
+/** A file of an added plugin's folder, as the tree lister gives it. */
+export interface AddedFile {
+  readonly path: string;
+  readonly executable: boolean;
+}
 
 export interface RefreshBodyInput {
   /** The audit report (`audit.md`) as text. */
@@ -71,9 +88,11 @@ export interface RefreshBodyInput {
   readonly authored: ReadonlySet<string>;
   /** The workflow run's URL, where the full report is an artifact. */
   readonly runUrl: string;
+  /** The files of each added plugin's folder, by name; a plugin with none listed carries none. */
+  readonly addedFiles?: ReadonlyMap<string, readonly AddedFile[]>;
 }
 
-export function renderRefreshBody({ report, audit, before, after, authored, runUrl }: RefreshBodyInput): string {
+export function renderRefreshBody({ report, audit, before, after, authored, runUrl, addedFiles = new Map() }: RefreshBodyInput): string {
   const carriedBefore = new Map(before.plugins.map((row) => [row.name, row]));
   const carriedAfter = new Map(after.plugins.map((row) => [row.name, row]));
   const added = after.plugins.filter((row) => !carriedBefore.has(row.name));
@@ -97,9 +116,35 @@ export function renderRefreshBody({ report, audit, before, after, authored, runU
     return body === undefined ? [] : [`${heading}\n\n${body.trim()}`];
   });
 
-  const fixed = [head, ...decisions].join("\n\n").length;
+  const code = renderRunsCode(added, audit, addedFiles);
+  const fixed = [head, code, ...decisions].join("\n\n").length;
   const moves = renderMoves(added, updated, removed, (row) => whyRemoved(audit, after, skipped, row), BODY_LIMIT - fixed);
-  return `${[`${head}\n${moves}`, ...decisions].join("\n\n").trim()}\n`;
+  return `${[`${head}\n${moves}`, code, ...decisions].join("\n\n").trim()}\n`;
+}
+
+/** Each added plugin with hooks or scripts, and what it carries; the reader's hook events come from the audit, the scripts from the folder. */
+function renderRunsCode(added: readonly VendorPluginRow[], audit: AuditRun, addedFiles: ReadonlyMap<string, readonly AddedFile[]>): string {
+  const heading = "## Added plugins that run code";
+  const lines: string[] = [];
+  for (const row of [...added].sort((a, b) => comparePaths(a.name, b.name))) {
+    const judged = audit.verdicts.entries.find((entry) => entry.entry.source.name === row.source && entry.entry.name === row.name);
+    const hooks = judged?.entry.read.ok === true ? judged.entry.read.hookEvents : [];
+    const scripts = (addedFiles.get(row.name) ?? []).filter(isScript).map((file) => file.path).sort(comparePaths);
+    if (hooks.length === 0 && scripts.length === 0) continue;
+    const parts = [
+      ...(hooks.length > 0 ? [`hooks on ${hooks.join(", ")}`] : []),
+      ...(scripts.length > 0 ? [`scripts ${scripts.slice(0, SCRIPTS_SHOWN).join(", ")}${scripts.length > SCRIPTS_SHOWN ? ` and ${scripts.length - SCRIPTS_SHOWN} more` : ""}`] : []),
+    ];
+    lines.push(`- \`${row.name}\` (\`${row.source}\`): ${codeSpan(parts.join("; "), REASON_LIMIT)}`);
+  }
+  if (lines.length === 0) return `${heading}\n\nNone: no added plugin carries a hook or a script.`;
+  return `${heading} (${lines.length})\n\nRead these before the merge: a hook runs on users' tool calls, a script in their sandboxes.\n\n${lines.join("\n")}`;
+}
+
+function isScript(file: AddedFile): boolean {
+  const name = file.path.split("/").pop() ?? "";
+  const dot = name.lastIndexOf(".");
+  return file.executable || (dot > 0 && SCRIPT_EXTENSIONS.has(name.slice(dot + 1).toLowerCase()));
 }
 
 /** Whether a row carried before is not the same row now; a row that was not there is an addition, not an update. */
@@ -161,15 +206,19 @@ if (process.argv[1] !== undefined && import.meta.url === new URL(process.argv[1]
   });
   if (values.audit === undefined || values.before === undefined) throw new Error("--audit <dir> and --before <vendor.json> are required");
   const after = readVendorPins(join(CATALOGUE_ROOT, VENDOR_PINS_FILE));
+  const before = readVendorPins(values.before);
   const vendored = new Set(after.plugins.map((row) => row.name));
+  const carriedBefore = new Set(before.plugins.map((row) => row.name));
+  const addedFiles = new Map(after.plugins.filter((row) => !carriedBefore.has(row.name)).map((row) => [row.name, listTree(join(CATALOGUE_ROOT, row.name))]));
   process.stdout.write(
     renderRefreshBody({
       report: readFileSync(join(values.audit, "audit.md"), "utf8"),
       audit: JSON.parse(readFileSync(join(values.audit, "audit.json"), "utf8")) as AuditRun,
-      before: readVendorPins(values.before),
+      before,
       after,
       authored: new Set(pluginFolders(CATALOGUE_ROOT).filter((name) => !vendored.has(name))),
       runUrl: values["run-url"],
+      addedFiles,
     }),
   );
 }

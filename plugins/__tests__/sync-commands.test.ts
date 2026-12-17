@@ -61,7 +61,7 @@ beforeEach(async () => {
   write(catalogue, "marketplace.json", JSON.stringify({ name: "stigmer", description: "The catalogue.", owner: { name: "Stigmer" }, plugins: [] }));
   const entries = await Promise.all(
     ["thermos", "gong"].map(async (name) => ({
-      entry: { source: CURSOR, commit: HEAD, name, dir: name, catalogueDescription: `${name}.`, licence: { licence: "mit", path: `${name}/LICENSE` }, read: { ok: true, digest: await digestOfFolder(join(vendor, name)) } },
+      entry: { source: CURSOR, commit: HEAD, name, dir: name, catalogueDescription: `${name}.`, licence: { licence: "mit", path: `${name}/LICENSE` }, read: { ok: true, hookEvents: [], warnings: [], digest: await digestOfFolder(join(vendor, name)) } },
       verdict: { kind: "vendor" },
     })),
   );

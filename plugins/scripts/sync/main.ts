@@ -21,13 +21,13 @@
  * malformed pin file) throws before anything is copied.
  */
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import type { AuditRun } from "../audit/report.js";
-import { CATALOGUE_ROOT, digestOfFolder, pluginFolders } from "../lib/catalogue-tree.js";
+import { CATALOGUE_ROOT, digestOfFolder, NOT_PLUGIN_DIRS, pluginFolders } from "../lib/catalogue-tree.js";
 import { checkoutTree } from "../lib/git-tree.js";
 import { EMPTY_VENDOR_PINS, readVendorPins, renderVendorPins, VENDOR_PINS_FILE, type VendorPins, type VendorStrike } from "../lib/vendor-pins.js";
 import { readMarketplaceHead, renderMarketplace } from "./marketplace.js";
@@ -53,12 +53,13 @@ async function main(): Promise<void> {
   const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
   const ours = new Set(previous.plugins.map((row) => row.name));
   const authored = new Set([...onDisk].filter((name) => !ours.has(name)));
+  const reserved = new Set([...NOT_PLUGIN_DIRS, ...readdirSync(CATALOGUE_ROOT)].filter((name) => !ours.has(name) && !authored.has(name)));
 
   let next: VendorPins = previous;
   if (values["from-audit"] !== undefined) {
     const audit = JSON.parse(readFileSync(values["from-audit"], "utf8")) as AuditRun;
     if (!Array.isArray(audit.catalogues) || !Array.isArray(audit.verdicts?.entries)) throw new Error(`${values["from-audit"]} is not an audit.json (no catalogues or verdicts)`);
-    const proposed = pinsFromAudit(audit, previous, { strikes: values.strike.map(parseStrike), authored });
+    const proposed = pinsFromAudit(audit, previous, { strikes: values.strike.map(parseStrike), authored, reserved });
     next = proposed.pins;
     for (const skipped of proposed.skipped) progress(`  left out ${skipped.source}/${skipped.name}: ${skipped.reason}`);
   } else if (values.strike.length > 0) {
