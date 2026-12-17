@@ -4,9 +4,10 @@
 // the section never throws: it is printed from inside a failure's handler,
 // where an error of its own would replace the failure. Also pins that a
 // cluster the test creates pulls Docker Hub's images through Google's copy
-// first, in every node, once the cluster exists, and that a cluster the
-// caller names is left as found (#3872), with stand-in kind and docker
-// commands that record what they are given. Run via `npm run test:scripts`.
+// first, in every node, once the cluster exists, that start fails at once
+// when that cannot be done, and that a cluster the caller names is left as
+// found (#3872), with stand-in kind and docker commands that record what
+// they are given. Run via `npm run test:scripts`.
 
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -81,19 +82,19 @@ test("a list that cannot be read prints nothing and never throws", () => {
 /**
  * Stand-in kind and docker commands first on PATH for one call of `body`:
  * each appends its arguments to `calls` as one line, `kind get nodes` lists
- * two nodes, and a `docker exec -i <node> cp /dev/stdin <path>` keeps what it
- * was given in `<node>.stdin`.
+ * `nodes`, and a `docker exec -i <node> cp /dev/stdin <path>` keeps what it
+ * was given in `<node>.stdin`, or exits 1 when `refuseWrite` is set.
  */
-async function withStandIns(body) {
+async function withStandIns(body, { nodes = ["test-control-plane", "test-worker"], refuseWrite = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "kind-cluster-test-"));
   const calls = join(dir, "calls");
   writeFileSync(
     join(dir, "kind"),
-    `#!/bin/sh\necho "kind $*" >> "${calls}"\nif [ "$1 $2" = "get nodes" ]; then printf 'test-control-plane\\ntest-worker\\n'; fi\n`,
+    `#!/bin/sh\necho "kind $*" >> "${calls}"\nif [ "$1 $2" = "get nodes" ]; then printf '${nodes.map((node) => `${node}\\n`).join("")}'; fi\n`,
   );
   writeFileSync(
     join(dir, "docker"),
-    `#!/bin/sh\necho "docker $*" >> "${calls}"\nif [ "$2" = "-i" ]; then cat > "${dir}/$3.stdin"; fi\n`,
+    `#!/bin/sh\necho "docker $*" >> "${calls}"\nif [ "$2" = "-i" ]; then ${refuseWrite ? "exit 1" : `cat > "${dir}/$3.stdin"`}; fi\n`,
   );
   chmodSync(join(dir, "kind"), 0o755);
   chmodSync(join(dir, "docker"), 0o755);
@@ -148,4 +149,30 @@ test("a cluster the caller names is left as found: start runs no command", async
     await cluster.stop();
     assert.deepEqual(calls(), []);
   });
+});
+
+test("start fails at once when kind lists no nodes, or a node refuses the hosts file", async () => {
+  await withStandIns(
+    async () => {
+      const cluster = createKindCluster({ prefix: "mirror-test", log: () => {} });
+      try {
+        await assert.rejects(cluster.start(), new RegExp(`kind lists no nodes for the cluster ${cluster.name} it just created`));
+      } finally {
+        await cluster.stop();
+      }
+    },
+    { nodes: [] },
+  );
+  await withStandIns(
+    async ({ calls }) => {
+      const cluster = createKindCluster({ prefix: "mirror-test", log: () => {} });
+      try {
+        await assert.rejects(cluster.start(), /Command failed: docker exec -i test-control-plane cp \/dev\/stdin/);
+        assert.ok(!calls().some((line) => line.includes("test-worker")), "no node after the refusing one is written");
+      } finally {
+        await cluster.stop();
+      }
+    },
+    { refuseWrite: true },
+  );
 });
