@@ -180,6 +180,7 @@ export function EvalRunResults({
     <Section
       title={evalRunLabelOf(evalRun, subjectSlug, utcMinuteOf, nameVersion)}
       className={className}
+      stackActionsOnMobile
       headerActions={
         <>
           <Button variant="ghost" size="xs" onClick={onDownload}>

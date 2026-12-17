@@ -237,7 +237,8 @@ function CaseRowView({
             type="button"
             aria-expanded={open}
             onClick={onToggle}
-            className="stg:text-left stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+            title={row.name}
+            className="stg:max-sm:max-w-40 stg:max-sm:truncate stg:text-left stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
           >
             {row.name}
           </button>
