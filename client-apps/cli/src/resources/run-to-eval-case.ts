@@ -12,10 +12,10 @@
 // either unzips that case under `--dir` on this machine (Stigmer never
 // writes into the author's repository; a case directory that already exists
 // is refused, so a case the author edited is never overwritten) or, with
-// `--eval <ref>`, adds it to that eval as a new version
-// (`eval.addCaseFromRun`), which the server builds and writes; an eval name
-// the organization does not have yet is made, holding the case. Only a case
-// written without `--pass` is told to fill its PASS line in.
+// `--add`, adds it to the evals of the agent the run's conversation ran, as
+// a new version (`eval.addCaseFromRun`), which the server builds and
+// writes; an agent with no evals yet gets them, holding the case. Only a
+// case written without `--pass` is told to fill its PASS line in.
 //
 // File effects are injected, so the rules are tested without a disk.
 
@@ -26,11 +26,8 @@ import {
   AddEvalCaseFromRunRequestSchema,
   BuildEvalCaseFromRunRequestSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { Stigmer } from "@stigmer/client";
 import { UsageError } from "../errors/index.js";
-import { splitEvalVersion } from "./eval.js";
-import { idPrefixOf, parseReference } from "./reference.js";
 import { shortHash } from "./skill.js";
 
 /** The options as commander hands them over. */
@@ -38,7 +35,8 @@ export interface ToEvalCaseFlags {
   readonly dir?: string;
   readonly name?: string;
   readonly skill?: string;
-  readonly eval?: string;
+  /** Add the case to the run's agent's evals instead of writing it here. */
+  readonly add?: boolean;
   /** What a good answer does, one sentence: the rubric's PASS line. */
   readonly pass?: string;
   /** What went wrong, one sentence: the rubric's FAIL line. */
@@ -59,29 +57,32 @@ const CASE_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 /** The directory a case is written under when `--dir` names none. */
 const DEFAULT_DIR = "evals";
 
+/** Where the case went: the directory written here, or the new version of the agent's evals. */
+export type EvalCaseOutcome =
+  | { readonly kind: "written"; readonly caseDir: string }
+  | { readonly kind: "added"; readonly agentId: string; readonly digest: string };
+
 /**
- * Builds the case for `runId` and writes it under `--dir`, or adds it to
- * the eval `--eval` names; answers the case directory written, or the new
- * version's digest.
+ * Builds the case for `runId` and writes it under `--dir`, or with `--add`
+ * adds it to the evals of the run's agent; answers where it went.
  */
 export async function writeEvalCaseFromRun(
   client: Stigmer,
   runId: string,
   flags: ToEvalCaseFlags,
   io: CaseFolderIo,
-  org: string,
-): Promise<string> {
+): Promise<EvalCaseOutcome> {
   const skill = parseSkill(flags.skill);
   const sentences = { passWhen: sentenceOf("--pass", flags.pass), failWhen: sentenceOf("--fail", flags.fail) };
   const caseName = (flags.name ?? "").trim();
   if (caseName !== "" && !CASE_NAME_PATTERN.test(caseName)) {
     throw new UsageError(`--name '${caseName}' is not a case name: use lower-case letters, digits and dashes`);
   }
-  if (flags.eval !== undefined) {
+  if (flags.add === true) {
     if (flags.dir !== undefined) {
-      throw new UsageError("--dir names where a case is written on this machine; with --eval the case goes into the eval instead");
+      throw new UsageError("--dir names where a case is written on this machine; with --add the case goes into the agent's evals instead");
     }
-    return addToEval(client, runId, flags.eval, { caseName, skill, ...sentences }, io, org);
+    return addToAgentEvals(client, runId, { caseName, skill, ...sentences }, io);
   }
 
   const built = await client.eval.buildCaseFromRun(create(BuildEvalCaseFromRunRequestSchema, { runId, caseName, skill, ...sentences }));
@@ -103,12 +104,12 @@ export async function writeEvalCaseFromRun(
       (sentences.passWhen === ""
         ? `Fill in the PASS line of ${caseDir}/graders/criteria.md, then push the folder it is in: `
         : "Push the folder it is in: ") +
-      "`stigmer push eval` for an eval, `stigmer push plugin` for a plugin's evals/.\n",
+      "`stigmer push eval <folder> --agent <agent>` for an agent's evals, `stigmer push plugin` for a plugin's evals/.\n",
   );
   for (const note of built.notes) {
     io.stderr.write(`Note: ${note}\n`);
   }
-  return caseDir;
+  return { kind: "written", caseDir };
 }
 
 /** What the case is built with, beside the run. */
@@ -119,35 +120,24 @@ interface CaseRequest {
   readonly failWhen: string;
 }
 
-/** Adds the run's case to the eval `input` names, as a new version; a name the organization lacks is made. */
-async function addToEval(
-  client: Stigmer,
-  runId: string,
-  input: string,
-  request: CaseRequest,
-  io: CaseFolderIo,
-  org: string,
-): Promise<string> {
-  const { ref, version } = splitEvalVersion(input);
-  if (version !== "") {
-    throw new UsageError(`--eval '${input}' names a version: a case joins the eval's current version, so name the eval alone`);
-  }
-  const parsed = parseReference(ref, org, idPrefixOf(ApiResourceKind.eval));
-  const reference =
-    parsed.kind === "id"
-      ? { kind: ApiResourceKind.eval, id: parsed.id }
-      : { kind: ApiResourceKind.eval, org: parsed.org, slug: parsed.slug };
-  const added = await client.eval.addCaseFromRun(create(AddEvalCaseFromRunRequestSchema, { runId, eval: reference, ...request }));
+/**
+ * Adds the run's case to the evals of the agent its conversation ran, as a
+ * new version; the server makes them when this is their first case. The
+ * next commands name the agent by the id the evals carry.
+ */
+async function addToAgentEvals(client: Stigmer, runId: string, request: CaseRequest, io: CaseFolderIo): Promise<EvalCaseOutcome> {
+  const added = await client.eval.addCaseFromRun(create(AddEvalCaseFromRunRequestSchema, { runId, ...request }));
   const digest = added.status?.digest ?? "";
   const message = added.metadata?.version?.message ?? "";
-  const slug = added.metadata?.slug ?? ref;
+  const agentId = added.spec?.agentId ?? "";
+  const agent = agentId === "" ? "<agent>" : agentId;
   io.stderr.write(
-    `Added the case to eval '${slug}' as version ${shortHash(digest)}${message === "" ? "" : ` (${message})`}.\n` +
+    `Added the case to its agent's evals as version ${shortHash(digest)}${message === "" ? "" : ` (${message})`}.\n` +
       (request.passWhen === ""
-        ? "Fill in the PASS line of its graders/criteria.md: `stigmer download eval` gives the folder back.\n"
-        : `Run it: \`stigmer eval run --agent <agent> --eval ${slug}\`.\n`),
+        ? `Fill in the PASS line of its graders/criteria.md: \`stigmer download eval --agent ${agent}\` gives the folder back.\n`
+        : `Run it: \`stigmer eval run --agent ${agent}\`.\n`),
   );
-  return digest;
+  return { kind: "added", agentId, digest };
 }
 
 /** The longest sentence a case's PASS or FAIL line takes (the request's rule). */

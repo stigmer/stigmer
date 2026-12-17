@@ -1,25 +1,31 @@
-// An evals/ folder as an eval push, and an eval's archive back as a folder.
+// An agent's evals: an evals/ folder pushed as an agent's test cases, and a
+// version of them back as a folder.
 //
-// An eval is Claude Code's evals/ folder pushed whole: its case directories,
-// mocks/ and shared files at the archive root, named by the slug the push
-// gives, since the folder names nothing. The push half walks the folder
-// through the same walk and ignore rules a plugin push uses
+// Every agent keeps one set of evals, reached through it: each act names
+// the agent (`--agent`: an id, org/slug, or a slug in the active
+// organization), and the folder names nothing. The push half walks the
+// folder through the same walk and ignore rules a plugin push uses
 // (`readPluginDirectory`), then hands the selection to the shared
 // `prepareEvalArchive`, which leaves out `results/` (what `claude plugin
 // eval` writes), reads the cases exactly as the server will and builds the
 // archive whose SHA-256 the server records. `push eval --dry-run` prints that
 // reading and sends nothing.
 //
-// A push replaces the eval's version whole, so a folder missing a case the
-// eval holds removes it. Both the push and its dry run first read the eval's
-// current version and say what the push changes, its cases removed and
-// added (from the first 200 the eval lists, and its count past those); a
-// push that removes a case is refused unless `--force`, the CLI's word for
-// pushing past a question, which the coding-agent plugin's guard asks the
-// person about. A dry run that cannot reach the server still prints the
-// folder and says why it shows no change.
+// A push replaces the agent's cases whole, so a folder missing a case the
+// evals hold removes it. Both the push and its dry run first read the
+// current version (`getByAgent`; NotFound is an agent with no evals yet)
+// and say what the push changes, its cases removed and added (from the
+// first 200 the evals list, and their count past those); a push that
+// removes a case is refused unless `--force`, the CLI's word for pushing
+// past a question, which the coding-agent plugin's guard asks the person
+// about. The push names the version it read (`replaces`, empty when there
+// was none), so a case someone added after that read is never overwritten
+// unseen: the server refuses it, and the refusal reads as what to do,
+// download the current version or push again with `--force`, which the
+// push then sends as its own. A dry run that cannot reach the server still
+// prints the folder and says why it shows no change.
 //
-// The download half resolves the reference at its version first, so the
+// The download half resolves the agent's evals at the version first, so the
 // folder written is the version that was named, then fetches its archive
 // through the SDK helper (digest checked) and unzips it into a new or empty
 // directory, refusing an entry that would land outside it.
@@ -27,19 +33,20 @@
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { create, toJson } from "@bufbuild/protobuf";
+import { Code } from "@connectrpc/connect";
 import { unzipSync } from "fflate";
 import type { EvalSuite, EvalSuiteFinding } from "@stigmer/plugin-package";
 import { prepareEvalArchive } from "@stigmer/plugin-package/client";
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { PushEvalRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { downloadEvalArchive, type Stigmer } from "@stigmer/client";
-import { classify, ExitCode, UsageError } from "../errors/index.js";
+import { requireOrganization } from "../client/single-org.js";
+import { CliExitError, classify, ExitCode, UsageError } from "../errors/index.js";
 import { CommandResult } from "../output/index.js";
 import { printableCell } from "../output/printable.js";
 import { readPluginDirectory } from "./plugin.js";
-import type { ParsedReference } from "./reference.js";
+import { idPrefixOf, parseReference } from "./reference.js";
 import { formatBytes, shortHash, type IgnoreOptions, type ZipStats } from "./skill.js";
 
 /** An evals/ folder ready to push: the server's reading, the bytes and their identity. */
@@ -75,20 +82,20 @@ export async function prepareEvalPush(dir: string, ignoreOptions: IgnoreOptions)
 function pluginFolderRefusal(dir: string): UsageError {
   return new UsageError(
     `${dir} is a plugin folder, not an evals/ folder\n\n` +
-      `An eval is the folder of cases itself: push ${join(dir, "evals")} instead.`,
+      `An agent's evals are the folder of cases itself: push ${join(dir, "evals")} instead.`,
   );
 }
 
 function noCaseRefusal(dir: string, findings: readonly EvalSuiteFinding[]): UsageError {
   if (findings.length === 0) {
     return new UsageError(
-      `${dir}: eval cannot be pushed: the folder holds no case\n\n` +
+      `${dir}: evals cannot be pushed: the folder holds no case\n\n` +
         "A case is a directory holding prompt.md or case.yaml, at the folder's root or beneath it.",
     );
   }
   return new UsageError(
     [
-      `${dir}: eval cannot be pushed: no case in the folder loads, ${count(findings.length, "problem")} found:`,
+      `${dir}: evals cannot be pushed: no case in the folder loads, ${count(findings.length, "problem")} found:`,
       ...findings.map((finding) => `  - ${finding.message}`),
     ].join("\n"),
   );
@@ -98,31 +105,55 @@ function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
-/** The eval's current version as a push meets it: the cases it lists (at most 200) and how many it holds. */
+/** An agent as `--agent` names it: by id, or by organization and slug. */
+export type AgentRef = { readonly id: string } | { readonly org: string; readonly slug: string };
+
+/**
+ * The agent `input` names (an id, `org/slug`, or a slug in `org`). A slug
+ * needs an organization, so on a server that holds several and with none
+ * set, the command says how to set one (`setItWith`, its own lines).
+ */
+export async function agentReference(client: Stigmer, input: string, org: string, setItWith: readonly string[]): Promise<AgentRef> {
+  const trimmed = input.trim();
+  if (trimmed === "") {
+    throw new UsageError("--agent names the agent whose evals these are, as in --agent variance-reporter");
+  }
+  const parsed = parseReference(trimmed, org, idPrefixOf(ApiResourceKind.agent));
+  if (parsed.kind === "id") return { id: parsed.id };
+  await requireOrganization(client, parsed.org, setItWith);
+  return { org: parsed.org, slug: parsed.slug };
+}
+
+/** The current version of an agent's evals as a push meets it: the cases it lists (at most 200), how many it holds, and its digest. */
 export interface EvalHead {
   readonly caseNames: readonly string[];
   readonly caseCount: number;
+  readonly digest: string;
 }
 
-/** The eval's current version under `slug`, or undefined when the organization holds no eval there. */
-export async function readEvalHead(client: Stigmer, org: string, slug: string): Promise<EvalHead | undefined> {
+/** The current version of the agent's evals, or undefined when it has none yet. */
+export async function readEvalHead(client: Stigmer, agent: AgentRef): Promise<EvalHead | undefined> {
   try {
-    const head = await client.eval.getByReference({ kind: ApiResourceKind.eval, org, slug });
-    return { caseNames: (head.status?.cases ?? []).map((c) => c.caseName), caseCount: head.status?.caseCount ?? 0 };
+    const head = await client.eval.getByAgent({ agent });
+    return {
+      caseNames: (head.status?.cases ?? []).map((c) => c.caseName),
+      caseCount: head.status?.caseCount ?? 0,
+      digest: head.status?.digest ?? "",
+    };
   } catch (error) {
     if (classify(error)?.exitCode === ExitCode.NotFound) return undefined;
     throw error;
   }
 }
 
-/** What a push changes in the eval's cases. */
+/** What a push changes in the agent's cases. */
 export interface EvalPushChange {
-  /** False for a first push to the slug, which changes nothing it holds. */
+  /** False for the agent's first push, which changes nothing it holds. */
   readonly exists: boolean;
   readonly held: number;
   readonly holds: number;
   readonly removed: readonly string[];
-  /** Cases removed past the 200 the eval lists, at least this many. */
+  /** Cases removed past the 200 the evals list, at least this many. */
   readonly removedUnlisted: number;
   readonly added: readonly string[];
 }
@@ -149,18 +180,20 @@ export function evalPushChange(head: EvalHead | undefined, prepared: PreparedEva
   };
 }
 
-/** Whether the push removes a case the eval holds. */
+/** Whether the push removes a case the evals hold. */
 export function removesCases(change: EvalPushChange): boolean {
   return change.removed.length > 0 || change.removedUnlisted > 0;
 }
 
 /**
- * The change in one line: "holds 3 cases; this push holds 1: removes a, b;
- * adds c". The removed names are the server's, written by whoever pushed
- * last, so every name is printed as a cell, its control characters gone.
+ * The change in one line: "reviewer's evals hold 3 cases; this push holds
+ * 1: removes a, b; adds c". The removed names are the server's, written by
+ * whoever pushed last, and the agent is as the person typed it, so every
+ * name is printed as a cell, its control characters gone.
  */
-export function describeChange(slug: string, change: EvalPushChange): string {
-  if (!change.exists) return `eval '${slug}' is new: this push makes it with ${count(change.holds, "case")}`;
+export function describeChange(agent: string, change: EvalPushChange): string {
+  const whose = printableCell(agent);
+  if (!change.exists) return `${whose} has no evals yet: this push makes them with ${count(change.holds, "case")}`;
   const parts: string[] = [];
   if (removesCases(change)) {
     const unlisted = change.removedUnlisted === 0 ? [] : [`at least ${count(change.removedUnlisted, "case")} past the first 200 listed`];
@@ -168,31 +201,52 @@ export function describeChange(slug: string, change: EvalPushChange): string {
   }
   if (change.added.length > 0) parts.push(`adds ${change.added.map(printableCell).join(", ")}`);
   const what = parts.length === 0 ? "no case added or removed" : parts.join("; ");
-  return `eval '${slug}' holds ${count(change.held, "case")}; this push holds ${change.holds}: ${what}`;
+  return `${whose}'s evals hold ${count(change.held, "case")}; this push holds ${change.holds}: ${what}`;
+}
+
+/** How to keep what the push would replace: download the current version into a new folder. */
+function keepByDownloading(agent: string): string {
+  return `download the agent's evals into a new folder (\`stigmer download eval --agent ${printableCell(agent)} --output-dir <folder>\`)`;
 }
 
 /** The refusal of a push that removes cases without --force: what it removes, and the flag. */
-export function removalRefusal(slug: string, change: EvalPushChange): UsageError {
+export function removalRefusal(agent: string, change: EvalPushChange): UsageError {
   return new UsageError(
-    `${describeChange(slug, change)}\n\n` +
-      "A push replaces the eval's cases with the folder's, so the cases above would be removed. " +
-      "To keep them, download the eval into a new folder (`stigmer download eval " +
-      slug +
-      " --output-dir <folder>`), copy the folder's cases into it, and push that folder; " +
+    `${describeChange(agent, change)}\n\n` +
+      "A push replaces the agent's cases with the folder's, so the cases above would be removed. " +
+      `To keep them, ${keepByDownloading(agent)}, copy the folder's cases into it, and push that folder; ` +
       "or push again with --force to remove them.",
   );
 }
 
+/**
+ * The server's refusal of a push prepared against a version that is no
+ * longer current (someone pushed, or added a case, after this push read
+ * the evals), in what to do: its sentence names the current version.
+ */
+export function staleRefusal(agent: string, error: unknown): CliExitError {
+  const said = classify(error)?.message.replace(/^Precondition failed: /, "") ?? "";
+  return new CliExitError(
+    `${printableCell(agent)}'s evals changed after this push read them${said === "" ? "" : `: ${said}`}\n\n` +
+      "A push replaces every case, so it would drop what changed. " +
+      `To keep it, ${keepByDownloading(agent)}, copy the folder's changes into it, and push that folder; ` +
+      "or push again with --force to replace the current version.",
+    ExitCode.Usage,
+    undefined,
+    { cause: error },
+  );
+}
+
 /** What a push of the folder would store, as `push eval --dry-run` prints it; `change` is what it would change, or why that is unknown. */
-export function describeEvalPush(prepared: PreparedEvalPush, slug: string, change: EvalPushChange | { readonly unknown: string }): CommandResult {
+export function describeEvalPush(prepared: PreparedEvalPush, agent: string, change: EvalPushChange | { readonly unknown: string }): CommandResult {
   const { suite, stats } = prepared;
-  const result = CommandResult.success(`Dry run: eval '${slug}' would hold ${count(suite.cases.length, "case")}`);
-  const about = result.addSection("Eval");
-  about.field("Slug", slug);
+  const result = CommandResult.success(`Dry run: ${printableCell(agent)}'s evals would hold ${count(suite.cases.length, "case")}`);
+  const about = result.addSection("Evals");
+  about.field("Agent", printableCell(agent));
   if ("unknown" in change) {
     about.field("Change", `not shown: ${change.unknown}`);
   } else {
-    about.field("Change", describeChange(slug, change));
+    about.field("Change", describeChange(agent, change));
     if (removesCases(change)) about.field("Removal", "needs --force: the push is refused without it");
   }
   about.field("Digest", prepared.digest);
@@ -211,7 +265,7 @@ export function describeEvalPush(prepared: PreparedEvalPush, slug: string, chang
   }
   result.hint("Run without --dry-run to push it.");
   return result.withData({
-    slug,
+    agent,
     digest: prepared.digest,
     ...("unknown" in change ? { changeUnknown: change.unknown } : { change }),
     cases: suite.cases.map((c) => ({ name: c.name, path: c.dir, tags: c.tags, ...(c.unsupported !== undefined && { unsupported: c.unsupported }) })),
@@ -221,51 +275,59 @@ export function describeEvalPush(prepared: PreparedEvalPush, slug: string, chang
 }
 
 export interface PushEvalOptions {
-  readonly org: string;
-  readonly slug: string;
-  /** The display name; absent keeps the stored one (the slug for a new eval). */
-  readonly name?: string;
+  readonly agent: AgentRef;
+  /** The digest of the version the push was prepared against; empty when the agent had no evals. */
+  readonly replaces: string;
+  /** Push over whatever version is current. */
+  readonly force: boolean;
   /** The tag to move to this version; absent moves none. */
   readonly tag?: string;
-  readonly visibility: ApiResourceVisibility | undefined;
   readonly message: string;
 }
 
 /** The push request a prepared folder becomes: only what the user gave is set. */
 export function evalPushRequest(prepared: PreparedEvalPush, options: PushEvalOptions) {
   return create(PushEvalRequestSchema, {
-    org: options.org,
-    slug: options.slug,
+    agent: options.agent,
     artifact: prepared.archive,
     message: options.message,
-    ...(options.name !== undefined && { name: options.name }),
+    replaces: options.replaces,
+    force: options.force,
     ...(options.tag !== undefined && { tag: options.tag }),
-    ...(options.visibility !== undefined && { visibility: options.visibility }),
   });
 }
 
-/** Push a prepared folder through the SDK's routed eval client. */
-export async function pushEval(client: Stigmer, prepared: PreparedEvalPush, options: PushEvalOptions): Promise<Eval> {
-  return client.eval.push(evalPushRequest(prepared, options));
+/**
+ * Push a prepared folder through the SDK's routed eval client. A refusal
+ * because the evals moved past `replaces` reads as what to do
+ * ({@link staleRefusal}); `agent` is the agent as the person typed it.
+ */
+export async function pushEval(client: Stigmer, prepared: PreparedEvalPush, options: PushEvalOptions, agent: string): Promise<Eval> {
+  try {
+    return await client.eval.push(evalPushRequest(prepared, options));
+  } catch (error) {
+    if (classify(error)?.code === Code.FailedPrecondition) throw staleRefusal(agent, error);
+    throw error;
+  }
 }
 
-/** The pushed eval: which version it is now at, what that version holds, and what the push changed. */
-export function renderEvalPush(pushed: Eval, prepared: PreparedEvalPush, change: EvalPushChange): CommandResult {
+/** The pushed evals: which version they are now at, what that version holds, and what the push changed. */
+export function renderEvalPush(pushed: Eval, prepared: PreparedEvalPush, change: EvalPushChange, agent: string): CommandResult {
   const status = pushed.status;
   const findings = status?.findings ?? [];
-  const headline = `Pushed eval '${pushed.metadata?.slug ?? ""}' (${count(status?.caseCount ?? 0, "case")})`;
+  const headline = `Pushed ${printableCell(agent)}'s evals (${count(status?.caseCount ?? 0, "case")})`;
   const result =
     findings.length === 0
       ? CommandResult.success(headline)
       : CommandResult.warning(`${headline} with ${count(findings.length, "case finding")}`);
-  const about = result.addSection("Eval");
+  const about = result.addSection("Evals");
   about.field("ID", pushed.metadata?.id ?? "");
-  about.field("Slug", pushed.metadata?.slug ?? "");
+  about.field("Agent", printableCell(agent));
   about.field("Digest", shortHash(status?.digest ?? ""));
   if (pushed.spec?.tag) about.field("Tag", pushed.spec.tag);
   if (pushed.metadata?.version?.message) about.field("Message", pushed.metadata.version.message);
   about.field("Size", formatBytes(prepared.archive.length));
-  about.field("Change", describeChange(pushed.metadata?.slug ?? "", change));
+  about.field("Change", describeChange(agent, change));
   if (findings.length > 0) {
     const section = result.addSection("Findings");
     for (const finding of findings) section.item(finding.message);
@@ -273,20 +335,9 @@ export function renderEvalPush(pushed: Eval, prepared: PreparedEvalPush, change:
   return result.withData({ eval: toJson(EvalSchema, pushed), change });
 }
 
-/** `<ref>@<version>` split: the reference, and a digest or tag when one is named. */
-export function splitEvalVersion(input: string): { readonly ref: string; readonly version: string } {
-  const trimmed = input.trim();
-  const at = trimmed.lastIndexOf("@");
-  if (at <= 0) return { ref: trimmed, version: "" };
-  const version = trimmed.slice(at + 1);
-  if (version === "") {
-    throw new UsageError(`'${input}' names no version after '@': give a digest or a tag, or leave '@' out for the current version`);
-  }
-  return { ref: trimmed.slice(0, at), version };
-}
-
 export interface DownloadEvalOutcome {
-  readonly slug: string;
+  /** The agent as the person named it. */
+  readonly agent: string;
   readonly digest: string;
   readonly tag: string;
   readonly dir: string;
@@ -294,33 +345,29 @@ export interface DownloadEvalOutcome {
   readonly bytes: number;
 }
 
+/** Where `download eval` writes when no directory is named: the folder a push reads back. */
+export const DEFAULT_EVALS_DIR = "evals";
+
 /**
- * Download one version of an eval into `outputDir`, or `./<slug>` when
- * none is given: resolve the reference at its version, fetch that digest's
- * archive (checked against it), and unzip it.
+ * Download one version of the agent's evals into `outputDir`, or
+ * `./evals` when none is given: resolve the version (a tag, a digest, or
+ * "" for the current one), fetch that digest's archive (checked against
+ * it), and unzip it.
  */
 export async function downloadEval(
   client: Stigmer,
-  ref: ParsedReference,
+  agent: AgentRef,
+  agentLabel: string,
   version: string,
   outputDir: string | undefined,
 ): Promise<DownloadEvalOutcome> {
-  const reference =
-    ref.kind === "id"
-      ? { org: "", slug: "", id: ref.id, version, kind: ApiResourceKind.eval }
-      : { org: ref.org, slug: ref.slug, version, kind: ApiResourceKind.eval };
-  const resolved = await client.eval.getByReference(reference);
-  const slug = resolved.metadata?.slug ?? "";
+  const resolved = await client.eval.getByAgent({ agent, version });
   const digest = resolved.status?.digest ?? "";
-  const target = outputDir ?? join(".", slug);
+  const target = outputDir ?? join(".", DEFAULT_EVALS_DIR);
   ensureEmptyDirectory(target);
-  const downloaded = await downloadEvalArchive(
-    client.eval,
-    { org: resolved.metadata?.org ?? "", slug, version: digest, kind: ApiResourceKind.eval },
-    client.fetch,
-  );
+  const downloaded = await downloadEvalArchive(client.eval, { agent, version: digest }, client.fetch);
   const files = extractArchive(downloaded.bytes, target);
-  return { slug, digest: downloaded.digest, tag: resolved.spec?.tag ?? "", dir: target, files, bytes: downloaded.bytes.length };
+  return { agent: agentLabel, digest: downloaded.digest, tag: resolved.spec?.tag ?? "", dir: target, files, bytes: downloaded.bytes.length };
 }
 
 /** A directory the download may write: absent (made here) or empty. */
@@ -371,8 +418,8 @@ export function extractArchive(archive: Uint8Array, dir: string): number {
 
 /** The downloaded folder, as `download eval` prints it. */
 export function renderEvalDownload(outcome: DownloadEvalOutcome): CommandResult {
-  const result = CommandResult.success(`Downloaded eval '${outcome.slug}' into ${outcome.dir}`);
-  const about = result.addSection("Eval");
+  const result = CommandResult.success(`Downloaded ${printableCell(outcome.agent)}'s evals into ${outcome.dir}`);
+  const about = result.addSection("Evals");
   about.field("Digest", outcome.digest);
   if (outcome.tag !== "") about.field("Tag", outcome.tag);
   about.field("Files", String(outcome.files));

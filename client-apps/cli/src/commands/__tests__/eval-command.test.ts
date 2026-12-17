@@ -1,24 +1,32 @@
-// Command-level contract for an eval's two file verbs, `stigmer push eval
-// <folder> --name <slug>` and `stigmer download eval <ref>[@<version>]`,
-// against a real Connect backend over h2c that records every push and
-// serves one stored archive.
+// Command-level contract for an agent's evals' three verbs, `stigmer push
+// eval <folder> --agent <agent>`, `stigmer download eval --agent <agent>
+// [--version <tag|digest>]` and `stigmer get eval --agent <agent>`, against
+// a real Connect backend over h2c that records every push and every read of
+// the agent's evals and serves one stored archive.
 //
-// Push: the folder's archive (run output left out) reaches the server under
-// the slug --name gives, into the context organization; --tag is sent only
-// when given, never the flag's `latest` default; --dry-run prints the
-// reading and what the push would change and sends nothing, and says why it
-// shows no change when the eval cannot be read; a push that removes cases
-// the eval holds is refused, naming them and --force, and pushed with
-// --force; a first push says the eval is new; --force on another kind is
-// refused; a missing --name, a `latest` tag, a
-// child-organization level, a skill-only flag, a plugin folder and a folder
-// where no case loads are refused before any call; the pushed version's
-// message and the server's findings are printed. Download: the version the reference names is
-// resolved, its archive checked against its digest and unzipped into a new
-// directory; a non-empty directory and an archive that does not match its
-// digest are refused, and an archive entry that would climb out of the
-// directory is refused before anything is written; a reference with an
-// empty version and an output path that is a file are refused.
+// Push: the folder's archive (run output left out) reaches the server as
+// the evals of the agent --agent names (a slug in the context organization,
+// or an id), naming the version it read as `replaces` (empty when the agent
+// had none) and no force; --tag is sent only when given, never the flag's
+// `latest` default; --dry-run prints the reading and what the push would
+// change and sends nothing, and says why it shows no change when the evals
+// cannot be read; a push that removes cases the evals hold is refused,
+// naming them, the download and --force, and pushed with --force, which
+// the request carries; a push the server refuses because the evals moved
+// on reads as the download or --force; a first push says the agent has no
+// evals yet; --force on another kind is refused; a missing --agent, a
+// `latest` tag, --visibility, a skill-only flag, a plugin folder and a
+// folder where no case loads are refused before any call; the pushed
+// version's message and the server's findings are printed. Download: the
+// version --version names is resolved by the agent, its archive checked
+// against its digest and unzipped into a new directory; a reference in
+// place of --agent, no --agent, --agent on another kind, a non-empty
+// directory, an output path that is a file and an archive that does not
+// match its digest are refused, and an archive entry that would climb out
+// of the directory is refused before anything is written. Get: the evals
+// are read by the agent at the version named, printed whole as JSON, and
+// drawn with their agent, cases and versions; a reference in place of
+// --agent is refused.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,12 +38,17 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { connectNodeAdapter } from "@connectrpc/connect-node";
 import { unzipSync, zipSync } from "fflate";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
-import { EvalArchiveSchema, type PushEvalRequest } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
+import {
+  EvalArchiveSchema,
+  ListEvalVersionsResponseSchema,
+  type AgentEvalsRef,
+  type PushEvalRequest,
+} from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
-import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ExitCode } from "../../errors/index.js";
 import { extractArchive } from "../../resources/eval.js";
@@ -51,15 +64,19 @@ const CASES: Record<string, string> = {
 const encoder = new TextEncoder();
 const STORED = zipSync(Object.fromEntries(Object.entries(CASES).map(([path, text]) => [path, encoder.encode(text)])));
 const STORED_DIGEST = createHash("sha256").update(STORED).digest("hex");
+const AGENT_ID = "agt_01support";
 
 interface Backend {
   readonly port: number;
   readonly pushes: PushEvalRequest[];
-  readonly references: ApiResourceReference[];
+  /** Every read of the agent's evals: getByAgent's, and the downloads'. */
+  readonly reads: AgentEvalsRef[];
   /** What the inline download answers with. */
   archive: Uint8Array<ArrayBufferLike>;
-  /** The eval's current version as getByReference lists it; "none" is NotFound, "down" Unavailable. */
+  /** The current version as getByAgent lists it; "none" is NotFound, "down" Unavailable. */
   head: { readonly cases: readonly string[]; readonly caseCount: number } | "none" | "down";
+  /** Whether a push that names a version is refused as no longer current. */
+  moved: boolean;
   close(): Promise<void>;
 }
 
@@ -67,53 +84,65 @@ async function startEvalBackend(): Promise<Backend> {
   const sessions = new Set<ServerHttp2Session>();
   const state = {
     pushes: [] as PushEvalRequest[],
-    references: [] as ApiResourceReference[],
+    reads: [] as AgentEvalsRef[],
     archive: STORED as Uint8Array<ArrayBufferLike>,
     head: { cases: ["refund"], caseCount: 1 } as Backend["head"],
+    moved: false,
   };
   const stored = () => {
     const head = state.head;
-    if (head === "none") throw new ConnectError("eval not found", Code.NotFound);
+    if (head === "none") throw new ConnectError("the agent has no evals yet", Code.NotFound);
     if (head === "down") throw new ConnectError("connection refused", Code.Unavailable);
     return create(EvalSchema, {
-      metadata: { id: "evs_1", org: "acme", slug: "support" },
-      spec: { tag: "stable" },
-      status: { digest: STORED_DIGEST, caseCount: head.caseCount, cases: head.cases.map((caseName) => ({ caseName })) },
+      metadata: { id: "evs_1", org: "acme", slug: "agt-01support-evals", version: { message: "first cases" } },
+      spec: { tag: "stable", agentId: AGENT_ID },
+      status: { digest: STORED_DIGEST, caseCount: head.caseCount, cases: head.cases.map((caseName) => ({ caseName, path: caseName })) },
     });
   };
   const routes = (router: ConnectRouter) => {
     router.service(EvalCommandController, {
       push: (req) => {
         state.pushes.push(req);
+        if (state.moved && !req.force) {
+          throw new ConnectError(`replaces is not the current version: the current one is ${"c".repeat(64)}`, Code.FailedPrecondition);
+        }
         // A real server keeps the push's message on the version, and lists
         // the cases that do not load as findings.
         return create(EvalSchema, {
-          metadata: {
-            id: "evs_1",
-            org: "acme",
-            slug: req.slug,
-            visibility: ApiResourceVisibility.visibility_org,
-            version: { id: "b".repeat(64), message: req.message },
-          },
-          spec: { tag: req.tag },
+          metadata: { id: "evs_1", org: "acme", slug: "agt-01support-evals", version: { id: "b".repeat(64), message: req.message } },
+          spec: { tag: req.tag, agentId: AGENT_ID },
           status: {
             digest: "b".repeat(64),
             caseCount: 1,
-            findings: req.slug === "with-findings" ? [{ kind: "eval-case-invalid", path: "broken", message: "broken: the case has no graders" }] : [],
+            findings:
+              req.agent?.slug === "with-findings" ? [{ kind: "eval-case-invalid", path: "broken", message: "broken: the case has no graders" }] : [],
           },
         });
       },
     });
     router.service(EvalQueryController, {
-      getByReference: (ref) => {
-        state.references.push(ref);
+      getByAgent: (req) => {
+        state.reads.push(req);
         return stored();
       },
+      listVersions: () =>
+        create(ListEvalVersionsResponseSchema, {
+          entries: [
+            { digest: STORED_DIGEST, tag: "stable", isCurrent: true, message: "first cases", pushedBy: { displayName: "Ada" } },
+            { digest: "d".repeat(64), message: "a draft" },
+          ],
+        }),
       // No transfer lane on this server: the CLI reads the archive inline.
       getDownloadUrl: () => {
         throw new ConnectError("eval artifact transfer lane is not configured on this server", Code.FailedPrecondition);
       },
-      download: () => create(EvalArchiveSchema, { artifact: state.archive, digest: STORED_DIGEST }),
+      download: (req) => {
+        state.reads.push(req);
+        return create(EvalArchiveSchema, { artifact: state.archive, digest: STORED_DIGEST });
+      },
+    });
+    router.service(AgentQueryController, {
+      get: () => create(AgentSchema, { metadata: { id: AGENT_ID, org: "acme", slug: "support-desk", name: "Support desk" } }),
     });
   };
   const server: Http2Server = createHttp2Server(connectNodeAdapter({ routes }));
@@ -125,9 +154,12 @@ async function startEvalBackend(): Promise<Backend> {
   return {
     port: (server.address() as AddressInfo).port,
     pushes: state.pushes,
-    references: state.references,
+    reads: state.reads,
     get archive() {
       return state.archive;
+    },
+    set archive(next: Uint8Array<ArrayBufferLike>) {
+      state.archive = next;
     },
     get head() {
       return state.head;
@@ -135,8 +167,11 @@ async function startEvalBackend(): Promise<Backend> {
     set head(next: Backend["head"]) {
       state.head = next;
     },
-    set archive(next: Uint8Array<ArrayBufferLike>) {
-      state.archive = next;
+    get moved() {
+      return state.moved;
+    },
+    set moved(next: boolean) {
+      state.moved = next;
     },
     close: async () => {
       for (const session of sessions) session.destroy();
@@ -159,9 +194,10 @@ afterAll(async () => {
 
 beforeEach(() => {
   backend.pushes.length = 0;
-  backend.references.length = 0;
+  backend.reads.length = 0;
   backend.archive = STORED;
   backend.head = { cases: ["refund"], caseCount: 1 };
+  backend.moved = false;
   home = useTestHome(backend.port);
   work = mkdtempSync(join(tmpdir(), "stigmer-eval-command-"));
 });
@@ -182,100 +218,120 @@ function evalsFolder(): string {
 }
 
 describe("stigmer push eval", () => {
-  it("pushes the folder under --name into the context organization, sending no tag it was not given", async () => {
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "-m", "9c2e4b7", "--json"]);
+  it("pushes the folder as the evals of --agent in the context organization, naming the version it read and no tag it was not given", async () => {
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "-m", "9c2e4b7", "--json"]);
     expect(outcome.message).toBe("");
     expect(outcome.exitCode).toBe(ExitCode.Success);
     const pushed = backend.pushes[0]!;
-    expect([pushed.org, pushed.slug, pushed.tag, pushed.message]).toEqual(["acme", "support", "", "9c2e4b7"]);
-    expect(pushed.visibility).toBe(ApiResourceVisibility.api_resource_visibility_unspecified);
-    expect(JSON.parse(outcome.stdout).message).toBe("Pushed eval 'support' (1 case)");
+    expect([pushed.agent?.org, pushed.agent?.slug, pushed.tag, pushed.message]).toEqual(["acme", "support-desk", "", "9c2e4b7"]);
+    expect([pushed.replaces, pushed.force]).toEqual([STORED_DIGEST, false]);
+    expect(backend.reads.map((read) => [read.agent?.org, read.agent?.slug])).toEqual([["acme", "support-desk"]]);
+    expect(JSON.parse(outcome.stdout).message).toBe("Pushed support-desk's evals (1 case)");
   });
 
-  it("sends --tag and --visibility when given", async () => {
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--tag", "stable", "--visibility", "private", "--json"]);
+  it("names an agent by id as it is", async () => {
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", AGENT_ID, "--json"]);
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    expect([backend.pushes[0]?.agent?.id, backend.pushes[0]?.agent?.slug]).toEqual([AGENT_ID, ""]);
+  });
+
+  it("sends --tag when given", async () => {
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--tag", "stable", "--json"]);
     expect(outcome.exitCode).toBe(ExitCode.Success);
     expect(backend.pushes[0]?.tag).toBe("stable");
-    expect(backend.pushes[0]?.visibility).toBe(ApiResourceVisibility.visibility_private);
   });
 
   it("prints the reading on --dry-run and sends nothing; results/ is not part of it", async () => {
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--dry-run", "--json"]);
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--dry-run", "--json"]);
     expect(outcome.exitCode).toBe(ExitCode.Success);
     expect(backend.pushes).toEqual([]);
     const payload = JSON.parse(outcome.stdout);
-    expect(payload.message).toBe("Dry run: eval 'support' would hold 1 case");
+    expect(payload.message).toBe("Dry run: support-desk's evals would hold 1 case");
+    expect(payload.data.agent).toBe("support-desk");
     expect(payload.data.cases).toEqual([{ name: "refund", path: "refund", tags: [] }]);
     expect(payload.data.mockServers).toEqual(["billing"]);
     expect(payload.data.findings).toEqual([]);
     expect(payload.data.change).toMatchObject({ exists: true, held: 1, holds: 1, removed: [], added: [] });
   });
 
-  it("refuses a push that removes cases the eval holds, naming them and --force, and sends nothing", async () => {
+  it("refuses a push that removes cases the evals hold, naming them, the download and --force, and sends nothing", async () => {
     backend.head = { cases: ["refund", "exchange", "late-delivery"], caseCount: 3 };
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support"]);
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk"]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
-    expect(outcome.message).toContain("eval 'support' holds 3 cases; this push holds 1: removes exchange, late-delivery");
+    expect(outcome.message).toContain("support-desk's evals hold 3 cases; this push holds 1: removes exchange, late-delivery");
     expect(outcome.message).toContain("push again with --force to remove them");
-    expect(outcome.message).toContain("stigmer download eval support");
+    expect(outcome.message).toContain("stigmer download eval --agent support-desk --output-dir <folder>");
     expect(backend.pushes).toEqual([]);
   });
 
-  it("pushes a removal with --force, printing what it changed", async () => {
+  it("pushes a removal with --force, which the request carries, printing what it changed", async () => {
     backend.head = { cases: ["refund", "exchange"], caseCount: 2 };
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--force", "--json"]);
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--force", "--json"]);
     expect(outcome.exitCode).toBe(ExitCode.Success);
-    expect(backend.pushes).toHaveLength(1);
+    expect(backend.pushes.map((pushed) => [pushed.replaces, pushed.force])).toEqual([[STORED_DIGEST, true]]);
     expect(JSON.parse(outcome.stdout).data.change).toMatchObject({ removed: ["exchange"], held: 2, holds: 1 });
   });
 
-  it("shows a removal on --dry-run as needing --force, and a first push as a new eval", async () => {
+  it("shows a removal on --dry-run as needing --force, and a first push as the agent's first evals, replacing nothing", async () => {
     backend.head = { cases: ["exchange"], caseCount: 1 };
-    const removal = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--dry-run"]);
+    const removal = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--dry-run"]);
     expect(removal.exitCode).toBe(ExitCode.Success);
     const printed = removal.stdout + removal.stderr;
-    expect(printed).toContain("eval 'support' holds 1 case; this push holds 1: removes exchange; adds refund");
+    expect(printed).toContain("support-desk's evals hold 1 case; this push holds 1: removes exchange; adds refund");
     expect(printed).toContain("needs --force");
     backend.head = "none";
-    const first = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--json"]);
+    const first = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--json"]);
     expect(first.exitCode).toBe(ExitCode.Success);
     expect(JSON.parse(first.stdout).data.change).toMatchObject({ exists: false, holds: 1, added: ["refund"] });
+    expect(backend.pushes.map((pushed) => pushed.replaces)).toEqual([""]);
   });
 
-  it("prints the folder on --dry-run when the eval cannot be read, saying why it shows no change", async () => {
+  it("reads a refusal because the evals moved on after the push read them as the download or --force", async () => {
+    backend.moved = true;
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk"]);
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(outcome.message).toContain(`support-desk's evals changed after this push read them: replaces is not the current version: the current one is ${"c".repeat(64)}`);
+    expect(outcome.message).toContain("stigmer download eval --agent support-desk --output-dir <folder>");
+    expect(outcome.message).toContain("or push again with --force to replace the current version");
+    const forced = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--force", "--json"]);
+    expect(forced.exitCode).toBe(ExitCode.Success);
+    expect(backend.pushes.map((pushed) => pushed.force)).toEqual([false, true]);
+  });
+
+  it("prints the folder on --dry-run when the evals cannot be read, saying why it shows no change", async () => {
     backend.head = "down";
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--dry-run", "--json"]);
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", "--dry-run", "--json"]);
     expect(outcome.exitCode).toBe(ExitCode.Success);
     const payload = JSON.parse(outcome.stdout);
-    expect(payload.message).toBe("Dry run: eval 'support' would hold 1 case");
-    expect(payload.data.changeUnknown).toContain("the eval could not be read");
+    expect(payload.message).toBe("Dry run: support-desk's evals would hold 1 case");
+    expect(payload.data.changeUnknown).toContain("the agent's evals could not be read");
     expect(backend.pushes).toEqual([]);
   });
 
-  it("refuses --force on a push that is not an eval's", async () => {
+  it("refuses --force on a push that is not an agent's evals'", async () => {
     const outcome = await runCli(["push", "skill", work, "--force"]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
-    expect(outcome.message).toContain("--force removes an eval's cases");
+    expect(outcome.message).toContain("--force replaces an agent's eval cases");
   });
 
   it.each([
-    [["--json"], "push eval needs --name <slug>"],
-    [["--name", "support", "--tag", "latest"], "an eval's tag cannot be 'latest'"],
-    [["--name", "support", "--visibility", "child-orgs"], "invalid --visibility 'child-orgs' for an eval"],
-    [["--name", "support", "--git-url", "https://example.com/r.git"], "cannot be combined with: --git-url"],
-    [["--name", "Support"], "invalid --name 'Support'"],
+    [["--json"], "push eval needs --agent <agent>"],
+    [["--agent", "support-desk", "--tag", "latest"], "an eval's tag cannot be 'latest'"],
+    [["--agent", "support-desk", "--visibility", "private"], "cannot be combined with: --visibility"],
+    [["--agent", "support-desk", "--git-url", "https://example.com/r.git"], "cannot be combined with: --git-url"],
   ])("refuses %j before any call", async (flags, message) => {
     const outcome = await runCli(["push", "eval", evalsFolder(), ...flags]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain(message);
     expect(backend.pushes).toEqual([]);
+    expect(backend.reads).toEqual([]);
   });
 
   it("refuses a plugin folder, naming its evals/ folder", async () => {
     const plugin = join(work, "plugin");
     mkdirSync(join(plugin, ".claude-plugin"), { recursive: true });
     writeFileSync(join(plugin, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "p" }));
-    const outcome = await runCli(["push", "eval", plugin, "--name", "support"]);
+    const outcome = await runCli(["push", "eval", plugin, "--agent", "support-desk"]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain(`push ${join(plugin, "evals")} instead`);
   });
@@ -285,23 +341,17 @@ describe("stigmer push eval", () => {
     [["--git-ref", "main"], "--git-ref"],
     [["--subdir", "evals"], "--subdir"],
   ])("refuses the skill-only flag %j", async (flags, named) => {
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", ...flags]);
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "support-desk", ...flags]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain(`cannot be combined with: ${named}`);
     expect(backend.pushes).toEqual([]);
   });
 
-  it("sends the organization level for --visibility org", async () => {
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "support", "--visibility", "org", "--json"]);
-    expect(outcome.exitCode).toBe(ExitCode.Success);
-    expect(backend.pushes[0]?.visibility).toBe(ApiResourceVisibility.visibility_org);
-  });
-
   it("prints the version's message and the cases the server could not load", async () => {
-    const outcome = await runCli(["push", "eval", evalsFolder(), "--name", "with-findings", "-m", "9c2e4b7", "--json"]);
+    const outcome = await runCli(["push", "eval", evalsFolder(), "--agent", "with-findings", "-m", "9c2e4b7", "--json"]);
     expect(outcome.exitCode).toBe(ExitCode.Success);
     const payload = JSON.parse(outcome.stdout);
-    expect(payload.message).toBe("Pushed eval 'with-findings' (1 case) with 1 case finding");
+    expect(payload.message).toBe("Pushed with-findings's evals (1 case) with 1 case finding");
     expect(payload.data.eval.metadata.version.message).toBe("9c2e4b7");
     expect(payload.data.eval.status.findings[0].message).toBe("broken: the case has no graders");
   });
@@ -310,7 +360,7 @@ describe("stigmer push eval", () => {
     const dir = evalsFolder();
     mkdirSync(join(dir, "broken"));
     writeFileSync(join(dir, "broken", "prompt.md"), "No grader here.");
-    const outcome = await runCli(["push", "eval", dir, "--name", "support", "--dry-run", "--json"]);
+    const outcome = await runCli(["push", "eval", dir, "--agent", "support-desk", "--dry-run", "--json"]);
     expect(outcome.exitCode).toBe(ExitCode.Success);
     expect(JSON.parse(outcome.stdout).data.findings.map((f: { path: string }) => f.path)).toEqual(["broken"]);
     expect(backend.pushes).toEqual([]);
@@ -320,14 +370,14 @@ describe("stigmer push eval", () => {
     const broken = join(work, "broken-evals");
     mkdirSync(join(broken, "c"), { recursive: true });
     writeFileSync(join(broken, "c", "prompt.md"), "No grader here.");
-    const noLoad = await runCli(["push", "eval", broken, "--name", "support"]);
+    const noLoad = await runCli(["push", "eval", broken, "--agent", "support-desk"]);
     expect(noLoad.exitCode).toBe(ExitCode.Usage);
     expect(noLoad.message).toContain("no case in the folder loads, 1 problem found:\n  - c: ");
 
     const empty = join(work, "empty-evals");
     mkdirSync(empty);
     writeFileSync(join(empty, "README.md"), "notes");
-    const none = await runCli(["push", "eval", empty, "--name", "support"]);
+    const none = await runCli(["push", "eval", empty, "--agent", "support-desk"]);
     expect(none.exitCode).toBe(ExitCode.Usage);
     expect(none.message).toContain("the folder holds no case");
     expect(backend.pushes).toEqual([]);
@@ -339,39 +389,45 @@ describe("stigmer push eval", () => {
     expect(outcome.message).toContain("Available types: skill, plugin, eval");
   });
 
-  it("refuses --name on another kind", async () => {
-    const outcome = await runCli(["push", "skill", work, "--name", "x"]);
+  it("refuses --agent on another kind", async () => {
+    const outcome = await runCli(["push", "skill", work, "--agent", "x"]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
-    expect(outcome.message).toContain("--name names an eval");
+    expect(outcome.message).toContain("--agent names the agent whose evals a push holds");
   });
 });
 
 describe("stigmer download eval", () => {
-  it("resolves the version named, checks the archive against its digest and unzips it into a new directory", async () => {
+  it("resolves the version named by the agent, checks the archive against its digest and unzips it into a new directory", async () => {
     const out = join(work, "copy");
-    const outcome = await runCli(["download", "eval", "support@stable", "--output-dir", out, "--json"]);
+    const outcome = await runCli(["download", "eval", "--agent", "support-desk", "--version", "stable", "--output-dir", out, "--json"]);
     expect(outcome.message).toBe("");
     expect(outcome.exitCode).toBe(ExitCode.Success);
-    expect(backend.references[0]?.slug).toBe("support");
-    expect(backend.references[0]?.org).toBe("acme");
-    expect(backend.references[0]?.version).toBe("stable");
+    expect(backend.reads.map((read) => [read.agent?.org, read.agent?.slug, read.version])).toEqual([
+      ["acme", "support-desk", "stable"],
+      ["acme", "support-desk", STORED_DIGEST],
+    ]);
     for (const [path, text] of Object.entries(CASES)) {
       expect(readFileSync(join(out, path), "utf8")).toBe(text);
     }
-    expect(JSON.parse(outcome.stdout).data).toMatchObject({ slug: "support", digest: STORED_DIGEST, files: 3 });
+    expect(JSON.parse(outcome.stdout).data).toMatchObject({ agent: "support-desk", digest: STORED_DIGEST, tag: "stable", files: 3 });
   });
 
-  it("refuses a reference that names no version after '@'", async () => {
-    const outcome = await runCli(["download", "eval", "support@", "--output-dir", join(work, "copy")]);
+  it.each([
+    [["download", "eval", "support-desk"], "an agent's evals are named by the agent: stigmer download eval --agent support-desk"],
+    [["download", "eval"], "download eval needs --agent <agent>"],
+    [["download", "session", "ses_1", "--agent", "support-desk"], "--agent applies to `download eval`"],
+    [["download", "file"], "download file needs the file's reference"],
+  ])("refuses %j before any call", async (args, message) => {
+    const outcome = await runCli(args);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
-    expect(outcome.message).toContain("names no version after '@'");
-    expect(backend.references).toEqual([]);
+    expect(outcome.message).toContain(message);
+    expect(backend.reads).toEqual([]);
   });
 
   it("refuses an output path that is a file", async () => {
     const out = join(work, "a-file");
     writeFileSync(out, "mine");
-    const outcome = await runCli(["download", "eval", "support", "--output-dir", out]);
+    const outcome = await runCli(["download", "eval", "--agent", "support-desk", "--output-dir", out]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain("exists and is not a directory");
     expect(readFileSync(out, "utf8")).toBe("mine");
@@ -381,7 +437,7 @@ describe("stigmer download eval", () => {
     const out = join(work, "busy");
     mkdirSync(out);
     writeFileSync(join(out, "mine.txt"), "keep me");
-    const outcome = await runCli(["download", "eval", "support", "--output-dir", out]);
+    const outcome = await runCli(["download", "eval", "--agent", "support-desk", "--output-dir", out]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain("is not empty");
     expect(readFileSync(join(out, "mine.txt"), "utf8")).toBe("keep me");
@@ -390,10 +446,40 @@ describe("stigmer download eval", () => {
   it("refuses an archive that does not match its digest, writing nothing", async () => {
     backend.archive = zipSync({ "refund/prompt.md": encoder.encode("Changed in flight.") });
     const out = join(work, "tampered");
-    const outcome = await runCli(["download", "eval", "support", "--output-dir", out]);
+    const outcome = await runCli(["download", "eval", "--agent", "support-desk", "--output-dir", out]);
     expect(outcome.exitCode).not.toBe(ExitCode.Success);
     expect(outcome.message).toContain("does not match its digest");
     expect(existsSync(join(out, "refund"))).toBe(false);
+  });
+});
+
+describe("stigmer get eval", () => {
+  it("reads the evals by the agent at the version named and prints them whole as JSON", async () => {
+    const outcome = await runCli(["get", "eval", "--agent", "support-desk", "--version", "stable", "-o", "json"]);
+    expect(outcome.message).toBe("");
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    expect(backend.reads.map((read) => [read.agent?.org, read.agent?.slug, read.version])).toEqual([["acme", "support-desk", "stable"]]);
+    expect(JSON.parse(outcome.stdout)).toMatchObject({ spec: { tag: "stable", agent_id: AGENT_ID }, status: { digest: STORED_DIGEST } });
+  });
+
+  it("draws the evals with their agent, cases and versions", async () => {
+    const outcome = await runCli(["get", "eval", "--agent", "support-desk"]);
+    expect(outcome.exitCode).toBe(ExitCode.Success);
+    expect(outcome.stdout).toContain("Support desk's evals");
+    expect(outcome.stdout).toMatch(/^ {2}refund$/m);
+    expect(outcome.stdout).toContain(`${STORED_DIGEST.slice(0, 12)} (current)`);
+    expect(outcome.stdout).toContain("a draft");
+  });
+
+  it.each([
+    [["get", "eval", "support-desk"], "an agent's evals are named by the agent: stigmer get eval --agent support-desk"],
+    [["get", "eval"], "get eval needs --agent <agent>"],
+    [["get", "agent", "x", "--agent", "y"], "--agent applies to `get eval`"],
+  ])("refuses %j before any call", async (args, message) => {
+    const outcome = await runCli(args);
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(outcome.message).toContain(message);
+    expect(backend.reads).toEqual([]);
   });
 });
 

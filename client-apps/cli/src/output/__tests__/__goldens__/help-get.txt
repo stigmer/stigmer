@@ -1,11 +1,14 @@
-Usage: stigmer get [options] <type> <reference>
+Usage: stigmer get [options] <type> [reference]
 
 get a resource by type and reference (slug, org/slug, or ID)
 
 Options:
   --version <hashOrTag>  fetch a specific version by tag, hash, or the short
-                         hash --version-history prints (agents)
+                         hash --version-history prints (agents); a tag or digest
+                         (evals)
   --version-history      show the version history timeline (agents)
+  --agent <agent>        evals: the agent whose evals to get (name, org/name or
+                         id)
   -o, --output <format>  output format: table, json, or yaml
   --json                 shorthand for --output json
   -h, --help             display help for command

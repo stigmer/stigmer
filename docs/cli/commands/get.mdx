@@ -17,7 +17,7 @@ the current slug.
 ## Usage
 
 ```bash
-stigmer get <type> <reference> [flags]
+stigmer get <type> [reference] [flags]
 ```
 
 ### Common patterns
@@ -38,11 +38,12 @@ stigmer get agent my-agent --output yaml
 
 ## Options
 
-| Flag                | Type     | Default | Description                                |
-| ------------------- | -------- | ------- | ------------------------------------------ |
-| `--json`            | `bool`   |         | shorthand for --output json                |
-| `--output`, `-o`    | `string` |         | output format: table, json, or yaml        |
-| `--version-history` | `bool`   |         | show the version history timeline (agents) |
+| Flag                | Type     | Default | Description                                                |
+| ------------------- | -------- | ------- | ---------------------------------------------------------- |
+| `--agent`           | `string` |         | evals: the agent whose evals to get (name, org/name or id) |
+| `--json`            | `bool`   |         | shorthand for --output json                                |
+| `--output`, `-o`    | `string` |         | output format: table, json, or yaml                        |
+| `--version-history` | `bool`   |         | show the version history timeline (agents)                 |
 
 ### Versions
 
@@ -62,6 +63,21 @@ stigmer get agent acme-corp/variance-reporter --version stable
 stigmer get agent acme-corp/variance-reporter --version 3f8a1c0e9b7d
 ```
 
+### An agent's evals
+
+An agent's test cases are named by the agent, never by a reference of their own.
+`get eval` shows their cases, tag and digest at the current version (or the tag
+or digest `--version` names), the current version's digest beside an older one,
+and their newest versions:
+
+```bash
+# The agent's evals at their current version, with their versions
+stigmer get eval --agent variance-reporter
+
+# As the version tagged "stable" holds them
+stigmer get eval --agent acme-corp/variance-reporter --version stable
+```
+
 ### Supported resource types
 
 | Type         | Aliases                                | Reference formats                                    |
@@ -71,6 +87,7 @@ stigmer get agent acme-corp/variance-reporter --version 3f8a1c0e9b7d
 | Channel      | `channel`, `chn`                       | slug, org/slug, ID                                   |
 | Channel App  | `channel-app`, `channelapp`, `chapp`   | slug, org/slug, ID                                   |
 | Environment  | `environment`, `env`, `environments`   | slug, org/slug, ID                                   |
+| Eval         | `eval`, `evs`, `evals`                 | `--agent <agent>`: the agent's evals                 |
 | Eval Run     | `eval-run`, `evr`, `eval-runs`         | ID only                                              |
 | File         | `file`, `files`                        | ID only                                              |
 | Organization | `organization`, `org`, `organizations` | slug, ID                                             |

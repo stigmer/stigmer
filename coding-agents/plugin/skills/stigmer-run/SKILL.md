@@ -226,11 +226,11 @@ Docs: https://stigmer.ai/docs/scores, https://stigmer.ai/docs/cli/commands/runs,
 ## Turn a bad conversation into a test
 
 First ask the person what a good answer to that request does, in one sentence:
-only they know. Then add the case to the agent's own eval and run it:
+only they know. Then add the case to the agent's own evals and run them:
 
 ```bash
-stigmer runs to-eval-case <run-id> --eval <agent>-evals --pass "<what a good answer does>"
-stigmer eval run --agent <agent> --eval <agent>-evals
+stigmer runs to-eval-case <run-id> --add --pass "<what a good answer does>"
+stigmer eval run --agent <agent>
 ```
 
 The case holds the request it answered, the conversation before it, the files
@@ -238,16 +238,18 @@ that conversation was sent (under `files/`, up to 8 MiB in all; one left out is
 named in the output), every answer an MCP tool gave the run as a mock (so a
 failed call is replayed, never made again for real), and an `llm` grader: its
 PASS line is the person's sentence, its FAIL line names what went wrong
-(`--fail "<sentence>"` to say it in their words). The eval is made when the
-organization has none of that name.
+(`--fail "<sentence>"` to say it in their words). `--add` puts it into the
+evals of the agent the run's conversation ran, making them when the agent has
+none yet.
 
-For tests kept in git, leave out `--eval`: the case is written under `evals/`.
-When the eval already exists, download it before the case is written, while
-`evals/` is still absent or empty (`stigmer download eval <eval> --output-dir
-evals`), so the folder holds every case the eval has; then write the case and
-push the folder: `stigmer push eval evals --name <eval>`. A push that would drop cases the eval
-holds is refused and names them; only push it with `--force` when the person
-says to remove them.
+For tests kept in git, leave out `--add`: the case is written under `evals/`.
+When the agent already has evals, download them before the case is written,
+while `evals/` is still absent or empty (`stigmer download eval --agent <agent>
+--output-dir evals`), so the folder holds every case they have; then write the
+case and push the folder: `stigmer push eval evals --agent <agent>`. A push
+that would drop cases the evals hold, or that comes after someone else changed
+them, is refused and says why; only push it with `--force` when the person
+says to remove the cases or replace the other change.
 
 Docs: https://stigmer.ai/docs/guides/evals/test-with-evals,
 https://stigmer.ai/docs/cli/commands/runs.
@@ -259,12 +261,13 @@ skill) is not worse than the one customers use now.
 
 1. Write test cases in Claude Code's plugin-eval format, a folder per case
    with its request and graders, or turn real runs into cases (above), and
-   push them as an eval: `stigmer push eval evals --name <eval>`.
-2. Run the eval on the agent as it is now, as the baseline:
-   `stigmer eval run --agent <agent> --eval <eval>`.
-3. Change the agent (a new version), run the same eval again, and compare
+   push them as the agent's evals: `stigmer push eval evals --agent <agent>`.
+2. Run them on the agent as it is now, as the baseline:
+   `stigmer eval run --agent <agent>` (the agent's own cases run beside its
+   plugins'; `--evals-version <tag|digest>` runs a version of them alone).
+3. Change the agent (a new version), run the same evals again, and compare
    the two eval runs case by case; each is stamped with the agent's and the
-   eval's version.
+   evals' version.
 
 Eval tries are runs: they spend model tokens. Say so before running one.
 
