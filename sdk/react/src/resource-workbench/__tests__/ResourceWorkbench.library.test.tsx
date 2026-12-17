@@ -41,6 +41,28 @@ const ROWS: Row[] = [{ id: "agt_a", name: "Helper" }];
 const COLUMNS = [{ id: "name", header: "Name", cell: (row: Row) => row.name }];
 
 describe("ResourceWorkbench in the Library", () => {
+  it.each(["list", "table"] as const)("leaves nested links to the browser in the %s view", async (mode) => {
+    const onItemClick = vi.fn();
+    const name = (row: Row) => <a href="#helper"><span>{row.name}</span></a>;
+    render(
+      <ResourceWorkbench
+        listFn={async () => ({ entries: ROWS, nextPageToken: "" })}
+        org="acme"
+        columns={[{ id: "name", header: "Name", cell: name }]}
+        viewModes={[mode]}
+        defaultViewMode={mode}
+        renderRow={name}
+        onItemClick={onItemClick}
+      />,
+      { wrapper: Wrapper },
+    );
+    const linkText = await screen.findByText("Helper");
+    expect(fireEvent.click(linkText)).toBe(true);
+    expect(onItemClick).not.toHaveBeenCalled();
+    fireEvent.click(linkText.closest("a")!.parentElement!);
+    expect(onItemClick).toHaveBeenCalledWith(ROWS[0]);
+  });
+
   it("says a failed read in the list's own words, and Try again reads it again without a host's onRetry", async () => {
     let fail = true;
     const listFn = vi.fn(async (): Promise<WorkbenchPage<Row>> => {
