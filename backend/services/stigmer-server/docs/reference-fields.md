@@ -64,6 +64,7 @@ Rows read `| \`Message.field\` | class |`.
 | `ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest.slug` | request reference |
 | `ai.stigmer.agentic.eval.v1.EvalCaseSource.run_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.EvalCaseSource.session_id` | stamped id |
+| `ai.stigmer.agentic.eval.v1.EvalSpec.agent_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput.run_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.session_id` | stamped id |
 | `ai.stigmer.agentic.eval.v1.ListEvalVersionsInput.slug` | request reference |
