@@ -89,17 +89,17 @@ export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes =
       skipped.push({ source: source.name, name, reason: "the audit graded it vendor without a successful read; the report and the verdict disagree" });
       continue;
     }
-    const unfit = judged.entry.read.warnings.filter((warning) => !VENDORED_WARNINGS_ALLOWED.has(warning.kind));
-    if (unfit.length > 0) {
-      skipped.push({ source: source.name, name, reason: `its read warns in a way a vendored copy may not: ${unfit.map((warning) => warning.message).join("; ")}` });
-      continue;
-    }
     if (authored.has(name)) {
       skipped.push({ source: source.name, name, reason: `Stigmer authors a plugin named '${name}'` });
       continue;
     }
     if (reserved.has(name)) {
       skipped.push({ source: source.name, name, reason: `'${name}' is a path of the catalogue's own, not a plugin's` });
+      continue;
+    }
+    const unfit = judged.entry.read.warnings.filter((warning) => !VENDORED_WARNINGS_ALLOWED.has(warning.kind));
+    if (unfit.length > 0) {
+      skipped.push({ source: source.name, name, reason: `its read warns in a way a vendored copy may not: ${unfit.map((warning) => warning.message).join("; ")}` });
       continue;
     }
     eligible.push({ name, source: source.name, path: dir, licence: licencePath.slice(prefix.length), digest: judged.entry.read.digest });
