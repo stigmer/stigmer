@@ -5,9 +5,10 @@
  * of evals, and an eval made before the link was stored names its agent
  * only by habit, so the step finds it:
  *
- * 1. by name: the live agent in the eval's organization whose name is the
- *    eval's slug without `-evals` (`reviewer-evals` is reviewer's), the
- *    name every client suggested;
+ * 1. by name: the live agent in the eval's organization whose current name
+ *    is the eval's slug without `-evals` (`reviewer-evals` is reviewer's),
+ *    the name every client suggested; a name an agent was renamed away
+ *    from names nothing;
  * 2. by its runs: otherwise, the one live agent in its organization that
  *    every eval run stamping this eval ran on.
  *
@@ -18,6 +19,8 @@
  * eval left unlinked keeps its cases and versions, and one warning names
  * how many with a capped sample (organization, slug, id, digest) so its
  * folder can be pushed to an agent again; the full list is a database read.
+ * An eval run row that does not decode cannot be counted by the link by
+ * runs, so a second warning names those rows.
  * Evals of an organization whose deletion was accepted are left to the
  * purge and not reported; a pending deletion can still be refused, so its
  * evals are linked like any.
@@ -240,6 +243,8 @@ export interface EvalUnlinked extends EvalNamed {
 export interface EvalAgentMatch {
   readonly links: ReadonlyArray<EvalAgentLink>;
   readonly unlinked: ReadonlyArray<EvalUnlinked>;
+  /** Ids of the eval run rows that did not decode, so no link by runs could count them. */
+  readonly unreadableEvalRuns: ReadonlyArray<string>;
 }
 
 interface Candidate {
@@ -283,7 +288,9 @@ export function matchEvalAgents(rows: EvalAgentRows): EvalAgentMatch {
     }
   }
 
-  const runAgents = runAgentsByEval(rows.evalRuns);
+  const { agents: runAgents, unreadable: unreadableEvalRuns } = runAgentsByEval(
+    rows.evalRuns,
+  );
   const byName = new Map<Candidate, string>();
   const byRuns = new Map<Candidate, string>();
   for (const candidate of pending) {
@@ -324,19 +331,25 @@ export function matchEvalAgents(rows: EvalAgentRows): EvalAgentMatch {
       unlinked.push(unlinkedOf(candidate, "no agent found"));
     }
   }
-  return { links, unlinked };
+  return { links, unlinked, unreadableEvalRuns };
 }
 
-/** Each eval's agents, keyed by organization and eval id, from the eval runs that stamped it. */
-function runAgentsByEval(
-  evalRuns: ReadonlyArray<StoredRow>,
-): Map<string, Set<string>> {
+/**
+ * Each eval's agents, keyed by organization and eval id, from the eval runs
+ * that stamped it, and the ids of the eval run rows that did not decode.
+ */
+function runAgentsByEval(evalRuns: ReadonlyArray<StoredRow>): {
+  agents: Map<string, Set<string>>;
+  unreadable: string[];
+} {
   const agents = new Map<string, Set<string>>();
+  const unreadable: string[] = [];
   for (const row of evalRuns) {
     let run: FrozenEvalRun;
     try {
       run = fromBinary(EvalRunDesc, row.data);
     } catch {
+      unreadable.push(row.id);
       continue;
     }
     const org = run.metadata?.org ?? "";
@@ -353,7 +366,7 @@ function runAgentsByEval(
       agents.set(key, set);
     }
   }
-  return agents;
+  return { agents, unreadable };
 }
 
 function linkOf(candidate: Candidate, agentId: string): EvalAgentLink {
@@ -397,11 +410,16 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** The step's one or two log lines: how many it linked, and the unlinked, capped. */
+/**
+ * The step's log lines: how many it linked, the unlinked (capped), and the
+ * eval run rows it could not read (capped), which a link by runs did not
+ * count.
+ */
 export function reportEvalAgents(
   logger: StoreLogger,
   linked: number,
   unlinked: ReadonlyArray<EvalUnlinked>,
+  unreadableEvalRuns: ReadonlyArray<string> = [],
 ): void {
   if (linked > 0) {
     logger.info("evals linked to their agent", { count: linked });
@@ -412,6 +430,15 @@ export function reportEvalAgents(
       {
         count: unlinked.length,
         sample: unlinked.slice(0, SAMPLE_LIMIT),
+      },
+    );
+  }
+  if (unreadableEvalRuns.length > 0) {
+    logger.warn(
+      "eval runs that could not be read were left out of linking evals by their runs",
+      {
+        count: unreadableEvalRuns.length,
+        sample: unreadableEvalRuns.slice(0, SAMPLE_LIMIT),
       },
     );
   }
@@ -436,10 +463,12 @@ export function reportWrites(
         reason: "changed while linking",
       }),
     );
-  reportEvalAgents(logger, match.links.length - lost.length, [
-    ...match.unlinked,
-    ...lost,
-  ]);
+  reportEvalAgents(
+    logger,
+    match.links.length - lost.length,
+    [...match.unlinked, ...lost],
+    match.unreadableEvalRuns,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -461,7 +490,7 @@ export async function linkEvalsToAgentsPostgres(
   const names = await client.query<AgentName>(
     `SELECT n.org, n.name, n.id FROM resource_names n
        JOIN resources r ON r.kind = n.kind AND r.id = n.id
-      WHERE n.kind = $1`,
+      WHERE n.kind = $1 AND n.state = 'current'`,
     [AGENT_KIND],
   );
   const runs = await client.query<{ id: string; data: Buffer }>(
@@ -504,7 +533,7 @@ export function linkEvalsToAgentsSqlite(
     .prepare(
       `SELECT n.org AS org, n.name AS name, n.id AS id FROM resource_names n
          JOIN resources r ON r.kind = n.kind AND r.id = n.id
-        WHERE n.kind = ?`,
+        WHERE n.kind = ? AND n.state = 'current'`,
     )
     .all(AGENT_KIND) as unknown as AgentName[];
   const runs = db

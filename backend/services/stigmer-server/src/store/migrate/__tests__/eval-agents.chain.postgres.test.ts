@@ -107,7 +107,7 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
       });
       expect(logger.warn).toHaveBeenCalledTimes(1);
       expect(logger.warn.mock.calls[0]?.[1]).toEqual({
-        count: 3,
+        count: 4,
         sample: UNLINKED,
       });
 

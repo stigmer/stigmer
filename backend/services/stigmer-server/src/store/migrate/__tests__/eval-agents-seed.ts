@@ -58,6 +58,17 @@ export function seedRows(): SeedRow[] {
         },
       }),
     ),
+    ...SCENARIO.previousNames.map(
+      (name): SeedRow => ({
+        table: "resource_names",
+        values: {
+          kind: "agent",
+          ...name,
+          state: "previous",
+          claimed_at: PROVEN_AT,
+        },
+      }),
+    ),
     ...SCENARIO.deletions.map(
       (deletion): SeedRow => ({
         table: "organization_deletions",
@@ -132,7 +143,7 @@ export function expectRaced(
   });
   expect(warn).toHaveBeenCalledTimes(1);
   expect(warn.mock.calls[0]?.[1]).toEqual({
-    count: 4,
+    count: 5,
     sample: [
       ...UNLINKED,
       {

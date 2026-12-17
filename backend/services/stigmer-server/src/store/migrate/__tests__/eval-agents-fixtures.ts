@@ -11,7 +11,9 @@
  * - `split` was run on two agents, so it belongs to neither;
  * - `reviewer-more` was run only on reviewer, whose evals the name match
  *   already holds, so it is left: one set of evals per agent;
- * - `gone-evals` names an agent that was deleted (its name is still held).
+ * - `gone-evals` names an agent that was deleted (its name is still held);
+ * - `formerly-evals` names a name writer was renamed away from, which
+ *   names nothing.
  * In `dying`, whose deletion was accepted, `x-evals` is left to the purge
  * and not reported. In `paused`, whose deletion is only pending, `y-evals`
  * is linked like any.
@@ -57,6 +59,26 @@ export function evalRow(
   };
 }
 
+/** A stored eval run of a plugin on the built-in assistant that stamped each of `evalIds`. */
+export function pluginEvalRunRow(
+  id: string,
+  org: string,
+  pluginId: string,
+  evalIds: ReadonlyArray<string>,
+): StoredRow {
+  return {
+    id,
+    data: toBinary(
+      EvalRunSchema,
+      create(EvalRunSchema, {
+        metadata: { id, org, slug: id, name: id },
+        spec: { subject: { case: "pluginId", value: pluginId } },
+        status: { evals: evalIds.map((evalId) => ({ evalId })) },
+      }),
+    ),
+  };
+}
+
 /** A stored eval run on `agentId` that stamped each of `evalIds`. */
 export function evalRunRow(
   id: string,
@@ -93,6 +115,7 @@ export const SCENARIO = {
     evalRow("evs_01ee", "acme", "gone-evals"),
     evalRow("evs_01ff", "dying", "x-evals"),
     evalRow("evs_01gg", "paused", "y-evals"),
+    evalRow("evs_01hh", "acme", "formerly-evals"),
   ],
   /** Agents that still have a row, with their organization. */
   agents: [
@@ -112,6 +135,10 @@ export const SCENARIO = {
     { org: "acme", name: "gone", id: GONE },
     { org: "dying", name: "x", id: X_AGENT },
     { org: "paused", name: "y", id: Y_AGENT },
+  ] satisfies AgentName[],
+  /** Names agents were renamed away from: held for a while, naming nothing. */
+  previousNames: [
+    { org: "acme", name: "formerly", id: WRITER },
   ] satisfies AgentName[],
   evalRuns: [
     evalRunRow("evr_01aa", "acme", WRITER, ["evs_01bb"]),
@@ -135,6 +162,7 @@ export const LINKED: Readonly<Record<string, string>> = {
   evs_01ee: "",
   evs_01ff: "",
   evs_01gg: Y_AGENT,
+  evs_01hh: "",
 };
 
 /** The evals the warning names, in the order it names them. */
@@ -158,6 +186,13 @@ export const UNLINKED = [
     slug: "gone-evals",
     id: "evs_01ee",
     digest: digestOf("evs_01ee"),
+    reason: "no agent found",
+  },
+  {
+    org: "acme",
+    slug: "formerly-evals",
+    id: "evs_01hh",
+    digest: digestOf("evs_01hh"),
     reason: "no agent found",
   },
 ] as const;

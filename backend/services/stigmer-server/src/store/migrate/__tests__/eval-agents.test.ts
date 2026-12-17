@@ -3,7 +3,9 @@
  * existed to their agent (../eval-agents.ts), over rows built with the live
  * types: who each eval belongs to (by name, by its eval runs, none when the
  * runs split or the agent is gone, one set per agent with name matches
- * first, an accepted deletion left to the purge), that a linked row keeps
+ * first, an accepted deletion left to the purge), how eval runs count (a
+ * plugin's run splits an eval, a stamp with no eval id counts nothing, a
+ * run row that does not decode is left out and named), that a linked row keeps
  * every other field it held, that a second run links nothing, that a row
  * which does not decode is reported and left, and that the release before
  * the field reads a linked row and writes it back with the link intact.
@@ -39,6 +41,7 @@ import {
   evalRow,
   evalRunRow,
   liveAgentNames,
+  pluginEvalRunRow,
 } from "./eval-agents-fixtures.js";
 
 function scenarioRows(
@@ -135,6 +138,46 @@ describe("matchEvalAgents", () => {
     expect(matchEvalAgents(rows).links).toEqual([]);
   });
 
+  it("counts a plugin's run, so an eval also run by a plugin is no agent's alone", () => {
+    const rows: EvalAgentRows = {
+      ...scenarioRows([evalRow("evs_06aa", "acme", "mixed")]),
+      evalRuns: [
+        evalRunRow("evr_06aa", "acme", WRITER, ["evs_06aa"]),
+        pluginEvalRunRow("evr_06bb", "acme", "plg_01jf", ["evs_06aa"]),
+      ],
+    };
+    const match = matchEvalAgents(rows);
+    expect(match.links).toEqual([]);
+    expect(match.unlinked.map((row) => [row.id, row.reason])).toEqual([
+      ["evs_06aa", "no agent found"],
+    ]);
+  });
+
+  it("counts nothing for a stamp that names no eval", () => {
+    const rows: EvalAgentRows = {
+      ...scenarioRows([evalRow("", "acme", "blank")]),
+      evalRuns: [evalRunRow("evr_07aa", "acme", WRITER, [""])],
+    };
+    const match = matchEvalAgents(rows);
+    expect(match.links).toEqual([]);
+    expect(match.unlinked.map((row) => row.reason)).toEqual(["no agent found"]);
+  });
+
+  it("leaves out an eval run row that does not decode, and names it", () => {
+    const rows: EvalAgentRows = {
+      ...scenarioRows([evalRow("evs_08aa", "acme", "nightly")]),
+      evalRuns: [
+        evalRunRow("evr_08aa", "acme", WRITER, ["evs_08aa"]),
+        { id: "evr_08bb", data: new Uint8Array([0xff, 0xff, 0xff]) },
+      ],
+    };
+    const match = matchEvalAgents(rows);
+    expect(match.links.map((link) => [link.eval.id, link.agentId])).toEqual([
+      ["evs_08aa", WRITER],
+    ]);
+    expect(match.unreadableEvalRuns).toEqual(["evr_08bb"]);
+  });
+
   it("reports a row that does not decode and leaves it", () => {
     const broken: StoredRow = {
       id: "evs_04aa",
@@ -184,6 +227,20 @@ describe("reportEvalAgents", () => {
     const [, fields] = logger.warn.mock.calls[0]!;
     expect(fields).toMatchObject({ count: 12 });
     expect((fields as { sample: unknown[] }).sample).toHaveLength(10);
+  });
+
+  it("names the eval run rows it could not read in a warning of their own", () => {
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+    } satisfies StoreLogger;
+    reportEvalAgents(logger, 1, [], ["evr_08bb"]);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      "eval runs that could not be read were left out of linking evals by their runs",
+      { count: 1, sample: ["evr_08bb"] },
+    );
   });
 
   it("logs nothing when there was nothing to link", () => {
