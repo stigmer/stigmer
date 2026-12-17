@@ -56,7 +56,7 @@ export interface FollowUpInputProps {
   readonly context?: ComposerContext;
   /** The hint line under the composer, in place of the default. */
   readonly hint?: string;
-  /** Told whether the composer holds a draft, so Ctrl+C on an empty one can mean leave. */
+  /** Reports whether the composer has a draft or an open history search that consumes Ctrl+C. */
   readonly onDraftChange?: (hasDraft: boolean) => void;
   /** Whether Esc twice clears the draft; off while Esc stops a working turn. Defaults to `true`. */
   readonly escapeClears?: boolean;
@@ -232,6 +232,14 @@ export function FollowUpInput({
     setSearch((current) => current && { text: current.text + text, offset: 0 });
   };
 
+  const recallSearch = (index: number | undefined): void => {
+    if (index !== undefined) {
+      setWalk({ index, draft: walk.index === undefined ? buffer.text : walk.draft });
+      setBuffer(bufferOf(entries[index]!));
+    }
+    setSearch(undefined);
+  };
+
   // Search owns the text field's keys before the menu or help can see them.
   const intercept = (input: string, key: Key): boolean => {
     // The press may have already closed search before Ink delivers the release.
@@ -246,17 +254,18 @@ export function FollowUpInput({
       } else if (reverse) {
         setSearch((current) => current && { ...current, offset: Math.min(current.offset + 1, Math.max(0, matches.length - 1)) });
       } else if (plainKey && key.return) {
-        if (matchIndex !== undefined && match !== undefined) {
-          setWalk({ index: matchIndex, draft: walk.index === undefined ? buffer.text : walk.draft });
-          setBuffer(bufferOf(match));
-        }
-        setSearch(undefined);
+        recallSearch(matchIndex);
       } else if (plainKey && key.backspace) {
         setSearch((current) => current && { text: [...current.text].slice(0, -1).join(""), offset: 0 });
       } else if (!key.ctrl && !altModifier && !key.tab && !key.return) {
         // A terminal without bracketed paste can deliver several lines as text.
-        const text = input.length > 1 ? input.replace(/\r\n?|\n/g, " ") : input;
-        if (text !== "" && !/\p{Cc}/u.test(text)) appendSearchText(text);
+        const entered = input.endsWith("\r");
+        const chunk = entered ? input.slice(0, -1) : input;
+        const text = input.length > 1 ? chunk.replace(/\r\n?|\n/g, " ") : chunk;
+        if (text !== "" && !/\p{Cc}/u.test(text)) {
+          if (entered) recallSearch(matchHistory(entries, searchText + text)[0]);
+          else appendSearchText(text);
+        }
       }
       return true;
     }

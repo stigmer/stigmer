@@ -348,7 +348,7 @@ Up and Down recall earlier messages; Ctrl+C clears a draft.
     hint: { type: "string", description: "The hint line under the composer, in place of the default." },
     isSubmitting: { type: "boolean", description: "Shows a \"sending\" indicator; the draft stays." },
     mode: { type: "\"agent\" | \"plan\"", description: "Current interaction mode. Shown in the default hint line." },
-    onDraftChange: { type: "(hasDraft: boolean) => void", description: "Told whether the composer holds a draft, so Ctrl+C on an empty one can mean leave." },
+    onDraftChange: { type: "(hasDraft: boolean) => void", description: "Reports whether the composer has a draft or an open history search that consumes Ctrl+C." },
     onSubmit: { type: "(message: string, attach?: CompletionAttachment) => void", description: "Called with the message the person sends, and what its completions attach.", required: true },
     placeholder: { type: "string", description: "Placeholder text. Default: \"Reply...\"" },
   }}

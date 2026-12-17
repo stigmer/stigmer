@@ -161,6 +161,15 @@ describe("INK-08 the composer takes several lines, paste, and history", () => {
     expect(lastFrame()).toContain("Reply...");
   });
 
+  it("recalls a match when the query and Enter arrive together", async () => {
+    const history: PromptHistory = { load: () => ["billing test", "other"], append: vi.fn() };
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={onSubmit} composer={{ history }} />);
+    await type(stdin, CTRL_R, "billing\r");
+    expect(lastFrame()).toContain("❯ billing test");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("takes unbracketed pasted lines as spaces and ignores a standalone line feed", async () => {
     const history: PromptHistory = { load: () => ["two lines"], append: vi.fn() };
     const { stdin, lastFrame } = render(<FollowUpInput onSubmit={vi.fn()} composer={{ history }} />);

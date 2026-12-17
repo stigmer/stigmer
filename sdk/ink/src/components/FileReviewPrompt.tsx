@@ -20,7 +20,7 @@ import {
   fileDisplayPath,
   kindLetter,
 } from "../file-review.js";
-import { useKeyClaim } from "../app/key-owner.js";
+import { useKeyClaimWithAvailability } from "../app/key-owner.js";
 import { FileLineStats } from "./FileReviewAtoms.js";
 import { FileDiffBody } from "./FileDiffBody.js";
 import { useInkTheme, useRoles, type InkRole } from "../theme.js";
@@ -113,7 +113,7 @@ export function FileReviewPrompt({
   const role = useRoles();
   const [perFile, setPerFile] = useState(false);
   // The per-file view owns the keyboard: Esc leaves it rather than stopping the turn.
-  useKeyClaim(perFile && isActive && !finalizing);
+  const keysAvailable = useKeyClaimWithAvailability(perFile && isActive && !finalizing);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const files = fileReviewSet.files;
@@ -201,7 +201,7 @@ export function FileReviewPrompt({
 
   useInput(
     (input, key) => {
-      if (busy) return;
+      if (busy || !keysAvailable || key.ctrl || key.meta || key.super || key.hyper || key.eventType === "release") return;
 
       if (perFile) {
         if (key.escape) {
