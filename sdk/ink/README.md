@@ -50,6 +50,7 @@ On a terminal, the session takes the keys a person expects from a terminal agent
 | Enter | Send the message |
 | `\` then Enter, Ctrl+J, Alt+Enter | Start a new line (Shift+Enter too, where the terminal reports it) |
 | Up, Down | Move between the message's lines, then through earlier messages |
+| Ctrl+R | Search earlier messages. Press again for an older match, Enter to edit, or Esc or Ctrl+C to cancel |
 | Esc | Stop the agent's turn; a second Esc while it stops ends it now |
 | Ctrl+C | Clear the message; on an empty one, it says the agent keeps working and how to come back, and a second press within two seconds leaves |
 | Shift+Tab, Ctrl+T | Switch plan and agent mode |

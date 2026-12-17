@@ -4,7 +4,8 @@
 //
 // - History: Up from the first row goes back an entry, Down from the last row
 //   forward, and past the newest entry the draft comes back as it was left.
-//   Consecutive duplicates are kept once.
+//   Consecutive duplicates are kept once. Reverse search matches substrings
+//   without regard to case and keeps the newest index of each matching entry.
 // - Paste: over 800 characters or three lines collapses to "[Pasted text #1
 //   +42 lines]", which edits as one character and is sent as the full text;
 //   a smaller paste goes in as typed, line breaks kept.
@@ -45,6 +46,21 @@ export function stepHistory(
   const index = walk.index + 1;
   if (index >= entries.length) return { walk: NO_WALK, text: walk.draft };
   return { walk: { ...walk, index }, text: entries[index]! };
+}
+
+/** Original indices of unique matches, newest first. An empty query selects nothing. */
+export function matchHistory(entries: readonly string[], query: string): readonly number[] {
+  if (query === "") return [];
+  const needle = query.toLowerCase();
+  const seen = new Set<string>();
+  const matches: number[] = [];
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index]!;
+    if (seen.has(entry) || !entry.toLowerCase().includes(needle)) continue;
+    seen.add(entry);
+    matches.push(index);
+  }
+  return matches;
 }
 
 /** `entries` with `entry` kept as the newest, unless it repeats the newest; at most `limit` kept. */

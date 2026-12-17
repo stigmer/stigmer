@@ -247,6 +247,27 @@ describe("SessionView — a loaded conversation", () => {
     }
   });
 
+  it("keeps history search keys out of file review", async () => {
+    const reviewFileChanges = vi.fn(async () => {});
+    conversation = makeConversation({
+      fileReviewSets: [reviewSet([{ id: "a", path: "one.ts" }])],
+      reviewFileChanges,
+    });
+    const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    for (const key of ["\u0012", "\u0012", "a", "r", "f", "k", "d"]) {
+      stdin.write(key);
+      await settle();
+    }
+    expect(lastFrame()).toContain("(reverse search) 'arfkd'");
+    expect(reviewFileChanges).not.toHaveBeenCalled();
+    stdin.write("\u0003");
+    await settle();
+    stdin.write("a");
+    await settle();
+    expect(reviewFileChanges).toHaveBeenCalledTimes(1);
+  });
+
   it("makes the review prompt yield to a waiting tool use", () => {
     conversation = makeConversation({
       asks: [waitingToolUse("write_file")],
