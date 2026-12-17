@@ -135,7 +135,10 @@ test("a created cluster's every node pulls Docker Hub's images from Google's cop
         );
       }
       assert.equal(stdin("test-worker"), DOCKER_HUB_MIRROR_HOSTS);
-      assert.ok(logged.some((line) => line.includes("mirror.gcr.io") && line.includes("test-control-plane, test-worker")), logged.join("\n"));
+      assert.deepEqual(logged, [
+        `kind create cluster ${cluster.name}`,
+        "Docker Hub's images pulled through mirror.gcr.io first, Docker Hub second, on test-control-plane, test-worker",
+      ]);
     } finally {
       await cluster.stop();
     }
