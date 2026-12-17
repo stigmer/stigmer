@@ -18,7 +18,7 @@
  */
 import { connect } from "node:http2";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLogger } from "../../../boot/logger.js";
 import type {
@@ -66,6 +66,7 @@ afterEach(async () => {
 /** A unified port with the lane installed (or not), listening on loopback. */
 async function serve(options: {
   readonly lane: boolean;
+  readonly laneLogger?: typeof logger;
   readonly authentication?: PlatformMcpAuthentication;
   readonly listening?: boolean;
 }): Promise<string> {
@@ -78,7 +79,7 @@ async function serve(options: {
     ...(options.lane
       ? {
           platformMcpLane: createPlatformMcpLane({
-            logger,
+            logger: options.laneLogger ?? logger,
             backendPort: () =>
               options.listening === false ? undefined : bound,
             authentication: options.authentication ?? { required: false },
@@ -132,6 +133,17 @@ async function toolNames(response: Response): Promise<string[]> {
 }
 
 describe("platform MCP lane: routing", () => {
+  it("sends roster announcements to the host at debug level", async () => {
+    const laneLogger = { ...logger, debug: vi.fn(), info: vi.fn() };
+    const base = await serve({ lane: true, laneLogger });
+    await post(`${base}/v1/mcp/memory`, TOOLS_LIST);
+    expect(laneLogger.debug).toHaveBeenCalledWith(
+      expect.stringContaining("tools registered"),
+      expect.anything(),
+    );
+    expect(laneLogger.info).not.toHaveBeenCalled();
+  });
+
   it("serves each platform roster with the prefix stripped, a query kept", async () => {
     const base = await serve({ lane: true });
     expect(

@@ -38,9 +38,8 @@
  * - HTTP/1.1 only. The package's handler takes Node's HTTP/1.1 request
  *   shapes, and an MCP client speaks HTTP/1.1 to a cleartext URL; an
  *   HTTP/2 request is answered 505 with a sentence.
- * - The package logs through a process-wide logger of its own, to stderr;
- *   the lane sets it to JSON at `warn`, so its roster lines stay out of the
- *   server's log and its failures do not.
+ * - This lane uses the server logger. Roster announcements go to debug
+ *   so they stay out of the usual server log.
  *
  * Proven by __tests__/lane.test.ts.
  */
@@ -48,7 +47,6 @@ import { IncomingMessage, ServerResponse } from "node:http";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
-  configureLogger,
   createMcpHttpHandler,
   type BearerVerdict,
   type McpHttpHandler,
@@ -97,8 +95,13 @@ export function createPlatformMcpLane(
   let handler: McpHttpHandler | undefined;
   const handlerFor = (port: number): McpHttpHandler => {
     if (handler === undefined) {
-      configureLogger({ level: "warn", format: "json" });
       handler = (options.createHandler ?? createMcpHttpHandler)({
+        logger: {
+          debug: (message, fields) => options.logger.debug(message, fields),
+          info: (message, fields) => options.logger.debug(message, fields),
+          warn: (message, fields) => options.logger.warn(message, fields),
+          error: (message, fields) => options.logger.error(message, fields),
+        },
         target: { serverAddress: `127.0.0.1:${port}`, apiKey: "" },
         authRequired: options.authentication.required,
         oauth: {

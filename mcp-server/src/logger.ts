@@ -1,11 +1,16 @@
-// Process-wide structured logger for mcp-server-stigmer.
+// Default and handler-scoped loggers for mcp-server-stigmer.
 //
-// All output goes to stderr: in stdio transport mode, stdout is reserved for
+// Default output goes to stderr: in stdio transport mode, stdout is reserved for
 // the MCP JSON-RPC stream, so any stray stdout write would corrupt the
 // protocol.
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 export type LogFormat = "text" | "json";
+
+type HostLogger = Record<LogLevel, (message: string, fields?: Record<string, unknown>) => void>;
+export const handlerLogger = new AsyncLocalStorage<HostLogger | undefined>();
 
 const LEVEL_ORDER: Record<LogLevel, number> = { debug: 0, info: 1, warn: 2, error: 3 };
 
@@ -25,6 +30,15 @@ export function configureLogger(opts: { level: string; format: string }): void {
 }
 
 function emit(level: LogLevel, msg: string, fields?: Record<string, unknown>): void {
+  const host = handlerLogger.getStore();
+  if (host) {
+    try {
+      host[level](msg, fields);
+    } catch {
+      // A host logging failure must never change the request's outcome.
+    }
+    return;
+  }
   if (LEVEL_ORDER[level] < LEVEL_ORDER[minLevel]) return;
 
   if (format === "json") {
