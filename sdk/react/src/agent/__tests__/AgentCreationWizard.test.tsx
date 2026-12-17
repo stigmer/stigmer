@@ -123,7 +123,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
     expect(name.getAttribute("aria-describedby")).toBe(said.id);
     expect(name.getAttribute("aria-invalid")).toBe("true");
     expect(box("Slug").getAttribute("aria-invalid")).toBeNull();
-    expect(document.activeElement).toBe(name);
+    await waitFor(() => expect(document.activeElement).toBe(name));
 
     expect(name.value).toBe("Variance Reporter");
     expect(box("Description").value).toBe("Reads the ledger");
@@ -143,7 +143,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
     expect(box("Slug").getAttribute("aria-describedby")).toBe(said.id);
     expect(box("Slug").getAttribute("aria-invalid")).toBe("true");
     expect(box("Name").getAttribute("aria-invalid")).toBeNull();
-    expect(document.activeElement).toBe(box("Slug"));
+    await waitFor(() => expect(document.activeElement).toBe(box("Slug")));
   });
 
   it("says it under the name when the person emptied the slug, since the name then makes it", async () => {
