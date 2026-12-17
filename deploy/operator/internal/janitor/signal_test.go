@@ -5,7 +5,9 @@
 // what is left has nothing to remove it. So the two orders that could write
 // one are forced here, not hoped for: a Stigmer created while a sweep is
 // running, and a Stigmer deleted while the controller is still installing
-// for it. The rest pins what each answer says, that a failed sweep takes a
+// for it. A third order is forced beside them, because it broke a running
+// install: a sweep that has found no Stigmer must remove nothing a walk for
+// a new one installs meanwhile. The rest pins what each answer says, that a failed sweep takes a
 // True away, that the operator's log is complete before the answer is given,
 // and that nothing is written while nothing changed. What a real API server
 // and its Deployment controller do with the condition is the controller
@@ -241,6 +243,38 @@ func TestAStigmerCreatedDuringASweepIsNeverSafeToUninstall(t *testing.T) {
 	both.Wait()
 
 	wantCondition(t, h, corev1.ConditionFalse, "StigmerExists", "Stigmer stigmer/second exists; delete it first")
+}
+
+// TestASweepThatFoundNoStigmerRemovesNothingAWalkInstalls forces the order
+// that broke a running install: a sweep has listed no Stigmer, a first
+// Stigmer is declared, and its walk installs CloudNativePG while the sweep
+// is still going. A sweep that went on would delete what the walk put in,
+// and the new database would never take a backup.
+func TestASweepThatFoundNoStigmerRemovesNothingAWalkInstalls(t *testing.T) {
+	ctx := context.Background()
+	h := newHeldSweep(t, operatorDeployment(operatorNamespace, "stigmer-operator"))
+	j := newJanitor(h)
+
+	h.armed.Store(true)
+	var both sync.WaitGroup
+	both.Add(2)
+	go func() { defer both.Done(); j.Pass(ctx) }()
+	<-h.reached
+	st := aStigmer("stigmer", "stigmer")
+	create(t, h, st)
+	go func() {
+		defer both.Done()
+		done := hold(t, j, st)
+		create(t, h, definition(render.CNPGClusterCRD))
+		done()
+	}()
+	settle()
+	close(h.released)
+	both.Wait()
+
+	if err := h.Get(ctx, client.ObjectKey{Name: render.CNPGClusterCRD}, definition(render.CNPGClusterCRD)); err != nil {
+		t.Errorf("the walk's CloudNativePG went with the sweep: %v", err)
+	}
 }
 
 func TestAStigmerDeletedDuringItsWalkIsNotSafeToUninstallUntilTheWalkEnds(t *testing.T) {
