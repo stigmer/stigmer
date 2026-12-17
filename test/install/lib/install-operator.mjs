@@ -43,6 +43,14 @@ export const OPERATOR_IMAGE = `${IMAGE_REGISTRY}/stigmer-operator:${SOURCE_TAG}`
 /** The namespace and release the operator is installed under. */
 export const OPERATOR_NAMESPACE = "stigmer-system";
 const OPERATOR_RELEASE = "stigmer-operator";
+/**
+ * Where the operator runs CloudNativePG and the Barman Cloud backup plugin,
+ * and their Deployments (deploy/operator/internal/manifests/cloudnative-pg
+ * and barman-cloud).
+ */
+const CNPG_NAMESPACE = "cnpg-system";
+const CNPG_CONTROLLER = "cnpg-controller-manager";
+const BACKUP_PLUGIN = "barman-cloud";
 /** The condition on the operator's Deployment that says it can be uninstalled (deploy/operator/api/v1/safe_to_uninstall.go). */
 const SAFE_TO_UNINSTALL = "stigmer.ai/SafeToUninstall";
 /** The product's ports, forwarded to the same numbers on this host. */
@@ -258,6 +266,25 @@ export function createStigmer(cluster, { namespace, name = "stigmer", log }) {
         "--- the operator's log ---",
         cluster.kubectlQuiet(["-n", OPERATOR_NAMESPACE, "logs", `deployment/${OPERATOR_RELEASE}`, "--tail=200"]).stdout ?? "",
       ];
+      // What the database's backups need. A backup that could never be
+      // created says why only here: its own object (or that the cluster no
+      // longer serves its kind), CloudNativePG's definitions (a half-removed
+      // install), and the two controllers' logs. Their read failing is itself
+      // the finding, so it is printed.
+      const backups = cluster.kubectlQuiet(["-n", namespace, "get", "backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io"]);
+      out.push("--- the namespace's database backups ---", backups.stdout ?? "", backups.stderr ?? "");
+      const definitions = cluster.kubectlQuiet(["get", "crd", "-o", "name"]);
+      const cnpgDefinitions = (definitions.stdout ?? "").split("\n").filter((line) => /\.cnpg\.io$/.test(line));
+      out.push("--- CloudNativePG's definitions ---", cnpgDefinitions.join("\n"), definitions.stderr ?? "");
+      // A byo database is the person's own, with no cnpg-system: skipped
+      // when there is no such Deployment, as the previous containers below.
+      for (const [title, deployment] of [
+        ["CloudNativePG's log", CNPG_CONTROLLER],
+        ["the Barman Cloud plugin's log", BACKUP_PLUGIN],
+      ]) {
+        const logs = cluster.kubectlQuiet(["-n", CNPG_NAMESPACE, "logs", `deployment/${deployment}`, "--tail=200"]);
+        if (logs.status === 0) out.push(`--- ${title} ---`, logs.stdout ?? "");
+      }
       // Any container that restarted, with the log of the run before: a
       // restart elsewhere (Temporal's services) says why only there.
       const pods = cluster.kubectlQuiet(["-n", namespace, "get", "pods", "-o", "json"]);

@@ -9,8 +9,11 @@
 // walk installs what a sweep looks for, so a sweep beside one could find
 // nothing, while the walk went on installing for a Stigmer already deleted,
 // and the condition would say it is safe to uninstall with something left
-// behind. The cost is that a walk waits for at most one sweep, and a sweep
-// for at most one walk.
+// behind. Worse, a sweep that has already found no Stigmer goes on to remove
+// what a walk for a newly declared one is installing, and the new database
+// never takes a backup: so the lock holds the whole sweep, not just the
+// condition it writes. The cost is that a walk waits for at most one sweep,
+// and a sweep for at most one walk.
 
 package janitor
 
