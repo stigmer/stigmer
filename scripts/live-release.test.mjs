@@ -57,3 +57,13 @@ test("the command line: the decision's lines on stdout and exit 0, a skip exits 
     assert.throws(() => execFileSync("node", [SCRIPT, ...args], { stdio: "pipe" }), (error) => error.status === code, args.join(" "));
   }
 });
+
+test("only a setup guide that updates the marketplace and the plugin starts with an old plugin", () => {
+  const script = fileURLToPath(new URL("./guide-updates-plugin.mjs", import.meta.url));
+  const decide = (input) => execFileSync(process.execPath, [script], { input, encoding: "utf8" }).trim();
+  const install = "claude plugin install stigmer --marketplace stigmer/coding-agent-plugin";
+  const refresh = "claude plugin marketplace update stigmer";
+  assert.equal(decide(install), "stale-plugin=false");
+  assert.equal(decide(refresh), "stale-plugin=false");
+  assert.equal(decide(`${refresh}\nclaude plugin update stigmer@stigmer`), "stale-plugin=true");
+});
