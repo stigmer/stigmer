@@ -118,9 +118,9 @@ export interface AgentPage {
   readonly takesVisibility?: boolean;
 }
 
-/** What the Evals tab's Run evals form offers: the organization's evals and plugins; and the agent's eval runs, none unless a scene names them. */
+/** What the Evals tab's Run evals form offers: the agent's own evals (`null` when it has none) and the organization's plugins; and the agent's eval runs, none unless a scene names them. */
 export interface AgentEvals {
-  readonly evals: readonly Eval[];
+  readonly evals: Eval | null;
   readonly plugins: readonly Plugin[];
   readonly evalRuns?: readonly EvalRun[];
 }
@@ -188,7 +188,12 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       });
     }
     if (evals !== undefined) {
-      router.service(EvalQueryController, { list: () => ({ entries: [...evals.evals], nextPageToken: "" }) });
+      router.service(EvalQueryController, {
+        getByAgent: () => {
+          if (evals.evals === null) throw new ConnectError("the agent has no evals yet", Code.NotFound);
+          return evals.evals;
+        },
+      });
       router.service(PluginQueryController, { list: () => ({ entries: [...evals.plugins], nextPageToken: "" }) });
       if (quality === undefined) {
         const evalRuns = evals.evalRuns ?? [];

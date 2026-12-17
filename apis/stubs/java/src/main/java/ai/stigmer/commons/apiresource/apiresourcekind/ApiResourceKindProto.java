@@ -79,7 +79,7 @@ public final class ApiResourceKindProto extends com.google.protobuf.GeneratedFil
       "ier_unspecified\020\000\022\017\n\013open_source\020\001\022\016\n\ncl" +
       "oud_only\020\002\022\016\n\nenterprise\020\003*A\n\017PlatformId" +
       "Value\022!\n\035platform_id_value_unspecified\020\000" +
-      "\022\013\n\007stigmer\020\001*\342!\n\017ApiResourceKind\022\035\n\031api" +
+      "\022\013\n\007stigmer\020\001*\330 \n\017ApiResourceKind\022\035\n\031api" +
       "_resource_kind_unknown\020\000\022[\n\024api_resource" +
       "_version\020\001\032A\252\377+=\010\001\020\001\032\022ApiResourceVersion" +
       "\"\024API Resource Version*\003ver8\001@\002J\004\010\005\020\004\0220\n" +
@@ -166,38 +166,34 @@ public final class ApiResourceKindProto extends com.google.protobuf.GeneratedFil
       "8\001@\001J\036\010\003\020\004\032\030\n\005agent\022\005agent\032\010agent_id\022s\n\010" +
       "eval_run\020A\032e\252\377+a\010\001\020\001\032\007EvalRun\"\010Eval Run*" +
       "\003evr8\001@\001J?\010\002\020\004\"\032\n\005agent\022\005agent\032\010agent_id" +
-      " \001\"\035\n\006plugin\022\006plugin\032\tplugin_id \001\022\322\001\n\004ev" +
-      "al\020B\032\307\001\252\377+\302\001\010\001\020\001\032\004Eval\"\004Eval*\003evs0\0018\001@\001J" +
-      "\244\001\010\002\020\001*\004\030\001 \001:\002\001\004B\001\004JS\010\001\022OEverything, inc" +
-      "luding pushing versions, deleting it and" +
-      " deciding who has accessJ<\010\004\0228See its ca" +
-      "ses and download any version; cannot cha" +
-      "nge it\022\341\001\n\013environment\020C\032\317\001\252\377+\312\001\010\001\020\001\032\013En" +
-      "vironment\"\013Environment*\003env8\001@\001J\240\001\010\002\020\001*\006" +
-      "\020\001\030\001 \001:\002\001\004B\001\004JA\010\001\022=Everything, including" +
-      " deleting it and deciding who has access" +
-      "JH\010\004\022DUse it for a conversation and see " +
-      "what it contains; cannot change it\022\317\001\n\004f" +
-      "ile\020I\032\304\001\252\377+\277\001\010\001\020\001\032\004File\"\004File*\004file8\001@\001J" +
-      "\242\001\010\002\020\001\" \n\007session\022\007session \001*\nsession_id" +
-      "*\002\030\001:\002\001\004B\001\004JA\010\001\022=Everything, including d" +
-      "eleting it and deciding who has accessJ," +
-      "\010\004\022(See it and download it; cannot chang" +
-      "e it\022-\n\004plan\020F\032#\252\377+\037\010\004\020\001\032\004Plan\"\004Plan*\003pl" +
-      "n8\001@\002J\004\010\005\020\004\022E\n\014subscription\020G\0323\252\377+/\010\004\020\001\032" +
-      "\014Subscription\"\014Subscription*\003sub8\001@\002J\004\010\002" +
-      "\020\004\0226\n\007license\020H\032)\252\377+%\010\004\020\001\032\007License\"\007Lice" +
-      "nse*\003lic8\001@\002J\004\010\005\020\004:\205\001\n\tkind_meta\022!.googl" +
-      "e.protobuf.EnumValueOptions\030\365\277\005 \001(\0132C.ai" +
-      ".stigmer.commons.apiresource.apiresource" +
-      "kind.ApiResourceKindMetaR\010kindMetaB\364\001B\024A" +
-      "piResourceKindProtoP\001\242\002\005ASCAA\252\002.Ai.Stigm" +
-      "er.Commons.Apiresource.Apiresourcekind\312\002" +
-      ".Ai\\Stigmer\\Commons\\Apiresource\\Apiresou" +
-      "rcekind\342\002:Ai\\Stigmer\\Commons\\Apiresource" +
-      "\\Apiresourcekind\\GPBMetadata\352\0022Ai::Stigm" +
-      "er::Commons::Apiresource::Apiresourcekin" +
-      "db\006proto3"
+      " \001\"\035\n\006plugin\022\006plugin\032\tplugin_id \001\022I\n\004eva" +
+      "l\020B\032?\252\377+;\010\001\020\001\032\004Eval\"\004Eval*\003evs0\0018\001@\001J\036\010\002" +
+      "\020\004\"\030\n\005agent\022\005agent\032\010agent_id\022\341\001\n\013environ" +
+      "ment\020C\032\317\001\252\377+\312\001\010\001\020\001\032\013Environment\"\013Environ" +
+      "ment*\003env8\001@\001J\240\001\010\002\020\001*\006\020\001\030\001 \001:\002\001\004B\001\004JA\010\001\022" +
+      "=Everything, including deleting it and d" +
+      "eciding who has accessJH\010\004\022DUse it for a" +
+      " conversation and see what it contains; " +
+      "cannot change it\022\317\001\n\004file\020I\032\304\001\252\377+\277\001\010\001\020\001\032" +
+      "\004File\"\004File*\004file8\001@\001J\242\001\010\002\020\001\" \n\007session\022" +
+      "\007session \001*\nsession_id*\002\030\001:\002\001\004B\001\004JA\010\001\022=E" +
+      "verything, including deleting it and dec" +
+      "iding who has accessJ,\010\004\022(See it and dow" +
+      "nload it; cannot change it\022-\n\004plan\020F\032#\252\377" +
+      "+\037\010\004\020\001\032\004Plan\"\004Plan*\003pln8\001@\002J\004\010\005\020\004\022E\n\014sub" +
+      "scription\020G\0323\252\377+/\010\004\020\001\032\014Subscription\"\014Sub" +
+      "scription*\003sub8\001@\002J\004\010\002\020\004\0226\n\007license\020H\032)\252" +
+      "\377+%\010\004\020\001\032\007License\"\007License*\003lic8\001@\002J\004\010\005\020\004" +
+      ":\205\001\n\tkind_meta\022!.google.protobuf.EnumVal" +
+      "ueOptions\030\365\277\005 \001(\0132C.ai.stigmer.commons.a" +
+      "piresource.apiresourcekind.ApiResourceKi" +
+      "ndMetaR\010kindMetaB\364\001B\024ApiResourceKindProt" +
+      "oP\001\242\002\005ASCAA\252\002.Ai.Stigmer.Commons.Apireso" +
+      "urce.Apiresourcekind\312\002.Ai\\Stigmer\\Common" +
+      "s\\Apiresource\\Apiresourcekind\342\002:Ai\\Stigm" +
+      "er\\Commons\\Apiresource\\Apiresourcekind\\G" +
+      "PBMetadata\352\0022Ai::Stigmer::Commons::Apire" +
+      "source::Apiresourcekindb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

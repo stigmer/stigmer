@@ -7,7 +7,8 @@ package ai.stigmer.agentic.eval.v1;
 
 /**
  * <pre>
- * EvalSpec holds what a push says about the eval's current version.
+ * EvalSpec holds what an agent's evals are for and what their current
+ * version says.
  * </pre>
  *
  * Protobuf type {@code ai.stigmer.agentic.eval.v1.EvalSpec}
@@ -117,8 +118,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * ID of the agent these evals belong to: each agent keeps one set of
-   * evals, and this names it. Empty when no agent is known for them yet;
-   * once set it never changes.
+   * evals, reached through it. Set when the evals are made and never
+   * changed after; the evals are deleted with the agent.
    * </pre>
    *
    * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -140,8 +141,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * ID of the agent these evals belong to: each agent keeps one set of
-   * evals, and this names it. Empty when no agent is known for them yet;
-   * once set it never changes.
+   * evals, reached through it. Set when the evals are made and never
+   * changed after; the evals are deleted with the agent.
    * </pre>
    *
    * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -330,7 +331,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * EvalSpec holds what a push says about the eval's current version.
+   * EvalSpec holds what an agent's evals are for and what their current
+   * version says.
    * </pre>
    *
    * Protobuf type {@code ai.stigmer.agentic.eval.v1.EvalSpec}
@@ -605,8 +607,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Empty when no agent is known for them yet;
-     * once set it never changes.
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -627,8 +629,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Empty when no agent is known for them yet;
-     * once set it never changes.
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -650,8 +652,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Empty when no agent is known for them yet;
-     * once set it never changes.
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -669,8 +671,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Empty when no agent is known for them yet;
-     * once set it never changes.
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
@@ -685,8 +687,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * ID of the agent these evals belong to: each agent keeps one set of
-     * evals, and this names it. Empty when no agent is known for them yet;
-     * once set it never changes.
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
      * </pre>
      *
      * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>

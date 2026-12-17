@@ -13,11 +13,8 @@ from ai.stigmer.agentic.eval.v1 import query_pb2_grpc
 from ai.stigmer.agentic.eval.v1 import io_pb2
 from ai.stigmer.agentic.eval.v1 import spec_pb2
 from ai.stigmer.commons.apiresource import metadata_pb2
-from ai.stigmer.commons.apiresource.apiresourcekind import api_resource_kind_pb2
-from ai.stigmer.commons.apiresource import io_pb2 as apiresource_io_pb2
 
 from ._errors import wrap_error
-from ._types import ResourceRef
 
 
 class EvalClient:
@@ -39,27 +36,15 @@ class EvalClient:
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
+    def remove_case(self, input: io_pb2.RemoveEvalCaseRequest) -> api_pb2.Eval:
+        try:
+            return self._command.removeCase(input)
+        except grpc.RpcError as e:
+            raise wrap_error(e) from e
+
     def create_artifact_upload_url(self, input: io_pb2.CreateEvalArtifactUploadUrlRequest) -> io_pb2.EvalArtifactUploadUrl:
         try:
             return self._command.createArtifactUploadUrl(input)
-        except grpc.RpcError as e:
-            raise wrap_error(e) from e
-
-    def update_visibility(self, input: apiresource_io_pb2.UpdateVisibilityInput) -> api_pb2.Eval:
-        try:
-            return self._command.updateVisibility(input)
-        except grpc.RpcError as e:
-            raise wrap_error(e) from e
-
-    def rename(self, input: apiresource_io_pb2.RenameInput) -> api_pb2.Eval:
-        try:
-            return self._command.rename(input)
-        except grpc.RpcError as e:
-            raise wrap_error(e) from e
-
-    def delete(self, id: str) -> api_pb2.Eval:
-        try:
-            return self._command.delete(io_pb2.EvalId(value=id))
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
@@ -69,31 +54,11 @@ class EvalClient:
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
-    def get_by_reference(self, ref: ResourceRef) -> api_pb2.Eval:
+    def get_by_agent(self, input: io_pb2.AgentEvalsRef) -> api_pb2.Eval:
         try:
-            proto = ref._to_proto()
-            proto.kind = api_resource_kind_pb2.eval
-            return self._query.getByReference(proto)
+            return self._query.getByAgent(input)
         except grpc.RpcError as e:
             raise wrap_error(e) from e
-
-    def list(self, input: io_pb2.ListEvalsRequest) -> io_pb2.EvalList:
-        try:
-            return self._query.list(input)
-        except grpc.RpcError as e:
-            raise wrap_error(e) from e
-
-    def list_all(self, input: io_pb2.ListEvalsRequest) -> Iterator[api_pb2.Eval]:
-        """Every entry of ``list``, page after page: follows ``next_page_token``
-        from the token the input names until the list ends."""
-        request = io_pb2.ListEvalsRequest()
-        request.CopyFrom(input)
-        while True:
-            page = self.list(request)
-            yield from page.entries
-            if not page.next_page_token:
-                return
-            request.page_token = page.next_page_token
 
     def list_versions(self, input: io_pb2.ListEvalVersionsInput) -> io_pb2.ListEvalVersionsResponse:
         try:
@@ -113,19 +78,15 @@ class EvalClient:
                 return
             request.page_token = page.next_page_token
 
-    def download(self, ref: ResourceRef) -> io_pb2.EvalArchive:
+    def download(self, input: io_pb2.AgentEvalsRef) -> io_pb2.EvalArchive:
         try:
-            proto = ref._to_proto()
-            proto.kind = api_resource_kind_pb2.eval
-            return self._query.download(proto)
+            return self._query.download(input)
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
-    def get_download_url(self, ref: ResourceRef) -> io_pb2.EvalArchiveDownloadUrl:
+    def get_download_url(self, input: io_pb2.AgentEvalsRef) -> io_pb2.EvalArchiveDownloadUrl:
         try:
-            proto = ref._to_proto()
-            proto.kind = api_resource_kind_pb2.eval
-            return self._query.getDownloadUrl(proto)
+            return self._query.getDownloadUrl(input)
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 

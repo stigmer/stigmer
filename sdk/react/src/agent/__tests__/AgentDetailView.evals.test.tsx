@@ -32,7 +32,11 @@ function renderView(plugins: readonly string[], onNavigateToRun = vi.fn(), edita
       {
         agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
         evalrun: { listByAgent, get: vi.fn(async () => latest) },
-        eval: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
+        eval: {
+          getByAgent: vi.fn(async () => {
+            throw new StigmerError("not-found", "the agent has no evals", Code.NotFound);
+          }),
+        },
         scoringrule: {
           getByAgent: vi.fn(async () => {
             throw new StigmerError("not-found", "no scoring rule", Code.NotFound);

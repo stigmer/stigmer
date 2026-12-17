@@ -4,7 +4,8 @@ package ai.stigmer.agentic.eval.v1;
 
 import "buf/validate/validate.proto";
 
-// EvalSpec holds what a push says about the eval's current version.
+// EvalSpec holds what an agent's evals are for and what their current
+// version says.
 message EvalSpec {
   // The tag the current version holds, such as "stable" or "v2"; empty when
   // it holds none.
@@ -23,15 +24,15 @@ message EvalSpec {
   ];
 
   // ID of the agent these evals belong to: each agent keeps one set of
-  // evals, and this names it. Empty when no agent is known for them yet;
-  // once set it never changes.
+  // evals, reached through it. Set when the evals are made and never
+  // changed after; the evals are deleted with the agent.
   //
   // @internal
   // A push rebuilds the spec from its request and carries this field over
-  // from the stored eval, so no push clears it. Evals pushed before the
-  // field existed are linked to their agent by the store's schema upgrade
-  // (store/migrate/eval-agents.ts) when one can be found, and keep it empty
-  // otherwise. A push does not name an agent yet, so an eval it makes
-  // starts empty; the same matcher links those once pushes name one.
+  // from the stored eval, so no push clears it. Evals pushed before pushes
+  // named their agent are linked to it by the store's schema upgrades
+  // (store/migrate/eval-agents.ts) when one can be found; one no agent
+  // claimed keeps it empty, is reached by no act, and goes with its
+  // organization.
   string agent_id = 2 [(buf.validate.field).string.max_len = 128];
 }

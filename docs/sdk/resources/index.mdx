@@ -15,7 +15,7 @@ TypeScript, Go, Python and Java, and its types. The types every kind shares are 
 - [Channel](/docs/sdk/resources/channel): A Channel is a way people reach an agent.
 - [Channel App](/docs/sdk/resources/channel-app): A ChannelApp registers your own messaging-platform app (a Slack app or a Meta app with WhatsApp Business access) for serving Slack and WhatsApp channels.
 - [Environment](/docs/sdk/resources/environment): An Environment is a named sandbox setup: the packages installed in every sandbox a conversation using it runs in (`apt`, `cargo`, `gem`, `go`, `npm`, `pip`), and the websites it may reach (`networking`: `unrestricted`, or `limited` to `allowed_hosts`, optionally with the package registries and the agent's MCP servers).
-- [Eval](/docs/sdk/resources/eval): An Eval is a set of test cases for an agent: an `evals/` folder in Claude Code's plugin-eval format, pushed whole.
+- [Eval](/docs/sdk/resources/eval): An Eval is an agent's set of test cases: an `evals/` folder in Claude Code's plugin-eval format, pushed whole.
 - [Eval Run](/docs/sdk/resources/eval-run): An EvalRun runs test cases on an agent, optionally with and without a plugin.
 - [Federation Issuer](/docs/sdk/resources/federation-issuer): A FederationIssuer is an outside issuer whose tokens Stigmer accepts for its own users.
 - [File](/docs/sdk/resources/file): A File is a file uploaded once and named by its id (`file_01j…`): a screenshot given to a conversation, a spreadsheet a routine reads every night, a document kept for later.

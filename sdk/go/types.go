@@ -64,6 +64,7 @@ type EnvironmentPackagesInput = gen.EnvironmentPackagesInput
 type EvalInput = gen.EvalInput
 type EvalRunInput = gen.EvalRunInput
 type EvalRunCaseSourceInput = gen.EvalRunCaseSourceInput
+type AgentEvalsCaseSourceInput = gen.AgentEvalsCaseSourceInput
 type EvalRunTargetInput = gen.EvalRunTargetInput
 type FederationIssuerInput = gen.FederationIssuerInput
 type FileInput = gen.FileInput

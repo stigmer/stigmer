@@ -6,10 +6,8 @@ import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv1";
 import type { EvalSchema } from "./api_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_api } from "./api_pb.js";
-import type { BuildEvalCaseFromRunRequestSchema, EvalArchiveDownloadUrlSchema, EvalArchiveSchema, EvalCaseArchiveSchema, EvalCaseSourceListSchema, EvalIdSchema, EvalListSchema, ListEvalCasesBySessionRequestSchema, ListEvalsRequestSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema } from "./io_pb.js";
+import type { AgentEvalsRefSchema, BuildEvalCaseFromRunRequestSchema, EvalArchiveDownloadUrlSchema, EvalArchiveSchema, EvalCaseArchiveSchema, EvalCaseSourceListSchema, EvalIdSchema, ListEvalCasesBySessionRequestSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema } from "./io_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_io } from "./io_pb.js";
-import type { ApiResourceReferenceSchema } from "../../../commons/apiresource/io_pb.js";
-import { file_ai_stigmer_commons_apiresource_io } from "../../../commons/apiresource/io_pb.js";
 import { file_ai_stigmer_commons_apiresource_rpc_service_options } from "../../../commons/apiresource/rpc_service_options_pb.js";
 import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc/method_options_pb.js";
 
@@ -17,7 +15,7 @@ import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc
  * Describes the file ai/stigmer/agentic/eval/v1/query.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_query: GenFile = /*@__PURE__*/
-  fileDesc("CiZhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9xdWVyeS5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEynAgKE0V2YWxRdWVyeUNvbnRyb2xsZXISdgoDZ2V0EiIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbElkGiAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbCIpwrgYJQgBEEIiBXZhbHVlKhh1bmF1dGhvcml6ZWQgdG8gZ2V0IGV2YWwSbgoOZ2V0QnlSZWZlcmVuY2USNC5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VSZWZlcmVuY2UaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEmAKBGxpc3QSLC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5MaXN0RXZhbHNSZXF1ZXN0GiQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbExpc3QiBNC4GAESfQoMbGlzdFZlcnNpb25zEjEuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuTGlzdEV2YWxWZXJzaW9uc0lucHV0GjQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuTGlzdEV2YWxWZXJzaW9uc1Jlc3BvbnNlIgTQuBgBEm8KCGRvd25sb2FkEjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlGicuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbEFyY2hpdmUiBNC4GAESgAEKDmdldERvd25sb2FkVXJsEjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlGjIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbEFyY2hpdmVEb3dubG9hZFVybCIE0LgYARJ+ChBidWlsZENhc2VGcm9tUnVuEjcuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQnVpbGRFdmFsQ2FzZUZyb21SdW5SZXF1ZXN0GisuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbENhc2VBcmNoaXZlIgTQuBgBEsEBChJsaXN0Q2FzZXNCeVNlc3Npb24SOS5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5MaXN0RXZhbENhc2VzQnlTZXNzaW9uUmVxdWVzdBouLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxDYXNlU291cmNlTGlzdCJAwrgYPAgBECoiCnNlc3Npb25faWQqKnVuYXV0aG9yaXplZCB0byBsaXN0IGV2YWwgY2FzZXMgb2Ygc2Vzc2lvbhoEoP8rQmIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
+  fileDesc("CiZhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9xdWVyeS5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEylAcKE0V2YWxRdWVyeUNvbnRyb2xsZXISdgoDZ2V0EiIuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbElkGiAuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbCIpwrgYJQgBEEIiBXZhbHVlKhh1bmF1dGhvcml6ZWQgdG8gZ2V0IGV2YWwSXwoKZ2V0QnlBZ2VudBIpLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkFnZW50RXZhbHNSZWYaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEn0KDGxpc3RWZXJzaW9ucxIxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkxpc3RFdmFsVmVyc2lvbnNJbnB1dBo0LmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkxpc3RFdmFsVmVyc2lvbnNSZXNwb25zZSIE0LgYARJkCghkb3dubG9hZBIpLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkFnZW50RXZhbHNSZWYaJy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQXJjaGl2ZSIE0LgYARJ1Cg5nZXREb3dubG9hZFVybBIpLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkFnZW50RXZhbHNSZWYaMi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQXJjaGl2ZURvd25sb2FkVXJsIgTQuBgBEn4KEGJ1aWxkQ2FzZUZyb21SdW4SNy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5CdWlsZEV2YWxDYXNlRnJvbVJ1blJlcXVlc3QaKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQ2FzZUFyY2hpdmUiBNC4GAESwQEKEmxpc3RDYXNlc0J5U2Vzc2lvbhI5LmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkxpc3RFdmFsQ2FzZXNCeVNlc3Npb25SZXF1ZXN0Gi4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbENhc2VTb3VyY2VMaXN0IkDCuBg8CAEQKiIKc2Vzc2lvbl9pZCoqdW5hdXRob3JpemVkIHRvIGxpc3QgZXZhbCBjYXNlcyBvZiBzZXNzaW9uGgSg/ytCYgZwcm90bzM", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
 
 /**
  * EvalQueryController handles read operations for evals.
@@ -26,7 +24,8 @@ export const file_ai_stigmer_agentic_eval_v1_query: GenFile = /*@__PURE__*/
  */
 export const EvalQueryController: GenService<{
   /**
-   * Get a single eval by ID.
+   * Get an agent's evals by their ID, as eval runs, runs and conversation
+   * cases name them.
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.get
    */
@@ -36,36 +35,28 @@ export const EvalQueryController: GenService<{
     output: typeof EvalSchema;
   },
   /**
-   * Get an eval by API resource reference, at a version.
+   * Get an agent's evals at a version.
    *
-   * Version resolution (via ApiResourceReference.version field):
-   * - Empty/"latest" → Returns the current version
-   * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-   * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+   * Version resolution (AgentEvalsRef.version):
+   * - Empty/"latest" → the current version
+   * - Tag name (e.g. "stable") → the version holding this tag
+   * - SHA-256 digest (64 hex chars) → that exact immutable version
    *
-   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.getByReference
+   * NOT_FOUND when the agent has no evals yet, with the reason
+   * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+   * agent answers it so. A NOT_FOUND without that reason is an agent that
+   * is not there.
+   *
+   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.getByAgent
    */
-  getByReference: {
+  getByAgent: {
     methodKind: "unary";
-    input: typeof ApiResourceReferenceSchema;
+    input: typeof AgentEvalsRefSchema;
     output: typeof EvalSchema;
   },
   /**
-   * List an organization's evals, newest first.
-   *
-   * Returns the evals of the input org that the caller may view, one page at
-   * a time.
-   *
-   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.list
-   */
-  list: {
-    methodKind: "unary";
-    input: typeof ListEvalsRequestSchema;
-    output: typeof EvalListSchema;
-  },
-  /**
-   * List an eval's versions, newest first, each with its digest, tag,
-   * message and who pushed it.
+   * List the versions of an agent's evals, newest first, each with its
+   * digest, tag, message and who pushed it.
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.listVersions
    */
@@ -75,29 +66,29 @@ export const EvalQueryController: GenService<{
     output: typeof ListEvalVersionsResponseSchema;
   },
   /**
-   * Download one version of an eval as the ZIP archive it was pushed as.
-   * The reference's version picks it as getByReference does; none is the
-   * current version. Larger archives ride getDownloadUrl.
+   * Download one version of an agent's evals as the ZIP archive it was
+   * pushed as: the reference's version picks it as getByAgent does. Larger
+   * archives ride getDownloadUrl.
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.download
    */
   download: {
     methodKind: "unary";
-    input: typeof ApiResourceReferenceSchema;
+    input: typeof AgentEvalsRefSchema;
     output: typeof EvalArchiveSchema;
   },
   /**
-   * Mint a URL for downloading one version of an eval over HTTP.
+   * Mint a URL for downloading one version of an agent's evals over HTTP.
    *
    * Preferred over download for anything that might exceed the gRPC
    * message-size cap (10MB). The reference's version picks the version as
-   * getByReference does.
+   * getByAgent does.
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.getDownloadUrl
    */
   getDownloadUrl: {
     methodKind: "unary";
-    input: typeof ApiResourceReferenceSchema;
+    input: typeof AgentEvalsRefSchema;
     output: typeof EvalArchiveDownloadUrlSchema;
   },
   /**
@@ -127,11 +118,12 @@ export const EvalQueryController: GenService<{
   },
   /**
    * List the eval cases made from the answers in one conversation, newest
-   * first, each with the eval that holds it and the newest eval run of
-   * it, so a conversation shows the test made from each answer.
+   * first, each with the newest eval run of it, so a conversation shows
+   * the test made from each answer. The cases are those the conversation's
+   * agent's evals hold.
    *
-   * Lists only the evals the caller may view, at most 100 cases. Requires
-   * can_view on the session.
+   * Lists at most 100 cases, and none when the caller may not view the
+   * agent's evals. Requires can_view on the session.
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession
    */

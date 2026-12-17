@@ -97,7 +97,7 @@ describe("the Run evals form", () => {
       concurrency: 1,
       comparedPluginId: "",
       caseSources: [],
-      evalSources: [],
+      agentEvals: true,
       caseGlob: "",
       caseTags: [],
       allowTools: [],

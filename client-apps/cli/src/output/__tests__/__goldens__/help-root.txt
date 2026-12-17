@@ -54,8 +54,8 @@ Packages:
   mcp              install an MCP server as a plugin of its own
   eval             run test cases on an agent or a plugin, with and without a
                    plugin, and score them
-  download         download a run's or a session's outputs, a file, or an eval's
-                   folder at a version (eval <ref>[@<digest|tag>])
+  download         download a run's or a session's outputs, a file, or an
+                   agent's evals folder at a version (eval --agent <agent>)
 
 Local stack:
   up               start the local Stigmer stack (server, runner, Temporal)

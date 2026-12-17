@@ -1,220 +1,183 @@
-# Store tests for the eval type: an agent's test cases, pushed as a folder
-# and modelled like a plugin with two visibility levels. The narrowness these
-# pin: the pusher and org admins push versions, re-level, rename and delete
-# (can_edit / can_delete); a PRIVATE eval is invisible to plain members and
-# visible to org admins (admin owner inheritance); an ORG eval is readable by
-# every org role and by nobody outside the org; a viewer grant reads and
-# changes nothing; the organization-level can_create_eval follows the
-# agent-creation policy, so members create evals while it is open and only
-# admins once it is closed.
+# Store tests for the eval type: an agent's one set of test cases, seen and
+# changed through the agent. The narrowness these pin: whoever edits the
+# agent (its owner, an organization admin, an editor, a team holding editor)
+# pushes, adds and removes cases; a viewer of the agent in the agent's own
+# organization reads them and changes nothing; a child organization's member
+# who sees a shared agent does not read its cases, since a case holds copies
+# of the agent organization's conversations; a member who cannot see a
+# private agent and another organization's admin see nothing.
+#
+# An eval carries the parent links eval#organization and eval#agent, and no
+# owner, viewer or visibility tuple (OWNER_ATTRIBUTION_TYPE_NONE): no
+# relation of the type takes a person or a team directly, so a grant on an
+# eval cannot be written, and one stored before the evals belonged to their
+# agent is read by no relation.
 #
 # Run: fga model test --tests eval-access.fga.yaml
+#
+# Scenario: org "acme" has admin alice, member bob (owns the triage agent,
+# visible to the organization, and a private one), member dave (editor on
+# the triage agent), member carol (no grant, sees triage through its
+# organization visibility), viewer vera, and member tina, whose team
+# "maint" holds editor on the triage agent. "rival" is another org whose
+# admin eve sees nothing. "acme-labs" is acme's child organization; its
+# member frank sees bob's agent shared with child organizations, and not its
+# cases.
 
 name: eval-access
 model_file: ../../src/authorization/model/data/authorization-model.json
 
 tuples:
-  # Org acme (agent creation open): alice pushes, oscar administers, dave is
-  # a plain member, vera a read-only org viewer, grace holds a viewer grant on
-  # the private eval; mallory belongs to an unrelated org.
-  - user: identity_account:alice
-    relation: member
-    object: organization:acme
-  - user: identity_account:alice
-    relation: affiliated
-    object: organization:acme
-  - user: identity_account:oscar
-    relation: admin
-    object: organization:acme
-  - user: identity_account:oscar
-    relation: affiliated
-    object: organization:acme
-  - user: identity_account:dave
-    relation: member
-    object: organization:acme
-  - user: identity_account:dave
-    relation: affiliated
-    object: organization:acme
-  - user: identity_account:vera
-    relation: viewer
-    object: organization:acme
-  - user: identity_account:vera
-    relation: affiliated
-    object: organization:acme
-  - user: identity_account:grace
-    relation: member
-    object: organization:acme
-  - user: identity_account:grace
-    relation: affiliated
-    object: organization:acme
-  - user: identity_account:mallory
-    relation: member
-    object: organization:other
-  - user: identity_account:mallory
-    relation: affiliated
-    object: organization:other
-  - user: organization:acme
-    relation: agent_creation_open
-    object: organization:acme
+  # --- Org roles ---
+  - {user: identity_account:alice, relation: admin, object: organization:acme}
+  - {user: identity_account:alice, relation: affiliated, object: organization:acme}
+  - {user: identity_account:bob, relation: member, object: organization:acme}
+  - {user: identity_account:bob, relation: affiliated, object: organization:acme}
+  - {user: identity_account:carol, relation: member, object: organization:acme}
+  - {user: identity_account:carol, relation: affiliated, object: organization:acme}
+  - {user: identity_account:dave, relation: member, object: organization:acme}
+  - {user: identity_account:dave, relation: affiliated, object: organization:acme}
+  - {user: identity_account:vera, relation: viewer, object: organization:acme}
+  - {user: identity_account:vera, relation: affiliated, object: organization:acme}
+  - {user: identity_account:tina, relation: member, object: organization:acme}
+  - {user: identity_account:tina, relation: affiliated, object: organization:acme}
+  - {user: organization:acme, relation: organization, object: team:maint}
+  - {user: identity_account:tina, relation: member, object: team:maint}
+  - {user: identity_account:eve, relation: admin, object: organization:rival}
+  - {user: identity_account:eve, relation: affiliated, object: organization:rival}
+  - {user: organization:acme, relation: parent_org, object: organization:acme-labs}
+  - {user: organization:acme-labs, relation: child_org, object: organization:acme}
+  - {user: identity_account:frank, relation: member, object: organization:acme-labs}
+  - {user: identity_account:frank, relation: affiliated, object: organization:acme-labs}
 
-  # Org closed (agent creation closed): its member nina, its admin adam.
-  - user: identity_account:nina
-    relation: member
-    object: organization:closed
-  - user: identity_account:nina
-    relation: affiliated
-    object: organization:closed
-  - user: identity_account:adam
-    relation: admin
-    object: organization:closed
-  - user: identity_account:adam
-    relation: affiliated
-    object: organization:closed
+  # --- bob's organization-visible agent, dave and the maint team its editors ---
+  - {user: organization:acme, relation: organization, object: agent:triage}
+  - {user: identity_account:bob, relation: owner, object: agent:triage}
+  - {user: identity_account:dave, relation: editor, object: agent:triage}
+  - {user: team:maint#member, relation: editor, object: agent:triage}
+  - {user: organization:acme#viewer, relation: viewer, object: agent:triage}
+  - {user: organization:acme, relation: organization, object: eval:triage-evals}
+  - {user: agent:triage, relation: agent, object: eval:triage-evals}
 
-  # A PRIVATE eval alice pushed (no visibility tuples), with grace's grant.
-  - user: organization:acme
-    relation: organization
-    object: eval:private-cases
-  - user: identity_account:alice
-    relation: owner
-    object: eval:private-cases
-  - user: identity_account:grace
-    relation: viewer
-    object: eval:private-cases
+  # --- bob's agent shared with acme's child organizations ---
+  - {user: organization:acme, relation: organization, object: agent:shared}
+  - {user: identity_account:bob, relation: owner, object: agent:shared}
+  - {user: organization:acme#viewer, relation: viewer, object: agent:shared}
+  - {user: organization:acme#child_org_viewer, relation: child_org_viewer, object: agent:shared}
+  - {user: organization:acme, relation: organization, object: eval:shared-evals}
+  - {user: agent:shared, relation: agent, object: eval:shared-evals}
 
-  # An ORG eval alice pushed (the reconciler's org tuple).
-  - user: organization:acme
-    relation: organization
-    object: eval:support
-  - user: identity_account:alice
-    relation: owner
-    object: eval:support
-  - user: organization:acme#viewer
-    relation: viewer
-    object: eval:support
+  # --- bob's private agent ---
+  - {user: organization:acme, relation: organization, object: agent:private}
+  - {user: identity_account:bob, relation: owner, object: agent:private}
+  - {user: organization:acme, relation: organization, object: eval:private-evals}
+  - {user: agent:private, relation: agent, object: eval:private-evals}
 
 tests:
-  - name: the pusher pushes versions, re-levels, renames and deletes what they pushed
+  - name: the agent's owner, its editor and a team holding editor change its cases
     check:
-      - user: identity_account:alice
-        object: eval:support
+      - user: identity_account:bob
+        object: eval:triage-evals
         assertions:
           can_view: true
           can_edit: true
           can_delete: true
-          can_grant_access: true
-          can_manage_audience: true
-          can_view_access: true
-      - user: identity_account:alice
-        object: eval:private-cases
-        assertions:
-          can_view: true
-          can_edit: true
-          can_delete: true
-
-  - name: an org admin manages an eval they did not push, private ones included
-    check:
-      - user: identity_account:oscar
-        object: eval:private-cases
-        assertions:
-          can_view: true
-          can_edit: true
-          can_delete: true
-          can_manage_audience: true
-      - user: identity_account:oscar
-        object: eval:support
-        assertions:
-          can_edit: true
-          can_delete: true
-
-  - name: a plain member and an org viewer read an ORG eval and cannot touch it
-    check:
       - user: identity_account:dave
-        object: eval:support
+        object: eval:triage-evals
+        assertions:
+          can_view: true
+          can_edit: true
+          can_delete: true
+      - user: identity_account:tina
+        object: eval:triage-evals
+        assertions:
+          can_view: true
+          can_edit: true
+          can_delete: true
+
+  - name: an organization admin changes every agent's cases, private ones included
+    check:
+      - user: identity_account:alice
+        object: eval:triage-evals
+        assertions:
+          can_view: true
+          can_edit: true
+          can_delete: true
+      - user: identity_account:alice
+        object: eval:private-evals
+        assertions:
+          can_view: true
+          can_edit: true
+          can_delete: true
+
+  - name: a member or an org viewer who only sees the agent reads its cases and changes nothing
+    check:
+      - user: identity_account:carol
+        object: eval:triage-evals
         assertions:
           can_view: true
           can_edit: false
           can_delete: false
-          can_grant_access: false
-          can_manage_audience: false
       - user: identity_account:vera
-        object: eval:support
-        assertions:
-          can_view: true
-          can_edit: false
-
-  - name: a viewer grant reads a PRIVATE eval and changes nothing
-    check:
-      - user: identity_account:grace
-        object: eval:private-cases
+        object: eval:triage-evals
         assertions:
           can_view: true
           can_edit: false
           can_delete: false
-          can_manage_audience: false
+      - user: identity_account:carol
+        object: eval:shared-evals
+        assertions:
+          can_view: true
+          can_edit: false
 
-  - name: a PRIVATE eval is invisible to plain members and to outsiders
+  - name: a child organization's member who sees a shared agent does not read its cases
     check:
-      - user: identity_account:dave
-        object: eval:private-cases
+      - user: identity_account:frank
+        object: agent:shared
+        assertions:
+          can_view: true
+      - user: identity_account:frank
+        object: eval:shared-evals
         assertions:
           can_view: false
           can_edit: false
-      - user: identity_account:mallory
-        object: eval:private-cases
-        assertions:
-          can_view: false
-      - user: identity_account:mallory
-        object: eval:support
+          can_delete: false
+
+  - name: a member who cannot see a private agent and another organization's admin see nothing
+    check:
+      - user: identity_account:carol
+        object: eval:private-evals
         assertions:
           can_view: false
           can_edit: false
-
-  - name: creating an eval follows the agent-creation policy
-    check:
       - user: identity_account:dave
-        object: organization:acme
+        object: eval:private-evals
         assertions:
-          can_create_eval: true
-          can_create_agent: true
-          can_create_plugin: false
-      - user: identity_account:oscar
-        object: organization:acme
+          can_view: false
+          can_edit: false
+      - user: identity_account:eve
+        object: eval:triage-evals
         assertions:
-          can_create_eval: true
-      - user: identity_account:vera
-        object: organization:acme
-        assertions:
-          can_create_eval: false
-      - user: identity_account:nina
-        object: organization:closed
-        assertions:
-          can_create_eval: false
-      - user: identity_account:adam
-        object: organization:closed
-        assertions:
-          can_create_eval: true
-      - user: identity_account:mallory
-        object: organization:acme
-        assertions:
-          can_create_eval: false
+          can_view: false
+          can_edit: false
+          can_delete: false
 
-  - name: ListObjects under the org scope lists what each role may read
+  - name: ListObjects lists the cases each person may read
     list_objects:
-      - user: identity_account:dave
+      - user: identity_account:carol
         type: eval
         assertions:
           can_view:
-            - eval:support
-      - user: identity_account:grace
+            - eval:shared-evals
+            - eval:triage-evals
+      - user: identity_account:frank
+        type: eval
+        assertions:
+          can_view: []
+      - user: identity_account:alice
         type: eval
         assertions:
           can_view:
-            - eval:private-cases
-            - eval:support
-      - user: identity_account:oscar
-        type: eval
-        assertions:
-          can_view:
-            - eval:private-cases
-            - eval:support
+            - eval:private-evals
+            - eval:shared-evals
+            - eval:triage-evals

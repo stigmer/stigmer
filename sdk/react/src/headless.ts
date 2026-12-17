@@ -974,7 +974,7 @@ export type {
 // run made into a test case
 export {
   useEvalRuns,
-  useEvals,
+  useAgentEvals,
   useEvalRun,
   useStartEvalRun,
   useCancelEvalRun,
@@ -1011,7 +1011,7 @@ export {
 export type {
   EvalRunsOf,
   UseEvalRunsReturn,
-  UseEvalsReturn,
+  UseAgentEvalsReturn,
   UseEvalRunReturn,
   UseStartEvalRunReturn,
   UseCancelEvalRunReturn,

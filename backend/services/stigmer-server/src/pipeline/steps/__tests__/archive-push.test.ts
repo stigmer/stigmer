@@ -57,7 +57,7 @@ function headAt(visibility: ApiResourceVisibility): Eval {
 function ctxFor(kind: ApiResourceKind = ApiResourceKind.eval): RequestContext<typeof PushEvalRequestSchema> {
   const ctx = new RequestContext(
     PushEvalRequestSchema,
-    create(PushEvalRequestSchema, { org: "org_acme", slug: "support" }),
+    create(PushEvalRequestSchema, {}),
     testCallerIdentity(),
     kind,
   );
@@ -167,6 +167,10 @@ describe("CheckAndStoreArtifact", () => {
 });
 
 describe("PushAuthorizationTuples", () => {
+  // A kind with visibility levels: the step reads the kind's config, not
+  // the message, so the eval row stands in for a plugin's here.
+  const LEVELLED = ApiResourceKind.plugin;
+
   function lifecycle(fail = false): {
     readonly port: ResourceAuthorizationLifecycle;
     readonly created: ResourceCreatedEvent[];
@@ -187,7 +191,7 @@ describe("PushAuthorizationTuples", () => {
 
   it("fires the creation event on a create, and none for a kind with no authorization", async () => {
     const { port, created } = lifecycle();
-    const ctx = ctxFor();
+    const ctx = ctxFor(LEVELLED);
     ctx.set(SHOULD_CREATE_KEY, true);
     await step(port).execute(ctx);
     expect(created.map((event) => event.resourceId)).toEqual(["evs_01head"]);
@@ -200,13 +204,13 @@ describe("PushAuthorizationTuples", () => {
 
   it("moves the level's tuples on a re-push that moved it, and writes nothing when it did not", async () => {
     const { port, changed } = lifecycle();
-    const same = ctxFor();
+    const same = ctxFor(LEVELLED);
     same.set(SHOULD_CREATE_KEY, false);
     same.set(EXISTING_PUSHED_RESOURCE_KEY, headAt(ApiResourceVisibility.visibility_org));
     await step(port).execute(same);
     expect(changed).toEqual([]);
 
-    const moved = ctxFor();
+    const moved = ctxFor(LEVELLED);
     moved.set(SHOULD_CREATE_KEY, false);
     moved.set(EXISTING_PUSHED_RESOURCE_KEY, headAt(ApiResourceVisibility.visibility_private));
     await step(port).execute(moved);
@@ -215,12 +219,12 @@ describe("PushAuthorizationTuples", () => {
 
   it("answers a lifecycle fault as an Internal on either arm", async () => {
     const { port } = lifecycle(true);
-    const creating = ctxFor();
+    const creating = ctxFor(LEVELLED);
     creating.set(SHOULD_CREATE_KEY, true);
     expect((await connectErrorOf(() => step(port).execute(creating))).rawMessage).toContain(
       "failed to create authorization tuples",
     );
-    const moving = ctxFor();
+    const moving = ctxFor(LEVELLED);
     moving.set(SHOULD_CREATE_KEY, false);
     moving.set(EXISTING_PUSHED_RESOURCE_KEY, headAt(ApiResourceVisibility.visibility_private));
     expect((await connectErrorOf(() => step(port).execute(moving))).rawMessage).toContain(

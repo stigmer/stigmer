@@ -172,7 +172,7 @@ describe("REFERENCE_TARGET_KINDS against the contract", () => {
     ).toEqual([K.skill, K.agent, K.plugin]);
     expect(
       REFERENCE_TARGET_KINDS.filter((e) => !e.readByRun).map((e) => e.kind),
-    ).toEqual([K.eval, K.vault, K.environment, K.channel_app]);
+    ).toEqual([K.vault, K.environment, K.channel_app]);
   });
 });
 

@@ -4,7 +4,7 @@ import "../../../dist/styles.css";
 
 import { create } from "@bufbuild/protobuf";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import type { Stigmer } from "@stigmer/client";
+import { StigmerError, type Stigmer } from "@stigmer/client";
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@vitest/browser/context";
 import { afterEach, expect, it } from "vitest";
@@ -22,7 +22,11 @@ it("lets the keyboard scroll the first-eval command for a long slug at 390 px", 
   const client = {
     baseUrl: "https://example.test",
     getAuthCredential: async () => null,
-    eval: { list: emptyPage },
+    eval: {
+      getByAgent: async () => {
+        throw new StigmerError("not-found", "the agent has no evals", 5);
+      },
+    },
     evalrun: { listByAgent: emptyPage },
     agent: { listVersions: emptyPage },
     grant: { checkMyPermission: async () => ({ isAuthorized: false }) },
@@ -36,7 +40,7 @@ it("lets the keyboard scroll the first-eval command for a long slug at 390 px", 
     </div>,
   );
 
-  const command = `stigmer push eval evals --name ${slug}-evals`;
+  const command = `stigmer push eval evals --agent ${slug}`;
   const code = await screen.findByText((_, element) => element?.textContent === command, { selector: "code" });
   expect(code.scrollWidth).toBeGreaterThan(code.clientWidth);
   expect(code.scrollLeft).toBe(0);

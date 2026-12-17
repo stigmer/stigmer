@@ -1,8 +1,8 @@
 /**
  * Agent controller (command + query sides): the agent BLUEPRINT surface. A conversation names an agent
  * directly (session spec.agent_ref); delete is refused while another
- * agent lists this one as a subagent, cascades its same-org channels
- * before the agent row, and leaves the sessions that pin it, whose next turn fails
+ * agent lists this one as a subagent, cascades its eval runs, its evals
+ * and its same-org channels before the agent row, and leaves the sessions that pin it, whose next turn fails
  * naming the agent that is gone. Create and update pin each subagent the
  * agent lists (subagents.ts), and let only an organization's admins add
  * or change the agent's own MCP servers (guard-mcp-servers.ts). There is
@@ -167,6 +167,7 @@ import {
 import { newRecordAgentWarningsStep } from "./skill-warnings.js";
 import { newRecordAgentServerSignInsStep } from "./server-sign-ins.js";
 import type { AgentWarningReads } from "./skill-warnings.js";
+import { newCascadeDeleteAgentEvalStep } from "../eval/agent-evals.js";
 import { newCascadeDeleteScoringRulesStep } from "../scoring-rule/cascade.js";
 import { loadRunPlugins, runPluginReferences } from "../run/run-plugins.js";
 import { runSubagents } from "../run/run-subagents.js";
@@ -481,9 +482,10 @@ async function apply(
 /**
  * Delete — refused while another agent of the organization lists this
  * one in its subagents (GuardUnlisted, naming them); then cascades
- * children before the parent: the agent's evals,
+ * children before the parent: the agent's eval runs,
  * refused while one runs (so a refused delete tears down no Slack or
- * WhatsApp install), then the agent's same-org channels (cascade.ts in the
+ * WhatsApp install), then the agent's evals (its test cases, every
+ * version), then the agent's same-org channels (cascade.ts in the
  * channel domain) and the agent's scoring rule,
  * each one's access cleaned with its row, then the agent's version rows (best-effort), the agent row, its
  * access and its index entry. Returns the deleted agent (the audit-trail
@@ -518,6 +520,13 @@ async function deleteAgent(
     )
     .addStep(
       newCascadeDeleteEvalRunsStep<typeof AgentCommandController.method.delete.input>("agent", deps.evalRuns),
+    )
+    .addStep(
+      newCascadeDeleteAgentEvalStep<typeof AgentCommandController.method.delete.input>(
+        deps.store,
+        deps.authorizationLifecycle,
+        deps.logger,
+      ),
     )
     .addStep(
       newCascadeDeleteChannelsStep<typeof AgentCommandController.method.delete.input>({

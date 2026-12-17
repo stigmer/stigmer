@@ -59,7 +59,7 @@ private static final long serialVersionUID = 0L;
       implements com.google.protobuf.Internal.EnumLite,
           com.google.protobuf.AbstractMessage.InternalOneOfEnum {
     PLUGIN(1),
-    EVAL(2),
+    AGENT_EVALS(3),
     SOURCE_NOT_SET(0);
     private final int value;
     private SourceCase(int value) {
@@ -78,7 +78,7 @@ private static final long serialVersionUID = 0L;
     public static SourceCase forNumber(int value) {
       switch (value) {
         case 1: return PLUGIN;
-        case 2: return EVAL;
+        case 3: return AGENT_EVALS;
         case 0: return SOURCE_NOT_SET;
         default: return null;
       }
@@ -140,53 +140,50 @@ private static final long serialVersionUID = 0L;
     return ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
   }
 
-  public static final int EVAL_FIELD_NUMBER = 2;
+  public static final int AGENT_EVALS_FIELD_NUMBER = 3;
   /**
    * <pre>
-   * An Eval of the agent's organization whose cases run on the agent: its
-   * current version, or the tag or digest the reference's version names.
-   * The caller must be able to view it.
+   * The agent's own evals: their current version, or the tag or digest
+   * the source's version names. The agent must have evals.
    * </pre>
    *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
-   * @return Whether the eval field is set.
+   * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
+   * @return Whether the agentEvals field is set.
    */
   @java.lang.Override
-  public boolean hasEval() {
-    return sourceCase_ == 2;
+  public boolean hasAgentEvals() {
+    return sourceCase_ == 3;
   }
   /**
    * <pre>
-   * An Eval of the agent's organization whose cases run on the agent: its
-   * current version, or the tag or digest the reference's version names.
-   * The caller must be able to view it.
+   * The agent's own evals: their current version, or the tag or digest
+   * the source's version names. The agent must have evals.
    * </pre>
    *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
-   * @return The eval.
+   * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
+   * @return The agentEvals.
    */
   @java.lang.Override
-  public ai.stigmer.commons.apiresource.ApiResourceReference getEval() {
-    if (sourceCase_ == 2) {
-       return (ai.stigmer.commons.apiresource.ApiResourceReference) source_;
+  public ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource getAgentEvals() {
+    if (sourceCase_ == 3) {
+       return (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_;
     }
-    return ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
+    return ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance();
   }
   /**
    * <pre>
-   * An Eval of the agent's organization whose cases run on the agent: its
-   * current version, or the tag or digest the reference's version names.
-   * The caller must be able to view it.
+   * The agent's own evals: their current version, or the tag or digest
+   * the source's version names. The agent must have evals.
    * </pre>
    *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+   * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
    */
   @java.lang.Override
-  public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder() {
-    if (sourceCase_ == 2) {
-       return (ai.stigmer.commons.apiresource.ApiResourceReference) source_;
+  public ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceOrBuilder getAgentEvalsOrBuilder() {
+    if (sourceCase_ == 3) {
+       return (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_;
     }
-    return ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
+    return ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance();
   }
 
   private byte memoizedIsInitialized = -1;
@@ -206,8 +203,8 @@ private static final long serialVersionUID = 0L;
     if (sourceCase_ == 1) {
       output.writeMessage(1, (ai.stigmer.commons.apiresource.ApiResourceReference) source_);
     }
-    if (sourceCase_ == 2) {
-      output.writeMessage(2, (ai.stigmer.commons.apiresource.ApiResourceReference) source_);
+    if (sourceCase_ == 3) {
+      output.writeMessage(3, (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -222,9 +219,9 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(1, (ai.stigmer.commons.apiresource.ApiResourceReference) source_);
     }
-    if (sourceCase_ == 2) {
+    if (sourceCase_ == 3) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(2, (ai.stigmer.commons.apiresource.ApiResourceReference) source_);
+        .computeMessageSize(3, (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -247,9 +244,9 @@ private static final long serialVersionUID = 0L;
         if (!getPlugin()
             .equals(other.getPlugin())) return false;
         break;
-      case 2:
-        if (!getEval()
-            .equals(other.getEval())) return false;
+      case 3:
+        if (!getAgentEvals()
+            .equals(other.getAgentEvals())) return false;
         break;
       case 0:
       default:
@@ -270,9 +267,9 @@ private static final long serialVersionUID = 0L;
         hash = (37 * hash) + PLUGIN_FIELD_NUMBER;
         hash = (53 * hash) + getPlugin().hashCode();
         break;
-      case 2:
-        hash = (37 * hash) + EVAL_FIELD_NUMBER;
-        hash = (53 * hash) + getEval().hashCode();
+      case 3:
+        hash = (37 * hash) + AGENT_EVALS_FIELD_NUMBER;
+        hash = (53 * hash) + getAgentEvals().hashCode();
         break;
       case 0:
       default:
@@ -415,8 +412,8 @@ private static final long serialVersionUID = 0L;
       if (pluginBuilder_ != null) {
         pluginBuilder_.clear();
       }
-      if (evalBuilder_ != null) {
-        evalBuilder_.clear();
+      if (agentEvalsBuilder_ != null) {
+        agentEvalsBuilder_.clear();
       }
       sourceCase_ = 0;
       source_ = null;
@@ -463,9 +460,9 @@ private static final long serialVersionUID = 0L;
           pluginBuilder_ != null) {
         result.source_ = pluginBuilder_.build();
       }
-      if (sourceCase_ == 2 &&
-          evalBuilder_ != null) {
-        result.source_ = evalBuilder_.build();
+      if (sourceCase_ == 3 &&
+          agentEvalsBuilder_ != null) {
+        result.source_ = agentEvalsBuilder_.build();
       }
     }
 
@@ -486,8 +483,8 @@ private static final long serialVersionUID = 0L;
           mergePlugin(other.getPlugin());
           break;
         }
-        case EVAL: {
-          mergeEval(other.getEval());
+        case AGENT_EVALS: {
+          mergeAgentEvals(other.getAgentEvals());
           break;
         }
         case SOURCE_NOT_SET: {
@@ -527,13 +524,13 @@ private static final long serialVersionUID = 0L;
               sourceCase_ = 1;
               break;
             } // case 10
-            case 18: {
+            case 26: {
               input.readMessage(
-                  internalGetEvalFieldBuilder().getBuilder(),
+                  internalGetAgentEvalsFieldBuilder().getBuilder(),
                   extensionRegistry);
-              sourceCase_ = 2;
+              sourceCase_ = 3;
               break;
-            } // case 18
+            } // case 26
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -754,199 +751,190 @@ private static final long serialVersionUID = 0L;
     }
 
     private com.google.protobuf.SingleFieldBuilder<
-        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> evalBuilder_;
+        ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource, ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.Builder, ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceOrBuilder> agentEvalsBuilder_;
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
-     * @return Whether the eval field is set.
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
+     * @return Whether the agentEvals field is set.
      */
     @java.lang.Override
-    public boolean hasEval() {
-      return sourceCase_ == 2;
+    public boolean hasAgentEvals() {
+      return sourceCase_ == 3;
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
-     * @return The eval.
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
+     * @return The agentEvals.
      */
     @java.lang.Override
-    public ai.stigmer.commons.apiresource.ApiResourceReference getEval() {
-      if (evalBuilder_ == null) {
-        if (sourceCase_ == 2) {
-          return (ai.stigmer.commons.apiresource.ApiResourceReference) source_;
+    public ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource getAgentEvals() {
+      if (agentEvalsBuilder_ == null) {
+        if (sourceCase_ == 3) {
+          return (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_;
         }
-        return ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
+        return ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance();
       } else {
-        if (sourceCase_ == 2) {
-          return evalBuilder_.getMessage();
+        if (sourceCase_ == 3) {
+          return agentEvalsBuilder_.getMessage();
         }
-        return ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
+        return ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance();
       }
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
-    public Builder setEval(ai.stigmer.commons.apiresource.ApiResourceReference value) {
-      if (evalBuilder_ == null) {
+    public Builder setAgentEvals(ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource value) {
+      if (agentEvalsBuilder_ == null) {
         if (value == null) {
           throw new NullPointerException();
         }
         source_ = value;
         onChanged();
       } else {
-        evalBuilder_.setMessage(value);
+        agentEvalsBuilder_.setMessage(value);
       }
-      sourceCase_ = 2;
+      sourceCase_ = 3;
       return this;
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
-    public Builder setEval(
-        ai.stigmer.commons.apiresource.ApiResourceReference.Builder builderForValue) {
-      if (evalBuilder_ == null) {
+    public Builder setAgentEvals(
+        ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.Builder builderForValue) {
+      if (agentEvalsBuilder_ == null) {
         source_ = builderForValue.build();
         onChanged();
       } else {
-        evalBuilder_.setMessage(builderForValue.build());
+        agentEvalsBuilder_.setMessage(builderForValue.build());
       }
-      sourceCase_ = 2;
+      sourceCase_ = 3;
       return this;
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
-    public Builder mergeEval(ai.stigmer.commons.apiresource.ApiResourceReference value) {
-      if (evalBuilder_ == null) {
-        if (sourceCase_ == 2 &&
-            source_ != ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance()) {
-          source_ = ai.stigmer.commons.apiresource.ApiResourceReference.newBuilder((ai.stigmer.commons.apiresource.ApiResourceReference) source_)
+    public Builder mergeAgentEvals(ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource value) {
+      if (agentEvalsBuilder_ == null) {
+        if (sourceCase_ == 3 &&
+            source_ != ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance()) {
+          source_ = ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.newBuilder((ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_)
               .mergeFrom(value).buildPartial();
         } else {
           source_ = value;
         }
         onChanged();
       } else {
-        if (sourceCase_ == 2) {
-          evalBuilder_.mergeFrom(value);
+        if (sourceCase_ == 3) {
+          agentEvalsBuilder_.mergeFrom(value);
         } else {
-          evalBuilder_.setMessage(value);
+          agentEvalsBuilder_.setMessage(value);
         }
       }
-      sourceCase_ = 2;
+      sourceCase_ = 3;
       return this;
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
-    public Builder clearEval() {
-      if (evalBuilder_ == null) {
-        if (sourceCase_ == 2) {
+    public Builder clearAgentEvals() {
+      if (agentEvalsBuilder_ == null) {
+        if (sourceCase_ == 3) {
           sourceCase_ = 0;
           source_ = null;
           onChanged();
         }
       } else {
-        if (sourceCase_ == 2) {
+        if (sourceCase_ == 3) {
           sourceCase_ = 0;
           source_ = null;
         }
-        evalBuilder_.clear();
+        agentEvalsBuilder_.clear();
       }
       return this;
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
-    public ai.stigmer.commons.apiresource.ApiResourceReference.Builder getEvalBuilder() {
-      return internalGetEvalFieldBuilder().getBuilder();
+    public ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.Builder getAgentEvalsBuilder() {
+      return internalGetAgentEvalsFieldBuilder().getBuilder();
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
     @java.lang.Override
-    public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder() {
-      if ((sourceCase_ == 2) && (evalBuilder_ != null)) {
-        return evalBuilder_.getMessageOrBuilder();
+    public ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceOrBuilder getAgentEvalsOrBuilder() {
+      if ((sourceCase_ == 3) && (agentEvalsBuilder_ != null)) {
+        return agentEvalsBuilder_.getMessageOrBuilder();
       } else {
-        if (sourceCase_ == 2) {
-          return (ai.stigmer.commons.apiresource.ApiResourceReference) source_;
+        if (sourceCase_ == 3) {
+          return (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_;
         }
-        return ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
+        return ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance();
       }
     }
     /**
      * <pre>
-     * An Eval of the agent's organization whose cases run on the agent: its
-     * current version, or the tag or digest the reference's version names.
-     * The caller must be able to view it.
+     * The agent's own evals: their current version, or the tag or digest
+     * the source's version names. The agent must have evals.
      * </pre>
      *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+     * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
-        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> 
-        internalGetEvalFieldBuilder() {
-      if (evalBuilder_ == null) {
-        if (!(sourceCase_ == 2)) {
-          source_ = ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance();
+        ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource, ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.Builder, ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceOrBuilder> 
+        internalGetAgentEvalsFieldBuilder() {
+      if (agentEvalsBuilder_ == null) {
+        if (!(sourceCase_ == 3)) {
+          source_ = ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.getDefaultInstance();
         }
-        evalBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder>(
-                (ai.stigmer.commons.apiresource.ApiResourceReference) source_,
+        agentEvalsBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource, ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource.Builder, ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceOrBuilder>(
+                (ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource) source_,
                 getParentForChildren(),
                 isClean());
         source_ = null;
       }
-      sourceCase_ = 2;
+      sourceCase_ = 3;
       onChanged();
-      return evalBuilder_;
+      return agentEvalsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource)

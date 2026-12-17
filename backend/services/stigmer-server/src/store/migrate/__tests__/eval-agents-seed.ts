@@ -15,10 +15,12 @@ import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/spec_pb";
 
 import {
+  ALPHA,
   LINKED,
   SCENARIO,
   UNLINKED,
   digestOf,
+  evalRow,
 } from "./eval-agents-fixtures.js";
 
 /** One row to insert: the table, its columns, and the values in order. */
@@ -105,6 +107,22 @@ export function expectLinked(
     expect(stored.spec?.tag, row.id).toBe("stable");
     expect(row.listIndexedAt === null, row.id).toBe(agentId !== "");
   }
+}
+
+/**
+ * The eval the previous release makes after the first linking step ran and
+ * before the second: alpha's, which no eval holds yet (split ran on alpha
+ * and on beta, so it links to neither).
+ */
+export const LATECOMER = evalRow("evs_01ii", "acme", "alpha-evals");
+
+/** The latecomer holds alpha once the second step ran; the scenario's rows are as the first left them. */
+export function expectLatecomerLinked(rows: ReadonlyArray<StoredEval>): void {
+  const latecomer = rows.find((row) => row.id === LATECOMER.id);
+  expect(latecomer).toBeDefined();
+  expect(fromBinary(EvalSchema, latecomer!.data).spec?.agentId).toBe(ALPHA);
+  expect(latecomer!.listIndexedAt).toBeNull();
+  expectLinked(rows.filter((row) => row.id !== LATECOMER.id));
 }
 
 /** The eval another server pushes while the step runs: reviewer-evals. */

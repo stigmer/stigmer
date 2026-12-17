@@ -37,6 +37,11 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunCaseSource_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_evalrun_v1_AgentEvalsCaseSource_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_evalrun_v1_AgentEvalsCaseSource_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTarget_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -106,23 +111,25 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
       "cases run on an agent: an eval run of a " +
       "plugin runs that plugin\'s own cases\032,siz" +
       "e(this.cases) == 0 || this.agent_id != \'" +
-      "\'B\020\n\007subject\022\005\272H\002\010\001B\014\n\n_threshold\"\314\001\n\021Ev" +
+      "\'B\020\n\007subject\022\005\272H\002\010\001B\014\n\n_threshold\"\336\001\n\021Ev" +
       "alRunCaseSource\022T\n\006plugin\030\001 \001(\01324.ai.sti" +
       "gmer.commons.apiresource.ApiResourceRefe" +
-      "renceB\004\340\205,:H\000R\006plugin\022P\n\004eval\030\002 \001(\01324.ai" +
-      ".stigmer.commons.apiresource.ApiResource" +
-      "ReferenceB\004\340\205,BH\000R\004evalB\017\n\006source\022\005\272H\002\010\001" +
-      "\"\204\001\n\rEvalRunTarget\022J\n\007harness\030\001 \001(\0162&.ai" +
-      ".stigmer.agentic.session.v1.HarnessB\010\272H\005" +
-      "\202\001\002\020\001R\007harness\022\'\n\nmodel_name\030\002 \001(\tB\010\272H\005r" +
-      "\003\030\200\001R\tmodelName*t\n\017EvalRunAblation\022!\n\035ev" +
-      "al_run_ablation_unspecified\020\000\022\"\n\036eval_ru" +
-      "n_ablation_with_without\020\001\022\032\n\026eval_run_ab" +
-      "lation_none\020\002B\244\001B\tSpecProtoP\001\242\002\004ASAE\252\002\035A" +
-      "i.Stigmer.Agentic.Evalrun.V1\312\002\035Ai\\Stigme" +
-      "r\\Agentic\\Evalrun\\V1\342\002)Ai\\Stigmer\\Agenti" +
-      "c\\Evalrun\\V1\\GPBMetadata\352\002!Ai::Stigmer::" +
-      "Agentic::Evalrun::V1b\006proto3"
+      "renceB\004\340\205,:H\000R\006plugin\022V\n\013agent_evals\030\003 \001" +
+      "(\01323.ai.stigmer.agentic.evalrun.v1.Agent" +
+      "EvalsCaseSourceH\000R\nagentEvalsB\017\n\006source\022" +
+      "\005\272H\002\010\001J\004\010\002\020\003R\004eval\":\n\024AgentEvalsCaseSour" +
+      "ce\022\"\n\007version\030\001 \001(\tB\010\272H\005r\003\030\200\001R\007version\"\204" +
+      "\001\n\rEvalRunTarget\022J\n\007harness\030\001 \001(\0162&.ai.s" +
+      "tigmer.agentic.session.v1.HarnessB\010\272H\005\202\001" +
+      "\002\020\001R\007harness\022\'\n\nmodel_name\030\002 \001(\tB\010\272H\005r\003\030" +
+      "\200\001R\tmodelName*t\n\017EvalRunAblation\022!\n\035eval" +
+      "_run_ablation_unspecified\020\000\022\"\n\036eval_run_" +
+      "ablation_with_without\020\001\022\032\n\026eval_run_abla" +
+      "tion_none\020\002B\244\001B\tSpecProtoP\001\242\002\004ASAE\252\002\035Ai." +
+      "Stigmer.Agentic.Evalrun.V1\312\002\035Ai\\Stigmer\\" +
+      "Agentic\\Evalrun\\V1\342\002)Ai\\Stigmer\\Agentic\\" +
+      "Evalrun\\V1\\GPBMetadata\352\002!Ai::Stigmer::Ag" +
+      "entic::Evalrun::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -143,9 +150,15 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunCaseSource_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunCaseSource_descriptor,
-        new java.lang.String[] { "Plugin", "Eval", "Source", });
-    internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTarget_descriptor =
+        new java.lang.String[] { "Plugin", "AgentEvals", "Source", });
+    internal_static_ai_stigmer_agentic_evalrun_v1_AgentEvalsCaseSource_descriptor =
       getDescriptor().getMessageType(2);
+    internal_static_ai_stigmer_agentic_evalrun_v1_AgentEvalsCaseSource_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_evalrun_v1_AgentEvalsCaseSource_descriptor,
+        new java.lang.String[] { "Version", });
+    internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTarget_descriptor =
+      getDescriptor().getMessageType(3);
     internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTarget_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_evalrun_v1_EvalRunTarget_descriptor,

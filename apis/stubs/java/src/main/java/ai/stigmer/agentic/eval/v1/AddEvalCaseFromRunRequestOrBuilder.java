@@ -32,44 +32,8 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
 
   /**
    * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one. A
-   * slug the organization holds no eval under makes that eval, holding
-   * the case alone.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   * @return Whether the eval field is set.
-   */
-  boolean hasEval();
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one. A
-   * slug the organization holds no eval under makes that eval, holding
-   * the case alone.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   * @return The eval.
-   */
-  ai.stigmer.commons.apiresource.ApiResourceReference getEval();
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one. A
-   * slug the organization holds no eval under makes that eval, holding
-   * the case alone.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   */
-  ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder();
-
-  /**
-   * <pre>
    * The case's directory name. Empty suggests one from the conversation's
-   * title, else from the request. A name the eval already holds is refused.
+   * title, else from the request. A name the evals already hold is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -79,7 +43,7 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
   /**
    * <pre>
    * The case's directory name. Empty suggests one from the conversation's
-   * title, else from the request. A name the eval already holds is refused.
+   * title, else from the request. A name the evals already hold is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>

@@ -49,7 +49,11 @@ function wrapper() {
         listByAgent: vi.fn(async () => ({ entries: [NEWEST, LINKED, LATER], nextPageToken: "" })),
         get: vi.fn(async (id: string) => byId.get(id) ?? NEWEST),
       },
-      eval: { list: vi.fn(async () => ({ entries: [], nextPageToken: "" })) },
+      eval: {
+        getByAgent: vi.fn(async () => {
+          throw new StigmerError("not-found", "the agent has no evals", Code.NotFound);
+        }),
+      },
       plugin: { getByReference: vi.fn(async () => undefined) },
       platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
       identityAccount: { whoAmI: vi.fn(async () => ({ metadata: { id: "ida_me" }, spec: { idpId: "" } })) },

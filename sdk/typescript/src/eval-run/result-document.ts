@@ -25,10 +25,10 @@
 // (every engine and model with its own cases), `passK` per case, `notRun`
 // (the cases listed but not run, with the feature named), and per run its
 // id and why it was not graded. `arms.without` and `delta` appear only on
-// an eval run that compares a plugin. An eval run that ran Evals' cases on
-// its agent also carries `evals`, one block per Eval in the same shape,
-// with the Eval in place of the plugin; an eval run with none carries no
-// `evals` key, so its document is what it was before Evals ran.
+// an eval run that compares a plugin. An eval run that ran the agent's own
+// cases (its evals) also carries `evals`, one block in the same shape with
+// the agent's evals in place of the plugin; an eval run without them
+// carries no `evals` key, so its document is what it was before evals ran.
 //
 // Two readings differ from Claude Code on purpose. A try the platform could
 // not grade (platform busy) has `score: null`, never 0, and is left out of
@@ -153,12 +153,12 @@ export interface EvalRunPluginResult {
   readonly durationSeconds: number;
 }
 
-/** One Eval's block: the Eval, and Claude Code's result fields for its cases. */
+/** The agent's own cases' block: its evals, and Claude Code's result fields for their cases. */
 export interface EvalRunEvalResult extends Omit<EvalRunPluginResult, "plugin"> {
   readonly eval: {
+    /** ID of the agent's evals. */
     readonly id: string;
-    readonly slug: string;
-    /** The Eval version every try ran. */
+    /** The version of the agent's evals every try ran. */
     readonly digest: string;
   };
 }
@@ -184,7 +184,7 @@ export interface EvalRunResultDocument {
   readonly partialReason: ResultPartialReason | null;
   readonly aggregates: ResultAggregates;
   readonly plugins: readonly EvalRunPluginResult[];
-  /** The Evals whose cases ran on the agent; absent when none did. */
+  /** The agent's own cases, when they ran; absent when they did not. */
   readonly evals?: readonly EvalRunEvalResult[];
   readonly costUsd: number;
   readonly durationSeconds: number;
@@ -217,7 +217,7 @@ export function toResultDocument(evalRun: EvalRun, opts: ResultDocumentOptions =
   const evals = (status?.evals ?? []).map(
     (evalBlock): EvalRunEvalResult => ({
       schemaVersion: 1,
-      eval: { id: evalBlock.evalId, slug: evalBlock.evalSlug, digest: evalBlock.evalDigest },
+      eval: { id: evalBlock.evalId, digest: evalBlock.evalDigest },
       ...sourceResultOf(evalBlock, specTargets, partialReason, durationSeconds),
     }),
   );

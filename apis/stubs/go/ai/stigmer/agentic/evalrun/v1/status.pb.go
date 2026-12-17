@@ -486,25 +486,24 @@ func (x *EvalRunPlugin) GetAggregates() *EvalRunAggregates {
 	return nil
 }
 
-// EvalRunEval is one Eval whose cases an eval run runs, as it ran them.
+// EvalRunEval is the agent's own evals as an eval run ran them.
 type EvalRunEval struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The Eval's ID and slug.
-	EvalId   string `protobuf:"bytes,1,opt,name=eval_id,json=evalId,proto3" json:"eval_id,omitempty"`
-	EvalSlug string `protobuf:"bytes,2,opt,name=eval_slug,json=evalSlug,proto3" json:"eval_slug,omitempty"`
-	// The Eval version (archive digest) every try runs: the one the case
-	// source named, or the current one when the eval run was created.
+	// ID of the agent's evals.
+	EvalId string `protobuf:"bytes,1,opt,name=eval_id,json=evalId,proto3" json:"eval_id,omitempty"`
+	// The version (archive digest) every try runs: the one the case source
+	// named, or the current one when the eval run was created.
 	EvalDigest string `protobuf:"bytes,3,opt,name=eval_digest,json=evalDigest,proto3" json:"eval_digest,omitempty"`
-	// Why none of the Eval's cases run, as in "no eval cases at this
-	// version"; empty when its cases run.
+	// Why none of the cases run, as in "no eval cases at this version";
+	// empty when they run.
 	NotRunReason string `protobuf:"bytes,4,opt,name=not_run_reason,json=notRunReason,proto3" json:"not_run_reason,omitempty"`
-	// The Eval's cases, in directory order, each with its results.
+	// The cases, in directory order, each with its results.
 	Cases []*EvalRunCase `protobuf:"bytes,5,rep,name=cases,proto3" json:"cases,omitempty"`
-	// This Eval's totals.
+	// The totals of the agent's own cases.
 	Aggregates *EvalRunAggregates `protobuf:"bytes,6,opt,name=aggregates,proto3" json:"aggregates,omitempty"`
-	// Whether the Eval's cases are granted every built-in tool their own
+	// Whether the cases are granted every built-in tool their own
 	// allowed_tools lists: true when the eval run's creator may edit the
-	// Eval, so a case's tools reach only the tries of a person who could
+	// agent, so a case's tools reach only the tries of a person who could
 	// have changed them. False, a case is granted only its read-only tools,
 	// as a plugin's case is, and the rest come from allow_tools; each case's
 	// notes say which.
@@ -546,13 +545,6 @@ func (*EvalRunEval) Descriptor() ([]byte, []int) {
 func (x *EvalRunEval) GetEvalId() string {
 	if x != nil {
 		return x.EvalId
-	}
-	return ""
-}
-
-func (x *EvalRunEval) GetEvalSlug() string {
-	if x != nil {
-		return x.EvalSlug
 	}
 	return ""
 }
@@ -1273,10 +1265,9 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\x05cases\x18\a \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunCaseR\x05cases\x12P\n" +
 	"\n" +
 	"aggregates\x18\b \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
-	"aggregates\"\xcc\x02\n" +
+	"aggregates\"\xc0\x02\n" +
 	"\vEvalRunEval\x12\x17\n" +
-	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1b\n" +
-	"\teval_slug\x18\x02 \x01(\tR\bevalSlug\x12\x1f\n" +
+	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1f\n" +
 	"\veval_digest\x18\x03 \x01(\tR\n" +
 	"evalDigest\x12$\n" +
 	"\x0enot_run_reason\x18\x04 \x01(\tR\fnotRunReason\x12@\n" +
@@ -1284,7 +1275,7 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\n" +
 	"aggregates\x18\x06 \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
 	"aggregates\x12,\n" +
-	"\x12case_tools_granted\x18\a \x01(\bR\x10caseToolsGranted\"\xbe\x02\n" +
+	"\x12case_tools_granted\x18\a \x01(\bR\x10caseToolsGrantedJ\x04\b\x02\x10\x03R\teval_slug\"\xbe\x02\n" +
 	"\vEvalRunCase\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +

@@ -1,26 +1,26 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import type { Transport } from "@connectrpc/connect";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import {
   CreateEvalArtifactUploadUrlRequestSchema,
   PushEvalRequestSchema,
+  type AgentEvalsRefSchema,
   type PushEvalRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { pushRoutedArtifact } from "./artifact-routing.js";
 import type { ArtifactRoute } from "./artifact-routing.js";
 import { StigmerError } from "./gen/errors.js";
 import { EvalClient } from "./gen/eval.js";
-import type { ResourceRef } from "./gen/types.js";
 
 /**
  * Eval client with transport-aware push routing: the eval binding of
  * `artifact-routing.ts`. An evals/ folder's archive travels inline when it
  * fits the gRPC message cap and is staged over HTTP via
- * `createArtifactUploadUrl` when it does not. The mint names the slug the
- * push names, because the server asks the same question of both: create
- * in the organization for a new eval, edit on the one the slug holds.
- * Every other method is the generated client's, inherited unchanged.
+ * `createArtifactUploadUrl` when it does not. The mint names the agent the
+ * push names, because the server asks the same question of both: edit on
+ * the agent whose evals these are. Every other method is the generated
+ * client's, inherited unchanged.
  */
 export class RoutedEvalClient extends EvalClient {
   private readonly fetchImpl: typeof globalThis.fetch | undefined;
@@ -47,8 +47,7 @@ export class RoutedEvalClient extends EvalClient {
       mintUploadUrl: (request, sizeBytes) =>
         super.createArtifactUploadUrl(
           create(CreateEvalArtifactUploadUrlRequestSchema, {
-            org: request.org,
-            slug: request.slug,
+            agent: request.agent,
             sizeBytes,
           }),
         ),
@@ -62,7 +61,7 @@ export class RoutedEvalClient extends EvalClient {
   }
 }
 
-/** One version of an eval as it was pushed: the archive and its digest. */
+/** One version of an agent's evals as it was pushed: the archive and its digest. */
 export interface DownloadedEvalArchive {
   readonly bytes: Uint8Array;
   /** SHA-256 of `bytes`, lowercase hex: the version's digest, checked. */
@@ -72,9 +71,12 @@ export interface DownloadedEvalArchive {
 /** The two downloads `downloadEvalArchive` reads through. */
 export type EvalArchiveReader = Pick<EvalClient, "download" | "getDownloadUrl">;
 
+/** An agent's evals at a version: the agent by id or by organization and slug, and a tag or digest (none is the current version). */
+export type AgentEvalsReference = MessageInitShape<typeof AgentEvalsRefSchema>;
+
 /**
- * Download one version of an eval: the reference's version picks it (none
- * is the current version, a tag or a digest an older one). The URL lane
+ * Download one version of an agent's evals: the reference's version picks
+ * it (none is the current version, a tag or a digest an older one). The URL lane
  * comes first, since an archive may be above the gRPC message cap; a
  * server without the lane (UNIMPLEMENTED, or FAILED_PRECONDITION when it
  * is not configured) is read inline instead. The bytes are checked against
@@ -83,7 +85,7 @@ export type EvalArchiveReader = Pick<EvalClient, "download" | "getDownloadUrl">;
  */
 export async function downloadEvalArchive(
   client: EvalArchiveReader,
-  ref: ResourceRef,
+  ref: AgentEvalsReference,
   fetchImpl?: typeof globalThis.fetch,
 ): Promise<DownloadedEvalArchive> {
   let bytes: Uint8Array;

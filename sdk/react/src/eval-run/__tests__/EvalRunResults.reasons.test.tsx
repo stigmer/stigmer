@@ -121,13 +121,13 @@ describe("EvalRunResults: why a case failed, and not run yet", () => {
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain("no case finished");
     expect(status.textContent).not.toContain("0 of 0 cases passed");
-    const heading = screen.getByRole("heading", { name: /^variance-reporter-evals/ });
+    const heading = screen.getByRole("heading", { name: /^This agent.s cases/ });
     expect(heading.textContent).toMatch(/no case finished$/);
   });
 
-  it("says no case of an eval has finished yet in its heading while the eval run goes on", async () => {
+  it("says no case of the agent's own has finished yet in its heading while the eval run goes on", async () => {
     render(<EvalRunResults evalRunId="evr_1" />, { wrapper: wrap(RUNNING) });
-    const heading = await screen.findByRole("heading", { name: /^variance-reporter-evals/ });
+    const heading = await screen.findByRole("heading", { name: /^This agent.s cases/ });
     expect(heading.textContent).toMatch(/no case finished yet$/);
   });
 });

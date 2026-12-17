@@ -17,13 +17,13 @@
  * the run's scoped credential as the File mount is: the server answers the
  * archive of the version the run's spec names, signed for the runner's
  * address, which may differ from a person's (a sandbox on a local stack;
- * stigmer#2364). A `FailedPrecondition` from the door (most often no
+ * stigmer#2364). A `FailedPrecondition` from the door's link (most often no
  * transfer lane; also a finished run or a run with no Eval case, which a
- * live try never is) is read inline by the Eval's reference at the stamped
- * version, the read that asks can_view of the run's caller, so it reaches
- * no byte the run's caller may not view. Any other refusal of the door, a
- * gate refusal among them, fails the try naming the Eval: falling back
- * past it would hide the gate's answer.
+ * live try never is) is read inline from the same door (getArchive), under
+ * the same credential and the same gate, so every byte a try reads of an
+ * Eval comes through the one door. Any other refusal of the door, a gate
+ * refusal among them, fails the try naming the Eval: falling back past it
+ * would hide the gate's answer.
  *
  * A plugin that moved past the eval's version is refused: the case workflow
  * starts no try then, so meeting it here means a push landed between the
@@ -31,11 +31,7 @@
  * case. An Eval never moves: every version stays readable by its digest.
  */
 
-import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import type { EvalArchiveDownloadUrl } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { EvalCaseContext } from "@stigmer/apis/ai/stigmer/agentic/run/v1/eval_case_pb";
 import type { StigmerClient } from "../../client/stigmer-client.js";
 import { downloadArchive } from "../archive-mount.js";
@@ -72,13 +68,16 @@ export async function fetchCaseArchive(client: StigmerClient, context: EvalCaseC
 
 /** An Eval's archive at its stamped digest, through the run's door (see the header). */
 async function fetchEvalArchive(client: StigmerClient, context: EvalCaseContext, executionId: string): Promise<CaseArchive> {
-  const ref = create(ApiResourceReferenceSchema, { kind: ApiResourceKind.eval, id: context.evalId, version: context.evalDigest });
+  const scopedToken = runScopedToken(client, executionId);
   let bytes: Uint8Array | undefined;
   try {
     bytes = await downloadArchive(
       {
-        mintDownloadUrl: () => mintEvalCaseUrl(client, executionId),
-        inline: { on: [Code.FailedPrecondition], fetch: () => client.downloadEval(ref) },
+        mintDownloadUrl: async () => client.getRunEvalCaseArchiveDownloadUrl(executionId, await scopedToken()),
+        inline: {
+          on: [Code.FailedPrecondition],
+          fetch: async () => client.getRunEvalCaseArchive(executionId, await scopedToken()),
+        },
       },
       context.evalId,
     );
@@ -93,12 +92,12 @@ async function fetchEvalArchive(client: StigmerClient, context: EvalCaseContext,
 }
 
 /**
- * The run's door, under its scoped credential. Its answer stands; the
- * transport reads a `FailedPrecondition` inline (the header).
+ * The run's scoped credential for the door, acquired once on first use and
+ * shared by the link and the inline read.
  */
-async function mintEvalCaseUrl(client: StigmerClient, executionId: string): Promise<EvalArchiveDownloadUrl> {
-  const scopedToken = await client.acquireScopedRunnerToken({ agentExecutionId: executionId });
-  return client.getRunEvalCaseArchiveDownloadUrl(executionId, scopedToken);
+function runScopedToken(client: StigmerClient, executionId: string): () => Promise<string | undefined> {
+  let acquired: Promise<string | undefined> | undefined;
+  return () => (acquired ??= client.acquireScopedRunnerToken({ agentExecutionId: executionId }));
 }
 
 /** A plugin's archive at the eval's digest, by its storage key, as a mount reads it. */
