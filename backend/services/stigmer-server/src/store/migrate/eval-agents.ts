@@ -31,7 +31,8 @@
  * compare-and-set on the bytes read, with its list-index stamp reset so
  * the open re-derives its facts (store README, "The list index"); its etag
  * is left as stored, as a maintenance swap leaves it. A row another server
- * changed meanwhile is left for a later run of the same matcher.
+ * changed between the read and the write keeps that server's bytes, and the
+ * warning names it as "changed while linking": the step runs once.
  *
  * The step is safe while the previous release still serves the database:
  * that release reads the linked rows with the field as an unknown one.
@@ -207,9 +208,9 @@ export interface EvalAgentRows {
   readonly purging: ReadonlySet<string>;
 }
 
-/** One eval to link: its row's id, the bytes read, and the bytes to write. */
+/** One eval to link: the eval as the warning would name it, its agent, the bytes read, and the bytes to write. */
 export interface EvalAgentLink {
-  readonly id: string;
+  readonly eval: EvalNamed;
   readonly agentId: string;
   readonly read: Uint8Array;
   readonly write: Uint8Array;
@@ -219,14 +220,19 @@ export interface EvalAgentLink {
 export type EvalUnlinkedReason =
   | "no agent found"
   | "its agent has evals"
+  | "changed while linking"
   | "unreadable";
 
-/** An eval the match leaves unlinked, as the warning names it. */
-export interface EvalUnlinked {
+/** An eval as the warning names it. */
+export interface EvalNamed {
   readonly org: string;
   readonly slug: string;
   readonly id: string;
   readonly digest: string;
+}
+
+/** An eval left unlinked, and why. */
+export interface EvalUnlinked extends EvalNamed {
   readonly reason: EvalUnlinkedReason;
 }
 
@@ -355,10 +361,19 @@ function linkOf(candidate: Candidate, agentId: string): EvalAgentLink {
   spec.agentId = agentId;
   candidate.eval.spec = spec;
   return {
-    id: candidate.row.id,
+    eval: namedOf(candidate),
     agentId,
     read: candidate.row.data,
     write: toBinary(EvalDesc, candidate.eval),
+  };
+}
+
+function namedOf(candidate: Candidate): EvalNamed {
+  return {
+    org: candidate.org,
+    slug: candidate.eval.metadata?.slug ?? "",
+    id: candidate.row.id,
+    digest: candidate.eval.status?.digest ?? "",
   };
 }
 
@@ -366,13 +381,7 @@ function unlinkedOf(
   candidate: Candidate,
   reason: EvalUnlinkedReason,
 ): EvalUnlinked {
-  return {
-    org: candidate.org,
-    slug: candidate.eval.metadata?.slug ?? "",
-    id: candidate.row.id,
-    digest: candidate.eval.status?.digest ?? "",
-    reason,
-  };
+  return { ...namedOf(candidate), reason };
 }
 
 function nameKey(org: string, name: string): string {
@@ -406,6 +415,31 @@ export function reportEvalAgents(
       },
     );
   }
+}
+
+/**
+ * The report after the writes: a link whose compare-and-set matched no row
+ * (another server wrote the eval after the step read it) joins the unlinked
+ * as "changed while linking". `written[i]` is whether `match.links[i]` was
+ * written.
+ */
+export function reportWrites(
+  logger: StoreLogger,
+  match: EvalAgentMatch,
+  written: ReadonlyArray<boolean>,
+): void {
+  const lost = match.links
+    .filter((_, index) => written[index] !== true)
+    .map(
+      (link): EvalUnlinked => ({
+        ...link.eval,
+        reason: "changed while linking",
+      }),
+    );
+  reportEvalAgents(logger, match.links.length - lost.length, [
+    ...match.unlinked,
+    ...lost,
+  ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -443,16 +477,16 @@ export async function linkEvalsToAgentsPostgres(
     evalRuns: runs.rows,
     purging: new Set(purging.rows.map((row) => row.org)),
   });
-  let linked = 0;
+  const written: boolean[] = [];
   for (const link of match.links) {
     const result = await client.query(
       `UPDATE resources SET data = $3, list_indexed_at = NULL
         WHERE kind = $1 AND id = $2 AND data = $4`,
-      [EVAL_KIND, link.id, link.write, link.read],
+      [EVAL_KIND, link.eval.id, link.write, link.read],
     );
-    linked += result.rowCount ?? 0;
+    written.push((result.rowCount ?? 0) > 0);
   }
-  reportEvalAgents(logger, linked, match.unlinked);
+  reportWrites(logger, match, written);
 }
 
 /** The SQLite chain's rewrite: the same match, synchronously. */
@@ -489,11 +523,11 @@ export function linkEvalsToAgentsSqlite(
     `UPDATE resources SET data = ?, list_indexed_at = NULL
       WHERE kind = ? AND id = ? AND data = ?`,
   );
-  let linked = 0;
-  for (const link of match.links) {
-    linked += Number(
-      update.run(link.write, EVAL_KIND, link.id, link.read).changes,
-    );
-  }
-  reportEvalAgents(logger, linked, match.unlinked);
+  const written = match.links.map(
+    (link) =>
+      Number(
+        update.run(link.write, EVAL_KIND, link.eval.id, link.read).changes,
+      ) > 0,
+  );
+  reportWrites(logger, match, written);
 }

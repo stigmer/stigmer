@@ -59,7 +59,7 @@ function scenarioRows(
 /** The evals as stored after the match's links are written. */
 function afterLinks(rows: EvalAgentRows): StoredRow[] {
   const { links } = matchEvalAgents(rows);
-  const written = new Map(links.map((link) => [link.id, link.write]));
+  const written = new Map(links.map((link) => [link.eval.id, link.write]));
   return rows.evals.map((row) => ({
     id: row.id,
     data: written.get(row.id) ?? row.data,
@@ -70,7 +70,7 @@ describe("matchEvalAgents", () => {
   it("links each eval to the agent it belongs to, and leaves the rest", () => {
     const match = matchEvalAgents(scenarioRows());
     const linked = Object.fromEntries(
-      match.links.map((link) => [link.id, link.agentId]),
+      match.links.map((link) => [link.eval.id, link.agentId]),
     );
     expect(linked).toEqual(
       Object.fromEntries(
@@ -123,7 +123,7 @@ describe("matchEvalAgents", () => {
       ],
     };
     const match = matchEvalAgents(rows);
-    expect(match.links.map((link) => link.id)).toEqual(["evs_02aa"]);
+    expect(match.links.map((link) => link.eval.id)).toEqual(["evs_02aa"]);
     expect(match.unlinked.map((row) => row.id)).toEqual(["evs_02bb"]);
   });
 

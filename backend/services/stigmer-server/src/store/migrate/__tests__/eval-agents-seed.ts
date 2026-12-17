@@ -3,14 +3,23 @@
  * tests: each driver seeds a database stopped before the linking step with
  * these statements, runs the rest of its chain, and reads back what
  * `expectLinked` checks. Kept as data so the two tests cannot seed
- * different servers.
+ * different servers. The race each chain test stages (another server
+ * pushing reviewer-evals between the step's read and its write) is here
+ * too, with what both drivers must leave.
  */
-import { fromBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { expect } from "vitest";
+import type { Mock } from "vitest";
 
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/spec_pb";
 
-import { LINKED, SCENARIO } from "./eval-agents-fixtures.js";
+import {
+  LINKED,
+  SCENARIO,
+  UNLINKED,
+  digestOf,
+} from "./eval-agents-fixtures.js";
 
 /** One row to insert: the table, its columns, and the values in order. */
 export interface SeedRow {
@@ -65,9 +74,19 @@ export interface StoredEval {
   readonly listIndexedAt: string | null;
 }
 
-/** Every eval links as the scenario says, and only a linked row's stamp is reset. */
-export function expectLinked(rows: ReadonlyArray<StoredEval>): void {
-  expect(rows.map((row) => row.id).sort()).toEqual(Object.keys(LINKED).sort());
+/**
+ * Every eval links as the scenario says, and only a linked row's stamp is
+ * reset; `except` names an eval the caller checks itself.
+ */
+export function expectLinked(
+  rows: ReadonlyArray<StoredEval>,
+  except = "",
+): void {
+  expect(rows.map((row) => row.id).sort()).toEqual(
+    Object.keys(LINKED)
+      .filter((id) => id !== except)
+      .sort(),
+  );
   for (const row of rows) {
     const stored = fromBinary(EvalSchema, row.data);
     const agentId = LINKED[row.id] ?? "";
@@ -75,4 +94,54 @@ export function expectLinked(rows: ReadonlyArray<StoredEval>): void {
     expect(stored.spec?.tag, row.id).toBe("stable");
     expect(row.listIndexedAt === null, row.id).toBe(agentId !== "");
   }
+}
+
+/** The eval another server pushes while the step runs: reviewer-evals. */
+export const RACED_ID = "evs_01aa";
+
+/** The bytes that server writes: reviewer-evals retagged, with no agent. */
+export function racedData(): Uint8Array {
+  const row = SCENARIO.evals.find((candidate) => candidate.id === RACED_ID);
+  if (row === undefined) {
+    throw new Error(`the scenario has no ${RACED_ID}`);
+  }
+  const pushed = fromBinary(EvalSchema, row.data);
+  pushed.spec = create(EvalSpecSchema, { tag: "canary" });
+  return toBinary(EvalSchema, pushed);
+}
+
+/**
+ * The raced eval keeps the other server's bytes and stamp, every other
+ * eval links as the scenario says, and the warning names the raced one
+ * last as "changed while linking".
+ */
+export function expectRaced(
+  rows: ReadonlyArray<StoredEval>,
+  info: Mock,
+  warn: Mock,
+): void {
+  const raced = rows.find((row) => row.id === RACED_ID);
+  expect(raced?.data).toEqual(racedData());
+  expect(raced?.listIndexedAt).toBe(PROVEN_AT);
+  expectLinked(
+    rows.filter((row) => row.id !== RACED_ID),
+    RACED_ID,
+  );
+  expect(info).toHaveBeenCalledWith("evals linked to their agent", {
+    count: 2,
+  });
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0]?.[1]).toEqual({
+    count: 4,
+    sample: [
+      ...UNLINKED,
+      {
+        org: "acme",
+        slug: "reviewer-evals",
+        id: RACED_ID,
+        digest: digestOf(RACED_ID),
+        reason: "changed while linking",
+      },
+    ],
+  });
 }

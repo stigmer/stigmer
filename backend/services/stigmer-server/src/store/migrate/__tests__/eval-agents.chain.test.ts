@@ -4,8 +4,10 @@
  * scenario is seeded at v3, the chain runs on, and each eval holds the
  * agent the scenario says, with only the linked rows' list-index stamp
  * reset so the open re-derives them; the step logs the linked count and one
- * warning naming the unlinked evals with their digests; and a reopen runs
- * nothing again. The matcher's own cases are eval-agents.test.ts's.
+ * warning naming the unlinked evals with their digests; a reopen runs
+ * nothing again; and an eval another server writes between the step's read
+ * and its write keeps that server's bytes and is named in the warning. The
+ * matcher's own cases are eval-agents.test.ts's.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StoreLogger } from "../../logger.js";
+import { linkEvalsToAgentsSqlite } from "../eval-agents.js";
 import {
   CURRENT_SCHEMA_VERSION,
   getSchemaVersion,
@@ -22,7 +25,13 @@ import {
 } from "../../sqlite/migrations.js";
 
 import { UNLINKED } from "./eval-agents-fixtures.js";
-import { expectLinked, seedRows } from "./eval-agents-seed.js";
+import {
+  RACED_ID,
+  expectLinked,
+  expectRaced,
+  racedData,
+  seedRows,
+} from "./eval-agents-seed.js";
 import type { StoredEval } from "./eval-agents-seed.js";
 
 /** The last version before the linking step. */
@@ -95,5 +104,35 @@ describe("sqlite chain: linking evals to their agent", () => {
     expect(storedEvals()).toEqual(before);
     expect(again.info).not.toHaveBeenCalled();
     expect(again.warn).not.toHaveBeenCalled();
+  });
+
+  it("keeps an eval another server wrote between the read and the write, and names it", () => {
+    // The step prepares its update once it has read and matched every row:
+    // the other server's push lands right then.
+    const racing = new Proxy(db, {
+      get(target, property, receiver): unknown {
+        if (property === "prepare") {
+          return (sql: string) => {
+            if (sql.trimStart().startsWith("UPDATE")) {
+              target
+                .prepare(
+                  `UPDATE resources SET data = ? WHERE kind = 'eval' AND id = ?`,
+                )
+                .run(racedData(), RACED_ID);
+            }
+            return target.prepare(sql);
+          };
+        }
+        const value: unknown = Reflect.get(target, property, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+    } satisfies StoreLogger;
+    linkEvalsToAgentsSqlite(racing, logger);
+    expectRaced(storedEvals(), logger.info, logger.warn);
   });
 });
