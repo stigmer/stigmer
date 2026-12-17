@@ -189,6 +189,17 @@ describe("evals by version", () => {
     return scores.results();
   }
 
+  it("keeps the previous grade when a retry has no graded attempts", () => {
+    const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];
+    const retry = agentEvalRunWith(cases, { id: "retry", version: "v" });
+    retry.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!.tries = [];
+    const previous = agentEvalRunWith(cases, { id: "previous", version: "v" });
+    expect(latestFinishedEvalByVersion([retry, previous]).get("v")).toEqual({
+      rate: { rate: 1, count: 1 },
+      runId: "previous",
+    });
+  });
+
   it("updates only graded cases on the default model and keeps identically named Eval cases separate", () => {
     const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];
     const latest = latestFinishedEvalByVersion([
