@@ -86,15 +86,28 @@ describe.skipIf(testDatabaseAdminUrl() === undefined)(
     }
 
     it("links each eval it can, reports the rest once, and runs once", async () => {
-      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } satisfies StoreLogger;
+      const logger = {
+        debug: vi.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
+      } satisfies StoreLogger;
       await migrate(logger);
       expectLinked(await storedEvals());
-      expect(logger.info).toHaveBeenCalledWith("evals linked to their agent", { count: 3 });
+      expect(logger.info).toHaveBeenCalledWith("evals linked to their agent", {
+        count: 3,
+      });
       expect(logger.warn).toHaveBeenCalledTimes(1);
-      expect(logger.warn.mock.calls[0]?.[1]).toEqual({ count: 3, sample: UNLINKED });
+      expect(logger.warn.mock.calls[0]?.[1]).toEqual({
+        count: 3,
+        sample: UNLINKED,
+      });
 
       const before = await storedEvals();
-      const again = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } satisfies StoreLogger;
+      const again = {
+        debug: vi.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
+      } satisfies StoreLogger;
       await migrate(again);
       expect(await storedEvals()).toEqual(before);
       expect(again.info).not.toHaveBeenCalled();

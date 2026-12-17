@@ -9,7 +9,13 @@
  * the field reads a linked row and writes it back with the link intact.
  * The chains' own tests run the same scenario through SQL.
  */
-import { clone, create, createFileRegistry, fromBinary, toBinary } from "@bufbuild/protobuf";
+import {
+  clone,
+  create,
+  createFileRegistry,
+  fromBinary,
+  toBinary,
+} from "@bufbuild/protobuf";
 import type { DescMessage } from "@bufbuild/protobuf";
 import { FileDescriptorProtoSchema } from "@bufbuild/protobuf/wkt";
 import { describe, expect, it, vi } from "vitest";
@@ -35,13 +41,17 @@ import {
   liveAgentNames,
 } from "./eval-agents-fixtures.js";
 
-function scenarioRows(evals: ReadonlyArray<StoredRow> = SCENARIO.evals): EvalAgentRows {
+function scenarioRows(
+  evals: ReadonlyArray<StoredRow> = SCENARIO.evals,
+): EvalAgentRows {
   return {
     evals,
     agentNames: liveAgentNames(),
     evalRuns: SCENARIO.evalRuns,
     purging: new Set(
-      SCENARIO.deletions.filter((row) => row.phase === "accepted").map((row) => row.org),
+      SCENARIO.deletions
+        .filter((row) => row.phase === "accepted")
+        .map((row) => row.org),
     ),
   };
 }
@@ -50,22 +60,32 @@ function scenarioRows(evals: ReadonlyArray<StoredRow> = SCENARIO.evals): EvalAge
 function afterLinks(rows: EvalAgentRows): StoredRow[] {
   const { links } = matchEvalAgents(rows);
   const written = new Map(links.map((link) => [link.id, link.write]));
-  return rows.evals.map((row) => ({ id: row.id, data: written.get(row.id) ?? row.data }));
+  return rows.evals.map((row) => ({
+    id: row.id,
+    data: written.get(row.id) ?? row.data,
+  }));
 }
 
 describe("matchEvalAgents", () => {
   it("links each eval to the agent it belongs to, and leaves the rest", () => {
     const match = matchEvalAgents(scenarioRows());
-    const linked = Object.fromEntries(match.links.map((link) => [link.id, link.agentId]));
+    const linked = Object.fromEntries(
+      match.links.map((link) => [link.id, link.agentId]),
+    );
     expect(linked).toEqual(
-      Object.fromEntries(Object.entries(LINKED).filter(([, agentId]) => agentId !== "")),
+      Object.fromEntries(
+        Object.entries(LINKED).filter(([, agentId]) => agentId !== ""),
+      ),
     );
     expect(match.unlinked).toEqual(UNLINKED);
   });
 
   it("keeps every other field a linked row held", () => {
     for (const row of afterLinks(scenarioRows())) {
-      const before = fromBinary(EvalSchema, SCENARIO.evals.find((e) => e.id === row.id)!.data);
+      const before = fromBinary(
+        EvalSchema,
+        SCENARIO.evals.find((e) => e.id === row.id)!.data,
+      );
       const after = fromBinary(EvalSchema, row.data);
       expect(after.spec?.agentId).toBe(LINKED[row.id]);
       after.spec!.agentId = "";
@@ -98,7 +118,9 @@ describe("matchEvalAgents", () => {
         evalRow("evs_02bb", "acme", "later"),
         evalRow("evs_02aa", "acme", "earlier"),
       ]),
-      evalRuns: [evalRunRow("evr_09", "acme", WRITER, ["evs_02aa", "evs_02bb"])],
+      evalRuns: [
+        evalRunRow("evr_09", "acme", WRITER, ["evs_02aa", "evs_02bb"]),
+      ],
     };
     const match = matchEvalAgents(rows);
     expect(match.links.map((link) => link.id)).toEqual(["evs_02aa"]);
@@ -114,7 +136,10 @@ describe("matchEvalAgents", () => {
   });
 
   it("reports a row that does not decode and leaves it", () => {
-    const broken: StoredRow = { id: "evs_04aa", data: new Uint8Array([0xff, 0xff, 0xff]) };
+    const broken: StoredRow = {
+      id: "evs_04aa",
+      data: new Uint8Array([0xff, 0xff, 0xff]),
+    };
     const match = matchEvalAgents(scenarioRows([broken]));
     expect(match.links).toEqual([]);
     expect(match.unlinked).toEqual([
@@ -126,9 +151,13 @@ describe("matchEvalAgents", () => {
     const previous = previousReleaseEvalSchema();
     const specField = previous.fields.find((field) => field.name === "spec");
     expect(
-      specField?.fieldKind === "message" ? specField.message.fields.map((field) => field.name) : [],
+      specField?.fieldKind === "message"
+        ? specField.message.fields.map((field) => field.name)
+        : [],
     ).toEqual(["tag"]);
-    const [linked] = afterLinks(scenarioRows([evalRow("evs_05aa", "acme", "reviewer-evals")]));
+    const [linked] = afterLinks(
+      scenarioRows([evalRow("evs_05aa", "acme", "reviewer-evals")]),
+    );
     const read = fromBinary(previous, linked!.data);
     const rewritten = fromBinary(EvalSchema, toBinary(previous, read));
     expect(rewritten.spec?.agentId).toBe(REVIEWER);
@@ -138,10 +167,19 @@ describe("matchEvalAgents", () => {
 
 describe("reportEvalAgents", () => {
   it("logs the linked count and one capped warning with each unlinked eval's digest", () => {
-    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } satisfies StoreLogger;
-    const many = Array.from({ length: 12 }, (_, index) => ({ ...UNLINKED[0], id: `evs_${index}` }));
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+    } satisfies StoreLogger;
+    const many = Array.from({ length: 12 }, (_, index) => ({
+      ...UNLINKED[0],
+      id: `evs_${index}`,
+    }));
     reportEvalAgents(logger, 3, many);
-    expect(logger.info).toHaveBeenCalledWith("evals linked to their agent", { count: 3 });
+    expect(logger.info).toHaveBeenCalledWith("evals linked to their agent", {
+      count: 3,
+    });
     expect(logger.warn).toHaveBeenCalledTimes(1);
     const [, fields] = logger.warn.mock.calls[0]!;
     expect(fields).toMatchObject({ count: 12 });
@@ -149,7 +187,11 @@ describe("reportEvalAgents", () => {
   });
 
   it("logs nothing when there was nothing to link", () => {
-    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } satisfies StoreLogger;
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+    } satisfies StoreLogger;
     reportEvalAgents(logger, 0, []);
     expect(logger.info).not.toHaveBeenCalled();
     expect(logger.warn).not.toHaveBeenCalled();
@@ -165,12 +207,17 @@ function previousReleaseEvalSchema(): DescMessage {
   const specProto = clone(FileDescriptorProtoSchema, spec.proto);
   for (const message of specProto.messageType) {
     if (message.name === "EvalSpec") {
-      message.field = message.field.filter((field) => field.name !== "agent_id");
+      message.field = message.field.filter(
+        (field) => field.name !== "agent_id",
+      );
     }
   }
   const api = file_ai_stigmer_agentic_eval_v1_api;
   const live = new Map(
-    [...api.dependencies, ...spec.dependencies].map((file) => [`${file.name}.proto`, file]),
+    [...api.dependencies, ...spec.dependencies].map((file) => [
+      `${file.name}.proto`,
+      file,
+    ]),
   );
   const registry = createFileRegistry(api.proto, (name) =>
     name === `${spec.name}.proto` ? specProto : live.get(name),

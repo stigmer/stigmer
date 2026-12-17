@@ -24,7 +24,13 @@ export const PROVEN_AT = "2026-12-01T00:00:00.000Z";
 export function seedRows(): SeedRow[] {
   const resource = (kind: string, id: string, data: Uint8Array): SeedRow => ({
     table: "resources",
-    values: { kind, id, data, updated_at: PROVEN_AT, list_indexed_at: PROVEN_AT },
+    values: {
+      kind,
+      id,
+      data,
+      updated_at: PROVEN_AT,
+      list_indexed_at: PROVEN_AT,
+    },
   });
   return [
     ...SCENARIO.evals.map((row) => resource("eval", row.id, row.data)),
@@ -35,7 +41,12 @@ export function seedRows(): SeedRow[] {
     ...SCENARIO.names.map(
       (name): SeedRow => ({
         table: "resource_names",
-        values: { kind: "agent", ...name, state: "current", claimed_at: PROVEN_AT },
+        values: {
+          kind: "agent",
+          ...name,
+          state: "current",
+          claimed_at: PROVEN_AT,
+        },
       }),
     ),
     ...SCENARIO.deletions.map(

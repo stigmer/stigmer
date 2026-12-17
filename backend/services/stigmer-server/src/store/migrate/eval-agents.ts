@@ -36,7 +36,12 @@
  * The step is safe while the previous release still serves the database:
  * that release reads the linked rows with the field as an unknown one.
  */
-import { create, createFileRegistry, fromBinary, toBinary } from "@bufbuild/protobuf";
+import {
+  create,
+  createFileRegistry,
+  fromBinary,
+  toBinary,
+} from "@bufbuild/protobuf";
 import type { DescMessage, Message } from "@bufbuild/protobuf";
 import type { GenMessage } from "@bufbuild/protobuf/codegenv2";
 import {
@@ -211,7 +216,10 @@ export interface EvalAgentLink {
 }
 
 /** Why an eval stays unlinked. */
-export type EvalUnlinkedReason = "no agent found" | "its agent has evals" | "unreadable";
+export type EvalUnlinkedReason =
+  | "no agent found"
+  | "its agent has evals"
+  | "unreadable";
 
 /** An eval the match leaves unlinked, as the warning names it. */
 export interface EvalUnlinked {
@@ -251,7 +259,13 @@ export function matchEvalAgents(rows: EvalAgentRows): EvalAgentMatch {
     try {
       decoded = fromBinary(EvalDesc, row.data);
     } catch {
-      unlinked.push({ org: "", slug: "", id: row.id, digest: "", reason: "unreadable" });
+      unlinked.push({
+        org: "",
+        slug: "",
+        id: row.id,
+        digest: "",
+        reason: "unreadable",
+      });
       continue;
     }
     const org = decoded.metadata?.org ?? "";
@@ -269,7 +283,9 @@ export function matchEvalAgents(rows: EvalAgentRows): EvalAgentMatch {
   for (const candidate of pending) {
     const slug = candidate.eval.metadata?.slug ?? "";
     const named = slug.endsWith(EVALS_SUFFIX)
-      ? agentByName.get(nameKey(candidate.org, slug.slice(0, -EVALS_SUFFIX.length)))
+      ? agentByName.get(
+          nameKey(candidate.org, slug.slice(0, -EVALS_SUFFIX.length)),
+        )
       : undefined;
     if (named !== undefined) {
       byName.set(candidate, named);
@@ -306,7 +322,9 @@ export function matchEvalAgents(rows: EvalAgentRows): EvalAgentMatch {
 }
 
 /** Each eval's agents, keyed by organization and eval id, from the eval runs that stamped it. */
-function runAgentsByEval(evalRuns: ReadonlyArray<StoredRow>): Map<string, Set<string>> {
+function runAgentsByEval(
+  evalRuns: ReadonlyArray<StoredRow>,
+): Map<string, Set<string>> {
   const agents = new Map<string, Set<string>>();
   for (const row of evalRuns) {
     let run: FrozenEvalRun;
@@ -344,7 +362,10 @@ function linkOf(candidate: Candidate, agentId: string): EvalAgentLink {
   };
 }
 
-function unlinkedOf(candidate: Candidate, reason: EvalUnlinkedReason): EvalUnlinked {
+function unlinkedOf(
+  candidate: Candidate,
+  reason: EvalUnlinkedReason,
+): EvalUnlinked {
   return {
     org: candidate.org,
     slug: candidate.eval.metadata?.slug ?? "",
@@ -435,7 +456,10 @@ export async function linkEvalsToAgentsPostgres(
 }
 
 /** The SQLite chain's rewrite: the same match, synchronously. */
-export function linkEvalsToAgentsSqlite(db: DatabaseSync, logger: StoreLogger): void {
+export function linkEvalsToAgentsSqlite(
+  db: DatabaseSync,
+  logger: StoreLogger,
+): void {
   const evals = db
     .prepare(`SELECT id, data FROM resources WHERE kind = ?`)
     .all(EVAL_KIND) as unknown as StoredRow[];
@@ -467,7 +491,9 @@ export function linkEvalsToAgentsSqlite(db: DatabaseSync, logger: StoreLogger): 
   );
   let linked = 0;
   for (const link of match.links) {
-    linked += Number(update.run(link.write, EVAL_KIND, link.id, link.read).changes);
+    linked += Number(
+      update.run(link.write, EVAL_KIND, link.id, link.read).changes,
+    );
   }
   reportEvalAgents(logger, linked, match.unlinked);
 }

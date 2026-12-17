@@ -139,9 +139,27 @@ export const LINKED: Readonly<Record<string, string>> = {
 
 /** The evals the warning names, in the order it names them. */
 export const UNLINKED = [
-  { org: "acme", slug: "reviewer-more", id: "evs_01dd", digest: digestOf("evs_01dd"), reason: "its agent has evals" },
-  { org: "acme", slug: "split", id: "evs_01cc", digest: digestOf("evs_01cc"), reason: "no agent found" },
-  { org: "acme", slug: "gone-evals", id: "evs_01ee", digest: digestOf("evs_01ee"), reason: "no agent found" },
+  {
+    org: "acme",
+    slug: "reviewer-more",
+    id: "evs_01dd",
+    digest: digestOf("evs_01dd"),
+    reason: "its agent has evals",
+  },
+  {
+    org: "acme",
+    slug: "split",
+    id: "evs_01cc",
+    digest: digestOf("evs_01cc"),
+    reason: "no agent found",
+  },
+  {
+    org: "acme",
+    slug: "gone-evals",
+    id: "evs_01ee",
+    digest: digestOf("evs_01ee"),
+    reason: "no agent found",
+  },
 ] as const;
 
 /** The live agents' names, as the step's join over resource rows reads them. */
