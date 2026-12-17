@@ -327,3 +327,9 @@ function portAnswers(child) {
     });
   });
 }
+
+/** During an upgrade the old pod may still be listed first. */
+export function serverPodForImage(pods, image) {
+  return pods.find((pod) => !pod.metadata.deletionTimestamp &&
+    pod.spec.containers.some((container) => container.name === "server" && container.image === image));
+}
