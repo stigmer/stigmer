@@ -79,6 +79,6 @@
     "@stryker-mutator/core": "10.0.0",
     "@stryker-mutator/typescript-checker": "10.0.0",
     "@stryker-mutator/vitest-runner": "10.0.0",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }
