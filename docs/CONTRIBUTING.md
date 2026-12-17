@@ -152,14 +152,17 @@ exports.
 
 ## Make targets
 
-| Target                   | Description                            |
-| ------------------------ | -------------------------------------- |
-| `make site`              | Start Fumadocs dev server (hot reload) |
-| `make lint-docs`         | Vale lint (strict, fails on warnings)  |
-| `make format-docs`       | Prettier format (writes files)         |
-| `make check-links`       | Lychee broken link check               |
-| `make lint-docs-audit`   | Vale lint (non-blocking report)        |
-| `make format-docs-check` | Prettier check (CI, no writes)         |
+| Target                      | Description                                      |
+| --------------------------- | ------------------------------------------------ |
+| `make site`                 | Start Fumadocs dev server (hot reload)           |
+| `make lint-docs`            | Vale lint (strict, fails on warnings)            |
+| `make format-docs`          | Prettier format (writes files)                   |
+| `make check-links`          | Lychee broken link check                         |
+| `make lint-docs-audit`      | Vale lint (non-blocking report)                  |
+| `make format-docs-check`    | Prettier check (CI, no writes)                   |
+| `make check-docs-yaml`      | Validate YAML examples against the API contracts |
+| `make check-docs-inventory` | Check that every page has a classification       |
+| `make build-site`           | Lint the docs and build the site locally         |
 
 ## Pre-commit hooks
 
