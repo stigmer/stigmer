@@ -274,7 +274,7 @@ export function createStigmer(cluster, { namespace, name = "stigmer", log }) {
       const backups = cluster.kubectlQuiet(["-n", namespace, "get", "backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io"]);
       out.push("--- the namespace's database backups ---", backups.stdout ?? "", backups.stderr ?? "");
       const definitions = cluster.kubectlQuiet(["get", "crd", "-o", "name"]);
-      const cnpgDefinitions = (definitions.stdout ?? "").split("\n").filter((line) => line.endsWith("cnpg.io"));
+      const cnpgDefinitions = (definitions.stdout ?? "").split("\n").filter((line) => /\.cnpg\.io$/.test(line));
       out.push("--- CloudNativePG's definitions ---", cnpgDefinitions.join("\n"), definitions.stderr ?? "");
       // A byo database is the person's own, with no cnpg-system: skipped
       // when there is no such Deployment, as the previous containers below.
