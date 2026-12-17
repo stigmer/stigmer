@@ -167,11 +167,13 @@ const FROZEN = createFileRegistry(
       },
     ],
   }),
+  /* v8 ignore next -- @preserve: the frozen file imports no other file, so the registry never resolves one */
   () => undefined,
 );
 
 function frozenMessage<T extends Message>(name: string): GenMessage<T> {
   const desc: DescMessage | undefined = FROZEN.getMessage(`${PACKAGE}.${name}`);
+  /* v8 ignore next 3 -- @preserve: called only with the names the frozen file above declares */
   if (desc === undefined) {
     throw new Error(`frozen descriptor ${name} is missing`);
   }
