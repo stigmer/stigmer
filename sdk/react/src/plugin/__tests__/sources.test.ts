@@ -80,7 +80,7 @@ describe("openMarketplace", () => {
     expect(opened.marketplace.name).toBe("acme-plugins");
     expect(opened.marketplace.plugins.map((p) => p.name)).toEqual(["thermos", "github"]);
     expect(opened.warnings.map((w) => w.subject)).toEqual(["ghost"]);
-    const rawReads = requests.filter((r) => r.url.includes("raw.githubusercontent.com"));
+    const rawReads = requests.filter((r) => new URL(r.url).host === "raw.githubusercontent.com");
     expect(rawReads.map((r) => r.url.split(`${HOSTED_COMMIT}/`)[1])).toEqual([".cursor-plugin/marketplace.json"]);
   });
 
@@ -90,7 +90,7 @@ describe("openMarketplace", () => {
     const chosen = await openMarketplace(tree, { file: CURSOR_FILE });
     expect(chosen.marketplace.plugins).toHaveLength(2);
     expect(chosen.otherFiles).toEqual([]);
-    const rawReads = requests.filter((r) => r.url.includes("raw.githubusercontent.com"));
+    const rawReads = requests.filter((r) => new URL(r.url).host === "raw.githubusercontent.com");
     expect(rawReads.map((r) => r.url.split(`${HOSTED_COMMIT}/`)[1])).toEqual([CURSOR_FILE]);
 
     const unasked = await openMarketplace(tree);
@@ -124,7 +124,7 @@ describe("prepareEntry", () => {
     // Only thermos/** was fetched for the install (plus the one marketplace file before it),
     // and within it the .gitignore plus the selected files: the ignored debug.log never moved.
     const fetched = requests
-      .filter((r) => r.url.includes("raw.githubusercontent.com"))
+      .filter((r) => new URL(r.url).host === "raw.githubusercontent.com")
       .map((r) => r.url.split(`${HOSTED_COMMIT}/`)[1] ?? "");
     expect(fetched.filter((p) => !p.startsWith("thermos/"))).toEqual([".cursor-plugin/marketplace.json"]);
     expect(fetched).not.toContain("thermos/debug.log");
