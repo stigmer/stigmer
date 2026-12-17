@@ -46,15 +46,13 @@ describe("apikey create --save-to-env", () => {
     saveToEnvFile(path, SECRET);
     expect(readFileSync(path, "utf8")).toBe(`DATABASE_URL=postgres://x\nSTIGMER_API_KEY=${SECRET}\n`);
   });
-  // Root can write a mode 0400 file even when its owner cannot.
-  it.skipIf(process.getuid?.() === 0)("refuses, before a key is made, a file that already sets the variable", () => {
+  it("refuses, before a key is made, a file that already sets the variable", () => {
     const path = join(mkdtempSync(join(tmpdir(), "stigmer-env-")), ".env");
     writeFileSync(path, "export STIGMER_API_KEY=old\n");
     expect(() => refuseEnvFileThatSetsTheKey(path)).toThrow(/already sets STIGMER_API_KEY/);
     expect(() => refuseEnvFileThatSetsTheKey(join(path, "..", "missing.env"))).not.toThrow();
   });
-  // Root can write a mode 0400 file even when its owner cannot.
-  it.skipIf(process.getuid?.() === 0)("refuses, before a key is made, a file whose folder is missing", () => {
+  it("refuses, before a key is made, a file whose folder is missing", () => {
     const path = join(mkdtempSync(join(tmpdir(), "stigmer-env-")), "app", ".env.local");
     expect(() => refuseEnvFileThatSetsTheKey(path)).toThrow(/cannot be written: .* is missing or not writable/);
   });
