@@ -4,8 +4,8 @@ import { create } from "@bufbuild/protobuf";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Stigmer } from "@stigmer/client";
 import { cleanup, render, screen } from "@testing-library/react";
-import { page } from "@vitest/browser/context";
-import { afterEach, expect, it } from "vitest";
+import { page, userEvent } from "@vitest/browser/context";
+import { afterEach, expect, it, vi } from "vitest";
 import { StigmerProvider } from "../../provider.js";
 import { EvalRunsTab } from "../EvalRunsTab.js";
 
@@ -33,7 +33,7 @@ it("keeps the eval title above the actions and each case name on one line", asyn
     grant: { checkMyPermission: async () => ({ isAuthorized: false }) },
   } as unknown as Stigmer;
 
-  render(
+  const { container } = render(
     <div style={{ width: width - 32 }}>
       <StigmerProvider client={client}>
         <EvalRunsTab agent={agent} onOpenPlugins={() => {}} />
@@ -45,6 +45,11 @@ it("keeps the eval title above the actions and each case name on one line", asyn
   const heading = action.closest("section")!.querySelector("h2, h3, h4")!;
   expect(heading.getBoundingClientRect().bottom).toBeLessThanOrEqual(action.getBoundingClientRect().top);
   const name = screen.getByRole("button", { name: "never-wrote-the-report" });
-  expect(name.title).toBe("never-wrote-the-report");
+  await userEvent.hover(name);
+  await vi.waitFor(() => {
+    const outside = Array.from(document.body.children).filter((node) => node !== container);
+    expect(outside.some((node) => node.textContent?.includes("never-wrote-the-report"))).toBe(true);
+  }, { timeout: 3000 });
+  await userEvent.unhover(name);
   expect(name.offsetHeight).toBeLessThanOrEqual(parseFloat(getComputedStyle(name).lineHeight) + 1);
 });

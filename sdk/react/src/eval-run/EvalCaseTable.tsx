@@ -34,6 +34,7 @@
 
 import { useState } from "react";
 import { cn } from "@stigmer/design-tokens";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { useTargetModelName } from "./useTargetModelName.js";
 import {
@@ -233,15 +234,17 @@ function CaseRowView({
             "stg:text-left stg:font-medium stg:text-foreground",
           )}
         >
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={onToggle}
-            title={row.name}
-            className="stg:max-sm:max-w-40 stg:max-sm:truncate stg:text-left stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
-          >
-            {row.name}
-          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={<button type="button" />}
+              aria-expanded={open}
+              onClick={onToggle}
+              className="stg:max-sm:max-w-40 stg:max-sm:truncate stg:text-left stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
+            >
+              {row.name}
+            </TooltipTrigger>
+            <TooltipContent>{row.name}</TooltipContent>
+          </Tooltip>
         </th>
         {cells.map((cell, index) => (
           <CellView key={labels[index]} cell={cell} arms={arms} />
