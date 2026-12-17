@@ -8,6 +8,8 @@
 // through search shows in a table. Each section is then its own kind's words
 // and acts, not a copy of this.
 
+import { anchorLink, type RenderLink } from "../button/LinkButton.js";
+import type { LibraryResourceRef } from "./navigation.js";
 import { useCallback, useReducer, type ReactNode } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
@@ -45,12 +47,36 @@ export function LibrarySectionFrame({ title, description, actions, children }: L
   );
 }
 
+/** Keep the host router's native link behavior on a row's name. */
+export function libraryNameLink(
+  { kind, org, slug }: LibraryResourceRef,
+  children: ReactNode,
+  renderLink: RenderLink = anchorLink,
+) {
+  if (!org || !slug) return children;
+  return renderLink({
+    href: `/library/${kind}/${encodeURIComponent(org)}/${encodeURIComponent(slug)}`,
+    className: "stg:hover:underline stg:focus-visible:underline",
+    children,
+  });
+}
+
+/** Both the table and ColumnsAsRow read the name from this cell. */
+export function withNameControl<T>(
+  columns: WorkbenchColumnDef<T>[],
+  control: (item: T, name: ReactNode) => ReactNode,
+): WorkbenchColumnDef<T>[] {
+  return columns.map((column) => column.id === "name"
+    ? { ...column, cell: (item: T) => control(item, column.cell(item)) }
+    : column);
+}
+
 /** Props for {@link LibraryRow}. */
 export interface LibraryRowProps {
   /** The kind's icon, drawn in a 32px square before the name. */
   readonly icon: ReactNode;
   /** What the thing is called. */
-  readonly name: string;
+  readonly name: ReactNode;
   /** Tags beside the name: who can see it when that is not the whole organization, its network. */
   readonly tags?: readonly string[];
   /** One line on what it is. */
