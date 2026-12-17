@@ -3,13 +3,14 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AddEvalCaseFromRunRequest, CreateEvalArtifactUploadUrlRequest, EvalArtifactUploadUrl, EvalId, PushEvalRequest } from "./io_pbjs";
+import { AddEvalCaseFromRunRequest, CreateEvalArtifactUploadUrlRequest, EvalArtifactUploadUrl, PushEvalRequest, RemoveEvalCaseRequest } from "./io_pbjs";
 import { Eval } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
-import { RenameInput, UpdateVisibilityInput } from "../../../commons/apiresource/io_pbjs";
 
 /**
- * EvalCommandController handles write operations for evals.
+ * EvalCommandController handles write operations for an agent's evals:
+ * every agent keeps one set, made by its first push or case and deleted
+ * with the agent.
  *
  * @generated from service ai.stigmer.agentic.eval.v1.EvalCommandController
  */
@@ -17,19 +18,20 @@ export const EvalCommandController = {
   typeName: "ai.stigmer.agentic.eval.v1.EvalCommandController",
   methods: {
     /**
-     * Push an evals/ folder as an eval's new version.
-     * Creates the eval if the organization has none with the slug, or adds a
-     * version to the one it has; pushing the folder the eval already holds
-     * changes nothing, and with a new tag only moves the tag. The response's
-     * status lists the cases and what could not be read.
+     * Push an evals/ folder as an agent's evals, replacing every case they
+     * held: a new version. Makes the agent's evals when it has none; pushing
+     * the folder they already hold changes nothing, and with a new tag only
+     * moves the tag. The response's status lists the cases and what could
+     * not be read.
      *
      * Error Cases:
      *
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
-     * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-     * - PERMISSION_DENIED: the caller may not create evals in the
-     *   organization, or may not edit the eval with this slug
+     * - NOT_FOUND: no such agent
+     * - FAILED_PRECONDITION: replaces is not the current version (the error
+     *   names the current one); push again from it, or with force
+     * - PERMISSION_DENIED: the caller may not edit the agent
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.push
      */
@@ -40,20 +42,19 @@ export const EvalCommandController = {
       kind: MethodKind.Unary,
     },
     /**
-     * Add a case built from a run (as buildCaseFromRun builds it) to an
-     * eval, as a new version holding the current version's files and the
-     * case. An eval named by a slug the run's organization does not hold is
-     * made, holding the case alone, as a push of a new slug makes one.
+     * Add a case built from a run (as buildCaseFromRun builds it) to the
+     * evals of the agent the run's conversation ran, as a new version
+     * holding the current version's files and the case. Makes the agent's
+     * evals when this is their first case.
      *
      * Error Cases:
      *
-     * - NOT_FOUND: no such run, or no eval of that id
-     * - PERMISSION_DENIED: the caller may not view the run, may not edit
-     *   the eval, or may not create evals in the organization when the slug
-     *   names none
-     * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-     *   run's organization
-     * - ALREADY_EXISTS: the eval already holds a case of that name
+     * - NOT_FOUND: no such run, or its agent is gone
+     * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+     *   its agent
+     * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+     *   agent, or ran in another organization than the agent's
+     * - ALREADY_EXISTS: the evals already hold a case of that name
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.addCaseFromRun
      */
@@ -64,12 +65,31 @@ export const EvalCommandController = {
       kind: MethodKind.Unary,
     },
     /**
+     * Remove one case from an agent's evals, as a new version holding every
+     * other case and file. Removing the last case leaves a version with no
+     * cases; the history is kept.
+     *
+     * Error Cases:
+     *
+     * - NOT_FOUND: no such agent, the agent has no evals, or they hold no
+     *   case of that name
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     *
+     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.removeCase
+     */
+    removeCase: {
+      name: "removeCase",
+      I: RemoveEvalCaseRequest,
+      O: Eval,
+      kind: MethodKind.Unary,
+    },
+    /**
      * Mint a short-lived, single-use upload URL for staging an eval archive
      * that exceeds the gRPC message-size cap (10MB). Flow:
      *
-     * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+     * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
      * 2. HTTP PUT the ZIP bytes to url
-     * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+     * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.createArtifactUploadUrl
      */
@@ -77,48 +97,6 @@ export const EvalCommandController = {
       name: "createArtifactUploadUrl",
       I: CreateEvalArtifactUploadUrlRequest,
       O: EvalArtifactUploadUrl,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * Update the visibility of an eval: the whole organization, or its owner
-     * alone. Only modifies metadata.visibility.
-     *
-     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.updateVisibility
-     */
-    updateVisibility: {
-      name: "updateVisibility",
-      I: UpdateVisibilityInput,
-      O: Eval,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * Rename an eval: change its slug.
-     *
-     * The eval keeps its id, its versions and its grants, and every answer
-     * names it by the new slug. The old slug keeps leading to the eval for
-     * reading for 30 days, during which no other eval of the organization can
-     * take it and this one can take it back; then it is released. A push that
-     * names the old slug is refused with SLUG_RENAMED. A slug another eval
-     * holds is refused with ALREADY_EXISTS, and one another eval was recently
-     * renamed away from with SLUG_RESERVED.
-     *
-     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.rename
-     */
-    rename: {
-      name: "rename",
-      I: RenameInput,
-      O: Eval,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * Delete an eval and every version of it.
-     *
-     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.delete
-     */
-    delete: {
-      name: "delete",
-      I: EvalId,
-      O: Eval,
       kind: MethodKind.Unary,
     },
   }

@@ -14,7 +14,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.PushEvalRequest",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Push an evals/ folder as an eval's new version.\n Creates the eval if the organization has none with the slug, or adds a\n version to the one it has; pushing the folder the eval already holds\n changes nothing, and with a new tag only moves the tag. The response's\n status lists the cases and what could not be read.\n\n Error Cases:\n\n - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no\n   case in it loads; the error lists the problems\n - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)\n - PERMISSION_DENIED: the caller may not create evals in the\n   organization, or may not edit the eval with this slug"
+          "description": "Push an evals/ folder as an agent's evals, replacing every case they\n held: a new version. Makes the agent's evals when it has none; pushing\n the folder they already hold changes nothing, and with a new tag only\n moves the tag. The response's status lists the cases and what could\n not be read.\n\n Error Cases:\n\n - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no\n   case in it loads; the error lists the problems\n - NOT_FOUND: no such agent\n - FAILED_PRECONDITION: replaces is not the current version (the error\n   names the current one); push again from it, or with force\n - PERMISSION_DENIED: the caller may not edit the agent"
         },
         {
           "name": "AddCaseFromRun",
@@ -22,7 +22,15 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Add a case built from a run (as buildCaseFromRun builds it) to an\n eval, as a new version holding the current version's files and the\n case. An eval named by a slug the run's organization does not hold is\n made, holding the case alone, as a push of a new slug makes one.\n\n Error Cases:\n\n - NOT_FOUND: no such run, or no eval of that id\n - PERMISSION_DENIED: the caller may not view the run, may not edit\n   the eval, or may not create evals in the organization when the slug\n   names none\n - FAILED_PRECONDITION: the run has not ended, or the eval is not of the\n   run's organization\n - ALREADY_EXISTS: the eval already holds a case of that name"
+          "description": "Add a case built from a run (as buildCaseFromRun builds it) to the\n evals of the agent the run's conversation ran, as a new version\n holding the current version's files and the case. Makes the agent's\n evals when this is their first case.\n\n Error Cases:\n\n - NOT_FOUND: no such run, or its agent is gone\n - PERMISSION_DENIED: the caller may not view the run, or may not edit\n   its agent\n - FAILED_PRECONDITION: the run has not ended, its conversation ran no\n   agent, or ran in another organization than the agent's\n - ALREADY_EXISTS: the evals already hold a case of that name"
+        },
+        {
+          "name": "RemoveCase",
+          "inputType": "RemoveEvalCaseRequest",
+          "inputFullType": "ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest",
+          "outputType": "Eval",
+          "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
+          "description": "Remove one case from an agent's evals, as a new version holding every\n other case and file. Removing the last case leaves a version with no\n cases; the history is kept.\n\n Error Cases:\n\n - NOT_FOUND: no such agent, the agent has no evals, or they hold no\n   case of that name\n - PERMISSION_DENIED: the caller may not edit the agent"
         },
         {
           "name": "CreateArtifactUploadUrl",
@@ -30,31 +38,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest",
           "outputType": "EvalArtifactUploadUrl",
           "outputFullType": "ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl",
-          "description": "Mint a short-lived, single-use upload URL for staging an eval archive\n that exceeds the gRPC message-size cap (10MB). Flow:\n\n 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }\n 2. HTTP PUT the ZIP bytes to url\n 3. push(PushEvalRequest{ slug, artifact_upload_ref })"
-        },
-        {
-          "name": "UpdateVisibility",
-          "inputType": "UpdateVisibilityInput",
-          "inputFullType": "ai.stigmer.commons.apiresource.UpdateVisibilityInput",
-          "outputType": "Eval",
-          "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Update the visibility of an eval: the whole organization, or its owner\n alone. Only modifies metadata.visibility."
-        },
-        {
-          "name": "Rename",
-          "inputType": "RenameInput",
-          "inputFullType": "ai.stigmer.commons.apiresource.RenameInput",
-          "outputType": "Eval",
-          "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Rename an eval: change its slug.\n\n The eval keeps its id, its versions and its grants, and every answer\n names it by the new slug. The old slug keeps leading to the eval for\n reading for 30 days, during which no other eval of the organization can\n take it and this one can take it back; then it is released. A push that\n names the old slug is refused with SLUG_RENAMED. A slug another eval\n holds is refused with ALREADY_EXISTS, and one another eval was recently\n renamed away from with SLUG_RESERVED."
-        },
-        {
-          "name": "Delete",
-          "inputType": "EvalId",
-          "inputFullType": "ai.stigmer.agentic.eval.v1.EvalId",
-          "outputType": "Eval",
-          "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Delete an eval and every version of it."
+          "description": "Mint a short-lived, single-use upload URL for staging an eval archive\n that exceeds the gRPC message-size cap (10MB). Flow:\n\n 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }\n 2. HTTP PUT the ZIP bytes to url\n 3. push(PushEvalRequest{ agent, artifact_upload_ref })"
         }
       ]
     },
@@ -69,23 +53,15 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.EvalId",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Get a single eval by ID."
+          "description": "Get an agent's evals by their ID, as eval runs, runs and conversation\n cases name them."
         },
         {
-          "name": "GetByReference",
-          "inputType": "ApiResourceReference",
-          "inputFullType": "ai.stigmer.commons.apiresource.ApiResourceReference",
+          "name": "GetByAgent",
+          "inputType": "AgentEvalsRef",
+          "inputFullType": "ai.stigmer.agentic.eval.v1.AgentEvalsRef",
           "outputType": "Eval",
           "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
-          "description": "Get an eval by API resource reference, at a version.\n\n Version resolution (via ApiResourceReference.version field):\n - Empty/\"latest\" → Returns the current version\n - Tag name (e.g. \"stable\") → Resolves to the version holding this tag\n - SHA-256 digest (64 hex chars) → Returns the exact immutable version"
-        },
-        {
-          "name": "List",
-          "inputType": "ListEvalsRequest",
-          "inputFullType": "ai.stigmer.agentic.eval.v1.ListEvalsRequest",
-          "outputType": "EvalList",
-          "outputFullType": "ai.stigmer.agentic.eval.v1.EvalList",
-          "description": "List an organization's evals, newest first.\n\n Returns the evals of the input org that the caller may view, one page at\n a time."
+          "description": "Get an agent's evals at a version.\n\n Version resolution (AgentEvalsRef.version):\n - Empty/\"latest\" → the current version\n - Tag name (e.g. \"stable\") → the version holding this tag\n - SHA-256 digest (64 hex chars) → that exact immutable version\n\n NOT_FOUND when the agent has no evals yet."
         },
         {
           "name": "ListVersions",
@@ -93,23 +69,23 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.ListEvalVersionsInput",
           "outputType": "ListEvalVersionsResponse",
           "outputFullType": "ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse",
-          "description": "List an eval's versions, newest first, each with its digest, tag,\n message and who pushed it."
+          "description": "List the versions of an agent's evals, newest first, each with its\n digest, tag, message and who pushed it."
         },
         {
           "name": "Download",
-          "inputType": "ApiResourceReference",
-          "inputFullType": "ai.stigmer.commons.apiresource.ApiResourceReference",
+          "inputType": "AgentEvalsRef",
+          "inputFullType": "ai.stigmer.agentic.eval.v1.AgentEvalsRef",
           "outputType": "EvalArchive",
           "outputFullType": "ai.stigmer.agentic.eval.v1.EvalArchive",
-          "description": "Download one version of an eval as the ZIP archive it was pushed as.\n The reference's version picks it as getByReference does; none is the\n current version. Larger archives ride getDownloadUrl."
+          "description": "Download one version of an agent's evals as the ZIP archive it was\n pushed as: the reference's version picks it as getByAgent does. Larger\n archives ride getDownloadUrl."
         },
         {
           "name": "GetDownloadUrl",
-          "inputType": "ApiResourceReference",
-          "inputFullType": "ai.stigmer.commons.apiresource.ApiResourceReference",
+          "inputType": "AgentEvalsRef",
+          "inputFullType": "ai.stigmer.agentic.eval.v1.AgentEvalsRef",
           "outputType": "EvalArchiveDownloadUrl",
           "outputFullType": "ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl",
-          "description": "Mint a URL for downloading one version of an eval over HTTP.\n\n Preferred over download for anything that might exceed the gRPC\n message-size cap (10MB). The reference's version picks the version as\n getByReference does."
+          "description": "Mint a URL for downloading one version of an agent's evals over HTTP.\n\n Preferred over download for anything that might exceed the gRPC\n message-size cap (10MB). The reference's version picks the version as\n getByAgent does."
         },
         {
           "name": "BuildCaseFromRun",
@@ -125,7 +101,7 @@
           "inputFullType": "ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest",
           "outputType": "EvalCaseSourceList",
           "outputFullType": "ai.stigmer.agentic.eval.v1.EvalCaseSourceList",
-          "description": "List the eval cases made from the answers in one conversation, newest\n first, each with the eval that holds it and the newest eval run of\n it, so a conversation shows the test made from each answer.\n\n Lists only the evals the caller may view, at most 100 cases. Requires\n can_view on the session."
+          "description": "List the eval cases made from the answers in one conversation, newest\n first, each with the newest eval run of it, so a conversation shows\n the test made from each answer. The cases are those the conversation's\n agent's evals hold.\n\n Lists at most 100 cases, and none when the caller may not view the\n agent's evals. Requires can_view on the session."
         }
       ]
     }
@@ -133,50 +109,23 @@
   "methodTypes": [
     {
       "name": "PushEvalRequest",
-      "description": "PushEvalRequest stores an evals/ folder as an eval's new version.\n Creates the eval if no eval of the organization has the slug, or adds a\n version to the one that has it; pushing the folder the eval already holds\n changes nothing.\n\n The folder travels as a ZIP archive, one of two ways (exactly one must\n be set):\n - artifact: inline ZIP bytes, bounded by the gRPC message-size cap (10MB).\n - artifact_upload_ref: a reference to bytes staged via\n   createArtifactUploadUrl() + HTTP PUT, for archives above the cap.",
+      "description": "PushEvalRequest stores an evals/ folder as an agent's evals, replacing\n every case they held: a new version. It makes the agent's evals when it\n has none yet; pushing the folder its evals already hold changes nothing.\n\n The folder travels as a ZIP archive, one of two ways (exactly one must\n be set):\n - artifact: inline ZIP bytes, bounded by the gRPC message-size cap (10MB).\n - artifact_upload_ref: a reference to bytes staged via\n   createArtifactUploadUrl() + HTTP PUT, for archives above the cap.\n\n A push names the version it was prepared against (replaces), so a case\n someone added after that version is never overwritten unseen: a push\n whose replaces is not the current version is refused, naming the\n current one, unless it says force.",
       "protoType": "ai.stigmer.agentic.eval.v1.PushEvalRequest",
       "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
       "fields": [
         {
-          "name": "Org",
-          "jsonName": "org",
-          "protoField": "org",
+          "name": "Agent",
+          "jsonName": "agent",
+          "protoField": "agent",
           "type": {
-            "kind": "string"
+            "kind": "message",
+            "messageType": "ApiResourceReference"
           },
-          "description": "Organization the eval belongs to.",
+          "description": "The agent whose evals these are, by id or by organization and slug.",
           "required": true,
+          "referenceKind": 40,
           "validation": {
             "required": true
-          }
-        },
-        {
-          "name": "Slug",
-          "jsonName": "slug",
-          "protoField": "slug",
-          "type": {
-            "kind": "string"
-          },
-          "description": "The eval's slug, unique within the organization: the eval this push\n creates or adds a version to.\n\n A slug an eval of the organization was renamed away from in the last 30\n days is refused with SLUG_RENAMED: push to its new slug.",
-          "required": true,
-          "validation": {
-            "required": true,
-            "minLength": 2,
-            "maxLength": 63,
-            "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
-          }
-        },
-        {
-          "name": "Name",
-          "jsonName": "name",
-          "protoField": "name",
-          "type": {
-            "kind": "string"
-          },
-          "description": "The eval's display name. Empty keeps the stored one, or is the slug when\n the push creates the eval.",
-          "required": false,
-          "validation": {
-            "maxLength": 200
           }
         },
         {
@@ -200,22 +149,6 @@
           "required": false
         },
         {
-          "name": "Visibility",
-          "jsonName": "visibility",
-          "protoField": "visibility",
-          "type": {
-            "kind": "string",
-            "enumType": "ai.stigmer.commons.apiresource.ApiResourceVisibility",
-            "enumValues": [
-              "visibility_private",
-              "visibility_org",
-              "visibility_child_orgs"
-            ]
-          },
-          "description": "Visibility for the eval: the whole organization or its owner alone.\n Unspecified keeps the stored level, or is the organization when the push\n creates the eval.",
-          "required": false
-        },
-        {
           "name": "Message",
           "jsonName": "message",
           "protoField": "message",
@@ -232,18 +165,41 @@
           "type": {
             "kind": "string"
           },
-          "description": "Optional tag to move to this version, such as \"stable\". A push with a\n tag onto the folder the eval already holds moves the tag and adds no\n version. \"latest\" is refused: it always names the current version.",
+          "description": "Optional tag to move to this version, such as \"stable\". A push with a\n tag onto the folder the evals already hold moves the tag and adds no\n version. \"latest\" is refused: it always names the current version.",
           "required": false,
           "validation": {
             "maxLength": 128,
             "pattern": "^$|^[a-zA-Z0-9._-]+$"
           }
+        },
+        {
+          "name": "Replaces",
+          "jsonName": "replaces",
+          "protoField": "replaces",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The digest of the version this push was prepared against, as\n status.digest gave it; empty when the agent had no evals. A push whose\n replaces is not the current version is refused with\n FAILED_PRECONDITION naming the current one, unless force is set.",
+          "required": false,
+          "validation": {
+            "pattern": "^$|^[a-f0-9]{64}$"
+          }
+        },
+        {
+          "name": "Force",
+          "jsonName": "force",
+          "protoField": "force",
+          "type": {
+            "kind": "bool"
+          },
+          "description": "Push over whatever version is current, ignoring replaces.",
+          "required": false
         }
       ]
     },
     {
       "name": "AddEvalCaseFromRunRequest",
-      "description": "AddEvalCaseFromRunRequest asks for a run's turn built as a case (as\n buildCaseFromRun builds it) and added to an eval as a new version.",
+      "description": "AddEvalCaseFromRunRequest asks for a run's turn built as a case (as\n buildCaseFromRun builds it) and added to the evals of the agent the run's\n conversation ran, as a new version. The agent's evals are made when this\n is their first case.",
       "protoType": "ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest",
       "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
       "fields": [
@@ -261,27 +217,13 @@
           }
         },
         {
-          "name": "Eval",
-          "jsonName": "eval",
-          "protoField": "eval",
-          "type": {
-            "kind": "message",
-            "messageType": "ApiResourceReference"
-          },
-          "description": "The eval to add the case to, by slug or id; its organization must be\n the run's. Its version is ignored: the case joins the current one. A\n slug the organization holds no eval under makes that eval, holding\n the case alone.",
-          "required": true,
-          "validation": {
-            "required": true
-          }
-        },
-        {
           "name": "CaseName",
           "jsonName": "caseName",
           "protoField": "case_name",
           "type": {
             "kind": "string"
           },
-          "description": "The case's directory name. Empty suggests one from the conversation's\n title, else from the request. A name the eval already holds is refused.",
+          "description": "The case's directory name. Empty suggests one from the conversation's\n title, else from the request. A name the evals already hold is refused.",
           "required": false,
           "validation": {
             "maxLength": 63,
@@ -356,38 +298,72 @@
       ]
     },
     {
+      "name": "RemoveEvalCaseRequest",
+      "description": "RemoveEvalCaseRequest asks for one case taken out of an agent's evals,\n as a new version holding every other case.",
+      "protoType": "ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest",
+      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
+      "fields": [
+        {
+          "name": "Agent",
+          "jsonName": "agent",
+          "protoField": "agent",
+          "type": {
+            "kind": "message",
+            "messageType": "ApiResourceReference"
+          },
+          "description": "The agent whose evals hold the case, by id or by organization and slug.",
+          "required": true,
+          "referenceKind": 40,
+          "validation": {
+            "required": true
+          }
+        },
+        {
+          "name": "CaseName",
+          "jsonName": "caseName",
+          "protoField": "case_name",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The case's directory name, as status.cases lists it.",
+          "required": true,
+          "validation": {
+            "required": true,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          }
+        },
+        {
+          "name": "Message",
+          "jsonName": "message",
+          "protoField": "message",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The new version's message. Empty is \"remove case \u003cname\u003e\".",
+          "required": false
+        }
+      ]
+    },
+    {
       "name": "CreateEvalArtifactUploadUrlRequest",
       "description": "CreateEvalArtifactUploadUrlRequest asks the server to mint a staging\n slot for an eval archive too large to travel inline.",
       "protoType": "ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest",
       "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
       "fields": [
         {
-          "name": "Org",
-          "jsonName": "org",
-          "protoField": "org",
+          "name": "Agent",
+          "jsonName": "agent",
+          "protoField": "agent",
           "type": {
-            "kind": "string"
+            "kind": "message",
+            "messageType": "ApiResourceReference"
           },
-          "description": "Organization the eval belongs to.",
+          "description": "The agent the push will name: minting asks exactly what that push asks.",
           "required": true,
+          "referenceKind": 40,
           "validation": {
             "required": true
-          }
-        },
-        {
-          "name": "Slug",
-          "jsonName": "slug",
-          "protoField": "slug",
-          "type": {
-            "kind": "string"
-          },
-          "description": "The slug the push will name: minting asks exactly what that push asks.",
-          "required": true,
-          "validation": {
-            "required": true,
-            "minLength": 2,
-            "maxLength": 63,
-            "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
           }
         },
         {
@@ -441,154 +417,24 @@
       ]
     },
     {
-      "name": "UpdateVisibilityInput",
-      "description": "Input for updating the visibility of any API resource.\n\n Used by resource-specific command controllers to change visibility.\n Each controller's updateVisibility RPC accepts this shared input\n and returns the full updated resource.\n\n Visibility transitions trigger FGA tuple management in Cloud mode. Each\n level maps to exactly one tuple shape; on a transition the tuple for the\n old level is removed and the tuple for the new level is created:\n - PRIVATE:  no visibility tuple (owner + explicit grants only)\n - ORG:      resource#viewer@organization:\u003corg\u003e#viewer\n - CHILD_ORGS: resource#child_org_viewer@organization:\u003corg\u003e#child_org_viewer\n\n Not all resources support all visibility levels — the supported set is\n declared per kind via VisibilityConfig in kind_meta:\n - Blueprints (agent, skill, plugin):\n     PRIVATE, ORG, or CHILD_ORGS\n - Org-only kinds (vault):\n     PRIVATE or ORG (never CHILD_ORGS — tenant isolation)\n\n A level the kind does not support is refused with INVALID_ARGUMENT naming\n the supported levels.",
-      "protoType": "ai.stigmer.commons.apiresource.UpdateVisibilityInput",
-      "protoFile": "apis/ai/stigmer/commons/apiresource/io.proto",
+      "name": "AgentEvalsRef",
+      "description": "AgentEvalsRef names an agent's evals at a version.",
+      "protoType": "ai.stigmer.agentic.eval.v1.AgentEvalsRef",
+      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
       "fields": [
         {
-          "name": "ResourceId",
-          "jsonName": "resourceId",
-          "protoField": "resource_id",
+          "name": "Agent",
+          "jsonName": "agent",
+          "protoField": "agent",
           "type": {
-            "kind": "string"
+            "kind": "message",
+            "messageType": "ApiResourceReference"
           },
-          "description": "ID of the resource whose visibility is being updated.",
+          "description": "The agent, by id or by organization and slug.",
           "required": true,
+          "referenceKind": 40,
           "validation": {
             "required": true
-          }
-        },
-        {
-          "name": "Visibility",
-          "jsonName": "visibility",
-          "protoField": "visibility",
-          "type": {
-            "kind": "string",
-            "enumType": "ai.stigmer.commons.apiresource.ApiResourceVisibility",
-            "enumValues": [
-              "visibility_private",
-              "visibility_org",
-              "visibility_child_orgs"
-            ]
-          },
-          "description": "The new visibility setting for the resource.\n Must not be unspecified (0). Valid values depend on resource kind —\n see the VisibilityConfig in the kind's kind_meta.",
-          "required": false
-        }
-      ]
-    },
-    {
-      "name": "RenameInput",
-      "description": "Input for renaming any API resource: changing its slug.\n\n Used by resource-specific command controllers whose kind lets a slug\n change. Each controller's rename RPC accepts this shared input and returns\n the full updated resource. A resource's slug never changes through update\n or apply; rename is its only writer.",
-      "protoType": "ai.stigmer.commons.apiresource.RenameInput",
-      "protoFile": "apis/ai/stigmer/commons/apiresource/io.proto",
-      "fields": [
-        {
-          "name": "ResourceId",
-          "jsonName": "resourceId",
-          "protoField": "resource_id",
-          "type": {
-            "kind": "string"
-          },
-          "description": "ID of the resource being renamed.",
-          "required": true,
-          "validation": {
-            "required": true
-          }
-        },
-        {
-          "name": "Slug",
-          "jsonName": "slug",
-          "protoField": "slug",
-          "type": {
-            "kind": "string"
-          },
-          "description": "The new slug. Same format as metadata.slug, at most 63 characters: the\n longest a reference's org takes.",
-          "required": true,
-          "validation": {
-            "required": true,
-            "minLength": 2,
-            "maxLength": 63,
-            "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
-          }
-        }
-      ]
-    },
-    {
-      "name": "ApiResourceReference",
-      "description": "Generic reference to any API resource.\n Used across resources to reference other resources (e.g., Vault, Agent, Skill).\n Canonical written format: \"org/slug\" (e.g., \"acme/web-search\", \"acme/my-agent\").\n\n A reference has three forms:\n - Written: by name (org and slug), by id, or by both. A write that carries\n   both must have them agree, or it is refused naming both. A name is\n   resolved to its resource's id when the referring resource is written.\n - Stored: org (the organization's id), kind, id and version. The slug is\n   not stored, so a reference keeps pointing at the resource it meant when\n   that resource is renamed, and never at a new resource that takes its old\n   name after it is deleted.\n - Returned: as stored, with slug filled with the resource's current name.\n   A reference whose resource was deleted is returned with an empty slug.\n\n The kind a reference names is the kind its field declares\n (reference_kind); a reference that carries another kind is refused.\n\n Every reference in a resource's spec is checked when the resource is\n written: the target must exist, and a target in another organization\n must be one the writing organization's parent shares with its child\n organizations (visibility_child_orgs) to be referenced at all. A blueprint may not be\n more visible than the skills, plugins and agents it references, so\n what a person can run they can also read. A reference that fails the\n check is refused at write, never at run.",
-      "protoType": "ai.stigmer.commons.apiresource.ApiResourceReference",
-      "protoFile": "apis/ai/stigmer/commons/apiresource/io.proto",
-      "fields": [
-        {
-          "name": "Org",
-          "jsonName": "org",
-          "protoField": "org",
-          "type": {
-            "kind": "string"
-          },
-          "description": "Organization that owns the referenced resource, by slug or id.\n\n When non-empty: an organization slug (lowercase alphanumeric with hyphens,\n starts with a letter, 2-63 characters; e.g. \"stigmer\", \"acme-corp\") or an\n organization id (org_\u003culid\u003e). The server stores the id, so a stored\n reference keeps pointing at its organization across a rename.\n\n When empty: the reference is relative — the server resolves it to the parent\n resource's organization at write time. All stored and returned references\n always have org populated (absolute form, the id).\n\n Use empty org for same-org references (the common case).\n An explicit other org is accepted only when that organization is your\n organization's parent and shares the resource with its children\n (visibility_child_orgs).",
-          "required": false,
-          "validation": {
-            "maxLength": 63,
-            "pattern": "^$|^[a-z][a-z0-9-]*[a-z0-9]$|^org_[0-9a-z]{26}$"
-          }
-        },
-        {
-          "name": "Kind",
-          "jsonName": "kind",
-          "protoField": "kind",
-          "type": {
-            "kind": "string",
-            "enumType": "ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKind",
-            "enumValues": [
-              "api_resource_version",
-              "grant",
-              "identity_account",
-              "api_key",
-              "invitation",
-              "federation_issuer",
-              "oauth_app",
-              "team",
-              "organization",
-              "platform",
-              "agent",
-              "run",
-              "session",
-              "skill",
-              "channel",
-              "channel_app",
-              "routine",
-              "memory",
-              "plugin",
-              "vault",
-              "score",
-              "scoring_rule",
-              "eval_run",
-              "eval",
-              "environment",
-              "file",
-              "plan",
-              "subscription",
-              "license"
-            ]
-          },
-          "description": "Kind of the referenced resource (e.g., SKILL, AGENT, PLUGIN).",
-          "required": false
-        },
-        {
-          "name": "Slug",
-          "jsonName": "slug",
-          "protoField": "slug",
-          "type": {
-            "kind": "string"
-          },
-          "description": "Resource slug (user-friendly identifier, unique within org).\n Format: lowercase alphanumeric with hyphens, must start with a letter\n and end with a letter or digit (e.g., \"web-search\", \"variance-reporter\").\n Length: 2-63 characters.\n\n Written to name the resource; never stored; returned filled with the\n resource's current name, empty when the resource was deleted.",
-          "required": false,
-          "validation": {
-            "minLength": 2,
-            "maxLength": 63,
-            "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
           }
         },
         {
@@ -598,147 +444,31 @@
           "type": {
             "kind": "string"
           },
-          "description": "The version of a skill, a plugin or a subagent the reference asks for;\n every other kind ignores it.\n\n Formats:\n - empty or \"latest\": the latest version;\n - a tag (e.g. \"stable\", \"v1.0\"): the version the tag names;\n - a 64-character hash: that exact version, which never changes.\n\n When it is read: a skill or plugin reference is resolved at the start\n of each turn, so a reference without a hash follows each new push, and\n the run records the version it loaded (RunStatus.loaded_versions). A\n subagent reference is resolved once, when the agent that lists it is\n saved, and the saved reference carries the hash it resolved to.",
+          "description": "The version: a tag such as \"stable\", a digest (64 hex characters), or\n empty or \"latest\" for the current one.",
           "required": false,
           "validation": {
-            "pattern": "^$|^latest$|^[a-zA-Z0-9._-]+$|^[a-f0-9]{64}$"
+            "maxLength": 128
           }
-        },
-        {
-          "name": "Id",
-          "jsonName": "id",
-          "protoField": "id",
-          "type": {
-            "kind": "string"
-          },
-          "description": "The referenced resource's id: what a stored reference holds. Optional\n on write, where the slug may name the resource instead; an id no\n resource of the kind holds answers as a missing resource. At most 64\n characters.",
-          "required": false,
-          "validation": {
-            "maxLength": 64
-          }
-        }
-      ]
-    },
-    {
-      "name": "ListEvalsRequest",
-      "description": "Input for listing an organization's evals, newest first.",
-      "protoType": "ai.stigmer.agentic.eval.v1.ListEvalsRequest",
-      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
-      "fields": [
-        {
-          "name": "Org",
-          "jsonName": "org",
-          "protoField": "org",
-          "type": {
-            "kind": "string"
-          },
-          "description": "Organization whose evals to list, by id or slug.",
-          "required": false,
-          "validation": {
-            "minLength": 1
-          }
-        },
-        {
-          "name": "PageSize",
-          "jsonName": "pageSize",
-          "protoField": "page_size",
-          "type": {
-            "kind": "int32"
-          },
-          "description": "The most entries to return: 0 asks for the default page of 50, and a\n size above 100 is read as 100.",
-          "required": false
-        },
-        {
-          "name": "PageToken",
-          "jsonName": "pageToken",
-          "protoField": "page_token",
-          "type": {
-            "kind": "string"
-          },
-          "description": "The previous response's next_page_token, to continue that list; every\n other field must equal that request's, or the call is refused.",
-          "required": false,
-          "validation": {
-            "maxLength": 1024
-          }
-        },
-        {
-          "name": "Labels",
-          "jsonName": "labels",
-          "protoField": "labels",
-          "type": {
-            "kind": "map",
-            "keyType": {
-              "kind": "string"
-            },
-            "valueType": {
-              "kind": "string"
-            }
-          },
-          "description": "Only resources carrying every label given, each matched exactly (AND).\n A selective filter may answer short pages, even empty ones, that still\n carry a token.",
-          "required": false
-        }
-      ]
-    },
-    {
-      "name": "EvalList",
-      "description": "One page of an organization's evals.",
-      "protoType": "ai.stigmer.agentic.eval.v1.EvalList",
-      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
-      "fields": [
-        {
-          "name": "Entries",
-          "jsonName": "entries",
-          "protoField": "entries",
-          "type": {
-            "kind": "array",
-            "elementType": {
-              "kind": "message",
-              "messageType": "Eval"
-            }
-          },
-          "description": "The evals in this page, newest first.",
-          "required": false
-        },
-        {
-          "name": "NextPageToken",
-          "jsonName": "nextPageToken",
-          "protoField": "next_page_token",
-          "type": {
-            "kind": "string"
-          },
-          "description": "Set when more entries may follow: pass it as page_token to continue.\n A page may be short, even empty, and still carry a token.",
-          "required": false
         }
       ]
     },
     {
       "name": "ListEvalVersionsInput",
-      "description": "ListEvalVersionsInput requests the version history of an eval.",
+      "description": "ListEvalVersionsInput requests the version history of an agent's evals.",
       "protoType": "ai.stigmer.agentic.eval.v1.ListEvalVersionsInput",
       "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
       "fields": [
         {
-          "name": "Org",
-          "jsonName": "org",
-          "protoField": "org",
+          "name": "Agent",
+          "jsonName": "agent",
+          "protoField": "agent",
           "type": {
-            "kind": "string"
+            "kind": "message",
+            "messageType": "ApiResourceReference"
           },
-          "description": "Organization that owns the eval.",
+          "description": "The agent whose evals' history to list, by id or by organization and\n slug.",
           "required": true,
-          "validation": {
-            "required": true
-          }
-        },
-        {
-          "name": "Slug",
-          "jsonName": "slug",
-          "protoField": "slug",
-          "type": {
-            "kind": "string"
-          },
-          "description": "Eval slug (unique within the organization).",
-          "required": true,
+          "referenceKind": 40,
           "validation": {
             "required": true
           }
@@ -1049,28 +779,6 @@
   ],
   "enumTypes": [
     {
-      "name": "ApiResourceVisibility",
-      "description": "Visibility controls who can access an API resource.\n This is orthogonal to ownership - visibility is about access control,\n while ownership (org) determines who manages the resource.\n\n Key distinction:\n - Ownership: Which organization controls/manages the resource\n - Visibility: Who can access/use the resource\n\n All resources belong to an organization. Visibility determines which\n users, inside that organization or in its child organizations, can read\n the resource. No level reaches every\n account on the server.\n\n The visibility levels map to FGA tuples:\n - PRIVATE: no additional viewer tuples (owner-only access)\n - ORG: resource#viewer@organization:\u003corg\u003e#viewer tuple (everyone in the\n   org — the org role hierarchy flows downward, so owners, admins, members\n   AND read-only viewers all satisfy the organization#viewer userset)\n - CHILD_ORGS: resource#child_org_viewer@organization:\u003corg\u003e#child_org_viewer\n   (everyone in every child organization of the owning organization)",
-      "protoType": "ai.stigmer.commons.apiresource.ApiResourceVisibility",
-      "values": [
-        {
-          "name": "visibility_private",
-          "number": 1,
-          "description": "Only the owner, explicitly granted principals, and — for blueprint kinds\n in the cloud edition — org admins can access.\n This is the default for personal and run-scoped resources.\n\n Org admins count as owners of blueprint kinds (agent, channel,\n skill, plugin), so a private blueprint stays\n manageable — and visible — to its org's admins. Personal kinds\n (sessions) stay creator-only."
-        },
-        {
-          "name": "visibility_org",
-          "number": 3,
-          "description": "Everyone in the owning organization can access (read) this resource —\n all org roles including read-only viewers (the role just-in-time provisioning\n grants by default). Running or otherwise spending against the resource\n still requires the org-level member-or-guest permissions\n (can_create_session / can_create_run_in); org visibility widens\n read, never spend.\n\n FGA tuple: resource#viewer@organization:\u003corg\u003e#viewer"
-        },
-        {
-          "name": "visibility_child_orgs",
-          "number": 4,
-          "description": "Everyone in every child organization of the owning organization can\n read and run this resource: the shared catalog an organization offers\n the organizations under it (spec.parent_org). Child organizations\n created later gain access automatically, and no other organization\n does. Instances, sessions, runs and vaults are never shared\n this way: each child runs the shared blueprint inside its own boundary.\n\n Only valid for blueprint kinds with supports_child_orgs: true, and only\n in an organization that is not itself a child.\n\n FGA tuple: resource#child_org_viewer@organization:\u003corg\u003e#child_org_viewer"
-        }
-      ]
-    },
-    {
       "name": "ApiResourceKind",
       "description": "API resource kinds for Stigmer.",
       "protoType": "ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKind",
@@ -1193,7 +901,7 @@
         {
           "name": "eval",
           "number": 66,
-          "description": "A set of test cases for an agent: an evals/ folder in Claude Code's\n plugin-eval format, pushed whole."
+          "description": "An agent's test cases: an evals/ folder in Claude Code's plugin-eval\n format, pushed whole. Every agent keeps one set, reached through it."
         },
         {
           "name": "environment",
@@ -1221,9 +929,31 @@
           "description": "A signed grant of entitlements to a self-hosting customer for a term.\n\n Platform-level: issued by the cloud's operators and verified offline by\n the Enterprise server, so the customer is a value inside the license\n (which may or may not name a cloud organization) and the kind has no\n authorization scope and no owner. Claims are immutable once signed; a\n renewal is a new License."
         }
       ]
+    },
+    {
+      "name": "ApiResourceVisibility",
+      "description": "Visibility controls who can access an API resource.\n This is orthogonal to ownership - visibility is about access control,\n while ownership (org) determines who manages the resource.\n\n Key distinction:\n - Ownership: Which organization controls/manages the resource\n - Visibility: Who can access/use the resource\n\n All resources belong to an organization. Visibility determines which\n users, inside that organization or in its child organizations, can read\n the resource. No level reaches every\n account on the server.\n\n The visibility levels map to FGA tuples:\n - PRIVATE: no additional viewer tuples (owner-only access)\n - ORG: resource#viewer@organization:\u003corg\u003e#viewer tuple (everyone in the\n   org — the org role hierarchy flows downward, so owners, admins, members\n   AND read-only viewers all satisfy the organization#viewer userset)\n - CHILD_ORGS: resource#child_org_viewer@organization:\u003corg\u003e#child_org_viewer\n   (everyone in every child organization of the owning organization)",
+      "protoType": "ai.stigmer.commons.apiresource.ApiResourceVisibility",
+      "values": [
+        {
+          "name": "visibility_private",
+          "number": 1,
+          "description": "Only the owner, explicitly granted principals, and — for blueprint kinds\n in the cloud edition — org admins can access.\n This is the default for personal and run-scoped resources.\n\n Org admins count as owners of blueprint kinds (agent, channel,\n skill, plugin), so a private blueprint stays\n manageable — and visible — to its org's admins. Personal kinds\n (sessions) stay creator-only."
+        },
+        {
+          "name": "visibility_org",
+          "number": 3,
+          "description": "Everyone in the owning organization can access (read) this resource —\n all org roles including read-only viewers (the role just-in-time provisioning\n grants by default). Running or otherwise spending against the resource\n still requires the org-level member-or-guest permissions\n (can_create_session / can_create_run_in); org visibility widens\n read, never spend.\n\n FGA tuple: resource#viewer@organization:\u003corg\u003e#viewer"
+        },
+        {
+          "name": "visibility_child_orgs",
+          "number": 4,
+          "description": "Everyone in every child organization of the owning organization can\n read and run this resource: the shared catalog an organization offers\n the organizations under it (spec.parent_org). Child organizations\n created later gain access automatically, and no other organization\n does. Instances, sessions, runs and vaults are never shared\n this way: each child runs the shared blueprint inside its own boundary.\n\n Only valid for blueprint kinds with supports_child_orgs: true, and only\n in an organization that is not itself a child.\n\n FGA tuple: resource#child_org_viewer@organization:\u003corg\u003e#child_org_viewer"
+        }
+      ]
     }
   ],
-  "resourceDescription": "Eval is a set of test cases for an agent: an evals/ folder in Claude\n Code's plugin-eval format, pushed whole and kept with every version.\n\n Each case is a request a user might type, plus checks such as \"the reply\n mentions the renamed function\" or a pass-or-fail rubric for an AI judge.\n Pushing the same folder again changes nothing; a changed folder is a new\n version, reachable by its digest or by a tag.",
+  "resourceDescription": "Eval is an agent's test cases: an evals/ folder in Claude Code's\n plugin-eval format, pushed whole and kept with every version. Every\n agent keeps one set, reached through it, and deleted with it.\n\n Each case is a request a user might type, plus checks such as \"the reply\n mentions the renamed function\" or a pass-or-fail rubric for an AI judge.\n Pushing the same folder again changes nothing; a changed folder is a new\n version, reachable by its digest or by a tag.",
   "statusType": {
     "name": "EvalStatus",
     "description": "EvalStatus is what an eval's current version holds: its digest and its\n test cases, read when it was pushed.",

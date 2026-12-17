@@ -4,13 +4,13 @@
 // @ts-nocheck
 
 import { GetRunEvalCaseArchiveInput } from "./run_eval_case_pbjs";
-import { EvalArchiveDownloadUrl } from "./io_pbjs";
+import { EvalArchive, EvalArchiveDownloadUrl } from "./io_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
  * RunEvalCaseController is a runner's door to the eval case its run tries:
- * it hands the turn a link to the archive of the Eval version the run's
- * case names, signed for the runner's address.
+ * it hands the turn the archive of the evals version the run's case names,
+ * as a link signed for the runner's address or inline.
  *
  * @generated from service ai.stigmer.agentic.eval.v1.RunEvalCaseController
  */
@@ -27,6 +27,19 @@ export const RunEvalCaseController = {
       name: "getArchiveDownloadUrl",
       I: GetRunEvalCaseArchiveInput,
       O: EvalArchiveDownloadUrl,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The archive of the Eval version a run's case names, inline: for a
+     * server with no transfer lane, where getArchiveDownloadUrl answers
+     * FAILED_PRECONDITION.
+     *
+     * @generated from rpc ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchive
+     */
+    getArchive: {
+      name: "getArchive",
+      I: GetRunEvalCaseArchiveInput,
+      O: EvalArchive,
       kind: MethodKind.Unary,
     },
   }

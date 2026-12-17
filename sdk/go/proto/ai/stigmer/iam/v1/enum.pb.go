@@ -142,10 +142,6 @@ const (
 	// parent organization's administrators included, since they are
 	// administrators in every child.
 	IamPermission_can_mint_user_tokens IamPermission = 57
-	// Organization-level permission to create an eval: push an evals/ folder
-	// under a slug no eval of the organization holds. Whoever may create
-	// agents may create their tests.
-	IamPermission_can_create_eval IamPermission = 58
 	// Whether the caller may fire a routine: start a run of it now, with an
 	// optional note. Its owner and the Participants the owner granted.
 	IamPermission_can_fire IamPermission = 59
@@ -203,7 +199,6 @@ var (
 		55: "can_manage_keys",
 		56: "can_view_access_history",
 		57: "can_mint_user_tokens",
-		58: "can_create_eval",
 		59: "can_fire",
 		60: "can_create_environment",
 		61: "can_create_file",
@@ -247,7 +242,6 @@ var (
 		"can_manage_keys":              55,
 		"can_view_access_history":      56,
 		"can_mint_user_tokens":         57,
-		"can_create_eval":              58,
 		"can_fire":                     59,
 		"can_create_environment":       60,
 		"can_create_file":              61,
@@ -463,7 +457,7 @@ const file_ai_stigmer_iam_v1_enum_proto_rawDesc = "" +
 	"\x1cai/stigmer/iam/v1/enum.proto\x12\x11ai.stigmer.iam.v1\x1a google/protobuf/descriptor.proto\"R\n" +
 	"\vIamRoleMeta\x12!\n" +
 	"\fdisplay_name\x18\x01 \x01(\tR\vdisplayName\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription*\xdf\a\n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription*\xe1\a\n" +
 	"\rIamPermission\x12\x0f\n" +
 	"\vunspecified\x10\x00\x12\f\n" +
 	"\bcan_view\x10\x01\x12\f\n" +
@@ -502,12 +496,11 @@ const file_ai_stigmer_iam_v1_enum_proto_rawDesc = "" +
 	"\acan_use\x105\x12\x13\n" +
 	"\x0fcan_manage_keys\x107\x12\x1b\n" +
 	"\x17can_view_access_history\x108\x12\x18\n" +
-	"\x14can_mint_user_tokens\x109\x12\x13\n" +
-	"\x0fcan_create_eval\x10:\x12\f\n" +
+	"\x14can_mint_user_tokens\x109\x12\f\n" +
 	"\bcan_fire\x10;\x12\x1a\n" +
 	"\x16can_create_environment\x10<\x12\x13\n" +
 	"\x0fcan_create_file\x10=\x12\x1b\n" +
-	"\x17can_view_platform_usage\x10>*\xb7\x04\n" +
+	"\x17can_view_platform_usage\x10>\"\x04\b:\x10:*\x0fcan_create_eval*\xb7\x04\n" +
 	"\aIamRole\x12\x18\n" +
 	"\x14iam_role_unspecified\x10\x00\x12U\n" +
 	"\x05owner\x10\x01\x1aJ\x8a\xc4,F\n" +

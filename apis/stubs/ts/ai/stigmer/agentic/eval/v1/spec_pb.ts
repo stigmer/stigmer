@@ -14,7 +14,8 @@ export const file_ai_stigmer_agentic_eval_v1_spec: GenFile = /*@__PURE__*/
   fileDesc("CiVhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9zcGVjLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MSJbCghFdmFsU3BlYxIzCgN0YWcYASABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0EhoKCGFnZW50X2lkGAIgASgJQgi6SAVyAxiAAWIGcHJvdG8z", [file_buf_validate_validate]);
 
 /**
- * EvalSpec holds what a push says about the eval's current version.
+ * EvalSpec holds what an agent's evals are for and what their current
+ * version says.
  *
  * @generated from message ai.stigmer.agentic.eval.v1.EvalSpec
  */
@@ -33,8 +34,8 @@ export type EvalSpec = Message<"ai.stigmer.agentic.eval.v1.EvalSpec"> & {
 
   /**
    * ID of the agent these evals belong to: each agent keeps one set of
-   * evals, and this names it. Empty when no agent is known for them yet;
-   * once set it never changes.
+   * evals, reached through it. Set when the evals are made and never
+   * changed after; the evals are deleted with the agent.
    *
    * @generated from field: string agent_id = 2;
    */

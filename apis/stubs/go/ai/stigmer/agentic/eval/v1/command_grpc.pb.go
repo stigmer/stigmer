@@ -8,7 +8,6 @@ package evalv1
 
 import (
 	context "context"
-	apiresource "github.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/commons/apiresource"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -22,69 +21,64 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	EvalCommandController_Push_FullMethodName                    = "/ai.stigmer.agentic.eval.v1.EvalCommandController/push"
 	EvalCommandController_AddCaseFromRun_FullMethodName          = "/ai.stigmer.agentic.eval.v1.EvalCommandController/addCaseFromRun"
+	EvalCommandController_RemoveCase_FullMethodName              = "/ai.stigmer.agentic.eval.v1.EvalCommandController/removeCase"
 	EvalCommandController_CreateArtifactUploadUrl_FullMethodName = "/ai.stigmer.agentic.eval.v1.EvalCommandController/createArtifactUploadUrl"
-	EvalCommandController_UpdateVisibility_FullMethodName        = "/ai.stigmer.agentic.eval.v1.EvalCommandController/updateVisibility"
-	EvalCommandController_Rename_FullMethodName                  = "/ai.stigmer.agentic.eval.v1.EvalCommandController/rename"
-	EvalCommandController_Delete_FullMethodName                  = "/ai.stigmer.agentic.eval.v1.EvalCommandController/delete"
 )
 
 // EvalCommandControllerClient is the client API for EvalCommandController service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// EvalCommandController handles write operations for evals.
+// EvalCommandController handles write operations for an agent's evals:
+// every agent keeps one set, made by its first push or case and deleted
+// with the agent.
 type EvalCommandControllerClient interface {
-	// Push an evals/ folder as an eval's new version.
-	// Creates the eval if the organization has none with the slug, or adds a
-	// version to the one it has; pushing the folder the eval already holds
-	// changes nothing, and with a new tag only moves the tag. The response's
-	// status lists the cases and what could not be read.
+	// Push an evals/ folder as an agent's evals, replacing every case they
+	// held: a new version. Makes the agent's evals when it has none; pushing
+	// the folder they already hold changes nothing, and with a new tag only
+	// moves the tag. The response's status lists the cases and what could
+	// not be read.
 	//
 	// Error Cases:
 	//
 	//   - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
 	//     case in it loads; the error lists the problems
-	//   - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-	//   - PERMISSION_DENIED: the caller may not create evals in the
-	//     organization, or may not edit the eval with this slug
+	//   - NOT_FOUND: no such agent
+	//   - FAILED_PRECONDITION: replaces is not the current version (the error
+	//     names the current one); push again from it, or with force
+	//   - PERMISSION_DENIED: the caller may not edit the agent
 	Push(ctx context.Context, in *PushEvalRequest, opts ...grpc.CallOption) (*Eval, error)
-	// Add a case built from a run (as buildCaseFromRun builds it) to an
-	// eval, as a new version holding the current version's files and the
-	// case. An eval named by a slug the run's organization does not hold is
-	// made, holding the case alone, as a push of a new slug makes one.
+	// Add a case built from a run (as buildCaseFromRun builds it) to the
+	// evals of the agent the run's conversation ran, as a new version
+	// holding the current version's files and the case. Makes the agent's
+	// evals when this is their first case.
 	//
 	// Error Cases:
 	//
-	//   - NOT_FOUND: no such run, or no eval of that id
-	//   - PERMISSION_DENIED: the caller may not view the run, may not edit
-	//     the eval, or may not create evals in the organization when the slug
-	//     names none
-	//   - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-	//     run's organization
-	//   - ALREADY_EXISTS: the eval already holds a case of that name
+	//   - NOT_FOUND: no such run, or its agent is gone
+	//   - PERMISSION_DENIED: the caller may not view the run, or may not edit
+	//     its agent
+	//   - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+	//     agent, or ran in another organization than the agent's
+	//   - ALREADY_EXISTS: the evals already hold a case of that name
 	AddCaseFromRun(ctx context.Context, in *AddEvalCaseFromRunRequest, opts ...grpc.CallOption) (*Eval, error)
+	// Remove one case from an agent's evals, as a new version holding every
+	// other case and file. Removing the last case leaves a version with no
+	// cases; the history is kept.
+	//
+	// Error Cases:
+	//
+	//   - NOT_FOUND: no such agent, the agent has no evals, or they hold no
+	//     case of that name
+	//   - PERMISSION_DENIED: the caller may not edit the agent
+	RemoveCase(ctx context.Context, in *RemoveEvalCaseRequest, opts ...grpc.CallOption) (*Eval, error)
 	// Mint a short-lived, single-use upload URL for staging an eval archive
 	// that exceeds the gRPC message-size cap (10MB). Flow:
 	//
-	// 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+	// 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
 	// 2. HTTP PUT the ZIP bytes to url
-	// 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+	// 3. push(PushEvalRequest{ agent, artifact_upload_ref })
 	CreateArtifactUploadUrl(ctx context.Context, in *CreateEvalArtifactUploadUrlRequest, opts ...grpc.CallOption) (*EvalArtifactUploadUrl, error)
-	// Update the visibility of an eval: the whole organization, or its owner
-	// alone. Only modifies metadata.visibility.
-	UpdateVisibility(ctx context.Context, in *apiresource.UpdateVisibilityInput, opts ...grpc.CallOption) (*Eval, error)
-	// Rename an eval: change its slug.
-	//
-	// The eval keeps its id, its versions and its grants, and every answer
-	// names it by the new slug. The old slug keeps leading to the eval for
-	// reading for 30 days, during which no other eval of the organization can
-	// take it and this one can take it back; then it is released. A push that
-	// names the old slug is refused with SLUG_RENAMED. A slug another eval
-	// holds is refused with ALREADY_EXISTS, and one another eval was recently
-	// renamed away from with SLUG_RESERVED.
-	Rename(ctx context.Context, in *apiresource.RenameInput, opts ...grpc.CallOption) (*Eval, error)
-	// Delete an eval and every version of it.
-	Delete(ctx context.Context, in *EvalId, opts ...grpc.CallOption) (*Eval, error)
 }
 
 type evalCommandControllerClient struct {
@@ -115,6 +109,16 @@ func (c *evalCommandControllerClient) AddCaseFromRun(ctx context.Context, in *Ad
 	return out, nil
 }
 
+func (c *evalCommandControllerClient) RemoveCase(ctx context.Context, in *RemoveEvalCaseRequest, opts ...grpc.CallOption) (*Eval, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Eval)
+	err := c.cc.Invoke(ctx, EvalCommandController_RemoveCase_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *evalCommandControllerClient) CreateArtifactUploadUrl(ctx context.Context, in *CreateEvalArtifactUploadUrlRequest, opts ...grpc.CallOption) (*EvalArtifactUploadUrl, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EvalArtifactUploadUrl)
@@ -125,93 +129,60 @@ func (c *evalCommandControllerClient) CreateArtifactUploadUrl(ctx context.Contex
 	return out, nil
 }
 
-func (c *evalCommandControllerClient) UpdateVisibility(ctx context.Context, in *apiresource.UpdateVisibilityInput, opts ...grpc.CallOption) (*Eval, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Eval)
-	err := c.cc.Invoke(ctx, EvalCommandController_UpdateVisibility_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *evalCommandControllerClient) Rename(ctx context.Context, in *apiresource.RenameInput, opts ...grpc.CallOption) (*Eval, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Eval)
-	err := c.cc.Invoke(ctx, EvalCommandController_Rename_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *evalCommandControllerClient) Delete(ctx context.Context, in *EvalId, opts ...grpc.CallOption) (*Eval, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Eval)
-	err := c.cc.Invoke(ctx, EvalCommandController_Delete_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // EvalCommandControllerServer is the server API for EvalCommandController service.
 // All implementations should embed UnimplementedEvalCommandControllerServer
 // for forward compatibility.
 //
-// EvalCommandController handles write operations for evals.
+// EvalCommandController handles write operations for an agent's evals:
+// every agent keeps one set, made by its first push or case and deleted
+// with the agent.
 type EvalCommandControllerServer interface {
-	// Push an evals/ folder as an eval's new version.
-	// Creates the eval if the organization has none with the slug, or adds a
-	// version to the one it has; pushing the folder the eval already holds
-	// changes nothing, and with a new tag only moves the tag. The response's
-	// status lists the cases and what could not be read.
+	// Push an evals/ folder as an agent's evals, replacing every case they
+	// held: a new version. Makes the agent's evals when it has none; pushing
+	// the folder they already hold changes nothing, and with a new tag only
+	// moves the tag. The response's status lists the cases and what could
+	// not be read.
 	//
 	// Error Cases:
 	//
 	//   - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
 	//     case in it loads; the error lists the problems
-	//   - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-	//   - PERMISSION_DENIED: the caller may not create evals in the
-	//     organization, or may not edit the eval with this slug
+	//   - NOT_FOUND: no such agent
+	//   - FAILED_PRECONDITION: replaces is not the current version (the error
+	//     names the current one); push again from it, or with force
+	//   - PERMISSION_DENIED: the caller may not edit the agent
 	Push(context.Context, *PushEvalRequest) (*Eval, error)
-	// Add a case built from a run (as buildCaseFromRun builds it) to an
-	// eval, as a new version holding the current version's files and the
-	// case. An eval named by a slug the run's organization does not hold is
-	// made, holding the case alone, as a push of a new slug makes one.
+	// Add a case built from a run (as buildCaseFromRun builds it) to the
+	// evals of the agent the run's conversation ran, as a new version
+	// holding the current version's files and the case. Makes the agent's
+	// evals when this is their first case.
 	//
 	// Error Cases:
 	//
-	//   - NOT_FOUND: no such run, or no eval of that id
-	//   - PERMISSION_DENIED: the caller may not view the run, may not edit
-	//     the eval, or may not create evals in the organization when the slug
-	//     names none
-	//   - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-	//     run's organization
-	//   - ALREADY_EXISTS: the eval already holds a case of that name
+	//   - NOT_FOUND: no such run, or its agent is gone
+	//   - PERMISSION_DENIED: the caller may not view the run, or may not edit
+	//     its agent
+	//   - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+	//     agent, or ran in another organization than the agent's
+	//   - ALREADY_EXISTS: the evals already hold a case of that name
 	AddCaseFromRun(context.Context, *AddEvalCaseFromRunRequest) (*Eval, error)
+	// Remove one case from an agent's evals, as a new version holding every
+	// other case and file. Removing the last case leaves a version with no
+	// cases; the history is kept.
+	//
+	// Error Cases:
+	//
+	//   - NOT_FOUND: no such agent, the agent has no evals, or they hold no
+	//     case of that name
+	//   - PERMISSION_DENIED: the caller may not edit the agent
+	RemoveCase(context.Context, *RemoveEvalCaseRequest) (*Eval, error)
 	// Mint a short-lived, single-use upload URL for staging an eval archive
 	// that exceeds the gRPC message-size cap (10MB). Flow:
 	//
-	// 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+	// 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
 	// 2. HTTP PUT the ZIP bytes to url
-	// 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+	// 3. push(PushEvalRequest{ agent, artifact_upload_ref })
 	CreateArtifactUploadUrl(context.Context, *CreateEvalArtifactUploadUrlRequest) (*EvalArtifactUploadUrl, error)
-	// Update the visibility of an eval: the whole organization, or its owner
-	// alone. Only modifies metadata.visibility.
-	UpdateVisibility(context.Context, *apiresource.UpdateVisibilityInput) (*Eval, error)
-	// Rename an eval: change its slug.
-	//
-	// The eval keeps its id, its versions and its grants, and every answer
-	// names it by the new slug. The old slug keeps leading to the eval for
-	// reading for 30 days, during which no other eval of the organization can
-	// take it and this one can take it back; then it is released. A push that
-	// names the old slug is refused with SLUG_RENAMED. A slug another eval
-	// holds is refused with ALREADY_EXISTS, and one another eval was recently
-	// renamed away from with SLUG_RESERVED.
-	Rename(context.Context, *apiresource.RenameInput) (*Eval, error)
-	// Delete an eval and every version of it.
-	Delete(context.Context, *EvalId) (*Eval, error)
 }
 
 // UnimplementedEvalCommandControllerServer should be embedded to have
@@ -227,17 +198,11 @@ func (UnimplementedEvalCommandControllerServer) Push(context.Context, *PushEvalR
 func (UnimplementedEvalCommandControllerServer) AddCaseFromRun(context.Context, *AddEvalCaseFromRunRequest) (*Eval, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AddCaseFromRun not implemented")
 }
+func (UnimplementedEvalCommandControllerServer) RemoveCase(context.Context, *RemoveEvalCaseRequest) (*Eval, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RemoveCase not implemented")
+}
 func (UnimplementedEvalCommandControllerServer) CreateArtifactUploadUrl(context.Context, *CreateEvalArtifactUploadUrlRequest) (*EvalArtifactUploadUrl, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateArtifactUploadUrl not implemented")
-}
-func (UnimplementedEvalCommandControllerServer) UpdateVisibility(context.Context, *apiresource.UpdateVisibilityInput) (*Eval, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateVisibility not implemented")
-}
-func (UnimplementedEvalCommandControllerServer) Rename(context.Context, *apiresource.RenameInput) (*Eval, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Rename not implemented")
-}
-func (UnimplementedEvalCommandControllerServer) Delete(context.Context, *EvalId) (*Eval, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Delete not implemented")
 }
 func (UnimplementedEvalCommandControllerServer) testEmbeddedByValue() {}
 
@@ -295,6 +260,24 @@ func _EvalCommandController_AddCaseFromRun_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EvalCommandController_RemoveCase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveEvalCaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EvalCommandControllerServer).RemoveCase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EvalCommandController_RemoveCase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EvalCommandControllerServer).RemoveCase(ctx, req.(*RemoveEvalCaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _EvalCommandController_CreateArtifactUploadUrl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateEvalArtifactUploadUrlRequest)
 	if err := dec(in); err != nil {
@@ -309,60 +292,6 @@ func _EvalCommandController_CreateArtifactUploadUrl_Handler(srv interface{}, ctx
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(EvalCommandControllerServer).CreateArtifactUploadUrl(ctx, req.(*CreateEvalArtifactUploadUrlRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _EvalCommandController_UpdateVisibility_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(apiresource.UpdateVisibilityInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EvalCommandControllerServer).UpdateVisibility(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EvalCommandController_UpdateVisibility_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalCommandControllerServer).UpdateVisibility(ctx, req.(*apiresource.UpdateVisibilityInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _EvalCommandController_Rename_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(apiresource.RenameInput)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EvalCommandControllerServer).Rename(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EvalCommandController_Rename_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalCommandControllerServer).Rename(ctx, req.(*apiresource.RenameInput))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _EvalCommandController_Delete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(EvalId)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EvalCommandControllerServer).Delete(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EvalCommandController_Delete_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalCommandControllerServer).Delete(ctx, req.(*EvalId))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -383,20 +312,12 @@ var EvalCommandController_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _EvalCommandController_AddCaseFromRun_Handler,
 		},
 		{
+			MethodName: "removeCase",
+			Handler:    _EvalCommandController_RemoveCase_Handler,
+		},
+		{
 			MethodName: "createArtifactUploadUrl",
 			Handler:    _EvalCommandController_CreateArtifactUploadUrl_Handler,
-		},
-		{
-			MethodName: "updateVisibility",
-			Handler:    _EvalCommandController_UpdateVisibility_Handler,
-		},
-		{
-			MethodName: "rename",
-			Handler:    _EvalCommandController_Rename_Handler,
-		},
-		{
-			MethodName: "delete",
-			Handler:    _EvalCommandController_Delete_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

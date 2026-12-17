@@ -8,7 +8,9 @@ package ai.stigmer.agentic.eval.v1;
 /**
  * <pre>
  * AddEvalCaseFromRunRequest asks for a run's turn built as a case (as
- * buildCaseFromRun builds it) and added to an eval as a new version.
+ * buildCaseFromRun builds it) and added to the evals of the agent the run's
+ * conversation ran, as a new version. The agent's evals are made when this
+ * is their first case.
  * </pre>
  *
  * Protobuf type {@code ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest}
@@ -60,7 +62,6 @@ private static final long serialVersionUID = 0L;
             ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.class, ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.Builder.class);
   }
 
-  private int bitField0_;
   public static final int RUN_ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object runId_ = "";
@@ -108,60 +109,13 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int EVAL_FIELD_NUMBER = 2;
-  private ai.stigmer.commons.apiresource.ApiResourceReference eval_;
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one. A
-   * slug the organization holds no eval under makes that eval, holding
-   * the case alone.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   * @return Whether the eval field is set.
-   */
-  @java.lang.Override
-  public boolean hasEval() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one. A
-   * slug the organization holds no eval under makes that eval, holding
-   * the case alone.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   * @return The eval.
-   */
-  @java.lang.Override
-  public ai.stigmer.commons.apiresource.ApiResourceReference getEval() {
-    return eval_ == null ? ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : eval_;
-  }
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one. A
-   * slug the organization holds no eval under makes that eval, holding
-   * the case alone.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   */
-  @java.lang.Override
-  public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder() {
-    return eval_ == null ? ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : eval_;
-  }
-
   public static final int CASE_NAME_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private volatile java.lang.Object caseName_ = "";
   /**
    * <pre>
    * The case's directory name. Empty suggests one from the conversation's
-   * title, else from the request. A name the eval already holds is refused.
+   * title, else from the request. A name the evals already hold is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -183,7 +137,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * The case's directory name. Empty suggests one from the conversation's
-   * title, else from the request. A name the eval already holds is refused.
+   * title, else from the request. A name the evals already hold is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -460,9 +414,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(runId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, runId_);
     }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeMessage(2, getEval());
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(caseName_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, caseName_);
     }
@@ -492,10 +443,6 @@ private static final long serialVersionUID = 0L;
     size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(runId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, runId_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(2, getEval());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(caseName_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, caseName_);
@@ -532,11 +479,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getRunId()
         .equals(other.getRunId())) return false;
-    if (hasEval() != other.hasEval()) return false;
-    if (hasEval()) {
-      if (!getEval()
-          .equals(other.getEval())) return false;
-    }
     if (!getCaseName()
         .equals(other.getCaseName())) return false;
     if (!getSkill()
@@ -562,10 +504,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + RUN_ID_FIELD_NUMBER;
     hash = (53 * hash) + getRunId().hashCode();
-    if (hasEval()) {
-      hash = (37 * hash) + EVAL_FIELD_NUMBER;
-      hash = (53 * hash) + getEval().hashCode();
-    }
     hash = (37 * hash) + CASE_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getCaseName().hashCode();
     hash = (37 * hash) + SKILL_FIELD_NUMBER;
@@ -678,7 +616,9 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * AddEvalCaseFromRunRequest asks for a run's turn built as a case (as
-   * buildCaseFromRun builds it) and added to an eval as a new version.
+   * buildCaseFromRun builds it) and added to the evals of the agent the run's
+   * conversation ran, as a new version. The agent's evals are made when this
+   * is their first case.
    * </pre>
    *
    * Protobuf type {@code ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest}
@@ -702,30 +642,19 @@ private static final long serialVersionUID = 0L;
 
     // Construct using ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest.newBuilder()
     private Builder() {
-      maybeForceBuilderInitialization();
+
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-      maybeForceBuilderInitialization();
-    }
-    private void maybeForceBuilderInitialization() {
-      if (com.google.protobuf.GeneratedMessage
-              .alwaysUseFieldBuilders) {
-        internalGetEvalFieldBuilder();
-      }
+
     }
     @java.lang.Override
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
       runId_ = "";
-      eval_ = null;
-      if (evalBuilder_ != null) {
-        evalBuilder_.dispose();
-        evalBuilder_ = null;
-      }
       caseName_ = "";
       skill_ = "";
       message_ = "";
@@ -768,32 +697,24 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.runId_ = runId_;
       }
-      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.eval_ = evalBuilder_ == null
-            ? eval_
-            : evalBuilder_.build();
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.caseName_ = caseName_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.skill_ = skill_;
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.message_ = message_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.tag_ = tag_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.passWhen_ = passWhen_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.failWhen_ = failWhen_;
       }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -813,37 +734,34 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (other.hasEval()) {
-        mergeEval(other.getEval());
-      }
       if (!other.getCaseName().isEmpty()) {
         caseName_ = other.caseName_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getSkill().isEmpty()) {
         skill_ = other.skill_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       if (!other.getMessage().isEmpty()) {
         message_ = other.message_;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (!other.getTag().isEmpty()) {
         tag_ = other.tag_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (!other.getPassWhen().isEmpty()) {
         passWhen_ = other.passWhen_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       if (!other.getFailWhen().isEmpty()) {
         failWhen_ = other.failWhen_;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000040;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -877,41 +795,34 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 18: {
-              input.readMessage(
-                  internalGetEvalFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 18
             case 26: {
               caseName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 26
             case 34: {
               skill_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
             case 42: {
               message_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 42
             case 50: {
               tag_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
             case 58: {
               passWhen_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 58
             case 66: {
               failWhen_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 66
             default: {
@@ -1023,195 +934,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private ai.stigmer.commons.apiresource.ApiResourceReference eval_;
-    private com.google.protobuf.SingleFieldBuilder<
-        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> evalBuilder_;
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     * @return Whether the eval field is set.
-     */
-    public boolean hasEval() {
-      return ((bitField0_ & 0x00000002) != 0);
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     * @return The eval.
-     */
-    public ai.stigmer.commons.apiresource.ApiResourceReference getEval() {
-      if (evalBuilder_ == null) {
-        return eval_ == null ? ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : eval_;
-      } else {
-        return evalBuilder_.getMessage();
-      }
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder setEval(ai.stigmer.commons.apiresource.ApiResourceReference value) {
-      if (evalBuilder_ == null) {
-        if (value == null) {
-          throw new NullPointerException();
-        }
-        eval_ = value;
-      } else {
-        evalBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder setEval(
-        ai.stigmer.commons.apiresource.ApiResourceReference.Builder builderForValue) {
-      if (evalBuilder_ == null) {
-        eval_ = builderForValue.build();
-      } else {
-        evalBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder mergeEval(ai.stigmer.commons.apiresource.ApiResourceReference value) {
-      if (evalBuilder_ == null) {
-        if (((bitField0_ & 0x00000002) != 0) &&
-          eval_ != null &&
-          eval_ != ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance()) {
-          getEvalBuilder().mergeFrom(value);
-        } else {
-          eval_ = value;
-        }
-      } else {
-        evalBuilder_.mergeFrom(value);
-      }
-      if (eval_ != null) {
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder clearEval() {
-      bitField0_ = (bitField0_ & ~0x00000002);
-      eval_ = null;
-      if (evalBuilder_ != null) {
-        evalBuilder_.dispose();
-        evalBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    public ai.stigmer.commons.apiresource.ApiResourceReference.Builder getEvalBuilder() {
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return internalGetEvalFieldBuilder().getBuilder();
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder() {
-      if (evalBuilder_ != null) {
-        return evalBuilder_.getMessageOrBuilder();
-      } else {
-        return eval_ == null ?
-            ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : eval_;
-      }
-    }
-    /**
-     * <pre>
-     * The eval to add the case to, by slug or id; its organization must be
-     * the run's. Its version is ignored: the case joins the current one. A
-     * slug the organization holds no eval under makes that eval, holding
-     * the case alone.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> 
-        internalGetEvalFieldBuilder() {
-      if (evalBuilder_ == null) {
-        evalBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder>(
-                getEval(),
-                getParentForChildren(),
-                isClean());
-        eval_ = null;
-      }
-      return evalBuilder_;
-    }
-
     private java.lang.Object caseName_ = "";
     /**
      * <pre>
      * The case's directory name. Empty suggests one from the conversation's
-     * title, else from the request. A name the eval already holds is refused.
+     * title, else from the request. A name the evals already hold is refused.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -1232,7 +959,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The case's directory name. Empty suggests one from the conversation's
-     * title, else from the request. A name the eval already holds is refused.
+     * title, else from the request. A name the evals already hold is refused.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -1254,7 +981,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * The case's directory name. Empty suggests one from the conversation's
-     * title, else from the request. A name the eval already holds is refused.
+     * title, else from the request. A name the evals already hold is refused.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -1265,14 +992,14 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       caseName_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
      * <pre>
      * The case's directory name. Empty suggests one from the conversation's
-     * title, else from the request. A name the eval already holds is refused.
+     * title, else from the request. A name the evals already hold is refused.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -1280,14 +1007,14 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearCaseName() {
       caseName_ = getDefaultInstance().getCaseName();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
      * <pre>
      * The case's directory name. Empty suggests one from the conversation's
-     * title, else from the request. A name the eval already holds is refused.
+     * title, else from the request. A name the evals already hold is refused.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -1299,7 +1026,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       caseName_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -1359,7 +1086,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       skill_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1373,7 +1100,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSkill() {
       skill_ = getDefaultInstance().getSkill();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1391,7 +1118,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       skill_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1451,7 +1178,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       message_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1465,7 +1192,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearMessage() {
       message_ = getDefaultInstance().getMessage();
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -1483,7 +1210,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       message_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1543,7 +1270,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       tag_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1557,7 +1284,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearTag() {
       tag_ = getDefaultInstance().getTag();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -1575,7 +1302,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       tag_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1638,7 +1365,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       passWhen_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1653,7 +1380,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPassWhen() {
       passWhen_ = getDefaultInstance().getPassWhen();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -1672,7 +1399,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       passWhen_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1735,7 +1462,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       failWhen_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1750,7 +1477,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearFailWhen() {
       failWhen_ = getDefaultInstance().getFailWhen();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       onChanged();
       return this;
     }
@@ -1769,7 +1496,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       failWhen_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }

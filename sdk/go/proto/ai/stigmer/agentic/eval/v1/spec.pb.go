@@ -22,7 +22,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// EvalSpec holds what a push says about the eval's current version.
+// EvalSpec holds what an agent's evals are for and what their current
+// version says.
 type EvalSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The tag the current version holds, such as "stable" or "v2"; empty when
@@ -33,8 +34,8 @@ type EvalSpec struct {
 	// "latest", already names the current version.
 	Tag string `protobuf:"bytes,1,opt,name=tag,proto3" json:"tag,omitempty"`
 	// ID of the agent these evals belong to: each agent keeps one set of
-	// evals, and this names it. Empty when no agent is known for them yet;
-	// once set it never changes.
+	// evals, reached through it. Set when the evals are made and never
+	// changed after; the evals are deleted with the agent.
 	AgentId       string `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
