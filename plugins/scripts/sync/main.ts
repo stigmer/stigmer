@@ -1,13 +1,11 @@
 /**
- * The catalogue sync, end to end: `npm run sync -w @stigmer/plugins [-- --from-audit <audit.json> --add <source/name> --strike <source/name=reason>]`
+ * The catalogue sync, end to end: `npm run sync -w @stigmer/plugins [-- --from-audit <audit.json> --strike <source/name=reason>]`
  * (or `make sync-plugins ARGS="..."`).
  *
  * One verb: make the tree agree with `vendor.json`. With `--from-audit`,
  * first rewrite `vendor.json` from an audit's verdicts (the audit's sources
- * at the commits it read, one row per `vendor` verdict that is not struck
- * and that we already carry or `--add` names, the strikes carried forward
- * plus any `--strike`); a passing entry nobody added is listed, not copied.
- * Then, for each source,
+ * at the commits it read, one row per `vendor` verdict that is not struck,
+ * new or not, the strikes carried forward plus any `--strike`). Then, for each source,
  * check the repository out at its pinned commit (one shallow fetch; `git`
  * is the only network), copy every row's folder over ours byte for byte
  * after proving the source digests to what the row pins,
@@ -23,13 +21,13 @@
  * malformed pin file) throws before anything is copied.
  */
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import type { AuditRun } from "../audit/report.js";
-import { CATALOGUE_ROOT, digestOfFolder, pluginFolders } from "../lib/catalogue-tree.js";
+import { CATALOGUE_ROOT, digestOfFolder, NOT_PLUGIN_DIRS, pluginFolders } from "../lib/catalogue-tree.js";
 import { checkoutTree } from "../lib/git-tree.js";
 import { EMPTY_VENDOR_PINS, readVendorPins, renderVendorPins, VENDOR_PINS_FILE, type VendorPins, type VendorStrike } from "../lib/vendor-pins.js";
 import { readMarketplaceHead, renderMarketplace } from "./marketplace.js";
@@ -44,7 +42,6 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       "from-audit": { type: "string" },
-      add: { type: "string", multiple: true, default: [] },
       strike: { type: "string", multiple: true, default: [] },
     },
     strict: true,
@@ -56,19 +53,18 @@ async function main(): Promise<void> {
   const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
   const ours = new Set(previous.plugins.map((row) => row.name));
   const authored = new Set([...onDisk].filter((name) => !ours.has(name)));
+  // Lower-cased: a plugin `notice` beside the file `NOTICE` is one path on a case-insensitive disk.
+  const reserved = new Set([...NOT_PLUGIN_DIRS, ...readdirSync(CATALOGUE_ROOT)].filter((name) => !ours.has(name) && !authored.has(name)).map((name) => name.toLowerCase()));
 
   let next: VendorPins = previous;
   if (values["from-audit"] !== undefined) {
     const audit = JSON.parse(readFileSync(values["from-audit"], "utf8")) as AuditRun;
     if (!Array.isArray(audit.catalogues) || !Array.isArray(audit.verdicts?.entries)) throw new Error(`${values["from-audit"]} is not an audit.json (no catalogues or verdicts)`);
-    const proposed = pinsFromAudit(audit, previous, { strikes: values.strike.map(parseStrike), add: values.add.map(parseAdd), authored });
+    const proposed = pinsFromAudit(audit, previous, { strikes: values.strike.map(parseStrike), authored, reserved });
     next = proposed.pins;
     for (const skipped of proposed.skipped) progress(`  left out ${skipped.source}/${skipped.name}: ${skipped.reason}`);
-    for (const candidate of proposed.candidates) progress(`  passes, not added: ${candidate.source}/${candidate.name}`);
   } else if (values.strike.length > 0) {
     throw new Error("--strike is applied when the pins are rewritten from an audit; pass --from-audit, or edit vendor.json's 'struck' list by hand");
-  } else if (values.add.length > 0) {
-    throw new Error("--add takes an entry an audit passed; pass --from-audit");
   }
 
   const plan = planTree(previous, next, onDisk);
@@ -124,12 +120,6 @@ async function main(): Promise<void> {
   writeIfChanged(marketplacePath, renderMarketplace(head, names));
 
   progress(`synced: ${copied} folder${copied === 1 ? "" : "s"} copied, ${unchanged} unchanged, ${plan.deletions.length} removed; ${settled.plugins.length} vendored, ${names.size - settled.plugins.length} authored, ${settled.struck.length} struck`);
-}
-
-/** `source/name` from the command line. */
-function parseAdd(value: string): string {
-  if (!/^[^/]+\/[^/]+$/.test(value)) throw new Error(`--add expects 'source/name', got '${value}'`);
-  return value;
 }
 
 /** `source/name=reason` from the command line. */

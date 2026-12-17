@@ -3,7 +3,8 @@
  * transports in both the open and the vendor dialects, transport inference,
  * `sse` mapped with its warning, the `${user_config.KEY}` rewrite, header
  * and argument references collected onto `env`, the Cursor `auth` block
- * warned and scanned, inline and multiple sources, and the URL rule's
+ * warned and scanned, Cursor's `placement: "server"` read without a warning
+ * on a remote server and warned anywhere else, inline and multiple sources, and the URL rule's
  * loopback exception. Refusals are pinned kind by kind in the adversarial
  * suite.
  */
@@ -96,6 +97,17 @@ describe("vendor dialects", () => {
   it("warns on a field Stigmer does not read instead of refusing", () => {
     const outcome = read(cursorPlugin({ mcpServers: { s: { type: "http", url: "https://x.example.com/mcp", timeout: 30 } } }));
     expect(kindsOf(outcome)).toEqual({ errors: [], warnings: ["mcp-server-field-ignored"] });
+  });
+
+  it("reads Cursor's server placement on a remote server as said, and warns on any other placement", () => {
+    const remote = read(cursorPlugin({ mcpServers: { s: { type: "http", url: "https://x.example.com/mcp", placement: "server" } } }));
+    expect(kindsOf(remote)).toEqual({ errors: [], warnings: [] });
+    const local = read(cursorPlugin({ mcpServers: { s: { type: "http", url: "https://x.example.com/mcp", placement: "client" } } }));
+    expect(kindsOf(local)).toEqual({ errors: [], warnings: ["mcp-server-field-ignored"] });
+    const stdio = read(cursorPlugin({ mcpServers: { s: { command: "npx", args: ["-y", "x"], placement: "server" } } }));
+    expect(kindsOf(stdio).warnings).toContain("mcp-server-field-ignored");
+    const open = read(openPlugin({ mcpServers: { s: { type: "streamable-http", url: "https://x.example.com/mcp", placement: "server" } } }));
+    expect(kindsOf(open).errors).toEqual(["mcp-server-field-unknown"]);
   });
 
   it("reads an inline mcpServers object and a declared file together", () => {

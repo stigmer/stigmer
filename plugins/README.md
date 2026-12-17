@@ -85,27 +85,13 @@ An authored plugin:
 4. `stigmer validate -f plugins/<name>` for the offline read the server will
    repeat, and `stigmer install stigmer/<name>` from a checkout to see it land.
 
-A vendored plugin joins when a person names it, through the audit and the sync
-(below):
-
-1. Pick it from the "New plugins that pass, not added" list in the weekly
-   refresh's pull request, and take `audit.json` from that run's artifacts (or
-   run `make audit-plugins ARGS="--out <dir>"`).
-2. `make sync-plugins ARGS="--from-audit <audit.json> --add <source>/<name>"`,
-   with one `--add` per plugin. It refuses an entry the audit does not pass, with
-   the reason. The same command applies the rest of that audit to the plugins we
-   carry, so merge the week's refresh first, or check the diff for removals
-   before you commit. Read what it copied: hooks, scripts and server addresses
-   ship to users.
-3. Mint the CLI's goldens (`npx vitest run -u src/commands/__tests__/docs.goldens.test.ts`
-   in `client-apps/cli`) and move the count in
-   `docs/plugins/install-from-a-marketplace.mdx`.
-4. Open a pull request of its own, not a commit on `catalogue/refresh`: the
-   next refresh overwrites that branch.
+A vendored plugin joins on its own. A vendor's catalogue is the vendor's
+curation, and the rubric below is what we add to it: every entry of a source in
+`vendor.json` that passes it is copied in by the next refresh (below), with
+nobody asked. To keep one out, strike it.
 
 It never joins by hand: a folder copied by a person has no pin, and the suite
-refuses it. And it never joins on its own: passing the rubric means we may carry
-a plugin, not that we chose to.
+refuses it.
 
 ## Keeping it out: strikes
 
@@ -113,8 +99,8 @@ a plugin, not that we chose to.
 would vendor, with the reason it stays out. The sync never re-adds a struck
 entry, so the decision outlives the run that prompted it. Strike with
 `make sync-plugins ARGS="--from-audit <audit.json> --strike <source>/<name>=<reason>"`
-or by editing the list; lift a strike by deleting its row and re-syncing (with
-`--add`, since a struck entry has no row). `google-cloud-bigquery` is struck
+or by editing the list; lift a strike by deleting its row and syncing from an
+audit again. `google-cloud-bigquery` is struck
 because it asks for OAuth only at the tool call, against a login server that does
 not register clients; `orchestrate`, `pstack` and `dyl-stack` because each
 carries a `.gitignore`, which npm consumes rather than publishes, so the released
@@ -200,9 +186,8 @@ a test saying so.
 
 `make sync-plugins ARGS="--from-audit <dir>/audit.json"` rewrites `vendor.json`
 from the audit's verdicts (the audit's sources at the commits it read, one row
-per entry that passes the rubric and that we already carry or `--add` names,
-minus the strikes), lists the passing entries nobody added, and then makes the
-tree agree with it: each source is checked out once at its pinned commit, every
+per entry that passes the rubric, new or not, minus the strikes and the names
+Stigmer authors), and then makes the tree agree with it: each source is checked out once at its pinned commit, every
 row's folder is copied over ours byte for byte, folders whose rows are gone are
 removed, and `NOTICE` and `marketplace.json`'s plugin list are rewritten. A
 source's commit moves only when the bytes under one of its folders or its rows
@@ -216,16 +201,17 @@ write (an authored plugin with the same name).
 `.github/workflows/catalogue-refresh.yaml` runs the audit and the sync weekly
 at the vendors' current commits, mints the CLI goldens that print the catalogue,
 runs this suite, and opens (or updates) one pull request on the
-`catalogue/refresh` branch. It updates the plugins we carry and adds none. Its
-body says what was removed (with the audit's reason), updated and added, lists
-the new plugins that pass, and carries the report's decision sections, with the
-full `audit.md` and `audit.json` as run artifacts. Curation is that merge. The
-human acts it leaves:
+`catalogue/refresh` branch. It updates the plugins we carry and adds every new
+one that passes. Its body says what was removed (with the audit's reason),
+updated and added, lists the added plugins that carry hooks or scripts, and
+carries the report's decision sections, with the full
+`audit.md` and `audit.json` as run artifacts. The human acts it leaves:
 
 - check each removal against its evidence and ask the server again: a vendor's
   brief outage reads like a removal, and is not a reason to drop a plugin;
 - read the updated folders' diffs for new hooks, scripts and server addresses;
-- add a new plugin by name, if one is wanted (above);
+- read the hooks and scripts of each plugin the body lists under "Added plugins
+  that run code": they ship to users with nobody else having read them;
 - what the report asks for: a rule-5 flag moved, an `unrecognised` licence read,
   a strike added;
 - move `docs/plugins/install-from-a-marketplace.mdx` when the plugin count or a

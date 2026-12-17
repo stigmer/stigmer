@@ -2,13 +2,14 @@
  * The sync's decisions and renderings over fixtures, and its tree copy over
  * a temporary directory; no `git`, no network.
  *
- * Pins: an audit's `vendor` verdicts keep the rows we already carry, at the
- * audit's commits, minus the struck and minus a folder whose licence is the
- * repository's rather than its own; a passing entry we do not carry is a
- * candidate, never a row, until `--add` names it, and an `--add` that
- * cannot be honoured is refused with the reason, whatever order the
- * audit listed the sources in; an entry the reader dropped keeps the
- * reader's reason; a name is vendored from one source; strikes carry forward and a `--strike` joins them; each
+ * Pins: every `vendor` verdict is a row at the audit's commits, the ones
+ * new to us included, minus the struck, a folder whose licence is the
+ * repository's rather than its own, a read that warns in a way a copy may
+ * not, a name Stigmer authors and a path of the catalogue's own; a name is
+ * vendored from one source, the one we carry it from until it is struck
+ * there (its failing entry reads as a removal, never as a move), whatever
+ * order the audit listed the sources in; an entry the reader
+ * dropped keeps the reader's reason; strikes carry forward and a `--strike` joins them; each
  * source keeps the marketplace file it names; the tree plan copies
  * every row, deletes a row that is gone, and refuses a row that would land
  * on a folder the sync did not write; a source's commit stays where it was
@@ -16,10 +17,10 @@
  * name, rendered one entry per line; the notice
  * names every source, commit, folder, path and licence file; the refresh
  * pull request's body lists what was added, updated and removed apart, each
- * removal with its reason, then the candidates, every vendor's and server's
- * word in both cut to a line and inert, then the
+ * removal with its reason cut to a line and inert, then the added plugins
+ * that carry hooks or scripts with what they carry, then the
  * report's decision sections in the report's order, never the catalogue
- * tables, and stays under GitHub's cap; a copied tree is
+ * tables, and stays under GitHub's cap by cutting the added list; a copied tree is
  * byte-identical, executable bits included, and a re-copy is detected as
  * unchanged.
  */
@@ -34,7 +35,7 @@ import type { AuditRun } from "../scripts/audit/report.js";
 import type { VendorPins, VendorPluginRow } from "../scripts/lib/vendor-pins.js";
 import { readMarketplaceHead, renderMarketplace } from "../scripts/sync/marketplace.js";
 import { renderNotice } from "../scripts/sync/notice.js";
-import { marketplaceOrder, pinsFromAudit, planTree, settleCommits } from "../scripts/sync/plan.js";
+import { marketplaceOrder, pinsFromAudit, planTree, settleCommits, whyNotVendored } from "../scripts/sync/plan.js";
 import { renderRefreshBody } from "../scripts/sync/refresh-body.js";
 import { copyTree, listTree, treesDiffer } from "../scripts/sync/tree.js";
 
@@ -49,7 +50,9 @@ const CURSOR_PIN = { repo: CURSOR.repo, marketplace: CURSOR.marketplace };
 const CODEX_PIN = { repo: CODEX.repo, marketplace: CODEX.marketplace };
 
 /** An audit run reduced to what `pinsFromAudit` reads: the catalogues' commits and the verdicts' entries. */
-function audit(entries: readonly { source: typeof CURSOR; name: string; dir: string; licencePath?: string; description?: string; detail?: string; verdict: "vendor" | "exclude" }[]): AuditRun {
+function audit(
+  entries: readonly { source: typeof CURSOR; name: string; dir: string; licencePath?: string; description?: string; detail?: string; warnings?: readonly string[]; hookEvents?: readonly string[]; verdict: "vendor" | "exclude" }[],
+): AuditRun {
   const run = {
     generatedAt: "2026-09-19T00:00:00.000Z",
     catalogues: [
@@ -65,7 +68,19 @@ function audit(entries: readonly { source: typeof CURSOR; name: string; dir: str
           dir: e.dir,
           ...(e.description !== undefined && { catalogueDescription: e.description }),
           licence: e.licencePath === undefined ? { licence: "none" } : { licence: "mit", path: e.licencePath },
-          read: { ok: true, dialect: "cursor", skills: [], subAgents: [], servers: [], variables: [], hookEvents: [], ignored: [], warnings: [], digest: DIGEST, filesIncluded: 1 },
+          read: {
+            ok: true,
+            dialect: "cursor",
+            skills: [],
+            subAgents: [],
+            servers: [],
+            variables: [],
+            hookEvents: e.hookEvents ?? [],
+            ignored: [],
+            warnings: (e.warnings ?? []).map((kind) => ({ kind, message: `${e.name} warns ${kind}` })),
+            digest: DIGEST,
+            filesIncluded: 1,
+          },
         },
         servers: [],
         verdict: e.verdict === "vendor" ? { kind: "vendor" } : { kind: "exclude", failures: [{ rule: "3-servers-reachable", detail: e.detail ?? `${e.name}'s server answered nothing` }] },
@@ -101,14 +116,10 @@ describe("pinsFromAudit", () => {
   const GONG = row("gong", "cursor-plugins", "third_party/gong", "LICENSE.txt");
   const SUPERPOWERS = row("superpowers", "codex-plugins", "plugins/superpowers");
 
-  it("updates the rows we carry at the audit's commits and returns a new passing entry as a candidate, not a row", () => {
-    const { pins, skipped, candidates } = pinsFromAudit(run, PREVIOUS);
+  it("updates the rows we carry and adds every new passing entry, at the audit's commits", () => {
+    const { pins, skipped } = pinsFromAudit(run, PREVIOUS);
     expect(pins.sources).toEqual({ "cursor-plugins": { ...CURSOR_PIN, commit: SHA_A }, "codex-plugins": { ...CODEX_PIN, commit: SHA_B } });
-    expect(pins.plugins).toEqual([THERMOS]);
-    expect(candidates).toEqual([
-      { source: "cursor-plugins", name: "gong", description: "Calls and deals." },
-      { source: "codex-plugins", name: "superpowers", description: "" },
-    ]);
+    expect(pins.plugins).toEqual([THERMOS, GONG, SUPERPOWERS]);
     expect(skipped).toEqual([
       { source: "cursor-plugins", name: "orchestrate", reason: "struck" },
       { source: "cursor-plugins", name: "root-licensed", reason: "its licence is the repository's root file, not the folder's; a copy could not carry the text that permits it" },
@@ -119,52 +130,71 @@ describe("pinsFromAudit", () => {
 
   it("drops a row the audit no longer passes", () => {
     const carried: VendorPins = { ...PREVIOUS, plugins: [...PREVIOUS.plugins, row("excluded", "cursor-plugins", "excluded"), row("gone", "cursor-plugins", "gone")] };
-    expect(pinsFromAudit(run, carried).pins.plugins).toEqual([THERMOS]);
+    expect(pinsFromAudit(run, carried).pins.plugins).toEqual([THERMOS, GONG, SUPERPOWERS]);
   });
 
-  it("--add makes a passing entry a row, and it is no longer a candidate", () => {
-    const { pins, candidates } = pinsFromAudit(run, PREVIOUS, { add: ["cursor-plugins/gong", "codex-plugins/superpowers"] });
-    expect(pins.plugins).toEqual([THERMOS, GONG, SUPERPOWERS]);
-    expect(candidates).toEqual([]);
-  });
-
-  it("an --add that cannot be honoured is refused with why", () => {
-    const add = (name: string) => () => pinsFromAudit(run, PREVIOUS, { add: [name] });
-    expect(add("cursor-plugins/orchestrate")).toThrow("--add cursor-plugins/orchestrate: struck");
-    expect(add("cursor-plugins/excluded")).toThrow("--add cursor-plugins/excluded: the audit excludes it: excluded's server answered nothing");
-    expect(add("cursor-plugins/nowhere")).toThrow("--add cursor-plugins/nowhere: the audit read no such entry");
-    expect(add("codex-plugins/thermos")).toThrow("--add codex-plugins/thermos: 'thermos' is already vendored from cursor-plugins; strike one of the two");
-  });
-
-  it("an --add of a name we carry from another source is refused even when the audit lists that source first, and goes through once ours is struck", () => {
-    const carried: VendorPins = { ...PREVIOUS, plugins: [THERMOS, SUPERPOWERS] };
+  it("keeps a name with the source we carry it from even when the audit lists another first, and moves it once ours is struck", () => {
+    const carried: VendorPins = { ...PREVIOUS, plugins: [SUPERPOWERS] };
     const both = audit([
       { source: CURSOR, name: "superpowers", dir: "superpowers", licencePath: "superpowers/LICENSE", verdict: "vendor" },
       { source: CODEX, name: "superpowers", dir: "plugins/superpowers", licencePath: "plugins/superpowers/LICENSE", verdict: "vendor" },
     ]);
-    const add = ["cursor-plugins/superpowers"];
-    expect(() => pinsFromAudit(both, carried, { add })).toThrow("--add cursor-plugins/superpowers: 'superpowers' is already vendored from codex-plugins; strike one of the two");
-    const { pins } = pinsFromAudit(both, carried, { add, strikes: [{ source: "codex-plugins", name: "superpowers", reason: "Cursor's copy instead" }] });
-    expect(pins.plugins).toEqual([row("superpowers", "cursor-plugins", "superpowers")]);
+    const kept = pinsFromAudit(both, carried);
+    expect(kept.pins.plugins).toEqual([SUPERPOWERS]);
+    expect(kept.skipped).toEqual([{ source: "cursor-plugins", name: "superpowers", reason: "'superpowers' is already vendored from codex-plugins; strike one of the two" }]);
+    const moved = pinsFromAudit(both, carried, { strikes: [{ source: "codex-plugins", name: "superpowers", reason: "Cursor's copy instead" }] });
+    expect(moved.pins.plugins).toEqual([row("superpowers", "cursor-plugins", "superpowers")]);
   });
 
-  it("one new name added from two sources at once is refused", () => {
+  it("drops a carried name whose source fails rather than move it to another vendor's copy", () => {
+    const carried: VendorPins = { ...PREVIOUS, plugins: [SUPERPOWERS] };
+    const failing = audit([
+      { source: CURSOR, name: "superpowers", dir: "superpowers", licencePath: "superpowers/LICENSE", verdict: "vendor" },
+      { source: CODEX, name: "superpowers", dir: "plugins/superpowers", licencePath: "plugins/superpowers/LICENSE", verdict: "exclude" },
+    ]);
+    const { pins, skipped } = pinsFromAudit(failing, carried);
+    expect(pins.plugins).toEqual([]);
+    expect(skipped).toEqual([{ source: "cursor-plugins", name: "superpowers", reason: "'superpowers' is already vendored from codex-plugins; strike one of the two" }]);
+    expect(whyNotVendored(failing, skipped, "codex-plugins", "superpowers")).toBe("the audit excludes it: superpowers's server answered nothing");
+  });
+
+  it("leaves out a read that warns in a way a copy may not, with the reader's words, and keeps one a copy cannot avoid", () => {
+    const warned = audit([
+      { source: CURSOR, name: "meta-ads", dir: "meta-ads", licencePath: "meta-ads/LICENSE", warnings: ["mcp-server-auth-ignored"], verdict: "vendor" },
+      { source: CURSOR, name: "createos", dir: "createos", licencePath: "createos/LICENSE", warnings: ["variable-inferred", "hook-event-not-run"], verdict: "vendor" },
+    ]);
+    const { pins, skipped } = pinsFromAudit(warned, { ...PREVIOUS, plugins: [] });
+    expect(pins.plugins.map((r) => r.name)).toEqual(["createos"]);
+    expect(skipped).toEqual([{ source: "cursor-plugins", name: "meta-ads", reason: "its read warns in a way a vendored copy may not: meta-ads warns mcp-server-auth-ignored" }]);
+  });
+
+  it("leaves out a name that is a path of the catalogue's own", () => {
+    const named = audit([{ source: CURSOR, name: "scripts", dir: "scripts", licencePath: "scripts/LICENSE", verdict: "vendor" }]);
+    const { pins, skipped } = pinsFromAudit(named, { ...PREVIOUS, plugins: [] }, { reserved: new Set(["scripts", "vendor.json"]) });
+    expect(pins.plugins).toEqual([]);
+    expect(skipped).toEqual([{ source: "cursor-plugins", name: "scripts", reason: "'scripts' is a path of the catalogue's own, not a plugin's" }]);
+  });
+
+  it("vendors a new name two sources list from the first the audit lists", () => {
     const both = audit([
       { source: CURSOR, name: "gong", dir: "gong", licencePath: "gong/LICENSE", verdict: "vendor" },
       { source: CODEX, name: "gong", dir: "plugins/gong", licencePath: "plugins/gong/LICENSE", verdict: "vendor" },
     ]);
-    expect(() => pinsFromAudit(both, PREVIOUS, { add: ["cursor-plugins/gong", "codex-plugins/gong"] })).toThrow("--add codex-plugins/gong: 'gong' is already vendored from cursor-plugins; strike one of the two");
+    const { pins, skipped } = pinsFromAudit(both, { ...PREVIOUS, plugins: [] });
+    expect(pins.plugins).toEqual([row("gong", "cursor-plugins", "gong")]);
+    expect(skipped).toEqual([{ source: "codex-plugins", name: "gong", reason: "'gong' is already vendored from cursor-plugins; strike one of the two" }]);
   });
 
-  it("an entry the vendor lists and the reader does not offer is refused with the reader's reason", () => {
+  it("says why an entry the vendor lists and the reader does not offer is not a row", () => {
     const dropped = audit([]);
     const message = "plugin 'moved' in '.cursor-plugin/marketplace.json' has source 'git-subdir', a form Stigmer does not fetch; not offered";
     const run = {
       ...dropped,
       catalogues: dropped.catalogues.map((catalogue) => (catalogue.source.name === "cursor-plugins" ? { ...catalogue, dropped: [{ source: CURSOR, subject: "moved", finding: { kind: "entry-source-unsupported", message } }] } : catalogue)),
     };
-    expect(() => pinsFromAudit(run, PREVIOUS, { add: ["cursor-plugins/moved"] })).toThrow(`--add cursor-plugins/moved: the reader does not offer it: ${message}`);
-    expect(() => pinsFromAudit(run, PREVIOUS, { add: ["codex-plugins/moved"] })).toThrow("--add codex-plugins/moved: the audit read no such entry");
+    const { skipped } = pinsFromAudit(run, PREVIOUS);
+    expect(whyNotVendored(run, skipped, "cursor-plugins", "moved")).toBe(`the reader does not offer it: ${message}`);
+    expect(whyNotVendored(run, skipped, "codex-plugins", "moved")).toBe("the audit read no such entry");
   });
 
   it("an entry graded vendor without a successful read is never a row, and says so", () => {
@@ -174,20 +204,21 @@ describe("pinsFromAudit", () => {
     expect(skipped).toContainEqual({ source: "cursor-plugins", name: "thermos", reason: "the audit graded it vendor without a successful read; the report and the verdict disagree" });
   });
 
-  it("a name we author is not a candidate", () => {
-    expect(pinsFromAudit(run, PREVIOUS, { authored: new Set(["gong"]) }).candidates.map((c) => c.name)).toEqual(["superpowers"]);
+  it("leaves out a name we author, and says so", () => {
+    const { pins, skipped } = pinsFromAudit(run, PREVIOUS, { authored: new Set(["gong"]) });
+    expect(pins.plugins.map((r) => r.name)).toEqual(["thermos", "superpowers"]);
+    expect(skipped).toContainEqual({ source: "cursor-plugins", name: "gong", reason: "Stigmer authors a plugin named 'gong'" });
   });
 
-  it("a --strike joins the carried strikes and removes its row and its candidacy, the later reason winning", () => {
-    const { pins, candidates } = pinsFromAudit(run, PREVIOUS, {
+  it("a --strike joins the carried strikes and removes its row, the later reason winning", () => {
+    const { pins } = pinsFromAudit(run, PREVIOUS, {
       strikes: [
         { source: "cursor-plugins", name: "thermos", reason: "authored instead" },
         { source: "cursor-plugins", name: "gong", reason: "not wanted" },
         { source: "cursor-plugins", name: "orchestrate", reason: "a newer reason" },
       ],
     });
-    expect(pins.plugins).toEqual([]);
-    expect(candidates.map((c) => `${c.source}/${c.name}`)).toEqual(["codex-plugins/superpowers", "codex-plugins/thermos"]);
+    expect(pins.plugins.map((r) => `${r.source}/${r.name}`)).toEqual(["codex-plugins/superpowers", "codex-plugins/thermos"]);
     expect(pins.struck).toEqual([
       { source: "cursor-plugins", name: "orchestrate", reason: "a newer reason" },
       { source: "cursor-plugins", name: "thermos", reason: "authored instead" },
@@ -346,15 +377,53 @@ describe("renderRefreshBody", () => {
     expect(removed).toContain("- `thermos` (`cursor-plugins`): `the audit passes it`");
   });
 
-  it("lists the passing entries nobody added, as text GitHub will not act on, without the struck and the authored", () => {
-    expect(body).toContain("## New plugins that pass, not added (1)");
-    expect(body).toContain("```text\ncursor-plugins/gong  Fixes #12 for @someone ```\n```");
-    expect(body).not.toContain("cursor-plugins/linear");
-    expect(body).not.toContain("cursor-plugins/orchestrate");
+  it("lists each added plugin that carries hooks or scripts, with what it carries, inert", () => {
+    const hooked = audit([
+      { source: CURSOR, name: "brex", dir: "brex", licencePath: "brex/LICENSE", hookEvents: ["PreToolUse"], verdict: "vendor" },
+      { source: CURSOR, name: "zeta", dir: "zeta", licencePath: "zeta/LICENSE", verdict: "vendor" },
+      { source: CURSOR, name: "quiet", dir: "quiet", licencePath: "quiet/LICENSE", verdict: "vendor" },
+    ]);
+    const withCode: VendorPins = { ...before, plugins: [...before.plugins, row("brex"), row("zeta"), row("quiet")] };
+    const files = new Map([
+      ["brex", [{ path: "README.md", executable: false }]],
+      ["zeta", [{ path: "bin/run", executable: true }, { path: "a.py", executable: false }, { path: "b.sh", executable: false }, { path: "c.JS", executable: false }, { path: "`x`.ts", executable: false }]],
+      ["quiet", [{ path: "skills/a/SKILL.md", executable: false }, { path: "Makefile.", executable: false }, { path: ".tsx", executable: false }]],
+    ]);
+    const listed = renderRefreshBody({ report, audit: hooked, before, after: withCode, authored: new Set(), runUrl: "", addedFiles: files });
+    expect(listed).toContain(
+      [
+        "## Added plugins that run code (2)",
+        "",
+        "Read these before the merge: a hook runs on users' tool calls, a script in their sandboxes.",
+        "",
+        "- `brex` (`cursor-plugins`): `hooks on PreToolUse`",
+        "- `zeta` (`cursor-plugins`): `scripts 'x'.ts, a.py, b.sh and 2 more`",
+      ].join("\n"),
+    );
+    expect(listed.indexOf("### Added")).toBeLessThan(listed.indexOf("## Added plugins that run code"));
+    expect(listed.indexOf("## Added plugins that run code")).toBeLessThan(listed.indexOf("## Summary"));
+    expect(body).toContain("## Added plugins that run code\n\nNone: no added plugin carries a hook or a script.");
+  });
+
+  it("lists at most a hundred added plugins that run code, and says how many more, so the body stays under the cap", () => {
+    const names = Array.from({ length: 130 }, (_, i) => `hooked-${String(i).padStart(3, "0")}`);
+    const many = audit(names.map((name) => ({ source: CURSOR, name, dir: name, licencePath: `${name}/LICENSE`, hookEvents: ["PreToolUse", "PostToolUse"], verdict: "vendor" as const })));
+    const files = new Map(names.map((name) => [name, [{ path: `${"x".repeat(200)}.sh`, executable: true }]]));
+    const long = renderRefreshBody({ report, audit: many, before, after: { ...before, plugins: [...before.plugins, ...names.map((name) => row(name))] }, authored: new Set(), runUrl: "", addedFiles: files });
+    expect(long).toContain("## Added plugins that run code (130)");
+    expect(long).toContain("- `hooked-099` (`cursor-plugins`): `hooks on PreToolUse, PostToolUse; scripts");
+    expect(long).not.toContain("- `hooked-100` (`cursor-plugins`): `hooks");
+    expect(long).toContain("\n\n30 more are not listed here; read their folders in the diff.\n");
+    expect(long.length).toBeLessThanOrEqual(65_536);
+  });
+
+  it("has no list of plugins left out for a person to add", () => {
+    expect(body).not.toContain("not added");
+    expect(body).not.toContain("--add");
   });
 
   it("carries the decision sections in the report's order and leaves the catalogue tables out", () => {
-    expect(body.indexOf("## New plugins")).toBeLessThan(body.indexOf("## Summary"));
+    expect(body.indexOf("### Added")).toBeLessThan(body.indexOf("## Summary"));
     expect(body.indexOf("## Summary")).toBeLessThan(body.indexOf("## Rule 5 flags"));
     expect(body.indexOf("## Rule 5 flags")).toBeLessThan(body.indexOf("## Endpoints to author"));
     expect(body).not.toContain("a very long table");
@@ -364,12 +433,12 @@ describe("renderRefreshBody", () => {
     expect(renderRefreshBody({ report, audit: run, before, after: before, authored: new Set(), runUrl: "" })).toContain("No vendored plugin moved.");
   });
 
-  it("cuts the new-plugins list before the body crosses GitHub's cap, and says how many it left out", () => {
-    const many = audit(Array.from({ length: 900 }, (_, i) => ({ source: CURSOR, name: `plugin-${i}`, dir: `plugin-${i}`, licencePath: `plugin-${i}/LICENSE`, description: "x".repeat(400), verdict: "vendor" as const })));
-    const long = renderRefreshBody({ report, audit: many, before, after: before, authored: new Set(), runUrl: "" });
+  it("cuts the added list before the body crosses GitHub's cap, and says how many it left out", () => {
+    const many = Array.from({ length: 3_000 }, (_, i) => row(`plugin-${"x".repeat(20)}-${i}`));
+    const long = renderRefreshBody({ report, audit: run, before, after: { ...before, plugins: [...before.plugins, ...many] }, authored: new Set(), runUrl: "" });
     expect(long.length).toBeLessThanOrEqual(65_536);
-    expect(long).toContain("## New plugins that pass, not added (900)");
-    expect(long).toMatch(/\n\d+ more are in the run's `audit\.md`\./);
+    expect(long).toContain("### Added (3000)");
+    expect(long).toMatch(/\n\n\d+ more are in `plugins\/vendor\.json`'s diff\.\n/);
     expect(long).toContain("## Endpoints to author");
   });
 });

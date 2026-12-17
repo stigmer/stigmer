@@ -3,12 +3,10 @@
  * over a temporary catalogue and a vendor tree on disk in place of the
  * checkout, and the pull request body it leads to. No `git`, no network.
  *
- * Pins: a sync from an audit updates the plugin we carry, lists a new
- * passing one without copying it, and changes nothing on a second run;
- * `--add` copies it and a `--strike` takes one out; `--add` and `--strike`
- * without an audit, an `--add` that is not `source/name`, and an `--add`
- * the audit does not pass each stop the command with a sentence and leave
- * the catalogue as it was; the body command reads the audit's directory and
+ * Pins: a sync from an audit updates the plugin we carry, copies a new
+ * passing one, and changes nothing on a second run; a `--strike` takes one
+ * out; a `--strike` without an audit, and the `--add` the sync no longer
+ * has, stop the command with a sentence and leave the catalogue as it was; the body command reads the audit's directory and
  * the pins before and after from disk, and says which inputs it is missing.
  */
 
@@ -63,7 +61,7 @@ beforeEach(async () => {
   write(catalogue, "marketplace.json", JSON.stringify({ name: "stigmer", description: "The catalogue.", owner: { name: "Stigmer" }, plugins: [] }));
   const entries = await Promise.all(
     ["thermos", "gong"].map(async (name) => ({
-      entry: { source: CURSOR, commit: HEAD, name, dir: name, catalogueDescription: `${name}.`, licence: { licence: "mit", path: `${name}/LICENSE` }, read: { ok: true, digest: await digestOfFolder(join(vendor, name)) } },
+      entry: { source: CURSOR, commit: HEAD, name, dir: name, catalogueDescription: `${name}.`, licence: { licence: "mit", path: `${name}/LICENSE` }, read: { ok: true, hookEvents: [], warnings: [], digest: await digestOfFolder(join(vendor, name)) } },
       verdict: { kind: "vendor" },
     })),
   );
@@ -106,49 +104,52 @@ const pinned = (): VendorPins => readVendorPins(join(catalogue, "vendor.json"));
 const fromAudit = (): readonly string[] => ["--from-audit", join(auditDir, "audit.json")];
 
 describe("the sync command", () => {
-  it("updates the plugin we carry, lists the new one without copying it, and a second run changes nothing", async () => {
+  it("updates the plugin we carry, copies the new one, and a second run changes nothing", async () => {
     const first = await command("main", ...fromAudit());
     expect(first.code, first.err).toBe(0);
     expect(first.err).toContain("  updated thermos/ <- thermos/\n");
-    expect(first.err).toContain("  passes, not added: cursor-plugins/gong\n");
-    expect(first.err).toContain("synced: 1 folder copied, 0 unchanged, 0 removed; 1 vendored, 0 authored, 0 struck\n");
+    expect(first.err).toContain("  added gong/ <- gong/\n");
+    expect(first.err).toContain("synced: 2 folders copied, 0 unchanged, 0 removed; 2 vendored, 0 authored, 0 struck\n");
     expect(readFileSync(join(catalogue, "thermos/.cursor-plugin/plugin.json"), "utf8")).toContain("1.1.0");
     expect(pinned().sources[CURSOR.name]).toEqual({ repo: CURSOR.repo, marketplace: CURSOR.marketplace, commit: HEAD });
-    expect(pinned().plugins.map((row) => row.name)).toEqual(["thermos"]);
+    expect(pinned().plugins.map((row) => row.name)).toEqual(["gong", "thermos"]);
 
     const second = await command("main", ...fromAudit());
-    expect(second.err).toContain("synced: 0 folders copied, 1 unchanged, 0 removed");
+    expect(second.err).toContain("synced: 0 folders copied, 2 unchanged, 0 removed");
     expect(second.err).not.toContain("wrote");
   });
 
-  it("--add copies the new plugin, and --strike takes one out with its reason kept", async () => {
-    const added = await command("main", ...fromAudit(), "--add", "cursor-plugins/gong", "--strike", "cursor-plugins/thermos=not wanted");
-    expect(added.code, added.err).toBe(0);
-    expect(added.err).toContain("  added gong/ <- gong/\n");
-    expect(added.err).toContain("  removed thermos/\n");
+  it("never lands a vendor's plugin on the catalogue's own tooling or files, in any case", async () => {
+    write(catalogue, "NOTICE", "Notices.\n");
+    const audit = JSON.parse(readFileSync(join(auditDir, "audit.json"), "utf8")) as { verdicts: { entries: { entry: { name: string; dir: string; licence: { path: string } } }[] } };
+    const [first] = audit.verdicts.entries;
+    for (const name of ["scripts", "vendor.json", "notice"]) {
+      audit.verdicts.entries.push({ ...first!, entry: { ...first!.entry, name, dir: name, licence: { ...first!.entry.licence, path: `${name}/LICENSE` } } });
+    }
+    write(auditDir, "audit.json", JSON.stringify(audit));
+    const synced = await command("main", ...fromAudit());
+    expect(synced.code, synced.err).toBe(0);
+    for (const name of ["scripts", "vendor.json", "notice"]) expect(synced.err).toContain(`  left out cursor-plugins/${name}: '${name}' is a path of the catalogue's own, not a plugin's\n`);
+    expect(pinned().plugins.map((row) => row.name)).toEqual(["gong", "thermos"]);
+    expect(readFileSync(join(catalogue, "NOTICE"), "utf8")).not.toContain("plugins/notice");
+  });
+
+  it("--strike takes one out with its reason kept", async () => {
+    const struck = await command("main", ...fromAudit(), "--strike", "cursor-plugins/thermos=not wanted");
+    expect(struck.code, struck.err).toBe(0);
+    expect(struck.err).toContain("  removed thermos/\n");
     expect(pinned().plugins.map((row) => row.name)).toEqual(["gong"]);
     expect(pinned().struck).toEqual([{ source: "cursor-plugins", name: "thermos", reason: "not wanted" }]);
   });
 
   it.each([
-    [["--add", "cursor-plugins/gong"], "--add takes an entry an audit passed; pass --from-audit"],
-    [["--strike", "cursor-plugins/gong=no"], "--strike is applied when the pins are rewritten from an audit"],
-  ])("refuses %j without an audit, and changes nothing", async (args, sentence) => {
+    ["a --strike without an audit", (): readonly string[] => ["--strike", "cursor-plugins/gong=no"], "--strike is applied when the pins are rewritten from an audit"],
+    ["--add, which the sync no longer has", (): readonly string[] => [...fromAudit(), "--add", "cursor-plugins/gong"], "Unknown option '--add'"],
+  ])("refuses %s, and changes nothing", async (_, args, sentence) => {
     const before = readFileSync(join(catalogue, "vendor.json"), "utf8");
-    const refused = await command("main", ...args);
+    const refused = await command("main", ...args());
     expect(refused.code).toBe(1);
     expect(refused.err).toContain(`sync: ${sentence}`);
-    expect(readFileSync(join(catalogue, "vendor.json"), "utf8")).toBe(before);
-  });
-
-  it.each([
-    ["gong", "--add expects 'source/name', got 'gong'"],
-    ["cursor-plugins/nowhere", "--add cursor-plugins/nowhere: the audit read no such entry"],
-  ])("refuses --add %s, and changes nothing", async (value, sentence) => {
-    const before = readFileSync(join(catalogue, "vendor.json"), "utf8");
-    const refused = await command("main", ...fromAudit(), "--add", value);
-    expect(refused.code).toBe(1);
-    expect(refused.err).toBe(`sync: ${sentence}\n`);
     expect(readFileSync(join(catalogue, "vendor.json"), "utf8")).toBe(before);
   });
 });
@@ -159,7 +160,7 @@ describe("the refresh-body command", () => {
     const { out } = await command("refresh-body", "--audit", auditDir, "--before", join(scratch, "before.json"), "--run-url", "https://example.test/run/1");
     expect(out).toContain("Run: https://example.test/run/1\n");
     expect(out).toContain("### Updated (1)\n\n- `thermos` (`cursor-plugins`)\n");
-    expect(out).toContain("```text\ncursor-plugins/gong  gong.\n```");
+    expect(out).toContain("### Added (1)\n\n- `gong` (`cursor-plugins`)\n");
     expect(out).toContain("## Summary\n\nTwo entries.\n");
   });
 
