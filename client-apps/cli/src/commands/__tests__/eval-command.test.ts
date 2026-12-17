@@ -53,8 +53,8 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ExitCode } from "../../errors/index.js";
-import { extractArchive } from "../../resources/eval.js";
+import { ExitCode, UsageError } from "../../errors/index.js";
+import { agentReference, extractArchive } from "../../resources/eval.js";
 import { runCli, type TestHome, useTestHome } from "../__test-utils__/plugin-backend.js";
 
 const JUDGE = "---\ntype: llm\n---\n\nPASS if the reply follows the refund policy.\n";
@@ -433,6 +433,12 @@ describe("stigmer push eval", () => {
     const outcome = await runCli(["push", "skill", work, "--agent", "x"]);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain("--agent names the agent whose evals a push holds");
+    const folder = join(work, "a-plugin");
+    mkdirSync(join(folder, ".claude-plugin"), { recursive: true });
+    writeFileSync(join(folder, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "p" }));
+    const plugin = await runCli(["push", "plugin", folder, "--agent", "x"]);
+    expect(plugin.exitCode).toBe(ExitCode.Usage);
+    expect(plugin.message).toContain("--agent names the agent whose evals a push holds; a plugin takes its name from its own files");
   });
 });
 
@@ -515,11 +521,21 @@ describe("stigmer get eval", () => {
     [["get", "eval", "support-desk"], "an agent's evals are named by the agent: stigmer get eval --agent support-desk"],
     [["get", "eval"], "get eval needs --agent <agent>"],
     [["get", "agent", "x", "--agent", "y"], "--agent applies to `get eval`"],
+    [["get", "eval", "--agent", "support-desk", "--version-history"], "--version-history shows an agent's history"],
+    [["get", "agent"], "get agent needs the agent's reference"],
   ])("refuses %j before any call", async (args, message) => {
     const outcome = await runCli(args);
     expect(outcome.exitCode).toBe(ExitCode.Usage);
     expect(outcome.message).toContain(message);
     expect(backend.reads).toEqual([]);
+  });
+});
+
+describe("agentReference", () => {
+  it("refuses a blank agent before reading anything", async () => {
+    const untouched = {} as Parameters<typeof agentReference>[0];
+    await expect(agentReference(untouched, "  ", "acme", [])).rejects.toThrow(UsageError);
+    await expect(agentReference(untouched, "  ", "acme", [])).rejects.toThrow("--agent names the agent whose evals these are");
   });
 });
 

@@ -66,6 +66,8 @@ function fakeServer(
     cancelError?: Error;
     /** Whether the agent keeps evals of its own; without, getByAgent answers NotFound. */
     agentEvals?: boolean;
+    /** A fault reading the agent's evals, other than their absence. */
+    evalsError?: Error;
     /** The plugins the agent attaches, as the agent read at a version lists them. */
     attached?: { org: string; slug: string; id: string }[];
   } = {},
@@ -90,6 +92,7 @@ function fakeServer(
     eval: {
       getByAgent: async (ref: { agent: { id: string } }) => {
         calls.push(`eval.agent ${ref.agent.id}`);
+        if (opts.evalsError !== undefined) throw opts.evalsError;
         if (opts.agentEvals !== true) throw new StigmerError("not-found", "the agent has no evals yet", Code.NotFound);
         return {};
       },
@@ -322,6 +325,19 @@ describe("runEvalRun about an agent", () => {
       "--without-agent-evals leaves nothing to run",
     );
     expect(nothing.created).toEqual([]);
+  });
+
+  it("reads the agent as read under --without-agent-evals when no version is named, and says when it attaches nothing", async () => {
+    const server = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true });
+    await expect(run(server.client, "acme", { withoutAgentEvals: true }, fakeIo().io)).rejects.toThrow("--without-agent-evals leaves nothing to run");
+    expect(server.calls).toEqual(["agent.ref acme/support-desk", "eval.agent agt_1"]);
+    expect(server.created).toEqual([]);
+  });
+
+  it("passes a fault reading the agent's evals through, creating nothing", async () => {
+    const server = fakeServer([finishedEvalRunOnAgent()], { evalsError: new StigmerError("unavailable", "connection refused", Code.Unavailable) });
+    await expect(run(server.client, "acme", { casesFrom: ["refund-policy"], wait: false }, fakeIo().io)).rejects.toThrow("connection refused");
+    expect(server.created).toEqual([]);
   });
 
   it("runs the agent's own cases alone at the version --evals-version names", async () => {

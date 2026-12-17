@@ -44,8 +44,8 @@ export function agentHasNoEvalsMessage(agent: string): string {
 /** FailedPrecondition copy for a push prepared against another version than the current one. */
 export function evalReplacesStaleMessage(replaces: string, current: string): string {
   const from = replaces === "" ? "no evals" : `version ${replaces}`;
-  const now = current === "" ? "has no evals" : `is at version ${current}`;
-  return `this push was prepared against ${from}, but the agent's evals ${now}: someone changed them since; download the current version and push again, or push with force to replace it`;
+  const now = current === "" ? "the agent has no evals" : `the agent's evals are at version ${current}`;
+  return `this push was prepared against ${from}, but ${now}: someone changed them since; download the current version and push again, or push with force to replace it`;
 }
 
 /** FailedPrecondition copy when the upload or download lane was not configured. */

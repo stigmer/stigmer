@@ -28,11 +28,15 @@ import {
   digestOf,
   evalArchive,
   evalCaseExistsMessage,
+  evalCaseMissingMessage,
+  evalCaseRemovedMessage,
   evalCaseVersionMessage,
   evalFolderArchive,
   oneCaseEvalArchive,
+  pushAgentEvals,
   workingAgentEvalFiles,
 } from "../evals";
+import type { ConformanceClients } from "../../harness/clients";
 
 /** The folder an archive holds, as the server's reader sees it. */
 function readArchive(archive: Uint8Array): ReturnType<typeof readEvalFolder> {
@@ -111,8 +115,20 @@ describe("an agent's evals", () => {
   it("names the server's sentences about them", () => {
     expect(agentHasNoEvalsMessage("desk")).toBe("agent 'desk' has no evals yet; push a folder with stigmer push eval <dir> --agent desk");
     expect(evalReplacesStaleMessage("", "d1")).toBe(
-      "this push was prepared against no evals, but the agent's evals is at version d1: someone changed them since; download the current version and push again, or push with force to replace it",
+      "this push was prepared against no evals, but the agent's evals are at version d1: someone changed them since; download the current version and push again, or push with force to replace it",
     );
     expect(evalReplacesStaleMessage("d0", "d1")).toContain("prepared against version d0");
+    expect(evalReplacesStaleMessage("d0", "")).toContain("but the agent has no evals:");
+    expect(evalCaseMissingMessage("refund")).toBe("the agent's evals hold no case named 'refund'");
+    expect(evalCaseRemovedMessage("refund")).toBe("remove case refund");
+  });
+
+  it("are pushed through the agent, by id in its organization, with the options given", async () => {
+    const sent: unknown[] = [];
+    const as = { evalCommand: { push: (request: unknown) => (sent.push(request), Promise.resolve({})) } } as unknown as ConformanceClients;
+    const agent = create(AgentSchema, { metadata: { id: "agt_1", org: "acme", slug: "desk" } });
+    const archive = new Uint8Array([1]);
+    await pushAgentEvals(as, agent, archive, { force: true });
+    expect(sent).toEqual([{ agent: { kind: ApiResourceKind.agent, org: "acme", id: "agt_1" }, artifact: archive, force: true }]);
   });
 });

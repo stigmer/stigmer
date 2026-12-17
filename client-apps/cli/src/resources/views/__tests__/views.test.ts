@@ -695,6 +695,13 @@ describe("CLI-09 renderGet: json and yaml whole, a designed view for its kinds, 
     expect(out).not.toContain("Versions");
   });
 
+  it("reads nothing beside evals that carry no agent", async () => {
+    const untouched = {} as unknown as Stigmer;
+    const orphan = create(EvalSchema, { metadata: fixtures.agentEvals.metadata, status: fixtures.agentEvals.status });
+    const out = await renderGet(untouched, ApiResourceKind.eval, EvalSchema, orphan, "table");
+    expect(out).not.toContain("Versions");
+  });
+
   it("reads the terminal's width on a terminal and none piped", () => {
     expect(terminalWidth({ isTTY: true, columns: 80 })).toBe(80);
     expect(terminalWidth({ isTTY: true, columns: 0 })).toBeUndefined();
