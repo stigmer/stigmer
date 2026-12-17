@@ -328,6 +328,18 @@ describe("showAgentQuality, --flagged", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("keeps the reason when the untitled conversation's run cannot be read", async () => {
+    const score = flagged("run_1", "judge", 1, ["accuracy"]);
+    score.spec!.sessionId = "session";
+    const { client, get, run } = terminalServer([score]);
+    get.mockResolvedValue({ spec: { subject: "PENDING_SUBJECT" } });
+    run.mockRejectedValue(new Error("run unavailable"));
+    const out = await show(client);
+    expect(run).toHaveBeenCalledWith("run_1");
+    expect(out).toContain("reason for accuracy");
+    expect(out).not.toContain("run unavailable");
+  });
+
   it("uses the first seven words for an untitled conversation and hides another person's note", async () => {
     const score = flagged("run_1", "feedback", 1);
     score.spec!.sessionId = "session";
