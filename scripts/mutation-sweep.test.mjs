@@ -19,9 +19,10 @@
 // Stryker's verdict only when every related test stays green, always restores
 // the file and refuses one with uncommitted changes, and its cached verdicts
 // drop a refuted finding; blanked strings and emptied objects are never
-// planted; closing an issue accepts what it lists, so it reopens only for a
+// planted, nor is anything in a log line, while a condition around one still
+// is; closing an issue accepts what it lists, so it reopens only for a
 // new finding and lists that alone, while a finding that was caught and comes
-// back is new, a list the page could not show whole accepts nothing, and an
+// back is new and one whose run only timed out stays accepted, a list the page could not show whole accepts nothing, and an
 // issue the sweep closes for a removed target loses its target's name; the
 // body gives the targets file's command for
 // checking a fix, or the script's own with its variable and the file's real
@@ -66,6 +67,8 @@ import {
   MAX_BODY,
   modeChanges,
   oneLine,
+  isLogLine,
+  onlyLogs,
   orphanedIssues,
   PRIORITIES,
   priorityMarker,
@@ -78,6 +81,7 @@ import {
   runRelatedTests,
   sliceSource,
   strykerConfig,
+  strykerPlugins,
   summarize,
   targetMarker,
   targetOfBody,
@@ -188,6 +192,8 @@ test("every target's config skips static mutants, writes only JSON, keeps output
   assert.equal(config.ignoreStatic, true);
   assert.deepEqual(config.mutator.excludedMutations, ["StringLiteral", "ObjectLiteral"]);
   assert.deepEqual(EXCLUDED_RULES, config.mutator.excludedMutations);
+  assert.ok(config.plugins.includes(SCRIPT), "the script is the plugin that brings the ignorer");
+  assert.deepEqual(config.ignorers, strykerPlugins.map((plugin) => plugin.name));
   assert.deepEqual(config.reporters, ["json", "progress"]);
   assert.ok(!config.reporters.includes("dashboard"));
   assert.equal(config.jsonReporter.fileName, "/out/credit-gate/mutation.json");
@@ -211,6 +217,55 @@ test("--only sweeps one file and does not read or write the incremental file", (
   const config = strykerConfig(TARGET, "/out/credit-gate", { only: "src/gate/allowed.ts" });
   assert.deepEqual(config.mutate, ["src/gate/allowed.ts"]);
   assert.equal(config.incremental, false);
+});
+
+// ─── Log lines ──────────────────────────────────────────────────────────
+
+/** Syntax nodes as Babel, Stryker's parser, shapes them. */
+const id = (name) => ({ type: "Identifier", name });
+const member = (path, type = "MemberExpression") => path.split(".").map((name) => (name === "this" ? { type: "ThisExpression" } : id(name))).reduce((object, property) => ({ type, object, property, computed: false }));
+const call = (path) => ({ type: "CallExpression", callee: path.includes(".") ? member(path) : id(path), arguments: [] });
+const statement = (expression) => ({ type: "ExpressionStatement", expression });
+const block = (...body) => ({ type: "BlockStatement", body });
+
+test("a call to a logger, or to a function named for logging, is a log line; any other call is not", () => {
+  for (const path of ["console.warn", "logger.info", "deps.logger.error", "this.deps.logger.debug", "logRefusal", "logChannelRefusal", "logInvalidToken"]) {
+    assert.equal(onlyLogs(statement(call(path))), true, path);
+  }
+  assert.equal(onlyLogs(statement({ type: "OptionalCallExpression", callee: member("logger.warn", "OptionalMemberExpression"), arguments: [] })), true, "logger?.warn()");
+  for (const path of ["logIn", "logOut", "logout", "log", "held.push", "audit.info", "Math.log", "logger.flush", "logger.info.bind", "console"]) {
+    assert.equal(onlyLogs(statement(call(path))), false, path);
+  }
+  assert.equal(onlyLogs(statement({ type: "CallExpression", callee: { ...member("logger.warn"), computed: true }, arguments: [] })), false, "logger[warn]()");
+});
+
+test("a block or an arrow function is a log line only when logging is all it does", () => {
+  const log = statement(call("logger.warn"));
+  assert.equal(onlyLogs(block(log, log)), true);
+  assert.equal(onlyLogs(block(log, statement(call("tuples.push")))), false);
+  assert.equal(onlyLogs(block()), false, "an empty block logs nothing");
+  assert.equal(onlyLogs({ type: "ArrowFunctionExpression", body: call("logger.warn") }), true);
+  assert.equal(onlyLogs({ type: "ArrowFunctionExpression", body: call("release") }), false);
+  assert.equal(onlyLogs({ type: "IfStatement", test: call("release"), consequent: block(log) }), false, "the condition can do more than decide to log");
+  assert.equal(onlyLogs({ type: "ReturnStatement", argument: call("logger.warn") }), false);
+});
+
+test("a log call marked as a record is swept like any code, its call and arguments included", () => {
+  const marked = (value) => {
+    const inner = call("console.log");
+    const outer = { ...statement(inner), leadingComments: [{ type: "CommentLine", value }] };
+    const statementPath = { node: outer, parentPath: { node: block(outer) } };
+    return [statementPath, { node: inner, parentPath: statementPath }];
+  };
+  for (const path of marked(" mutation-sweep: a record its tests parse")) assert.equal(isLogLine(path), false, path.node.type);
+  for (const path of marked(" the receipt")) assert.equal(isLogLine(path), true, `any other comment changes nothing: ${path.node.type}`);
+});
+
+test("Stryker is handed an ignorer that names a reason for a log line, and none for other code", () => {
+  const [{ kind, value }] = strykerPlugins;
+  assert.equal(kind, "Ignore");
+  assert.match(value.shouldIgnore({ node: statement(call("logger.warn")) }), /log line/);
+  assert.equal(value.shouldIgnore({ node: statement(call("held.push")) }), undefined);
 });
 
 // ─── What Stryker's restore leaves behind ───────────────────────────────
@@ -781,6 +836,24 @@ test("closing an issue accepts what it lists and keeps what was accepted before;
   assert.deepEqual(left({ state: "CLOSED", body: "an issue closed by hand, with no keys" }), []);
 });
 
+test("an accepted finding whose run timed out stays accepted; one nobody accepted does not become so", () => {
+  const closed = { state: "CLOSED", body: bodyOf([A]) };
+  const slow = (m) => summarize(report([{ ...m, status: "Timeout" }]), TARGET.package);
+  const left = ({ findings, timedOut }) => [...acceptedKeys(closed, findings, timedOut)];
+  assert.deepEqual(slow(A).findings, [], "it still counts as caught");
+  assert.deepEqual(left(slow(A)), [keyOf(A)]);
+  assert.deepEqual(left(slow(B)), []);
+});
+
+test("of two identical accepted lines, one that times out leaves both accepted", () => {
+  const run = (...statuses) => summarize(report(statuses.map((status, i) => mutant(String(i), status, "EqualityOperator", i + 1, 5, 10, "x <= y")), "if (x < y) go();\n".repeat(statuses.length)), TARGET.package);
+  const closed = { state: "CLOSED", body: renderIssue({ name: "credit-gate", target: TARGET, check: CHECK, summary: run("Survived", "Survived") }).body };
+  const left = ({ findings, timedOut }) => acceptedKeys(closed, findings, timedOut).size;
+  assert.equal(left(run("Timeout", "Survived")), 2);
+  assert.equal(left(run("Survived", "Timeout")), 2);
+  assert.equal(left(run("Timeout", "Survived", "Survived", "Survived")), 0, "three not noticed where two were accepted: all are listed");
+});
+
 test("a new line with an accepted finding's short text is new, above it or below, and the accepted one stays accepted", () => {
   const flag = (line, name, status = "Survived") => mutant(name, status, "BooleanLiteral", line, 11, 15, "false");
   const findingsIn = (source, mutants) => summarize(report(mutants, source), TARGET.package);
@@ -975,6 +1048,13 @@ test("--report --publish takes an accepted finding that a test caught and that c
   const back = publishOver({ state: "CLOSED", body: caught.body }, [A, C]);
   assert.deepEqual(back.verbs, ["issue reopen 41", "issue edit 41", "issue comment 41"]);
   assert.deepEqual(keysFromBody(back.body), [keyOf(A)]);
+});
+
+test("--report --publish keeps a closed issue closed when an accepted finding times out one week and is back the next", () => {
+  const slow = publishOver({ state: "CLOSED", body: bodyOf([A, C]) }, [{ ...A, status: "Timeout" }, C]);
+  assert.deepEqual(slow.verbs, ["issue edit 41"]);
+  const back = publishOver({ state: "CLOSED", body: slow.body }, [A, C]);
+  assert.deepEqual(back.verbs, ["issue edit 41"]);
 });
 
 test("--report --publish keeps an open issue's accepted list, and closes it once only those are left", () => {

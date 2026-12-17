@@ -83,7 +83,8 @@
  *     never listed again, and the issue reopens only for a new one, listing
  *     that alone. Both lists, what is listed and what was accepted, are
  *     read back from the issue body, so the script keeps no state. An
- *     accepted finding that a test caught and that later comes back is new.
+ *     accepted finding that a test caught and that later comes back is new;
+ *     one whose run only timed out stays accepted.
  *     An open issue whose target the targets file no longer names is closed,
  *     since nothing will rewrite it again, and its hidden target name goes, so
  *     a target that comes back starts a fresh issue: the script closing an
@@ -224,11 +225,84 @@ export function issueTargetsPath(targetsPath, repoRoot) {
  */
 export const EXCLUDED_RULES = ["StringLiteral", "ObjectLiteral"];
 
+/** The methods of a logger, and the names a logger goes by (`console`, `logger`, `deps.logger`). */
+const LOG_METHODS = new Set(["trace", "debug", "info", "warn", "error", "fatal", "log"]);
+const LOGGER_NAMES = new Set(["console", "logger"]);
+
+/** A function of our own that only writes a log, by its name: `logRefusal`, never `logIn` or `logOut`. */
+const LOG_FUNCTION = /^log(?!(?:In|Out)(?![a-z]))[A-Z]/;
+
+/**
+ * The comment that keeps a log call in the sweep: a line some reader parses
+ * as a record (the approval gate's receipt), whose tests catch a change to
+ * it, put on the line above the call.
+ */
+const RECORD_MARK = /^\s*mutation-sweep: a record\b/;
+
+/** The name an identifier or a plain `a.b` reference ends with, or undefined for anything else. */
+function lastName(node) {
+  if (node?.type === "Identifier") return node.name;
+  if ((node?.type === "MemberExpression" || node?.type === "OptionalMemberExpression") && !node.computed) return lastName(node.property);
+  return undefined;
+}
+
+/**
+ * Whether a syntax node (Babel's, as Stryker reads a file) does nothing but
+ * write a log: a call to a logger, the statement that is one, a block holding
+ * only such statements, or an arrow function that returns one. A condition
+ * around a log line is not: what it asks can be more than whether to log.
+ */
+export function onlyLogs(node) {
+  switch (node?.type) {
+    case "ExpressionStatement":
+      return onlyLogs(node.expression);
+    case "BlockStatement":
+      return node.body.length > 0 && node.body.every((statement) => onlyLogs(statement));
+    case "ArrowFunctionExpression":
+      return onlyLogs(node.body);
+    case "CallExpression":
+    case "OptionalCallExpression": {
+      const { callee } = node;
+      if (callee.type === "Identifier") return LOG_FUNCTION.test(callee.name);
+      return LOG_METHODS.has(lastName(callee)) && LOGGER_NAMES.has(lastName(callee.object));
+    }
+    default:
+      return false;
+  }
+}
+
+/** Whether a node lies in a statement marked as a record (`RECORD_MARK`), which the sweep plants in like any code. */
+function inRecord(path) {
+  for (let at = path; at; at = at.parentPath) {
+    if ((at.node?.leadingComments ?? []).some((comment) => RECORD_MARK.test(comment.value))) return true;
+  }
+  return false;
+}
+
+/** Whether Stryker plants nothing at `path`: a log line, outside a record. */
+export function isLogLine(path) {
+  return onlyLogs(path.node) && !inRecord(path);
+}
+
+/** The name the config asks for the ignorer by. */
+const LOG_IGNORER = "log-lines";
+
+/**
+ * This script as a Stryker plugin: an ignorer that plants nothing in a log
+ * line, its arguments included. A removed log line is a change no test should
+ * have to notice, and excluding blanked strings makes Stryker plant it for
+ * nearly every one: it removes a whole call only when nothing inside the call
+ * can be changed. Stryker finds a plugin module by this export's name.
+ */
+export const strykerPlugins = [
+  { kind: "Ignore", name: LOG_IGNORER, value: { shouldIgnore: (path) => (isLogLine(path) ? "a log line, which no test has to notice" : undefined) } },
+];
+
 /**
  * The Stryker config for one target. Every setting but the files and the
  * worker count is the same for every target:
  *   - blanked strings and emptied objects are not planted
- *     (`EXCLUDED_RULES`);
+ *     (`EXCLUDED_RULES`), nor is anything in a log line (`strykerPlugins`);
  *   - static mutants are skipped: a change that only runs while a module loads
  *     costs a full restart per mutant and rarely means anything;
  *   - a change counts as caught when any test that imports the file fails
@@ -259,7 +333,8 @@ export const EXCLUDED_RULES = ["StringLiteral", "ObjectLiteral"];
 export function strykerConfig(target, outDir, { only, dryRun = false } = {}) {
   return {
     testRunner: "vitest",
-    plugins: ["@stryker-mutator/vitest-runner", "@stryker-mutator/typescript-checker"],
+    plugins: ["@stryker-mutator/vitest-runner", "@stryker-mutator/typescript-checker", fileURLToPath(import.meta.url)],
+    ignorers: [LOG_IGNORER],
     checkers: ["typescript"],
     mutate: only ? [only] : target.mutate,
     mutator: { excludedMutations: EXCLUDED_RULES },
@@ -342,12 +417,16 @@ export function contentHash(source) {
  * dropped (counted as `refuted`). `judged` counts the changes the tests gave
  * an answer about: Stryker's report also holds the ones it never planted (an
  * excluded rule, a static or disabled line) and the ones that do not compile.
+ * `timedOut` names the changes whose tests ran out of time, as `findings`
+ * would: they count as caught, though a slow machine reads the same as a
+ * change that hangs, so they are never a reason to forget an accepted finding.
  */
 export function summarize(report, packageDir, { confirmed = {} } = {}) {
   const counts = { total: 0, killed: 0, survived: 0, refuted: 0, timeout: 0, noCoverage: 0, ignored: 0, errors: 0 };
   const findings = [];
   const reasonless = [];
   const survivedKeys = [];
+  const timedOut = [];
   const testNames = new Map();
   for (const file of Object.values(report.testFiles ?? {})) {
     for (const t of file.tests ?? []) testNames.set(t.id, t.name);
@@ -361,6 +440,7 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
     const lines = source.split("\n");
     const seen = new Map();
     const alike = new Map();
+    const timeouts = [];
     const mutants = [...(file.mutants ?? [])].sort((a, b) => a.location.start.line - b.location.start.line || a.location.start.column - b.location.start.column);
     for (const mutant of mutants) {
       counts.total += 1;
@@ -378,6 +458,8 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
       const identity = [mutant.mutatorName, original, replacement].join("\u0000");
       const occurrence = seen.get(identity) ?? 0;
       seen.set(identity, occurrence + 1);
+      const group = findingKey(path, mutant.mutatorName, (lines[mutant.location.start.line - 1] ?? "").trim(), original, replacement);
+      if (mutant.status === "Timeout") timeouts.push(group);
       if (!FINDING_STATUSES.has(mutant.status)) continue;
       const confirmKey = `${findingKey(path, mutant.mutatorName, original, replacement, occurrence)}@${hash}`;
       if (mutant.status === "Survived") {
@@ -388,7 +470,6 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
         }
         counts.survived += 1;
       }
-      const group = findingKey(path, mutant.mutatorName, (lines[mutant.location.start.line - 1] ?? "").trim(), original, replacement);
       const copy = alike.get(group) ?? 0;
       alike.set(group, copy + 1);
       findings.push({
@@ -407,10 +488,16 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
         tests: (mutant.coveredBy ?? []).map((id) => testNames.get(id) ?? id),
       });
     }
+    // Numbered after the findings on identical lines, whose own numbers stay as they are.
+    for (const group of timeouts) {
+      const copy = alike.get(group) ?? 0;
+      alike.set(group, copy + 1);
+      timedOut.push({ key: findingKey(group, copy), group });
+    }
   }
   const caught = counts.killed + counts.timeout + counts.refuted;
   const judged = caught + counts.survived + counts.noCoverage;
-  return { counts, judged, score: judged === 0 ? undefined : Math.floor((caught / judged) * 1000) / 10, findings, reasonless, survivedKeys };
+  return { counts, judged, score: judged === 0 ? undefined : Math.floor((caught / judged) * 1000) / 10, findings, reasonless, survivedKeys, timedOut };
 }
 
 // ─── The confirm step ───────────────────────────────────────────────────
@@ -709,15 +796,17 @@ export function keysFromBody(body) {
  * `existing` is the target's issue, if it has one. A closed issue adds every
  * finding its body lists to the ones accepted before it; an open one adds
  * nothing. Cut to this run's `findings`, so one that went away is forgotten and
- * is new if it comes back. Identical findings (one `group`) are accepted
+ * is new if it comes back, and to the changes that only `timedOut`, which stay
+ * accepted: no test caught them. Identical findings (one `group`) are accepted
  * together or not at all: with more of them than were accepted, nothing says
  * which is the new one.
  */
-export function acceptedKeys(existing, findings) {
+export function acceptedKeys(existing, findings, timedOut = []) {
   const decided = new Set(ACCEPTED.read(existing?.body));
   if (existing?.state === "CLOSED") for (const key of keysFromBody(existing.body) ?? []) decided.add(key);
   const grew = new Set(findings.filter((f) => !decided.has(f.key)).map((f) => f.group));
-  return new Set(findings.filter((f) => !grew.has(f.group)).map((f) => f.key));
+  const left = [...findings, ...timedOut.filter((f) => decided.has(f.key))];
+  return new Set(left.filter((f) => !grew.has(f.group)).map((f) => f.key));
 }
 
 /**
@@ -1146,7 +1235,7 @@ function report(opts) {
     const target = targets[run.target];
     const all = summarize(run.report, target.package, { confirmed: run.confirmed });
     const existing = issues.find((i) => (i.body ?? "").includes(targetMarker(run.target)));
-    const left = acceptedKeys(existing, all.findings);
+    const left = acceptedKeys(existing, all.findings, all.timedOut);
     const accepted = [...left];
     const summary = { ...all, findings: all.findings.filter((f) => !left.has(f.key)) };
     const previousKeys = keysFromBody(existing?.body);

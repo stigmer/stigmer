@@ -49,16 +49,16 @@ env:
   # skipped would list every line only they check as run by nothing.
   STIGMER_TEST_GATE: "1"
   TARGETS: test/mutation-targets.json
-  # The pull request's end-to-end check: a file with a small related set of
-  # tests and no engine, chosen because it keeps not-noticed changes nobody
-  # will write a test for (equivalent changes and log lines, left on its
-  # target's issue), so the confirm step has some to apply and the check
-  # reaches every stage up to the issue body. Its sweep must leave time for
-  # that step inside the check's budget: weigh a replacement by a timed run,
-  # not by its number of tests.
+  # The pull request's end-to-end check: a file with no engine, whose sweep
+  # leaves the confirm step, inside the check's budget, a change to apply that
+  # no test can ever notice: its condition at the end of a run only picks
+  # which of two summary lines to log (log lines themselves are not planted).
+  # A change Stryker can only plant while a module loads will not do: it
+  # survives on one machine and times out on another. Weigh a replacement by
+  # a timed run on the hosted runner, about twice as slow as a laptop.
   SELF_TEST_TARGET: runner-budgets
   SELF_TEST_PACKAGE: backend/services/runner
-  SELF_TEST_FILE: backend/services/runner/src/shared/model-pricing.ts
+  SELF_TEST_FILE: backend/services/runner/src/middleware/execution-budget.ts
 
 jobs:
   targets:

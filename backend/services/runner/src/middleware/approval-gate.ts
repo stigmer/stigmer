@@ -729,6 +729,7 @@ function emitExecutionReceipt(
       })
     : "";
 
+  // mutation-sweep: a record its tests parse, not a message, so the weekly sweep plants changes in it.
   console.log(
     "[hitl-gateway] receipt " +
     JSON.stringify({
