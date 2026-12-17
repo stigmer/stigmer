@@ -62,7 +62,6 @@ import {
   currentEvaluatorVersionOf,
   dailyRateSeries,
   dailyRunsSeries,
-  evalPassRateOf,
   evaluatorChangedIn,
   flaggedByOf,
   flaggedWhyOf,
@@ -435,7 +434,7 @@ function VersionTable({
               </th>
             ))}
             <th scope="col" className={HEAD_CLASS}>Thumbs</th>
-            <th scope="col" className={HEAD_CLASS}>Latest eval</th>
+            <th scope="col" className={HEAD_CLASS}>Latest per test</th>
           </tr>
         </thead>
         <tbody>
@@ -443,8 +442,8 @@ function VersionTable({
             const summary = version.summary;
             const thumbs = metricTallyOf(summary, FEEDBACK_METRIC);
             const evalRun = latestEval.get(version.agentVersionHash);
-            const evalRate = evalRun === undefined ? null : evalPassRateOf(evalRun);
-            const evalId = evalRun?.metadata?.id ?? "";
+            const evalRate = evalRun?.rate ?? null;
+            const evalId = evalRun?.runId ?? "";
             return (
               <tr
                 key={version.agentVersionHash}

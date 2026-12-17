@@ -1,9 +1,4 @@
-/**
- * useLatestFinishedEvals walks an agent's evals newest first for the
- * versions a view shows: it keeps each version's first finished eval and
- * stops reading once every version has one; an empty agent or no versions
- * asks nothing.
- */
+/** Older pages can contribute cases that a rerun skipped. */
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -23,17 +18,17 @@ function wrapper(client: unknown) {
 }
 
 describe("useLatestFinishedEvals", () => {
-  it("stops reading once every version shown has its latest finished eval", async () => {
+  it("includes older results for cases omitted from a rerun", async () => {
     const listByAgent = vi.fn(async (req: { pageToken: string }) =>
       req.pageToken === ""
-        ? { entries: [agentEvalRunWith([], { id: "evr_new", version: "v1" })], nextPageToken: "page-2" }
-        : { entries: [agentEvalRunWith([], { id: "evr_old", version: "v1" })], nextPageToken: "" },
+        ? { entries: [agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 0 }] }], { id: "evr_new", version: "v1" })], nextPageToken: "page-2" }
+        : { entries: [agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 1 }, { name: "b", score: 1 }] }], { id: "evr_old", version: "v1" })], nextPageToken: "" },
     );
     const { result } = renderHook(() => useLatestFinishedEvals("agt_1", ["v1"]), {
       wrapper: wrapper({ evalrun: { listByAgent } }),
     });
-    await waitFor(() => expect(result.current.get("v1")?.metadata?.id).toBe("evr_new"));
-    expect(listByAgent).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(result.current.get("v1")).toEqual({ rate: { rate: 0.5, count: 2 }, runId: "" }));
+    expect(listByAgent).toHaveBeenCalledTimes(2);
   });
 
   it("asks nothing for an empty agent or no versions", () => {
