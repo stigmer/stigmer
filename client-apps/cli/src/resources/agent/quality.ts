@@ -23,8 +23,8 @@
 // `--flagged` reads up to `--limit` failed grades of runs the caller can
 // open, newest first, through the cursor walk every paged list uses: the
 // server may answer a short page, even an empty one, with a token, and that
-// is followed, not shown as the end. A row names the failed criteria only:
-// never a reason or a comment, which may quote the conversation.
+// is followed, not shown as the end. Only the terminal table adds a conversation
+// title and reason. Piped tables omit both to keep conversations out of logs.
 //
 // `-o json` and `-o yaml` print the server's report (or the flagged scores)
 // undecorated, as `usage agent` prints its report. The days and the limit
@@ -152,6 +152,7 @@ export async function showAgentQuality(
   org: string,
   ref: string,
   options: AgentQualityOptions,
+  stream: TerminalStream = process.stdout,
 ): Promise<string> {
   await requireOrganization(client, org, SET_ORG_WITH);
   const agent = await resolveAgent(client, ref, org, SET_ORG_WITH);
@@ -164,7 +165,8 @@ export async function showAgentQuality(
         create(ListFlaggedScoresByAgentRequestSchema, { org, agentId, days: options.days, pageSize, pageToken }),
       ),
     );
-    return renderFlaggedScores(scores, options.format);
+    const details = options.format === "table" && stream.isTTY ? await flaggedDetails(client, scores) : undefined;
+    return renderFlaggedScores(scores, options.format, stream, details);
   }
 
   const report = await client.score.getAgentQualityReport(
@@ -406,6 +408,65 @@ function agreementLines(entry: JudgeAgreement, isCurrent: boolean, width: number
 
 // --- Render: the flagged grades ---
 
+/** The title and reason can quote a private conversation. Only a terminal requests them. */
+async function flaggedDetails(client: Stigmer, scores: readonly Score[]): Promise<string[][]> {
+  const subjects = new Map<string, string>();
+  const viewer = new Set<string>();
+  if (scores.some((score) => score.spec?.metric === FEEDBACK)) {
+    try {
+      const account = await client.identityAccount.whoAmI();
+      if (account.metadata?.id) viewer.add(account.metadata.id);
+      if (account.spec?.idpId) viewer.add(account.spec.idpId);
+    } catch {
+      // Without a verified identity no note is the viewer's to read.
+    }
+  }
+
+  const sessions = [...new Set(scores.map((score) => score.spec?.sessionId).filter((id): id is string => !!id))];
+  for (let i = 0; i < sessions.length; i += 8) {
+    await Promise.all(sessions.slice(i, i + 8).map(async (id) => {
+      try {
+        const subject = oneLine((await client.session.get(id)).spec?.subject ?? "");
+        subjects.set(id, subject === "PENDING_SUBJECT" ? "" : subject);
+      } catch {
+        // Leave the title out when the conversation is unavailable.
+      }
+    }));
+  }
+
+  const result: string[][] = [];
+  const requests = new Map<string, string>();
+  for (const score of scores) {
+    const spec = score.spec;
+    let title = subjects.get(spec?.sessionId ?? "");
+    if (title === "" && spec?.runId) {
+      if (!requests.has(spec.runId)) {
+        try {
+          const message = oneLine((await client.run.get(spec.runId)).spec?.message ?? "");
+          const words = message.split(/\s+/);
+          requests.set(spec.runId, words.slice(0, 7).join(" ") + (words.length > 7 ? "…" : ""));
+        } catch {
+          requests.set(spec.runId, "");
+        }
+      }
+      title = requests.get(spec.runId);
+    }
+    const mine = viewer.has(score.status?.audit?.specAudit?.createdBy?.id ?? "");
+    result.push([title ?? "", flaggedReason(score, mine)].filter(Boolean));
+  }
+  return result;
+}
+
+function flaggedReason(score: Score, mine: boolean): string {
+  if (score.spec?.metric === FEEDBACK) {
+    if (!mine) return "Thumbs down from another member.";
+    const note = oneLine(score.spec.comment);
+    return note ? `Your note: “${note}”` : "Your rating: thumbs down, with no note.";
+  }
+  const failed = score.spec?.criteria.find((criterion) => criterion.result === CriterionResult.failed);
+  return oneLine(failed?.reason ?? "");
+}
+
 /**
  * The flagged grades as a table (time, run, metric, failed criteria) fitted
  * to `stream`'s width, the criteria's names giving up width first, or the
@@ -415,6 +476,7 @@ export function renderFlaggedScores(
   scores: readonly Score[],
   format: OutputFormat,
   stream: TerminalStream = process.stdout,
+  details?: readonly string[][],
 ): string {
   if (format === "json") return renderProtoListJson(ScoreSchema, scores);
   if (format === "yaml") return renderProtoListYaml(ScoreSchema, scores);
@@ -425,7 +487,11 @@ export function renderFlaggedScores(
     oneLine(score.spec?.metric ?? ""),
     failedLabel(score),
   ]);
-  return `\n${renderTable(["TIME", "RUN", "METRIC", "FAILED"], rows, { width: terminalWidth(stream), shrink: ["FAILED"] })}\n`;
+  const table = renderTable(["TIME", "RUN", "METRIC", "FAILED"], rows, { width: terminalWidth(stream), shrink: ["FAILED"] });
+  if (!details || !stream.isTTY) return `\n${table}\n`;
+  const [header, rule, ...lines] = table.trimEnd().split("\n");
+  const runs = lines.map((row, i) => [row, ...(details[i] ?? []).map((text) => `  ${text}`)].join("\n"));
+  return `\n${header}\n${rule}\n${runs.join("\n\n")}\n\n`;
 }
 
 /** When the grade was given, in UTC to the minute, as the report's days are UTC. */

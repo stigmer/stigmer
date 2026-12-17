@@ -27,7 +27,7 @@ import {
   type ScoreList,
 } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import type { Stigmer } from "@stigmer/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { UsageError } from "../../../errors/index.js";
 import {
   readAgentQualityOptions,
@@ -293,6 +293,86 @@ describe("showAgentQuality, the report", () => {
 });
 
 describe("showAgentQuality, --flagged", () => {
+  function terminalServer(scores: Score[]) {
+    const { client } = fakeServer({ pages: [create(ScoreListSchema, { entries: scores })] });
+    const get = vi.fn(async (_id: string) => ({ spec: { subject: "Billing\nquestion" } }));
+    const run = vi.fn(async () => ({ spec: { message: "one two three four five six seven eight" } }));
+    const whoAmI = vi.fn(async () => ({ metadata: { id: "me" }, spec: { idpId: "subject" } }));
+    Object.assign(client, { session: { get }, run: { get: run }, identityAccount: { whoAmI } });
+    return { client, get, run, whoAmI };
+  }
+
+  const show = (client: Stigmer) =>
+    showAgentQuality(client, "acme", "support-desk", options({ flagged: true }), { isTTY: true });
+
+  it("reads each conversation once, at most eight at a time, and prints the first failed reason", async () => {
+    const scores = Array.from({ length: 10 }, (_, i) => {
+      const score = flagged("run_" + i, "judge", i, ["first\nreason", "second"]);
+      score.spec!.sessionId = "session_" + (i % 9);
+      return score;
+    });
+    const { client, get, run } = terminalServer(scores);
+    let active = 0;
+    let peak = 0;
+    get.mockImplementation(async () => {
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return { spec: { subject: "Billing\nquestion" } };
+    });
+    const out = await show(client);
+    expect(out).toContain("\n  Billing question\n  reason for first reason\n\n");
+    expect(out).not.toContain("reason for second");
+    expect(get).toHaveBeenCalledTimes(9);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("uses the first seven words for an untitled conversation and hides another person's note", async () => {
+    const score = flagged("run_1", "feedback", 1);
+    score.spec!.sessionId = "session";
+    const { client, get } = terminalServer([score]);
+    get.mockResolvedValue({ spec: { subject: "PENDING_SUBJECT" } });
+    const out = await show(client);
+    expect(out).toContain("one two three four five six seven…\n  Thumbs down from another member.");
+    expect(out).not.toContain("quoted a secret");
+  });
+
+  it("shows only the viewer's notes and falls back safely when reads fail", async () => {
+    const score = flagged("run_1", "feedback", 1);
+    score.spec!.sessionId = "session";
+    score.status!.audit!.specAudit!.createdBy = create(ScoreSchema, {
+      status: { audit: { specAudit: { createdBy: { id: "subject" } } } },
+    }).status!.audit!.specAudit!.createdBy;
+    const viewer = terminalServer([score]);
+    viewer.get.mockRejectedValue(new Error("offline"));
+    expect(await show(viewer.client)).toContain("Your note: “the reply quoted a secret”");
+    const unavailable = terminalServer([score]);
+    unavailable.whoAmI.mockRejectedValue(new Error("offline"));
+    expect(await show(unavailable.client)).not.toContain("quoted a secret");
+  });
+
+  it("recognizes an account id and omits the note when it is blank", async () => {
+    const score = create(ScoreSchema, {
+      spec: { metric: "feedback", comment: "  " },
+      status: { audit: { specAudit: { createdBy: { id: "me" } } } },
+    });
+    expect(await show(terminalServer([score]).client)).toContain("Your rating: thumbs down, with no note.");
+  });
+
+  it.each(["table", "json", "yaml"] as const)("makes no extra reads for piped %s", async (format) => {
+    const score = flagged("run_1", "feedback", 1);
+    score.spec!.sessionId = "session";
+    const { client, get, run, whoAmI } = terminalServer([score]);
+    await showAgentQuality(client, "acme", "support-desk", options({ flagged: true, format }), { isTTY: false });
+    if (format !== "table") {
+      await showAgentQuality(client, "acme", "support-desk", options({ flagged: true, format }), { isTTY: true });
+    }
+    expect(get).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+    expect(whoAmI).not.toHaveBeenCalled();
+  });
+
   it("follows a short page that carries a token, asks only for what is missing, and stops at the limit", async () => {
     const server = fakeServer({
       pages: [
