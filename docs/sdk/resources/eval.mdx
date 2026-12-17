@@ -816,6 +816,7 @@ Input for creating or updating an Eval.
     org: { type: "string", description: "Organization id (a slug is also accepted).", required: true },
     labels: { type: "Record<string, string>", description: "Key-value labels." },
     tag: { type: "string", description: "The tag the current version holds, such as \"stable\" or \"v2\"; empty when it holds none." },
+    agentId: { type: "string", description: "ID of the agent these evals belong to: each agent keeps one set of evals, and this names it." },
   }}
 />
 

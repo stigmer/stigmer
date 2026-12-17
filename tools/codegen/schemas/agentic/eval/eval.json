@@ -17,6 +17,19 @@
         "maxLength": 128,
         "pattern": "^$|^[a-zA-Z0-9._-]+$"
       }
+    },
+    {
+      "name": "AgentId",
+      "jsonName": "agentId",
+      "protoField": "agent_id",
+      "type": {
+        "kind": "string"
+      },
+      "description": "ID of the agent these evals belong to: each agent keeps one set of\n evals, and this names it. Empty when no agent is known for them yet;\n once set it never changes.",
+      "required": false,
+      "validation": {
+        "maxLength": 128
+      }
     }
   ]
 }

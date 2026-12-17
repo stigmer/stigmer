@@ -171,6 +171,7 @@ type EvalInput struct {
 	Visibility     apiresource.ApiResourceVisibility
 	VersionMessage string
 	Tag            string
+	AgentId        string
 }
 
 func (i *EvalInput) toProto() (*evalv1.Eval, error) {
@@ -193,6 +194,7 @@ func (i *EvalInput) toProto() (*evalv1.Eval, error) {
 		}
 	}
 	resource.Spec.Tag = i.Tag
+	resource.Spec.AgentId = i.AgentId
 	return resource, nil
 }
 
@@ -212,6 +214,7 @@ func EvalInputFromProto(p *evalv1.Eval) *EvalInput {
 	}
 	if s := p.GetSpec(); s != nil {
 		input.Tag = s.GetTag()
+		input.AgentId = s.GetAgentId()
 	}
 	return input
 }

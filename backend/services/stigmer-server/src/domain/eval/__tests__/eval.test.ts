@@ -9,7 +9,8 @@
  * at the same level returns the stored eval unchanged; a re-push naming a
  * tag moves the tag and adds no version; a changed folder is a second
  * version with its message, reachable by tag and by digest; an
- * unspecified level and an empty name keep the stored ones; a folder where
+ * unspecified level and an empty name keep the stored ones, as does the
+ * agent a stored eval belongs to; a folder where
  * no case loads, an archive that is not a zip, an entry that fails to
  * inflate and a `latest` tag are refused writing nothing; a push returning
  * to an archived version naming no tag shows the tag that version holds; a
@@ -33,6 +34,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { buildZip } from "@stigmer/zip-structure/testing";
 
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
@@ -224,6 +226,22 @@ describe("Eval push", () => {
     const next = await evals.push({ org: ORG, slug, artifact: supportCases(" Again.") });
     expect(next.metadata?.name).toBe("Support agent tests");
     expect(next.metadata?.visibility).toBe(ApiResourceVisibility.visibility_private);
+  });
+
+  it("keeps the agent a stored eval belongs to through a retag and a new version", async () => {
+    const slug = uniqueSlug("linked");
+    const first = await evals.push({ org: ORG, slug, artifact: supportCases() });
+    const id = first.metadata!.id;
+    // The link as the store's upgrade writes it onto an eval pushed before it.
+    await server.store.updateResource(ApiResourceKind.eval, id, EvalSchema, (stored) => {
+      stored.spec!.agentId = "agt_01jfreviewer";
+    });
+
+    const retagged = await evals.push({ org: ORG, slug, artifact: supportCases(), tag: "stable" });
+    expect(retagged.spec?.agentId).toBe("agt_01jfreviewer");
+    const next = await evals.push({ org: ORG, slug, artifact: supportCases(" Again.") });
+    expect(next.spec?.agentId).toBe("agt_01jfreviewer");
+    expect((await evalQuery.get({ value: id })).spec?.agentId).toBe("agt_01jfreviewer");
   });
 
   it("refuses a folder where no case loads, naming why, and writes nothing", async () => {
