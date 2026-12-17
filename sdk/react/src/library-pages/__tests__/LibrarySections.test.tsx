@@ -317,11 +317,11 @@ describe.each([
     expect(opened).toEqual([{ kind, org: "org_shared", slug: "triage" }]);
   });
 
-  it("CON-01 offers the row's Delete only on the server's yes for that row, and Copy ID always", () => {
+  it("CON-01 offers the row's Delete only on the server's yes for that row, and Copy slug always", () => {
     page.granted = [];
     render(<Section onOpen={onOpen} />);
 
-    expect(screen.getByRole("button", { name: "Copy ID" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy slug" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: kind === "plugins" ? "Remove" : "Delete" })).toBeNull();
     expect(screen.getByLabelText("Actions for Triage").getAttribute("data-resource")).toBe(`${noun}:agt_1`);
   });
@@ -337,10 +337,10 @@ describe.each([
   it("copies the row's reference under its org's slug, and says so", () => {
     render(<Section onOpen={onOpen} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy slug" }));
 
     expect(copied).toEqual(["shared-team/triage"]);
-    expect(page.toasts).toEqual([["success", `Copied ${noun} ID`]]);
+    expect(page.toasts).toEqual([["success", `Copied ${noun} slug`]]);
   });
 });
 
@@ -572,11 +572,11 @@ describe("LibraryPluginsSection: who may remove a row's plugin", () => {
     expect(screen.getByLabelText("Actions for Triage").getAttribute("data-resource")).toBe("plugin:agt_1");
   });
 
-  it("CON-01 offers a member the row's Copy ID, and no Remove", () => {
+  it("CON-01 offers a member the row's Copy slug, and no Remove", () => {
     page.granted = [];
     render(<LibraryPluginsSection onOpen={onOpen} />);
 
-    expect(screen.getByRole("button", { name: "Copy ID" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy slug" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
 });
@@ -796,7 +796,7 @@ describe("the rows the sections draw", () => {
     render(<LibraryEnvironmentsSection onOpen={onOpen} />);
 
     expect(screen.getByTestId("row").textContent).toBe("pythonListed websites4 packages");
-    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy slug" }));
     expect(copied).toEqual(["shared-team/python"]);
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
