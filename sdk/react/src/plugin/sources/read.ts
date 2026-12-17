@@ -7,9 +7,12 @@
  * here fetches exactly what its reader will ask for, ahead of time, then
  * hands over a reader that answers from memory:
  *
- * - `openMarketplace` fetches the ONE marketplace file the tree carries
- *   (`readMarketplace` decides everything else from paths alone) and reads
+ * - `openMarketplace` fetches the marketplace file the source was added
+ *   with, or every one the tree carries when nobody chose
+ *   (`readMarketplace` decides everything else from paths alone), and reads
  *   the catalogue.
+ * - `marketplaceFilesToChoose` fetches them all and says whether they offer
+ *   different plugins, which is the question Add source asks.
  * - `prepareEntry` hands the entry's subtree to the shared preparation as a
  *   lazily-read tree (budgeted from the declared sizes before a byte moves,
  *   then the selected bytes only), so the console arrives at the CLI's
@@ -22,11 +25,14 @@
 import {
   type Marketplace,
   type MarketplaceEntry,
+  type MarketplaceFileSummary,
   type MarketplaceFinding,
+  type PluginFiles,
   type PluginFinding,
   type PluginPackage,
   MARKETPLACE_LOCATIONS,
   inMemoryPluginFiles,
+  marketplaceFileChoices,
   readMarketplace,
 } from "@stigmer/plugin-package";
 import { type LazyCandidate, type SelectionStats, preparePluginFromTree } from "@stigmer/plugin-package/client";
@@ -39,6 +45,8 @@ export interface OpenedMarketplace {
   readonly marketplace: Marketplace;
   /** Entries the reader dropped, each with its own sentence (`entry-not-a-plugin` and the rest). */
   readonly warnings: readonly MarketplaceFinding[];
+  /** The tree's other marketplace files, when nobody chose one and they offer other plugins. */
+  readonly otherFiles?: readonly MarketplaceFileSummary[];
 }
 
 /** The library refused the marketplace file or the plugin; every sentence travels. */
@@ -54,26 +62,42 @@ export class PluginReadRefusal extends Error {
   }
 }
 
+export interface OpenMarketplaceOptions {
+  /** The marketplace file to read, tree-relative, when the person chose one; the reader's precedence when absent. */
+  readonly file?: string;
+}
+
 /** Read the catalogue a tree carries. */
-export async function openMarketplace(tree: MarketplaceTree): Promise<OpenedMarketplace> {
-  const locations = new Set<string>(Object.values(MARKETPLACE_LOCATIONS));
-  const present = tree.files.filter((file) => locations.has(file.path));
+export async function openMarketplace(tree: MarketplaceTree, { file }: OpenMarketplaceOptions = {}): Promise<OpenedMarketplace> {
+  const outcome = readMarketplace(await withMarketplaceFiles(tree, file), file === undefined ? {} : { file });
+  if (!outcome.ok) throw new PluginReadRefusal(`${tree.describe} is not a marketplace this console can read`, outcome.errors, outcome.warnings);
+  return { tree, marketplace: outcome.marketplace, warnings: outcome.warnings, otherFiles: outcome.otherFiles };
+}
+
+/** The marketplace files in `tree` a person has to choose between; empty when there is nothing to ask. */
+export async function marketplaceFilesToChoose(tree: MarketplaceTree): Promise<readonly MarketplaceFileSummary[]> {
+  return marketplaceFileChoices(await withMarketplaceFiles(tree));
+}
+
+/** The tree as the library reads one, its marketplace files (or the one named) fetched ahead. */
+async function withMarketplaceFiles(tree: MarketplaceTree, file?: string): Promise<PluginFiles> {
+  const locations = new Set<string>(file === undefined ? Object.values(MARKETPLACE_LOCATIONS) : [file]);
   const contents = new Map<string, Uint8Array>();
   await Promise.all(
-    present.map(async (file) => {
-      contents.set(file.path, await tree.fetchFile(file.path));
-    }),
+    tree.files
+      .filter(({ path }) => locations.has(path))
+      .map(async ({ path }) => {
+        contents.set(path, await tree.fetchFile(path));
+      }),
   );
-  const outcome = readMarketplace({
+  return {
     entries: [...tree.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
     read(path) {
       const bytes = contents.get(path);
       if (bytes === undefined) throw new Error(`marketplace read asked for '${path}', which is not a marketplace file`);
       return bytes;
     },
-  });
-  if (!outcome.ok) throw new PluginReadRefusal(`${tree.describe} is not a marketplace this console can read`, outcome.errors, outcome.warnings);
-  return { tree, marketplace: outcome.marketplace, warnings: outcome.warnings };
+  };
 }
 
 /**

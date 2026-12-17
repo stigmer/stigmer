@@ -3,13 +3,22 @@
  * `MarketplaceReadOutcome` out.
  *
  * The read is a fixed sequence, like the plugin read: locate the marketplace
- * file (first present in the dialect precedence, and only that one is read;
- * a tree that carries two dialects' files describes one catalogue twice);
- * parse it under the marketplace cap; read the dialect's shape into the one
- * normalised shape; validate names and sources; drop the entries the tree
+ * file (the one the caller names, or the first present in the dialect
+ * precedence); parse it under the marketplace cap; read the dialect's shape
+ * into the one normalised shape; validate names and sources; drop the entries the tree
  * cannot install, each with its own warning. Findings are collected and the
  * read continues, so the outcome names every problem at once, and the
  * marketplace is returned only when nothing refused.
+ *
+ * Several files in one tree. A publisher who writes for two clients usually
+ * lists the same plugins twice, and then which file is read does not matter.
+ * Not always: `cursor/plugins` carries its own list of hundreds beside a
+ * Claude Code list of two. Nothing in the tree says which one a person
+ * wants, so the reader does not guess for them: `marketplaceFileChoices`
+ * reports the files when they offer different plugins, a client asks, and
+ * the answer comes back as `file`. A read nobody was asked about keeps the
+ * precedence, so a source remembered before the question existed reads as it
+ * did, and its outcome names what was passed over.
  *
  * A catalogue installs nothing by itself: a field a dialect uses to name
  * entries a client installs unasked (Codex's `INSTALLED_BY_DEFAULT` policy,
@@ -42,10 +51,18 @@
 import { hasPluginManifest, isValidPluginName } from "../detect.js";
 import { describeValue, isJsonObject, type JsonObject } from "../documents.js";
 import { decodeUtf8, isContainedPath, PLUGIN_DOCUMENT_LIMITS, PluginFileIndex, type PluginFiles } from "../files.js";
+import { q } from "../messages.js";
 import { MARKETPLACE_LOCATIONS, MarketplaceFindings } from "./messages.js";
-import type { Marketplace, MarketplaceDialect, MarketplaceEntry, MarketplaceOwner, MarketplaceReadOutcome } from "./outcome.js";
+import type {
+  Marketplace,
+  MarketplaceDialect,
+  MarketplaceEntry,
+  MarketplaceFileSummary,
+  MarketplaceOwner,
+  MarketplaceReadOutcome,
+} from "./outcome.js";
 
-/** The precedence the reader applies when a tree carries more than one marketplace file. */
+/** The precedence the reader applies when a tree carries more than one marketplace file and none is named. */
 const DIALECT_PRECEDENCE: readonly MarketplaceDialect[] = ["stigmer", "claude", "cursor", "codex"];
 
 /** True when the tree holds any of the four marketplace files; the CLI's routing test. */
@@ -55,8 +72,43 @@ export function hasMarketplaceFile(paths: Iterable<string>): boolean {
   return false;
 }
 
-export function readMarketplace(files: PluginFiles): MarketplaceReadOutcome {
-  return read(files, "tree");
+/** True when `path` is one of the four places a marketplace file can be; what a remembered choice must be. */
+export function isMarketplaceFilePath(path: string): boolean {
+  return Object.values(MARKETPLACE_LOCATIONS).includes(path);
+}
+
+export interface ReadMarketplaceOptions {
+  /** The marketplace file to read, tree-relative, when the person chose one; the precedence decides when absent. */
+  readonly file?: string;
+}
+
+export function readMarketplace(files: PluginFiles, options: ReadMarketplaceOptions = {}): MarketplaceReadOutcome {
+  const findings = new MarketplaceFindings();
+  const index = new PluginFileIndex(files);
+  const present = locateAll(index);
+  const { file } = options;
+
+  const located = file === undefined ? present[0] : present.find((candidate) => candidate.path === file);
+  if (located === undefined) {
+    if (file === undefined || present.length === 0) findings.error("marketplace-not-found");
+    else findings.error("marketplace-file-missing", { path: file, detail: present.map(({ path }) => q(path)).join(", ") });
+    return refused(findings);
+  }
+
+  const outcome = read(index, located, "tree", findings);
+  if (!outcome.ok || file !== undefined) return outcome;
+  const otherFiles = differing(index, present).filter(({ path }) => path !== located.path);
+  return { ...outcome, otherFiles };
+}
+
+/**
+ * The marketplace files a person has to choose between: every file the tree
+ * carries, in the precedence, when they do not all offer the same plugins;
+ * empty when there is nothing to ask.
+ */
+export function marketplaceFileChoices(files: PluginFiles): readonly MarketplaceFileSummary[] {
+  const index = new PluginFileIndex(files);
+  return differing(index, locateAll(index));
 }
 
 /**
@@ -65,7 +117,19 @@ export function readMarketplace(files: PluginFiles): MarketplaceReadOutcome {
  * For a client that has fetched the file alone; never for an install.
  */
 export function readMarketplaceFile(files: PluginFiles): MarketplaceReadOutcome {
-  return read(files, "file");
+  const findings = new MarketplaceFindings();
+  const index = new PluginFileIndex(files);
+  const located = locateAll(index)[0];
+  if (located === undefined) {
+    findings.error("marketplace-not-found");
+    return refused(findings);
+  }
+  return read(index, located, "file", findings);
+}
+
+interface LocatedFile {
+  readonly dialect: MarketplaceDialect;
+  readonly path: string;
 }
 
 /**
@@ -73,17 +137,12 @@ export function readMarketplaceFile(files: PluginFiles): MarketplaceReadOutcome 
  * manifest, are dropped with their warning. `file`: entries are taken as the
  * file declares them, and the tree is not consulted.
  */
-function read(files: PluginFiles, verify: "tree" | "file"): MarketplaceReadOutcome {
-  const findings = new MarketplaceFindings();
-  const index = new PluginFileIndex(files);
-
-  const located = locate(index);
-  if (located === undefined) {
-    findings.error("marketplace-not-found");
-    return refused(findings);
-  }
-  const { dialect, path } = located;
-
+function read(
+  index: PluginFileIndex,
+  { dialect, path }: LocatedFile,
+  verify: "tree" | "file",
+  findings: MarketplaceFindings,
+): MarketplaceReadOutcome {
   const object = readObject(index, path, findings);
   if (object === undefined) return refused(findings);
 
@@ -103,19 +162,40 @@ function read(files: PluginFiles, verify: "tree" | "file"): MarketplaceReadOutco
     path,
     plugins: entries,
   };
-  return { ok: true, marketplace, warnings: findings.warnings };
+  return { ok: true, marketplace, warnings: findings.warnings, otherFiles: [] };
 }
 
 function refused(findings: MarketplaceFindings): MarketplaceReadOutcome {
   return { ok: false, errors: findings.errors, warnings: findings.warnings };
 }
 
-function locate(index: PluginFileIndex): { dialect: MarketplaceDialect; path: string } | undefined {
-  for (const dialect of DIALECT_PRECEDENCE) {
-    const path = MARKETPLACE_LOCATIONS[dialect];
-    if (index.has(path)) return { dialect, path };
-  }
-  return undefined;
+/** Every marketplace file the tree carries, in the precedence. */
+function locateAll(index: PluginFileIndex): readonly LocatedFile[] {
+  return DIALECT_PRECEDENCE.map((dialect) => ({ dialect, path: MARKETPLACE_LOCATIONS[dialect] })).filter(({ path }) => index.has(path));
+}
+
+/**
+ * `present` summarised when its files do not all offer the same plugins
+ * from the same directories, a broken one counting as different; empty
+ * otherwise, and empty when none can be read, since there is then nothing to
+ * choose and the read itself says what is wrong.
+ */
+function differing(index: PluginFileIndex, present: readonly LocatedFile[]): readonly MarketplaceFileSummary[] {
+  if (present.length < 2) return [];
+  const reads = present.map((located) => ({ located, outcome: read(index, located, "tree", new MarketplaceFindings()) }));
+  const offers = new Set(reads.map(({ outcome }) => (outcome.ok ? offerKey(outcome.marketplace.plugins) : undefined)));
+  if (offers.size === 1) return [];
+  return reads.map(({ located, outcome }) => ({
+    path: located.path,
+    dialect: located.dialect,
+    ...(outcome.ok && { plugins: outcome.marketplace.plugins.length }),
+    problems: outcome.ok ? [] : outcome.errors.map((finding) => finding.message),
+  }));
+}
+
+/** What a file offers as one comparable string, the order it lists them in left out. */
+function offerKey(plugins: readonly MarketplaceEntry[]): string {
+  return JSON.stringify(plugins.map(({ name, dir }) => `${name}/${dir}`).sort());
 }
 
 function readObject(index: PluginFileIndex, path: string, findings: MarketplaceFindings): JsonObject | undefined {

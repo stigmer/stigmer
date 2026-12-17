@@ -38,13 +38,13 @@ export interface SourceRead {
 /** Opens a source; the store is agnostic of how (the hook binds the client and the fetch). */
 export type OpenSource = (source: MarketplaceSource) => Promise<OpenedMarketplace>;
 
-/** One string per source identity, so a re-added name with another repository reads again. */
+/** One string per source identity, so a re-added name with another repository, or another of its lists, reads again. */
 export function sourceKeyOf(source: MarketplaceSource): string {
   switch (source.type) {
     case "official":
       return "official";
     case "github":
-      return `github:${source.repo}@${source.ref ?? ""}`;
+      return `github:${source.repo}@${source.ref ?? ""}${source.file === undefined ? "" : `#${source.file}`}`;
     default: {
       const exhaustive: never = source;
       return exhaustive;

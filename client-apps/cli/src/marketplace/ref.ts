@@ -22,7 +22,7 @@ import {
   parseInstallRef as parseInstallRefText,
 } from "@stigmer/plugin-package/client";
 import { UsageError } from "../errors/index.js";
-import { type MarketplaceSource } from "./config.js";
+import { type AddedMarketplaceSource } from "./config.js";
 
 export { type InstallRef, formatInstallRef };
 
@@ -45,7 +45,7 @@ export function parseInstallRef(text: string): InstallRef {
 export function parseAddSource(
   text: string,
   cwd: string = process.cwd(),
-): Exclude<MarketplaceSource, { type: "official" }> {
+): AddedMarketplaceSource {
   if (text === "")
     throw new UsageError(`a marketplace source is required\n\n${ADD_SHAPE}`);
 

@@ -61,13 +61,21 @@ export type {
   MarketplaceDialect,
   MarketplaceEntry,
   MarketplaceErrorKind,
+  MarketplaceFileSummary,
   MarketplaceFinding,
   MarketplaceFindingKind,
   MarketplaceOwner,
   MarketplaceReadOutcome,
   MarketplaceWarningKind,
 } from "./marketplace/outcome.js";
-export { hasMarketplaceFile, readMarketplace, readMarketplaceFile } from "./marketplace/read-marketplace.js";
+export {
+  type ReadMarketplaceOptions,
+  hasMarketplaceFile,
+  isMarketplaceFilePath,
+  marketplaceFileChoices,
+  readMarketplace,
+  readMarketplaceFile,
+} from "./marketplace/read-marketplace.js";
 export { readPluginPackage } from "./read-plugin-package.js";
 export {
   ONE_SERVER_PLUGIN_PATHS,

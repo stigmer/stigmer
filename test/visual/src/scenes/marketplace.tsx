@@ -21,7 +21,7 @@ import { MARKETPLACES_STORAGE_KEY, MarketplaceCatalog, PageHeader } from "@stigm
 import { samples } from "@stigmer/react-sdk/test";
 import { countedFetch } from "../fake-server.ts";
 import { ORGANIZATION } from "../fixtures.ts";
-import { catalogueFetch, SERVER_RELEASE } from "../marketplace.ts";
+import { catalogueFetch, SERVER_RELEASE, withTwoListRepository } from "../marketplace.ts";
 import type { Drawing } from "./drawing.ts";
 
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
@@ -59,11 +59,14 @@ export interface MarketplaceExtras {
   readonly unreadableSource?: boolean;
   /** The server refuses the install, so the dialog says why. */
   readonly installRefused?: boolean;
+  /** GitHub serves a team repository whose two plugin lists differ, so Add source asks which one to read. */
+  readonly twoListRepository?: boolean;
 }
 
 /** The marketplace page, as the web console draws it; `catalogue` says whether the official catalogue could be read. */
 export function marketplaceScene(viewer: MarketplaceViewer, catalogue: "read" | "failed" = "read", extras: MarketplaceExtras = {}): Drawing {
-  const fetchImpl = countedFetch(catalogue === "read" ? catalogueFetch() : async () => new Response("the CDN did not answer", { status: 503 }));
+  const official = catalogue === "read" ? catalogueFetch() : async () => new Response("the CDN did not answer", { status: 503 });
+  const fetchImpl = countedFetch(extras.twoListRepository === true ? withTwoListRepository(official) : official);
   return {
     inOrganization: true,
     routes: (router) => {

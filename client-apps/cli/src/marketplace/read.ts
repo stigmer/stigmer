@@ -13,29 +13,62 @@ import { join } from "node:path";
 import {
   type Marketplace,
   type MarketplaceEntry,
+  type MarketplaceFileSummary,
   type MarketplaceFinding,
+  marketplaceFileChoices,
   readMarketplace,
 } from "@stigmer/plugin-package";
 import { UsageError } from "../errors/index.js";
 import { count, readPluginDirectory } from "../resources/plugin.js";
+import { type MarketplaceSource, describeSource } from "./config.js";
 
 export interface ReadMarketplaceTree {
   readonly root: string;
   readonly marketplace: Marketplace;
   /** The library's warnings: entries dropped, each with its own sentence. */
   readonly warnings: readonly MarketplaceFinding[];
+  /** The tree's other marketplace files, when nobody chose one and they offer other plugins. */
+  readonly otherFiles: readonly MarketplaceFileSummary[];
+}
+
+/** The marketplace files at `root` a person has to choose between; empty when there is nothing to ask. */
+export function marketplaceFilesToChoose(
+  root: string,
+): readonly MarketplaceFileSummary[] {
+  return marketplaceFileChoices(readPluginDirectory(root).files);
+}
+
+/** Read a known source's tree, opened at `root`, at the file it was added with. */
+export function readSourceTree(
+  root: string,
+  source: MarketplaceSource,
+): ReadMarketplaceTree {
+  return readMarketplaceTree(
+    root,
+    describeSource(source),
+    source.type === "official" ? undefined : source.file,
+  );
 }
 
 /** Read the tree at `root`; a marketplace the library refuses throws with every problem named. */
 export function readMarketplaceTree(
   root: string,
   describe: string = root,
+  file?: string,
 ): ReadMarketplaceTree {
   const directory = readPluginDirectory(root);
-  const outcome = readMarketplace(directory.files);
+  const outcome = readMarketplace(
+    directory.files,
+    file === undefined ? {} : { file },
+  );
   if (!outcome.ok)
     throw marketplaceRefusal(describe, outcome.errors, outcome.warnings);
-  return { root, marketplace: outcome.marketplace, warnings: outcome.warnings };
+  return {
+    root,
+    marketplace: outcome.marketplace,
+    warnings: outcome.warnings,
+    otherFiles: outcome.otherFiles,
+  };
 }
 
 /** The library's refusal as the CLI's one UsageError: every problem, then every warning. */

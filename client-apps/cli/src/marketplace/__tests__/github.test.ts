@@ -367,6 +367,23 @@ describe("peekGitHubMarketplace", () => {
     ]);
   });
 
+  it("reads the file the source was added with, not the first in the precedence, and never another in its place", async () => {
+    const list = (name: string) =>
+      JSON.stringify({ name: "acme", plugins: [{ name, source: name }] });
+    const serving = rawServing({
+      ".claude-plugin/marketplace.json": list("short"),
+      ".cursor-plugin/marketplace.json": list("long"),
+    });
+    const peek = await peekGitHubMarketplace(
+      { repo: "a/b", file: ".cursor-plugin/marketplace.json" },
+      serving,
+    );
+    expect(peek.ok && peek.peeked.marketplace.plugins[0]?.name).toBe("long");
+    expect(
+      await peekGitHubMarketplace({ repo: "a/b", file: "marketplace.json" }, serving),
+    ).toEqual({ ok: false, kind: "not-a-marketplace" });
+  });
+
   it("is not-a-marketplace when no location exists, and refused with the library's sentences when the file is broken", async () => {
     expect(await peekGitHubMarketplace({ repo: "a/b" }, rawServing({}))).toEqual({
       ok: false,

@@ -12,17 +12,21 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
+import { resetGitHubListingCache } from "../sources/github.js";
 import {
   type AddSourceOutcome,
   MARKETPLACES_STORAGE_KEY,
   OFFICIAL_MARKETPLACE_NAME,
   useMarketplaces,
 } from "../useMarketplaces.js";
-import { HOSTED_MARKETPLACE_NAME, HOSTED_REPO, hostedFetch } from "./fixtures/hosted-marketplace.js";
+import { CLAUDE_FILE, CURSOR_FILE, HOSTED_MARKETPLACE_NAME, HOSTED_REPO, hostedFetch, twoListMarketplaceFiles } from "./fixtures/hosted-marketplace.js";
 
 const BUILT_IN_NAMES = [OFFICIAL_MARKETPLACE_NAME];
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  resetGitHubListingCache();
+});
 afterEach(cleanup);
 
 describe("useMarketplaces", () => {
@@ -91,6 +95,25 @@ describe("useMarketplaces", () => {
     expect(result.current.remove("ghost")).toContain("no source named");
   });
 
+  it("does not record a repository whose lists differ until one is chosen, and remembers the chosen one", async () => {
+    const { fetchImpl } = hostedFetch(twoListMarketplaceFiles());
+    const { result } = renderHook(() => useMarketplaces({ fetchImpl }));
+    expect(await result.current.add(HOSTED_REPO)).toEqual({
+      ok: false,
+      message: `github.com/${HOSTED_REPO} has 2 plugin lists, and they offer different plugins. Choose the one to read.`,
+      choices: [
+        { path: CLAUDE_FILE, dialect: "claude", plugins: 1, problems: [] },
+        { path: CURSOR_FILE, dialect: "cursor", plugins: 2, problems: [] },
+      ],
+    });
+    expect(window.localStorage.getItem(MARKETPLACES_STORAGE_KEY)).toBeNull();
+
+    await act(async () => {
+      expect(await result.current.add(HOSTED_REPO, undefined, CURSOR_FILE)).toEqual({ ok: true, name: HOSTED_MARKETPLACE_NAME });
+    });
+    expect(result.current.marketplaces.at(-1)?.source).toEqual({ type: "github", repo: HOSTED_REPO, file: CURSOR_FILE });
+  });
+
   it("lists an entry it cannot read with its reason, never silently, and lets the built-in win a remembered name", () => {
     window.localStorage.setItem(
       MARKETPLACES_STORAGE_KEY,
@@ -99,6 +122,7 @@ describe("useMarketplaces", () => {
         [OFFICIAL_MARKETPLACE_NAME]: { type: "github", repo: "someone/fork" },
         broken: { type: "local", path: "/tmp" },
         typeless: {},
+        elsewhere: { type: "github", repo: "a/b", file: "../secrets.json" },
       }),
     );
     const { result } = renderHook(() => useMarketplaces());
@@ -107,6 +131,11 @@ describe("useMarketplaces", () => {
     expect(result.current.unreadable).toEqual([
       { name: "broken", reason: "unknown type 'local' (expected 'github')" },
       { name: "typeless", reason: "no 'type' (expected 'github')" },
+      {
+        name: "elsewhere",
+        reason:
+          "'file' must be one of marketplace.json, .claude-plugin/marketplace.json, .cursor-plugin/marketplace.json, .agents/plugins/marketplace.json",
+      },
     ]);
   });
 

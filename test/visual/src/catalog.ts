@@ -161,6 +161,7 @@ export type SceneId =
   | "marketplace-install"
   | "marketplace-upload"
   | "marketplace-source-unreadable"
+  | "marketplace-choose-list"
   | "marketplace-install-refused"
   | `session-${SessionSceneName}`
   | `story-${StorySceneName}`
@@ -2103,6 +2104,18 @@ const LISTED: readonly Scene[] = [
   { id: "marketplace-install", title: "Marketplace: Install Notion asked first, in the install dialog", widths: ["desktop", "narrow"], opens: "Install notion" },
   { id: "marketplace-upload", title: "Marketplace: the Upload a plugin dialog", widths: ["desktop"], opens: "Upload a plugin" },
   { id: "marketplace-source-unreadable", title: "Marketplace: a team source that can't be read, beside the official catalogue", widths: ["desktop"] },
+  {
+    id: "marketplace-choose-list",
+    title: "Marketplace: Add source asks which of a repository's two plugin lists to read",
+    widths: ["desktop", "narrow"],
+    opens: [
+      "Manage sources",
+      { press: "Add your own catalogue", role: "group" },
+      { fill: "GitHub repository", with: "acme/plugins" },
+      "Add source",
+      { press: "Cursor's list, 12 plugins", role: "radio" },
+    ],
+  },
   {
     id: "marketplace-install-refused",
     title: "Marketplace: Install Notion refused by the server, said in its dialog",

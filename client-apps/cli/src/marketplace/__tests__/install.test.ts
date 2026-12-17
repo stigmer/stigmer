@@ -11,9 +11,12 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zipSync } from "fflate";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { preparePluginPush } from "../../resources/plugin.js";
-import { writeCursorMarketplace } from "../__fixtures__/cursor-marketplace.js";
+import {
+  writeCursorMarketplace,
+  writeTwoListMarketplace,
+} from "../__fixtures__/cursor-marketplace.js";
 import { type MarketplaceListing, OFFICIAL_MARKETPLACE } from "../config.js";
 import { assertVersion, locateEntry, prepareEntry } from "../install.js";
 import { readMarketplaceTree } from "../read.js";
@@ -134,6 +137,50 @@ describe("locateEntry", () => {
     await expect(
       locateEntry(parseInstallRef("nowhere/warmer"), listing(local)),
     ).rejects.toThrow(/no marketplace named 'nowhere' is configured/);
+  });
+
+  it("reads the file a source was added with, and says which lists were not read when nobody chose", async () => {
+    const twoLists = mkdtempSync(join(tmpdir(), "stigmer-two-lists-"));
+    onTestFinished(() => rmSync(twoLists, { recursive: true, force: true }));
+    writeTwoListMarketplace(twoLists);
+    const unasked = {
+      name: "acme-plugins",
+      source: { type: "local", path: twoLists } as const,
+    };
+    await expect(
+      locateEntry(parseInstallRef("acme-plugins/codeforge"), listing(unasked)),
+    ).rejects.toThrow(
+      /does not offer a plugin named 'codeforge'[\s\S]*carries plugin lists that were not read:\n  - Cursor's list, 2 plugins/,
+    );
+    const chosen = {
+      name: "acme-plugins",
+      source: {
+        type: "local",
+        path: twoLists,
+        file: ".cursor-plugin/marketplace.json",
+      } as const,
+    };
+    const located = await locateEntry(
+      parseInstallRef("acme-plugins/codeforge"),
+      listing(chosen),
+    );
+    expect(located.tree.marketplace.plugins).toHaveLength(2);
+    located.open.dispose();
+  });
+
+  it("names the chosen file once when a bare search finds it broken", async () => {
+    const file = ".cursor-plugin/marketplace.json";
+    const chosen = {
+      name: "chosen",
+      source: { type: "github", repo: "a/b", file } as const,
+    };
+    await expect(
+      locateEntry(parseInstallRef("warmer"), listing(chosen), {
+        fetchImpl: servingZipOf({ [file]: "{ oops" }),
+      }),
+    ).rejects.toThrow(
+      /^github\.com\/a\/b, reading \.cursor-plugin\/marketplace\.json: not a marketplace this CLI can read/,
+    );
   });
 
   it("searches a bare name across every marketplace and lands in the one holder, disposing the rest", async () => {

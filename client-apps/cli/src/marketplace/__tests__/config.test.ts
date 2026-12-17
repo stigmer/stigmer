@@ -145,6 +145,31 @@ describe("addMarketplace and removeMarketplace", () => {
     expect(readFileSync(configPath(), "utf8")).not.toContain("marketplaces");
   });
 
+  it("remembers the chosen marketplace file on either kind of source, and says it wherever the source is named", () => {
+    const file = ".cursor-plugin/marketplace.json";
+    addMarketplace("acme", { type: "github", repo: "acme/plugins", file });
+    addMarketplace("team", { type: "local", path: "/srv/plugins", file });
+    const added = listMarketplaces().known.slice(BUILT_IN_NAMES.length);
+    expect(added.map((m) => m.source)).toEqual([
+      { type: "github", repo: "acme/plugins", file },
+      { type: "local", path: "/srv/plugins", file },
+    ]);
+    expect(added.map((m) => describeSource(m.source))).toEqual([
+      `github.com/acme/plugins, reading ${file}`,
+      `/srv/plugins, reading ${file}`,
+    ]);
+  });
+
+  it("cannot read an entry whose file is none of the four locations, and says which they are", () => {
+    for (const file of ["../secrets.json", 7 as unknown as string]) {
+      expect(narrowEntry({ type: "github", repo: "a/b", file })).toEqual({
+        ok: false,
+        reason:
+          "'file' must be one of marketplace.json, .claude-plugin/marketplace.json, .cursor-plugin/marketplace.json, .agents/plugins/marketplace.json",
+      });
+    }
+  });
+
   it("keeps the rest of the config and an unreadable entry across a save", () => {
     writeConfig(
       "backends:\n  cloud:\n    type: cloud\n    token: t\ncurrent_backend: cloud\nmarketplaces:\n  broken:\n    type: gitlab\n",

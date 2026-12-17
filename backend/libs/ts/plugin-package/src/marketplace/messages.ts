@@ -27,6 +27,7 @@ const locationList = Object.values(MARKETPLACE_LOCATIONS)
 
 const ERROR_MESSAGES: Readonly<Record<MarketplaceErrorKind, Sentence>> = {
   "marketplace-not-found": () => `no marketplace file found: expected one of ${locationList}`,
+  "marketplace-file-missing": (c) => `the marketplace file ${q(c.path)} is not in this tree, which carries ${c.detail ?? "another"}`,
   "marketplace-too-large": (c) => `${q(c.path)} is ${c.subject ?? ""} bytes, above the ${c.detail ?? ""} byte cap for a marketplace file`,
   "marketplace-unreadable": (c) => `${q(c.path)} is not a readable marketplace file: ${c.detail ?? "parse error"}`,
   "marketplace-field-type": (c) => `${q(c.path)} field ${q(c.subject)} must be ${c.detail ?? "of another type"}`,

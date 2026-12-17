@@ -10,7 +10,10 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { load } from "../../config/index.js";
 import { classify, ExitCode } from "../../errors/index.js";
-import { writeCursorMarketplace } from "../../marketplace/__fixtures__/cursor-marketplace.js";
+import {
+  writeCursorMarketplace,
+  writeTwoListMarketplace,
+} from "../../marketplace/__fixtures__/cursor-marketplace.js";
 import { buildProgram } from "../../program.js";
 
 let home: string;
@@ -119,6 +122,75 @@ describe("marketplace add", () => {
     expect(load().marketplaces?.["cursor-plugins"]).toBeDefined();
     await run("add", fixture);
     expect((await run("add", fixture)).message).toMatch(/already configured/);
+  });
+});
+
+describe("a source whose marketplace files offer different plugins", () => {
+  const CLAUDE = ".claude-plugin/marketplace.json";
+  const CURSOR = ".cursor-plugin/marketplace.json";
+  beforeEach(() => writeTwoListMarketplace(fixture));
+
+  it("is not added off a terminal: the refusal names each list with its count and the flag that picks one", async () => {
+    const outcome = await run("add", fixture);
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(outcome.message).toBe(
+      [
+        `${fixture} has 2 plugin lists, and they offer different plugins`,
+        "",
+        `  - Claude Code's list, 1 plugin (${CLAUDE})`,
+        `  - Cursor's list, 2 plugins (${CURSOR})`,
+        "",
+        `Name the one to read: stigmer marketplace add ${fixture} --file <file>`,
+      ].join("\n"),
+    );
+    expect(load().marketplaces).toBeUndefined();
+  });
+
+  it("is added with --file, remembers it, and reads that list from then on", async () => {
+    const added = await run("add", fixture, "--file", CURSOR, "--json");
+    expect(added.exitCode).toBe(ExitCode.Success);
+    expect(JSON.parse(added.stdout).data).toEqual({
+      name: "acme-plugins",
+      source: { type: "local", path: fixture, file: CURSOR },
+      plugins: 2,
+    });
+    expect(load().marketplaces?.["acme-plugins"]).toEqual({
+      type: "local",
+      path: fixture,
+      file: CURSOR,
+    });
+
+    const shown = JSON.parse(
+      (await run("show", "acme-plugins", "--json")).stdout,
+    );
+    expect(shown.data.marketplace.path).toBe(CURSOR);
+    expect(shown.data.plugins).toHaveLength(2);
+    expect(shown.data.otherFiles).toEqual([]);
+  });
+
+  it("refuses a --file the source does not carry, naming the ones it does", async () => {
+    const outcome = await run("add", fixture, "--file", "plugins.json");
+    expect(outcome.exitCode).toBe(ExitCode.Usage);
+    expect(outcome.message).toContain(
+      `the marketplace file 'plugins.json' is not in this tree, which carries '${CLAUDE}', '${CURSOR}'`,
+    );
+    expect(load().marketplaces).toBeUndefined();
+  });
+
+  it("added before the question existed, keeps reading the same list, and show says what it passed over and how to switch", async () => {
+    const { save } = await import("../../config/index.js");
+    save({
+      ...load(),
+      marketplaces: { old: { type: "local", path: fixture } },
+    });
+    const shown = await run("show", "old");
+    expect(shown.exitCode).toBe(ExitCode.Success);
+    expect(shown.stderr).toContain("Marketplace 'old' offers 1 plugin");
+    expect(shown.stderr).toContain("Other plugin lists here, not read");
+    expect(shown.stderr).toContain(`Cursor's list, 2 plugins (${CURSOR})`);
+    expect(shown.stderr).toContain(
+      `stigmer marketplace remove old, then stigmer marketplace add ${fixture} --file <file>`,
+    );
   });
 });
 

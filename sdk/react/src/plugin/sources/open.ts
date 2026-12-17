@@ -30,7 +30,7 @@ export async function openMarketplaceSource(
       return openMarketplace(await openOfficialTree(info.version, fetchImpl));
     }
     case "github":
-      return openMarketplace(await openGitHubTree(source, fetchImpl));
+      return openMarketplace(await openGitHubTree(source, fetchImpl), source);
     default: {
       const exhaustive: never = source;
       throw new Error(`unknown marketplace source ${JSON.stringify(exhaustive)}`);

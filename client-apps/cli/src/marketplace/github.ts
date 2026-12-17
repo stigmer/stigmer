@@ -75,6 +75,8 @@ export interface GitHubTreeSource {
   readonly repo: string;
   /** Branch, tag or commit; the default branch when absent. */
   readonly ref?: string;
+  /** The marketplace file the source was added with; every location is tried when absent. */
+  readonly file?: string;
 }
 
 export interface FetchGitHubTreeOptions {
@@ -116,9 +118,9 @@ export type PeekOutcome =
     };
 
 /**
- * Read only the marketplace file of a GitHub source. The four locations are
- * tried in the library's precedence and the first that exists is read as
- * declared (`readMarketplaceFile`: the tree is not consulted). Network and
+ * Read only the marketplace file of a GitHub source: the one it was added
+ * with, or the first that exists of the four locations in the library's
+ * precedence, read as declared (`readMarketplaceFile`: the tree is not consulted). Network and
  * server faults throw a `CliExitError` naming the repository, as the
  * zipball download does; a 404 at every location is the `not-a-marketplace`
  * outcome, not an error, because a bare-name search must say which sources
@@ -128,7 +130,11 @@ export async function peekGitHubMarketplace(
   source: GitHubTreeSource,
   fetchImpl: typeof globalThis.fetch = globalThis.fetch,
 ): Promise<PeekOutcome> {
-  for (const location of Object.values(MARKETPLACE_LOCATIONS)) {
+  const locations =
+    source.file === undefined
+      ? Object.values(MARKETPLACE_LOCATIONS)
+      : [source.file];
+  for (const location of locations) {
     const bytes = await fetchRawFile(source, location, fetchImpl);
     if (bytes === undefined) continue;
     const outcome = readMarketplaceFile(

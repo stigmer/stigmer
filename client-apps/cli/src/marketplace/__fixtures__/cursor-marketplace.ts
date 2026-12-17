@@ -67,3 +67,18 @@ export function writeCursorMarketplace(root: string): void {
     }),
   );
 }
+
+export const SHORT_CLAUDE_FILE = ".claude-plugin/marketplace.json";
+
+/** The same tree with a Claude Code list of `warmer` alone beside Cursor's two: the files offer different plugins. */
+export function writeTwoListMarketplace(root: string): void {
+  writeCursorMarketplace(root);
+  mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+  writeFileSync(
+    join(root, SHORT_CLAUDE_FILE),
+    JSON.stringify({
+      name: CURSOR_MARKETPLACE_NAME,
+      plugins: [{ name: "warmer", source: "./warmer" }],
+    }),
+  );
+}

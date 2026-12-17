@@ -101,6 +101,8 @@ export interface MarketplaceEntryConfig {
   ref?: string;
   /** Absolute directory for `type: local`. */
   path?: string;
+  /** The marketplace file to read, when the source carries several; the reader's precedence when absent. */
+  file?: string;
 }
 
 export interface Config {

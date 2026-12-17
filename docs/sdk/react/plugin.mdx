@@ -292,7 +292,7 @@ function useMarketplaces(options?: UseMarketplacesOptions): UseMarketplacesRetur
 
 <TypeTable
   type={{
-    add: { type: "(sourceText: string, name?: string) => Promise<AddSourceOutcome>", description: "Read a GitHub source and remember it. The name is the marketplace file's own unless `name` is given; a reserved or taken name, a text that is not a GitHub source, and a repository that is not a marketplace are refused with their sentences." },
+    add: { type: "(sourceText: string, name?: string, file?: string) => Promise<AddSourceOutcome>", description: "Read a GitHub source and remember it. The name is the marketplace file's own unless `name` is given; a reserved or taken name, a text that is not a GitHub source, and a repository that is not a marketplace are refused with their sentences. A repository whose marketplace files offer different plugins comes back with `choices` until `file` names one." },
     isBuiltIn: { type: "(name: string) => boolean", description: "Whether `name` is a source the user may neither add over nor remove." },
     marketplaces: { type: "readonly KnownMarketplace[]", description: "The built-in source first, then the remembered ones in the order they were added." },
     parseSource: { type: "(sourceText: string) => GitHubSourceOutcome", description: "Parse a source the user typed without adding it, for live validation in a form." },
@@ -821,7 +821,7 @@ The `Plugin`, `Installs`, `Warnings` and `Not installed` blocks, then the relati
 
 <TypeTable
   type={{
-    add: { type: "(sourceText: string, name?: string) => Promise<AddSourceOutcome>", description: "", required: true },
+    add: { type: "(sourceText: string, name?: string, file?: string) => Promise<AddSourceOutcome>", description: "", required: true },
     isBuiltIn: { type: "(name: string) => boolean", description: "", required: true },
     marketplaces: { type: "readonly KnownMarketplace[]", description: "", required: true },
     onClose: { type: "() => void", description: "", required: true },
@@ -1236,7 +1236,7 @@ function describeOrigin(origin: InstallOrigin): string
 
 ### describeSource
 
-How a source is named in a list row: "built in" for the official catalogue, the repository for a GitHub one.
+How a source is named in a list row: "built in" for the official catalogue, the repository for a GitHub one, with the list chosen in it.
 
 ```tsx
 function describeSource(source: MarketplaceSource): string
@@ -1463,6 +1463,15 @@ function looksLikeDroppedDotfiles(phase: PluginUploadPhase): boolean
 The caps a hosted tree must fit under; each refusal names the one it hit.
 
 
+### marketplaceFilesToChoose
+
+The marketplace files in `tree` a person has to choose between; empty when there is nothing to ask.
+
+```tsx
+function marketplaceFilesToChoose(tree: MarketplaceTree): Promise<readonly MarketplaceFileSummary[]>
+```
+
+
 ### MARKETPLACES_STORAGE_KEY
 
 The storage key; the version suffix changes when the entry shape does.
@@ -1585,6 +1594,7 @@ A marketplace read from a hosted tree, with the tree kept for the install that f
 <TypeTable
   type={{
     marketplace: { type: "Marketplace", description: "", required: true },
+    otherFiles: { type: "readonly MarketplaceFileSummary[]", description: "The tree's other marketplace files, when nobody chose one and they offer other plugins." },
     tree: { type: "MarketplaceTree", description: "", required: true, typeDescriptionLink: "#marketplacetree" },
     warnings: { type: "readonly MarketplaceFinding[]", description: "Entries the reader dropped, each with its own sentence (`entry-not-a-plugin` and the rest).", required: true },
   }}
@@ -1605,8 +1615,17 @@ function openGitHubTree(source: GitHubMarketplaceSource, fetchImpl: (input: URL 
 Read the catalogue a tree carries.
 
 ```tsx
-function openMarketplace(tree: MarketplaceTree): Promise<OpenedMarketplace>
+function openMarketplace(tree: MarketplaceTree, options?: OpenMarketplaceOptions): Promise<OpenedMarketplace>
 ```
+
+
+### OpenMarketplaceOptions
+
+<TypeTable
+  type={{
+    file: { type: "string", description: "The marketplace file to read, tree-relative, when the person chose one; the reader's precedence when absent." },
+  }}
+/>
 
 
 ### openMarketplaceSource
@@ -1773,7 +1792,7 @@ function rememberPluginPicks(org: string, refs: readonly ResourceRef[]): void
 
 ### sourceKeyOf
 
-One string per source identity, so a re-added name with another repository reads again.
+One string per source identity, so a re-added name with another repository, or another of its lists, reads again.
 
 ```tsx
 function sourceKeyOf(source: MarketplaceSource): string

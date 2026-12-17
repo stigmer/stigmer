@@ -9,6 +9,11 @@
 // itself unless `--name` says otherwise. Nothing is cached; `show` reads the
 // source every time and says so in its docs.
 //
+// A source can carry several marketplace files that offer different plugins
+// (Cursor's repository lists hundreds for Cursor and two for Claude Code).
+// `add` then asks which one to read, and off a terminal refuses toward
+// `--file`, so a short list is never taken for the whole catalogue.
+//
 // Heavy modules load lazily inside the action so `--help` stays fast.
 
 import type { Command } from "commander";
@@ -17,6 +22,7 @@ import { addResultFlags, resultFormat } from "./shared.js";
 
 interface AddFlags extends OutputFlags {
   name?: string;
+  file?: string;
 }
 
 export function registerMarketplace(program: Command): void {
@@ -34,6 +40,10 @@ export function registerMarketplace(program: Command): void {
     .option(
       "--name <name>",
       "the name to install from (defaults to the name the marketplace file gives itself)",
+    )
+    .option(
+      "--file <file>",
+      "the marketplace file to read, when the source carries several that offer different plugins",
     )
     .action((source: string, options: AddFlags) => runAdd(source, options));
   addResultFlags(add);
@@ -73,22 +83,34 @@ async function runAdd(source: string, flags: AddFlags): Promise<void> {
 
   // Read before recording: an entry that cannot be read is a mistake caught
   // now, not on the first install, and the file's own name is the default.
-  const { name, offered } = await m.withMarketplace(parsed, (open) => {
-    const tree = m.readMarketplaceTree(open.root, m.describeSource(parsed));
-    return {
-      name: flags.name ?? tree.marketplace.name,
-      offered: tree.marketplace.plugins.length,
-    };
-  });
-  m.addMarketplace(name, parsed);
+  const { name, offered, added } = await m.withMarketplace(
+    parsed,
+    async (open) => {
+      const file =
+        flags.file ??
+        (await m.chooseMarketplaceFile(
+          parsed,
+          m.marketplaceFilesToChoose(open.root),
+          format,
+        ));
+      const added = { ...parsed, ...(file !== undefined && { file }) };
+      const tree = m.readSourceTree(open.root, added);
+      return {
+        name: flags.name ?? tree.marketplace.name,
+        offered: tree.marketplace.plugins.length,
+        added,
+      };
+    },
+  );
+  m.addMarketplace(name, added);
 
   const result = CommandResult.success(
-    `Added source '${name}' (${m.describeSource(parsed)}), offering ${offered} plugin${offered === 1 ? "" : "s"}`,
+    `Added source '${name}' (${m.describeSource(added)}), offering ${offered} plugin${offered === 1 ? "" : "s"}`,
   );
   result.hint(`See what it offers with: stigmer marketplace show ${name}`);
   result.hint(`Install from it with:     stigmer install ${name}/<plugin>`);
   renderResult(
-    result.withData({ name, source: parsed, plugins: offered }),
+    result.withData({ name, source: added, plugins: offered }),
     format,
   );
 }
@@ -111,10 +133,7 @@ async function runShow(name: string, flags: OutputFlags): Promise<void> {
     );
   }
   const result = await m.withMarketplace(marketplace.source, (open) => {
-    const tree = m.readMarketplaceTree(
-      open.root,
-      m.describeSource(marketplace.source),
-    );
+    const tree = m.readSourceTree(open.root, marketplace.source);
     return m.renderMarketplaceShow(marketplace, tree, m.inspectEntries(tree));
   });
   renderResult(result, format);
