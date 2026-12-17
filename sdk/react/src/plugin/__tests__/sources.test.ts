@@ -20,7 +20,15 @@ import { githubAvatarUrl, githubOwner, openGitHubTree, resetGitHubListingCache }
 import { OFFICIAL_PUBLISHER, openOfficialTree } from "../sources/official.js";
 import { PluginReadRefusal, findEntry, openMarketplace, prepareEntry } from "../sources/read.js";
 import { MARKETPLACE_TREE_LIMITS, MarketplaceSourceError } from "../sources/types.js";
-import { HOSTED_COMMIT, HOSTED_REPO, hostedFetch, hostedMarketplaceFiles } from "./fixtures/hosted-marketplace.js";
+import {
+  CLAUDE_FILE,
+  CURSOR_FILE,
+  HOSTED_COMMIT,
+  HOSTED_REPO,
+  hostedFetch,
+  hostedMarketplaceFiles,
+  twoListMarketplaceFiles,
+} from "./fixtures/hosted-marketplace.js";
 
 const SOURCE = { type: "github", repo: HOSTED_REPO } as const;
 const encoder = new TextEncoder();
@@ -74,6 +82,20 @@ describe("openMarketplace", () => {
     expect(opened.warnings.map((w) => w.subject)).toEqual(["ghost"]);
     const rawReads = requests.filter((r) => r.url.includes("raw.githubusercontent.com"));
     expect(rawReads.map((r) => r.url.split(`${HOSTED_COMMIT}/`)[1])).toEqual([".cursor-plugin/marketplace.json"]);
+  });
+
+  it("fetches and reads only the file the source was added with, and names the others only when nobody chose", async () => {
+    const { fetchImpl, requests } = hostedFetch(twoListMarketplaceFiles());
+    const tree = await openGitHubTree(SOURCE, fetchImpl);
+    const chosen = await openMarketplace(tree, { file: CURSOR_FILE });
+    expect(chosen.marketplace.plugins).toHaveLength(2);
+    expect(chosen.otherFiles).toEqual([]);
+    const rawReads = requests.filter((r) => r.url.includes("raw.githubusercontent.com"));
+    expect(rawReads.map((r) => r.url.split(`${HOSTED_COMMIT}/`)[1])).toEqual([CURSOR_FILE]);
+
+    const unasked = await openMarketplace(tree);
+    expect(unasked.marketplace.path).toBe(CLAUDE_FILE);
+    expect(unasked.otherFiles?.map((other) => [other.path, other.plugins])).toEqual([[CURSOR_FILE, 2]]);
   });
 
   it("refuses a tree with no marketplace file, quoting the library's sentence", async () => {

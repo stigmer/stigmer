@@ -53,10 +53,14 @@ installed from here (with the reason for each). Under **Add your own catalogue**
 it takes a repository you or your company publish with a marketplace file: type
 it as `owner/repo`, `owner/repo@ref` or the URL a browser shows, and choose
 **Add source**. The repository is read before it is added, and the source takes
-the name its marketplace file gives itself unless you type one. The official
-catalogue cannot be removed; a source you added can. The list is this browser's,
-exactly as the CLI's is this machine's (`marketplaces` in
-`~/.stigmer/config.yaml`): nothing about a source reaches the server.
+the name its marketplace file gives itself unless you type one. When the
+repository carries several plugin lists that offer different plugins, one
+written for Cursor and one for Claude Code for example, the console asks which
+one you want, each with the number of plugins it offers; choose one, then **Add
+source** again. The official catalogue cannot be removed; a source you added
+can. The list is this browser's, exactly as the CLI's is this machine's
+(`marketplaces` in `~/.stigmer/config.yaml`): nothing about a source reaches the
+server.
 
 ## Upload a plugin from your computer
 

@@ -350,13 +350,14 @@ on offer by default.
   entry in the sidebar; "Manage sources", beside the chips, lists the sources
   and, under "Add your own catalogue", adds or removes your own. Nothing is
   installed from a source unasked.
-- **File structure**: a source's marketplace file is in one of four locations,
-  read in this precedence: `marketplace.json` (Stigmer's own),
-  `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`,
-  `.agents/plugins/marketplace.json`. Each entry is a `name` and a `source`
-  naming a folder in the tree. A field that names entries to install unasked
-  (Codex's `INSTALLED_BY_DEFAULT`, the `defaults` list of older Stigmer files)
-  is read past.
+- **File structure**: a source's marketplace file is in one of four locations:
+  `marketplace.json` (Stigmer's own), `.claude-plugin/marketplace.json`,
+  `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`. When a
+  source carries several that offer different plugins, the person adding it
+  chooses which one is read; otherwise the first in that order is. Each entry is
+  a `name` and a `source` naming a folder in the tree. A field that names
+  entries to install unasked (Codex's `INSTALLED_BY_DEFAULT`, the `defaults`
+  list of older Stigmer files) is read past.
 - **What it is not**: the Marketplace does not know where an installed plugin
   came from. Nothing on the server records the source, so installing `thermos`
   from a second source upgrades the `thermos` from the first: a plugin is

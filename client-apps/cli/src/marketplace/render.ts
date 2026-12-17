@@ -5,12 +5,14 @@
 // same kind of thing: client-side configuration, not a server collection.
 
 import { readPluginPackage } from "@stigmer/plugin-package";
+import { describeMarketplaceFile } from "@stigmer/plugin-package/client";
 import { CommandResult } from "../output/index.js";
 import { count, readPluginDirectory } from "../resources/plugin.js";
 import {
   type KnownMarketplace,
   type MarketplaceListing,
   describeSource,
+  sourceArgument,
 } from "./config.js";
 import { type ReadMarketplaceTree, entryDirectory } from "./read.js";
 
@@ -131,6 +133,15 @@ export function renderMarketplaceShow(
     const section = result.addSection("Not offered");
     for (const warning of tree.warnings) section.item(warning.message);
   }
+  const { source } = marketplace;
+  if (tree.otherFiles.length > 0 && source.type !== "official") {
+    const section = result.addSection("Other plugin lists here, not read");
+    for (const file of tree.otherFiles)
+      section.item(describeMarketplaceFile(file));
+    result.hint(
+      `Read another list with: stigmer marketplace remove ${marketplace.name}, then stigmer marketplace add ${sourceArgument(source)} --file <file>`,
+    );
+  }
   result.hint(`Install one with: stigmer install ${marketplace.name}/<plugin>`);
   return result.withData({
     marketplace: {
@@ -147,5 +158,6 @@ export function renderMarketplaceShow(
     },
     plugins: entries,
     warnings: tree.warnings,
+    otherFiles: tree.otherFiles,
   });
 }

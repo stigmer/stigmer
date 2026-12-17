@@ -34,6 +34,7 @@ import {
   isBuiltInMarketplaceName,
   isOwnerRepo,
 } from "@stigmer/plugin-package/client";
+import { MARKETPLACE_LOCATIONS, isMarketplaceFilePath } from "@stigmer/plugin-package";
 import { UsageError } from "../errors/index.js";
 import { isStandalone } from "../runtime.js";
 
@@ -45,8 +46,14 @@ export type MarketplaceSource =
   | { readonly type: "official" }
   /** A public GitHub repository, fetched as a zipball of `ref` (the default branch when absent); the console reads the same record. */
   | GitHubMarketplaceSource
-  /** A directory on this machine, stored absolute. */
-  | { readonly type: "local"; readonly path: string };
+  /** A directory on this machine, stored absolute; `file` as on a GitHub source. */
+  | { readonly type: "local"; readonly path: string; readonly file?: string };
+
+/** A source a user adds: every kind but the built-in catalogue. */
+export type AddedMarketplaceSource = Exclude<
+  MarketplaceSource,
+  { type: "official" }
+>;
 
 /** A marketplace the CLI can act on. */
 export interface KnownMarketplace {
@@ -180,6 +187,16 @@ type NarrowedEntry =
 
 /** The loose on-disk entry as a source, or the reason it is not one. */
 export function narrowEntry(entry: MarketplaceEntryConfig): NarrowedEntry {
+  if (
+    entry.file !== undefined &&
+    (typeof entry.file !== "string" || !isMarketplaceFilePath(entry.file))
+  ) {
+    return {
+      ok: false,
+      reason: `'file' must be one of ${Object.values(MARKETPLACE_LOCATIONS).join(", ")}`,
+    };
+  }
+  const file = entry.file !== undefined && { file: entry.file };
   switch (entry.type) {
     case "github": {
       if (typeof entry.repo !== "string" || !isOwnerRepo(entry.repo)) {
@@ -200,6 +217,7 @@ export function narrowEntry(entry: MarketplaceEntryConfig): NarrowedEntry {
           type: "github",
           repo: entry.repo,
           ...(entry.ref !== undefined && { ref: entry.ref }),
+          ...file,
         },
       };
     }
@@ -207,7 +225,7 @@ export function narrowEntry(entry: MarketplaceEntryConfig): NarrowedEntry {
       if (typeof entry.path !== "string" || entry.path === "") {
         return { ok: false, reason: "type 'local' needs 'path: <directory>'" };
       }
-      return { ok: true, source: { type: "local", path: entry.path } };
+      return { ok: true, source: { type: "local", path: entry.path, ...file } };
     }
     case undefined:
       return { ok: false, reason: "no 'type' (expected 'github' or 'local')" };
@@ -220,17 +238,19 @@ export function narrowEntry(entry: MarketplaceEntryConfig): NarrowedEntry {
 }
 
 function toEntry(
-  source: Exclude<MarketplaceSource, { type: "official" }>,
+  source: AddedMarketplaceSource,
 ): MarketplaceEntryConfig {
+  const file = source.file !== undefined && { file: source.file };
   switch (source.type) {
     case "github":
       return {
         type: "github",
         repo: source.repo,
         ...(source.ref !== undefined && { ref: source.ref }),
+        ...file,
       };
     case "local":
-      return { type: "local", path: source.path };
+      return { type: "local", path: source.path, ...file };
     default: {
       const exhaustive: never = source;
       return exhaustive;
@@ -238,18 +258,28 @@ function toEntry(
   }
 }
 
-/** One sentence naming where a source comes from, for lists and sentences. */
+/** One phrase naming where a source comes from, and the file chosen in it, for lists and sentences. */
 export function describeSource(source: MarketplaceSource): string {
   switch (source.type) {
     case "official":
       return "built in";
     case "github":
-      return describeGitHubSource(source);
+      return describeGitHubSource(source) + readingFile(source.file);
     case "local":
-      return source.path;
+      return source.path + readingFile(source.file);
     default: {
       const exhaustive: never = source;
       return exhaustive;
     }
   }
+}
+
+function readingFile(file: string | undefined): string {
+  return file === undefined ? "" : `, reading ${file}`;
+}
+
+/** The source as `marketplace add` takes it, for the commands a hint names. */
+export function sourceArgument(source: AddedMarketplaceSource): string {
+  if (source.type === "local") return source.path;
+  return source.ref === undefined ? source.repo : `${source.repo}@${source.ref}`;
 }

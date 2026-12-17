@@ -100,6 +100,19 @@ is the one the marketplace file gives itself; pass `--name <name>` to choose
 your own. Pin a branch, tag or commit with `owner/repo@ref`; without one, the
 repository's default branch is read.
 
+Some repositories carry several plugin lists, one for each client they support.
+When the lists offer different plugins, `stigmer marketplace add` names each one
+with the number of plugins it offers and asks which to read. In a script, where
+nobody can answer, it stops and names the lists; pass the one you want with
+`--file`:
+
+```bash
+stigmer marketplace add cursor/plugins --file .cursor-plugin/marketplace.json
+```
+
+[The marketplace file](/docs/plugins/marketplace-file#several-files-in-one-tree)
+says when Stigmer asks and what it remembers.
+
 A marketplace on your own machine is a directory:
 
 ```bash

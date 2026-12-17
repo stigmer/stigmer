@@ -317,6 +317,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "marketplace-install": () => marketplaceScene("admin"),
   "marketplace-upload": () => marketplaceScene("admin"),
   "marketplace-source-unreadable": () => marketplaceScene("admin", "read", { unreadableSource: true }),
+  "marketplace-choose-list": () => marketplaceScene("admin", "read", { twoListRepository: true }),
   "marketplace-install-refused": () => marketplaceScene("admin", "read", { installRefused: true }),
   "session-waiting-for-sandbox": () => sessionScene("waiting-for-sandbox", { inspector: true }),
   "session-thinking": () => sessionScene("thinking", { inspector: true }),

@@ -19,22 +19,34 @@
  * storefront can act on a vendor's marketplace file; the person who can,
  * or who wonders where a plugin went, opens this dialog.
  *
+ * A repository can carry several plugin lists that offer different plugins
+ * (one written for Cursor, one for Claude Code). The form then asks which to
+ * read, each with how many plugins it offers, and remembers the answer; a
+ * source added before it asked says on its row what it is not showing.
+ *
  * A form dialog: no light dismiss on the backdrop, so a stray click never
  * discards a half-typed repository.
  */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
-import { GITHUB_SOURCE_SHAPE, describeGitHubSource } from "@stigmer/plugin-package/client";
+import type { MarketplaceFileSummary } from "@stigmer/plugin-package";
+import {
+  GITHUB_SOURCE_SHAPE,
+  MARKETPLACE_DIALECT_NAMES,
+  describeGitHubSource,
+  describeMarketplaceFile,
+  marketplaceFileOffer,
+} from "@stigmer/plugin-package/client";
 
 import { Button } from "../button/Button.js";
 import { DialogBody, DialogFooter, DialogHeader, DialogShell } from "../internal/DialogShell.js";
-import { UNSTYLED_LIST } from "../internal/element-resets.js";
+import { UNSTYLED_FIELDSET, UNSTYLED_LIST } from "../internal/element-resets.js";
 import { SourceMark } from "./SourceMark.js";
 import type { SourceRead } from "./catalog-store.js";
 import type { KnownMarketplace, MarketplaceSource } from "./sources/types.js";
 import type { AddSourceOutcome, UnreadableMarketplace } from "./useMarketplaces.js";
-import { Field, FieldError, TextInput } from "../internal/form/index.js";
+import { Field, FieldError, Radio, TextInput } from "../internal/form/index.js";
 
 /** Props for {@link ManageSourcesDialog}. */
 export interface ManageSourcesDialogProps {
@@ -45,7 +57,7 @@ export interface ManageSourcesDialogProps {
   readonly marketplaces: readonly KnownMarketplace[];
   readonly unreadable: readonly UnreadableMarketplace[];
   readonly isBuiltIn: (name: string) => boolean;
-  readonly add: (sourceText: string, name?: string) => Promise<AddSourceOutcome>;
+  readonly add: (sourceText: string, name?: string, file?: string) => Promise<AddSourceOutcome>;
   readonly remove: (name: string) => string | null;
 }
 
@@ -75,7 +87,7 @@ export function ManageSourcesDialog({ open, onClose, reads = NO_READS, marketpla
           />
           <DialogBody>
           <SourceList reads={reads} marketplaces={marketplaces} unreadable={unreadable} isBuiltIn={isBuiltIn} remove={remove} />
-          <details className="stg:rounded-md stg:border stg:border-border stg:p-3">
+          <details aria-label="Add your own catalogue" className="stg:rounded-md stg:border stg:border-border stg:p-3">
             <summary className="stg:cursor-pointer stg:text-sm stg:font-medium stg:text-foreground">Add your own catalogue</summary>
             <p className="stg:mt-1 stg:mb-3 stg:text-xs stg:text-muted-foreground">
               A repository you or your company publish with a marketplace file, read from GitHub.
@@ -172,18 +184,24 @@ function SourceOutcome({ read }: { readonly read: SourceRead | undefined }) {
       const offered = state.opened.marketplace.plugins.length;
       const dropped = state.opened.warnings;
       const offers = offered === 1 ? "Offers 1 plugin" : `Offers ${offered} plugins`;
-      if (dropped.length === 0) return <p className="stg:text-xs stg:text-muted-foreground">{offers}.</p>;
       return (
-        <details className="stg:text-xs stg:text-muted-foreground">
-          <summary className="stg:cursor-pointer">
-            {offers}; {dropped.length === 1 ? "1 entry it lists" : `${dropped.length} entries it lists`} cannot be installed from here.
-          </summary>
-          <ul className="stg:mt-1 stg:list-disc stg:flex stg:flex-col stg:gap-1 stg:pl-5">
-            {dropped.map((warning, index) => (
-              <li key={`${warning.kind}:${index}`}>{warning.message}</li>
-            ))}
-          </ul>
-        </details>
+        <>
+          {dropped.length === 0 ? (
+            <p className="stg:text-xs stg:text-muted-foreground">{offers}.</p>
+          ) : (
+            <details className="stg:text-xs stg:text-muted-foreground">
+              <summary className="stg:cursor-pointer">
+                {offers}; {dropped.length === 1 ? "1 entry it lists" : `${dropped.length} entries it lists`} cannot be installed from here.
+              </summary>
+              <ul className="stg:mt-1 stg:list-disc stg:flex stg:flex-col stg:gap-1 stg:pl-5">
+                {dropped.map((warning, index) => (
+                  <li key={`${warning.kind}:${index}`}>{warning.message}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <UnreadLists files={state.opened.otherFiles ?? []} />
+        </>
       );
     }
     default: {
@@ -193,12 +211,39 @@ function SourceOutcome({ read }: { readonly read: SourceRead | undefined }) {
   }
 }
 
-function AddSourceForm({ add }: { readonly add: (sourceText: string, name?: string) => Promise<AddSourceOutcome> }) {
+/** The repository's other plugin lists, for a source added before Add source asked which to read. */
+function UnreadLists({ files }: { readonly files: readonly MarketplaceFileSummary[] }) {
+  if (files.length === 0) return null;
+  return (
+    <p className="stg:text-xs stg:text-muted-foreground">
+      Not shown: {files.map(describeMarketplaceFile).join("; ")}. To read another list, remove this source and add it again.
+    </p>
+  );
+}
+
+function AddSourceForm({ add }: { readonly add: ManageSourcesDialogProps["add"] }) {
   const [source, setSource] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [choices, setChoices] = useState<readonly MarketplaceFileSummary[]>([]);
+  const [file, setFile] = useState<string | undefined>(undefined);
   const [message, setMessage] = useState<{ readonly kind: "refusal" | "added"; readonly text: string } | null>(null);
   const hintId = `${useId()}-source-hint`;
+
+  // The lists belong to the repository they were read from: another one is asked afresh.
+  const changeSource = (next: string) => {
+    setSource(next);
+    setChoices([]);
+    setFile(undefined);
+  };
+
+  // One button, after whatever it waits on: the fields, or the lists once they are asked about.
+  const asking = choices.length > 0;
+  const submit = (
+    <Button type="submit" variant="outline" size="sm" disabled={busy || source.trim() === "" || (asking && file === undefined)}>
+      {busy ? "Reading…" : "Add source"}
+    </Button>
+  );
 
   return (
     <form
@@ -208,12 +253,15 @@ function AddSourceForm({ add }: { readonly add: (sourceText: string, name?: stri
         event.preventDefault();
         setBusy(true);
         setMessage(null);
-        void add(source, name).then((outcome) => {
+        void add(source, name, file).then((outcome) => {
           setBusy(false);
           if (outcome.ok) {
-            setSource("");
+            changeSource("");
             setName("");
             setMessage({ kind: "added", text: `Added source '${outcome.name}'.` });
+          } else if (outcome.choices !== undefined) {
+            setChoices(outcome.choices);
+            setFile(undefined);
           } else {
             setMessage({ kind: "refusal", text: outcome.message });
           }
@@ -224,7 +272,7 @@ function AddSourceForm({ add }: { readonly add: (sourceText: string, name?: stri
         <Field label="GitHub repository" className="stg:flex-1">
           <TextInput
             value={source}
-            onChange={(event) => setSource(event.target.value)}
+            onChange={(event) => changeSource(event.target.value)}
             placeholder="owner/repo or https://github.com/owner/repo"
             aria-describedby={hintId}
           />
@@ -232,14 +280,18 @@ function AddSourceForm({ add }: { readonly add: (sourceText: string, name?: stri
         <Field label="Name (optional)" className="stg:sm:w-48">
           <TextInput  value={name} onChange={(event) => setName(event.target.value)} placeholder="the catalogue's own name" />
         </Field>
-        <Button type="submit" variant="outline" size="sm" disabled={busy || source.trim() === ""}>
-          {busy ? "Reading…" : "Add source"}
-        </Button>
+        {!asking && submit}
       </div>
       <p id={hintId} className="stg:text-xs stg:text-muted-foreground">
         A source is {GITHUB_SOURCE_SHAPE}. It is read before it is added, and takes the name its marketplace file gives
         itself unless you choose one.
       </p>
+      {asking && (
+        <>
+          <ListChoice choices={choices} chosen={file} disabled={busy} onChoose={setFile} />
+          <div>{submit}</div>
+        </>
+      )}
       {message && (
         <p role={message.kind === "refusal" ? "alert" : "status"} className={cn("stg:text-xs", message.kind === "refusal" ? "stg:text-destructive" : "stg:text-muted-foreground")}>
           {message.text}
@@ -249,13 +301,60 @@ function AddSourceForm({ add }: { readonly add: (sourceText: string, name?: stri
   );
 }
 
-/** How a source is named in a list row: "built in" for the official catalogue, the repository for a GitHub one. */
+/**
+ * Which of the repository's plugin lists to read. Nothing is chosen for the
+ * person; the first list takes the focus Add source gave up when it moved below them, so
+ * the question is where the keyboard and a screen reader already are.
+ */
+function ListChoice({
+  choices,
+  chosen,
+  disabled,
+  onChoose,
+}: {
+  readonly choices: readonly MarketplaceFileSummary[];
+  readonly chosen: string | undefined;
+  readonly disabled: boolean;
+  readonly onChoose: (path: string) => void;
+}) {
+  const group = useId();
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), [choices]);
+  const firstReadable = choices.find((choice) => choice.plugins !== undefined)?.path;
+
+  return (
+    <fieldset className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-2")} disabled={disabled}>
+      <legend className="stg:mb-2 stg:p-0 stg:text-sm stg:text-foreground">
+        This repository has {choices.length} plugin lists, and they offer different plugins. Which one do you want?
+      </legend>
+      {choices.map((choice) => (
+        <label key={choice.path} className="stg:flex stg:items-start stg:gap-2 stg:text-sm stg:text-foreground">
+          <Radio
+            ref={choice.path === firstReadable ? first : undefined}
+            className="stg:mt-0.5"
+            name={group}
+            value={choice.path}
+            checked={chosen === choice.path}
+            disabled={choice.plugins === undefined}
+            onChange={() => onChoose(choice.path)}
+          />
+          <span className="stg:min-w-0">
+            {MARKETPLACE_DIALECT_NAMES[choice.dialect]}&apos;s list, {marketplaceFileOffer(choice)}
+            <span className="stg:block stg:font-mono stg:text-xs stg:break-all stg:text-muted-foreground">{choice.path}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** How a source is named in a list row: "built in" for the official catalogue, the repository for a GitHub one, with the list chosen in it. */
 export function describeSource(source: MarketplaceSource): string {
   switch (source.type) {
     case "official":
       return "built in";
     case "github":
-      return describeGitHubSource(source);
+      return source.file === undefined ? describeGitHubSource(source) : `${describeGitHubSource(source)}, reading ${source.file}`;
     default: {
       const exhaustive: never = source;
       return exhaustive;

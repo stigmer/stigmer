@@ -6,6 +6,7 @@
 export {
   OFFICIAL_MARKETPLACE,
   OFFICIAL_MARKETPLACE_NAME,
+  type AddedMarketplaceSource,
   type KnownMarketplace,
   type MarketplaceListing,
   type MarketplaceSource,
@@ -15,7 +16,9 @@ export {
   findMarketplace,
   listMarketplaces,
   removeMarketplace,
+  sourceArgument,
 } from "./config.js";
+export { chooseMarketplaceFile } from "./choose-file.js";
 export {
   type LocatedEntry,
   assertVersion,
@@ -37,8 +40,10 @@ export {
   type ReadMarketplaceTree,
   entryDirectory,
   findEntry,
+  marketplaceFilesToChoose,
   marketplaceRefusal,
   readMarketplaceTree,
+  readSourceTree,
 } from "./read.js";
 export {
   type InstallRef,

@@ -81,6 +81,17 @@ export function hostedMarketplaceFiles(): Map<string, string> {
   ]);
 }
 
+export const CURSOR_FILE = ".cursor-plugin/marketplace.json";
+export const CLAUDE_FILE = ".claude-plugin/marketplace.json";
+
+/** The same tree with a Claude Code list of `thermos` alone beside Cursor's two: the files offer different plugins. */
+export function twoListMarketplaceFiles(): Map<string, string> {
+  return hostedMarketplaceFiles().set(
+    CLAUDE_FILE,
+    json({ name: HOSTED_MARKETPLACE_NAME, plugins: [{ name: "thermos", source: "./thermos" }] }),
+  );
+}
+
 export interface HostedFetchOptions {
   /** Report the GitHub listing as truncated. */
   readonly truncated?: boolean;

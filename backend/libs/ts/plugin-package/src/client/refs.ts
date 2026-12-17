@@ -15,7 +15,9 @@
  * A GitHub marketplace source: `owner/repo[@ref]`, or the URL a browser
  * shows for that repository (`https://github.com/owner/repo[/tree/<ref>]`),
  * normalised to one record. Every vendor keeps its marketplace file at the
- * repository root, so a subdirectory grammar is not offered.
+ * repository root, so a subdirectory grammar is not offered. Which of a
+ * repository's marketplace files to read is not part of the grammar either:
+ * it is asked once the repository has been read, and kept on the record.
  *
  * Refusals are returned, not thrown: the CLI wraps one in its `UsageError`
  * and the console renders it, and the sentence is the same in both. A
@@ -119,6 +121,8 @@ export interface GitHubMarketplaceSource {
   readonly repo: string;
   /** Branch, tag or commit. */
   readonly ref?: string;
+  /** The marketplace file to read, when the repository carries several and the person chose one. */
+  readonly file?: string;
 }
 
 export type GitHubSourceOutcome =

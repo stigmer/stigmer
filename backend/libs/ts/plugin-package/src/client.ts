@@ -99,4 +99,10 @@ export {
   parseGitHubSource,
   parseInstallRef,
 } from "./client/refs.js";
-export { DIALECT_LABELS } from "./client/vocabulary.js";
+export {
+  DIALECT_LABELS,
+  MARKETPLACE_DIALECT_NAMES,
+  describeMarketplaceFile,
+  marketplaceChoiceSentence,
+  marketplaceFileOffer,
+} from "./client/vocabulary.js";

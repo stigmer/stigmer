@@ -63,6 +63,35 @@ function catalogueFiles(): Map<string, string> {
 const encoder = new TextEncoder();
 const PACKAGE_AT = `@stigmer/plugins@${SERVER_RELEASE}`;
 
+/** The team repository the Add source scene types: one list written for Cursor, a shorter one for Claude Code. */
+export const TWO_LIST_REPO = "acme/plugins";
+const TWO_LIST_COMMIT = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+function twoListFiles(): Map<string, string> {
+  const names = ["ledger", "invoices", "payroll", "expenses", "travel", "contracts", "onboarding", "benefits", "facilities", "procurement", "forecasts", "audits"];
+  const list = (offered: readonly string[]) => json({ name: "acme-plugins", plugins: offered.map((name) => ({ name, source: name })) });
+  return new Map<string, string>([
+    [".claude-plugin/marketplace.json", list(names.slice(0, 2))],
+    [".cursor-plugin/marketplace.json", list(names)],
+    ...names.map((name) => [`${name}/.cursor-plugin/plugin.json`, json({ name, version: "1.0.0" })] as const),
+  ]);
+}
+
+/** A `fetch` that serves the team repository through GitHub's listing and content URLs, and leaves the rest to `otherwise`. */
+export function withTwoListRepository(otherwise: NonNullable<MarketplaceCatalogProps["fetchImpl"]>): NonNullable<MarketplaceCatalogProps["fetchImpl"]> {
+  const files = twoListFiles();
+  return async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith(`https://api.github.com/repos/${TWO_LIST_REPO}/git/trees/`)) {
+      const tree = [...files.entries()].map(([path, content]) => ({ path, type: "blob", size: encoder.encode(content).length }));
+      return new Response(JSON.stringify({ sha: TWO_LIST_COMMIT, truncated: false, tree }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    const prefix = `https://raw.githubusercontent.com/${TWO_LIST_REPO}/${TWO_LIST_COMMIT}/`;
+    const content = url.startsWith(prefix) ? files.get(decodeURIComponent(url.slice(prefix.length))) : undefined;
+    return content === undefined ? otherwise(input, init) : new Response(encoder.encode(content), { status: 200 });
+  };
+}
+
 /** A `fetch` that serves the catalogue at `SERVER_RELEASE` through the CDN's listing and content URLs, and refuses everything else. */
 export function catalogueFetch(): NonNullable<MarketplaceCatalogProps["fetchImpl"]> {
   const files = catalogueFiles();

@@ -2,8 +2,10 @@
  * The marketplace reader's suite: one accepted fixture per dialect pinning
  * the normalised shape, the verbatim `cursor/plugins` catalogue read over a
  * partial tree (the six vendored plugins at their source paths, the other
- * seventy-three reported as directories the tree does not hold), and the
- * adversarial contract: one fixture per finding kind, asserting the complete
+ * seventy-three reported as directories the tree does not hold), a tree
+ * whose files offer different plugins (the choice is reported with each
+ * file's count, the named file is the one read, and an unasked read names
+ * what it passed over), and the adversarial contract: one fixture per finding kind, asserting the complete
  * sorted list of kinds and the sentence of the kind under test. The two
  * adversarial tables are `Record`s over the kind unions, so a kind added to
  * `marketplace/outcome.ts` without a case here does not compile.
@@ -15,7 +17,7 @@ import { describe, expect, it } from "vitest";
 
 import { inMemoryPluginFiles, PLUGIN_DOCUMENT_LIMITS, type PluginFileEntry, type PluginFiles } from "../files.js";
 import type { Marketplace, MarketplaceErrorKind, MarketplaceFinding, MarketplaceReadOutcome, MarketplaceWarningKind } from "../marketplace/outcome.js";
-import { hasMarketplaceFile, readMarketplace, readMarketplaceFile } from "../marketplace/read-marketplace.js";
+import { hasMarketplaceFile, isMarketplaceFilePath, marketplaceFileChoices, readMarketplace, readMarketplaceFile } from "../marketplace/read-marketplace.js";
 import { cursorPlugin, openPlugin, type PluginFixture } from "../testing.js";
 import { directoryPluginFiles } from "../__test-utils__/directory-files.js";
 import { findingOf, type Kinds } from "../__test-utils__/read.js";
@@ -67,6 +69,8 @@ describe("hasMarketplaceFile", () => {
     expect(hasMarketplaceFile([".cursor-plugin/marketplace.json"])).toBe(true);
     expect(hasMarketplaceFile([".agents/plugins/marketplace.json"])).toBe(true);
     expect(hasMarketplaceFile(["plugin.json", "thermos/marketplace.json"])).toBe(false);
+    expect(isMarketplaceFilePath(".cursor-plugin/marketplace.json")).toBe(true);
+    expect(isMarketplaceFilePath("../marketplace.json")).toBe(false);
   });
 });
 
@@ -253,8 +257,100 @@ describe("the Cursor file, verbatim from cursor/plugins at c1c0a32, over a parti
   });
 });
 
+const CLAUDE_FILE = ".claude-plugin/marketplace.json";
+const CURSOR_FILE = ".cursor-plugin/marketplace.json";
+
+/** A tree holding alpha and beta, with each marketplace file listing the plugins named for it (or the raw text given). */
+function treeListing(lists: Readonly<Record<string, readonly string[] | string>>): PluginFiles {
+  const files = new Map<string, string | Uint8Array>();
+  for (const [dir, fixture] of [["alpha", alpha], ["beta", beta]] as const) {
+    for (const [path, bytes] of fixture) files.set(`${dir}/${path}`, bytes);
+  }
+  for (const [path, list] of Object.entries(lists)) {
+    files.set(path, typeof list === "string" ? list : JSON.stringify({ name: "acme", plugins: list.map((name) => ({ name, source: name })) }));
+  }
+  return inMemoryPluginFiles(files);
+}
+
+describe("a tree whose marketplace files offer different plugins", () => {
+  const differing = treeListing({ [CLAUDE_FILE]: ["alpha"], [CURSOR_FILE]: ["alpha", "beta"] });
+  const claude = { path: CLAUDE_FILE, dialect: "claude", plugins: 1, problems: [] };
+  const cursor = { path: CURSOR_FILE, dialect: "cursor", plugins: 2, problems: [] };
+
+  it("is a choice, each file with the number of plugins it offers", () => {
+    expect(marketplaceFileChoices(differing)).toEqual([claude, cursor]);
+  });
+
+  it("reads the named file, and then has nothing to say about the other", () => {
+    const outcome = readMarketplace(differing, { file: CURSOR_FILE });
+    const marketplace = accepted(outcome);
+    expect(marketplace.path).toBe(CURSOR_FILE);
+    expect(marketplace.plugins.map((entry) => entry.name)).toEqual(["alpha", "beta"]);
+    expect(outcome.ok && outcome.otherFiles).toEqual([]);
+  });
+
+  it("reads the first in the precedence when none is named, and names the one it passed over", () => {
+    const outcome = readMarketplace(differing);
+    expect(accepted(outcome).path).toBe(CLAUDE_FILE);
+    expect(kindsOf(outcome)).toEqual({ errors: [], warnings: [] });
+    expect(outcome.ok && outcome.otherFiles).toEqual([cursor]);
+  });
+
+  it("counts what a file offers, not what it lists", () => {
+    const withGhost = treeListing({ [CLAUDE_FILE]: ["alpha"], [CURSOR_FILE]: ["alpha", "beta", "ghost"] });
+    expect(marketplaceFileChoices(withGhost)).toEqual([claude, cursor]);
+  });
+
+  it("is no choice when every file offers the same plugins, in whatever order", () => {
+    const same = treeListing({ [CLAUDE_FILE]: ["alpha", "beta"], [CURSOR_FILE]: ["beta", "alpha"] });
+    expect(marketplaceFileChoices(same)).toEqual([]);
+    const outcome = readMarketplace(same);
+    expect(outcome.ok && outcome.otherFiles).toEqual([]);
+  });
+
+  it("is a choice when one name is two folders", () => {
+    const files = new Map<string, string | Uint8Array>();
+    for (const dir of ["one", "two"]) for (const [path, bytes] of alpha) files.set(`${dir}/${path}`, bytes);
+    files.set(CLAUDE_FILE, JSON.stringify({ name: "acme", plugins: [{ name: "alpha", source: "./one" }] }));
+    files.set(CURSOR_FILE, JSON.stringify({ name: "acme", plugins: [{ name: "alpha", source: "two" }] }));
+    expect(marketplaceFileChoices(inMemoryPluginFiles(files))).toHaveLength(2);
+  });
+
+  it("is a choice when one of them is broken, with its problem said, and the other still reads by name", () => {
+    const broken = treeListing({ [CLAUDE_FILE]: "{ oops", [CURSOR_FILE]: ["alpha", "beta"] });
+    const [first, second] = marketplaceFileChoices(broken);
+    expect(first).toMatchObject({ path: CLAUDE_FILE, dialect: "claude" });
+    expect(first?.plugins).toBeUndefined();
+    expect(first?.problems[0]).toMatch(/is not a readable marketplace file/);
+    expect(second).toEqual(cursor);
+    expect(accepted(readMarketplace(broken, { file: CURSOR_FILE })).plugins).toHaveLength(2);
+    expect(kindsOf(readMarketplace(broken)).errors).toEqual(["marketplace-unreadable"]);
+  });
+
+  it("is no choice when none of them can be read: the read says what is wrong", () => {
+    const both = treeListing({ [CLAUDE_FILE]: "{ oops", [CURSOR_FILE]: "{ oops" });
+    expect(marketplaceFileChoices(both)).toEqual([]);
+    expect(kindsOf(readMarketplace(both)).errors).toEqual(["marketplace-unreadable"]);
+  });
+
+  it("is no choice with one file or none", () => {
+    expect(marketplaceFileChoices(treeListing({ [CLAUDE_FILE]: ["alpha"] }))).toEqual([]);
+    expect(marketplaceFileChoices(treeListing({}))).toEqual([]);
+  });
+
+  it("refuses a named file the tree does not carry, naming the ones it does, and never reads another instead", () => {
+    const outcome = readMarketplace(differing, { file: STIGMER_FILE });
+    expect(refused(outcome).map((finding) => finding.message)).toEqual([
+      "the marketplace file 'marketplace.json' is not in this tree, which carries '.claude-plugin/marketplace.json', '.cursor-plugin/marketplace.json'",
+    ]);
+    expect(kindsOf(readMarketplace(treeListing({}), { file: STIGMER_FILE })).errors).toEqual(["marketplace-not-found"]);
+  });
+});
+
 interface Case {
   readonly files: PluginFiles;
+  /** The marketplace file the read is told to take; the precedence decides when absent. */
+  readonly file?: string;
   /** Every kind the read produces, sorted. */
   readonly kinds: Kinds;
   /** The sentence of the kind under test (a string, or a regex source for a parser's own text). */
@@ -267,6 +363,12 @@ const ERROR_CASES: Record<MarketplaceErrorKind, Case> = {
     kinds: errors("marketplace-not-found"),
     message:
       "no marketplace file found: expected one of 'marketplace.json', '.claude-plugin/marketplace.json', '.cursor-plugin/marketplace.json', '.agents/plugins/marketplace.json'",
+  },
+  "marketplace-file-missing": {
+    files: tree(STIGMER_FILE, { name: "acme", plugins: [] }),
+    file: CURSOR_FILE,
+    kinds: errors("marketplace-file-missing"),
+    message: "the marketplace file '.cursor-plugin/marketplace.json' is not in this tree, which carries 'marketplace.json'",
   },
   "marketplace-too-large": {
     files: inMemoryPluginFiles(new Map([[STIGMER_FILE, new Uint8Array(PLUGIN_DOCUMENT_LIMITS.marketplace + 1)]])),
@@ -356,7 +458,7 @@ const WARNING_CASES: Record<MarketplaceWarningKind, Case> = {
 describe("adversarial marketplaces: one fixture per error kind", () => {
   for (const [kind, testCase] of Object.entries(ERROR_CASES) as [MarketplaceErrorKind, Case][]) {
     it(`${kind}: refused with its sentence and nothing else`, () => {
-      const outcome = readMarketplace(testCase.files);
+      const outcome = readMarketplace(testCase.files, testCase.file === undefined ? {} : { file: testCase.file });
       expect(kindsOf(outcome)).toEqual(testCase.kinds);
       const finding = findingOf(refused(outcome), kind);
       if (testCase.message.startsWith("^")) expect(finding.message).toMatch(new RegExp(testCase.message));
