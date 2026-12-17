@@ -316,6 +316,14 @@ export const SQLITE_MIGRATIONS: ReadonlyArray<SqliteSchemaMigration> = [
     statements: [],
     rewrite: linkEvalsToAgentsSqlite,
   },
+  {
+    version: 5,
+    // The same link, once more, for evals the previous release made after
+    // the step above ran: from this version on every eval is made with its
+    // agent, so none is made without one again. Rows only, as above.
+    statements: [],
+    rewrite: linkEvalsToAgentsSqlite,
+  },
 ];
 
 /** The newest version this build knows. */

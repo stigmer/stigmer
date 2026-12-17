@@ -1,38 +1,44 @@
 /**
- * Eval push pipeline — the steps that turn a PushEvalRequest into an
- * eval's new version, in two chains the controller runs back to back over
- * one request context:
+ * Eval push pipeline — the steps that turn a PushEvalRequest into a new
+ * version of an agent's evals, in two chains the controller runs back to
+ * back over one request context:
  *
- *   plan:    ValidateProto → BuildInitialEval → FindExistingBySlug →
- *            AuthorizeEvalWrite → RefuseRenamedSlug → ResolveArtifactSource →
+ *   plan:    ValidateProto → ResolveEvalAgent → FindEvalOfAgent →
+ *            AuthorizeEvalWrite → HoldToReplaced → ResolveArtifactSource →
  *            GateAndHashArchive → ReadEvalFolder → GenerateIDIfNeeded →
- *            GuardEvalVisibility → ResolveConvergence
+ *            ResolveConvergence
  *   install: CheckAndStoreArtifact → PopulateEvalFields → ClaimName →
  *            StoreEval → ArchiveCurrentEval → EvalPushAuthorizationTuples
  *
  * Every step that knows nothing of an eval is the shared push steps'
  * (pipeline/steps/archive-push.ts), the plugin's chain's. What differs:
  *
- *   - the slug is the request's, never the content's: Claude Code's evals/
- *     folder names nothing, so the head is built from the request before
- *     the archive is read;
- *   - authorization is the handler's, as agent apply's is: a push that
- *     creates asks can_create_eval on the organization, one that adds a
- *     version asks can_edit on the eval the slug names. It runs before the
- *     staged upload is consumed and before a byte of the archive is read,
- *     so a caller who may not push costs the server nothing;
+ *   - the push names the agent, never the evals: the agent's one set is
+ *     found through the eval list index (agent-evals.ts), and a push onto
+ *     an agent with none makes them under the name derived from the
+ *     agent's id, which the shared name claim holds to one per agent;
+ *   - authorization is the handler's: can_edit on the agent's evals, or on
+ *     the agent when it has none (the same set). It runs before the staged
+ *     upload is consumed and before a byte of the archive is read, so a
+ *     caller who may not push costs the server nothing;
+ *   - a push names the version it was prepared against (`replaces`), and
+ *     one prepared against another than the current version is refused
+ *     unless it says `force`, so a case someone added since is never
+ *     overwritten unseen. An in-process push (a case added or removed)
+ *     holds to the version it built on instead, and says force;
  *   - the folder is read by the library's `readEvalFolder`, and a folder
  *     where no case loads is refused with its findings; one where some do
- *     is stored with the rest as findings, as Claude Code runs what loads;
+ *     is stored with the rest as findings, as Claude Code runs what loads.
+ *     A case removed in-process may leave none (ALLOW_NO_CASES_KEY, which
+ *     no request can set);
  *   - the tag is the request's (the skill's discipline): a push naming a
  *     tag moves it, even onto a version already archived, and a re-push of
  *     the held folder with a new tag moves only the tag;
  *   - the status keeps which cases were made from a run's answer
  *     (case_sources): the stored entries whose case the folder still
  *     holds, and the one an add from a run hands in;
- *   - an unspecified level and an empty display name keep the stored ones,
- *     so a pipeline that pushes on every merge never re-levels an eval
- *     someone made private.
+ *   - an agent's evals have no visibility of their own: the kind's default
+ *     level is written, and the agent decides who reaches them.
  *
  * Proven by __tests__/eval.test.ts (composed-server round trips) and the
  * eval conformance suite.
@@ -42,6 +48,7 @@ import type { DescMessage, MessageShape } from "@bufbuild/protobuf";
 
 import { EVAL_SUMMARY_MAX_CASES, readEvalFolder, summariseEvalSuite } from "@stigmer/plugin-package";
 import type { EvalSuite } from "@stigmer/plugin-package";
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { PushEvalRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
@@ -53,7 +60,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import type { EvalCaseSource, EvalStatus } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import {
   ApiResourceMetadataSchema,
   ApiResourceMetadataVersionSchema,
@@ -64,14 +71,13 @@ import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 import type { OpenedArchive } from "../../archive/open-files.js";
 import type { Logger } from "../../boot/logger.js";
 import { defaultVisibilityFor } from "../../pipeline/apiresource-meta.js";
-import { invalidArgumentError } from "../../pipeline/errors.js";
+import { failedPreconditionError, internalError, invalidArgumentError } from "../../pipeline/errors.js";
 import type { PipelineStep } from "../../pipeline/pipeline.js";
 import type { RequestContext } from "../../pipeline/request-context.js";
 import {
   EXISTING_PUSHED_RESOURCE_KEY,
   OPENED_ARCHIVE_KEY,
   PUSHED_RESOURCE_KEY,
-  RENAMED_AWAY_ID_KEY,
   SHOULD_CREATE_KEY,
 } from "../../pipeline/steps/archive-push.js";
 import type { ArchivePushBinding } from "../../pipeline/steps/archive-push.js";
@@ -80,100 +86,157 @@ import {
   setAuditFieldsForCreate,
   setAuditFieldsForUpdate,
 } from "../../pipeline/steps/defaults.js";
+import { EXISTING_RESOURCE_BYTES_KEY } from "../../pipeline/steps/load-existing.js";
 import { newArchiveCurrentVersionStep } from "../../pipeline/steps/version-archive.js";
+import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
-import { EVAL_MAX_LISTED_MOCK_SERVERS, EVAL_NOUN, EVAL_PUSH_DENIED } from "./constants.js";
+import { evalOfAgent, evalSlugOfAgent, resolveEvalAgent } from "./agent-evals.js";
+import {
+  EVAL_DISPLAY_NAME,
+  EVAL_MAX_LISTED_MOCK_SERVERS,
+  EVAL_NOUN,
+  EVAL_PUSH_DENIED,
+  evalReplacesStaleMessage,
+} from "./constants.js";
 
 type PushDesc = typeof PushEvalRequestSchema;
 
 /** The folder as the library read it (EvalSuite). */
 export const EVAL_SUITE_KEY = "evalSuite";
 
-/** The request fields every eval write names its eval by: a push's and an upload mint's. */
-export interface EvalWriteRequest {
-  readonly org: string;
-  readonly slug: string;
-  /** The display name a push asks for; empty or absent, none. */
-  readonly name?: string;
-}
+/** The agent the push names, as ResolveEvalAgent read it. */
+export const EVAL_AGENT_KEY = "evalAgent";
 
 /**
- * BuildInitialEval — the head from the request: its organization, its
- * slug, and its display name (the request's, or the slug's until
- * PopulateEvalFields keeps a stored one). The id, spec and status come
- * later. Serves the push and the upload mint, whose requests name the
- * eval the same way.
+ * Set by an in-process push that removes a case (the controller's
+ * removeCase): the folder may hold no case. No request field sets it.
  */
-export function newBuildInitialEvalStep<Req extends DescMessage>(
-  requestOf: (input: MessageShape<Req>) => EvalWriteRequest,
+export const ALLOW_NO_CASES_KEY = "evalAllowNoCases";
+
+/**
+ * ResolveEvalAgent — the agent the request names, by id or by organization
+ * and slug. Serves the push and the upload mint, whose requests name the
+ * agent the same way.
+ */
+export function newResolveEvalAgentStep<Req extends DescMessage>(
+  store: Store,
+  agentOf: (input: MessageShape<Req>) => ApiResourceReference | undefined,
 ): PipelineStep<Req> {
   return {
-    name: "BuildInitialEval",
-    execute(ctx: RequestContext<Req>): void {
-      ctx.set(PUSHED_RESOURCE_KEY, initialEval(requestOf(ctx.input)));
+    name: "ResolveEvalAgent",
+    async execute(ctx: RequestContext<Req>): Promise<void> {
+      ctx.set(EVAL_AGENT_KEY, await resolveEvalAgent(store, agentOf(ctx.input)));
     },
   };
 }
 
-/** The eval a write names, before anything is read: organization, slug, and the request's name when it has one. */
-export function initialEval(request: EvalWriteRequest): Eval {
+/**
+ * FindEvalOfAgent — the agent's evals, read for the write that builds on
+ * them, or none. The head is built here: an existing set keeps its id,
+ * organization, slug and display name; a new one takes the agent's
+ * organization, the slug derived from its id, and the agent as its own.
+ */
+export function newFindEvalOfAgentStep<Req extends DescMessage>(store: Store, logger: Logger): PipelineStep<Req> {
+  return {
+    name: "FindEvalOfAgent",
+    async execute(ctx: RequestContext<Req>): Promise<void> {
+      const agent = ctx.get(EVAL_AGENT_KEY) as Agent;
+      const agentId = agent.metadata?.id ?? "";
+      const found = await evalOfAgent(store, logger, agentId);
+      let read: { resource: Eval; bytes: Uint8Array } | undefined;
+      if (found !== undefined) {
+        try {
+          read = await store.readResourceForWrite(ApiResourceKind.eval, found.metadata?.id ?? "", EvalSchema);
+        } catch (error) {
+          if (!(error instanceof ResourceNotFoundError)) {
+            throw internalError(error, "failed to read the agent's evals");
+          }
+        }
+      }
+      if (read !== undefined) {
+        const existing = read.resource;
+        ctx.set(PUSHED_RESOURCE_KEY, headOf(existing.metadata?.org ?? "", existing.metadata?.slug ?? "", existing.metadata?.name ?? EVAL_DISPLAY_NAME, agentId, existing.metadata?.id ?? ""));
+        ctx.set(EXISTING_RESOURCE_BYTES_KEY, read.bytes);
+        ctx.set(EXISTING_PUSHED_RESOURCE_KEY, existing);
+        ctx.set(SHOULD_CREATE_KEY, false);
+        return;
+      }
+      ctx.set(PUSHED_RESOURCE_KEY, headOf(agent.metadata?.org ?? "", evalSlugOfAgent(agentId), EVAL_DISPLAY_NAME, agentId, ""));
+      ctx.set(EXISTING_PUSHED_RESOURCE_KEY, undefined);
+      ctx.set(SHOULD_CREATE_KEY, true);
+    },
+  };
+}
+
+/** The head a push writes, before the folder is read: who it is, and whose. */
+function headOf(org: string, slug: string, name: string, agentId: string, id: string): Eval {
   return create(EvalSchema, {
     apiVersion: "agentic.stigmer.ai/v1",
     kind: "Eval",
-    metadata: create(ApiResourceMetadataSchema, {
-      org: request.org,
-      slug: request.slug,
-      name: request.name !== undefined && request.name !== "" ? request.name : request.slug,
-    }),
-    spec: create(EvalSpecSchema, {}),
+    metadata: create(ApiResourceMetadataSchema, { id, org, slug, name }),
+    spec: create(EvalSpecSchema, { agentId }),
     status: create(EvalStatusSchema, {}),
   });
 }
 
 /**
- * AuthorizeEvalWrite's questions once FindExistingBySlug ran: create on
- * the organization when no eval holds the slug, edit on the eval when one
- * does. One copy for both, so a refusal says nothing about which arm ran.
- * A resolver over any request context the shared step ran in: a push's
- * and an upload mint's.
+ * AuthorizeEvalWrite's question once FindEvalOfAgent ran: can_edit on the
+ * agent's evals, or on the agent when it has none. One copy for both, so
+ * a refusal says nothing about which arm ran. A resolver over any request
+ * context the shared step ran in: a push's and an upload mint's.
  */
 export function writeTargetsOf(ctx: {
   get(key: string): unknown;
 }): ReadonlyArray<AuthorizationTarget> {
-  const head = ctx.get(PUSHED_RESOURCE_KEY) as Eval | undefined;
-  if (head === undefined) {
-    throw new Error("AuthorizeEvalWrite: no eval under the push key; BuildInitialEval must run first");
+  const agent = ctx.get(EVAL_AGENT_KEY) as Agent | undefined;
+  if (agent === undefined) {
+    throw new Error("AuthorizeEvalWrite: no agent under its key; ResolveEvalAgent must run first");
   }
   const existing = ctx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
-  // A slug renamed away from is asked about as the eval it leads to: only
-  // its editors may learn of the rename (RefuseRenamedSlug answers them).
-  const renamedAway = ctx.get(RENAMED_AWAY_ID_KEY) as string | undefined;
-  const editedId = existing?.metadata?.id ?? renamedAway;
-  if (editedId === undefined) {
-    return [
-      {
-        permission: IamPermission.can_create_eval,
-        resourceKind: ApiResourceKind.organization,
-        resourceId: head.metadata?.org ?? "",
-        deniedMessage: EVAL_PUSH_DENIED,
-      },
-    ];
-  }
   return [
-    {
-      permission: IamPermission.can_edit,
-      resourceKind: ApiResourceKind.eval,
-      resourceId: editedId,
-      deniedMessage: EVAL_PUSH_DENIED,
-    },
+    existing === undefined
+      ? {
+          permission: IamPermission.can_edit,
+          resourceKind: ApiResourceKind.agent,
+          resourceId: agent.metadata?.id ?? "",
+          deniedMessage: EVAL_PUSH_DENIED,
+        }
+      : {
+          permission: IamPermission.can_edit,
+          resourceKind: ApiResourceKind.eval,
+          resourceId: existing.metadata?.id ?? "",
+          deniedMessage: EVAL_PUSH_DENIED,
+        },
   ];
+}
+
+/**
+ * HoldToReplaced — a push prepared against another version than the
+ * current one (`replaces`, empty for none) is refused naming the current
+ * one, unless it says `force`.
+ */
+export function newHoldToReplacedStep(): PipelineStep<PushDesc> {
+  return {
+    name: "HoldToReplaced",
+    execute(ctx: RequestContext<PushDesc>): void {
+      if (ctx.input.force) {
+        return;
+      }
+      const existing = ctx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
+      const current = existing?.status?.digest ?? "";
+      if (ctx.input.replaces !== current) {
+        throw failedPreconditionError(evalReplacesStaleMessage(ctx.input.replaces, current));
+      }
+    },
+  };
 }
 
 /**
  * ReadEvalFolder — the library reads the folder at the archive's root. A
  * folder where no case loads is refused, listing every finding in the
- * sentences `stigmer push eval --dry-run` prints; anything less is stored,
- * the cases that do not load listed as findings.
+ * sentences `stigmer push eval --dry-run` prints, unless a case removed
+ * in-process left it so (ALLOW_NO_CASES_KEY); anything less is stored, the
+ * cases that do not load listed as findings.
  */
 export function newReadEvalFolderStep(): PipelineStep<PushDesc> {
   return {
@@ -189,7 +252,7 @@ export function newReadEvalFolderStep(): PipelineStep<PushDesc> {
           `failed to read eval archive: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
-      if (suite.cases.length === 0) {
+      if (suite.cases.length === 0 && ctx.get(ALLOW_NO_CASES_KEY) !== true) {
         throw invalidArgumentError(noCaseRefusal(suite));
       }
       ctx.set(EVAL_SUITE_KEY, suite);
@@ -209,35 +272,21 @@ export function noCaseRefusal(suite: EvalSuite): string {
   );
 }
 
-/** The level this push writes: the request's, else the stored eval's, else the kind's default. */
-export function requestedEvalVisibility(ctx: RequestContext<PushDesc>): ApiResourceVisibility {
-  if (ctx.input.visibility !== ApiResourceVisibility.api_resource_visibility_unspecified) {
-    return ctx.input.visibility;
-  }
-  const existing = ctx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
-  const stored = existing?.metadata?.visibility ?? ApiResourceVisibility.api_resource_visibility_unspecified;
-  return stored !== ApiResourceVisibility.api_resource_visibility_unspecified
-    ? stored
-    : defaultVisibilityFor(ctx.apiResourceKind);
-}
-
-/** The eval to the shared push steps: its schema, its level, its digest, and the tag and name a push may ask for. */
+/** The eval to the shared push steps: its schema, its level (the kind's default: the agent decides who reaches its evals), its digest, and the tag a push may ask for. */
 export const evalPushBinding: ArchivePushBinding<typeof EvalSchema, PushDesc> = {
   schema: EvalSchema,
   noun: EVAL_NOUN,
-  visibilityOf: requestedEvalVisibility,
+  visibilityOf: (ctx) => defaultVisibilityFor(ctx.apiResourceKind),
   digestOf: (evalResource) => evalResource.status?.digest ?? "",
-  alreadyAsRequested: (existing, ctx) =>
-    (ctx.input.tag === "" || existing.spec?.tag === ctx.input.tag) &&
-    (ctx.input.name === "" || existing.metadata?.name === ctx.input.name),
+  alreadyAsRequested: (existing, ctx) => ctx.input.tag === "" || existing.spec?.tag === ctx.input.tag,
 };
 
 /**
  * PopulateEvalFields — the folder's reading into the status, bounded as a
- * plugin's suite summary is; the level, the display name and the tag the
- * request asks for or the stored eval holds; the metadata.version chain;
- * and the audit discipline: a create stamps both slots, a new version
- * copies the stored slots and stamps spec_audit only.
+ * plugin's suite summary is; the kind's level; the tag the request asks
+ * for; the agent the evals belong to, which never changes; the
+ * metadata.version chain; and the audit discipline: a create stamps both
+ * slots, a new version copies the stored slots and stamps spec_audit only.
  */
 export function newPopulateEvalFieldsStep(): PipelineStep<PushDesc> {
   return {
@@ -250,17 +299,14 @@ export function newPopulateEvalFieldsStep(): PipelineStep<PushDesc> {
       const existing = ctx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
       const metadata = head.metadata!;
 
-      metadata.visibility = requestedEvalVisibility(ctx);
-      if (ctx.input.name === "" && existing?.metadata !== undefined) {
-        metadata.name = existing.metadata.name;
-      }
+      metadata.visibility = evalPushBinding.visibilityOf(ctx);
       if (existing?.metadata !== undefined) {
         metadata.labels = { ...existing.metadata.labels };
         metadata.tags = [...existing.metadata.tags];
       }
-      // A push of the folder the eval already holds (a retag, a re-level,
-      // a new display name) adds no version, so the head keeps the version
-      // it has: its id, the one before it and its message.
+      // A push of the folder the evals already hold (a retag) adds no
+      // version, so the head keeps the version it has: its id, the one
+      // before it and its message.
       const storedVersion = existing?.metadata?.version;
       metadata.version =
         existing?.status?.digest === archive.digest && storedVersion !== undefined
@@ -276,11 +322,11 @@ export function newPopulateEvalFieldsStep(): PipelineStep<PushDesc> {
             });
       // The request's tag, which the archive step moves here; none leaves
       // the head untagged, and the archive step shows the tag an already
-      // archived version holds. The agent the evals belong to is set once
-      // and never changes, so a push keeps the stored one.
+      // archived version holds. The agent the evals belong to is set when
+      // they are made and never changes: FindEvalOfAgent put it on the head.
       head.spec = create(EvalSpecSchema, {
         tag: ctx.input.tag,
-        agentId: existing?.spec?.agentId ?? "",
+        agentId: existing?.spec?.agentId || (head.spec?.agentId ?? ""),
       });
       head.status = statusOf(suite, archive.digest);
       head.status.caseSources = caseSourcesOf(
