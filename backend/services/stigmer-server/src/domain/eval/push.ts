@@ -68,6 +68,8 @@ import {
 import { ApiResourceAuditSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
+import { MAX_ZIP_SIZE } from "../../archive/limits.js";
+import { openArchive } from "../../archive/open.js";
 import type { OpenedArchive } from "../../archive/open-files.js";
 import type { Logger } from "../../boot/logger.js";
 import { defaultVisibilityFor } from "../../pipeline/apiresource-meta.js";
@@ -79,6 +81,7 @@ import {
   OPENED_ARCHIVE_KEY,
   PUSHED_RESOURCE_KEY,
   SHOULD_CREATE_KEY,
+  newGateAndHashArchiveStep,
 } from "../../pipeline/steps/archive-push.js";
 import type { ArchivePushBinding } from "../../pipeline/steps/archive-push.js";
 import type { AuthorizationTarget } from "../../pipeline/steps/authorize.js";
@@ -87,6 +90,7 @@ import {
   setAuditFieldsForUpdate,
 } from "../../pipeline/steps/defaults.js";
 import { EXISTING_RESOURCE_BYTES_KEY } from "../../pipeline/steps/load-existing.js";
+import { ARTIFACT_BYTES_KEY } from "../../pipeline/steps/resolve-artifact-source.js";
 import { newArchiveCurrentVersionStep } from "../../pipeline/steps/version-archive.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
@@ -227,6 +231,39 @@ export function newHoldToReplacedStep(): PipelineStep<PushDesc> {
       if (ctx.input.replaces !== current) {
         throw failedPreconditionError(evalReplacesStaleMessage(ctx.input.replaces, current));
       }
+    },
+  };
+}
+
+/**
+ * GateEvalArchive — the shared ZIP gate (GateAndHashArchive), but for one
+ * archive it refuses: the empty one a removal of the last case builds
+ * in-process (ALLOW_NO_CASES_KEY), which no request can mark, so a client's
+ * push still meets every arm of the gate. That archive is still read
+ * through the gate's own size ceiling and hash, and holds no file.
+ */
+export function newGateEvalArchiveStep(): PipelineStep<PushDesc> {
+  const shared = newGateAndHashArchiveStep<PushDesc>(EVAL_NOUN);
+  return {
+    name: shared.name,
+    execute(ctx: RequestContext<PushDesc>): void | Promise<void> {
+      if (ctx.get(ALLOW_NO_CASES_KEY) === true) {
+        const opened = openArchive(ctx.get(ARTIFACT_BYTES_KEY) as Uint8Array, MAX_ZIP_SIZE);
+        if (opened.entries.length === 0) {
+          const empty: OpenedArchive = {
+            digest: opened.hash,
+            files: {
+              entries: [],
+              read(path: string): Uint8Array {
+                throw new Error(`${EVAL_NOUN} file '${path}' is not listed`);
+              },
+            },
+          };
+          ctx.set(OPENED_ARCHIVE_KEY, empty);
+          return;
+        }
+      }
+      return shared.execute(ctx);
     },
   };
 }

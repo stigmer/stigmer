@@ -27,7 +27,8 @@
  * archives by storage key, answers an eval's key as not found. An agent
  * with no evals answers every read NotFound naming the push that makes
  * them. removeCase writes a version without the case, refuses one the
- * evals do not hold, and may remove the last case, the history kept; and
+ * evals do not hold, and may remove the last case, the history kept, even
+ * from a folder holding nothing else (an empty archive no client may push); and
  * deleting the agent deletes its evals and their history.
  */
 import { createHash } from "node:crypto";
@@ -520,6 +521,24 @@ describe("Eval case removal", () => {
     const again = await evals.push({ agent: agent.ref, artifact: supportCases(" Again."), replaces: none.status!.digest });
     expect(again.metadata?.id).toBe(id);
     expect(again.status?.caseCount).toBe(2);
+  });
+
+  it("removes the last case of a folder that holds nothing else, leaving an empty version a push can follow", async () => {
+    const agent = await newAgent("only-cases");
+    const artifact = folder({ "only/prompt.md": "Can I return these?", "only/graders/judge.md": JUDGE });
+    const first = await evals.push({ agent: agent.ref, artifact });
+    const none = await evals.removeCase({ agent: agent.ref, caseName: "only" });
+    expect(none.metadata?.id).toBe(first.metadata?.id);
+    expect(none.status?.caseCount).toBe(0);
+    const empty = await evalQuery.download({ agent: agent.ref });
+    expect(empty.digest).toBe(none.status?.digest);
+    // A client's empty folder is still refused by the archive gate.
+    await expectCode(
+      evals.push({ agent: agent.ref, artifact: folder({}), replaces: none.status!.digest }),
+      Code.InvalidArgument,
+    );
+    const again = await evals.push({ agent: agent.ref, artifact, replaces: none.status!.digest });
+    expect(again.status?.caseCount).toBe(1);
   });
 
   it("answers an agent with no evals as NotFound", async () => {

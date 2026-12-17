@@ -114,7 +114,6 @@ import {
   SHOULD_CREATE_KEY,
   newCheckAndStoreArtifactStep,
   newClaimPushedNameStep,
-  newGateAndHashArchiveStep,
   newGenerateIdIfNeededStep,
   newPushAuthorizationTuplesStep,
   newResolveConvergenceStep,
@@ -173,6 +172,7 @@ import {
   evalPushBinding,
   newArchiveCurrentEvalStep,
   newFindEvalOfAgentStep,
+  newGateEvalArchiveStep,
   newHoldToReplacedStep,
   newPopulateEvalFieldsStep,
   newReadEvalFolderStep,
@@ -279,7 +279,7 @@ async function runPushChains(
         laneNotConfigured: EVAL_TRANSFER_LANE_NOT_CONFIGURED,
       }),
     )
-    .addStep(newGateAndHashArchiveStep<PushDesc>(EVAL_NOUN))
+    .addStep(newGateEvalArchiveStep())
     .addStep(newReadEvalFolderStep())
     .addStep(newGenerateIdIfNeededStep<PushDesc>())
     .addStep(newResolveConvergenceStep(evalPushBinding))
