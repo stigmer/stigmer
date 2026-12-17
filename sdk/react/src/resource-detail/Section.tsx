@@ -18,6 +18,8 @@ export interface SectionProps {
   readonly countIsLowerBound?: boolean;
   /** Arbitrary action elements rendered in the header row (e.g. expand, share). */
   readonly headerActions?: ReactNode;
+  /** Give a long title the full row on small screens. */
+  readonly stackActionsOnMobile?: boolean;
   readonly onEdit?: () => void;
   /**
    * Stable id emitted as `data-scroll-target` on the section element, so
@@ -56,6 +58,7 @@ export function Section({
   count,
   countIsLowerBound = false,
   headerActions,
+  stackActionsOnMobile = false,
   onEdit,
   scrollTarget,
   flush = false,
@@ -66,7 +69,7 @@ export function Section({
   const Heading = level === 2 ? "h2" : "h3";
   return (
     <section className={cn(cardClasses({ flush: true }), className)} data-scroll-target={scrollTarget}>
-      <div className={cardHeaderClasses()}>
+      <div className={cn(cardHeaderClasses(), stackActionsOnMobile && "stg:max-sm:flex-col stg:max-sm:items-start")}>
         {/* The count is part of the heading, so the heading reads "Members 4" as it is drawn. */}
         <Heading className="stg:m-0 stg:min-w-0 stg:text-sm stg:font-semibold stg:text-foreground">
           {title}
