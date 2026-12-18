@@ -23,14 +23,17 @@ import { readMarketplaceTree } from "../read.js";
 import { parseInstallRef } from "../ref.js";
 
 let root: string;
+let tempDir: string;
 
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "stigmer-marketplace-install-"));
+  tempDir = mkdtempSync(join(tmpdir(), "stigmer-marketplace-install-tmp-"));
   writeCursorMarketplace(root);
 });
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
+  rmSync(tempDir, { recursive: true, force: true });
 });
 
 describe("prepareEntry", () => {
@@ -223,15 +226,16 @@ describe("locateEntry", () => {
       name: "remote",
       source: { type: "github", repo: "a/b" } as const,
     };
-    const before = countTempTrees();
+    const before = countTempTrees(tempDir);
     await expect(
       locateEntry(parseInstallRef("warmer"), listing(local, remote), {
         fetchImpl: servingZipOf(remoteFiles),
+        tempDir,
       }),
     ).rejects.toThrow(
       /offered by more than one marketplace: acme-plugins, remote\n\nName the one you mean: acme-plugins\/warmer or remote\/warmer/,
     );
-    expect(countTempTrees()).toBe(before);
+    expect(countTempTrees(tempDir)).toBe(before);
   });
 
   it("asks a GitHub source through its marketplace file alone and downloads the zipball only for a holder", async () => {
@@ -268,7 +272,7 @@ describe("locateEntry", () => {
       name: "phantom",
       source: { type: "github", repo: "a/b" } as const,
     };
-    const before = countTempTrees();
+    const before = countTempTrees(tempDir);
     await expect(
       locateEntry(parseInstallRef("ghost"), listing(phantom), {
         fetchImpl: servingZipOf({
@@ -277,9 +281,10 @@ describe("locateEntry", () => {
             plugins: [{ name: "ghost", source: "./ghost" }],
           }),
         }),
+        tempDir,
       }),
     ).rejects.toThrow(/no configured marketplace offers a plugin named 'ghost'/);
-    expect(countTempTrees()).toBe(before);
+    expect(countTempTrees(tempDir)).toBe(before);
   });
 
   it("disposes a fetched tree when the located entry is released", async () => {
@@ -300,9 +305,9 @@ describe("locateEntry", () => {
   });
 });
 
-/** The temp trees `openMarketplace` creates (`stigmer-marketplace-` plus mkdtemp's suffix and nothing else). */
-function countTempTrees(): number {
-  return readdirSync(tmpdir()).filter((name) =>
+/** The temp trees `openMarketplace` creates inside `dir` (`stigmer-marketplace-` plus mkdtemp's suffix and nothing else). */
+function countTempTrees(dir: string): number {
+  return readdirSync(dir).filter((name) =>
     /^stigmer-marketplace-[A-Za-z0-9]+$/.test(name),
   ).length;
 }
