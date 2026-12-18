@@ -261,12 +261,12 @@ export function FileReviewPrompt({
             <Text key={file.fileChangeId}>{fileDisplayPath(file)}</Text>
           ))}
         </Box>
-      ) : perFile ? (
+      ) : !isActive ? null : perFile ? (
         <PerFileList
           files={files}
           capture={capture}
           selectedIndex={selectedIndex}
-          interactive={isActive && !busy}
+          interactive={!busy}
         />
       ) : (
         <Box gap={2} marginTop={1} paddingLeft={2}>
@@ -287,14 +287,6 @@ export function FileReviewPrompt({
       {errorText && (
         <Box paddingLeft={2} marginTop={1}>
           <Text {...role.danger}>Decision failed: {errorText}</Text>
-        </Box>
-      )}
-
-      {!finalizing && !isActive && !perFile && (
-        <Box paddingLeft={2} marginTop={1}>
-          <Text dimColor italic>
-            Resolve the pending approval first
-          </Text>
         </Box>
       )}
     </Box>

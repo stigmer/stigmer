@@ -2,8 +2,8 @@
 // loading and load-failure states, the subject line, the live turn's phase,
 // to-dos and answer error, the mid-run live capture strip ("N files
 // changing…") whose per-file list rides the same Ctrl+O toggle that expands
-// tool calls, the docked file-review prompt that yields to a waiting tool
-// use, and the Ctrl+T switch between agent and plan mode that the follow-up
+// tool calls, exclusive keyboard focus between file review and the draft,
+// and the Ctrl+T switch between agent and plan mode that the follow-up
 // line announces. Off a terminal (INK-04) the view reads no keys, settles
 // each ask by `approveDefault` and says so, and leaves a file review pending;
 // a load failure (INK-05) says what failed, the address and the next step;
@@ -247,6 +247,91 @@ describe("SessionView — a loaded conversation", () => {
     }
   });
 
+  it("types and sends a whole sentence without deciding any of the offered files", async () => {
+    const reviewFileChanges = vi.fn(async () => {});
+    const sendFollowUp = vi.fn(async () => {});
+    conversation = makeConversation({
+      fileReviewSets: [reviewSet([{ id: "a", path: "one.ts" }, { id: "b", path: "two.ts" }])],
+      reviewFileChanges,
+      sendFollowUp,
+    });
+    const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    const sentence = "refactor it and fix the dark mode.";
+    for (const letter of sentence) {
+      stdin.write(letter);
+      await settle();
+    }
+    expect(lastFrame()).toContain("❯ " + sentence);
+    expect(lastFrame()).toContain("[Ctrl+F] Review files");
+    expect(lastFrame()).not.toContain("[r] Reject");
+    stdin.write("\r");
+    await settle();
+    expect(sendFollowUp).toHaveBeenCalledWith(sentence, { interactionMode: "agent" });
+    expect(reviewFileChanges).not.toHaveBeenCalled();
+  });
+
+  it("gives file review the keys only after Ctrl+F and returns the draft intact", async () => {
+    const reviewFileChanges = vi.fn(async () => {});
+    const stop = vi.fn(async () => {});
+    conversation = makeConversation({
+      fileReviewSets: [reviewSet([{ id: "a", path: "one.ts" }, { id: "b", path: "two.ts" }])],
+      reviewFileChanges,
+      isStoppable: true,
+      stop,
+    });
+    const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    const press = async (key: string) => {
+      stdin.write(key);
+      await settle();
+    };
+    await press("ext");
+    await press("\u0006"); // Ctrl+F
+    expect(lastFrame()).toContain("[r] Reject all");
+    await press("f");
+    await press("\u001b[B"); // second file
+    await press("\u001b"); // leave review
+    // Ink buffers a lone Esc to distinguish it from the start of a key sequence.
+    await vi.waitFor(() => expect(lastFrame()).toContain("[Ctrl+F] Review files"));
+    await press("r");
+    expect(lastFrame()).toContain("❯ extr");
+    expect(stop).not.toHaveBeenCalled();
+    expect(reviewFileChanges).not.toHaveBeenCalled();
+
+    await press("\u0006");
+    await press("f");
+    await press("\u001b[B");
+    await press("d");
+    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "undo", {
+      scope: "file",
+      fileChangeId: "b",
+      expectedDigest: "fd-b",
+      acknowledgeUnreviewable: false,
+    });
+    await press("a");
+    expect(lastFrame()).toContain("❯ extra");
+    expect(reviewFileChanges).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not transfer focus to a replacement set", async () => {
+    const reviewFileChanges = vi.fn(async () => {});
+    const set = reviewSet([{ id: "a", path: "one.ts" }]);
+    conversation = makeConversation({ fileReviewSets: [set], reviewFileChanges });
+    const { stdin, lastFrame, rerender } = render(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    stdin.write("\u0006");
+    await settle();
+    expect(lastFrame()).toContain("[r] Reject");
+    conversation = makeConversation({ fileReviewSets: [{ ...set, changeSetId: "cs-2" }], reviewFileChanges });
+    rerender(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    stdin.write("r");
+    await settle();
+    expect(lastFrame()).toContain("❯ r");
+    expect(reviewFileChanges).not.toHaveBeenCalled();
+  });
+
   it("keeps history search keys out of file review", async () => {
     const reviewFileChanges = vi.fn(async () => {});
     conversation = makeConversation({
@@ -255,7 +340,7 @@ describe("SessionView — a loaded conversation", () => {
     });
     const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="acme" />);
     await settle();
-    for (const key of ["\u0012", "\u0012", "a", "r", "f", "k", "d"]) {
+    for (const key of ["\u0012", "\u0012", "\u0006", "a", "r", "f", "k", "d"]) {
       stdin.write(key);
       await settle();
     }
@@ -265,7 +350,13 @@ describe("SessionView — a loaded conversation", () => {
     await settle();
     stdin.write("a");
     await settle();
-    expect(reviewFileChanges).toHaveBeenCalledTimes(1);
+    expect(lastFrame()).toContain("❯ a");
+    expect(reviewFileChanges).not.toHaveBeenCalled();
+    stdin.write("\u0006");
+    await settle();
+    stdin.write("a");
+    await settle();
+    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "keep", expect.objectContaining({ scope: "change_set" }));
   });
 
   it("makes the review prompt yield to a waiting tool use", () => {
@@ -275,6 +366,7 @@ describe("SessionView — a loaded conversation", () => {
     });
     const frame = render(<SessionView sessionId="ses_1" org="acme" />).lastFrame() ?? "";
     expect(frame).toContain("Resolve the pending approval first");
+    expect(frame).not.toContain("[Ctrl+F]");
   });
 
   it("sends a typed follow-up in the active mode", async () => {
