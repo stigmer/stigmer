@@ -81,7 +81,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { discoverSkills, isSkippedDirName, matchesGlob, parseFrontmatter, splitFrontmatter } from "./agents-check.mjs";
+import { discoverSkills, isPluginDir, isSkippedDirName, matchesGlob, parseFrontmatter, splitFrontmatter } from "./agents-check.mjs";
 
 const HOOK_REL = "scripts/agents-context-hook.mjs";
 const STATE_DIR_NAME = "agents-context-hook";
@@ -157,6 +157,7 @@ export function guidesFor(checkoutRoot, relPath) {
   for (let i = 1; i <= segments.length; i++) {
     if (isSkippedDirName(segments[i - 1])) break;
     const dir = segments.slice(0, i).join("/");
+    if (isPluginDir(join(checkoutRoot, dir))) break;
     if (existsSync(join(checkoutRoot, dir, "AGENTS.md"))) guides.push(`${dir}/AGENTS.md`);
   }
   return guides;
