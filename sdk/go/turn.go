@@ -11,7 +11,7 @@
 //
 // The reading is split from the driving. turnReader is pure: it takes
 // stream frames one at a time and folds only what an answer needs, the
-// three rules of the shared fold (backend/libs/ts/session-log/src/fold.ts),
+// rules of the shared fold (backend/libs/ts/session-log/src/fold.ts),
 // which is the reference:
 //
 //   - a turn has ended when its newest stigmer.run.status phase is
@@ -22,6 +22,7 @@
 //     of one of the host app's own tools) that has no result;
 //   - its answer is the text of its last stored message on its primary
 //     thread, the text blocks joined with nothing between them.
+//   - its structured output is the newest one from this run.
 //
 // It reads stored events only (a preview is never the answer) and each
 // event once, by id. The cases in test/fixtures/turns, which the
@@ -68,6 +69,8 @@ type TurnOutcome struct {
 	// Answer is the text of the turn's last message on its primary thread;
 	// "" when it wrote none.
 	Answer string
+	// StructuredOutput is the turn's newest structured output, or nil if there was none.
+	StructuredOutput map[string]any
 	// StopCause says why the turn ended, once it has; "" otherwise.
 	StopCause string
 	// Error says what went wrong, when the turn failed or was stopped with
@@ -276,16 +279,17 @@ func invalidTurnInput(message string) error {
 
 // turnReader folds one turn's facts from stream frames (file header).
 type turnReader struct {
-	runID      string
-	seen       map[string]bool
-	lastSeq    int64
-	status     *sessionv1.StigmerRunStatusEvent
-	answer     string
-	toolUses   []turnToolUse
-	answered   map[string]bool
-	idle       bool
-	stopReason string
-	waitingOn  []string
+	runID            string
+	seen             map[string]bool
+	lastSeq          int64
+	status           *sessionv1.StigmerRunStatusEvent
+	answer           string
+	structuredOutput map[string]any
+	toolUses         []turnToolUse
+	answered         map[string]bool
+	idle             bool
+	stopReason       string
+	waitingOn        []string
 }
 
 type turnToolUse struct {
@@ -346,6 +350,10 @@ func (r *turnReader) read(frame *sessionv1.StreamSessionEventsResponse) bool {
 	case *sessionv1.SessionEvent_AgentMcpToolUse:
 		if ours {
 			r.toolUses = append(r.toolUses, turnToolUse{id: e.AgentMcpToolUse.GetId(), name: e.AgentMcpToolUse.GetName(), asks: e.AgentMcpToolUse.GetEvaluatedPermission() == "ask"})
+		}
+	case *sessionv1.SessionEvent_StigmerAgentStructuredOutput:
+		if ours {
+			r.structuredOutput = e.StigmerAgentStructuredOutput.GetOutput().AsMap()
 		}
 	case *sessionv1.SessionEvent_AgentCustomToolUse:
 		if ours {
@@ -409,11 +417,12 @@ func (r *turnReader) waiting() bool {
 // outcome is how the turn stands; SessionID is the driver's to fill.
 func (r *turnReader) outcome() TurnOutcome {
 	outcome := TurnOutcome{
-		RunID:     r.runID,
-		Answer:    r.answer,
-		StopCause: r.status.GetStopCause(),
-		Error:     r.status.GetError(),
-		LastSeq:   r.lastSeq,
+		RunID:            r.runID,
+		Answer:           r.answer,
+		StructuredOutput: r.structuredOutput,
+		StopCause:        r.status.GetStopCause(),
+		Error:            r.status.GetError(),
+		LastSeq:          r.lastSeq,
 	}
 	switch {
 	case r.ended():
