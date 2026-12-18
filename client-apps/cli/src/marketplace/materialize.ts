@@ -29,6 +29,8 @@ export interface OpenMarketplaceOptions {
   readonly fetchImpl?: typeof globalThis.fetch;
   /** How the official tree is found (injectable for tests). */
   readonly official?: ResolveOfficialOptions;
+  /** Parent directory for extracted GitHub marketplace trees; defaults to `tmpdir()`. */
+  readonly tempDir?: string;
 }
 
 export async function openMarketplace(
@@ -44,7 +46,9 @@ export async function openMarketplace(
         dispose: () => {},
       };
     case "github": {
-      const root = mkdtempSync(join(tmpdir(), "stigmer-marketplace-"));
+      const root = mkdtempSync(
+        join(options.tempDir ?? tmpdir(), "stigmer-marketplace-"),
+      );
       const dispose = (): void =>
         rmSync(root, { recursive: true, force: true });
       try {
