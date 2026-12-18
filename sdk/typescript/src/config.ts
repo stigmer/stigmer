@@ -11,7 +11,8 @@ export type TokenProvider = () => Promise<string | null> | string | null;
  * Configuration for the Stigmer SDK client.
  *
  * Authentication: exactly one of `apiKey` or `getAccessToken` must be
- * provided (unless `customTransport` handles auth independently).
+ * provided, unless `customTransport` handles auth independently or
+ * `baseUrl` is a plaintext `http://` URL (a local server needs no key).
  *
  * Transport: by default the SDK creates a browser-oriented transport
  * using `@connectrpc/connect-web`. Pass `customTransport` to use a
@@ -138,7 +139,13 @@ export function validateConfig(config: StigmerConfig): void {
   const hasApiKey = typeof config.apiKey === "string" && config.apiKey.length > 0;
   const hasTokenProvider = typeof config.getAccessToken === "function";
 
-  if (!hasApiKey && !hasTokenProvider) {
+  // A plaintext http:// base URL is a local server, which needs no key —
+  // the same rule the Go client applies. https:// still requires one.
+  if (
+    !hasApiKey &&
+    !hasTokenProvider &&
+    !config.baseUrl.startsWith("http://")
+  ) {
     throw new Error(
       "stigmer: either apiKey or getAccessToken must be provided",
     );
