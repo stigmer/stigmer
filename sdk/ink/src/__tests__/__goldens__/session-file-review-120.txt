@@ -14,9 +14,8 @@
 │                                                                                                                      │
 │  ✎ 2 files awaiting review +42 -4                                                                                    │
 │                                                                                                                      │
-│    [a] Approve all  [r] Reject all  [f] Review files                                                                 │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  [Ctrl+F] Review files
  Agent mode — full tool access
 
  ❯ Reply...

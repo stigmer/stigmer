@@ -280,14 +280,17 @@ describe("FileReviewPrompt — state", () => {
     ).not.toContain("Decision failed");
   });
 
-  it("is inert and hints when isActive is false", () => {
+  it("hides the shortcuts and ignores input when isActive is false", () => {
     const onSubmit = vi.fn();
     const { stdin, lastFrame } = render(
       <FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} isActive={false} />,
     );
     stdin.write("a");
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(lastFrame() ?? "").toContain("Resolve the pending approval first");
+    expect(lastFrame()).toContain("1 file awaiting review");
+    expect(lastFrame()).not.toContain("[a] Approve");
+    expect(lastFrame()).not.toContain("[r] Reject");
+    expect(lastFrame()).not.toContain("[f] Review files");
   });
 });
 
