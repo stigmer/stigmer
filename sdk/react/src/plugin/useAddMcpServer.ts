@@ -37,6 +37,7 @@ import { type PreparedPlugin, preparePluginArchive } from "@stigmer/plugin-packa
 import { isNotFound } from "@stigmer/client";
 import { useStigmer } from "@stigmer/react-core";
 import { toError } from "@stigmer/react-core/internal";
+import { generateSlug } from "../internal/slug.js";
 import { PluginReadRefusal } from "./sources/read.js";
 
 /** What the form collects: the server's name, its address, and the headers sent with every request. */
@@ -133,7 +134,8 @@ export function useAddMcpServer(): UseAddMcpServerReturn {
       setError(null);
       try {
         const prepared = await prepareMcpServerPlugin(input);
-        const taken = await stigmer.plugin.getByReference({ org: options.org, slug: prepared.plugin.name }).then(
+        const slug = generateSlug(prepared.plugin.name);
+        const taken = await stigmer.plugin.getByReference({ org: options.org, slug }).then(
           () => true,
           (err: unknown) => {
             if (isNotFound(err)) return false;
@@ -142,7 +144,7 @@ export function useAddMcpServer(): UseAddMcpServerReturn {
         );
         if (taken) {
           throw new Error(
-            `a plugin named '${prepared.plugin.name}' is installed already; choose another name, or open that plugin to use its servers`,
+            `a plugin named '${slug}' is installed already; choose another name, or open that plugin to use its servers`,
           );
         }
         return await stigmer.plugin.push(
