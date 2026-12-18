@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { AgentQualityReportSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import { EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
 import {
@@ -20,7 +21,6 @@ import {
   currentEvaluatorVersionOf,
   dailyRateSeries,
   dailyRunsSeries,
-  evalPassRateOf,
   evaluatorChangedIn,
   flaggedByOf,
   flaggedWhyOf,
@@ -29,7 +29,7 @@ import {
   utcMinuteOf,
   versionNameOf,
   formatPassRate,
-  latestFinishedEvalByVersion,
+  VersionEvals,
   metricLabelOf,
   metricRateOf,
   passRateOf,
@@ -183,6 +183,33 @@ describe("version names", () => {
 });
 
 describe("evals by version", () => {
+  function latestFinishedEvalByVersion(runs: ReturnType<typeof agentEvalRunWith>[]) {
+    const scores = new VersionEvals();
+    for (const run of runs) scores.add(run);
+    return scores.results();
+  }
+
+  it("keeps the previous grade when a retry has no graded attempts", () => {
+    const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];
+    const retry = agentEvalRunWith(cases, { id: "retry", version: "v" });
+    retry.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!.tries = [];
+    const previous = agentEvalRunWith(cases, { id: "previous", version: "v" });
+    expect(latestFinishedEvalByVersion([retry, previous]).get("v")).toEqual({
+      rate: { rate: 1, count: 1 },
+      runId: "previous",
+    });
+  });
+
+  it("updates only graded cases on the default model and keeps identically named Eval cases separate", () => {
+    const cases = [{ slug: "p", cases: [{ name: "a", score: 1 }] }];
+    const latest = latestFinishedEvalByVersion([
+      agentEvalRunWith(cases, { id: "model", version: "v", targets: [create(EvalRunTargetSchema, { modelName: "other" })] }),
+      agentEvalRunWith([{ slug: "p", cases: [{ name: "a", score: 0 }] }], { id: "retry", version: "v" }),
+      agentEvalRunWith(cases, { id: "all", version: "v", evals: cases }),
+    ]);
+    expect(latest.get("v")).toEqual({ rate: { rate: 0.5, count: 2 }, runId: "" });
+  });
+
   it("keeps each version's newest finished eval, partial included, running and failed left out", () => {
     const running = agentEvalRunWith([], { id: "evr_run", version: "v1", phase: EvalRunPhase.running });
     const partial = agentEvalRunWith(
@@ -192,10 +219,10 @@ describe("evals by version", () => {
     const older = agentEvalRunWith([], { id: "evr_old", version: "v1" });
     const failed = agentEvalRunWith([], { id: "evr_failed", version: "v2", phase: EvalRunPhase.failed });
     const latest = latestFinishedEvalByVersion([running, partial, older, failed]);
-    expect(latest.get("v1")?.metadata?.id).toBe("evr_partial");
+    expect(latest.get("v1")?.runId).toBe("evr_partial");
     expect(latest.has("v2")).toBe(false);
-    expect(evalPassRateOf(partial)).toEqual({ rate: 0.5, count: 2 });
-    expect(evalPassRateOf(older)).toBeNull();
+    expect(latest.get("v1")?.rate).toEqual({ rate: 0.5, count: 2 });
+    expect(latestFinishedEvalByVersion([older]).get("v1")?.rate).toBeNull();
   });
 
   it("leaves out an eval run that compared a plugin the agent does not attach, and keeps one comparing an attached plugin", () => {
@@ -208,7 +235,7 @@ describe("evals by version", () => {
       { id: "evr_attached", version: "v1", compared: "p" },
     );
     expect(latestFinishedEvalByVersion([unattached]).has("v1")).toBe(false);
-    expect(latestFinishedEvalByVersion([unattached, attached]).get("v1")?.metadata?.id).toBe("evr_attached");
+    expect(latestFinishedEvalByVersion([unattached, attached]).get("v1")?.runId).toBe("evr_attached");
   });
 });
 

@@ -1,28 +1,21 @@
 "use client";
 
 /**
- * The latest finished eval run of each agent version a view shows, read
- * for the quality report's version table.
+ * A single-case rerun can leave the other cases on earlier pages.
+ * Read every page, retaining results only for the displayed versions.
  *
- * The agent's eval runs list pages newest first, and the eval run that
- * answers a version may sit on any page, so the hook walks the pages,
- * keeping each version's first that measures it (quality-view.ts
- * `measuresVersion`), and stops as soon as every version asked about has
- * one, or the list ends. A version with none is simply absent.
- *
- * @internal Not part of the public `@stigmer/react-sdk` API.
+ * @internal
  */
 import { create } from "@bufbuild/protobuf";
-import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { ListEvalRunsByAgentRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/io_pb";
 import { everyEntry } from "@stigmer/client";
 import { evalRunVersionOf } from "../eval-run/eval-view.js";
 import { useStigmer } from "@stigmer/react-core";
 import { LIST_PAGE_MAX } from "@stigmer/react-core/internal";
 import { useFetch } from "@stigmer/react-core/internal";
-import { latestFinishedEvalByVersion, measuresVersion } from "./quality-view.js";
+import { VersionEvals, type VersionEval } from "./quality-view.js";
 
-const NONE: ReadonlyMap<string, EvalRun> = new Map();
+const NONE: ReadonlyMap<string, VersionEval> = new Map();
 
 /**
  * @param agentId  The agent; empty asks nothing.
@@ -31,24 +24,22 @@ const NONE: ReadonlyMap<string, EvalRun> = new Map();
 export function useLatestFinishedEvals(
   agentId: string,
   versions: readonly string[],
-): ReadonlyMap<string, EvalRun> {
+): ReadonlyMap<string, VersionEval> {
   const stigmer = useStigmer();
   const wanted = versions.join("\n");
   const { data } = useFetch(
     agentId !== "" && versions.length > 0
       ? async () => {
-          const missing = new Set(versions);
-          const read: EvalRun[] = [];
+          const displayed = new Set(versions);
+          const scores = new VersionEvals();
           for await (const evalRun of everyEntry((pageToken) =>
             stigmer.evalrun.listByAgent(
               create(ListEvalRunsByAgentRequestSchema, { agentId, pageSize: LIST_PAGE_MAX, pageToken }),
             ),
           )) {
-            read.push(evalRun);
-            if (measuresVersion(evalRun)) missing.delete(evalRunVersionOf(evalRun));
-            if (missing.size === 0) break;
+            if (displayed.has(evalRunVersionOf(evalRun))) scores.add(evalRun);
           }
-          return latestFinishedEvalByVersion(read);
+          return scores.results();
         }
       : null,
     [agentId, wanted, stigmer],
