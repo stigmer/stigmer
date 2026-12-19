@@ -3,14 +3,18 @@
 // the agent subject, `<agent>[@version]` passing a tag or hash through
 // untouched (the server judges it); `--plugin` beside it is the compared
 // plugin, refused at a digest; `--cases-from` repeats, trims and drops
-// repeats, only with `--agent`; `--ablation` needs a plugin to compare;
+// repeats, only with `--agent`, at most 63 beside the agent's own cases
+// and 64 without them; `--without-agent-evals` leaves the agent's own
+// cases out and `--evals-version` runs them at a version, never both and
+// only with `--agent`; `--ablation` needs a plugin to compare;
 // and naming neither is refused. The rest: the defaults (a spending limit
 // of 5, filled and flagged; the case's own runs; one at a time; with and
 // without the plugin; no target, so an agent runs its own engine and
 // model), `--model` as engine/model with a bare model on the Stigmer
 // harness, `--json` to stdout or to a .json path, `--no-wait`, and that
 // every invalid option exits 1, the format's code, never the CLI's usage
-// code 2, which the format keeps for a partial run.
+// code 2, which the format keeps for a partial run. At most 20 vault
+// references pass through as typed for subject-aware resolution.
 
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -46,6 +50,7 @@ describe("readEvalRunOptions", () => {
       subject: { kind: "plugin", plugin: { ref: "thermos", digest: "" } },
       caseGlob: "",
       caseTags: [],
+      vaults: [],
       runs: 0,
       targets: [],
       ablation: EvalRunAblation.with_without,
@@ -60,6 +65,11 @@ describe("readEvalRunOptions", () => {
       json: { kind: "none" },
       wait: true,
     });
+  });
+
+  it("keeps all 20 raw vault references, including repeats", () => {
+    const vaults = Array.from({ length: 20 }, () => " acme/test-keys ");
+    expect(readPluginSubjectOptions({ vault: vaults }).vaults).toEqual(vaults);
   });
 
   it("reads every option the format and Stigmer share", () => {
@@ -120,6 +130,7 @@ describe("readEvalRunOptions", () => {
   });
 
   it.each([
+    [{ vault: Array.from({ length: 21 }, () => "test-keys") }, "--vault may be given at most 20 times"],
     [{ json: "results.txt" }, "--json output path must end in .json, not 'results.txt'"],
     [{ runs: "0" }, "--runs must be a whole number from 1 to 50"],
     [{ runs: "2.5" }, "--runs must be a whole number from 1 to 50"],
@@ -161,7 +172,7 @@ describe("what an eval run is about", () => {
       agent: { ref: "support-desk", version: "v3" },
       compared: "",
       casesFrom: [],
-      evals: [],
+      agentEvals: { kind: "default" },
     });
     expect(options.targets).toEqual([]);
   });
@@ -178,30 +189,30 @@ describe("what an eval run is about", () => {
     ).toMatchObject({ casesFrom: ["refund-policy", "acme/tracker"] });
   });
 
-  it("collects --eval at a version or its current one, once each", () => {
-    expect(
-      readEvalRunOptions({ agent: "support-desk", eval: ["support-evals@stable", " evs_01x ", "support-evals@stable", "support-evals"] })
-        .subject,
-    ).toMatchObject({
-      evals: [
-        { ref: "support-evals", version: "stable" },
-        { ref: "evs_01x", version: "" },
-        { ref: "support-evals", version: "" },
-      ],
+  it("reads --without-agent-evals as leaving the agent's own cases out, and --evals-version trimmed as their version", () => {
+    expect(readEvalRunOptions({ agent: "support-desk", withoutAgentEvals: true }).subject).toMatchObject({ agentEvals: { kind: "without" } });
+    expect(readEvalRunOptions({ agent: "support-desk", evalsVersion: " stable " }).subject).toMatchObject({
+      agentEvals: { kind: "version", version: "stable" },
     });
+  });
+
+  it("takes 64 plugins without the agent's own cases", () => {
+    const casesFrom = Array.from({ length: 64 }, (_, i) => `p${i}`);
+    expect(readEvalRunOptions({ agent: "a", casesFrom, withoutAgentEvals: true }).subject).toMatchObject({ casesFrom });
   });
 
   it.each([
     ["nothing to evaluate", {}, "name what to evaluate: --agent <agent>, --plugin <plugin>, or both"],
-    ["--eval on a plugin", { plugin: "thermos", eval: ["support-evals"] }, "--eval runs an Eval's cases on an agent"],
-    ["an empty --eval", { agent: "a", eval: ["@stable"] }, "--eval names an Eval of the agent's organization"],
-    ["an --eval version that is no version", { agent: "a", eval: ["support-evals@"] }, "is not an Eval version"],
-    ["more than 64 case sources together", { agent: "a", casesFrom: ["p"], eval: Array.from({ length: 64 }, (_, i) => `e${i}`) }, "at most 64 times together"],
+    ["--evals-version on a plugin", { plugin: "thermos", evalsVersion: "stable" }, "--evals-version chooses an agent's own cases"],
+    ["--without-agent-evals on a plugin", { plugin: "thermos", withoutAgentEvals: true }, "--without-agent-evals chooses an agent's own cases"],
+    ["both agent-evals flags", { agent: "a", withoutAgentEvals: true, evalsVersion: "stable" }, "give one"],
+    ["an empty --evals-version", { agent: "a", evalsVersion: " " }, "is not a version of the agent's evals"],
+    ["64 plugins beside the agent's own cases", { agent: "a", casesFrom: Array.from({ length: 64 }, (_, i) => `p${i}`) }, "at most 63 plugins beside the agent's own evals"],
     ["--cases-from on a plugin", { plugin: "thermos", casesFrom: ["thermos"] }, "--cases-from chooses whose cases run on an agent"],
     ["a compared plugin at a digest", { agent: "a", plugin: `thermos@${digest}` }, "drop the @<digest>"],
     ["--ablation with nothing compared", { agent: "a", ablation: "none" }, "--ablation compares each case with and without"],
     ["an empty --cases-from", { agent: "a", casesFrom: [" "] }, "--cases-from names a plugin the agent attaches"],
-    ["more than 64 case sources", { agent: "a", casesFrom: Array.from({ length: 65 }, (_, i) => `p${i}`) }, "at most 64 times together"],
+    ["more than 64 plugins", { agent: "a", casesFrom: Array.from({ length: 65 }, (_, i) => `p${i}`), withoutAgentEvals: true }, "at most 64 plugins"],
   ])("refuses %s with exit 1", (_name, flags: EvalRunFlags, message) => {
     const error = refusal(() => readEvalRunOptions(flags));
     expect(error.exitCode).toBe(1);

@@ -32,12 +32,16 @@
 // scale, and an opened step's body out of its step's column (it starts
 // where the step's words start and, under the words alone, ends before
 // the step's trail). Its known breaks are listed in `design/layout-pending.json` per
-// scene, against the change that fixes them, in the same way.
+// scene, against the change that fixes them, in the same way. It also reads
+// where text sits: no line on its box's border and none drawn over another
+// (`auditTextPlacement`, which the console's e2e suite runs too). The audits
+// live in `@stigmer/test-support/layout-audit`, which both suites import.
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { SCENES, WIDTHS, type Scene, type WidthName } from "../src/catalog.ts";
-import { auditLayout, auditSteps, readPage, type Reading } from "./design-read.ts";
+import { auditLayout, auditSteps, auditTextPlacement } from "@stigmer/test-support/layout-audit";
+import { readPage, type Reading } from "./design-read.ts";
 import { draw } from "./draw.ts";
 
 const DESIGN = fileURLToPath(new URL("../design/", import.meta.url));
@@ -227,12 +231,12 @@ test.describe("every built screen says what its drawing says", () => {
   });
 });
 
-test.describe("every scene keeps the kit's layout rules", () => {
+test.describe("KIT-15 every scene keeps the kit's layout rules", () => {
   for (const scene of SCENES) {
     const width = scene.widths[0] ?? "desktop";
     test(`${scene.id} keeps the layout rules`, async ({ page }) => {
       await draw(page, scene, "light", WIDTHS[width], { whole: true });
-      const breaks = [...(await steady(page, auditLayout)), ...(await steady(page, auditSteps))];
+      const breaks = [...(await steady(page, auditLayout)), ...(await steady(page, auditSteps)), ...(await steady(page, auditTextPlacement))];
       if (REPORT !== undefined) appendFileSync(REPORT, `${JSON.stringify({ scene: scene.id, breaks: breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`) })}\n`);
       const known = LAYOUT_PENDING[scene.id] ?? {};
       const found = new Set(breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`));
@@ -284,6 +288,205 @@ test.describe("the readers read a page as a reader sees it", () => {
     await page.setContent(`<div class="stg:space-y-3"><p style="font:12px/16px sans-serif;margin:0 0 12px">One</p><p style="font:12px/16px sans-serif;margin:0">Two</p></div>`);
     const breaks = await page.evaluate(auditLayout, "body");
     expect(breaks.filter((one) => one.rule === "browser-margin")).toEqual([]);
+  });
+
+  // Where text sits. A box here is a bordered block at least 160px wide,
+  // drawn at the kit's type so the lines measure as the kit's do.
+  const boxed = (padding: string, inner: string): string =>
+    `<div style="width:320px;border:1px solid #ddd;padding:${padding};font:14px/20px sans-serif">${inner}</div>`;
+
+  test("words 12px from their box's sides and 8px from its ends sit clear of its border", async ({ page }) => {
+    await page.setContent(boxed("8px 12px", "<p style='margin:0'>How runs went</p>"));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("words on their box's border break edge-inset, once per side", async ({ page }) => {
+    await page.setContent(boxed("0", "<p style='margin:0'>How runs went</p><p style='margin:0'>Over 30 days</p>"));
+    const details = (await page.evaluate(auditTextPlacement, "body")).map((one) => `${one.rule} ${one.where}: ${one.detail}`);
+    expect(details).toEqual([
+      'edge-inset div "How runs went Over 30 days": left 0px from its border',
+      'edge-inset div "How runs went Over 30 days": top 0px from its border',
+      'edge-inset div "How runs went Over 30 days": bottom 0px from its border',
+    ]);
+  });
+
+  test("words that spill past a box that does not scroll break edge-inset on the side they cross", async ({ page }) => {
+    const digest = "sha256:" + "9f3c1a7e".repeat(9);
+    await page.setContent(boxed("8px 12px", `<p style='margin:0'>${digest}</p>`));
+    const right = (await page.evaluate(auditTextPlacement, "body")).map((one) => one.detail);
+    expect(right).toEqual([expect.stringMatching(/^right -\d+px from its border$/)]);
+
+    await page.setContent(`<div style="width:320px;height:40px;border:1px solid #ddd;padding:8px 12px;font:14px/20px sans-serif"><p style='margin:0'>Runs graded</p><p style='margin:0'>Flagged runs</p><p style='margin:0'>This month</p></div>`);
+    const bottom = (await page.evaluate(auditTextPlacement, "body")).map((one) => one.detail);
+    expect(bottom).toEqual([expect.stringMatching(/^bottom -\d+px from its border$/)]);
+  });
+
+  test("a box that scrolls on past a side is not measured on that side", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;height:56px;overflow-y:auto;border:1px solid #ddd;padding:8px 12px;font:14px/20px sans-serif"><p style='margin:0'>Runs graded</p><p style='margin:0'>Flagged runs</p><p style='margin:0'>This month</p><p style='margin:0'>AI grading</p></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a truncated name reads only what shows, so its hidden end is not on the border", async ({ page }) => {
+    await page.setContent(boxed("8px 12px", `<p style="margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${"a-very-long-agent-name-".repeat(8)}</p>`));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a table hidden for a screen reader is not read, though its cells outgrow its one pixel", async ({ page }) => {
+    const hidden = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+    await page.setContent(`<div style="position:relative;font:14px/20px sans-serif"><p style="margin:0">Runs graded per day</p><table style="${hidden};top:0"><caption>Runs graded per day</caption><tr><th>2026-07-14</th><td>3</td></tr></table></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a bordered line no taller than a control is a pill, however long its words", async ({ page }) => {
+    await page.setContent(`<span style="display:inline-block;width:240px;border:1px solid #ddd;padding:2px 8px;font:12px/16px sans-serif">services-agreement-for-acme.md</span>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a menu's options are rows: their words are measured, not their edges", async ({ page }) => {
+    await page.setContent(boxed("4px", `<div role="option" style="padding:4px 8px">Claude Sonnet 4.6</div><div role="option" style="padding:4px 8px">Claude Opus 4.8</div>`));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a border round a row of buttons groups them; it is not a box", async ({ page }) => {
+    await page.setContent(`<div style="display:inline-flex;width:240px;border:1px solid #ddd;font:14px/20px sans-serif"><button style="flex:1;border:0;padding:0">Day</button><button style="flex:1;border:0;padding:0">Week</button></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a panel with no background opened over words breaks overlap; a popover with one covers them", async ({ page }) => {
+    const over = (background: string): string =>
+      `<div style="position:relative;font:14px/20px sans-serif"><p style="margin:0">The next message</p><div style="position:absolute;top:0;left:0;background:${background}"><p style="margin:0">Make a test case</p></div></div>`;
+    await page.setContent(over("transparent"));
+    const breaks = await page.evaluate(auditTextPlacement, "body");
+    expect(breaks.map((one) => `${one.rule} ${one.where}: ${one.detail}`)).toEqual(['overlap p "Make a test case": over p "The next message"']);
+    await page.setContent(over("#fff"));
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  test("a modal dialog covers the page it takes the pointer from", async ({ page }) => {
+    await page.setContent(`<main style="pointer-events:none;font:14px/20px sans-serif"><p style="margin:0">The agent's instructions</p></main><div role="dialog" style="position:fixed;top:0;left:0;background:#fff;font:14px/20px sans-serif"><p style="margin:0">Manage access</p></div>`);
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector("main")!).pointerEvents), "the audit leaves the page as it found it").toEqual("none");
+  });
+
+  test("a native modal dialog covers the page it makes inert", async ({ page }) => {
+    await page.setContent(`<main style="font:14px/20px sans-serif"><p style="margin:0">The agent's instructions</p></main><dialog style="margin:0;padding:0;border:0;background:#fff;font:14px/20px sans-serif"><p style="margin:0">Manage access</p></dialog>`);
+    await page.evaluate(() => document.querySelector("dialog")!.showModal());
+    expect(await page.evaluate(auditTextPlacement, "body")).toEqual([]);
+  });
+
+  // Neighbours touching. A card here is a bordered block, padded so its
+  // own words sit clear of its border; what follows it is `gap` away.
+  const card = (words: string): string => `<div style="width:320px;border:1px solid #ddd;padding:8px 12px">${words}</div>`;
+  const column = (gap: number, inner: string): string => `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:${gap}px;font:14px/20px sans-serif">${inner}</div>`;
+  const touching = async (page: Page): Promise<string[]> =>
+    (await page.evaluate(auditTextPlacement, "body")).filter((one) => one.rule === "touching").map((one) => `${one.where}: ${one.detail}`);
+
+  test("a button against a card's border breaks touching", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<button style="height:24px;padding:0 8px;border:0;font:inherit">Copy</button>`));
+    expect(await touching(page)).toEqual(['button "Copy": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("two cards with no room between them break touching, once", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}${card("Add a secret")}`));
+    expect(await touching(page)).toEqual(['div "Add a secret": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("a row laid over a table's border breaks touching", async ({ page }) => {
+    await page.setContent(
+      `<div style="position:relative;width:320px;padding-bottom:8px;font:14px/20px sans-serif"><table style="border-collapse:collapse;border:1px solid #ddd"><tr><td style="padding:4px 8px">Invoices</td><td style="padding:4px 8px">14</td></tr></table><div style="position:absolute;bottom:-12px;left:0;height:24px;display:flex"><button style="height:24px;border:0;padding:0 8px;font:inherit">Copy</button></div></div>`,
+    );
+    expect(await touching(page)).toEqual([expect.stringMatching(/^button "Copy": -\d+px from the bottom border of table "Invoices 14"$/)]);
+  });
+
+  test("neighbours 4px apart, the kit's smallest gap, are apart", async ({ page }) => {
+    await page.setContent(column(4, `${card("STRIPE_KEY")}${card("Add a secret")}<button style="height:24px;padding:0 8px;border:1px solid #ddd;font:inherit">Copy</button>`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a field inside its card is placement, not a neighbour", async ({ page }) => {
+    await page.setContent(card(`<input aria-label="Secret name" style="display:block;width:100%;box-sizing:border-box;border:1px solid #ddd;margin:0">`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a row hidden until a hover is not read, however close", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<div style="opacity:0"><button style="height:24px;border:0;font:inherit">Copy</button></div>`));
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a table's own cells share their borders by design", async ({ page }) => {
+    await page.setContent(`<table style="border-collapse:collapse;font:14px/20px sans-serif"><tr><td style="border:1px solid #ddd;padding:4px 8px">Invoices</td><td style="border:1px solid #ddd;padding:4px 8px"><a href="#a">14</a></td></tr><tr><td style="border:1px solid #ddd;padding:4px 8px">Credit notes</td><td style="border:1px solid #ddd;padding:4px 8px">3</td></tr></table>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a field drawn with no border or fill is the inside of the box that draws it", async ({ page }) => {
+    // Narrower than the toolbar's hairline under it, so only its being the
+    // box's inside lets it meet that line.
+    await page.setContent(`<div style="width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;width:240px;box-sizing:border-box;border:0;background:transparent;padding:8px 12px;margin:0;font:inherit">Fix the rounding</textarea><div style="border-top:1px solid #ddd;padding:4px 8px"><button style="height:24px;font:inherit">Send</button></div></div>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a button with no border of its own, as wide as a field, still breaks touching on the field's border", async ({ page }) => {
+    await page.setContent(`<div style="display:flex;flex-direction:column;width:320px;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;box-sizing:border-box;border:1px solid #ddd;padding:8px 12px;margin:0;font:inherit"></textarea><button style="height:32px;border:1px solid transparent;background:#111;color:#fff;font:inherit">Send</button></div>`);
+    expect(await touching(page)).toEqual(['button "Send": 0px from the bottom border of textarea "Message"']);
+  });
+
+  test("a control scrolled out of sight under a header's border does not touch it there", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;font:14px/20px sans-serif"><div style="border-bottom:1px solid #ddd;padding:4px 8px">Files</div><div id="scroller" style="height:60px;overflow:auto"><button style="display:block;width:120px;height:40px;margin:0;border:0;background:#eee;font:inherit">invoice.ts</button><div style="height:200px"></div></div></div>`);
+    await page.evaluate(() => {
+      const scroller = document.getElementById("scroller");
+      if (scroller !== null) scroller.scrollTop = 10;
+    });
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a control named only by its label is described by it, and two such pairs are two breaks", async ({ page }) => {
+    const icon = `<button aria-label="Copy" style="height:24px;width:24px;padding:0;border:0;background:#eee"><svg width="12" height="12"></svg></button>`;
+    await page.setContent(`<div style="display:flex;gap:24px">${column(0, `${card("STRIPE_KEY")}${icon}`)}${column(0, `${card("STRIPE_KEY")}${icon}`)}</div>`);
+    expect(await touching(page)).toEqual(['button "Copy": 0px from the bottom border of div "STRIPE_KEY"', 'button "Copy": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("a listbox drawn in the page's flow is read like any box; only placement floats", async ({ page }) => {
+    await page.setContent(column(0, `${card("STRIPE_KEY")}<div role="listbox" aria-label="Providers" style="width:320px;border:1px solid #ddd;padding:4px"><div role="option" aria-selected="false" style="padding:4px 8px">OpenAI</div></div>`));
+    expect(await touching(page)).toEqual(['div "OpenAI": 0px from the bottom border of div "STRIPE_KEY"']);
+  });
+
+  test("a list's rows meet at the hairlines between them, a row's own button spanning it", async ({ page }) => {
+    const row = (words: string): string => `<li style="border-bottom:1px solid #ddd"><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">${words}</button></li>`;
+    await page.setContent(`<ul style="list-style:none;margin:0;padding:0;width:320px;font:14px/20px sans-serif">${row("Find every place invoices round")}${row("Round once, at the invoice total")}</ul>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a card's header and its list's first row meet at the header's hairline, sections of one card", async ({ page }) => {
+    const row = (words: string): string => `<li style="border-top:1px solid #ddd"><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">${words}</button></li>`;
+    await page.setContent(`<div style="width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><div style="border-bottom:1px solid #ddd;padding:6px 12px">Plan</div><ul style="list-style:none;margin:0;padding:0"><li><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">Find every place invoices round</button></li>${row("Round once, at the invoice total")}</ul></div>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a row on an inset box inside a card breaks touching: the box's border is no divider of the card", async ({ page }) => {
+    await page.setContent(`<div style="width:320px;border:1px solid #ddd;padding:0 0 8px;font:14px/20px sans-serif"><div style="margin:0 12px;border:1px solid #ddd;padding:4px 8px">invoice.ts:41</div><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">Edited invoice.ts</button></div>`);
+    expect(await touching(page)).toEqual(['button "Edited invoice.ts": 0px from the bottom border of div "invoice.ts:41"']);
+  });
+
+  test("a filled button meeting a field's border inside one card still breaks touching: it shows an edge of its own", async ({ page }) => {
+    await page.setContent(`<div style="display:flex;flex-direction:column;width:320px;border:1px solid #ddd;font:14px/20px sans-serif"><textarea aria-label="Message" style="display:block;box-sizing:border-box;border:0;border-bottom:1px solid #ddd;padding:8px 12px;margin:0;font:inherit"></textarea><button style="height:32px;border:1px solid transparent;background:#111;color:#fff;font:inherit">Send</button></div>`);
+    expect(await touching(page)).toEqual(['button "Send": 0px from the bottom border of textarea "Message"']);
+  });
+
+  test("rows of one kind divided by hairlines meet there, though no list holds them", async ({ page }) => {
+    const row = (words: string): string => `<div style="border-bottom:1px solid #ddd"><button style="display:block;width:100%;border:0;background:transparent;padding:6px 12px;text-align:left;font:inherit">${words}</button></div>`;
+    await page.setContent(`<div style="width:320px;padding:0 12px;font:14px/20px sans-serif">${row("Read credit-note.ts")}${row("Edited credit-note.ts")}</div>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a bar's tabs meet at the hairline between them", async ({ page }) => {
+    const tab = (words: string): string => `<button role="tab" style="height:32px;border:0;border-right:1px solid #ddd;background:transparent;padding:0 12px;font:inherit">${words}</button>`;
+    await page.setContent(`<div role="tablist" style="display:flex;height:32px;font:14px/20px sans-serif">${tab("invoice.ts")}${tab("invoice-audit.md")}</div>`);
+    expect(await touching(page)).toEqual([]);
+  });
+
+  test("a menu opened over the page floats above it; it does not touch what it covers", async ({ page }) => {
+    await page.setContent(`${column(0, card("STRIPE_KEY"))}<div role="menu" style="position:fixed;top:20px;left:40px;width:200px;border:1px solid #ddd;background:#fff;padding:4px;font:14px/20px sans-serif"><div role="menuitem" style="padding:4px 8px">Replace</div></div>`);
+    expect(await touching(page)).toEqual([]);
   });
 });
 

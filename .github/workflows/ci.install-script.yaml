@@ -6,7 +6,8 @@
 # goes live on the next website deploy after merging to main, so every change
 # must prove the exact end-user flow: shellcheck, then a real `sh install.sh`
 # run on a Node-less Linux container and on macOS, asserting that the
-# installed `stigmer version` works.
+# installed `stigmer version` works, and that a new terminal finds `stigmer`
+# by name (test/install/smoke-install-script.mjs): the reader's next step.
 # =============================================================================
 
 name: ci.install-script
@@ -53,15 +54,17 @@ jobs:
   install-linux:
     name: Install on Node-less Linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     # A bare image (not the runner VM, which has Node preinstalled) proves the
     # installer's only prerequisites are curl, tar, and a sha-256 tool — in
     # particular that it vendors its own Node runtime.
     container:
       image: ubuntu:24.04
     steps:
-      - name: Install curl and CA certificates
-        run: apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
+      # fish is a shell the installer writes a start-up file for; the smoke
+      # below checks a new fish finds `stigmer`.
+      - name: Install curl, CA certificates and fish
+        run: apt-get update && apt-get install -y --no-install-recommends curl ca-certificates fish
 
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -77,10 +80,18 @@ jobs:
       - name: Verify installed CLI
         run: '"$HOME/.local/bin/stigmer" version'
 
+      # The smoke runs on the Node the install above vendored: the image has
+      # none of its own. Linux terminals start non-login bash; the smoke checks
+      # that shell and a login one, sh and fish, and the shared cases (an
+      # existing .bash_profile or .profile, an odd launcher folder, an
+      # unwritable start-up file, the opt-out).
+      - name: A new terminal finds stigmer by name
+        run: '"$HOME/.stigmer/node/bin/node" test/install/smoke-install-script.mjs --shared bash sh fish'
+
   install-macos:
     name: Install on macOS
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -92,3 +103,8 @@ jobs:
 
       - name: Verify installed CLI
         run: '"$HOME/.local/bin/stigmer" version'
+
+      # macOS Terminal opens a zsh login shell, which never has ~/.local/bin on
+      # PATH unless the installer puts it there (stigmer#3622).
+      - name: A new terminal finds stigmer by name
+        run: '"$HOME/.stigmer/node/bin/node" test/install/smoke-install-script.mjs zsh bash sh'

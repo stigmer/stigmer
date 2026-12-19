@@ -4,10 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv1";
-import type { Eval } from "./api_pb.js";
-import { file_ai_stigmer_agentic_eval_v1_api } from "./api_pb.js";
-import type { ApiResourceVisibility } from "../../../commons/apiresource/enum_pb.js";
-import { file_ai_stigmer_commons_apiresource_enum } from "../../../commons/apiresource/enum_pb.js";
+import { file_ai_stigmer_commons_apiresource_field_options } from "../../../commons/apiresource/field_options_pb.js";
 import type { ApiResourceReference } from "../../../commons/apiresource/io_pb.js";
 import { file_ai_stigmer_commons_apiresource_io } from "../../../commons/apiresource/io_pb.js";
 import type { ApiResourceAuditActor } from "../../../commons/apiresource/status_pb.js";
@@ -21,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/eval/v1/io.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_io: GenFile = /*@__PURE__*/
-  fileDesc("CiNhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9pby5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEiHwoGRXZhbElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEi9wMKD1B1c2hFdmFsUmVxdWVzdBITCgNvcmcYASABKAlCBrpIA8gBARI1CgRzbHVnGAIgASgJQie6SCTIAQFyHxACGD8yGV5bYS16XVthLXowLTktXSpbYS16MC05XSQSFgoEbmFtZRgDIAEoCUIIukgFcgMYyAESEAoIYXJ0aWZhY3QYBCABKAwSGwoTYXJ0aWZhY3RfdXBsb2FkX3JlZhgFIAEoCRJTCgp2aXNpYmlsaXR5GAYgASgOMjUuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlVmlzaWJpbGl0eUIIukgFggECEAESDwoHbWVzc2FnZRgHIAEoCRIzCgN0YWcYCCABKAlCJrpII3IhGIABMhReJHxeW2EtekEtWjAtOS5fLV0rJFoGbGF0ZXN0OrUBukixARquAQohcHVzaF9ldmFsX3JlcXVlc3QuYXJ0aWZhY3Rfc291cmNlEklleGFjdGx5IG9uZSBvZiBhcnRpZmFjdCAoaW5saW5lIGJ5dGVzKSBvciBhcnRpZmFjdF91cGxvYWRfcmVmIG11c3QgYmUgc2V0Gj4odGhpcy5hcnRpZmFjdC5zaXplKCkgPiAwKSAhPSAodGhpcy5hcnRpZmFjdF91cGxvYWRfcmVmICE9ICcnKSKNAQoiQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBITCgNvcmcYASABKAlCBrpIA8gBARI1CgRzbHVnGAIgASgJQie6SCTIAQFyHxACGD8yGV5bYS16XVthLXowLTktXSpbYS16MC05XSQSGwoKc2l6ZV9ieXRlcxgDIAEoA0IHukgEIgIgACJWChVFdmFsQXJ0aWZhY3RVcGxvYWRVcmwSCwoDdXJsGAEgASgJEhsKE2FydGlmYWN0X3VwbG9hZF9yZWYYAiABKAkSEwoLdHRsX3NlY29uZHMYAyABKAUiLwoLRXZhbEFyY2hpdmUSEAoIYXJ0aWZhY3QYASABKAwSDgoGZGlnZXN0GAIgASgJIoUBChtCdWlsZEV2YWxDYXNlRnJvbVJ1blJlcXVlc3QSFgoGcnVuX2lkGAEgASgJQga6SAPIAQESNQoJY2FzZV9uYW1lGAIgASgJQiK6SB9yHRg/MhleJHxeW2EtejAtOV1bYS16MC05Ll8tXSokEhcKBXNraWxsGAMgASgJQgi6SAVyAxjIASJVCg9FdmFsQ2FzZUFyY2hpdmUSEQoJY2FzZV9uYW1lGAEgASgJEhAKCGFydGlmYWN0GAIgASgMEg4KBmRpZ2VzdBgDIAEoCRINCgVub3RlcxgEIAMoCSKVAgoZQWRkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBIWCgZydW5faWQYASABKAlCBrpIA8gBARJKCgRldmFsGAIgASgLMjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlQga6SAPIAQESNQoJY2FzZV9uYW1lGAMgASgJQiK6SB9yHRg/MhleJHxeW2EtejAtOV1bYS16MC05Ll8tXSokEhcKBXNraWxsGAQgASgJQgi6SAVyAxjIARIPCgdtZXNzYWdlGAUgASgJEjMKA3RhZxgGIAEoCUImukgjciEYgAEyFF4kfF5bYS16QS1aMC05Ll8tXSskWgZsYXRlc3QiXgoWRXZhbEFyY2hpdmVEb3dubG9hZFVybBILCgN1cmwYASABKAkSEwoLdHRsX3NlY29uZHMYAiABKAUSEgoKc2l6ZV9ieXRlcxgDIAEoAxIOCgZkaWdlc3QYBCABKAkifAoVTGlzdEV2YWxWZXJzaW9uc0lucHV0EhMKA29yZxgBIAEoCUIGukgDyAEBEhQKBHNsdWcYAiABKAlCBrpIA8gBARIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBIaCglwYWdlX3NpemUYBCABKAVCB7pIBBoCKAAizQEKEEV2YWxWZXJzaW9uRW50cnkSDgoGZGlnZXN0GAEgASgJEi0KCXB1c2hlZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASSAoJcHVzaGVkX2J5GAMgASgLMjUuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlQXVkaXRBY3RvchILCgN0YWcYBCABKAkSEgoKaXNfY3VycmVudBgFIAEoCBIPCgdtZXNzYWdlGAYgASgJInIKGExpc3RFdmFsVmVyc2lvbnNSZXNwb25zZRI9CgdlbnRyaWVzGAEgAygLMiwuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbFZlcnNpb25FbnRyeRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAki2wEKEExpc3RFdmFsc1JlcXVlc3QSFAoDb3JnGAEgASgJQge6SARyAhABEhoKCXBhZ2Vfc2l6ZRgCIAEoBUIHukgEGgIoABIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBJICgZsYWJlbHMYBCADKAsyOC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5MaXN0RXZhbHNSZXF1ZXN0LkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVgoIRXZhbExpc3QSMQoHZW50cmllcxgBIAMoCzIgLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJYgZwcm90bzM", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_commons_apiresource_enum, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("CiNhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9pby5wcm90bxIaYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEiHwoGRXZhbElkEhUKBXZhbHVlGAEgASgJQga6SAPIAQEi/wMKD1B1c2hFdmFsUmVxdWVzdBJPCgVhZ2VudBgJIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIKukgDyAEB4IUsKBIQCghhcnRpZmFjdBgEIAEoDBIbChNhcnRpZmFjdF91cGxvYWRfcmVmGAUgASgJEg8KB21lc3NhZ2UYByABKAkSMwoDdGFnGAggASgJQia6SCNyIRiAATIUXiR8XlthLXpBLVowLTkuXy1dKyRaBmxhdGVzdBIqCghyZXBsYWNlcxgKIAEoCUIYukgVchMyEV4kfF5bYS1mMC05XXs2NH0kEg0KBWZvcmNlGAsgASgIOrUBukixARquAQohcHVzaF9ldmFsX3JlcXVlc3QuYXJ0aWZhY3Rfc291cmNlEklleGFjdGx5IG9uZSBvZiBhcnRpZmFjdCAoaW5saW5lIGJ5dGVzKSBvciBhcnRpZmFjdF91cGxvYWRfcmVmIG11c3QgYmUgc2V0Gj4odGhpcy5hcnRpZmFjdC5zaXplKCkgPiAwKSAhPSAodGhpcy5hcnRpZmFjdF91cGxvYWRfcmVmICE9ICcnKUoECAEQAkoECAIQA0oECAMQBEoECAYQB1IDb3JnUgRzbHVnUgRuYW1lUgp2aXNpYmlsaXR5IqkBCiJDcmVhdGVFdmFsQXJ0aWZhY3RVcGxvYWRVcmxSZXF1ZXN0Ek8KBWFnZW50GAQgASgLMjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlQgq6SAPIAQHghSwoEhsKCnNpemVfYnl0ZXMYAyABKANCB7pIBCICIABKBAgBEAJKBAgCEANSA29yZ1IEc2x1ZyJWChVFdmFsQXJ0aWZhY3RVcGxvYWRVcmwSCwoDdXJsGAEgASgJEhsKE2FydGlmYWN0X3VwbG9hZF9yZWYYAiABKAkSEwoLdHRsX3NlY29uZHMYAyABKAUiewoNQWdlbnRFdmFsc1JlZhJPCgVhZ2VudBgBIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIKukgDyAEB4IUsKBIZCgd2ZXJzaW9uGAIgASgJQgi6SAVyAxiAASIvCgtFdmFsQXJjaGl2ZRIQCghhcnRpZmFjdBgBIAEoDBIOCgZkaWdlc3QYAiABKAki6QEKG0J1aWxkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBIWCgZydW5faWQYASABKAlCBrpIA8gBARI1CgljYXNlX25hbWUYAiABKAlCIrpIH3IdGD8yGV4kfF5bYS16MC05XVthLXowLTkuXy1dKiQSFwoFc2tpbGwYAyABKAlCCLpIBXIDGMgBEjAKCXBhc3Nfd2hlbhgEIAEoCUIdukgachgY9AMyE15bXlx4MDAtXHgxZlx4N2ZdKiQSMAoJZmFpbF93aGVuGAUgASgJQh26SBpyGBj0AzITXlteXHgwMC1ceDFmXHg3Zl0qJCJVCg9FdmFsQ2FzZUFyY2hpdmUSEQoJY2FzZV9uYW1lGAEgASgJEhAKCGFydGlmYWN0GAIgASgMEg4KBmRpZ2VzdBgDIAEoCRINCgVub3RlcxgEIAMoCSK5AgoZQWRkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBIWCgZydW5faWQYASABKAlCBrpIA8gBARI1CgljYXNlX25hbWUYAyABKAlCIrpIH3IdGD8yGV4kfF5bYS16MC05XVthLXowLTkuXy1dKiQSFwoFc2tpbGwYBCABKAlCCLpIBXIDGMgBEg8KB21lc3NhZ2UYBSABKAkSMwoDdGFnGAYgASgJQia6SCNyIRiAATIUXiR8XlthLXpBLVowLTkuXy1dKyRaBmxhdGVzdBIwCglwYXNzX3doZW4YByABKAlCHbpIGnIYGPQDMhNeW15ceDAwLVx4MWZceDdmXSokEjAKCWZhaWxfd2hlbhgIIAEoCUIdukgachgY9AMyE15bXlx4MDAtXHgxZlx4N2ZdKiRKBAgCEANSBGV2YWwisAEKFVJlbW92ZUV2YWxDYXNlUmVxdWVzdBJPCgVhZ2VudBgBIAEoCzI0LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZVJlZmVyZW5jZUIKukgDyAEB4IUsKBI1CgljYXNlX25hbWUYAiABKAlCIrpIH8gBAXIaGD8yFl5bYS16MC05XVthLXowLTkuXy1dKiQSDwoHbWVzc2FnZRgDIAEoCSJeChZFdmFsQXJjaGl2ZURvd25sb2FkVXJsEgsKA3VybBgBIAEoCRITCgt0dGxfc2Vjb25kcxgCIAEoBRISCgpzaXplX2J5dGVzGAMgASgDEg4KBmRpZ2VzdBgEIAEoCSK5AQoVTGlzdEV2YWxWZXJzaW9uc0lucHV0Ek8KBWFnZW50GAUgASgLMjQuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlUmVmZXJlbmNlQgq6SAPIAQHghSwoEhwKCnBhZ2VfdG9rZW4YAyABKAlCCLpIBXIDGIAIEhoKCXBhZ2Vfc2l6ZRgEIAEoBUIHukgEGgIoAEoECAEQAkoECAIQA1IDb3JnUgRzbHVnIs0BChBFdmFsVmVyc2lvbkVudHJ5Eg4KBmRpZ2VzdBgBIAEoCRItCglwdXNoZWRfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEkgKCXB1c2hlZF9ieRgDIAEoCzI1LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZUF1ZGl0QWN0b3ISCwoDdGFnGAQgASgJEhIKCmlzX2N1cnJlbnQYBSABKAgSDwoHbWVzc2FnZRgGIAEoCSJyChhMaXN0RXZhbFZlcnNpb25zUmVzcG9uc2USPQoHZW50cmllcxgBIAMoCzIsLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxWZXJzaW9uRW50cnkSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIjwKHUxpc3RFdmFsQ2FzZXNCeVNlc3Npb25SZXF1ZXN0EhsKCnNlc3Npb25faWQYASABKAlCB7pIBHICEAEiUgoSRXZhbENhc2VTb3VyY2VMaXN0EjwKB2VudHJpZXMYASADKAsyKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5TZXNzaW9uRXZhbENhc2UioAEKD1Nlc3Npb25FdmFsQ2FzZRIPCgdldmFsX2lkGAEgASgJEhEKCWNhc2VfbmFtZRgDIAEoCRIOCgZydW5faWQYBCABKAkSLAoIYWRkZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmxhdGVzdF9ldmFsX3J1bl9pZBgGIAEoCUoECAIQA1IJZXZhbF9zbHVnYgZwcm90bzM", [file_ai_stigmer_commons_apiresource_field_options, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * EvalId wraps an eval identifier.
@@ -43,10 +40,9 @@ export const EvalIdSchema: GenMessage<EvalId> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_eval_v1_io, 0);
 
 /**
- * PushEvalRequest stores an evals/ folder as an eval's new version.
- * Creates the eval if no eval of the organization has the slug, or adds a
- * version to the one that has it; pushing the folder the eval already holds
- * changes nothing.
+ * PushEvalRequest stores an evals/ folder as an agent's evals, replacing
+ * every case they held: a new version. It makes the agent's evals when it
+ * has none yet; pushing the folder its evals already hold changes nothing.
  *
  * The folder travels as a ZIP archive, one of two ways (exactly one must
  * be set):
@@ -54,34 +50,20 @@ export const EvalIdSchema: GenMessage<EvalId> = /*@__PURE__*/
  * - artifact_upload_ref: a reference to bytes staged via
  *   createArtifactUploadUrl() + HTTP PUT, for archives above the cap.
  *
+ * A push names the version it was prepared against (replaces), so a case
+ * someone added after that version is never overwritten unseen: a push
+ * whose replaces is not the current version is refused, naming the
+ * current one, unless it says force.
+ *
  * @generated from message ai.stigmer.agentic.eval.v1.PushEvalRequest
  */
 export type PushEvalRequest = Message<"ai.stigmer.agentic.eval.v1.PushEvalRequest"> & {
   /**
-   * Organization the eval belongs to.
+   * The agent whose evals these are, by id or by organization and slug.
    *
-   * @generated from field: string org = 1;
+   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceReference agent = 9;
    */
-  org: string;
-
-  /**
-   * The eval's slug, unique within the organization: the eval this push
-   * creates or adds a version to.
-   *
-   * A slug an eval of the organization was renamed away from in the last 30
-   * days is refused with SLUG_RENAMED: push to its new slug.
-   *
-   * @generated from field: string slug = 2;
-   */
-  slug: string;
-
-  /**
-   * The eval's display name. Empty keeps the stored one, or is the slug when
-   * the push creates the eval.
-   *
-   * @generated from field: string name = 3;
-   */
-  name: string;
+  agent?: ApiResourceReference;
 
   /**
    * The folder as a ZIP archive, its case directories, mocks/ and any
@@ -103,15 +85,6 @@ export type PushEvalRequest = Message<"ai.stigmer.agentic.eval.v1.PushEvalReques
   artifactUploadRef: string;
 
   /**
-   * Visibility for the eval: the whole organization or its owner alone.
-   * Unspecified keeps the stored level, or is the organization when the push
-   * creates the eval.
-   *
-   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6;
-   */
-  visibility: ApiResourceVisibility;
-
-  /**
    * Optional human-readable message describing this version, such as the
    * commit it was pushed from, kept in metadata.version.message for the
    * version history.
@@ -122,12 +95,29 @@ export type PushEvalRequest = Message<"ai.stigmer.agentic.eval.v1.PushEvalReques
 
   /**
    * Optional tag to move to this version, such as "stable". A push with a
-   * tag onto the folder the eval already holds moves the tag and adds no
+   * tag onto the folder the evals already hold moves the tag and adds no
    * version. "latest" is refused: it always names the current version.
    *
    * @generated from field: string tag = 8;
    */
   tag: string;
+
+  /**
+   * The digest of the version this push was prepared against, as
+   * status.digest gave it; empty when the agent had no evals. A push whose
+   * replaces is not the current version is refused with
+   * FAILED_PRECONDITION naming the current one, unless force is set.
+   *
+   * @generated from field: string replaces = 10;
+   */
+  replaces: string;
+
+  /**
+   * Push over whatever version is current, ignoring replaces.
+   *
+   * @generated from field: bool force = 11;
+   */
+  force: boolean;
 };
 
 /**
@@ -145,18 +135,11 @@ export const PushEvalRequestSchema: GenMessage<PushEvalRequest> = /*@__PURE__*/
  */
 export type CreateEvalArtifactUploadUrlRequest = Message<"ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest"> & {
   /**
-   * Organization the eval belongs to.
+   * The agent the push will name: minting asks exactly what that push asks.
    *
-   * @generated from field: string org = 1;
+   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceReference agent = 4;
    */
-  org: string;
-
-  /**
-   * The slug the push will name: minting asks exactly what that push asks.
-   *
-   * @generated from field: string slug = 2;
-   */
-  slug: string;
+  agent?: ApiResourceReference;
 
   /**
    * Declared size of the archive in bytes; an over-limit declaration is
@@ -213,6 +196,35 @@ export const EvalArtifactUploadUrlSchema: GenMessage<EvalArtifactUploadUrl> = /*
   messageDesc(file_ai_stigmer_agentic_eval_v1_io, 3);
 
 /**
+ * AgentEvalsRef names an agent's evals at a version.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.AgentEvalsRef
+ */
+export type AgentEvalsRef = Message<"ai.stigmer.agentic.eval.v1.AgentEvalsRef"> & {
+  /**
+   * The agent, by id or by organization and slug.
+   *
+   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceReference agent = 1;
+   */
+  agent?: ApiResourceReference;
+
+  /**
+   * The version: a tag such as "stable", a digest (64 hex characters), or
+   * empty or "latest" for the current one.
+   *
+   * @generated from field: string version = 2;
+   */
+  version: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.AgentEvalsRef.
+ * Use `create(AgentEvalsRefSchema)` to create a new message.
+ */
+export const AgentEvalsRefSchema: GenMessage<AgentEvalsRef> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 4);
+
+/**
  * EvalArchive is one version of an eval as the ZIP archive it was pushed
  * as.
  *
@@ -239,12 +251,12 @@ export type EvalArchive = Message<"ai.stigmer.agentic.eval.v1.EvalArchive"> & {
  * Use `create(EvalArchiveSchema)` to create a new message.
  */
 export const EvalArchiveSchema: GenMessage<EvalArchive> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 4);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 5);
 
 /**
  * BuildEvalCaseFromRunRequest asks for one eval case built from a run: the
  * turn the run answered, the conversation before it, the tool answers it
- * got and a rubric to fill in.
+ * got, the files the conversation was sent and a rubric.
  *
  * @generated from message ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest
  */
@@ -257,7 +269,8 @@ export type BuildEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.Bu
   runId: string;
 
   /**
-   * The case's directory name. Empty suggests one from the request.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request.
    *
    * @generated from field: string case_name = 2;
    */
@@ -270,6 +283,24 @@ export type BuildEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.Bu
    * @generated from field: string skill = 3;
    */
   skill: string;
+
+  /**
+   * What a good answer does, in one sentence, as in "writes report.md
+   * naming each variance over 5%": the rubric's PASS line. Empty leaves a
+   * line to fill in.
+   *
+   * @generated from field: string pass_when = 4;
+   */
+  passWhen: string;
+
+  /**
+   * What went wrong, in one sentence: the rubric's FAIL line. Empty takes
+   * the run's AI judge's first failing reason, else its eval run's, else
+   * the caller's own thumbs-down note.
+   *
+   * @generated from field: string fail_when = 5;
+   */
+  failWhen: string;
 };
 
 /**
@@ -277,7 +308,7 @@ export type BuildEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.Bu
  * Use `create(BuildEvalCaseFromRunRequestSchema)` to create a new message.
  */
 export const BuildEvalCaseFromRunRequestSchema: GenMessage<BuildEvalCaseFromRunRequest> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 5);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 6);
 
 /**
  * EvalCaseArchive is one eval case folder as a ZIP archive: the case's
@@ -324,11 +355,13 @@ export type EvalCaseArchive = Message<"ai.stigmer.agentic.eval.v1.EvalCaseArchiv
  * Use `create(EvalCaseArchiveSchema)` to create a new message.
  */
 export const EvalCaseArchiveSchema: GenMessage<EvalCaseArchive> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 6);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 7);
 
 /**
  * AddEvalCaseFromRunRequest asks for a run's turn built as a case (as
- * buildCaseFromRun builds it) and added to an eval as a new version.
+ * buildCaseFromRun builds it) and added to the evals of the agent the run's
+ * conversation ran, as a new version. The agent's evals are made when this
+ * is their first case.
  *
  * @generated from message ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest
  */
@@ -341,16 +374,8 @@ export type AddEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.AddE
   runId: string;
 
   /**
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
-   *
-   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceReference eval = 2;
-   */
-  eval?: ApiResourceReference;
-
-  /**
-   * The case's directory name. Empty suggests one from the request. A name
-   * the eval already holds is refused.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request. A name the evals already hold is refused.
    *
    * @generated from field: string case_name = 3;
    */
@@ -376,6 +401,22 @@ export type AddEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.AddE
    * @generated from field: string tag = 6;
    */
   tag: string;
+
+  /**
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   *
+   * @generated from field: string pass_when = 7;
+   */
+  passWhen: string;
+
+  /**
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   *
+   * @generated from field: string fail_when = 8;
+   */
+  failWhen: string;
 };
 
 /**
@@ -383,7 +424,43 @@ export type AddEvalCaseFromRunRequest = Message<"ai.stigmer.agentic.eval.v1.AddE
  * Use `create(AddEvalCaseFromRunRequestSchema)` to create a new message.
  */
 export const AddEvalCaseFromRunRequestSchema: GenMessage<AddEvalCaseFromRunRequest> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 7);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 8);
+
+/**
+ * RemoveEvalCaseRequest asks for one case taken out of an agent's evals,
+ * as a new version holding every other case.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest
+ */
+export type RemoveEvalCaseRequest = Message<"ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest"> & {
+  /**
+   * The agent whose evals hold the case, by id or by organization and slug.
+   *
+   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceReference agent = 1;
+   */
+  agent?: ApiResourceReference;
+
+  /**
+   * The case's directory name, as status.cases lists it.
+   *
+   * @generated from field: string case_name = 2;
+   */
+  caseName: string;
+
+  /**
+   * The new version's message. Empty is "remove case <name>".
+   *
+   * @generated from field: string message = 3;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest.
+ * Use `create(RemoveEvalCaseRequestSchema)` to create a new message.
+ */
+export const RemoveEvalCaseRequestSchema: GenMessage<RemoveEvalCaseRequest> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 9);
 
 /**
  * EvalArchiveDownloadUrl is a URL to download one version of an eval over
@@ -427,27 +504,21 @@ export type EvalArchiveDownloadUrl = Message<"ai.stigmer.agentic.eval.v1.EvalArc
  * Use `create(EvalArchiveDownloadUrlSchema)` to create a new message.
  */
 export const EvalArchiveDownloadUrlSchema: GenMessage<EvalArchiveDownloadUrl> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 8);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 10);
 
 /**
- * ListEvalVersionsInput requests the version history of an eval.
+ * ListEvalVersionsInput requests the version history of an agent's evals.
  *
  * @generated from message ai.stigmer.agentic.eval.v1.ListEvalVersionsInput
  */
 export type ListEvalVersionsInput = Message<"ai.stigmer.agentic.eval.v1.ListEvalVersionsInput"> & {
   /**
-   * Organization that owns the eval.
+   * The agent whose evals' history to list, by id or by organization and
+   * slug.
    *
-   * @generated from field: string org = 1;
+   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceReference agent = 5;
    */
-  org: string;
-
-  /**
-   * Eval slug (unique within the organization).
-   *
-   * @generated from field: string slug = 2;
-   */
-  slug: string;
+  agent?: ApiResourceReference;
 
   /**
    * The previous response's next_page_token, to continue that list; every
@@ -471,7 +542,7 @@ export type ListEvalVersionsInput = Message<"ai.stigmer.agentic.eval.v1.ListEval
  * Use `create(ListEvalVersionsInputSchema)` to create a new message.
  */
 export const ListEvalVersionsInputSchema: GenMessage<ListEvalVersionsInput> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 9);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 11);
 
 /**
  * EvalVersionEntry is one version of an eval.
@@ -527,7 +598,7 @@ export type EvalVersionEntry = Message<"ai.stigmer.agentic.eval.v1.EvalVersionEn
  * Use `create(EvalVersionEntrySchema)` to create a new message.
  */
 export const EvalVersionEntrySchema: GenMessage<EvalVersionEntry> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 10);
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 12);
 
 /**
  * ListEvalVersionsResponse is a page of an eval's version history.
@@ -556,80 +627,101 @@ export type ListEvalVersionsResponse = Message<"ai.stigmer.agentic.eval.v1.ListE
  * Use `create(ListEvalVersionsResponseSchema)` to create a new message.
  */
 export const ListEvalVersionsResponseSchema: GenMessage<ListEvalVersionsResponse> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 11);
-
-/**
- * Input for listing an organization's evals, newest first.
- *
- * @generated from message ai.stigmer.agentic.eval.v1.ListEvalsRequest
- */
-export type ListEvalsRequest = Message<"ai.stigmer.agentic.eval.v1.ListEvalsRequest"> & {
-  /**
-   * Organization whose evals to list, by id or slug.
-   *
-   * @generated from field: string org = 1;
-   */
-  org: string;
-
-  /**
-   * The most entries to return: 0 asks for the default page of 50, and a
-   * size above 100 is read as 100.
-   *
-   * @generated from field: int32 page_size = 2;
-   */
-  pageSize: number;
-
-  /**
-   * The previous response's next_page_token, to continue that list; every
-   * other field must equal that request's, or the call is refused.
-   *
-   * @generated from field: string page_token = 3;
-   */
-  pageToken: string;
-
-  /**
-   * Only resources carrying every label given, each matched exactly (AND).
-   * A selective filter may answer short pages, even empty ones, that still
-   * carry a token.
-   *
-   * @generated from field: map<string, string> labels = 4;
-   */
-  labels: { [key: string]: string };
-};
-
-/**
- * Describes the message ai.stigmer.agentic.eval.v1.ListEvalsRequest.
- * Use `create(ListEvalsRequestSchema)` to create a new message.
- */
-export const ListEvalsRequestSchema: GenMessage<ListEvalsRequest> = /*@__PURE__*/
-  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 12);
-
-/**
- * One page of an organization's evals.
- *
- * @generated from message ai.stigmer.agentic.eval.v1.EvalList
- */
-export type EvalList = Message<"ai.stigmer.agentic.eval.v1.EvalList"> & {
-  /**
-   * The evals in this page, newest first.
-   *
-   * @generated from field: repeated ai.stigmer.agentic.eval.v1.Eval entries = 1;
-   */
-  entries: Eval[];
-
-  /**
-   * Set when more entries may follow: pass it as page_token to continue.
-   * A page may be short, even empty, and still carry a token.
-   *
-   * @generated from field: string next_page_token = 2;
-   */
-  nextPageToken: string;
-};
-
-/**
- * Describes the message ai.stigmer.agentic.eval.v1.EvalList.
- * Use `create(EvalListSchema)` to create a new message.
- */
-export const EvalListSchema: GenMessage<EvalList> = /*@__PURE__*/
   messageDesc(file_ai_stigmer_agentic_eval_v1_io, 13);
+
+/**
+ * ListEvalCasesBySessionRequest names the conversation whose answers'
+ * eval cases to list.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest
+ */
+export type ListEvalCasesBySessionRequest = Message<"ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest"> & {
+  /**
+   * ID of the session whose answers' eval cases to list.
+   *
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.
+ * Use `create(ListEvalCasesBySessionRequestSchema)` to create a new message.
+ */
+export const ListEvalCasesBySessionRequestSchema: GenMessage<ListEvalCasesBySessionRequest> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 14);
+
+/**
+ * EvalCaseSourceList is the eval cases made from one conversation's
+ * answers.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.EvalCaseSourceList
+ */
+export type EvalCaseSourceList = Message<"ai.stigmer.agentic.eval.v1.EvalCaseSourceList"> & {
+  /**
+   * The cases, newest first.
+   *
+   * @generated from field: repeated ai.stigmer.agentic.eval.v1.SessionEvalCase entries = 1;
+   */
+  entries: SessionEvalCase[];
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.EvalCaseSourceList.
+ * Use `create(EvalCaseSourceListSchema)` to create a new message.
+ */
+export const EvalCaseSourceListSchema: GenMessage<EvalCaseSourceList> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 15);
+
+/**
+ * SessionEvalCase is one eval case made from an answer in a conversation.
+ *
+ * @generated from message ai.stigmer.agentic.eval.v1.SessionEvalCase
+ */
+export type SessionEvalCase = Message<"ai.stigmer.agentic.eval.v1.SessionEvalCase"> & {
+  /**
+   * ID of the evals that hold the case: those of the agent the
+   * conversation ran.
+   *
+   * @generated from field: string eval_id = 1;
+   */
+  evalId: string;
+
+  /**
+   * The case's name in those evals.
+   *
+   * @generated from field: string case_name = 3;
+   */
+  caseName: string;
+
+  /**
+   * The run whose turn became the case: the answer it was made from.
+   *
+   * @generated from field: string run_id = 4;
+   */
+  runId: string;
+
+  /**
+   * When the case was added.
+   *
+   * @generated from field: google.protobuf.Timestamp added_at = 5;
+   */
+  addedAt?: Timestamp;
+
+  /**
+   * The newest eval run of the case on the run's agent, finished or not;
+   * empty when none of the agent's 50 newest eval runs ran it, or the
+   * caller may not view the one that did.
+   *
+   * @generated from field: string latest_eval_run_id = 6;
+   */
+  latestEvalRunId: string;
+};
+
+/**
+ * Describes the message ai.stigmer.agentic.eval.v1.SessionEvalCase.
+ * Use `create(SessionEvalCaseSchema)` to create a new message.
+ */
+export const SessionEvalCaseSchema: GenMessage<SessionEvalCase> = /*@__PURE__*/
+  messageDesc(file_ai_stigmer_agentic_eval_v1_io, 16);
 

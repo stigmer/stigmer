@@ -75,14 +75,14 @@ export function ProviderKeyForm({ org, provider, initialBaseUrl = "", onSaved, o
 
   return (
     <form
-      className="stg:space-y-2"
+      className="stg:flex stg:flex-col stg:gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
     >
       <div className="stg:flex stg:flex-wrap stg:items-end stg:gap-2">
-        <div className="stg:min-w-56 stg:flex-1 stg:space-y-1">
+        <div className="stg:min-w-56 stg:flex-1 stg:flex stg:flex-col stg:gap-1">
           <label htmlFor={inputId} className={FIELD_LABEL_CLASSES}>
             {presentation.name} API key
           </label>
@@ -143,7 +143,7 @@ export function ProviderKeyForm({ org, provider, initialBaseUrl = "", onSaved, o
         </div>
       )}
       {offersEndpoint && endpointOpen && (
-        <div id={endpointId} className="stg:space-y-1">
+        <div id={endpointId} className="stg:flex stg:flex-col stg:gap-1">
           <label htmlFor={baseUrlId} className={FIELD_LABEL_CLASSES}>
             Base URL (optional)
           </label>

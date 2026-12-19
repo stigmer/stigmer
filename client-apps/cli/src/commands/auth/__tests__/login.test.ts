@@ -7,7 +7,8 @@
 // The tokens are saved BEFORE the account step runs, so a setup failure is a
 // warning that says the login itself succeeded and how to finish, never an
 // error that makes the person log in again. Every outcome ends saying that
-// Stigmer is in Beta, linking the page that says what it means.
+// Stigmer is in Beta, linking the page that says what it means. It names who
+// signed in when the provider said.
 
 import { describe, expect, it } from "vitest";
 
@@ -40,6 +41,18 @@ describe("loginResult", () => {
     expect(result.status).toBe("success");
     expect(result.message).toBe("Authenticated with Stigmer Cloud");
     expect(result.hints).toEqual(CLOUD_HINTS);
+  });
+
+  it("names who signed in when the provider said", () => {
+    const result = loginResult({ ...CLOUD, email: "dana@shop.test" }, { status: "ensured", created: false });
+    expect(result.message).toBe("Authenticated with Stigmer Cloud as dana@shop.test");
+    const failed = loginResult({ ...CLOUD, email: "dana@shop.test" }, { status: "failed", message: "boom" });
+    expect(failed.message).toBe("Authenticated with Stigmer Cloud as dana@shop.test, but your account could not be set up: boom");
+  });
+
+  it("prints the provider's email with no terminal control characters in it", () => {
+    const result = loginResult({ ...CLOUD, email: "dana@shop.test\u001b[2J\u001b]0;owned\u0007" }, { status: "ensured", created: false });
+    expect(result.message).toBe("Authenticated with Stigmer Cloud as dana@shop.test[2J]0;owned");
   });
 
   it("a self-hosted server's sign-in names its host and its backend", () => {

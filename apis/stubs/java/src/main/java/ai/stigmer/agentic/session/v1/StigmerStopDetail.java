@@ -67,9 +67,11 @@ private static final long serialVersionUID = 0L;
    * provider_rate_limited, provider_overloaded, model_unavailable (the key
    * can't use this model), provider_unreachable (no connection to the
    * provider) or request_rejected (the provider refused the request itself,
-   * such as one too long for the model). Under budget_reached: cost_cap or
-   * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-   * turn's time limit) or workspace_busy (another turn held the workspace).
+   * such as one too long for the model). Under budget_reached: cost_cap,
+   * tool_call_limit or turn_length (the turn waited for approval, or was
+   * paused, too many times to go on as one turn). Under timeout: stalled (no
+   * progress), operation_limit (the turn's time limit) or workspace_busy
+   * (another turn held the workspace).
    * Under failed: agent_setup (the agent can't run as configured),
    * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
    * connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -104,9 +106,11 @@ private static final long serialVersionUID = 0L;
    * provider_rate_limited, provider_overloaded, model_unavailable (the key
    * can't use this model), provider_unreachable (no connection to the
    * provider) or request_rejected (the provider refused the request itself,
-   * such as one too long for the model). Under budget_reached: cost_cap or
-   * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-   * turn's time limit) or workspace_busy (another turn held the workspace).
+   * such as one too long for the model). Under budget_reached: cost_cap,
+   * tool_call_limit or turn_length (the turn waited for approval, or was
+   * paused, too many times to go on as one turn). Under timeout: stalled (no
+   * progress), operation_limit (the turn's time limit) or workspace_busy
+   * (another turn held the workspace).
    * Under failed: agent_setup (the agent can't run as configured),
    * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
    * connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -589,9 +593,11 @@ private static final long serialVersionUID = 0L;
      * provider_rate_limited, provider_overloaded, model_unavailable (the key
      * can't use this model), provider_unreachable (no connection to the
      * provider) or request_rejected (the provider refused the request itself,
-     * such as one too long for the model). Under budget_reached: cost_cap or
-     * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-     * turn's time limit) or workspace_busy (another turn held the workspace).
+     * such as one too long for the model). Under budget_reached: cost_cap,
+     * tool_call_limit or turn_length (the turn waited for approval, or was
+     * paused, too many times to go on as one turn). Under timeout: stalled (no
+     * progress), operation_limit (the turn's time limit) or workspace_busy
+     * (another turn held the workspace).
      * Under failed: agent_setup (the agent can't run as configured),
      * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
      * connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -625,9 +631,11 @@ private static final long serialVersionUID = 0L;
      * provider_rate_limited, provider_overloaded, model_unavailable (the key
      * can't use this model), provider_unreachable (no connection to the
      * provider) or request_rejected (the provider refused the request itself,
-     * such as one too long for the model). Under budget_reached: cost_cap or
-     * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-     * turn's time limit) or workspace_busy (another turn held the workspace).
+     * such as one too long for the model). Under budget_reached: cost_cap,
+     * tool_call_limit or turn_length (the turn waited for approval, or was
+     * paused, too many times to go on as one turn). Under timeout: stalled (no
+     * progress), operation_limit (the turn's time limit) or workspace_busy
+     * (another turn held the workspace).
      * Under failed: agent_setup (the agent can't run as configured),
      * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
      * connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -662,9 +670,11 @@ private static final long serialVersionUID = 0L;
      * provider_rate_limited, provider_overloaded, model_unavailable (the key
      * can't use this model), provider_unreachable (no connection to the
      * provider) or request_rejected (the provider refused the request itself,
-     * such as one too long for the model). Under budget_reached: cost_cap or
-     * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-     * turn's time limit) or workspace_busy (another turn held the workspace).
+     * such as one too long for the model). Under budget_reached: cost_cap,
+     * tool_call_limit or turn_length (the turn waited for approval, or was
+     * paused, too many times to go on as one turn). Under timeout: stalled (no
+     * progress), operation_limit (the turn's time limit) or workspace_busy
+     * (another turn held the workspace).
      * Under failed: agent_setup (the agent can't run as configured),
      * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
      * connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -695,9 +705,11 @@ private static final long serialVersionUID = 0L;
      * provider_rate_limited, provider_overloaded, model_unavailable (the key
      * can't use this model), provider_unreachable (no connection to the
      * provider) or request_rejected (the provider refused the request itself,
-     * such as one too long for the model). Under budget_reached: cost_cap or
-     * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-     * turn's time limit) or workspace_busy (another turn held the workspace).
+     * such as one too long for the model). Under budget_reached: cost_cap,
+     * tool_call_limit or turn_length (the turn waited for approval, or was
+     * paused, too many times to go on as one turn). Under timeout: stalled (no
+     * progress), operation_limit (the turn's time limit) or workspace_busy
+     * (another turn held the workspace).
      * Under failed: agent_setup (the agent can't run as configured),
      * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
      * connected app needs a sign-in), sandbox_out_of_memory (a command needed
@@ -725,9 +737,11 @@ private static final long serialVersionUID = 0L;
      * provider_rate_limited, provider_overloaded, model_unavailable (the key
      * can't use this model), provider_unreachable (no connection to the
      * provider) or request_rejected (the provider refused the request itself,
-     * such as one too long for the model). Under budget_reached: cost_cap or
-     * tool_call_limit. Under timeout: stalled (no progress), operation_limit (the
-     * turn's time limit) or workspace_busy (another turn held the workspace).
+     * such as one too long for the model). Under budget_reached: cost_cap,
+     * tool_call_limit or turn_length (the turn waited for approval, or was
+     * paused, too many times to go on as one turn). Under timeout: stalled (no
+     * progress), operation_limit (the turn's time limit) or workspace_busy
+     * (another turn held the workspace).
      * Under failed: agent_setup (the agent can't run as configured),
      * app_unreachable (a connected app wouldn't connect), app_needs_sign_in (a
      * connected app needs a sign-in), sandbox_out_of_memory (a command needed

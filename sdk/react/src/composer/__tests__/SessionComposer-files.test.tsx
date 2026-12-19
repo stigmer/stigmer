@@ -2,9 +2,11 @@
 // choosing them through the attach button's hidden file input, dragging them
 // onto the composer and dropping them, and the `initialFiles` a host hands
 // in at mount. Each adds one chip per file, named after the file. With
-// `enableFiles={false}` a drag of plain files is not accepted (dragover is
-// not prevented, so the browser shows no drop affordance) and a drop adds
-// nothing; `initialFiles` are added once, never again on a re-render.
+// `enableFiles={false}`, or while the composer is closed, a drag of plain
+// files is refused: dragover is still prevented, with the drop effect
+// "none", so the browser shows no drop affordance and never opens the file
+// in the tab in place of the host's page, and a drop adds nothing.
+// `initialFiles` are added once, never again on a re-render.
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
@@ -86,6 +88,7 @@ function fileDrag(files: File[]) {
       types: ["Files"],
       getData: () => "",
       files: files as unknown as FileList,
+      dropEffect: "copy",
     },
   };
 }
@@ -151,20 +154,29 @@ describe("SessionComposer — dragging and dropping files", () => {
     expect(screen.queryByText("Drop files to attach")).toBeNull();
   });
 
-  it("refuses a drag of files and adds nothing on drop when files are disabled", async () => {
-    const { container } = renderComposer({ enableFiles: false });
+  // An unprevented dragover tells the browser the page takes no drop here,
+  // so the browser handles the drop itself: it opens or downloads the file
+  // in the tab, and the host's page is gone.
+  it.each([
+    ["files are disabled", { enableFiles: false }],
+    ["the composer is closed", { disabled: true }],
+  ] as const)("refuses a drag of files and adds nothing on drop when %s", async (_when, props) => {
+    const { container } = renderComposer(props);
     const zone = dropZone(container);
 
     const over = createEvent.dragOver(zone, fileDrag([textFile("report.txt")]));
     await act(async () => {
       fireEvent(zone, over);
     });
-    expect(over.defaultPrevented).toBe(false);
+    expect(over.defaultPrevented).toBe(true);
+    expect((over as DragEvent).dataTransfer?.dropEffect).toBe("none");
     expect(screen.queryByText("Drop files to attach")).toBeNull();
 
+    const drop = createEvent.drop(zone, fileDrag([textFile("report.txt")]));
     await act(async () => {
-      fireEvent.drop(zone, fileDrag([textFile("report.txt")]));
+      fireEvent(zone, drop);
     });
+    expect(drop.defaultPrevented).toBe(true);
     expect(screen.queryByText("report.txt")).toBeNull();
     expect(chipLabels(container)).toHaveLength(0);
   });

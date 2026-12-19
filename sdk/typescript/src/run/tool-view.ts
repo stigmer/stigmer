@@ -614,10 +614,16 @@ function splitNumberedReadFrame(result: string): ReadFrame | undefined {
   return { body: body.join("\n"), truncated: false, range: { start, end: start + body.length - 1 } };
 }
 
-// Matches the deepagents shell marker, e.g. "[Command failed with exit code 2]"
-// or "[Command succeeded]". Format owned by the engine; covered by
-// test/fixtures/tool-view/result-views.json so a format change fails one test.
-const SHELL_EXIT_MARKER = /\n?\[Command (?:succeeded|failed with exit code (\d+))\]\s*$/;
+// The Stigmer runner writes the exit marker as a line, then appends at most
+// the truncation and timeout notes in that order. Keep the notes as output.
+// Older results use "[Command succeeded]" without the exit code.
+const SHELL_NOTE_SECONDS = String.raw`\d+(?:\.\d+)?(?:e[+-]\d+)?`;
+const SHELL_EXIT_MARKER = new RegExp(
+  String.raw`(?:^|\n)\[Command (?:succeeded(?: with exit code 0)?|failed with exit code (\d+))\]` +
+    String.raw`((?:\n\[Output was truncated due to size limits\])?` +
+    String.raw`(?:\n\[The timeout asked for, ${SHELL_NOTE_SECONDS} seconds, is above this runner's limit; ` +
+    String.raw`the command ran with ${SHELL_NOTE_SECONDS}\])?)\s*$`,
+);
 
 // The exit line the runner's own shell formatter appends after a failed exit
 // (`shared/shell/run-command.ts` `formatCommandOutput`): the Claude engine's
@@ -673,9 +679,9 @@ function normalizeShell(result: string, args: Args): ToolResultView {
     };
   }
 
-  const marker = result.match(SHELL_EXIT_MARKER);
-  if (marker) {
-    const stdout = result.replace(SHELL_EXIT_MARKER, "");
+  const marker = SHELL_EXIT_MARKER.exec(result);
+  if (marker !== null) {
+    const stdout = result.slice(0, marker.index) + marker[2];
     // Group 1 is set only on failure; a matched marker without it is success (0).
     const exitCode = marker[1] !== undefined ? Number(marker[1]) : 0;
     return { type: "terminal", command, stdout, stderr: "", exitCode };

@@ -190,15 +190,26 @@ export function refuseEnvFileThatSetsTheKey(path: string): void {
   } catch {
     throw new UsageError(`${path} is not writable\n\nNo key was created.`);
   }
-  const setsIt = readFileSync(path, "utf8")
-    .split(/\r?\n/)
-    .some((line) => new RegExp(`^\\s*(export\\s+)?${ENV_FILE_VARIABLE}\\s*=`).test(line));
-  if (setsIt) {
+  if (envFileSetsKey(path)) {
     throw new UsageError(
       `${path} already sets ${ENV_FILE_VARIABLE}\n\n` +
         "Keep that key, or remove its line and run this again. No key was created.",
     );
   }
+}
+
+/**
+ * Whether the env file sets the variable: any line assigning it, `export` or
+ * not, whatever its value (the SDK's placeholder included). The one rule
+ * `--save-to-env` refuses by and `stigmer app-handover --write` reports by, so
+ * the handover never asks for a key this command would refuse to save. False
+ * for a file that is not there; the value is never returned.
+ */
+export function envFileSetsKey(path: string): boolean {
+  if (!existsSync(path)) return false;
+  return readFileSync(path, "utf8")
+    .split(/\r?\n/)
+    .some((line) => new RegExp(`^\\s*(export\\s+)?${ENV_FILE_VARIABLE}\\s*=`).test(line));
 }
 
 /** Append the variable to the file, creating it readable by its owner alone. */

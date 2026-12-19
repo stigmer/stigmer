@@ -10,6 +10,7 @@ const noHardcodedBackdrop = require("./rules/no-hardcoded-backdrop");
 const noLiteralDomIds = require("./rules/no-literal-dom-ids");
 const noMainTokensInSidebar = require("./rules/no-main-tokens-in-sidebar");
 const noNativeTitle = require("./rules/no-native-title");
+const noSpaceBetween = require("./rules/no-space-between");
 const noTokenOpacityModifiers = require("./rules/no-token-opacity-modifiers");
 const requireListReset = require("./rules/require-list-reset");
 const requireLoadingRegion = require("./rules/require-loading-region");
@@ -33,6 +34,7 @@ const plugin = {
     "no-literal-dom-ids": noLiteralDomIds,
     "no-main-tokens-in-sidebar": noMainTokensInSidebar,
     "no-native-title": noNativeTitle,
+    "no-space-between": noSpaceBetween,
     "no-token-opacity-modifiers": noTokenOpacityModifiers,
     "require-list-reset": requireListReset,
     "require-loading-region": requireLoadingRegion,

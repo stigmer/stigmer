@@ -441,7 +441,8 @@ resource.metadata.id names the score; apply finds one by slug. The slug changes 
 
 An update is refused with ABORTED carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
-- ETAG_MISMATCH — resource.metadata.etag is set and the score changed since that etag was read: read it again and make the change again. No metadata. - WRITE_CONFLICT — the score kept changing while the update was being saved: try again. No metadata.
+- ETAG_MISMATCH — resource.metadata.etag is set and the score changed since that etag was read: read it again and make the change again. No metadata.
+- WRITE_CONFLICT — the score kept changing while the update was being saved: try again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">

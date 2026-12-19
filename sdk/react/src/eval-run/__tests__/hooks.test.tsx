@@ -7,8 +7,9 @@
  * and no more once it has finished, nor once a read answers NotFound or
  * PermissionDenied, while a transient failure keeps the polling; start and
  * cancel call the client and keep a refusal as their error, which
- * clearError or the next call resets; an organization's Evals are listed
- * through `eval.list`, page by page, and an empty organization asks
+ * clearError or the next call resets; an agent's evals are read through
+ * `eval.getByAgent`, an agent with none (NotFound) reads as `null` and not
+ * as an error, another refusal is the error, and an empty agent id asks
  * nothing.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +23,7 @@ import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { useCancelEvalRun } from "../useCancelEvalRun";
 import { EVAL_RUN_POLL_MS, useEvalRun } from "../useEvalRun";
 import { useEvalRuns } from "../useEvalRuns";
-import { useEvals } from "../useEvals";
+import { useAgentEvals } from "../useAgentEvals";
 import { useStartEvalRun } from "../useStartEvalRun";
 import { evalWith } from "./eval-fixture";
 import { agentEvalRunWith } from "./eval-fixture.agent";
@@ -122,26 +123,45 @@ describe("useEvalRuns", () => {
   });
 });
 
-describe("useEvals", () => {
-  it("lists an organization's Evals through eval.list, page by page, and asks nothing for an empty organization", async () => {
-    const list = vi.fn(async (input: { pageToken: string }) =>
-      input.pageToken === ""
-        ? { entries: [{ metadata: { id: "evs_1", slug: "support-evals" } }], nextPageToken: "p2" }
-        : { entries: [{ metadata: { id: "evs_2", slug: "refunds" } }], nextPageToken: "" },
-    );
-    const { result } = renderHook(() => useEvals("org_acme"), {
-      wrapper: wrap({ eval: { list } }),
+describe("useAgentEvals", () => {
+  it("reads an agent's evals through eval.getByAgent with their case count, and asks nothing for an empty id", async () => {
+    const getByAgent = vi.fn(async () => ({ metadata: { id: "evs_1" }, status: { caseCount: 4 } }));
+    const { result } = renderHook(() => useAgentEvals("agt_1"), {
+      wrapper: wrap({ eval: { getByAgent } }),
     });
-    await waitFor(() => expect(result.current.evals).toHaveLength(1));
-    expect(list).toHaveBeenCalledWith(expect.objectContaining({ org: "org_acme", pageToken: "" }));
-    expect(result.current.hasMore).toBe(true);
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.evals).toHaveLength(2));
-    expect(result.current.evals.map((row) => row.metadata?.slug)).toEqual(["support-evals", "refunds"]);
-    expect(result.current.hasMore).toBe(false);
-    list.mockClear();
-    renderHook(() => useEvals(""), { wrapper: wrap({ eval: { list } }) });
-    expect(list).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.evals?.metadata?.id).toBe("evs_1"));
+    expect(result.current.caseCount).toBe(4);
+    expect(result.current.error).toBeNull();
+    expect(getByAgent).toHaveBeenCalledWith(
+      expect.objectContaining({ agent: expect.objectContaining({ id: "agt_1" }) }),
+    );
+    getByAgent.mockClear();
+    renderHook(() => useAgentEvals(""), { wrapper: wrap({ eval: { getByAgent } }) });
+    expect(getByAgent).not.toHaveBeenCalled();
+  });
+
+  it("reads an agent with no evals yet (NotFound) as none, not as an error", async () => {
+    const getByAgent = vi.fn(async () => {
+      throw new StigmerError("not-found", "the agent has no evals", Code.NotFound);
+    });
+    const { result } = renderHook(() => useAgentEvals("agt_1"), {
+      wrapper: wrap({ eval: { getByAgent } }),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.evals).toBeNull();
+    expect(result.current.caseCount).toBe(0);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("keeps any other refusal as its error", async () => {
+    const getByAgent = vi.fn(async () => {
+      throw new StigmerError("permission-denied", "denied", Code.PermissionDenied);
+    });
+    const { result } = renderHook(() => useAgentEvals("agt_1"), {
+      wrapper: wrap({ eval: { getByAgent } }),
+    });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.evals).toBeNull();
   });
 });
 

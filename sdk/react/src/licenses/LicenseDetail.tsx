@@ -20,6 +20,7 @@ import {
 import type { LicenseStanding } from "./license-standing.js";
 import { LicenseTicketPanel } from "./LicenseTicketPanel.js";
 import { useLicense } from "./useLicense.js";
+import { distinctName } from "../user/distinct-name.js";
 
 /**
  * One issued license: who it is for, what it permits, its dates and the
@@ -58,13 +59,14 @@ export function LicenseDetail({
   const graceUntil = toDate(spec?.graceUntil);
   const issuedAt = toDate(license.status?.issuedAt);
   const issuer = license.status?.audit?.specAudit?.createdBy;
+  const issuerName = distinctName(issuer?.displayName, issuer?.email);
   const graceEnd =
     expiresAt && graceUntil && graceUntil.getTime() > expiresAt.getTime() ? graceUntil : undefined;
 
   const through = expiresAt ? coveredThroughDay(expiresAt) : undefined;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {issued && (
         <Notice tone="plain" headline="License issued and signed.">
           <p className="stg:m-0">
@@ -76,7 +78,7 @@ export function LicenseDetail({
       <LicenseTicketPanel ticket={ticket} isLoading={!issuedTicket && read.isLoading} error={read.error} />
 
       <Section title="The license">
-        <ReadOnlyFields className="stg:p-4">
+        <ReadOnlyFields>
         <Row label="Customer">
           <span className="stg:block">{customer?.displayName}</span>
           <span className="stg:block stg:text-muted-foreground">{customer?.contactEmail}</span>
@@ -117,9 +119,9 @@ export function LicenseDetail({
               the address is shown once. */}
           {issuer && (issuer.email || issuer.displayName) && (
             <span className="stg:block stg:text-muted-foreground">
-              {issuer.displayName && issuer.email && issuer.displayName !== issuer.email
-                ? `by ${issuer.displayName} (${issuer.email})`
-                : `by ${issuer.displayName || issuer.email}`}
+              {issuerName !== undefined && issuer.email
+                ? `by ${issuerName} (${issuer.email})`
+                : `by ${issuer.email || issuer.displayName}`}
             </span>
           )}
         </Row>

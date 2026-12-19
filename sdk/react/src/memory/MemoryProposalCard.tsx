@@ -88,7 +88,7 @@ export function MemoryProposalCardBody({
       state === MemoryLifecycleState.lifecycle_state_proposed);
 
   return (
-    <div className={cn("stg:space-y-2", className)} data-cursor-target="memory-proposal">
+    <div className={cn("stg:flex stg:flex-col stg:gap-2", className)} data-cursor-target="memory-proposal">
       <p className="stg:text-sm stg:text-foreground stg:whitespace-pre-wrap">
         {displayFact}
       </p>

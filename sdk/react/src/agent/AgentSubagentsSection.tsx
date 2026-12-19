@@ -124,7 +124,7 @@ export function AgentSubagentsSection({
   const canAdd = refs.length < MAX_SUBAGENTS;
 
   return (
-    <Section title="Subagents" count={refs.length} onEdit={editable ? toggleEditing : undefined}>
+    <Section title="Subagents" count={refs.length} onEdit={editable ? toggleEditing : undefined} flush>
       <div className="stg:flex stg:flex-col">
         {refs.length > 0 ? (
           <ul className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:divide-y stg:divide-border stg:p-0" aria-label="Subagents">

@@ -98,9 +98,7 @@ export function NotificationsSection(props: NotificationsSectionProps) {
   return (
     <SettingsPage title="Notifications" description="When this device tells you about your conversations. Applies on this device only.">
       <Section title="Conversations">
-        <div className="stg:p-4">
-          <NotificationsSwitch {...props} />
-        </div>
+        <NotificationsSwitch {...props} />
       </Section>
     </SettingsPage>
   );

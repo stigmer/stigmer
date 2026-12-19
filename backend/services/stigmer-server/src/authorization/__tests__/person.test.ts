@@ -8,6 +8,11 @@
  * (by id, then by the token's subject) so a caller a verifier re-stamped
  * and a caller a composition verifier left idp-shaped both land on the
  * same person, and a store fault propagates as the fault it is.
+ * `personOfAccount`, the grant check's person for an account no caller
+ * stands for, refuses an id that names no person before any read, the
+ * same refusal `personFor` makes, and otherwise follows `personFor`'s
+ * alias rule: a found account is its id and its issuer subject, an
+ * account that is gone is its id alone.
  */
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
@@ -18,7 +23,7 @@ import { IdentityAccountProvisioningMode } from "@stigmer/apis/ai/stigmer/iam/id
 import { fakeIdentityAccountStore } from "../../domain/identityaccount/__tests__/support.js";
 import { accountIdFor } from "../../domain/identityaccount/constants.js";
 import type { CallerIdentity } from "../../extensions/identity.js";
-import { personFor, resolvePerson } from "../person.js";
+import { personFor, personOfAccount, resolvePerson } from "../person.js";
 
 function caller(identityId: string): CallerIdentity {
   return {
@@ -110,5 +115,33 @@ describe("resolvePerson", () => {
     const fault = new Error("connection reset");
     accounts.findById = () => Promise.reject(fault);
     await expect(resolvePerson(accounts, caller("ida_x"))).rejects.toBe(fault);
+  });
+});
+
+describe("personOfAccount", () => {
+  it("refuses an account id that names no person — the empty id and the laptop's placeholder — before any read", async () => {
+    const accounts = fakeIdentityAccountStore();
+    accounts.findById = () =>
+      Promise.reject(new Error("the refusal reads no account"));
+    await expect(personOfAccount(accounts, "")).rejects.toThrow(
+      "names no person",
+    );
+    await expect(personOfAccount(accounts, "system")).rejects.toThrow(
+      "names no person",
+    );
+  });
+
+  it("a found account is its id and its issuer subject", async () => {
+    const { accounts, id } = seeded("auth0|carol");
+    const person = await personOfAccount(accounts, id);
+    expect(person.accountId).toBe(id);
+    expect([...person.aliases].sort()).toEqual(["auth0|carol", id].sort());
+  });
+
+  it("an account that is gone is its id alone", async () => {
+    const id = accountIdFor("auth0|gone");
+    const person = await personOfAccount(fakeIdentityAccountStore(), id);
+    expect(person.accountId).toBe(id);
+    expect([...person.aliases]).toEqual([id]);
   });
 });

@@ -15,6 +15,7 @@ import { createClient, createRouterTransport } from "@connectrpc/connect";
 import type { HandlerContext } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { GetRunEvalCaseArchiveInputSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/run_eval_case_pb";
@@ -24,8 +25,8 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 
 import type { ContentAddressedArchiveStore } from "../../../archive/content-store.js";
 import { S3ArtifactStorage } from "../../../artifactstorage/s3-storage.js";
-import { UNBOUND_CREDENTIAL_BINDING } from "../../../authorization/__tests__/unbound-credential-binding.js";
 import { silentLogger } from "../../../extensions/__tests__/composed-support.js";
+import { untouchable } from "../../../pipeline/__tests__/support.js";
 import { createApiResourceInterceptor } from "../../../pipeline/interceptors/apiresource.js";
 import { createVerifierChainInterceptor } from "../../../pipeline/interceptors/auth.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
@@ -38,6 +39,7 @@ import { registerEvalServices } from "../controller.js";
 import { getRunEvalCaseArchiveDownloadUrl } from "../run-case.js";
 
 const ORG = "org_01aaaaaaaaaaaaaaaaaaaaaaaa";
+const AGENT_ID = "agt_01linkslinkslinkslinkslin";
 const EVAL_ID = "evs_01linkslinkslinkslinkslin";
 const DIGEST = "d".repeat(64);
 const BUCKET = "stigmer-artifacts";
@@ -67,10 +69,20 @@ let fx: TempStore;
 beforeEach(async () => {
   fx = tempStore();
   await fx.store.saveResource(
+    ApiResourceKind.agent,
+    AGENT_ID,
+    AgentSchema,
+    create(AgentSchema, { metadata: { id: AGENT_ID, org: ORG, slug: "links" } }),
+  );
+  await fx.store.saveResource(
     ApiResourceKind.eval,
     EVAL_ID,
     EvalSchema,
-    create(EvalSchema, { metadata: { id: EVAL_ID, org: ORG, slug: "links" }, status: { digest: DIGEST } }),
+    create(EvalSchema, {
+      metadata: { id: EVAL_ID, org: ORG, slug: "agt-01linkslinkslinkslinkslin" },
+      spec: { agentId: AGENT_ID },
+      status: { digest: DIGEST },
+    }),
   );
 });
 
@@ -87,10 +99,9 @@ describe("an eval's download links", () => {
           logger: silentLogger,
           authorizer: newPermissiveSingleTeamAuthorizer(),
           authorizationLifecycle: undefined,
-          listReadScope: undefined,
           artifactStorage: archives,
           staging: newArchiveStaging(bucket, silentLogger),
-          credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+          fileBlobs: untouchable("fileBlobs"),
         });
       },
       {
@@ -100,8 +111,7 @@ describe("an eval's download links", () => {
       },
     );
     const link = await createClient(EvalQueryController, transport).getDownloadUrl({
-      kind: ApiResourceKind.eval,
-      id: EVAL_ID,
+      agent: { kind: ApiResourceKind.agent, id: AGENT_ID },
       version: DIGEST,
     });
     expect(link.url.split("?")[0]).toBe(`${PERSON_ENDPOINT}/${BUCKET}/evals/${DIGEST}.zip`);

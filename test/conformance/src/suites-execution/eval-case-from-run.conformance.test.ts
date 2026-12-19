@@ -10,15 +10,33 @@
 //     the tool as the run offered it to the model (its description and
 //     input schema, in the server's `_tools.json`), and a rubric to fill
 //     in; nothing the case leaves out is noted;
-//   - the case added to an eval is a new version holding the eval's case
-//     and the new one, the version's message naming the case and the run; a
-//     second add of the same name is ALREADY_EXISTS, naming both; an eval of
-//     another organization than the run's is FAILED_PRECONDITION;
-//   - an eval run of that eval on the agent runs the new case: the try
-//     resumes the recorded conversation (the model is sent the first turn),
-//     the mock stands in for the server (which is never connected) and
-//     offers the model the tool as the run offered it, and the case is
-//     graded on its rubric's votes.
+//   - the case added to the agent's evals is a new version holding their
+//     case and the new one, the version's message naming the case and the
+//     run; a second add of the same name is ALREADY_EXISTS, naming it;
+//   - the conversation lists the case made from its answer, with the
+//     agent's evals, and once an eval run of it is made, that eval run;
+//   - an eval run on the agent that names no case source runs the new
+//     case: the try resumes the recorded conversation (the model is sent
+//     the first turn), the mock stands in for the server (which is never
+//     connected) and offers the model the tool as the run offered it, and
+//     the case is graded on its rubric's votes;
+//   - two first cases saved at once for an agent with no evals are both
+//     kept: one makes the evals, the other is added to them;
+//   - a conversation that ran no agent keeps no case (FAILED_PRECONDITION),
+//     and neither does a child organization's conversation with an agent
+//     its parent shares, since the case would copy the child's
+//     conversation into the parent's evals;
+//   - a turn sent a file, which wrote its report, added to an agent with
+//     no evals with the caller's PASS sentence, makes the agent's evals:
+//     the case keeps the file under `files/` and lists the tools the answer
+//     used (`allowed_tools: [Write, Read]` in `prompt.md`), its rubric has
+//     no FAIL line (nothing said what went wrong), its try is told of the
+//     file as one the case brings and, the agent's evals granting every
+//     built-in tool their case lists to a person who may edit them (the
+//     eval run stamps `case_tools_granted`, and the case's notes name the
+//     tool), writes its own report with no `allow_tools`; the judge reads
+//     the PASS sentence, and a try the judge fails says why on its slot
+//     (`failure`).
 //
 // The refusals that need no finished run are Class A's
 // (suites/eval-case-from-run.conformance.test.ts).
@@ -28,6 +46,7 @@ import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
 import { anthropicText, anthropicToolUse } from "@stigmer/test-support/mock-llm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -44,14 +63,18 @@ import {
   makeEvalRun,
 } from "../support/eval-runs";
 import {
+  EVAL_CASE_NO_AGENT,
   EVAL_CASE_OTHER_ORGANIZATION,
+  agentEvalsAt,
+  agentRefOfAgent,
   caseArchiveText,
   digestOf,
   evalCaseExistsMessage,
   evalCaseVersionMessage,
   evalFolderArchive,
+  pushAgentEvals,
 } from "../support/evals";
-import { uniqueName } from "../support/naming";
+import { uniqueName, uniqueOrg } from "../support/naming";
 import { awaitTerminal, makeAgentExecution, requireLlmProxy, requireMcpFixture, sessionIdOf } from "../support/runs";
 import { createTarget, type TargetProfile } from "../targets";
 import type { TenancyContext } from "../targets/target";
@@ -121,6 +144,27 @@ const LOOKUP = "ORD-4821";
 const DONE = "Order ORD-4821 is on its way.";
 const CASE = "order-4821";
 
+/** Where the file-sent arm's answer, and its try, write the report. */
+const REPORT_PATH = "variance-report.md";
+
+/** A tool result block of an Anthropic request. */
+interface ToolResultBlock {
+  readonly type: "tool_result";
+  readonly tool_use_id: string;
+  readonly is_error?: boolean;
+  readonly content?: unknown;
+}
+
+/** Every tool result an Anthropic request sends the model. */
+function toolResultsOf(body: unknown): ToolResultBlock[] {
+  const messages = (body as { messages?: Array<{ content?: unknown }> }).messages ?? [];
+  return messages.flatMap((message) =>
+    Array.isArray(message.content)
+      ? (message.content as Array<{ type?: string }>).filter((block): block is ToolResultBlock => block.type === "tool_result")
+      : [],
+  );
+}
+
 // One judge vote on the case's rubric (graders/criteria.md).
 const vote = (result: "passed" | "failed") =>
   anthropicText(JSON.stringify({ criteria: { result, reason: `The judge's ${result} vote.` } }));
@@ -142,21 +186,25 @@ async function conversation(agent: Agent): Promise<Run> {
   return turn({ org: tenancy.org, name: uniqueName("ecr-second"), sessionId: sessionIdOf(first), message: SECOND_REQUEST });
 }
 
-async function pushedEval(org: string): Promise<string> {
-  const slug = uniqueName("ecr-eval");
+/** Pushes the agent's first evals, one case; the agent's delete removes them. */
+async function pushedEval(agent: Agent): Promise<void> {
   const folder = evalFolderArchive([{ name: "says-hello", prompt: "Say hello.", graders: [lastMessageGrader("says-done", "^Hello")] }]);
-  const pushed = await clients.evalCommand.push({ org, slug, artifact: folder });
-  fixtures.defer(() => clients.evalCommand.delete({ value: pushed.metadata!.id }).then(() => undefined));
-  return slug;
+  await pushAgentEvals(clients, agent, folder);
+}
+
+/** An agent of the support desk that writes its own server, deleted after the arm. */
+function deskAgent(org = tenancy.org, visibility?: ApiResourceVisibility): Promise<Agent> {
+  return createAgentWith(clients, fixtures, org, [], {
+    name: uniqueName("ecr-agent"),
+    instructions: "Answer as the support desk.",
+    mcpServers: [{ name: SERVER, url: mcp.url([ECHO_TOOL_NAME]) }],
+    ...(visibility === undefined ? {} : { visibility }),
+  });
 }
 
 describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
-  it("[rpc:EvalQueryController.buildCaseFromRun] [rpc:EvalCommandController.addCaseFromRun] [rpc:EvalQueryController.listVersions] a conversation's second turn becomes a case with its history and its tool answer, added to an eval as a new version, and the eval's run of it replays the turn", async () => {
-    const agent = await createAgentWith(clients, fixtures, tenancy.org, [], {
-      name: uniqueName("ecr-agent"),
-      instructions: "Answer as the support desk.",
-      mcpServers: [{ name: SERVER, url: mcp.url([ECHO_TOOL_NAME]) }],
-    });
+  it("[rpc:EvalQueryController.buildCaseFromRun] [rpc:EvalCommandController.addCaseFromRun] [rpc:EvalQueryController.listVersions] [rpc:EvalQueryController.listCasesBySession] a conversation's second turn becomes a case with its history and its tool answer, added to the agent's evals as a new version, and an eval run on the agent replays the turn", async () => {
+    const agent = await deskAgent();
     const second = await conversation(agent);
     const runId = second.metadata!.id;
 
@@ -185,18 +233,26 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     expect(files[`${CASE}/graders/criteria.md`]).toContain("type: llm");
     expect(built.notes).toEqual([]);
 
-    // The case, added as a new version; a second add of its name refused.
-    const slug = await pushedEval(tenancy.org);
-    const added = await clients.evalCommand.addCaseFromRun({ runId, eval: { org: tenancy.org, slug }, caseName: CASE });
+    // The case, added to the agent's evals as a new version; a second add of its name refused.
+    await pushedEval(agent);
+    const added = await clients.evalCommand.addCaseFromRun({ runId, caseName: CASE });
+    expect(added.spec?.agentId).toBe(agent.metadata!.id);
     expect(added.status?.cases.map((c) => c.caseName).sort()).toEqual([CASE, "says-hello"]);
-    const versions = await clients.evalQuery.listVersions({ org: tenancy.org, slug });
+    const versions = await clients.evalQuery.listVersions({ agent: agentRefOfAgent(agent) });
     expect(versions.entries.map((entry) => entry.message)).toContain(evalCaseVersionMessage(CASE, runId));
     const again = await expectGrpcCode(
-      () => clients.evalCommand.addCaseFromRun({ runId, eval: { org: tenancy.org, slug }, caseName: CASE }),
+      () => clients.evalCommand.addCaseFromRun({ runId, caseName: CASE }),
       Code.AlreadyExists,
       "a second add of the same case name",
     );
-    expect(again.rawMessage).toBe(evalCaseExistsMessage(CASE, slug));
+    expect(again.rawMessage).toBe(evalCaseExistsMessage(CASE));
+
+    // The conversation lists the case made from its answer, not yet run.
+    const sessionId = sessionIdOf(second);
+    const ofConversation = await clients.evalQuery.listCasesBySession({ sessionId });
+    expect(ofConversation.entries.map((e) => [e.evalId, e.caseName, e.runId, e.latestEvalRunId])).toEqual([
+      [added.metadata!.id, CASE, runId, ""],
+    ]);
 
     // The eval's run of the new case replays the turn on the agent.
     mcp.resetCaptured();
@@ -210,13 +266,14 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
       makeEvalRun({
         org: tenancy.org,
         agentId: agent.metadata!.id,
-        evals: [{ org: tenancy.org, slug }],
         caseGlob: CASE,
         ablation: EvalRunAblation.none,
       }),
     );
     fixtures.defer(() => cancelAndDeleteEvalRun(clients, evalRun.metadata!.id));
     const ended = await awaitEvalRunEnd(clients, evalRun.metadata!.id, 300_000);
+    const afterRun = await clients.evalQuery.listCasesBySession({ sessionId });
+    expect(afterRun.entries.map((e) => e.latestEvalRunId), "the case's eval run, from the conversation").toEqual([evalRun.metadata!.id]);
     const [block] = ended.status?.evals ?? [];
     const attempt = block?.cases[0]?.targets[0]?.withPlugin?.tries[0];
     const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;
@@ -238,21 +295,109 @@ describe.skipIf(!runnerServesTries)("an eval case built from a run", () => {
     }
   }, 480_000);
 
-  it("[rpc:EvalCommandController.addCaseFromRun] refuses an eval of another organization than the run's", async () => {
-    const agent = await createAgentWith(clients, fixtures, tenancy.org, [], {
-      name: uniqueName("ecr-agent"),
-      instructions: "Answer as the support desk.",
-      mcpServers: [{ name: SERVER, url: mcp.url([ECHO_TOOL_NAME]) }],
-    });
-    const second = await conversation(agent);
-    const other = await target.provisionTenancy();
-    fixtures.defer(() => target.cleanupTenancy(other));
-    const slug = await pushedEval(other.org);
+  it("[rpc:EvalCommandController.addCaseFromRun] keeps both of two first cases saved at once for an agent with no evals", async () => {
+    const agent = await deskAgent();
+    const runId = (await conversation(agent)).metadata!.id;
+    const saved = await Promise.all(
+      ["first-save", "second-save"].map((caseName) => clients.evalCommand.addCaseFromRun({ runId, caseName })),
+    );
+    expect(new Set(saved.map((evals) => evals.metadata!.id)).size, "one set of evals for the agent").toBe(1);
+    const held = await clients.evalQuery.getByAgent(agentEvalsAt(agent));
+    expect(held.status?.cases.map((c) => c.caseName).sort()).toEqual(["first-save", "second-save"]);
+    expect((await clients.evalQuery.listVersions({ agent: agentRefOfAgent(agent) })).entries).toHaveLength(2);
+  }, 300_000);
+
+  it("[rpc:EvalCommandController.addCaseFromRun] keeps no case of a conversation that ran no agent", async () => {
+    mock.enqueue(anthropicText("Hello."));
+    const plain = await turn({ org: tenancy.org, name: uniqueName("ecr-plain"), message: "Say hello." });
     const refused = await expectGrpcCode(
-      () => clients.evalCommand.addCaseFromRun({ runId: second.metadata!.id, eval: { org: other.org, slug }, caseName: CASE }),
+      () => clients.evalCommand.addCaseFromRun({ runId: plain.metadata!.id, caseName: CASE }),
       Code.FailedPrecondition,
-      "an eval of another organization",
+      "a case of a conversation with the built-in assistant",
+    );
+    expect(refused.rawMessage).toBe(EVAL_CASE_NO_AGENT);
+  }, 300_000);
+
+  it("[rpc:EvalCommandController.addCaseFromRun] keeps no case of a child organization's conversation with an agent its parent shares", async () => {
+    const child = await clients.organizationCommand.create({
+      apiVersion: "tenancy.stigmer.ai/v1",
+      kind: "Organization",
+      metadata: { name: uniqueOrg() },
+      spec: { parentOrg: tenancy.org, externalId: uniqueName("cust") },
+    });
+    const childOrg = child.metadata!.id;
+    fixtures.defer(() => clients.organizationCommand.delete({ value: childOrg }).then(() => undefined));
+    const agent = await deskAgent(tenancy.org, ApiResourceVisibility.visibility_child_orgs);
+    mock.enqueue(anthropicText(FIRST_REPLY));
+    const inChild = await turn({ org: childOrg, name: uniqueName("ecr-child"), agentRef: agentRefOf(agent), message: FIRST_REQUEST });
+    const refused = await expectGrpcCode(
+      () => clients.evalCommand.addCaseFromRun({ runId: inChild.metadata!.id, caseName: CASE }),
+      Code.FailedPrecondition,
+      "a case of a child organization's conversation with its parent's agent",
     );
     expect(refused.rawMessage).toBe(EVAL_CASE_OTHER_ORGANIZATION);
+    await expectGrpcCode(() => clients.evalQuery.getByAgent(agentEvalsAt(agent)), Code.NotFound, "the parent's agent kept no case");
   }, 300_000);
+
+  it("[rpc:EvalCommandController.addCaseFromRun] [rpc:EvalRunCommandController.create] a turn sent a file that wrote its report, added to an agent with no evals with a PASS sentence, makes the agent's evals, its try may write too, and its failing try says why", async () => {
+    const agent = await createAgentWith(clients, fixtures, tenancy.org, [], {
+      name: uniqueName("ecr-agent"),
+      instructions: "Write the variance report from the ledger.",
+    });
+    const ledger = await clients.fileCommand.upload({
+      org: tenancy.org,
+      filename: "ledger.csv",
+      source: { case: "data", value: new TextEncoder().encode("account,budget,actual\nrent,1000,1200\n") },
+    });
+    fixtures.defer(() => clients.fileCommand.delete({ value: ledger.metadata!.id }).then(() => undefined));
+    mock.enqueue(anthropicToolUse("call_write", "write_file", { file_path: REPORT_PATH, content: "rent is 20% over\n" }));
+    mock.enqueue(anthropicText("I wrote the report."));
+    const sent = await turn({
+      org: tenancy.org,
+      name: uniqueName("ecr-file"),
+      agentRef: agentRefOf(agent),
+      message: "Write the variance report.",
+      fileIds: [ledger.metadata!.id],
+    });
+
+    const passWhen = "names rent as 20% over budget";
+    const made = await clients.evalCommand.addCaseFromRun({ runId: sent.metadata!.id, caseName: "variance", passWhen });
+    expect(made.spec?.agentId).toBe(agent.metadata!.id);
+    expect(made.status?.cases.map((c) => c.caseName)).toEqual(["variance"]);
+    const files = caseArchiveText((await clients.evalQuery.download(agentEvalsAt(agent))).artifact);
+    expect(files["variance/files/ledger.csv"]).toBe("account,budget,actual\nrent,1000,1200\n");
+    expect(files["variance/case.yaml"]).toContain("add_dirs:");
+    expect(files["variance/prompt.md"], "the tools the answer used, and Read for the files").toBe(
+      "---\nallowed_tools: [Write, Read]\n---\nWrite the variance report.\n",
+    );
+    expect(files["variance/graders/criteria.md"]).toBe(`---\ntype: llm\n---\n\nPASS if the response does this: ${passWhen}.\n`);
+
+    mock.reset();
+    mock.enqueue(anthropicToolUse("call_try_write", "write_file", { file_path: REPORT_PATH, content: "rent is fine\n" }));
+    mock.enqueue(anthropicText("Rent is fine."));
+    mock.enqueue(vote("failed"));
+    mock.enqueue(vote("failed"));
+    mock.enqueue(vote("failed"));
+    const evalRun = await clients.evalRunCommand.create(
+      makeEvalRun({ org: tenancy.org, agentId: agent.metadata!.id, agentEvals: [{}], caseGlob: "variance", ablation: EvalRunAblation.none }),
+    );
+    fixtures.defer(() => cancelAndDeleteEvalRun(clients, evalRun.metadata!.id));
+    const ended = await awaitEvalRunEnd(clients, evalRun.metadata!.id, 300_000);
+    const attempt = ended.status?.evals[0]?.cases[0]?.targets[0]?.withPlugin?.tries[0];
+    const why = `state ${EvalRunTryState[attempt?.state ?? 0]} error "${attempt?.error ?? ""}" reason "${attempt?.notGradedReason ?? ""}"`;
+    expect([attempt?.state, attempt?.score], why).toEqual([EvalRunTryState.graded, 0]);
+    expect(attempt?.failure).toMatch(/^criteria: .*The judge's failed vote\.$/);
+    // No allow_tools on the eval run: the case's own list grants Write, as
+    // its creator may edit the agent's evals, and the case's notes say so.
+    expect(ended.status?.evals[0]?.caseToolsGranted, "the eval run's creator may edit the agent's evals").toBe(true);
+    expect(ended.status?.evals[0]?.cases[0]?.notes).toContain("Write granted by the case: the eval run's creator may edit this eval");
+    const tryRun = await clients.agentExecutionQuery.get({ value: attempt?.runId ?? "" });
+    expect(tryRun.spec?.tools, "the try is granted the tools its case lists").toEqual(expect.arrayContaining(["Write", "Read"]));
+    const written = mock.scriptedRequests().flatMap((request) => toolResultsOf(request.body)).find((result) => result.tool_use_id === "call_try_write");
+    expect(written, "the try's write is answered").toBeDefined();
+    expect(written?.is_error ?? false, `the try's write succeeds: ${JSON.stringify(written?.content)}`).toBe(false);
+    const bodies = mock.scriptedRequests().map((request) => JSON.stringify(request.body));
+    expect(bodies.some((body) => body.includes("inputs/files/ledger.csv")), "the try is told of the file the case brings").toBe(true);
+    expect(bodies.some((body) => body.includes(passWhen)), "the judge reads the PASS sentence").toBe(true);
+  }, 480_000);
 });

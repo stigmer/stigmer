@@ -7,7 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 import { CliExitError } from "../../errors/index.js";
-import { hostOf, isTrustedEndpoint, providerOnServersSite, readDiscovery, tokenSetOf } from "../oidc.js";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { hostOf, isTrustedEndpoint, postForm, providerOnServersSite, readDiscovery, tokenSetOf } from "../oidc.js";
 
 const ISSUER = "https://id.stigmer.ai/";
 
@@ -109,9 +111,62 @@ describe("tokenSetOf", () => {
     expect(Date.parse(set.expiresAt ?? "")).toBeGreaterThanOrEqual(before + 60_000);
   });
 
+  it("reads the email from the ID token's payload, for display", () => {
+    const payload = Buffer.from(JSON.stringify({ email: "dana@shop.test" })).toString("base64url");
+    expect(tokenSetOf({ access_token: "a", id_token: `h.${payload}.s` }).email).toBe("dana@shop.test");
+  });
+
+  it("keeps no email from an ID token it cannot read", () => {
+    const of = (idToken: string): string | undefined => tokenSetOf({ access_token: "a", id_token: idToken }).email;
+    expect(of("no-dots")).toBeUndefined();
+    expect(of(`h.${Buffer.from("null").toString("base64url")}.s`)).toBeUndefined();
+    expect(of(`h.${Buffer.from("{not json").toString("base64url")}.s`)).toBeUndefined();
+    expect(of(`h.${Buffer.from(JSON.stringify({ email: "" })).toString("base64url")}.s`)).toBeUndefined();
+  });
+
   it("refuses an answer with no access token", () => {
     expect(refusal(() => tokenSetOf({ token_type: "Bearer" })).message).toBe(
       "authentication failed: the provider answered no access token",
     );
+  });
+});
+
+describe("postForm", () => {
+  it("gives up on a token endpoint that never answers, rather than leaving the sign-in waiting", async () => {
+    const silent = createServer(() => {
+      // Holds every request open and never answers.
+    });
+    await new Promise<void>((resolve) => silent.listen(0, "127.0.0.1", resolve));
+    const { port } = silent.address() as AddressInfo;
+    try {
+      const err = await postForm(`http://127.0.0.1:${port}/token`, { grant_type: "authorization_code" }, 200).catch(
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(CliExitError);
+      expect((err as CliExitError).message).toContain("the sign-in provider did not answer");
+    } finally {
+      silent.closeAllConnections();
+      await new Promise<void>((resolve) => silent.close(() => resolve()));
+    }
+  });
+
+  it("gives up on a token endpoint that answers its headers and then stalls", async () => {
+    const stalls = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write("{");
+      // The body never finishes.
+    });
+    await new Promise<void>((resolve) => stalls.listen(0, "127.0.0.1", resolve));
+    const { port } = stalls.address() as AddressInfo;
+    try {
+      const err = await postForm(`http://127.0.0.1:${port}/token`, { grant_type: "authorization_code" }, 200).catch(
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(CliExitError);
+      expect((err as CliExitError).message).toContain("the sign-in provider did not answer");
+    } finally {
+      stalls.closeAllConnections();
+      await new Promise<void>((resolve) => stalls.close(() => resolve()));
+    }
   });
 });

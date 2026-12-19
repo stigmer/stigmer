@@ -309,6 +309,37 @@ names it. The variable is ignored, with a startup warning, when a backend on
 this page is selected (each has its own endpoint) and when the runner uses the
 Stigmer Cloud proxy.
 
+## Point the OpenAI slot at your own endpoint
+
+If your team serves models behind an OpenAI-compatible API (a company gateway, a
+vLLM server, a router such as LiteLLM), point the runner's OpenAI slot at it
+with `OPENAI_BASE_URL`. It is the API root the endpoint serves, including its
+`/v1`:
+
+```bash
+export OPENAI_API_KEY=sk-...
+export OPENAI_BASE_URL=https://llm-gateway.internal/v1
+```
+
+Name each model it serves `openai:<name>`
+([Run a model your endpoint serves](/docs/guides/integrations/model-provider-keys#run-a-model-your-endpoint-serves)).
+Everything the runner sends to the OpenAI slot then goes to your endpoint, with
+your key:
+
+- the Agent's own model calls;
+- the background calls that title a Session and write a run's structured output,
+  which run on the Agent's own model, because your endpoint serves the models
+  you name and not the catalog's other OpenAI models;
+- the embeddings request that picks which Memories a run recalls, once a person
+  has more than 20. An endpoint that serves no embeddings fails that request,
+  and the run recalls all of them instead, with a log line naming the endpoint's
+  host.
+
+Leave the variable unset to call api.openai.com. A value that is not an
+`http://` or `https://` URL stops the runner at startup with a message that
+names it. The variable is ignored, with a startup warning, when the runner uses
+the Stigmer Cloud proxy.
+
 ## Bound each model request with a timeout
 
 Set `STIGMER_LLM_REQUEST_TIMEOUT_MS` to cap how long the runner waits for a
@@ -340,6 +371,7 @@ Every failure names the variable or permission to fix. The common ones:
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Runner refuses to start, names `CLOUD_ML_REGION`            | Set the region (e.g. `asia-south1`, or `global`).                                                                       |
 | Runner refuses to start, names `ANTHROPIC_BASE_URL`         | Set it to the gateway's full URL, scheme included (`https://llm-gateway.internal`), or unset it.                        |
+| Runner refuses to start, names `OPENAI_BASE_URL`            | Set it to the endpoint's full URL, scheme and `/v1` included (`https://llm-gateway.internal/v1`), or unset it.          |
 | Runner refuses to start, names `AWS_REGION`                 | Set the region explicitly (e.g. `ap-south-1`) — the runner never assumes `us-east-1`.                                   |
 | Runner refuses to start, names `ANTHROPIC_FOUNDRY_RESOURCE` | Set the Foundry resource name (or `ANTHROPIC_FOUNDRY_BASE_URL` — exactly one of the two).                               |
 | "could not acquire Google credentials"                      | Set `GOOGLE_APPLICATION_CREDENTIALS`, or run on a GCP identity (workload identity / metadata server).                   |

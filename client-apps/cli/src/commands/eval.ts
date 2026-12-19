@@ -7,10 +7,11 @@
 // (`get eval-run`, `delete eval-run`). `--agent` names an agent, `--plugin`
 // alone a plugin evaluated on the built-in assistant, the way `claude
 // plugin eval` evaluates one in Claude Code, and `--plugin` beside
-// `--agent` the plugin each case runs with and without on that agent;
-// `--eval` beside `--agent` runs the cases of an Eval, a folder of cases
-// pushed with `stigmer push eval` (resources/eval-run/options.ts holds
-// every flag's rules).
+// `--agent` the plugin each case runs with and without on that agent. On
+// an agent its own cases, pushed with `stigmer push eval --agent`, run
+// beside its plugins' unless `--without-agent-evals` leaves them out, and
+// `--evals-version` runs them at a tag or digest
+// (resources/eval-run/options.ts holds every flag's rules).
 //
 // Thin handler: read the options, resolve credentials and the
 // organization, delegate to resources/eval-run. Heavy modules load lazily
@@ -69,12 +70,17 @@ export function registerEval(program: Command): void {
     )
     .option(
       "--cases-from <plugin>",
-      "with --agent, run this plugin's cases: one the agent attaches or the one --plugin names (repeatable; default: --plugin's, else every attached plugin's)",
+      "with --agent, run this plugin's cases: one the agent attaches or the one --plugin names (repeatable; default: --plugin's, else every attached plugin's), beside the agent's own",
       collect,
     )
+    .option("--without-agent-evals", "with --agent, leave the agent's own cases (its evals) out")
     .option(
-      "--eval <eval>",
-      "with --agent, run this Eval's cases on the agent: <eval>[@<digest|tag>], its current version without a suffix (repeatable, one version of each Eval)",
+      "--evals-version <tag|digest>",
+      "with --agent, run the agent's own cases at this version; beside no --cases-from, they run alone",
+    )
+    .option(
+      "--vault <ref>",
+      "shared vault to use (ID, org/slug or slug in the subject's organization; repeatable, up to 20)",
       collect,
     )
     .option("--case <glob>", "run only the cases whose name matches this glob")

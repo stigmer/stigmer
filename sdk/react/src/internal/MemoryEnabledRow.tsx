@@ -58,7 +58,7 @@ export function MemoryEnabledRow({
   const descriptionId = `${id}-description`;
 
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <div className="stg:flex stg:items-start stg:gap-3">
         <span className="stg:flex stg:shrink-0 stg:items-center stg:gap-1.5">
           <Switch

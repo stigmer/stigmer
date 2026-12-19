@@ -38,50 +38,49 @@ public final class QueryProto extends com.google.protobuf.GeneratedFile {
       "\n&ai/stigmer/agentic/eval/v1/query.proto" +
       "\022\032ai.stigmer.agentic.eval.v1\032$ai/stigmer" +
       "/agentic/eval/v1/api.proto\032#ai/stigmer/a" +
-      "gentic/eval/v1/io.proto\032\'ai/stigmer/comm" +
-      "ons/apiresource/io.proto\0328ai/stigmer/com" +
-      "mons/apiresource/rpc_service_options.pro" +
-      "to\032+ai/stigmer/commons/rpc/method_option" +
-      "s.proto2\330\006\n\023EvalQueryController\022v\n\003get\022\"" +
-      ".ai.stigmer.agentic.eval.v1.EvalId\032 .ai." +
-      "stigmer.agentic.eval.v1.Eval\")\302\270\030%\010\001\020B\"\005" +
-      "value*\030unauthorized to get eval\022n\n\016getBy" +
-      "Reference\0224.ai.stigmer.commons.apiresour" +
-      "ce.ApiResourceReference\032 .ai.stigmer.age" +
-      "ntic.eval.v1.Eval\"\004\320\270\030\001\022`\n\004list\022,.ai.sti" +
-      "gmer.agentic.eval.v1.ListEvalsRequest\032$." +
-      "ai.stigmer.agentic.eval.v1.EvalList\"\004\320\270\030" +
-      "\001\022}\n\014listVersions\0221.ai.stigmer.agentic.e" +
-      "val.v1.ListEvalVersionsInput\0324.ai.stigme" +
-      "r.agentic.eval.v1.ListEvalVersionsRespon" +
-      "se\"\004\320\270\030\001\022o\n\010download\0224.ai.stigmer.common" +
-      "s.apiresource.ApiResourceReference\032\'.ai." +
-      "stigmer.agentic.eval.v1.EvalArchive\"\004\320\270\030" +
-      "\001\022\200\001\n\016getDownloadUrl\0224.ai.stigmer.common" +
-      "s.apiresource.ApiResourceReference\0322.ai." +
-      "stigmer.agentic.eval.v1.EvalArchiveDownl" +
-      "oadUrl\"\004\320\270\030\001\022~\n\020buildCaseFromRun\0227.ai.st" +
-      "igmer.agentic.eval.v1.BuildEvalCaseFromR" +
-      "unRequest\032+.ai.stigmer.agentic.eval.v1.E" +
-      "valCaseArchive\"\004\320\270\030\001\032\004\240\377+BB\233\001B\nQueryProt" +
-      "oP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312" +
-      "\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigm" +
-      "er\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::St" +
-      "igmer::Agentic::Eval::V1b\006proto3"
+      "gentic/eval/v1/io.proto\0328ai/stigmer/comm" +
+      "ons/apiresource/rpc_service_options.prot" +
+      "o\032+ai/stigmer/commons/rpc/method_options" +
+      ".proto2\224\007\n\023EvalQueryController\022v\n\003get\022\"." +
+      "ai.stigmer.agentic.eval.v1.EvalId\032 .ai.s" +
+      "tigmer.agentic.eval.v1.Eval\")\302\270\030%\010\001\020B\"\005v" +
+      "alue*\030unauthorized to get eval\022_\n\ngetByA" +
+      "gent\022).ai.stigmer.agentic.eval.v1.AgentE" +
+      "valsRef\032 .ai.stigmer.agentic.eval.v1.Eva" +
+      "l\"\004\320\270\030\001\022}\n\014listVersions\0221.ai.stigmer.age" +
+      "ntic.eval.v1.ListEvalVersionsInput\0324.ai." +
+      "stigmer.agentic.eval.v1.ListEvalVersions" +
+      "Response\"\004\320\270\030\001\022d\n\010download\022).ai.stigmer." +
+      "agentic.eval.v1.AgentEvalsRef\032\'.ai.stigm" +
+      "er.agentic.eval.v1.EvalArchive\"\004\320\270\030\001\022u\n\016" +
+      "getDownloadUrl\022).ai.stigmer.agentic.eval" +
+      ".v1.AgentEvalsRef\0322.ai.stigmer.agentic.e" +
+      "val.v1.EvalArchiveDownloadUrl\"\004\320\270\030\001\022~\n\020b" +
+      "uildCaseFromRun\0227.ai.stigmer.agentic.eva" +
+      "l.v1.BuildEvalCaseFromRunRequest\032+.ai.st" +
+      "igmer.agentic.eval.v1.EvalCaseArchive\"\004\320" +
+      "\270\030\001\022\301\001\n\022listCasesBySession\0229.ai.stigmer." +
+      "agentic.eval.v1.ListEvalCasesBySessionRe" +
+      "quest\032..ai.stigmer.agentic.eval.v1.EvalC" +
+      "aseSourceList\"@\302\270\030<\010\001\020*\"\nsession_id**una" +
+      "uthorized to list eval cases of session\032" +
+      "\004\240\377+BB\233\001B\nQueryProtoP\001\242\002\004ASAE\252\002\032Ai.Stigm" +
+      "er.Agentic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\" +
+      "Eval_\\V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\G" +
+      "PBMetadata\352\002\036Ai::Stigmer::Agentic::Eval:" +
+      ":V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor(),
           ai.stigmer.agentic.eval.v1.IoProto.getDescriptor(),
-          ai.stigmer.commons.apiresource.IoProto.getDescriptor(),
           ai.stigmer.commons.apiresource.RpcServiceOptionsProto.getDescriptor(),
           ai.stigmer.commons.rpc.MethodOptionsProto.getDescriptor(),
         });
     descriptor.resolveAllFeaturesImmutable();
     ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor();
     ai.stigmer.agentic.eval.v1.IoProto.getDescriptor();
-    ai.stigmer.commons.apiresource.IoProto.getDescriptor();
     ai.stigmer.commons.apiresource.RpcServiceOptionsProto.getDescriptor();
     ai.stigmer.commons.rpc.MethodOptionsProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =

@@ -533,7 +533,7 @@ export function BaselineEditor({
     <>
     <form
       onSubmit={handleReview}
-      className={cn(cardClasses(), "stg:space-y-3")}
+      className={cn(cardClasses(), "stg:flex stg:flex-col stg:gap-3")}
     >
       <div className="stg:grid stg:grid-cols-2 stg:gap-2">
         <Field label="Model id">
@@ -638,8 +638,8 @@ export function BaselineEditor({
         Featured (appears in the curated default picker list)
       </label>
 
-      <fieldset className={`${UNSTYLED_FIELDSET} stg:space-y-2`}>
-        <legend className="stg:text-xs stg:font-medium stg:text-foreground">
+      <fieldset className={`${UNSTYLED_FIELDSET} stg:flex stg:flex-col stg:gap-2`}>
+        <legend className="stg:mb-2 stg:text-xs stg:font-medium stg:text-foreground">
           Rates ($ per million tokens)
         </legend>
         <div className="stg:grid stg:grid-cols-2 stg:gap-2 stg:sm:grid-cols-4">
@@ -656,10 +656,10 @@ export function BaselineEditor({
         onChange={(patch) => setForm((f) => ({ ...f, long: { ...f.long, ...patch } }))}
       />
 
-      <fieldset className={`${UNSTYLED_FIELDSET} stg:space-y-2`}>
-        <legend className="stg:text-xs stg:font-medium stg:text-foreground">Pricing variants</legend>
+      <fieldset className={`${UNSTYLED_FIELDSET} stg:flex stg:flex-col stg:gap-2`}>
+        <legend className="stg:mb-2 stg:text-xs stg:font-medium stg:text-foreground">Pricing variants</legend>
         {form.variants.map((variant, index) => (
-          <div key={index} className="stg:space-y-2 stg:rounded-md stg:border stg:border-border-muted stg:px-2.5 stg:py-2">
+          <div key={index} className="stg:flex stg:flex-col stg:gap-2 stg:rounded-md stg:border stg:border-border-muted stg:px-2.5 stg:py-2">
             <div className="stg:flex stg:items-end stg:gap-2">
               <Field label="Variant key" className="stg:w-32">
                 <TextInput
@@ -707,6 +707,7 @@ export function BaselineEditor({
         <Button
           size="sm"
           variant="outline"
+          className="stg:self-start"
           disabled={isSubmitting}
           onClick={() =>
             setForm((f) => ({

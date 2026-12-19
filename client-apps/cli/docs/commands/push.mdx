@@ -6,7 +6,7 @@ remote git repository. A **plugin** is a directory in the Agent Plugins, Cursor,
 Claude Code or Codex layout; pushing it installs the plugin, or upgrades it when
 it is already installed, as one unit holding its skills, agents, MCP servers and
 hooks. An **eval** is an `evals/` folder of test cases in Claude Code's
-plugin-eval format, pushed whole as a new version.
+plugin-eval format, pushed whole as a new version of an agent's evals.
 
 {/* AUTO_USAGE */}
 
@@ -31,8 +31,11 @@ stigmer push plugin ./thermos
 # See what a plugin would install, offline
 stigmer push plugin ./thermos --dry-run
 
-# Push an agent's test cases as an eval, tagging this version
-stigmer push eval ./variance-reporter/evals --name variance-reporter-evals --tag stable
+# Push an evals/ folder as the agent's test cases
+stigmer push eval ./evals --agent variance-reporter
+
+# Push them, tagging this version
+stigmer push eval ./variance-reporter/evals --agent variance-reporter --tag stable
 ```
 
 {/* AUTO_FLAGS */}
@@ -49,17 +52,29 @@ it and push it again, or compose your own agent that lists it under
 
 ### Evals
 
-`stigmer push eval <folder> --name <slug>` pushes an `evals/` folder: its case
-directories, `mocks/` and shared files, leaving out `results/`, which a run
-writes. The folder names nothing, so `--name` says which eval of the
-organization the push adds a version to, and is required on every push. Pushing
-an unchanged folder again changes nothing; a changed folder is a new version.
-`--tag` moves a tag such as `stable` to this version, and is sent only when
-given; `latest` is not a tag. `--visibility` is `org` (the default for a new
-eval) or `private`. A folder where no case loads is refused, naming why; one
-where some cases do not load is pushed, those cases listed as findings.
-`--dry-run` prints the cases, findings and mocked servers without pushing.
-`stigmer download eval <name>[@<digest|tag>]` gets a version back.
+`stigmer push eval <folder> --agent <agent>` pushes an `evals/` folder as the
+agent's test cases: its case directories, `mocks/` and shared files, leaving out
+`results/`, which a run writes. Every agent has at most one set of evals, so
+`--agent` (its name, `org/name` or ID) says whose, and is required on every
+push. Pushing an unchanged folder again changes nothing; a changed folder is a
+new version. `--tag` moves a tag such as `stable` to this version, and is sent
+only when given; `latest` is not a tag. Who may read and push the evals follows
+the agent. A folder where no case loads is refused, naming why; one where some
+cases do not load is pushed, those cases listed as findings. A push reads the
+agent's current evals first and prints what it changes ("variance-reporter's
+evals hold 3 cases; this push holds 1: removes rent-variance, late-invoice; adds
+missing-ledger"). A push that would remove cases the evals hold is refused,
+naming them; download them first (`stigmer download eval --agent <agent>`) to
+keep them, or pass `--force` to remove them; a removed case stays in the
+earlier version. The push names the version it read, so when someone changed
+the evals in between (a push, or a case added from a run), it is refused rather
+than dropping their change: download the current version, or pass `--force` to
+replace it. In Claude Code and Cursor the Stigmer plugin asks you before a
+command with `--force` runs. `--dry-run` prints the cases, findings, mocked
+servers and the change without pushing; it reads the evals, so it needs the
+backend, and says so when it cannot read them.
+`stigmer download eval --agent <agent> --version <digest|tag>` gets a version
+back, and `stigmer get eval --agent <agent>` lists the versions.
 
 ### Source modes
 

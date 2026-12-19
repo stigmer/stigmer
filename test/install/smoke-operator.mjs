@@ -13,7 +13,9 @@
  *   reaches Ready with no other Secret written by hand: the operator mints
  *   the keys, installs CloudNativePG, runs Postgres and Temporal and the
  *   server with its runner. Every container reaches Ready with zero
- *   restarts. Through a port-forward, the same probes as the compose
+ *   restarts, and `kubectl get stigmer` prints the Ready row the
+ *   Kubernetes page shows (docs/guides/self-hosting/kubernetes.mdx, its
+ *   Install section's text block). Through a port-forward, the same probes as the compose
  *   stack: health SERVING, the console's /config.json contract, the
  *   artifact file server, and one END-TO-END AGENT RUN through the runner,
  *   answered by the fake model on this host
@@ -82,8 +84,11 @@
  *   session's next message wakes only its sandbox, with the file its first
  *   turn wrote. The database archives through its fence (BackupHealthy).
  *   Deleting the Stigmer leaves the namespace as the bucket
- *   profile's does, and the janitor then removes the sandbox namespace,
- *   agent-sandbox and CloudNativePG, saying so in the operator's log.
+ *   profile's does, and the janitor removes the sandbox namespace,
+ *   agent-sandbox and CloudNativePG, saying so in the operator's log. The
+ *   operator's Deployment says when that is done: False while the Stigmer
+ *   exists, and once `kubectl wait` returns on it, straight after the
+ *   delete as the docs have it, everything is gone already.
  *
  * substrate: a cluster with Kubernetes' pod-certificate APIs and a local
  *   registry, as Agent Substrate's own kind script makes it; the runner
@@ -102,12 +107,18 @@
  *   the model answer, and the model under a name that is not a lane, the
  *   database and Temporal do not; the same probe from the server's pod
  *   reaches the database and Temporal, so the probe tells them apart. Both
- *   actors sleep; the first session's next message wakes only its actor,
- *   with the file its first turn wrote. The database archives. Deleting the
- *   Stigmer leaves the namespace as the bucket profile's does, and the
- *   janitor removes the sandbox namespace, Substrate (its namespaces, its
- *   definitions, its trust bundles), the backup plugin and CloudNativePG,
- *   and withdraws the label that admitted the namespace to Substrate's API.
+ *   actors sleep, and the database archives. Then the first session's next
+ *   message wakes only its actor, with the file its first turn wrote, and
+ *   the Stigmer is deleted while that actor runs. The wake comes last on
+ *   purpose: an awake actor's worker refuses to stop for up to 30 minutes,
+ *   so this is the delete the janitor has to handle, and any wait between
+ *   the two would let the actor fall asleep first on some runs and not
+ *   others. The delete leaves the namespace as the bucket profile's does,
+ *   and the janitor stops the worker and removes the sandbox namespace,
+ *   Substrate (its namespaces, its definitions, its trust bundles), the
+ *   backup plugin and CloudNativePG, and withdraws the label that admitted
+ *   the namespace to Substrate's API. The operator's Deployment says when
+ *   that is done, as in the agent-sandbox profile.
  *
  * upgrade: two builds of this checkout's operator stamped as consecutive
  *   versions (smoke-1, smoke-2), with the source images tagged at both. A
@@ -143,6 +154,7 @@ import { createHmac, generateKeyPairSync, randomBytes, randomUUID, sign } from "
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { DEVICE_CODE } from "./lib/cli-device-code.mjs";
 import { LAYER_ENGINES, assertClaudeReady } from "./lib/claude-engine.mjs";
 import { FAKE_MODEL_API_KEY, fakeModelEnv, isTitleCall, parseFakeModelArg, startFakeModel } from "./lib/fake-model.mjs";
 import { anthropicText, anthropicToolUse } from "../support/src/llm-wire.ts";
@@ -162,6 +174,8 @@ import {
 } from "./lib/front-door-client.mjs";
 import { ARTIFACT_PORT, SERVER_PORT, createOperator, createStigmer } from "./lib/install-operator.mjs";
 import { PROFILES, parseSmokeOperatorArgs } from "./lib/smoke-operator-args.mjs";
+import { firstFence } from "./lib/doc-steps.mjs";
+import { excerptDiff } from "./lib/table-excerpt.mjs";
 import { createActorReader } from "./lib/substrate.mjs";
 import {
   assertArtifactLane,
@@ -186,6 +200,8 @@ const SUBSTRATE_READY_TIMEOUT_MS = 30 * 60_000;
 const SERVER_HEALTHY_TIMEOUT_MS = 180_000;
 const RUN_COMPLETED_TIMEOUT_MS = 240_000;
 const GONE_TIMEOUT_MS = 3 * 60_000;
+/** How long the docs give the operator to clean up, as kubectl reads it. */
+const UNINSTALL_TIMEOUT = "10m";
 /** A full backup of a small database to an in-cluster bucket, with margin for a shared CI host. */
 const BACKUP_TIMEOUT_MS = 10 * 60_000;
 const MODEL_SECRET = "anthropic";
@@ -338,6 +354,50 @@ function leftovers(namespace) {
     .sort();
 }
 
+/** The operator says it cannot be uninstalled while the Stigmer exists. */
+function assertNotSafeToUninstall(stigmer) {
+  const said = operator.safeToUninstall();
+  if (said?.status !== "False" || said.reason !== "StigmerExists" || !said.message.includes(`${stigmer.namespace}/${stigmer.name}`)) {
+    throw new Error(`beside a running Stigmer the operator says ${JSON.stringify(said)} about being uninstalled`);
+  }
+  log(`the operator's Deployment: not safe to uninstall, ${said.message}`);
+}
+
+/**
+ * Wait, as the docs have it, for the operator to say it can be uninstalled,
+ * and hold it to that: each of `removed` (`kubectl get` arguments, kind then
+ * name) must be gone already, with no second look. Whoever reads the answer
+ * uninstalls the operator on it, and what is left then stays for good. Call
+ * it straight after the delete, while there is everything to be wrong about.
+ */
+async function assertGoneOnceSafeToUninstall(removed) {
+  await operator.waitSafeToUninstall(UNINSTALL_TIMEOUT);
+  const left = removed.filter(([kind, name]) => kubectl(["get", kind, name, "--ignore-not-found", "-o", "name"]).trim() !== "");
+  if (left.length > 0) throw new Error(`the operator said it can be uninstalled with ${left.map((r) => r.join(" ")).join(", ")} still there`);
+}
+
+/** The namespace the Kubernetes page installs into, which its excerpt's message names. */
+const PAGE_NAMESPACE = "stigmer";
+
+/**
+ * The Kubernetes page's excerpt of `kubectl get stigmer` once Ready (the text
+ * block in docs/guides/self-hosting/kubernetes.mdx's Install section), held
+ * to what the bundled declaration, the page's own, prints here
+ * (lib/table-excerpt.mjs). The version and the age change with each run, so
+ * they are set aside; the URL is the port-forward's address the page opens,
+ * and the message names this run's namespace where the page's names its own.
+ */
+function assertPageReadyRow(namespace) {
+  const excerpt = firstFence(readFileSync(join(repoRoot, "docs", "guides", "self-hosting", "kubernetes.mdx"), "utf8"), "Install", "text");
+  const printed = kubectl(["-n", namespace, "get", "stigmer"]);
+  const asOnThePage = (message) => message.replaceAll(`kubectl -n ${namespace} `, `kubectl -n ${PAGE_NAMESPACE} `);
+  const problems = excerptDiff(excerpt, printed, { key: "NAME", ignore: ["VERSION", "AGE"], normalize: { MESSAGE: asOnThePage } });
+  if (problems.length > 0) {
+    throw new Error(`the Kubernetes page's Ready row is not what \`kubectl get stigmer\` prints:\n  ${problems.join("\n  ")}\nit printed:\n${printed}`);
+  }
+  log("the Kubernetes page's Ready row: what kubectl get stigmer prints");
+}
+
 async function runBundled(fake, modelBaseUrl) {
   const namespace = "smoke-bundled";
   log(`=== profile bundled (namespace ${namespace}) ===`);
@@ -349,6 +409,7 @@ async function runBundled(fake, modelBaseUrl) {
   assertZeroRestarts(namespace);
   log("Ready, every container with zero restarts");
   assertRunsExpectedVersion(stigmer);
+  assertPageReadyRow(namespace);
 
   const keysMessage = stigmer.component("keys")?.message ?? "";
   if (!keysMessage.includes("keep a copy outside the cluster")) throw new Error(`the keys component does not say to keep the keys: ${keysMessage}`);
@@ -790,17 +851,20 @@ async function runAgentSandbox(fake, modelBaseUrl) {
   assertOperatorLogClean();
 
   log("arm: deleting the Stigmer removes the sandboxes and what the operator installed");
+  assertNotSafeToUninstall(stigmer);
   stigmer.delete();
+  const deletedAt = Date.now();
+  await assertGoneOnceSafeToUninstall([
+    ["namespace", sandboxes],
+    ["crd", "sandboxes.agents.x-k8s.io"],
+    ["namespace", "agent-sandbox-system"],
+    ["crd", "objectstores.barmancloud.cnpg.io"],
+    ["crd", "clusters.postgresql.cnpg.io"],
+    ["namespace", "cnpg-system"],
+  ]);
+  log(`the cluster is clean ${Math.round((Date.now() - deletedAt) / 1000)} s after the delete`);
   const allowed = ["Secret/anthropic", "Secret/bucket", "Secret/stigmer-keys"];
   await pollUntil("everything the Stigmer owned to be removed", GONE_TIMEOUT_MS, () => leftovers(namespace).every((n) => allowed.includes(n)));
-  const gone = (args) => cluster.kubectlQuiet(args).status !== 0;
-  await pollUntil("the janitor to remove the sandbox namespace, agent-sandbox and CloudNativePG", 10 * 60_000, () =>
-    gone(["get", "namespace", sandboxes]) &&
-    gone(["get", "crd", "sandboxes.agents.x-k8s.io"]) &&
-    gone(["get", "namespace", "agent-sandbox-system"]) &&
-    gone(["get", "crd", "clusters.postgresql.cnpg.io"]) &&
-    gone(["get", "namespace", "cnpg-system"]),
-  );
   const said = operator.logs().split("\n").filter((l) => l.includes("cleaned up after the last Stigmer"));
   if (said.length === 0) throw new Error("the janitor said nothing of what it removed");
   log(`the janitor: ${said.pop()}`);
@@ -1030,31 +1094,36 @@ async function runSubstrate(fake, modelBaseUrl) {
     await pollUntil("both actors to sleep", 5 * 60_000, () => reader.actors().every((a) => a.state === "SUSPENDED"), { intervalMs: 5000 });
     log("both actors asleep");
 
+    // Everything that waits comes before the wake, so the delete below
+    // always finds the woken actor running.
+    log(`backups: ${await waitBackupHealthy(stigmer)}`);
+    assertOperatorLogClean();
+
     await runInSession(baseUrl, fake, { orgId: agent.orgId, sessionId: first.sessionId, command: "cat /workspace/sleep-wake.txt", reply: "Read." });
-    const awake = reader.actors().filter((a) => a.state === "RUNNING");
-    if (awake.length !== 1) throw new Error(`one session's next message woke ${awake.length} actors`);
     if (!fake.bodies().slice(-3).some((b) => b.includes(marker))) throw new Error(`the woken actor's file did not read ${marker}`);
     log(`session one woke with its file: ${marker}`);
+    const awake = reader.actors().filter((a) => a.state === "RUNNING");
+    if (awake.length !== 1) throw new Error(`one session's next message left ${awake.length} actors running; the delete needs exactly one`);
+    log(`arm: deleting the Stigmer while ${awake[0].name} runs removes Substrate and what else the operator installed`);
+    assertNotSafeToUninstall(stigmer);
+    stigmer.delete();
   } finally {
     forward.stop();
   }
-  log(`backups: ${await waitBackupHealthy(stigmer)}`);
-  assertOperatorLogClean();
-
-  log("arm: deleting the Stigmer removes Substrate and what else the operator installed");
-  stigmer.delete();
+  const deletedAt = Date.now();
+  await assertGoneOnceSafeToUninstall([
+    ["namespace", sandboxes],
+    ["crd", "workerpools.ate.dev"],
+    ["namespace", "ate-system"],
+    ["namespace", "podcertificate-controller-system"],
+    ["clusterrole", "ate-api-server"],
+    ["crd", "objectstores.barmancloud.cnpg.io"],
+    ["crd", "clusters.postgresql.cnpg.io"],
+    ["namespace", "cnpg-system"],
+  ]);
+  log(`the cluster is clean ${Math.round((Date.now() - deletedAt) / 1000)} s after the delete`);
   const allowed = ["Secret/anthropic", "Secret/bucket", "Secret/stigmer-keys", "Service/fake-model", "Service/fake-model-unlisted"];
   await pollUntil("everything the Stigmer owned to be removed", GONE_TIMEOUT_MS, () => leftovers(namespace).every((n) => allowed.includes(n)));
-  const gone = (args) => cluster.kubectlQuiet(args).status !== 0;
-  await pollUntil("the janitor to remove the sandbox namespace, Substrate and CloudNativePG", 10 * 60_000, () =>
-    gone(["get", "namespace", sandboxes]) &&
-    gone(["get", "crd", "workerpools.ate.dev"]) &&
-    gone(["get", "namespace", "ate-system"]) &&
-    gone(["get", "namespace", "podcertificate-controller-system"]) &&
-    gone(["get", "clusterrole", "ate-api-server"]) &&
-    gone(["get", "crd", "clusters.postgresql.cnpg.io"]) &&
-    gone(["get", "namespace", "cnpg-system"]),
-  );
   await pollUntil("Substrate's trust bundles to go with their namespaces", 3 * 60_000, () =>
     cluster.kubectlJson(["get", "clustertrustbundles.certificates.k8s.io"]).items.every((b) => !b.metadata.name.includes("ate.dev")),
   );
@@ -1076,8 +1145,6 @@ const ISSUER = `${PUBLIC_URL}/idp/realms/stigmer`;
 const CONSOLE_CLIENT = "stigmer-console";
 const cliEntry = join(repoRoot, "client-apps", "cli", "src", "cli", "stigmer.ts");
 const tsxBin = join(repoRoot, "node_modules", ".bin", "tsx");
-/** The CLI's device sign-in line (client-apps/cli/src/auth/device.ts), restated: the install layer imports no CLI source. */
-const DEVICE_CODE = /To sign in, open (\S+) and enter ([A-Z0-9]{4}-[A-Z0-9]{4})/;
 
 /** The stand-in browser `stigmer auth login` opens: walks the sign-in as the owner, then hands the code to the CLI's loopback callback. */
 const CLI_BROWSER = `

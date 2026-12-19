@@ -33,6 +33,13 @@
  *     messages wait in its queue, each before the engine is touched; a
  *     resume with only its own messages waiting goes ahead; terminate drops
  *     the session's queue;
+ *   - pause and resume write only over the phase they validated
+ *     (stigmer#3703), cancel and terminate only over an unfinished phase
+ *     (stigmer#3726): a run whose turn ended between the chain's load and
+ *     its write is left as it ended, no observer hears of a transition,
+ *     and the chain returns the run as stored; a cancel adds nothing to the
+ *     CANCELLED its workflow wrote at its wait; a run the workflow moved to
+ *     another unfinished phase is still cancelled or terminated;
  *   - the pause/record race: the lifecycle persist rides the row-locked
  *     write, so a concurrent write to the run's file record is never
  *     clobbered (the 50-iteration regression).
@@ -320,6 +327,41 @@ async function seedExecution(init: {
     }),
   );
   return id;
+}
+
+/**
+ * What the workflow writes when it ends a turn at its length limit
+ * (temporal/agentexecution/turn-length.ts), written here as the workflow's
+ * own status write would land: straight to the store, under its lock.
+ */
+async function endRunAsTurnLength(id: string): Promise<void> {
+  await store.updateResource(ApiResourceKind.run, id, RunSchema, (loaded) => {
+    loaded.status!.phase = RunPhase.RUN_TERMINATED;
+    loaded.status!.stopCause = "budget_reached";
+    loaded.status!.stopDetail = create(StigmerStopDetailSchema, { kind: "turn_length" });
+    loaded.status!.completedAt = "2026-12-09T10:00:00Z";
+  });
+}
+
+/**
+ * A phase the workflow writes on its own while a lifecycle RPC acts on it
+ * (a turn that finishes, waits for an answer, or is cancelled at its wait:
+ * invoke-agent-execution.ts `updateStatusOnCancellation`), landed as its
+ * status write would: straight to the store, under its lock.
+ */
+async function writeAsWorkflow(id: string, phase: RunPhase): Promise<void> {
+  await store.updateResource(ApiResourceKind.run, id, RunSchema, (loaded) => {
+    loaded.status!.phase = phase;
+    if (phase === RunPhase.RUN_CANCELLED) {
+      loaded.status!.stopCause = "user";
+    }
+    if (
+      phase === RunPhase.RUN_COMPLETED ||
+      phase === RunPhase.RUN_CANCELLED
+    ) {
+      loaded.status!.completedAt = "2026-12-09T10:00:00Z";
+    }
+  });
 }
 
 /**
@@ -834,6 +876,201 @@ describe("lifecycle pipelines", () => {
     expect(resumed).toEqual([id]);
     expect(result.status?.phase).toBe(RunPhase.RUN_IN_PROGRESS);
     expect(result.status?.completedAt).toBe("");
+  });
+
+  // stigmer#3703: the workflow may end the turn on the very signal the RPC
+  // sends (a resumed turn whose history is full), and its ending can land
+  // between the RPC's load and its phase write. The write applies only to
+  // the phase the RPC validated, so the ending stands.
+  it("resume leaves a run that ended between its load and its write as it ended (stigmer#3703)", async () => {
+    const observed: RunStatusTransition[] = [];
+    const deps: LifecycleDeps = {
+      ...lifecycleDeps(
+        connected(
+          stubConnectedEngine({
+            signalResume: async (executionId) => {
+              await endRunAsTurnLength(executionId);
+            },
+          }),
+        ),
+      ),
+      statusObservers: [(t) => void observed.push(t)],
+    };
+    const id = await seedExecution({ phase: RunPhase.RUN_PAUSED });
+
+    const result = await resumeExecution(deps, resumeInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase, "the ending stands").toBe(RunPhase.RUN_TERMINATED);
+    expect(stored.status?.stopCause).toBe("budget_reached");
+    expect(stored.status?.stopDetail?.kind).toBe("turn_length");
+    expect(stored.status?.completedAt).not.toBe("");
+    expect(result.status?.phase, "the caller sees the run as it is").toBe(RunPhase.RUN_TERMINATED);
+    expect(result.status?.stopDetail?.kind).toBe("turn_length");
+    expect(observed, "nothing was written, so no observer hears of a transition").toEqual([]);
+  });
+
+  it("pause leaves a run that ended between its load and its write as it ended (stigmer#3703)", async () => {
+    const observed: RunStatusTransition[] = [];
+    const deps: LifecycleDeps = {
+      ...lifecycleDeps(
+        connected(
+          stubConnectedEngine({
+            signalPause: async (executionId) => {
+              await endRunAsTurnLength(executionId);
+            },
+          }),
+        ),
+      ),
+      statusObservers: [(t) => void observed.push(t)],
+    };
+    const id = await seedExecution({ phase: RunPhase.RUN_IN_PROGRESS });
+
+    const result = await pauseExecution(deps, pauseInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase, "the ending stands").toBe(RunPhase.RUN_TERMINATED);
+    expect(stored.status?.stopCause).toBe("budget_reached");
+    expect(stored.status?.stopDetail?.kind).toBe("turn_length");
+    expect(result.status?.phase, "the caller sees the run as it is").toBe(RunPhase.RUN_TERMINATED);
+    expect(observed, "nothing was written, so no observer hears of a transition").toEqual([]);
+  });
+
+  // stigmer#3726: Cancel and Terminate act on the workflow and write the
+  // phase after, so the turn may end on its own in between. Their write
+  // applies only over an unfinished run (ACTIVE_PHASES), so the ending
+  // stands; a run the workflow moved to another unfinished phase is still
+  // written, since no workflow will move it again.
+  it("cancel leaves a run that ended between its load and its write as it ended (stigmer#3726)", async () => {
+    const observed: RunStatusTransition[] = [];
+    const deps: LifecycleDeps = {
+      ...lifecycleDeps(
+        connected(
+          stubConnectedEngine({
+            cancelWorkflow: async (executionId) => {
+              await writeAsWorkflow(executionId, RunPhase.RUN_COMPLETED);
+            },
+          }),
+        ),
+      ),
+      statusObservers: [(t) => void observed.push(t)],
+    };
+    const id = await seedExecution({ phase: RunPhase.RUN_IN_PROGRESS });
+
+    const result = await cancelExecution(deps, cancelInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase, "the ending stands").toBe(RunPhase.RUN_COMPLETED);
+    expect(stored.status?.stopCause).toBe("");
+    expect(stored.status?.completedAt).toBe("2026-12-09T10:00:00Z");
+    expect(result.status?.phase, "the caller sees the run as it is").toBe(RunPhase.RUN_COMPLETED);
+    expect(observed, "nothing was written, so no observer hears of a transition").toEqual([]);
+  });
+
+  it("cancel writes nothing more over the CANCELLED the workflow wrote at its wait (stigmer#3726)", async () => {
+    const deps = lifecycleDeps(
+      connected(
+        stubConnectedEngine({
+          cancelWorkflow: async (executionId) => {
+            await writeAsWorkflow(executionId, RunPhase.RUN_CANCELLED);
+          },
+        }),
+      ),
+    );
+    const id = await seedExecution({ phase: RunPhase.RUN_WAITING_FOR_APPROVAL });
+
+    const result = await cancelExecution(deps, cancelInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase).toBe(RunPhase.RUN_CANCELLED);
+    expect(stored.status?.stopCause).toBe("user");
+    expect(stored.status?.completedAt, "the workflow's own write is the only one").toBe(
+      "2026-12-09T10:00:00Z",
+    );
+    expect(result.status?.completedAt).toBe("2026-12-09T10:00:00Z");
+  });
+
+  it("cancel still writes CANCELLED over a run the workflow moved to another unfinished phase", async () => {
+    const deps = lifecycleDeps(
+      connected(
+        stubConnectedEngine({
+          cancelWorkflow: async (executionId) => {
+            await writeAsWorkflow(executionId, RunPhase.RUN_WAITING_FOR_APPROVAL);
+          },
+        }),
+      ),
+    );
+    const id = await seedExecution({ phase: RunPhase.RUN_IN_PROGRESS });
+
+    const result = await cancelExecution(deps, cancelInput(id), testCallerIdentity());
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase).toBe(RunPhase.RUN_CANCELLED);
+    expect(stored.status?.stopCause).toBe("user");
+    expect(result.status?.phase).toBe(RunPhase.RUN_CANCELLED);
+  });
+
+  it("terminate leaves a run that ended between its load and its write as it ended (stigmer#3726)", async () => {
+    // Both engine arms: the terminate lands on a workflow that is still
+    // closing, or finds it already gone (warn-and-proceed).
+    for (const workflowGone of [false, true]) {
+      const observed: RunStatusTransition[] = [];
+      const deps: LifecycleDeps = {
+        ...lifecycleDeps(
+          connected(
+            stubConnectedEngine({
+              terminateWorkflow: async (executionId) => {
+                await writeAsWorkflow(executionId, RunPhase.RUN_COMPLETED);
+                if (workflowGone) {
+                  throw new EngineWorkflowNotFoundError(executionId);
+                }
+              },
+            }),
+          ),
+        ),
+        statusObservers: [(t) => void observed.push(t)],
+      };
+      const id = await seedExecution({ phase: RunPhase.RUN_IN_PROGRESS });
+
+      const result = await terminateExecution(
+        deps,
+        terminateInput(id, "disk full"),
+        testCallerIdentity(),
+      );
+
+      const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+      expect(stored.status?.phase, `the ending stands (workflow gone: ${workflowGone})`).toBe(
+        RunPhase.RUN_COMPLETED,
+      );
+      expect(stored.status?.error, "no terminate reason over a finished turn").toBe("");
+      expect(stored.status?.completedAt).toBe("2026-12-09T10:00:00Z");
+      expect(result.status?.phase, "the caller sees the run as it is").toBe(RunPhase.RUN_COMPLETED);
+      expect(observed, "nothing was written, so no observer hears of a transition").toEqual([]);
+    }
+  });
+
+  it("terminate still writes TERMINATED over a run the workflow moved to WAITING_FOR_APPROVAL", async () => {
+    const deps = lifecycleDeps(
+      connected(
+        stubConnectedEngine({
+          terminateWorkflow: async (executionId) => {
+            await writeAsWorkflow(executionId, RunPhase.RUN_WAITING_FOR_APPROVAL);
+          },
+        }),
+      ),
+    );
+    const id = await seedExecution({ phase: RunPhase.RUN_IN_PROGRESS });
+
+    const result = await terminateExecution(
+      deps,
+      terminateInput(id, "disk full"),
+      testCallerIdentity(),
+    );
+
+    const stored = await store.getResource(ApiResourceKind.run, id, RunSchema);
+    expect(stored.status?.phase, "no workflow will move it again").toBe(RunPhase.RUN_TERMINATED);
+    expect(stored.status?.error).toBe("Terminated: disk full");
+    expect(result.status?.phase).toBe(RunPhase.RUN_TERMINATED);
   });
 
   it("recover runs terminate → re-plan → fresh start → clears error", async () => {

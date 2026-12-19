@@ -6,12 +6,15 @@
  * wasn't lost, offers the act that can help (Try again, or Sign in again),
  * keeps the failure's reference in Copy details rather than on the screen,
  * ends with the help line (CON-13), and offers the host's quiet way out.
+ * StatePanel, the centred panel they share, stacks its badge, its heading
+ * and line, its acts and what follows them as one column, in that order.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StigmerError } from "@stigmer/client";
 import { PageFailure, PageNotFound } from "../index";
+import { StatePanel } from "../StatePanel";
 
 vi.mock("../../help/HelpLink.js", () => ({
   HelpLink: () => <p>Stuck? Talk to us</p>,
@@ -80,5 +83,31 @@ describe("PageFailure", () => {
     );
     expect(screen.getByRole("alert").textContent).toContain("Your settings are as you left them; only this page didn't load.");
     expect(screen.getByRole("link", { name: "Back to Settings" }).getAttribute("href")).toBe("/settings");
+  });
+});
+
+describe("StatePanel", () => {
+  it("stacks the badge, the heading and its line, the acts and what follows as one column, in that order", () => {
+    render(
+      <StatePanel
+        icon={<svg data-testid="badge-icon" />}
+        tone="failed"
+        title="This run could not be opened"
+        headingLevel={1}
+        description="It may have been deleted."
+        acts={<button type="button">Try again</button>}
+        after={<p>Reference abc123</p>}
+        placement="page"
+      />,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "This run could not be opened" });
+    const column = heading.parentElement?.parentElement;
+    const parts = Array.from(column?.children ?? []);
+
+    expect(parts).toHaveLength(4);
+    expect(parts[0]?.contains(screen.getByTestId("badge-icon"))).toBe(true);
+    expect(parts[1]?.textContent).toBe("This run could not be openedIt may have been deleted.");
+    expect(parts[2]?.contains(screen.getByRole("button", { name: "Try again" }))).toBe(true);
+    expect(parts[3]?.textContent).toBe("Reference abc123");
   });
 });

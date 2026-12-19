@@ -452,10 +452,9 @@ export function newGrantPath(
     async grant(spec, caller, cause): Promise<GrantResult> {
       requireWellFormedTriple(spec);
       const change: Change = { actor: grantActorOf(caller), cause };
-      if (
-        spec.relation === AFFILIATED_RELATION &&
-        spec.resource?.kind === ORGANIZATION_KIND
-      ) {
+      // On every resource: the model derives `affiliated` on organizations
+      // alone (fga/model/README.md), so on any other kind it means nothing.
+      if (spec.relation === AFFILIATED_RELATION) {
         throw new ConnectError(
           AFFILIATION_NOT_GRANTABLE_MESSAGE,
           Code.InvalidArgument,
@@ -558,6 +557,7 @@ export function newGrantPath(
       for (const grant of distinctById([
         ...asPrincipal,
         ...asResource.filter((row) => !isOwner(row)),
+        // Stryker disable next-line MethodExpression: distinctById keeps each id's first position and every non-owner already precedes, so the unfiltered list yields the same rows in the same order
         ...asResource.filter(isOwner),
       ])) {
         await revokeRow(grant, change, organizationOf);

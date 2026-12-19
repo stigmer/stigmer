@@ -117,7 +117,6 @@ export type AuthProviderProps =
  *    and the person's name, and renews the token before it expires.
  */
 export function AuthProvider(props: AuthProviderProps) {
-  // Stryker disable next-line ArrayDeclaration: the effect reads nothing from the render, so any dependency list runs it once
   useEffect(forgetRetiredTokens, []);
   if (props.mode === "open") {
     return <AuthContext.Provider value={OPEN_STATE}>{props.children}</AuthContext.Provider>;
@@ -165,7 +164,6 @@ function NativeAuthProvider({
   sessionRef.current = session;
   const getAccessToken = useCallback(
     () => sessionRef.current?.accessToken ?? null,
-    // Stryker disable next-line ArrayDeclaration: the getter reads the ref, never the render, so any dependency list keeps it alike
     [],
   );
 
@@ -178,7 +176,6 @@ function NativeAuthProvider({
         });
       }
     },
-    // Stryker disable next-line ArrayDeclaration: the callback reads nothing from the render, so any dependency list keeps it alike
     [],
   );
 
@@ -202,7 +199,6 @@ function NativeAuthProvider({
         cancelled = true;
       };
     },
-    // Stryker disable next-line ArrayDeclaration: another server or provider mounts another provider (the key above), so the list never changes while this one lives
     [server, nativeSignIn, adopt],
   );
 
@@ -236,7 +232,6 @@ function NativeAuthProvider({
         cancelled = true;
       };
     },
-    // Stryker disable next-line ArrayDeclaration: another server or provider mounts another provider (the key above), so the list never changes while this one lives
     [server, nativeSignIn],
   );
 
@@ -250,7 +245,6 @@ function NativeAuthProvider({
         }),
       );
     },
-    // Stryker disable next-line ArrayDeclaration: another server or provider mounts another provider, so the list never changes while this one lives
     [server, nativeSignIn, adopt],
   );
 
@@ -259,13 +253,11 @@ function NativeAuthProvider({
       setSession(null);
       void invoke("auth_sign_out", { server }).catch(() => {});
     },
-    // Stryker disable next-line ArrayDeclaration: another server mounts another provider, so the list never changes while this one lives
     [server],
   );
 
   const state: AuthState = {
     isAuthEnabled: true,
-    // Stryker disable next-line EqualityOperator: a token expiring in this very millisecond is a boundary no clock reads twice
     isAuthenticated: session !== null && session.expiresAt > Date.now(),
     isInitialized,
     user: session?.user ?? null,

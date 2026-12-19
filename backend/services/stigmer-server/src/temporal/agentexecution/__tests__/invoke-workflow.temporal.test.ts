@@ -18,6 +18,25 @@
  *   - the zero-gate fail-fast bound (MAX_ZERO_GATE_CYCLES): file review
  *     never holds a turn, so a gate with no pending approval is empty
  *     whatever its change sets say (stigmer#1471);
+ *   - asks answered at once (stigmer#3637): a gate answered before the
+ *     workflow reads it is empty because it was answered, so a turn whose
+ *     every ask is answered at once runs to the end, whether the answer
+ *     lands before the read or during it; the bound counts only empty
+ *     reads with no answer since the last cycle, so a turn that stops
+ *     being answered still fails on the fourth; a wait takes only an
+ *     answer that arrived after its read began, so a slow ask after quick
+ *     ones waits for its own answer, while a failed read takes a quick
+ *     answer that arrived before it;
+ *   - a turn's length (stigmer#3663): no count of rounds ends a turn
+ *     whose asks are answered (101 run to the end), and a turn whose
+ *     history fills ends as a limit (terminated / budget_reached /
+ *     turn_length, the person's sentence), starts the session's queued
+ *     turn and completes;
+ *   - pauses are bounded the same way (stigmer#3703): no count of pauses
+ *     ends a turn (101 run to the end, at most 40 history events each),
+ *     and a turn whose history fills across pauses, in the main loop or
+ *     while it waits for room, ends at that limit on the resume, before
+ *     any working or waiting write, invocation or ask;
  *   - a message turn closes the previous turn's file review first
  *     (CloseFileReview, with the run and its session, before the runner),
  *     and a failing close never fails the turn; a reconcile turn
@@ -124,6 +143,7 @@ import {
   START_QUEUED_TURN_ACTIVITY_NAME,
 } from "../names.js";
 import { SANDBOX_NOT_CARRIED_COPY, SANDBOX_OUT_OF_MEMORY_COPY } from "../sandbox-wait.js";
+import { TURN_TOO_LONG_COPY } from "../turn-length.js";
 import type { InvokeAgentExecutionWorkflowInput } from "../workflow-input.js";
 
 const TASK_QUEUE = "invoke-workflow-test";
@@ -205,6 +225,8 @@ interface ActivityScript {
   executeSealed: Array<string | undefined>;
   /** Consumed per CountOpenGates call, in order; last one sticks. An Error fails the call. */
   openGateCounts: Array<number | Error>;
+  /** Consumed per CountOpenGates call, in order: run inside the read, before it answers. */
+  duringGateReads: Array<() => Promise<void>>;
   /** Each CountOpenGates call's (execution id, session id), in order. */
   gateCalls: Array<[string, string]>;
   persistedStatuses: RecordedStatus[];
@@ -254,6 +276,7 @@ function resetScript(): void {
     releaseCalls: [],
     executeSealed: [],
     openGateCounts: [],
+    duringGateReads: [],
     gateCalls: [],
     persistedStatuses: [],
     ensureThreadResult: "thread-1",
@@ -369,6 +392,7 @@ function scriptedActivities(): Record<string, (...args: never[]) => Promise<unkn
     },
     CountOpenGates: async (executionId: string, sessionId: string): Promise<number> => {
       script.gateCalls.push([executionId, sessionId]);
+      await script.duringGateReads.shift()?.();
       const entry =
         script.openGateCounts.length > 1
           ? script.openGateCounts.shift()!
@@ -437,6 +461,98 @@ async function waitForPersistedPhase(
     `no persisted status reached phase ${RunPhase[phase]} within ${timeoutMs}ms; ` +
       `saw [${script.persistedStatuses.map((entry) => RunPhase[entry.status.phase]).join(", ")}]`,
   );
+}
+
+/** Polls until the workflow has counted its open gates `reads` times. */
+async function waitForGateReads(reads: number, timeoutMs = 15_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (script.gateCalls.length >= reads) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`the gate was read ${script.gateCalls.length} times within ${timeoutMs}ms, not ${reads}`);
+}
+
+/**
+ * A run whose activity doubles can answer its asks the way a person who
+ * clicks at once does: `answer` sends approvalGateResolved to the run and
+ * returns once the server has it. A double may run before `start`
+ * returns, so `answer` waits for the handle.
+ */
+function answerableRun(): {
+  answer: () => Promise<void>;
+  start: (
+    input: InvokeAgentExecutionWorkflowInput,
+  ) => Promise<import("@temporalio/client").WorkflowHandle>;
+} {
+  let resolveHandle: (handle: import("@temporalio/client").WorkflowHandle) => void = () => {};
+  const handle = new Promise<import("@temporalio/client").WorkflowHandle>((resolve) => {
+    resolveHandle = resolve;
+  });
+  return {
+    answer: async () => {
+      await (await handle).signal(SIGNAL_APPROVAL_GATE_RESOLVED);
+    },
+    start: async (input) => {
+      const started = await startWorkflow(input);
+      resolveHandle(started);
+      return started;
+    },
+  };
+}
+
+/** How many statuses with the given phase the run has written. */
+function persistedCount(phase: RunPhase): number {
+  return script.persistedStatuses.filter((entry) => entry.status.phase === phase).length;
+}
+
+/** The phases written after the run's last PAUSED, in order. */
+function phasesAfterLastPause(): RunPhase[] {
+  const phases = script.persistedStatuses.map((entry) => entry.status.phase);
+  return phases.slice(phases.lastIndexOf(RunPhase.RUN_PAUSED) + 1);
+}
+
+/** Polls until `ready` holds. */
+async function waitUntil(ready: () => boolean, what: string, timeoutMs = 20_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!ready()) {
+    if (Date.now() > deadline) throw new Error(`timed out after ${timeoutMs}ms waiting until ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+/**
+ * Polls until `ready` holds or the run has been written TERMINATED, and
+ * says which: true when the turn ended.
+ */
+async function turnEnded(ready: () => boolean): Promise<boolean> {
+  await waitUntil(
+    () => ready() || persistedCount(RunPhase.RUN_TERMINATED) > 0,
+    "the turn carried on or ended",
+  );
+  return persistedCount(RunPhase.RUN_TERMINATED) > 0;
+}
+
+/**
+ * One person's pause and resume, the run's `cycle`th: the pause, the
+ * PAUSED write it leads to, then the resume, carrying `padding` as an
+ * argument the workflow never reads when given. The invocations the
+ * pause abandoned are released first, so the worker's activity slots
+ * never fill over many cycles.
+ */
+async function pauseAndResume(
+  handle: import("@temporalio/client").WorkflowHandle,
+  cycle: number,
+  padding?: string,
+): Promise<void> {
+  await handle.signal(SIGNAL_PAUSE, "Paused by user");
+  await waitUntil(() => persistedCount(RunPhase.RUN_PAUSED) >= cycle, `pause ${cycle} is written`);
+  for (const release of script.releaseBlocked.splice(0)) {
+    release();
+  }
+  await (padding === undefined ? handle.signal(SIGNAL_RESUME) : handle.signal(SIGNAL_RESUME, padding));
 }
 
 describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
@@ -625,6 +741,243 @@ describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
       "gate propagation is broken",
     );
   }, 60_000);
+
+  it("runs to the end when every ask is answered before the turn reads its gate (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // `--approve-default allow`: each ask is answered while the runner
+    // is still returning, so its signal is in the history before the
+    // read, and every read finds the gate empty because it was answered.
+    const run = answerableRun();
+    const askAnsweredAtOnce = async (): Promise<Record<string, unknown>> => {
+      await run.answer();
+      return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+    };
+    script.executeBehaviors = [
+      ...Array.from({ length: 5 }, () => askAnsweredAtOnce),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2, 3, 4, 5]);
+  }, 60_000);
+
+  it("a turn whose 101 asks are all answered runs to its end (stigmer#3663)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // A long job under `--approve-default allow`: every ask is answered,
+    // so no count of rounds may end it; only the turn's history bounds it.
+    const run = answerableRun();
+    const askAnsweredAtOnce = async (): Promise<Record<string, unknown>> => {
+      await run.answer();
+      return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+    };
+    script.executeBehaviors = [
+      ...Array.from({ length: 101 }, () => askAnsweredAtOnce),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual(
+      Array.from({ length: 102 }, (_, turnSeq) => turnSeq),
+    );
+    expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
+  }, 120_000);
+
+  it("a turn whose history fills ends at its length limit and completes: terminated / budget_reached / turn_length (stigmer#3663)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // Each answered round records a result of about 1.5 MiB (under the
+    // server's 2 MB payload limit), so the turn's real history reaches the
+    // 40 MiB bound in about 27 rounds, with no seam in the workflow.
+    const run = answerableRun();
+    const padding = "x".repeat(1536 * 1024);
+    const heavyAskAnsweredAtOnce = async (): Promise<Record<string, unknown>> => {
+      await run.answer();
+      return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL, padding);
+    };
+    script.executeBehaviors = Array.from({ length: 40 }, () => heavyAskAnsweredAtOnce);
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    const rounds = script.executeCalls.length;
+    expect(rounds, "it stops at the bound, before the script runs out").toBeLessThan(40);
+    expect(rounds, "and not before the history is near it").toBeGreaterThan(20);
+    const ending = script.persistedStatuses.at(-1)!.status;
+    expect(ending.phase).toBe(RunPhase.RUN_TERMINATED);
+    expect(ending.stopCause).toBe("budget_reached");
+    expect(ending.stopDetail?.kind).toBe("turn_length");
+    expect(ending.error).toBe(TURN_TOO_LONG_COPY);
+    expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
+    expect(script.queuedTurnCalls, "the session's queued turn starts").toEqual(["ses_1"]);
+    // The history itself is past the client's 4 MB message limit, so the
+    // workflow's own status says how it ended.
+    expect((await handle.describe()).status.name, "the workflow completes, as a runner-ended limit does").toBe(
+      "COMPLETED",
+    );
+  }, 180_000);
+
+  it("a turn paused and resumed 101 times runs to its end (stigmer#3703)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // Someone pauses a week-long job each evening and resumes it each
+    // morning: every pause is a person's act, so no count of them may end
+    // the turn; only the turn's history bounds it.
+    const cycles = 101;
+    script.executeBehaviors = [
+      ...Array.from({ length: cycles }, () => blockedInvocation),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+
+    const handle = await startWorkflow(workflowInput());
+    for (let cycle = 1; cycle <= cycles; cycle++) {
+      await waitUntil(() => script.executeCalls.length >= cycle, `invocation ${cycle} starts`);
+      await pauseAndResume(handle, cycle);
+    }
+    await handle.result();
+
+    expect(script.executeCalls).toHaveLength(cycles + 1);
+    expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
+    // What one pause costs the turn's history, so the bound's reach is a
+    // measured number: at most 40 events a cycle keeps it past 1,000 pauses.
+    const events = (await handle.fetchHistory()).events?.length ?? 0;
+    expect(events / cycles, `${events} events over ${cycles} pauses`).toBeLessThanOrEqual(40);
+  }, 180_000);
+
+  it("a turn whose history fills across pauses ends at its length limit on resume (stigmer#3703)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // Each resume carries an argument of about 1.5 MiB that the workflow
+    // never reads (the signal takes none), so the turn's real history
+    // reaches the 40 MiB bound in about 27 pauses, with no seam in the
+    // workflow and nothing large in its logs.
+    const padding = "x".repeat(1536 * 1024);
+    script.executeBehaviors = Array.from({ length: 40 }, () => blockedInvocation);
+
+    const handle = await startWorkflow(workflowInput());
+    for (let cycle = 1; cycle <= 40; cycle++) {
+      if (await turnEnded(() => script.executeCalls.length >= cycle)) {
+        break;
+      }
+      await pauseAndResume(handle, cycle, padding);
+    }
+    await handle.result();
+
+    const pauses = persistedCount(RunPhase.RUN_PAUSED);
+    expect(pauses, "it stops at the bound, before the script runs out").toBeLessThan(40);
+    expect(pauses, "and not before the history is near it").toBeGreaterThan(20);
+    expect(script.executeCalls, "nothing runs after the last pause").toHaveLength(pauses);
+    const ending = script.persistedStatuses.at(-1)!.status;
+    expect(ending.phase).toBe(RunPhase.RUN_TERMINATED);
+    expect(ending.stopCause).toBe("budget_reached");
+    expect(ending.stopDetail?.kind).toBe("turn_length");
+    expect(ending.error).toBe(TURN_TOO_LONG_COPY);
+    expect(phasesAfterLastPause(), "no working write before the ending").toEqual([RunPhase.RUN_TERMINATED]);
+    expect(script.persistedStatuses.some((entry) => entry.status.phase === RunPhase.RUN_FAILED)).toBe(false);
+    expect(script.queuedTurnCalls, "the session's queued turn starts").toEqual(["ses_1"]);
+    expect((await handle.describe()).status.name, "the workflow completes, as a runner-ended limit does").toBe(
+      "COMPLETED",
+    );
+  }, 240_000);
+
+  it("runs to the end when every answer lands while the turn reads its gate (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // The read is a local activity: an answer that reaches the server
+    // during it is delivered after the read's branch has run, and counts
+    // on the next cycle.
+    const run = answerableRun();
+    script.executeBehaviors = [
+      ...Array.from({ length: 5 }, () => async () => slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL)),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [0];
+    script.duringGateReads = Array.from({ length: 5 }, () => run.answer);
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2, 3, 4, 5]);
+  }, 60_000);
+
+  it("waits for its own answer on a slow ask after a quick one (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    const run = answerableRun();
+    script.executeBehaviors = [
+      async () => {
+        await run.answer();
+        return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+      },
+      async () => slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL),
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    // The quick ask's read finds it answered; the slow one's finds it open.
+    script.openGateCounts = [0, 1];
+
+    const handle = await run.start(workflowInput());
+    await waitForGateReads(2);
+    // A turn that skipped its wait has run on, and may have ended: the
+    // history below says which.
+    await run.answer().catch(() => undefined);
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1, 2]);
+    const { EventType } = proto.temporal.api.enums.v1;
+    const events = (await handle.fetchHistory()).events ?? [];
+    const answers = events.flatMap((event, at) =>
+      event.eventType === EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED ? [at] : [],
+    );
+    const invocations = events.flatMap((event, at) =>
+      event.activityTaskScheduledEventAttributes?.activityType?.name ===
+      EXECUTE_DEEP_AGENT_ACTIVITY_NAME
+        ? [at]
+        : [],
+    );
+    expect(answers, "the quick answer and the slow one").toHaveLength(2);
+    expect(
+      invocations[2]! > answers[1]!,
+      "the run is not invoked again until the slow ask is answered",
+    ).toBe(true);
+  }, 60_000);
+
+  it("still fails on the fourth empty read after the last answer (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // One quick answer, then a runner that keeps saying it waits with
+    // nothing open and nobody answering: truly stuck.
+    const run = answerableRun();
+    script.executeBehaviors = [
+      async () => {
+        await run.answer();
+        return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+      },
+      ...Array.from({ length: 8 }, () => async () => slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL)),
+    ];
+    script.openGateCounts = [0];
+
+    const handle = await run.start(workflowInput());
+    await expect(handle.result()).rejects.toThrow(/Workflow execution failed/);
+
+    // The answered read, then 3 tolerated empty ones, then fail-fast.
+    expect(script.executeCalls).toHaveLength(5);
+    expect(
+      script.persistedStatuses.filter((entry) => entry.status.phase === RunPhase.RUN_FAILED).at(-1)!
+        .status.error,
+    ).toContain("gate propagation is broken");
+  }, 60_000);
+
+  it("goes on at once when the gate cannot be counted after a quick answer (stigmer#3637)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+    // A failed read is counted as one open gate, and the answer that
+    // closed it arrived before the read: the turn does not wait for it
+    // again.
+    const run = answerableRun();
+    script.executeBehaviors = [
+      async () => {
+        await run.answer();
+        return slimResult(RunPhase.RUN_WAITING_FOR_APPROVAL);
+      },
+      async () => slimResult(RunPhase.RUN_COMPLETED),
+    ];
+    script.openGateCounts = [new Error("store unavailable")];
+
+    const handle = await run.start(workflowInput());
+    await handle.result();
+
+    expect(script.executeCalls.map((call) => call.turn_seq)).toEqual([0, 1]);
+  }, 30_000);
 
   it("closes the previous turn's file review first, with the run and its session, before the runner", async (testCtx) => {    if (!envReady) return testCtx.skip();
     script.executeBehaviors = [
@@ -1109,6 +1462,37 @@ describe("invoke-agent-execution workflow (TestWorkflowEnvironment)", () => {
       expect(script.sandboxCalls[asked], "the wait starts over").not.toHaveProperty("waiting_since_ms");
       expect(script.executeCalls).toHaveLength(1);
     }, 60_000);
+
+    it("a turn whose history fills across pauses while it waits for room ends at its length limit on resume, asking no more (stigmer#3703)", async (testCtx) => {    if (!envReady) return testCtx.skip();
+      // As the main loop's case: each resume carries about 1.5 MiB the
+      // workflow never reads, so the history reaches its bound in about
+      // 27 pauses, all taken while the pool has no room.
+      const padding = "x".repeat(1536 * 1024);
+      script.sandboxDefault = "no_room";
+
+      const handle = await startWorkflow(cloud({ sandbox_wait_seconds: 3600 }));
+      for (let cycle = 1; cycle <= 40; cycle++) {
+        if (await turnEnded(() => script.sandboxCalls.length >= cycle)) {
+          break;
+        }
+        await pauseAndResume(handle, cycle, padding);
+      }
+      await handle.result();
+
+      const pauses = persistedCount(RunPhase.RUN_PAUSED);
+      expect(pauses, "it stops at the bound, before the script runs out").toBeLessThan(40);
+      expect(pauses, "and not before the history is near it").toBeGreaterThan(20);
+      expect(script.sandboxCalls, "one ask before each pause, none after the last").toHaveLength(pauses);
+      expect(script.executeCalls).toEqual([]);
+      const ending = script.persistedStatuses.at(-1)!.status;
+      expect(ending.phase).toBe(RunPhase.RUN_TERMINATED);
+      expect(ending.stopCause).toBe("budget_reached");
+      expect(ending.stopDetail?.kind).toBe("turn_length");
+      expect(ending.error).toBe(TURN_TOO_LONG_COPY);
+      expect(phasesAfterLastPause(), "no waiting write before the ending").toEqual([RunPhase.RUN_TERMINATED]);
+      expect(script.queuedTurnCalls, "the session's queued turn starts").toEqual(["ses_1"]);
+      expect((await handle.describe()).status.name).toBe("COMPLETED");
+    }, 240_000);
 
     it("ends at once, running nothing, when the sandbox's files cannot be carried: failed / internal with the person's line", async (testCtx) => {    if (!envReady) return testCtx.skip();
       script.sandboxAnswers = ["not_carried"];

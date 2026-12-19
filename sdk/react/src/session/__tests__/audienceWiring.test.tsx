@@ -306,6 +306,17 @@ describe("NewSessionViewer — audience wiring", () => {
     expect(run.section?.autoApprove).toBeDefined();
   });
 
+  it("names the agent beside Configure only when the host asks, and never in a curated chat", () => {
+    const view = render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} initialAgentRef={AGENT_REF} />);
+    expect(lastComposerProps().nameAgent).toBe(false);
+    view.rerender(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} initialAgentRef={AGENT_REF} nameAgent />);
+    expect(lastComposerProps().nameAgent).toBe(true);
+    view.rerender(
+      <NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="endUser" initialAgentRef={AGENT_REF} nameAgent />,
+    );
+    expect(lastComposerProps().nameAgent).toBe(false);
+  });
+
   it("endUser with a pinned agent: locked agent, integrator pickers unwired", () => {
     render(
       <NewSessionViewer
@@ -391,7 +402,10 @@ describe("NewSessionViewer — audience wiring", () => {
             <NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="endUser" initialAgentRef={AGENT_REF} onError={onError} />
           </StigmerContext.Provider>,
         );
-        expect(lastComposerProps().sendBlockedReason).toBe("Loading the agent\u2026");
+        // The composer holds Send while the pin resolves and says so itself;
+        // the launcher adds words only for a pin that cannot resolve.
+        expect(lastComposerProps().sendBlockedReason).toBeUndefined();
+        expect(lastComposerProps().initialAgentRef).toEqual(AGENT_REF);
 
         const reportError = lastComposerProps().onAgentSetupErrorChange as (error: Error | null) => void;
         await act(async () => reportError(failure));
@@ -433,11 +447,13 @@ describe("NewSessionViewer — audience wiring", () => {
     expect(lastComposerProps().onAgentSetupErrorChange).toBeDefined();
   });
 
-  it("integrator with a pinned agent: the pin's error is the Configure menu's, and never holds Send", () => {
+  it("integrator with a pinned agent: the composer holds Send for it and says why; the launcher adds no words, and the pin's error is the Configure menu's", () => {
     mockUseNewSessionFlow.mockImplementation(() => ({ ...stubNewSessionFlow, agentRef: null }) as unknown as typeof stubNewSessionFlow);
     try {
       render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} initialAgentRef={AGENT_REF} />);
       expect(lastComposerProps().sendBlockedReason).toBeUndefined();
+      expect(lastComposerProps().initialAgentRef).toEqual(AGENT_REF);
+      expect(lastComposerProps().onAgentRefChange).toBeDefined();
       expect(lastComposerProps().onAgentSetupErrorChange).toBeUndefined();
     } finally {
       mockUseNewSessionFlow.mockImplementation(() => stubNewSessionFlow);
@@ -912,6 +928,101 @@ describe("the mode toggle: kept for an app's users, the host's to turn off, neve
 
     render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="guest" initialAgentRef={AGENT_REF} showInteractionModePicker />);
     expect(lastComposerProps().showInteractionModePicker).toBe(false);
+  });
+});
+
+describe("the host's five switches, in each place a composer is assembled: each false takes its control from an app's users", () => {
+  /** Each composer control, by the host's switch that hides it. */
+  const SWITCHES = [
+    ["interactionModePicker", "showInteractionModePicker"],
+    ["modelSelector", "showModelSelector"],
+    ["workspace", "enableWorkspace"],
+    ["files", "enableFiles"],
+    ["runSettings", "showRunSettings"],
+  ] as const;
+  type Control = (typeof SWITCHES)[number][0];
+  type Switches = Partial<Record<(typeof SWITCHES)[number][1], boolean>>;
+
+  /** What the last composer drawn offers, control by control. */
+  function offeredControls(): Record<Control, boolean> {
+    const props = lastComposerProps();
+    return {
+      interactionModePicker: props.showInteractionModePicker === true,
+      modelSelector: props.showModelSelector === true,
+      workspace: props.workspace !== undefined,
+      // The composer's own default is on.
+      files: props.enableFiles !== false,
+      runSettings: offeredRunSettings().ids.length > 0,
+    };
+  }
+
+  const PLACES: readonly {
+    readonly place: string;
+    readonly draw: (switches: Switches) => void;
+    /** Today's composer there, for an app's users. */
+    readonly today: Record<Control, boolean>;
+  }[] = [
+    {
+      place: "the new conversation",
+      draw: (switches) => {
+        render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="endUser" initialAgentRef={AGENT_REF} {...switches} />);
+      },
+      today: { interactionModePicker: true, modelSelector: true, workspace: true, files: true, runSettings: true },
+    },
+    {
+      place: "the conversation before its session exists",
+      draw: (switches) => {
+        (stubConv as { session: unknown }).session = null;
+        render(<SessionViewer sessionId="ses_1" org="acme" audience="endUser" {...switches} />);
+      },
+      // Closed until the session exists, it carries no run settings.
+      today: { interactionModePicker: true, modelSelector: true, workspace: true, files: true, runSettings: false },
+    },
+    {
+      place: "the live conversation",
+      draw: (switches) => {
+        render(<SessionViewer sessionId="ses_1" org="acme" audience="endUser" {...switches} />);
+      },
+      today: { interactionModePicker: true, modelSelector: true, workspace: true, files: true, runSettings: true },
+    },
+  ];
+
+  describe.each(PLACES)("$place", ({ draw, today }) => {
+    it("keeps today's composer when the host says nothing", () => {
+      draw({});
+      expect(offeredControls()).toEqual(today);
+    });
+
+    it.each(SWITCHES)("takes %s away on %s={false}, and nothing else", (control, prop) => {
+      draw({ [prop]: false });
+      expect(offeredControls()).toEqual({ ...today, [control]: false });
+    });
+
+    it("with every switch off, as the handover writes it, offers a message box and Send alone", () => {
+      draw({
+        showInteractionModePicker: false,
+        showModelSelector: false,
+        enableWorkspace: false,
+        enableFiles: false,
+        showRunSettings: false,
+      });
+      expect(offeredControls()).toEqual({
+        interactionModePicker: false,
+        modelSelector: false,
+        workspace: false,
+        files: false,
+        runSettings: false,
+      });
+    });
+  });
+
+  it("a guest's composer gets none of them back from a host's true", () => {
+    const every = { showInteractionModePicker: true, showModelSelector: true, enableWorkspace: true, enableFiles: true, showRunSettings: true };
+    render(<SessionViewer sessionId="ses_1" org="acme" audience="guest" {...every} />);
+    expect(Object.values(offeredControls())).toEqual([false, false, false, false, false]);
+    cleanup();
+    render(<NewSessionViewer org="acme" onSessionCreated={vi.fn()} audience="guest" initialAgentRef={AGENT_REF} {...every} />);
+    expect(Object.values(offeredControls())).toEqual([false, false, false, false, false]);
   });
 });
 

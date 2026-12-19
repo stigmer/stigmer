@@ -82,7 +82,7 @@ export function TeamDetailPanel({
   const peopleCount = members.isLoading || members.fetchError ? undefined : members.accessList.length;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
         <div className="stg:min-w-0">
           {onBack && (
@@ -178,7 +178,7 @@ function EditTeamForm({
   );
 
   return (
-    <form onSubmit={handleSave} className="stg:space-y-3">
+    <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-3">
       <Field label="Name">
         <TextInput
           type="text"
@@ -263,7 +263,7 @@ function DeleteTeam({
 
   return (
     <Section title="Delete this team">
-      <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:p-4">
+      <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{line}</p>
         <Button variant="outline" size="sm" onClick={() => void askToDelete()}>
           Delete team

@@ -13,6 +13,17 @@ import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { ChannelQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/query_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
+import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
+import { ScoringRuleQueryController } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/query_pb";
+import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
+import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
+import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { PluginQueryController } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/query_pb";
+import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
@@ -29,7 +40,24 @@ import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { AgentDetailView, type DetailAction } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
-import { ACCOUNT, LEDGER_AGENT, LEDGER_AGENT_VERSIONS, ORGANIZATION } from "../fixtures.ts";
+import { ANTHROPIC_ONLY } from "./models.tsx";
+import {
+  ACCOUNT,
+  LEDGER_AGENT,
+  LEDGER_AGENT_VERSIONS,
+  LEDGER_FLAGGED,
+  LEDGER_FLAGGED_TITLES,
+  LEDGER_QUALITY_EMPTY,
+  LEDGER_QUALITY_REPORT,
+  LEDGER_SCORING_RULE,
+  LEDGER_SCORING_RULE_NO_KEY,
+  LEDGER_UNTITLED_REQUEST,
+  ORGANIZATION,
+} from "../fixtures.ts";
+import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session/v1/query_pb";
+import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
+import { RunQueryController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/query_pb";
+import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Drawing } from "./drawing.ts";
 
 /** The sub-agent the ledger agent hands receipts to. */
@@ -69,17 +97,38 @@ const AGENT_ACCESS: readonly PrincipalAccess[] = [
   access("team_finance", "Finance", "team", "viewer"),
 ];
 
+/** What the Quality tab reads: the month's report, the flagged runs, and the AI grading rule (none: grading is off). */
+export interface AgentQuality {
+  readonly report: AgentQualityReport;
+  readonly flagged: readonly Score[];
+  readonly scoringRule?: ScoringRule;
+}
+
 /** The agent a page shows, its versions, its channels and the vaults they bind: the ledger agent's, with none, unless a scene names others. */
 export interface AgentPage {
   readonly agent?: Agent;
   readonly versions?: ListAgentVersionsResponse;
   readonly channels?: readonly Channel[];
   readonly vaults?: readonly Vault[];
+  /** What its Quality tab reads; unanswered unless a scene opens that tab. */
+  readonly quality?: AgentQuality;
+  /** What its Evals tab reads beyond the agent; unanswered unless a scene opens that tab. */
+  readonly evals?: AgentEvals;
+  /** Whether its server takes a new visibility, the page then reading the agent at it; unanswered unless a scene sets one. */
+  readonly takesVisibility?: boolean;
+}
+
+/** What the Evals tab's Run evals form offers: the agent's own evals (`null` when it has none) and the organization's plugins; and the agent's eval runs, none unless a scene names them. */
+export interface AgentEvals {
+  readonly evals: Eval | null;
+  readonly plugins: readonly Plugin[];
+  readonly evalRuns?: readonly EvalRun[];
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [] }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false }: AgentPage = {}) {
   return (router: ConnectRouter) => {
+    let current = agent;
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
     router.service(GrantQueryController, {
@@ -87,16 +136,26 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       listResourceAccessByPrincipal: () => ({ entries: [...AGENT_ACCESS] }),
     });
     router.service(AgentQueryController, {
-      getByReference: (input) => (input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : agent),
-      get: () => agent,
+      getByReference: (input) => (input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : current),
+      get: () => current,
       listVersions: () => versions,
     });
+    if (takesVisibility) {
+      router.service(AgentCommandController, {
+        updateVisibility: (input) => {
+          const next = clone(AgentSchema, current);
+          if (next.metadata !== undefined) next.metadata.visibility = input.visibility;
+          current = next;
+          return next;
+        },
+      });
+    }
     router.service(EnvironmentQueryController, { list: () => ({ entries: [] }) });
     router.service(ChannelQueryController, {
       listByAgent: () => ({ entries: [...channels] }),
       list: () => ({ entries: [...channels] }),
     });
-    router.service(PlatformQueryController, { getServerInfo: () => ({}) });
+    router.service(PlatformQueryController, { getServerInfo: () => ({}), getModelReadiness: () => ANTHROPIC_ONLY });
     router.service(VaultQueryController, {
       list: () => ({ entries: [...vaults] }),
       getByReference: (input) => {
@@ -108,16 +167,74 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         throw new ConnectError("no My vault yet", Code.NotFound);
       },
     });
+    if (quality !== undefined) {
+      router.service(ScoreQueryController, {
+        getAgentQualityReport: () => quality.report,
+        listFlaggedByAgent: () => ({ entries: [...quality.flagged], nextPageToken: "" }),
+      });
+      router.service(ScoringRuleQueryController, {
+        getByAgent: () => {
+          if (quality.scoringRule === undefined) throw new ConnectError("the agent has no scoring rule: AI grading is off", Code.NotFound);
+          return quality.scoringRule;
+        },
+      });
+      router.service(EvalRunQueryController, { listByAgent: () => ({ entries: [], nextPageToken: "" }) });
+      // A flagged row names its conversation, else its request's first words.
+      router.service(SessionQueryController, {
+        get: (input) => create(SessionSchema, { metadata: { id: input.value }, spec: { subject: LEDGER_FLAGGED_TITLES[input.value] ?? "" } }),
+      });
+      router.service(RunQueryController, {
+        get: (input) => create(RunSchema, { metadata: { id: input.value }, spec: { message: LEDGER_UNTITLED_REQUEST } }),
+      });
+    }
+    if (evals !== undefined) {
+      router.service(EvalQueryController, {
+        getByAgent: () => {
+          if (evals.evals === null) throw new ConnectError("the agent has no evals yet", Code.NotFound);
+          return evals.evals;
+        },
+      });
+      router.service(PluginQueryController, { list: () => ({ entries: [...evals.plugins], nextPageToken: "" }) });
+      if (quality === undefined) {
+        const evalRuns = evals.evalRuns ?? [];
+        router.service(EvalRunQueryController, {
+          listByAgent: () => ({ entries: [...evalRuns], nextPageToken: "" }),
+          get: (input) => {
+            const evalRun = evalRuns.find((candidate) => candidate.metadata?.id === input.value);
+            if (evalRun === undefined) throw new ConnectError(`no eval run ${input.value}`, Code.NotFound);
+            return evalRun;
+          },
+        });
+      }
+    }
   };
 }
 
-/** The ledger agent's page, as `viewer` sees it in the console. */
-export function agentProfileScene(viewer: AgentViewer): Drawing {
+/**
+ * The ledger agent's Quality tab: nothing graded and grading off (`empty`);
+ * a graded month with four flagged runs, each named and its why said, and
+ * grading on (`graded`); or the same month with the judge's model one this
+ * organization has no key for (`no-key`).
+ */
+export function agentQualityScene(state: "empty" | "graded" | "no-key"): Drawing {
+  const quality: AgentQuality =
+    state === "empty"
+      ? { report: LEDGER_QUALITY_EMPTY, flagged: [] }
+      : {
+          report: LEDGER_QUALITY_REPORT,
+          flagged: LEDGER_FLAGGED,
+          scoringRule: state === "no-key" ? LEDGER_SCORING_RULE_NO_KEY : LEDGER_SCORING_RULE,
+        };
+  return agentProfileScene("owner", { quality });
+}
+
+/** The ledger agent's page, as `viewer` sees it in the console, its server answering `page` beyond the agent. */
+export function agentProfileScene(viewer: AgentViewer, page: AgentPage = {}): Drawing {
   const org = ORGANIZATION.metadata?.slug ?? "";
   const slug = LEDGER_AGENT.metadata?.slug ?? "";
   return {
     inOrganization: true,
-    routes: agentRoutes(viewer),
+    routes: agentRoutes(viewer, page),
     render: () => (
       <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
         <AgentDetailView headingLevel={1} org={org} slug={slug} editable primaryAction={START_SESSION} actions={MENU} />
@@ -125,6 +242,25 @@ export function agentProfileScene(viewer: AgentViewer): Drawing {
     ),
   };
 }
+
+/**
+ * The ledger agent's page with instructions far longer than the Overview
+ * shows: they stop at their height with a fade into the card and "Show more"
+ * under them, for its owner (the editable field) and for a person who may
+ * only read it (the reader's view), never running into the card's border.
+ */
+export function agentLongInstructionsScene(viewer: AgentViewer): Drawing {
+  const agent = clone(AgentSchema, LEDGER_AGENT);
+  agent.spec!.instructions = LONG_INSTRUCTIONS;
+  return agentProfileScene(viewer, { agent });
+}
+
+/** Thirty numbered rules, some long enough to wrap: more than any bound shows. */
+const LONG_INSTRUCTIONS = Array.from({ length: 30 }, (_, i) =>
+  i % 3 === 0
+    ? `${i + 1}. Before you post an adjustment, read the ledger line it changes and the invoice it came from, and say in one sentence why the two disagree.`
+    : `${i + 1}. Round each invoice's total once, never its lines.`,
+).join("\n");
 
 /**
  * The ledger agent's page with its computer off, as its owner sees it: the

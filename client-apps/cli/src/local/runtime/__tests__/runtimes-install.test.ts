@@ -1,14 +1,17 @@
 // Pins the shared runtimes-install contract both acquirers depend on: the
 // no-clobber root manifest (the runner and the server install into ONE
-// per-version root), the dev-version gate, and the actionable install
-// failure.
+// per-version root), the dev-version gate, the runtime install flags, and
+// actionable install failures.
 
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CliExitError } from "../../../errors/cli-exit-error.js";
 import { ensureRuntimesRoot, isAcquirableRelease, npmInstallIntoRuntimes } from "../runtimes-install.js";
+
+vi.mock("node:child_process", { spy: true });
 
 function tempDir(): string {
   return mkdtempSync(join(tmpdir(), "stigmer-runtimes-"));
@@ -42,6 +45,20 @@ describe("isAcquirableRelease", () => {
 });
 
 describe("npmInstallIntoRuntimes", () => {
+  it("disables npm's update notice while keeping install progress visible", () => {
+    const installDir = join(tmpdir(), "stigmer-runtimes", "0.5.0");
+    const spec = "@stigmer/server-slim@0.5.0";
+    vi.mocked(execFileSync).mockReturnValueOnce(Buffer.alloc(0));
+
+    npmInstallIntoRuntimes(installDir, spec);
+
+    expect(execFileSync).toHaveBeenLastCalledWith(
+      "npm",
+      ["install", spec, "--prefix", installDir, "--omit=dev", "--no-audit", "--no-fund", "--no-update-notifier"],
+      { stdio: "inherit" },
+    );
+  });
+
   it("wraps an install failure in an actionable CliExitError with remediation hints", () => {
     // /dev/null/x is unwritable on every POSIX system, so the real npm spawn
     // fails deterministically without network access.

@@ -60,7 +60,7 @@ function only(prefix: string): ReadableSpan {
 
 describe("a sub-agent's spans", () => {
   it("carries the span middleware, innermost but for the model retry, on every sub-agent stack", () => {
-    const stack = buildSubAgentMiddleware();
+    const stack = buildSubAgentMiddleware({ runsCommands: false });
     // The retry sits inside the span, so one span covers a call's attempts.
     expect(stack.map((m) => m.name).slice(-2)).toEqual(["OtelSpansMiddleware", "ModelRetryMiddleware"]);
   });

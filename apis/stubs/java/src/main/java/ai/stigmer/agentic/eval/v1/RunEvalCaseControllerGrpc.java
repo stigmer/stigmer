@@ -5,8 +5,8 @@ import static io.grpc.MethodDescriptor.generateFullMethodName;
 /**
  * <pre>
  * RunEvalCaseController is a runner's door to the eval case its run tries:
- * it hands the turn a link to the archive of the Eval version the run's
- * case names, signed for the runner's address.
+ * it hands the turn the archive of the evals version the run's case names,
+ * as a link signed for the runner's address or inline.
  * </pre>
  */
 @io.grpc.stub.annotations.GrpcGenerated
@@ -46,6 +46,37 @@ public final class RunEvalCaseControllerGrpc {
       }
     }
     return getGetArchiveDownloadUrlMethod;
+  }
+
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput,
+      ai.stigmer.agentic.eval.v1.EvalArchive> getGetArchiveMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "getArchive",
+      requestType = ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput.class,
+      responseType = ai.stigmer.agentic.eval.v1.EvalArchive.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput,
+      ai.stigmer.agentic.eval.v1.EvalArchive> getGetArchiveMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput, ai.stigmer.agentic.eval.v1.EvalArchive> getGetArchiveMethod;
+    if ((getGetArchiveMethod = RunEvalCaseControllerGrpc.getGetArchiveMethod) == null) {
+      synchronized (RunEvalCaseControllerGrpc.class) {
+        if ((getGetArchiveMethod = RunEvalCaseControllerGrpc.getGetArchiveMethod) == null) {
+          RunEvalCaseControllerGrpc.getGetArchiveMethod = getGetArchiveMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput, ai.stigmer.agentic.eval.v1.EvalArchive>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "getArchive"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.EvalArchive.getDefaultInstance()))
+              .setSchemaDescriptor(new RunEvalCaseControllerMethodDescriptorSupplier("getArchive"))
+              .build();
+        }
+      }
+    }
+    return getGetArchiveMethod;
   }
 
   /**
@@ -110,8 +141,8 @@ public final class RunEvalCaseControllerGrpc {
   /**
    * <pre>
    * RunEvalCaseController is a runner's door to the eval case its run tries:
-   * it hands the turn a link to the archive of the Eval version the run's
-   * case names, signed for the runner's address.
+   * it hands the turn the archive of the evals version the run's case names,
+   * as a link signed for the runner's address or inline.
    * </pre>
    */
   public interface AsyncService {
@@ -126,14 +157,26 @@ public final class RunEvalCaseControllerGrpc {
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetArchiveDownloadUrlMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * The archive of the Eval version a run's case names, inline: for a
+     * server with no transfer lane, where getArchiveDownloadUrl answers
+     * FAILED_PRECONDITION.
+     * </pre>
+     */
+    default void getArchive(ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchive> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetArchiveMethod(), responseObserver);
+    }
   }
 
   /**
    * Base class for the server implementation of the service RunEvalCaseController.
    * <pre>
    * RunEvalCaseController is a runner's door to the eval case its run tries:
-   * it hands the turn a link to the archive of the Eval version the run's
-   * case names, signed for the runner's address.
+   * it hands the turn the archive of the evals version the run's case names,
+   * as a link signed for the runner's address or inline.
    * </pre>
    */
   public static abstract class RunEvalCaseControllerImplBase
@@ -148,8 +191,8 @@ public final class RunEvalCaseControllerGrpc {
    * A stub to allow clients to do asynchronous rpc calls to service RunEvalCaseController.
    * <pre>
    * RunEvalCaseController is a runner's door to the eval case its run tries:
-   * it hands the turn a link to the archive of the Eval version the run's
-   * case names, signed for the runner's address.
+   * it hands the turn the archive of the evals version the run's case names,
+   * as a link signed for the runner's address or inline.
    * </pre>
    */
   public static final class RunEvalCaseControllerStub
@@ -176,14 +219,27 @@ public final class RunEvalCaseControllerGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getGetArchiveDownloadUrlMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * The archive of the Eval version a run's case names, inline: for a
+     * server with no transfer lane, where getArchiveDownloadUrl answers
+     * FAILED_PRECONDITION.
+     * </pre>
+     */
+    public void getArchive(ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchive> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getGetArchiveMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
    * A stub to allow clients to do synchronous rpc calls to service RunEvalCaseController.
    * <pre>
    * RunEvalCaseController is a runner's door to the eval case its run tries:
-   * it hands the turn a link to the archive of the Eval version the run's
-   * case names, signed for the runner's address.
+   * it hands the turn the archive of the evals version the run's case names,
+   * as a link signed for the runner's address or inline.
    * </pre>
    */
   public static final class RunEvalCaseControllerBlockingV2Stub
@@ -209,14 +265,26 @@ public final class RunEvalCaseControllerGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getGetArchiveDownloadUrlMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * The archive of the Eval version a run's case names, inline: for a
+     * server with no transfer lane, where getArchiveDownloadUrl answers
+     * FAILED_PRECONDITION.
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalArchive getArchive(ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getGetArchiveMethod(), getCallOptions(), request);
+    }
   }
 
   /**
    * A stub to allow clients to do limited synchronous rpc calls to service RunEvalCaseController.
    * <pre>
    * RunEvalCaseController is a runner's door to the eval case its run tries:
-   * it hands the turn a link to the archive of the Eval version the run's
-   * case names, signed for the runner's address.
+   * it hands the turn the archive of the evals version the run's case names,
+   * as a link signed for the runner's address or inline.
    * </pre>
    */
   public static final class RunEvalCaseControllerBlockingStub
@@ -242,14 +310,26 @@ public final class RunEvalCaseControllerGrpc {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getGetArchiveDownloadUrlMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * The archive of the Eval version a run's case names, inline: for a
+     * server with no transfer lane, where getArchiveDownloadUrl answers
+     * FAILED_PRECONDITION.
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalArchive getArchive(ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getGetArchiveMethod(), getCallOptions(), request);
+    }
   }
 
   /**
    * A stub to allow clients to do ListenableFuture-style rpc calls to service RunEvalCaseController.
    * <pre>
    * RunEvalCaseController is a runner's door to the eval case its run tries:
-   * it hands the turn a link to the archive of the Eval version the run's
-   * case names, signed for the runner's address.
+   * it hands the turn the archive of the evals version the run's case names,
+   * as a link signed for the runner's address or inline.
    * </pre>
    */
   public static final class RunEvalCaseControllerFutureStub
@@ -276,9 +356,23 @@ public final class RunEvalCaseControllerGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getGetArchiveDownloadUrlMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * The archive of the Eval version a run's case names, inline: for a
+     * server with no transfer lane, where getArchiveDownloadUrl answers
+     * FAILED_PRECONDITION.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalArchive> getArchive(
+        ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getGetArchiveMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_GET_ARCHIVE_DOWNLOAD_URL = 0;
+  private static final int METHODID_GET_ARCHIVE = 1;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -300,6 +394,10 @@ public final class RunEvalCaseControllerGrpc {
         case METHODID_GET_ARCHIVE_DOWNLOAD_URL:
           serviceImpl.getArchiveDownloadUrl((ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl>) responseObserver);
+          break;
+        case METHODID_GET_ARCHIVE:
+          serviceImpl.getArchive((ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchive>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -326,6 +424,13 @@ public final class RunEvalCaseControllerGrpc {
               ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput,
               ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl>(
                 service, METHODID_GET_ARCHIVE_DOWNLOAD_URL)))
+        .addMethod(
+          getGetArchiveMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput,
+              ai.stigmer.agentic.eval.v1.EvalArchive>(
+                service, METHODID_GET_ARCHIVE)))
         .build();
   }
 
@@ -375,6 +480,7 @@ public final class RunEvalCaseControllerGrpc {
           serviceDescriptor = result = io.grpc.ServiceDescriptor.newBuilder(SERVICE_NAME)
               .setSchemaDescriptor(new RunEvalCaseControllerFileDescriptorSupplier())
               .addMethod(getGetArchiveDownloadUrlMethod())
+              .addMethod(getGetArchiveMethod())
               .build();
         }
       }

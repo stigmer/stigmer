@@ -1,0 +1,1 @@
+[claude] the Claude engine is not on this runner; the first Claude turn downloads <version> into /home/you/.stigmer/engines

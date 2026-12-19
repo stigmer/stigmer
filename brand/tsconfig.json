@@ -1,0 +1,23 @@
+// Typechecks every brand file, tests included (`npm run typecheck:brand`), and
+// is the config `test:brand` and `post-picture` run under. The options are
+// marketing's, plus allowJs for the scripts the tests import. The film mark the
+// animation test renders is included so tsx compiles its JSX with these options.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "noEmit": true,
+    "types": ["react", "node"]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.mts",
+    "../marketing/src/films/intro/graphics/*.tsx"
+  ]
+}

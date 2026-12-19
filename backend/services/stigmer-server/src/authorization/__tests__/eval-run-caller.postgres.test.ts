@@ -98,7 +98,8 @@ describe.each(
     function answering(kind: "allow" | "deny" | "unavailable"): Authorizer {
       return {
         authorize: (caller, check) => {
-          asked.push(`${caller.identityId} ${IamPermission[check.permission]} ${check.resourceId}`);
+          // The kind as well as the id: an agent's eval run asked about a plugin of the same id would pass unseen.
+          asked.push(`${caller.identityId} ${IamPermission[check.permission]} ${ApiResourceKind[check.resourceKind]} ${check.resourceId}`);
           if (kind === "unavailable") return Promise.resolve({ kind, cause: new Error("engine down") });
           return Promise.resolve(kind === "allow" ? { kind } : { kind, reason: "not a viewer" });
         },
@@ -120,7 +121,7 @@ describe.each(
         email: "priya@example.com",
         displayName: "Priya",
       });
-      expect(asked, "the creator must still edit the eval run's plugin").toEqual([`${PRIYA} can_edit plg_1`]);
+      expect(asked, "the creator must still edit the eval run's plugin").toEqual([`${PRIYA} can_edit plugin plg_1`]);
       await evalRun("evr_by_sub", SUBJECT);
       expect((await mint().mintEvalRunCaller("acme", "evr_by_sub")).identityId).toBe(PRIYA);
     });
@@ -154,7 +155,7 @@ describe.each(
       await evalRunOnAgent("evr_agent_by_id", PRIYA);
       asked.length = 0;
       expect((await mint().mintEvalRunCaller("acme", "evr_agent_by_id")).identityId).toBe(PRIYA);
-      expect(asked, "the creator must still edit the eval run's agent").toEqual([`${PRIYA} can_edit agt_1`]);
+      expect(asked, "the creator must still edit the eval run's agent").toEqual([`${PRIYA} can_edit agent agt_1`]);
 
       const refused = await mint("deny")
         .mintEvalRunCaller("acme", "evr_agent_by_id")

@@ -1,8 +1,9 @@
 // The session's composer: several lines, paste, history, and the host's slash
 // commands and completions (input/extensions.ts), over the kit's one text
 // field. Enter sends; `\` then Enter, Ctrl+J, Alt+Enter or Shift+Enter starts
-// a new line. Up and Down walk the history from the first and last rows. A
-// paste over 800 characters or three lines shows as "[Pasted text #1 +42
+// a new line. Up and Down walk the history from the first and last rows.
+// Ctrl+R searches that history before changing the draft. A paste over 800
+// characters or three lines shows as "[Pasted text #1 +42
 // lines]" and is sent whole. `/` at the start opens the host's commands, a
 // source's trigger its completions; Tab or Enter takes the selected item,
 // Esc closes the menu. `?` on an empty composer lists the keys and commands.
@@ -27,6 +28,7 @@ import {
   commandInsert,
   expandPastes,
   matchCommands,
+  matchHistory,
   menuQuery,
   parseCommand,
   pasteInsert,
@@ -54,7 +56,7 @@ export interface FollowUpInputProps {
   readonly context?: ComposerContext;
   /** The hint line under the composer, in place of the default. */
   readonly hint?: string;
-  /** Told whether the composer holds a draft, so Ctrl+C on an empty one can mean leave. */
+  /** Reports whether the composer has a draft or an open history search that consumes Ctrl+C. */
   readonly onDraftChange?: (hasDraft: boolean) => void;
   /** Whether Esc twice clears the draft; off while Esc stops a working turn. Defaults to `true`. */
   readonly escapeClears?: boolean;
@@ -73,6 +75,12 @@ interface MenuRow {
   readonly detail?: string;
   readonly insert: string;
   readonly item?: CompletionItem;
+}
+
+/** The search query and how far it has walked back through its matches. */
+interface HistorySearch {
+  readonly text: string;
+  readonly offset: number;
 }
 
 /**
@@ -98,6 +106,7 @@ export function FollowUpInput({
   const [buffer, setBuffer] = useState<TextBuffer>(EMPTY_BUFFER);
   const [walk, setWalk] = useState<HistoryWalk>(NO_WALK);
   const [entries, setEntries] = useState<readonly string[]>([]);
+  const [search, setSearch] = useState<HistorySearch | undefined>(undefined);
   const [pastes, setPastes] = useState<ReadonlyMap<string, string>>(new Map());
   const [accepted, setAccepted] = useState<readonly CompletionItem[]>([]);
   const [completions, setCompletions] = useState<readonly CompletionItem[]>([]);
@@ -109,6 +118,17 @@ export function FollowUpInput({
   const commands = useMemo(() => composer?.commands ?? [], [composer]);
   const sources = useMemo(() => composer?.completions ?? [], [composer]);
   const editable = active && !disabled && !isSubmitting;
+  const searchOpen = editable && search !== undefined;
+  const searchText = search?.text ?? "";
+  const matches = useMemo(() => matchHistory(entries, searchText), [entries, searchText]);
+  const matchIndex = matches[Math.min(search?.offset ?? 0, matches.length - 1)];
+  const match = matchIndex === undefined ? undefined : entries[matchIndex];
+  const [firstLine, secondLine] = match?.split(/\r\n?|\n/, 2) ?? [];
+  const preview = secondLine === undefined ? firstLine : `${firstLine}…`;
+
+  useEffect(() => {
+    if (!editable) setSearch(undefined);
+  }, [editable]);
 
   // The history: the host's, loaded once, or this session's own. A history
   // that cannot be read is none: the session goes on without it.
@@ -128,8 +148,8 @@ export function FollowUpInput({
   }, [composer]);
 
   useEffect(() => {
-    onDraftChange?.(buffer.text !== "");
-  }, [buffer.text, onDraftChange]);
+    onDraftChange?.(buffer.text !== "" || searchOpen);
+  }, [buffer.text, searchOpen, onDraftChange]);
 
   // The menu the cursor is in, and a source's items for it.
   const query = useMemo(() => menuQuery(buffer, sources.map((source) => source.trigger)), [buffer, sources]);
@@ -151,7 +171,6 @@ export function FollowUpInput({
         if (!controller.signal.aborted) setCompletions([]);
       });
     return () => controller.abort();
-    // Stryker disable next-line ArrayDeclaration: the query's key names everything the effect reads from it
   }, [queryKey, sources]);
 
   const rows: readonly MenuRow[] =
@@ -164,8 +183,9 @@ export function FollowUpInput({
             insert: commandInsert(command),
           }))
         : completions.map((item) => ({ label: item.label, detail: item.detail, insert: item.insert, item }));
-  const menuOpen = editable && rows.length > 0;
-  useKeyClaim(menuOpen);
+  // The arrows belong to the history walk until its recalled message is edited.
+  const menuOpen = editable && !searchOpen && walk.index === undefined && rows.length > 0;
+  useKeyClaim(menuOpen || searchOpen);
 
   const clear = (): void => {
     setBuffer(EMPTY_BUFFER);
@@ -207,9 +227,53 @@ export function FollowUpInput({
     if (row.item !== undefined) setAccepted((list) => [...list, row.item!]);
   };
 
-  // Keys the composer takes before its field: the open menu's, `?`, and the
-  // draft's Ctrl+C and double Esc.
+  const appendSearchText = (text: string): void => {
+    setSearch((current) => current && { text: current.text + text, offset: 0 });
+  };
+
+  const recallSearch = (index: number | undefined): void => {
+    if (index !== undefined) {
+      setWalk({ index, draft: walk.index === undefined ? buffer.text : walk.draft });
+      setBuffer(bufferOf(entries[index]!));
+    }
+    setSearch(undefined);
+  };
+
+  // Search owns the text field's keys before the menu or help can see them.
   const intercept = (input: string, key: Key): boolean => {
+    // The press may have already closed search before Ink delivers the release.
+    if (key.eventType === "release") return true;
+    const altModifier = key.meta || key.super || key.hyper;
+    const plainKey = !key.ctrl && !key.shift && !altModifier;
+    const ctrlKey = key.ctrl && !key.shift && !altModifier;
+    const reverse = ctrlKey && input === "r";
+    if (searchOpen) {
+      if ((plainKey && key.escape) || (ctrlKey && input === "c")) {
+        setSearch(undefined);
+      } else if (reverse) {
+        setSearch((current) => current && { ...current, offset: Math.min(current.offset + 1, Math.max(0, matches.length - 1)) });
+      } else if (plainKey && key.return) {
+        recallSearch(matchIndex);
+      } else if (plainKey && key.backspace) {
+        setSearch((current) => current && { text: [...current.text].slice(0, -1).join(""), offset: 0 });
+      } else if (!key.ctrl && !altModifier && !key.tab && !key.return) {
+        // A terminal without bracketed paste can deliver several lines as text.
+        const entered = input.endsWith("\r");
+        const chunk = entered ? input.slice(0, -1) : input;
+        const text = input.length > 1 ? chunk.replace(/\r\n?|\n/g, " ") : chunk;
+        if (text !== "" && !/\p{Cc}/u.test(text)) {
+          if (entered) recallSearch(matchHistory(entries, searchText + text)[0]);
+          else appendSearchText(text);
+        }
+      }
+      return true;
+    }
+    if (reverse) {
+      lastEscape.current = 0;
+      setHelpShown(false);
+      setSearch({ text: "", offset: 0 });
+      return true;
+    }
     // An empty draft has no menu open, so `?` comes first.
     if (input === "?" && buffer.text === "" && !key.ctrl && !key.meta) {
       setHelpShown(!helpShown);
@@ -244,6 +308,7 @@ export function FollowUpInput({
   // typed while a turn waits can still be cleared.
   useInput(
     (input, key) => {
+      if (searchOpen || key.eventType === "release") return;
       if (key.ctrl && input === "c" && buffer.text !== "") {
         clear();
         return;
@@ -268,6 +333,11 @@ export function FollowUpInput({
   return (
     <Box paddingLeft={1} paddingTop={1} flexDirection="column">
       {helpShown && <ComposerHelp commands={commands.map((command) => [`/${command.name}`, command.description] as const)} />}
+      {searchOpen && (
+        <Text dimColor wrap="truncate-end">
+          {`(reverse search) '${searchText}':${searchText === "" ? "" : ` ${preview ?? "no match"}`}`}
+        </Text>
+      )}
       <Box gap={1}>
         <Text {...role.accent} bold>
           ❯
@@ -289,6 +359,10 @@ export function FollowUpInput({
               setBuffer(bufferOf(step.text));
             }}
             onPaste={(text) => {
+              if (searchOpen) {
+                appendSearchText(text.replace(/\r\n?|\n/g, " "));
+                return;
+              }
               const paste = pasteInsert(text, pastes.size + 1);
               if (paste.label !== undefined) setPastes((map) => new Map([...map, [paste.label!, text.replace(/\r\n?/g, "\n")]]));
               setBuffer(insertText(buffer, paste.insert));
@@ -325,6 +399,7 @@ function ComposerHelp({ commands }: { readonly commands: readonly (readonly [str
     ["Enter", "send"],
     ["\\ Enter, Ctrl+J, Alt+Enter", "new line"],
     ["↑ ↓", "earlier messages"],
+    ["Ctrl+R", "search earlier messages"],
     ["Esc", "stop the agent; twice, clear the message"],
     ["Ctrl+C", "clear the message; on an empty one, leave"],
     ["Shift+Tab, Ctrl+T", "plan or agent mode"],

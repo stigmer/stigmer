@@ -55,6 +55,11 @@ describe("the scenes' pictures", () => {
     expect(blankActs([planted])).toEqual(["thread-empty act 1", "thread-empty act 2"]);
   });
 
+  it("hovers only in a scene's last act, since any act after it moves the pointer", () => {
+    const early = SCENES.filter((scene) => [scene.opens ?? []].flat().slice(0, -1).some((act) => typeof act === "object" && "hover" in act));
+    expect(early.map((scene) => scene.id)).toEqual([]);
+  });
+
   it("addresses a scene by its id and mode", () => {
     expect(sceneUrl("thread-approval", "dark")).toBe("/?scene=thread-approval&mode=dark");
   });
@@ -69,7 +74,9 @@ function blankActs(scenes: readonly Scene[]): string[] {
         ? act.press.trim() === ""
         : "see" in act
           ? act.see.trim() === ""
-          : act.fill.trim() === "" || act.with.trim() === "";
+          : "hover" in act
+            ? act.hover.trim() === ""
+            : act.fill.trim() === "" || act.with.trim() === "";
   return scenes.flatMap((scene) =>
     [scene.opens ?? []].flat().flatMap((act, index) => (blank(act) ? [`${scene.id} act ${index + 1}`] : [])),
   );

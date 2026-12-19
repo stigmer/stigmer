@@ -43,6 +43,10 @@ export default defineConfig([
       // list carries UNSTYLED_LIST and every content list declares its
       // list-* style, so this fence too starts at zero.
       "stigmer/require-list-reset": "error",
+      // Error (not warn): a stack spaces its children with flex and gap, never
+      // space-x-*/space-y-*, whose zero-specificity child margin a child's own
+      // margin reset swallows (stigmer#3581); that sweep left zero.
+      "stigmer/no-space-between": "error",
       // Error (not warn): no busy, labelled element with no role on a tag axe
       // refuses a name on, and none with role="status", renders outside
       // LoadingRegion (#1653), so this fence holds that shape at zero.

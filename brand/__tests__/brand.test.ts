@@ -146,7 +146,7 @@ test("the default avatar is opaque, square and safe for a circular crop", async 
   let ink = 0;
   for (let y = 0; y < info.height; y++)
     for (let x = 0; x < info.width; x++) {
-      const i = (y * info.width + x) * 4;
+      const i: number = (y * info.width + x) * 4;
       assert.equal(
         data[i + 3],
         255,

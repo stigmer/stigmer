@@ -232,7 +232,10 @@ SkillArtifactDownloadUrl skillArtifactDownloadUrl = client.skill.getArtifactDown
 
 Get a skill by API resource reference with version support.
 
-Version resolution (via ApiResourceReference.version field): - Empty/"latest" → Returns the current version - Tag name (e.g., "stable", "v1.0") → Resolves to the version with this tag - SHA256 hash (64 hex chars) → Returns the exact immutable version
+Version resolution (via ApiResourceReference.version field):
+- Empty/"latest" → Returns the current version
+- Tag name (e.g., "stable", "v1.0") → Resolves to the version with this tag
+- SHA256 hash (64 hex chars) → Returns the exact immutable version
 
 <SDKTabs>
 <Tab value="TypeScript">

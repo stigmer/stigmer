@@ -59,15 +59,18 @@ The operator holds cluster-wide rights: it installs definitions, cluster roles
 and webhooks for the prerequisites it runs (CloudNativePG, with a bucket
 declared its Barman Cloud backup plugin, agent-sandbox, and Agent Substrate with
 its admission policy, DaemonSet and key material), deletes them and the sandbox
-namespace it made once no `Stigmer` remains, and writes the fences
-(NetworkPolicies). Under the substrate driver it labels the Stigmer's namespace
-so Substrate's API admits the server, and takes the label off again. It reads
-Gateways and writes Ingresses, HTTPRoutes and cert-manager Certificates for the
-front door, and it calls the bundled sign-in's admin API and the server's health
-check at their in-cluster Services. On a development cluster whose sandbox image
-is built locally, the chart's `localRegistry` names the cluster's local registry
-(`kind-registry:5000` on kind). Its role is generated from the controller's
-markers into `config/rbac/role.yaml`.
+namespace it made once no `Stigmer` remains, stopping every pod still running in
+that namespace, and writes the fences (NetworkPolicies). It writes one condition
+on its own Deployment, `stigmer.ai/SafeToUninstall`, which says when that
+cleanup is done (`internal/janitor/signal.go`). Under the substrate driver it
+labels the Stigmer's namespace so Substrate's API admits the server, and takes
+the label off again. It reads Gateways and writes Ingresses, HTTPRoutes and
+cert-manager Certificates for the front door, and it calls the bundled sign-in's
+admin API and the server's health check at their in-cluster Services. On a
+development cluster whose sandbox image is built locally, the chart's
+`localRegistry` names the cluster's local registry (`kind-registry:5000` on
+kind). Its role is generated from the controller's markers into
+`config/rbac/role.yaml`.
 
 ## Working on it
 

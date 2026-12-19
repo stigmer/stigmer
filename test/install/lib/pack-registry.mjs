@@ -11,7 +11,14 @@
  * document is built from each tarball's own package.json, its `dist` naming
  * the tarball here and carrying its sha512 integrity, so npm checks the
  * bytes it installs. A name it does not hold answers 404, as a registry
- * does for a package it lacks. Plain Node, no dependencies.
+ * does for a package it lacks; or, given an `upstream` registry, that
+ * registry's own document for it, as a scoped mirror falls through to its
+ * uplink. The door walk names npm's, so `npm view @stigmer/cli version` in
+ * the app reads the newest release, as on a person's machine (the setup
+ * guide compares the command line and the plugin with it), while the
+ * packages packed here still come from here. The document is relayed as npm
+ * answered it, its tarballs at npm's own addresses. Plain Node, no
+ * dependencies.
  */
 
 import { execFileSync } from "node:child_process";
@@ -45,8 +52,25 @@ export function packument(pack, baseUrl) {
   };
 }
 
-/** Serves the tarballs in `packDir` as the @stigmer scope's registry; resolves with its `url` and `close`. */
-export async function startPackRegistry(packDir) {
+/** Answers `res` with `url`'s status and JSON body; a failed read is a 502 naming it. */
+function relay(url, res) {
+  fetch(url, { headers: { accept: "application/json" } })
+    .then(async (answer) => {
+      const body = await answer.text();
+      res.writeHead(answer.status, { "content-type": "application/json" });
+      res.end(body);
+    })
+    .catch((error) => {
+      res.writeHead(502, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: `${url}: ${error instanceof Error ? error.message : String(error)}` }));
+    });
+}
+
+/**
+ * Serves the tarballs in `packDir` as the @stigmer scope's registry, any
+ * other name from `upstream` when given; resolves with its `url` and `close`.
+ */
+export async function startPackRegistry(packDir, { upstream } = {}) {
   const packs = readPacks(packDir);
   let baseUrl = "";
   const server = createServer((req, res) => {
@@ -58,6 +82,10 @@ export async function startPackRegistry(packDir) {
       return;
     }
     const pack = packs.find((candidate) => `/${candidate.manifest.name}` === path);
+    if (pack === undefined && upstream !== undefined) {
+      relay(new URL(encodeURIComponent(path.slice(1)).replace(/^%40/, "@"), upstream), res);
+      return;
+    }
     if (pack === undefined) {
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: "not found" }));

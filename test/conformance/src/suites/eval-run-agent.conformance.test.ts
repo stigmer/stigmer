@@ -16,13 +16,17 @@
 //     compared, and why its cases do not run ("not selected" when
 //     spec.cases leaves it out, "no eval cases at this version"); with no
 //     case source it runs the compared plugin's cases when one is compared,
-//     else every attached plugin's; it mints the eval run's own id and
-//     counts its tries (cases x runs, one arm unless a plugin is compared);
-//   - create naming an Eval as a case source, on an agent that attaches no
-//     plugin, stamps it in status.evals after the plugins (its id, slug and
-//     the digest of the version it runs: the current one, or the one a tag
-//     names) and counts its cases' tries; an Eval that is not there is
-//     refused INVALID_ARGUMENT naming it, and nothing is stored;
+//     else every attached plugin's, and the agent's own evals beside them;
+//     it mints the eval run's own id and counts its tries (cases x runs,
+//     one arm unless a plugin is compared);
+//   - the agent's own evals, by default or named as a case source, on an
+//     agent that attaches no plugin, are stamped in status.evals after the
+//     plugins (their id and the digest of the version they run: the
+//     current one, or the one a tag names), their cases' own tools granted
+//     to the agent's editor who starts it, and their cases' tries counted;
+//     a run naming only a plugin runs no evals of the agent's; named on an
+//     agent with none they are refused INVALID_ARGUMENT, and nothing is
+//     stored;
 //   - get answers what create stored; listByAgent answers the agent's eval
 //     runs newest first, and no other agent's;
 //   - create refuses, before anything is stored: an agent version that
@@ -57,10 +61,6 @@
 // agent is private) is refused get, listByAgent and create; and a child
 // organization's viewer of an agent its parent shares gets an empty
 // listByAgent and is refused get, because a try spends the parent's money.
-// On the same lane a member runs an organization Eval on an agent of their
-// own, and naming another person's private Eval is refused exactly as an
-// Eval that is not there (INVALID_ARGUMENT, the same sentence), so a
-// refusal never tells a private Eval exists.
 // A target with no enforcing lane skips those arms visibly. The relations
 // themselves are the authorization model's store tests
 // (backend/services/stigmer-server/fga/tests/eval-run-agent-access.fga.yaml).
@@ -99,7 +99,7 @@ import {
   evalRunOtherPluginToolMessage,
   evalRunTooLargeMessage,
   evalRunUnloadedCaseSourceMessage,
-  evalRunUnreadableEvalMessage,
+  EVAL_RUN_NO_AGENT_EVALS_MESSAGE,
   installPlugin,
   isActivePhase,
   lastMessageGrader,
@@ -107,7 +107,7 @@ import {
   skillFiredGrader,
   skillPluginWithEvals,
 } from "../support/eval-runs";
-import { digestOf, evalFolderArchive } from "../support/evals";
+import { digestOf, evalFolderArchive, pushAgentEvals } from "../support/evals";
 import { organizationRole, grantTriple } from "../support/grants";
 import { uniqueName, uniqueOrg } from "../support/naming";
 import { claudePlugin } from "../support/plugins";
@@ -250,27 +250,14 @@ function evalFolder(marker = "v1"): Uint8Array {
   ]);
 }
 
-// Pushes `archive` as an Eval in `org` by `as` under `slug`, deleted after
-// the test (after every eval run and agent deferred later).
-async function pushEval(
-  slug: string,
-  archive: Uint8Array,
-  opts: { org?: string; as?: ConformanceClients; tag?: string; visibility?: ApiResourceVisibility } = {},
-) {
-  const as = opts.as ?? clients;
-  const pushed = await as.evalCommand.push({
-    org: opts.org ?? tenancy.org,
-    slug,
-    artifact: archive,
-    ...(opts.tag === undefined ? {} : { tag: opts.tag }),
-    ...(opts.visibility === undefined ? {} : { visibility: opts.visibility }),
-  });
-  fixtures.defer(() => as.evalCommand.delete({ value: pushed.metadata!.id }).then(() => undefined));
-  return pushed;
+// Pushes `archive` as the agent's evals' next version, prepared against
+// `replaces`; the agent's delete removes them.
+async function pushEval(agent: Agent, archive: Uint8Array, opts: { replaces?: string; tag?: string } = {}) {
+  return pushAgentEvals(clients, agent, archive, opts);
 }
 
-function stampedEvals(evals: ReadonlyArray<{ evalId: string; evalSlug: string; evalDigest: string; notRunReason: string }>) {
-  return evals.map((e) => [e.evalId, e.evalSlug, e.evalDigest, e.notRunReason]);
+function stampedEvals(evals: ReadonlyArray<{ evalId: string; evalDigest: string; notRunReason: string }>) {
+  return evals.map((e) => [e.evalId, e.evalDigest, e.notRunReason]);
 }
 
 describe("EvalRun about an agent — create, get and listByAgent", () => {
@@ -402,46 +389,62 @@ describe.skipIf(!capabilities.versionTagging)("EvalRun about an agent — a tagg
   });
 });
 
-describe("EvalRun about an agent — an Eval's cases", () => {
-  it("[rpc:EvalRunCommandController.create] an Eval named as a case source runs on an agent that attaches no plugin: create stamps its id, slug and current digest and counts its cases' tries", async () => {
-    const slug = uniqueName("evr-eval");
-    const folder = evalFolder();
-    const pushed = await pushEval(slug, folder);
+describe("EvalRun about an agent — the agent's own evals", () => {
+  it("[rpc:EvalRunCommandController.create] the agent's own evals run on an agent that attaches no plugin, by default or named: create stamps their id and current digest, grants their cases' own tools to the agent's editor and counts their cases' tries", async () => {
     const agent = await agentWith([]);
+    const folder = evalFolder();
+    const pushed = await pushEval(agent, folder);
 
-    const created = await createEval(agent, { evals: [{ org: tenancy.org, slug }], runs: 2 });
-
-    expect(created.status?.plugins ?? []).toEqual([]);
-    expect(stampedEvals(created.status?.evals ?? [])).toEqual([[pushed.metadata!.id, slug, digestOf(folder), ""]]);
-    // The case `first` kept by the glob, one arm, two tries.
-    expect(created.status?.triesTotal).toBe(2);
-    const read = await clients.evalRunQuery.get({ value: created.metadata!.id });
-    expect(stampedEvals(read.status?.evals ?? []), "get answers the stamped Eval").toEqual(stampedEvals(created.status?.evals ?? []));
+    const byDefault = await createEval(agent, { runs: 2 });
+    const named = await createEval(agent, { agentEvals: [{}], runs: 2 });
+    for (const created of [byDefault, named]) {
+      expect(created.status?.plugins ?? []).toEqual([]);
+      expect(stampedEvals(created.status?.evals ?? [])).toEqual([[pushed.metadata!.id, digestOf(folder), ""]]);
+      expect(created.status?.evals.map((e) => e.caseToolsGranted), "the agent's editor may change its evals").toEqual([true]);
+      // The case `first` kept by the glob, one arm, two tries.
+      expect(created.status?.triesTotal).toBe(2);
+    }
+    const read = await clients.evalRunQuery.get({ value: named.metadata!.id });
+    expect(stampedEvals(read.status?.evals ?? []), "get answers the stamped evals").toEqual(stampedEvals(named.status?.evals ?? []));
   });
 
-  it("[rpc:EvalRunCommandController.create] an Eval named at a tag runs the tagged version, though a later one was pushed; named bare, its current one", async () => {
-    const slug = uniqueName("evr-eval-tag");
-    const stable = evalFolder("stable");
-    await pushEval(slug, stable, { tag: "stable" });
-    const next = evalFolder("next");
-    await pushEval(slug, next);
-    const agent = await agentWith([]);
+  it("[rpc:EvalRunCommandController.create] the agent's own evals run beside its plugins by default, and not when the run names only a plugin", async () => {
+    const notes = await installedWithEvals("evr-own");
+    const agent = await agentWith([notes]);
+    const folder = evalFolder();
+    await pushEval(agent, folder);
 
-    const byTag = await createEval(agent, { evals: [{ org: tenancy.org, slug, version: "stable" }] });
+    const byDefault = await createEval(agent);
+    expect(byDefault.status?.plugins.map((p) => p.notRunReason)).toEqual([""]);
+    expect(byDefault.status?.evals.map((e) => e.evalDigest)).toEqual([digestOf(folder)]);
+    expect(byDefault.status?.triesTotal, "the case `first` of the plugin and of the agent's evals").toBe(2);
+
+    const pluginOnly = await createEval(agent, { cases: [sourceOf(notes)] });
+    expect(pluginOnly.status?.evals ?? []).toEqual([]);
+    expect(pluginOnly.status?.triesTotal).toBe(1);
+  });
+
+  it("[rpc:EvalRunCommandController.create] the agent's evals named at a tag run the tagged version, though a later one was pushed; named bare, their current one", async () => {
+    const agent = await agentWith([]);
+    const stable = evalFolder("stable");
+    await pushEval(agent, stable, { tag: "stable" });
+    const next = evalFolder("next");
+    await pushEval(agent, next, { replaces: digestOf(stable) });
+
+    const byTag = await createEval(agent, { agentEvals: [{ version: "stable" }] });
     expect(byTag.status?.evals.map((e) => e.evalDigest)).toEqual([digestOf(stable)]);
-    const current = await createEval(agent, { evals: [{ org: tenancy.org, slug }] });
+    const current = await createEval(agent, { agentEvals: [{}] });
     expect(current.status?.evals.map((e) => e.evalDigest)).toEqual([digestOf(next)]);
   });
 
-  it("[rpc:EvalRunCommandController.create] an Eval that is not there is INVALID_ARGUMENT naming it, and nothing is stored", async () => {
+  it("[rpc:EvalRunCommandController.create] the agent's evals named on an agent with none are INVALID_ARGUMENT, and nothing is stored", async () => {
     const agent = await agentWith([]);
-    const missing = uniqueName("evr-no-eval");
     const refused = await expectGrpcCode(
-      () => clients.evalRunCommand.create(smallestEval({ org: tenancy.org, agentId: agent.metadata!.id, evals: [{ org: tenancy.org, slug: missing }] })),
+      () => clients.evalRunCommand.create(smallestEval({ org: tenancy.org, agentId: agent.metadata!.id, agentEvals: [{}] })),
       Code.InvalidArgument,
-      "an eval run naming an Eval that is not there",
+      "an eval run naming the evals of an agent that has none",
     );
-    expect(refused.rawMessage).toBe(evalRunUnreadableEvalMessage(missing));
+    expect(refused.rawMessage).toBe(EVAL_RUN_NO_AGENT_EVALS_MESSAGE);
     expect((await clients.evalRunQuery.listByAgent({ agentId: agent.metadata!.id })).entries).toEqual([]);
   });
 });
@@ -860,42 +863,6 @@ describe("EvalRun about an agent — who may run and read an eval run", () => {
       );
       expect(refused.rawMessage).toBe(EVAL_RUN_AGENT_DENIED_MESSAGE);
     }
-  });
-
-  it("[rpc:EvalRunCommandController.create] a member runs an organization Eval on an agent of their own; naming another person's private Eval is refused as an Eval that is not there", async (ctx) => {
-    const enforcing = await enforcingLaneOf(target);
-    if (enforcing.lane === undefined) return ctx.skip(enforcing.reason);
-    const lane = enforcing.lane;
-    const org = (await laneTenancy(lane)).org;
-    const shared = await pushEval(uniqueName("evr-authz-eval"), evalFolder("shared"), { org, as: lane.clients });
-    const hidden = await pushEval(uniqueName("evr-authz-private"), evalFolder("hidden"), {
-      org,
-      as: lane.clients,
-      visibility: ApiResourceVisibility.visibility_private,
-    });
-    const member = await lane.provisionMember({ org });
-    const agent = await createAgentWith(member, fixtures, org, [], {
-      name: uniqueName("evr-authz-member-agent"),
-      instructions: AGENT_INSTRUCTIONS,
-    });
-    const agentId = agent.metadata!.id;
-
-    const created = await member.evalRunCommand.create(
-      smallestEval({ org, agentId, evals: [{ org, slug: shared.metadata!.slug }] }),
-    );
-    fixtures.defer(() => cancelAndDeleteEvalRun(member, created.metadata!.id));
-    expect(created.status?.evals.map((e) => e.evalId), "the member's eval run stamps the organization's Eval").toEqual([
-      shared.metadata!.id,
-    ]);
-
-    const hiddenSlug = hidden.metadata!.slug;
-    const refused = await expectGrpcCode(
-      () => member.evalRunCommand.create(smallestEval({ org, agentId, evals: [{ org, slug: hiddenSlug }] })),
-      Code.InvalidArgument,
-      "a member naming another person's private Eval",
-    );
-    expect(refused.rawMessage, "the refusal is the one for an Eval that is not there").toBe(evalRunUnreadableEvalMessage(hiddenSlug));
-    expect((await member.evalRunQuery.listByAgent({ agentId })).entries.map((e) => e.metadata?.id)).toEqual([created.metadata!.id]);
   });
 
   it("[rpc:EvalRunQueryController.listByAgent] [rpc:EvalRunQueryController.get] a child organization's viewer of an agent its parent shares lists none of its eval runs and reads none", async (ctx) => {

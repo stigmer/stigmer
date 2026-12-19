@@ -1,0 +1,32 @@
+{
+  "name": "self-host-first-run",
+  "story": "first-agent-turn",
+  "columns": 80,
+  "rows": 16,
+  "command": "stigmer run my-first-agent -m \"What can you help me with?\" --until turn",
+  "title": "stigmer run on your own stack: my-first-agent answers What can you help me with? in a few plain sentences",
+  "endsWith": "Worked for 3s",
+  "asks": false,
+  "frames": [
+    {
+      "at": 0,
+      "text": "$ stigmer run my-first-agent -m \"What can you help me with?\" --until turn"
+    },
+    {
+      "at": 1200,
+      "text": " \u001b[1mYou\u001b[22m\n What can you help me with?\n\n \u001b[1m⠋\u001b[22m Working\u001b[2m · 0s · Esc to stop\u001b[22m\n \u001b[2mAgent mode — full tool access\u001b[22m\n\n \u001b[1m❯\u001b[22m \u001b[7mR\u001b[27m\u001b[2meply...\u001b[22m\n   \u001b[2mEnter send · \\⏎ newline · Shift+Tab plan mode · Ctrl+C leave · ? keys\u001b[22m"
+    },
+    {
+      "at": 3100,
+      "text": " \u001b[1mYou\u001b[22m\n What can you help me with?\n\n \u001b[1m\u001b[32mAgent\u001b[39m\u001b[22m\n I can answer questions, explain ideas, and help you write, edit or summarize\n text, such as emails, notes or code. Tell me what you're working on, and I'll\n keep my answers clear and short. When I don't know something, I'll say so.\n\n \u001b[1m⠋\u001b[22m Working\u001b[2m · 2s · Esc to stop\u001b[22m\n \u001b[2mAgent mode — full tool access\u001b[22m\n\n \u001b[1m❯\u001b[22m \u001b[7mR\u001b[27m\u001b[2meply...\u001b[22m\n   \u001b[2mEnter send · \\⏎ newline · Shift+Tab plan mode · Ctrl+C leave · ? keys\u001b[22m"
+    },
+    {
+      "at": 3300,
+      "text": " \u001b[1mYou\u001b[22m\n What can you help me with?\n\n \u001b[1m\u001b[32mAgent\u001b[39m\u001b[22m\n I can answer questions, explain ideas, and help you write, edit or summarize\n text, such as emails, notes or code. Tell me what you're working on, and I'll\n keep my answers clear and short. When I don't know something, I'll say so.\n\n \u001b[2m✻ Worked for 3s\u001b[22m\n\n \u001b[2mAgent mode — full tool access\u001b[22m\n\n \u001b[1m❯\u001b[22m \u001b[7mR\u001b[27m\u001b[2meply...\u001b[22m\n   \u001b[2mEnter send · \\⏎ newline · Shift+Tab plan mode · Ctrl+C leave · ? keys\u001b[22m"
+    },
+    {
+      "at": 6300,
+      "text": " \u001b[1mYou\u001b[22m\n What can you help me with?\n\n \u001b[1m\u001b[32mAgent\u001b[39m\u001b[22m\n I can answer questions, explain ideas, and help you write, edit or summarize\n text, such as emails, notes or code. Tell me what you're working on, and I'll\n keep my answers clear and short. When I don't know something, I'll say so.\n\n \u001b[2m✻ Worked for 3s\u001b[22m\n\n \u001b[2mAgent mode — full tool access\u001b[22m\n\n \u001b[1m❯\u001b[22m \u001b[7mR\u001b[27m\u001b[2meply...\u001b[22m\n   \u001b[2mEnter send · \\⏎ newline · Shift+Tab plan mode · Ctrl+C leave · ? keys\u001b[22m"
+    }
+  ]
+}

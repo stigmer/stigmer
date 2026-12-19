@@ -123,7 +123,7 @@ const FURTHER: readonly { text: string; cta: string; href: string; external?: bo
   {
     text: "The whole server on your own machines: the control plane and the session history as well as the agent's computer.",
     cta: "Self-hosting",
-    href: "/docs/guides/self-hosting/overview",
+    href: "/docs/guides/self-hosting",
   },
   {
     text: "An organization per customer, on the editions that include it.",

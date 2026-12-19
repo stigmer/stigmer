@@ -42,7 +42,9 @@ brew install stigmer/tap/stigmer
 curl -fsSL https://stigmer.ai/install.sh | sh
 ```
 
-The installer brings its own Node.js runtime under `~/.stigmer`.
+The installer brings its own Node.js runtime under `~/.stigmer`, and adds
+`stigmer` to your shell's `PATH`. Open a new terminal, or run the `export` line
+it prints, before the next step.
 
 </Tab>
 <Tab value="npm">
@@ -51,7 +53,10 @@ The installer brings its own Node.js runtime under `~/.stigmer`.
 npm install -g @stigmer/cli
 ```
 
-This needs Node.js 22 (22.19 or newer) or Node.js 24 or newer.
+This needs Node.js 22 (22.19 or newer) or Node.js 24 or newer. On any other
+version npm quietly installs an older release that still accepts it, so check
+that `stigmer --version` prints the same version as
+`npm view @stigmer/cli version`.
 
 </Tab>
 </Tabs>
@@ -88,9 +93,10 @@ Sign in from the CLI:
 stigmer auth login
 ```
 
-In the [console](https://app.stigmer.ai), open **Models & providers** and add
-your Anthropic key to your Organization (your team's account). Then point the
-CLI at that Organization:
+In the [console](https://app.stigmer.ai), open **Models & providers** and
+[add your Anthropic key](/docs/guides/integrations/model-provider-keys#add-a-key)
+to your Organization (your team's account). Then point the CLI at that
+Organization:
 
 ```bash
 stigmer config context set --org <your-org>

@@ -1,17 +1,18 @@
 /**
  * Pins the eval controller's fault answers, which the composed suites
  * cannot reach because their store, archive store and transfer lane all
- * work: an eval served on an in-process router over a real store that one
- * composed push filled, with the archive store, the staging port and the
- * row writes made to fail on demand.
+ * work: an agent's evals served on an in-process router over a real store
+ * that one composed push filled, with the archive store, the staging port
+ * and the store's reads made to fail on demand.
  *
  *   - no transfer lane: the upload mint and the download URL answer
  *     FailedPrecondition with the lane's copy;
  *   - an archive the store no longer holds is NotFound naming the version,
  *     any other store fault a sanitized Internal, on both downloads;
  *   - a lane that cannot mint an upload or a download URL is an Internal;
- *   - the visibility update's load and write: a row gone is NotFound, any
- *     other fault an Internal.
+ *   - the agent's read and its evals' read: an agent gone is NotFound,
+ *     and a fault reading either is an Internal, on a read, a push and a
+ *     case removal.
  *
  * And the version step's degradations (ArchiveCurrentEval): an archive
  * write that fails clears the head's digest, a tag the store cannot assign
@@ -28,17 +29,16 @@ import type { Client } from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
 import { PushEvalRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 
 import { ArtifactNotFoundError } from "../../../archive/content-store.js";
 import type { ContentAddressedArchiveStore } from "../../../archive/content-store.js";
-import { UNBOUND_CREDENTIAL_BINDING } from "../../../authorization/__tests__/unbound-credential-binding.js";
 import { writeArchive } from "../../../archive/write.js";
 import { loadConfig } from "../../../boot/config.js";
 import { composeServer } from "../../../boot/compose.js";
@@ -46,11 +46,11 @@ import type { ComposedServer } from "../../../boot/compose.js";
 import { createLogger } from "../../../boot/logger.js";
 import { createApiResourceInterceptor } from "../../../pipeline/interceptors/apiresource.js";
 import { createVerifierChainInterceptor } from "../../../pipeline/interceptors/auth.js";
-import { errorOf, testCallerIdentity } from "../../../pipeline/__tests__/support.js";
+import { errorOf, testCallerIdentity, untouchable } from "../../../pipeline/__tests__/support.js";
 import { RequestContext } from "../../../pipeline/request-context.js";
 import { EXISTING_PUSHED_RESOURCE_KEY, PUSHED_RESOURCE_KEY } from "../../../pipeline/steps/archive-push.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
-import { AuditNotFoundError, ResourceNotFoundError } from "../../../store/interface.js";
+import { AuditNotFoundError } from "../../../store/interface.js";
 import type { AuditRecord, Store } from "../../../store/interface.js";
 import { organizationId, seedOrganizations } from "../../organization/__tests__/support.js";
 import type { ArchiveStaging } from "../../skill/transfer/staging.js";
@@ -60,15 +60,17 @@ import { newArchiveCurrentEvalStep } from "../push.js";
 
 const silentLogger = createLogger({ level: "error", pretty: false, write: () => {} });
 const ORG = "acme";
-const SLUG = "faulty";
 const encoder = new TextEncoder();
 const JUDGE = "---\ntype: llm\n---\n\nPASS if the reply answers.\n";
+const CASES = writeArchive([
+  { path: "c/prompt.md", bytes: encoder.encode("Hi.") },
+  { path: "c/graders/judge.md", bytes: encoder.encode(JUDGE) },
+]);
 
 let dir: string;
 let server: ComposedServer;
-let evalId: string;
-// The router below has no organization-name interceptor: requests name the organization by id.
-let orgId: string;
+// The router below has no organization-name interceptor: requests name the agent by id.
+let agentId: string;
 
 beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), "eval-faults-"));
@@ -86,16 +88,18 @@ beforeAll(async () => {
   });
   const port = await server.start();
   const transport = createGrpcTransport({ baseUrl: `http://127.0.0.1:${port}` });
-  orgId = organizationId(await seedOrganizations(transport, [ORG]), ORG);
-  const pushed = await createClient(EvalCommandController, transport).push({
-    org: ORG,
-    slug: SLUG,
-    artifact: writeArchive([
-      { path: "c/prompt.md", bytes: encoder.encode("Hi.") },
-      { path: "c/graders/judge.md", bytes: encoder.encode(JUDGE) },
-    ]),
+  organizationId(await seedOrganizations(transport, [ORG]), ORG);
+  const agent = await createClient(AgentCommandController, transport).create({
+    apiVersion: "agentic.stigmer.ai/v1",
+    kind: "Agent",
+    metadata: { name: "Faulty", org: ORG, slug: "faulty" },
+    spec: { instructions: "an agent whose evals the faults read" },
   });
-  evalId = pushed.metadata!.id;
+  agentId = agent.metadata!.id;
+  await createClient(EvalCommandController, transport).push({
+    agent: { kind: ApiResourceKind.agent, id: agentId },
+    artifact: CASES,
+  });
 });
 
 afterAll(async () => {
@@ -142,9 +146,8 @@ function served(options: { store?: Store; archives?: ContentAddressedArchiveStor
         logger: silentLogger,
         authorizer: newPermissiveSingleTeamAuthorizer(),
         authorizationLifecycle: undefined,
-        listReadScope: undefined,
         artifactStorage: options.archives ?? archivesPresent,
-        credentialBinding: UNBOUND_CREDENTIAL_BINDING,
+        fileBlobs: untouchable("fileBlobs"),
         ...(options.staging !== undefined ? { staging: options.staging } : {}),
       });
     },
@@ -157,15 +160,21 @@ function served(options: { store?: Store; archives?: ContentAddressedArchiveStor
   return { command: createClient(EvalCommandController, transport), query: createClient(EvalQueryController, transport) };
 }
 
-/** The real store with the eval kind's row read or write made to throw `fault`. */
-function storeFailing(method: "getResource" | "updateResource", fault: () => Error): Store {
+/**
+ * The real store with one read made to throw `fault`: the agent's row
+ * (getResource of an agent), or the eval list index (queryResources).
+ */
+function storeFailing(read: "agent" | "evals", fault: () => Error): Store {
   return new Proxy(server.store, {
     get(target, prop, receiver) {
-      if (prop === method) {
+      if (read === "agent" && prop === "getResource") {
         return (kind: ApiResourceKind, ...rest: unknown[]) =>
-          kind === ApiResourceKind.eval
+          kind === ApiResourceKind.agent
             ? Promise.reject(fault())
             : (Reflect.get(target, prop, receiver) as (...args: unknown[]) => unknown).call(target, kind, ...rest);
+      }
+      if (read === "evals" && prop === "queryResources") {
+        return () => Promise.reject(fault());
       }
       const value: unknown = Reflect.get(target, prop, receiver);
       return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
@@ -173,12 +182,13 @@ function storeFailing(method: "getResource" | "updateResource", fault: () => Err
   });
 }
 
-const ref = (): { org: string; slug: string; kind: ApiResourceKind } => ({ org: orgId, slug: SLUG, kind: ApiResourceKind.eval });
+const agentRef = (): { kind: ApiResourceKind; id: string } => ({ kind: ApiResourceKind.agent, id: agentId });
+const ref = (): { agent: { kind: ApiResourceKind; id: string } } => ({ agent: agentRef() });
 
 describe("the eval controller under faults", () => {
   it("answers FailedPrecondition for the upload mint and the download URL when there is no transfer lane", async () => {
     const { command, query } = served({});
-    const mint = await errorOf(() => command.createArtifactUploadUrl({ org: orgId, slug: SLUG, sizeBytes: 10n }));
+    const mint = await errorOf(() => command.createArtifactUploadUrl({ agent: agentRef(), sizeBytes: 10n }));
     expect(mint.code).toBe(Code.FailedPrecondition);
     expect(mint.rawMessage).toBe(EVAL_TRANSFER_LANE_NOT_CONFIGURED);
     const url = await errorOf(() => query.getDownloadUrl(ref()));
@@ -196,22 +206,27 @@ describe("the eval controller under faults", () => {
 
   it("answers a lane that cannot mint an upload or a download URL as Internal", async () => {
     const { command, query } = served({ staging: failingLane });
-    expect((await errorOf(() => command.createArtifactUploadUrl({ org: orgId, slug: SLUG, sizeBytes: 10n }))).code).toBe(
+    expect((await errorOf(() => command.createArtifactUploadUrl({ agent: agentRef(), sizeBytes: 10n }))).code).toBe(
       Code.Internal,
     );
     expect((await errorOf(() => query.getDownloadUrl(ref()))).code).toBe(Code.Internal);
   });
 
-  it("answers the visibility update's load and write faults: a row gone NotFound, any other Internal", async () => {
-    const level = { resourceId: evalId, visibility: ApiResourceVisibility.visibility_private };
-    const goneOnLoad = served({ store: storeFailing("getResource", () => new ResourceNotFoundError("eval")) });
-    expect((await errorOf(() => goneOnLoad.command.updateVisibility(level))).code).toBe(Code.NotFound);
-    const brokenOnLoad = served({ store: storeFailing("getResource", () => new Error("db down")) });
-    expect((await errorOf(() => brokenOnLoad.command.updateVisibility(level))).code).toBe(Code.Internal);
-    const goneOnWrite = served({ store: storeFailing("updateResource", () => new ResourceNotFoundError("eval")) });
-    expect((await errorOf(() => goneOnWrite.command.updateVisibility(level))).code).toBe(Code.NotFound);
-    const brokenOnWrite = served({ store: storeFailing("updateResource", () => new Error("db down")) });
-    expect((await errorOf(() => brokenOnWrite.command.updateVisibility(level))).code).toBe(Code.Internal);
+  it("answers an agent gone as NotFound, and a fault reading the agent or its evals as Internal", async () => {
+    const gone = served({});
+    const missing = { agent: { kind: ApiResourceKind.agent, id: "agt_01gonegonegonegonegonegon" } };
+    expect((await errorOf(() => gone.query.getByAgent(missing))).code).toBe(Code.NotFound);
+    expect((await errorOf(() => gone.command.push({ ...missing, artifact: CASES }))).code).toBe(Code.NotFound);
+
+    const agentDown = served({ store: storeFailing("agent", () => new Error("db down")) });
+    expect((await errorOf(() => agentDown.query.getByAgent(ref()))).code).toBe(Code.Internal);
+    expect((await errorOf(() => agentDown.command.removeCase({ ...ref(), caseName: "c" }))).code).toBe(Code.Internal);
+
+    const evalsDown = served({ store: storeFailing("evals", () => new Error("db down")) });
+    expect((await errorOf(() => evalsDown.query.getByAgent(ref()))).code).toBe(Code.Internal);
+    expect((await errorOf(() => evalsDown.query.listVersions(ref()))).code).toBe(Code.Internal);
+    expect((await errorOf(() => evalsDown.command.push({ ...ref(), artifact: CASES, force: true }))).code).toBe(Code.Internal);
+    expect((await errorOf(() => evalsDown.command.removeCase({ ...ref(), caseName: "c" }))).code).toBe(Code.Internal);
   });
 });
 

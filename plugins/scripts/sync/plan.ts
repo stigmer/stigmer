@@ -3,9 +3,13 @@
  *
  * Three decisions live here and nowhere else. `pinsFromAudit` turns an
  * audit's verdicts into the next pin file: the audit's sources at the
- * commits it read, one row per `vendor` verdict that is not struck and
- * whose folder can carry its own licence, each with the digest the audit
- * computed over the vendor's tree, the strikes carried forward.
+ * commits it read, one row per `vendor` verdict that is not struck, whose
+ * folder can carry its own licence, whose read warns only in the ways a copy
+ * may (`../lib/vendored-warnings.ts`, the catalogue suite's own list) and
+ * whose name is no folder or file of ours, each with the digest the audit computed over the vendor's tree, the
+ * strikes carried forward. A new passing entry joins with no one asked: a
+ * vendor's catalogue is curated by the vendor, and the rubric is what we
+ * add to that.
  * `planTree` turns the previous and the next pins into the acts on the
  * tree: every next row is copied whole (a copy of what is already there is
  * the no-op the idempotence promise needs), every previous row that is
@@ -22,6 +26,7 @@
 import { comparePaths } from "@stigmer/plugin-package";
 
 import type { AuditRun } from "../audit/report.js";
+import { VENDORED_WARNINGS_ALLOWED } from "../lib/vendored-warnings.js";
 import type { VendorPins, VendorPluginRow, VendorSourcePin, VendorStrike } from "../lib/vendor-pins.js";
 
 /** A `vendor` verdict the next pins leave out, and why; listed in the sync's summary. */
@@ -31,6 +36,15 @@ export interface SkippedEntry {
   readonly reason: string;
 }
 
+export interface PinsOptions {
+  /** Strikes given on the command line, over the ones `previous` carries. */
+  readonly strikes?: readonly VendorStrike[];
+  /** The folders Stigmer authors: a vendor's plugin of the same name stays out. */
+  readonly authored?: ReadonlySet<string>;
+  /** The catalogue's own paths that are not plugins (its scripts, its files), lower-cased: a plugin of the same name, in any case, would land on them. */
+  readonly reserved?: ReadonlySet<string>;
+}
+
 export interface ProposedPins {
   readonly pins: VendorPins;
   readonly skipped: readonly SkippedEntry[];
@@ -38,21 +52,26 @@ export interface ProposedPins {
 
 /**
  * The next pin file from an audit run. Every catalogue the audit read
- * becomes a source at the commit it was read at; a `vendor` verdict becomes
- * a row unless it is struck or its licence lives outside its folder (rule 1
- * for a copy: the copy must carry the text that permits it). Strikes carry
- * over from `previous`, plus `extraStrikes` given on the command line.
+ * becomes a source at the commit it was read at, and every `vendor`
+ * verdict becomes a row unless it is struck, its licence lives outside its
+ * folder (rule 1 for a copy: the copy must carry the text that permits
+ * it), its read warns in a way a copy may not, or its name is a plugin
+ * Stigmer authors or a path of the catalogue's own. A name we carry stays
+ * with the source we carry it from until a person strikes it there: when
+ * that source's entry fails, the row is dropped and reads as a removal,
+ * never as a quiet move to another vendor's folder. A new name two sources
+ * list is vendored from the first the audit lists. Strikes carry over from
+ * `previous`, plus `strikes`.
  */
-export function pinsFromAudit(audit: AuditRun, previous: VendorPins, extraStrikes: readonly VendorStrike[] = []): ProposedPins {
-  const struck = mergeStrikes(previous.struck, extraStrikes);
+export function pinsFromAudit(audit: AuditRun, previous: VendorPins, { strikes = [], authored = new Set(), reserved = new Set() }: PinsOptions = {}): ProposedPins {
+  const struck = mergeStrikes(previous.struck, strikes);
   const sources: Record<string, VendorSourcePin> = {};
   for (const catalogue of audit.catalogues) {
-    sources[catalogue.source.name] = { repo: catalogue.source.repo, commit: catalogue.commit };
+    sources[catalogue.source.name] = { repo: catalogue.source.repo, marketplace: catalogue.source.marketplace, commit: catalogue.commit };
   }
 
-  const rows: VendorPluginRow[] = [];
+  const eligible: VendorPluginRow[] = [];
   const skipped: SkippedEntry[] = [];
-  const seen = new Map<string, string>();
   for (const judged of audit.verdicts.entries) {
     if (judged.verdict.kind !== "vendor") continue;
     const { source, name, dir, licence } = judged.entry;
@@ -66,20 +85,62 @@ export function pinsFromAudit(audit: AuditRun, previous: VendorPins, extraStrike
       skipped.push({ source: source.name, name, reason: "its licence is the repository's root file, not the folder's; a copy could not carry the text that permits it" });
       continue;
     }
-    const other = seen.get(name);
-    if (other !== undefined) {
-      skipped.push({ source: source.name, name, reason: `'${name}' is already vendored from ${other}; strike one of the two` });
-      continue;
-    }
     if (!judged.entry.read.ok) {
       skipped.push({ source: source.name, name, reason: "the audit graded it vendor without a successful read; the report and the verdict disagree" });
       continue;
     }
-    seen.set(name, source.name);
-    rows.push({ name, source: source.name, path: dir, licence: licencePath.slice(prefix.length), digest: judged.entry.read.digest });
+    if (authored.has(name)) {
+      skipped.push({ source: source.name, name, reason: `Stigmer authors a plugin named '${name}'` });
+      continue;
+    }
+    if (reserved.has(name.toLowerCase())) {
+      skipped.push({ source: source.name, name, reason: `'${name}' is a path of the catalogue's own, not a plugin's` });
+      continue;
+    }
+    const unfit = judged.entry.read.warnings.filter((warning) => !VENDORED_WARNINGS_ALLOWED.has(warning.kind));
+    if (unfit.length > 0) {
+      skipped.push({ source: source.name, name, reason: `its read warns in a way a vendored copy may not: ${unfit.map((warning) => warning.message).join("; ")}` });
+      continue;
+    }
+    eligible.push({ name, source: source.name, path: dir, licence: licencePath.slice(prefix.length), digest: judged.entry.read.digest });
+  }
+
+  // A carried name belongs to its source until a person strikes it there; a new name to the first source that offers it.
+  const owner = new Map<string, string>();
+  for (const row of previous.plugins) {
+    if (!struck.some((strike) => strike.source === row.source && strike.name === row.name)) owner.set(row.name, row.source);
+  }
+  for (const row of eligible) if (!owner.has(row.name)) owner.set(row.name, row.source);
+  const rows: VendorPluginRow[] = [];
+  for (const row of eligible) {
+    const from = owner.get(row.name) ?? row.source;
+    if (from === row.source && !rows.some((taken) => taken.name === row.name)) rows.push(row);
+    else skipped.push({ source: row.source, name: row.name, reason: alreadyVendored(row.name, from) });
   }
 
   return { pins: { sources, plugins: rows, struck }, skipped };
+}
+
+function alreadyVendored(name: string, source: string): string {
+  return `'${name}' is already vendored from ${source}; strike one of the two`;
+}
+
+/**
+ * Why `source/name` is not a row of the pins an audit produced: the sync's
+ * own reason when it left a passing entry out, else every rule the audit
+ * found it failing, else why the reader does not offer an entry the vendor
+ * still lists, else that the vendor's list no longer has it.
+ */
+export function whyNotVendored(audit: AuditRun, skipped: readonly SkippedEntry[], source: string, name: string): string {
+  const left = skipped.find((entry) => entry.source === source && entry.name === name);
+  if (left !== undefined) return left.reason;
+  const judged = audit.verdicts.entries.find((candidate) => candidate.entry.source.name === source && candidate.entry.name === name);
+  if (judged === undefined) {
+    const dropped = audit.catalogues.find((catalogue) => catalogue.source.name === source)?.dropped.find((entry) => entry.subject === name);
+    return dropped === undefined ? "the audit read no such entry" : `the reader does not offer it: ${dropped.finding.message}`;
+  }
+  if (judged.verdict.kind === "exclude") return `the audit excludes it: ${judged.verdict.failures.map((failure) => failure.detail).join("; ")}`;
+  return "the audit passes it";
 }
 
 /** Strikes by `source/name`, the later list winning on the reason. */

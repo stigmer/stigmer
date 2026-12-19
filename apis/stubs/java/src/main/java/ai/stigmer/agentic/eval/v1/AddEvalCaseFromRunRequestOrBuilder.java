@@ -32,38 +32,8 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
 
   /**
    * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   * @return Whether the eval field is set.
-   */
-  boolean hasEval();
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   * @return The eval.
-   */
-  ai.stigmer.commons.apiresource.ApiResourceReference getEval();
-  /**
-   * <pre>
-   * The eval to add the case to, by slug or id; its organization must be
-   * the run's. Its version is ignored: the case joins the current one.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.buf.validate.field) = { ... }</code>
-   */
-  ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder();
-
-  /**
-   * <pre>
-   * The case's directory name. Empty suggests one from the request. A name
-   * the eval already holds is refused.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request. A name the evals already hold is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -72,8 +42,8 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
   java.lang.String getCaseName();
   /**
    * <pre>
-   * The case's directory name. Empty suggests one from the request. A name
-   * the eval already holds is refused.
+   * The case's directory name. Empty suggests one from the conversation's
+   * title, else from the request. A name the evals already hold is refused.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName", (.buf.validate.field) = { ... }</code>
@@ -141,4 +111,48 @@ public interface AddEvalCaseFromRunRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTagBytes();
+
+  /**
+   * <pre>
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   * </pre>
+   *
+   * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The passWhen.
+   */
+  java.lang.String getPassWhen();
+  /**
+   * <pre>
+   * What a good answer does, in one sentence: the rubric's PASS line, as
+   * BuildEvalCaseFromRunRequest.pass_when.
+   * </pre>
+   *
+   * <code>string pass_when = 7 [json_name = "passWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for passWhen.
+   */
+  com.google.protobuf.ByteString
+      getPassWhenBytes();
+
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   * </pre>
+   *
+   * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The failWhen.
+   */
+  java.lang.String getFailWhen();
+  /**
+   * <pre>
+   * What went wrong, in one sentence: the rubric's FAIL line, as
+   * BuildEvalCaseFromRunRequest.fail_when.
+   * </pre>
+   *
+   * <code>string fail_when = 8 [json_name = "failWhen", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for failWhen.
+   */
+  com.google.protobuf.ByteString
+      getFailWhenBytes();
 }

@@ -7,6 +7,7 @@
 package providerkeyv1
 
 import (
+	apiresource "go.stigmer.ai/sdk/proto/ai/stigmer/commons/apiresource"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -107,7 +108,8 @@ type ProviderKey struct {
 	Provider string `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`
 	// The key's last four characters.
 	KeyHint string `protobuf:"bytes,3,opt,name=key_hint,json=keyHint,proto3" json:"key_hint,omitempty"`
-	// The identity account that saved the key.
+	// The id of the identity account that saved the key. A client names that
+	// person from saved_by, never by this id.
 	CreatedBy string                 `protobuf:"bytes,4,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// When the key was last replaced.
@@ -126,7 +128,13 @@ type ProviderKey struct {
 	BaseUrl string `protobuf:"bytes,10,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
 	// Whether the provider confirmed the key when it was saved (updated_at).
 	// Unspecified when the server holds no outcome for the key.
-	Check         ProviderKeyCheck `protobuf:"varint,11,opt,name=check,proto3,enum=ai.stigmer.billing.providerkey.v1.ProviderKeyCheck" json:"check,omitempty"`
+	Check ProviderKeyCheck `protobuf:"varint,11,opt,name=check,proto3,enum=ai.stigmer.billing.providerkey.v1.ProviderKeyCheck" json:"check,omitempty"`
+	// The person who saved the key, by name and email, filled by the server
+	// from created_by when the key is read. A client shows the display name,
+	// then the email, and nothing when both are empty, as when that person's
+	// account no longer exists. Unset on a row inherited from the parent
+	// organization, whose people are the parent's.
+	SavedBy       *apiresource.ApiResourceAuditActor `protobuf:"bytes,12,opt,name=saved_by,json=savedBy,proto3" json:"saved_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -231,11 +239,18 @@ func (x *ProviderKey) GetCheck() ProviderKeyCheck {
 	return ProviderKeyCheck_provider_key_check_unspecified
 }
 
+func (x *ProviderKey) GetSavedBy() *apiresource.ApiResourceAuditActor {
+	if x != nil {
+		return x.SavedBy
+	}
+	return nil
+}
+
 var File_ai_stigmer_billing_providerkey_v1_api_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_billing_providerkey_v1_api_proto_rawDesc = "" +
 	"\n" +
-	"+ai/stigmer/billing/providerkey/v1/api.proto\x12!ai.stigmer.billing.providerkey.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x03\n" +
+	"+ai/stigmer/billing/providerkey/v1/api.proto\x12!ai.stigmer.billing.providerkey.v1\x1a+ai/stigmer/commons/apiresource/status.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8f\x04\n" +
 	"\vProviderKey\x12\x10\n" +
 	"\x03org\x18\x01 \x01(\tR\x03org\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x19\n" +
@@ -251,7 +266,8 @@ const file_ai_stigmer_billing_providerkey_v1_api_proto_rawDesc = "" +
 	"\x12inherited_from_org\x18\t \x01(\tR\x10inheritedFromOrg\x12\x19\n" +
 	"\bbase_url\x18\n" +
 	" \x01(\tR\abaseUrl\x12I\n" +
-	"\x05check\x18\v \x01(\x0e23.ai.stigmer.billing.providerkey.v1.ProviderKeyCheckR\x05check*R\n" +
+	"\x05check\x18\v \x01(\x0e23.ai.stigmer.billing.providerkey.v1.ProviderKeyCheckR\x05check\x12P\n" +
+	"\bsaved_by\x18\f \x01(\v25.ai.stigmer.commons.apiresource.ApiResourceAuditActorR\asavedBy*R\n" +
 	"\x10ProviderKeyCheck\x12\"\n" +
 	"\x1eprovider_key_check_unspecified\x10\x00\x12\v\n" +
 	"\achecked\x10\x01\x12\r\n" +
@@ -273,20 +289,22 @@ func file_ai_stigmer_billing_providerkey_v1_api_proto_rawDescGZIP() []byte {
 var file_ai_stigmer_billing_providerkey_v1_api_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_ai_stigmer_billing_providerkey_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_ai_stigmer_billing_providerkey_v1_api_proto_goTypes = []any{
-	(ProviderKeyCheck)(0),         // 0: ai.stigmer.billing.providerkey.v1.ProviderKeyCheck
-	(*ProviderKey)(nil),           // 1: ai.stigmer.billing.providerkey.v1.ProviderKey
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(ProviderKeyCheck)(0),                     // 0: ai.stigmer.billing.providerkey.v1.ProviderKeyCheck
+	(*ProviderKey)(nil),                       // 1: ai.stigmer.billing.providerkey.v1.ProviderKey
+	(*timestamppb.Timestamp)(nil),             // 2: google.protobuf.Timestamp
+	(*apiresource.ApiResourceAuditActor)(nil), // 3: ai.stigmer.commons.apiresource.ApiResourceAuditActor
 }
 var file_ai_stigmer_billing_providerkey_v1_api_proto_depIdxs = []int32{
 	2, // 0: ai.stigmer.billing.providerkey.v1.ProviderKey.created_at:type_name -> google.protobuf.Timestamp
 	2, // 1: ai.stigmer.billing.providerkey.v1.ProviderKey.updated_at:type_name -> google.protobuf.Timestamp
 	2, // 2: ai.stigmer.billing.providerkey.v1.ProviderKey.last_used_at:type_name -> google.protobuf.Timestamp
 	0, // 3: ai.stigmer.billing.providerkey.v1.ProviderKey.check:type_name -> ai.stigmer.billing.providerkey.v1.ProviderKeyCheck
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	3, // 4: ai.stigmer.billing.providerkey.v1.ProviderKey.saved_by:type_name -> ai.stigmer.commons.apiresource.ApiResourceAuditActor
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_billing_providerkey_v1_api_proto_init() }

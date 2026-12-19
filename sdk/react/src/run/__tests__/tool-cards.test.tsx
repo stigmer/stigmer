@@ -276,6 +276,37 @@ describe("a finished turn's host cards", () => {
     expect(how?.cards.map((tool) => tool.id)).toEqual([toolId(R, "c1")]);
   });
 
+  it("keeps its cards under the answer when the host hides How it got there, with no line and no steps", () => {
+    const items = buildThreadItems(turns, [], {
+      includeLiveness: false,
+      includeWorkingSteps: false,
+      hasToolCard: (tool) => hostCardOf(CARDS, tool) !== undefined,
+    });
+    const how = items.find((item): item is Extract<ThreadItem, { kind: "how-it-got-there" }> => item.kind === "how-it-got-there");
+    expect(how?.fold).toBe(false);
+    expect(how?.cards.map((tool) => tool.id)).toEqual([toolId(R, "c1")]);
+
+    render(withCards(<MessageThread turns={turns} showWorkingSteps={false} />));
+    expect(screen.getAllByTestId("invoice-card")).toHaveLength(1);
+    expect(screen.queryByText(/How it got there/)).toBeNull();
+  });
+
+  it("leaves a turn with no card nothing after its answer when the host hides How it got there", () => {
+    const plain = turnsOf(
+      user(R, "Where is my order?"),
+      status(R, "running"),
+      use(R, "c1", "read_file", { path: "orders.csv" }),
+      result(R, "c1", "ok"),
+      said(R, 0, "It shipped this morning."),
+      status(R, "completed"),
+    );
+    const shown = buildThreadItems(plain, [], { includeLiveness: false });
+    expect(shown.some((item) => item.kind === "how-it-got-there")).toBe(true);
+    const hidden = buildThreadItems(plain, [], { includeLiveness: false, includeWorkingSteps: false });
+    expect(hidden.some((item) => item.kind === "how-it-got-there")).toBe(false);
+    expect(hidden.some((item) => item.kind === "message" && item.message.text === "It shipped this morning.")).toBe(true);
+  });
+
   it("lifts a helper's card out of the fold too", () => {
     const threadId = toolId(R, "task1");
     const helperTurns = turnsOf(

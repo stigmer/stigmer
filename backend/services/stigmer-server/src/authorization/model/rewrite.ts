@@ -64,7 +64,7 @@ export type Rewrite =
   | { readonly node: "this"; readonly subjects: ReadonlyArray<SubjectType> }
   /** `or owner` — another relation of the same object. */
   | { readonly node: "computed"; readonly relation: string }
-  /** `admin from organization` — `relation` on every object the `tupleset` relation links to. */
+  /** `admin from organization` — `relation` on every object the `tupleset` relation links to; the tupleset is a direct list of object types (the reader refuses any other). */
   | {
       readonly node: "from";
       readonly relation: string;

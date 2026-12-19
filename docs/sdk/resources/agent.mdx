@@ -170,7 +170,10 @@ Agent agent = client.agent.get("agt_01j5q3k7m8r2s4tnz2hfp0q0c3");
 
 Get an agent by its organization-scoped reference (org/slug) with version support. Resolves a human-readable reference like "acme/web-search" to the full Agent resource.
 
-Version resolution (via ApiResourceReference.version field): - Empty/"latest" → Returns the current version - Tag name (e.g., "stable", "v1.0") → Resolves to the version with this tag - SHA256 hash (64 hex chars) → Returns the exact immutable version
+Version resolution (via ApiResourceReference.version field):
+- Empty/"latest" → Returns the current version
+- Tag name (e.g., "stable", "v1.0") → Resolves to the version with this tag
+- SHA256 hash (64 hex chars) → Returns the exact immutable version
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -299,7 +302,13 @@ AgentList result = client.agent.list(ListAgentsRequest.newBuilder()
 
 List the tools one of the agent's own MCP servers offers now, signed in as the caller. Nothing is stored.
 
-Errors: - FAILED_PRECONDITION: a key the server needs is in none of the caller's vaults, or the server needs a sign-in the caller has not made - NOT_FOUND: the agent, or the server in it, does not exist
+Errors:
+- FAILED_PRECONDITION: a key the server needs is in none of the caller's vaults, or the server needs a sign-in the caller has not made
+- NOT_FOUND: the agent, or the server in it, does not exist
+
+A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+
+- LOGIN_REFUSED — the server refused the login or key it was sent, or the caller's sign-in for it expired and could not be renewed: sign in again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">
@@ -633,7 +642,8 @@ resource.metadata.id names the agent; apply finds one by slug. The slug changes 
 
 An update is refused with ABORTED carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
-- ETAG_MISMATCH — resource.metadata.etag is set and the agent changed since that etag was read: read it again and make the change again. No metadata. - WRITE_CONFLICT — the agent kept changing while the update was being saved: try again. No metadata.
+- ETAG_MISMATCH — resource.metadata.etag is set and the agent changed since that etag was read: read it again and make the change again. No metadata.
+- WRITE_CONFLICT — the agent kept changing while the update was being saved: try again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">

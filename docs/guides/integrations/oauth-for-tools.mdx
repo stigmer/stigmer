@@ -120,7 +120,14 @@ adds a login app for the address
 3. Review the requested permissions and authorize the application.
 4. The window closes. Stigmer exchanges the authorization code for an access
    token and saves it as a connection at the server's address in your vault. The
-   row reads **Signed in**.
+   row reads **Signed in**, as it does here for `linear`, whose login key
+   `LINEAR_ACCESS_TOKEN` the sign-in now fills:
+
+   <Screen
+     name="plugin-signed-in"
+     alt="The linear plugin's page after the sign-in: its server's row at https://mcp.linear.app/mcp reading Signed in, with Sign in again, Sign out, Change address and Check tools; under Keys, LINEAR_ACCESS_TOKEN, filled when you sign in to linear, saved in My vault"
+   />
+
 5. Choose **Check tools** to see the server's tools, with the ones it marks
    destructive, as
    [Connect an MCP server](/docs/guides/integrations/connect-an-mcp-server#see-its-tools)

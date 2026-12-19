@@ -64,7 +64,7 @@ export function PlanCreateForm({ onCreated, onCancel }: PlanCreateFormProps) {
     ) : null;
 
   return (
-    <form onSubmit={submit} className="stg:space-y-4" aria-label="New plan">
+    <form onSubmit={submit} className="stg:flex stg:flex-col stg:gap-4" aria-label="New plan">
       <div className="stg:grid stg:gap-3 stg:sm:grid-cols-2">
         <Field label="Name">
           <TextInput  value={draft.name} onChange={(e) => set("name", e.target.value)} />
@@ -87,7 +87,7 @@ export function PlanCreateForm({ onCreated, onCancel }: PlanCreateFormProps) {
         </Field>
       </div>
 
-      <fieldset className={cn(UNSTYLED_FIELDSET, "stg:space-y-2")}>
+      <fieldset className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-2")}>
         <legend className="stg:mb-1 stg:text-xs stg:font-medium stg:text-muted-foreground">Features</legend>
         {PLAN_FEATURES.map((feature) => (
           <label key={feature} className="stg:flex stg:items-start stg:gap-2 stg:text-sm">

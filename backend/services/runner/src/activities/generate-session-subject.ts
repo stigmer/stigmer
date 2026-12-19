@@ -152,7 +152,10 @@ export async function generateSessionSubject(
   // on (`model-registry.ts` `getEconomyModel`), so it needs no key the turn's
   // own model does not: the run's recorded model, else the operator's, else
   // the harness's default.
-  const titleModel = await getSummarizationModel(execution.status?.runConfig?.modelName || options.primaryModel);
+  const titleModel = await getSummarizationModel(
+    execution.status?.runConfig?.modelName || options.primaryModel,
+    options.proxyEndpoint,
+  );
   const subject = await generateTitle({
     userMessage,
     agentName,

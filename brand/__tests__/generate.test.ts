@@ -37,6 +37,7 @@ async function fixture(
     for (const file of [
       "generate.ts",
       "assets.mts",
+      "outline.ts",
       "package.json",
       "positioning.ts",
       "social-card.ts",
@@ -207,6 +208,7 @@ for (const [name, invalid] of [
         "fonts",
         "generate.ts",
         "logo.svg",
+        "outline.ts",
         "package.json",
         "positioning.ts",
         "social-card.ts",
@@ -245,6 +247,7 @@ for (const [name, invalid] of [
           "fonts",
           "generate.ts",
           "logo.svg",
+          "outline.ts",
           "package.json",
           "positioning.ts",
           "social-card.ts",

@@ -18,7 +18,8 @@ import { testCallerIdentity } from "./support.js";
 import { trustedLocalIdentity } from "../interceptors/auth.js";
 import { create, clone } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RuntimeError } from "@bufbuild/protovalidate";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -71,7 +72,7 @@ import {
   newValidateReferencesStep,
 } from "../steps/references.js";
 import { generateSlug, newResolveSlugStep } from "../steps/slug.js";
-import { newValidateProtoStep } from "../steps/validation.js";
+import { newValidateProtoStep, validator } from "../steps/validation.js";
 import { newValidateVisibilityStep } from "../steps/validate-visibility.js";
 import { newPermissiveSingleTeamAuthorizer } from "../steps/authorize.js";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -272,6 +273,20 @@ describe("CheckDuplicate (org-scoped)", () => {
     await expect(
       newCheckDuplicateStep<typeof AgentSchema>(store).execute(otherOrg),
     ).resolves.toBeUndefined();
+  });
+
+  it("refuses the create when the name cannot be looked up, rather than skip the check", async () => {
+    const failing = Object.create(store, {
+      resourceNames: {
+        value: { resolve: () => Promise.reject(new Error("database down")) },
+      },
+    }) as SqliteStore;
+    const error = await captureError(() =>
+      newCheckDuplicateStep<typeof AgentSchema>(failing).execute(
+        agentCtx(agent({ slug: "support", org: "tenant-a" })),
+      ),
+    );
+    expect((error as ConnectError | undefined)?.code).toBe(Code.Internal);
   });
 
   it("names the organization by its slug, not its id", async () => {
@@ -699,6 +714,23 @@ describe("ValidateProto", () => {
     expect((error as ConnectError).code).toBe(Code.InvalidArgument);
   });
 
+  it("fails the request when the check itself could not run: it is never let through unchecked", async () => {
+    const check = vi.spyOn(validator(), "validate").mockReturnValueOnce({
+      kind: "error",
+      error: new RuntimeError("no such overload"),
+      violations: undefined,
+    } as ReturnType<ReturnType<typeof validator>["validate"]>);
+    try {
+      const error = (await captureError(() =>
+        newValidateProtoStep<typeof OrganizationSchema>().execute(orgCtx()),
+      )) as ConnectError;
+      expect(error.code).toBe(Code.Internal);
+      expect(error.rawMessage).toBe("validation could not run: no such overload");
+    } finally {
+      check.mockRestore();
+    }
+  });
+
   // One case per bound on the metadata every kind shares (stigmer#1283):
   // a slug as long as a reference holds, a name as long as a label.
   it.each([
@@ -770,6 +802,37 @@ describe("ValidateProto of the state a write builds", () => {
       const error = await refusal(stateCtx(withMetadata(org({ slug: "acme" }), changed), stored));
       expect((error as ConnectError).code).toBe(Code.InvalidArgument);
     }
+  });
+
+  it("excuses labels only when every one is as stored: one added, dropped, renamed or revalued is a change", async () => {
+    const stored = withMetadata(org({ slug: "acme" }), { labels: { "team name": "x", tier: "gold" } });
+    const changes: Record<string, string>[] = [
+      { "team name": "x", tier: "gold", region: "eu" },
+      { "team name": "x" },
+      { "team name": "x", level: "gold" },
+      { "team name": "x", tier: "silver" },
+    ];
+    for (const labels of changes) {
+      const error = await refusal(stateCtx(withMetadata(org({ slug: "acme" }), { labels }), stored));
+      expect((error as ConnectError | undefined)?.code, JSON.stringify(labels)).toBe(Code.InvalidArgument);
+    }
+  });
+
+  it("excuses tags only when every one is as stored and in its place", async () => {
+    const stored = withMetadata(org({ slug: "acme" }), { tags: ["Prod", "eu"] });
+    for (const tags of [["Prod", "eu", "gold"], ["Prod"], ["Prod", "us"], ["eu", "Prod"]]) {
+      const error = await refusal(stateCtx(withMetadata(org({ slug: "acme" }), { tags }), stored));
+      expect((error as ConnectError | undefined)?.code, JSON.stringify(tags)).toBe(Code.InvalidArgument);
+    }
+  });
+
+  it("excuses the one left as stored and still refuses the other", async () => {
+    const stored = withMetadata(org({ slug: "acme" }), BREAKING);
+    const error = await refusal(
+      stateCtx(withMetadata(org({ slug: "acme" }), { ...BREAKING, tags: ["Staging"] }), stored),
+    );
+    expect((error as ConnectError).rawMessage).toContain("metadata.tags");
+    expect((error as ConnectError).rawMessage).not.toContain("metadata.labels");
   });
 
   it("still refuses any other rule a stored row with unchanged labels breaks", async () => {

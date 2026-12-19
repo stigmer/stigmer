@@ -27,11 +27,12 @@ import {
 import type { OutputFlags } from "../output/format.js";
 import { addStreamFlags, globalOrg, streamFormat, untilOf } from "./shared.js";
 import { requireOrganization } from "../client/single-org.js";
-import { SESSION_HELP, UNTIL_HELP } from "./session-help.js";
+import { BELL_HELP, SESSION_HELP, UNTIL_HELP } from "./session-help.js";
 
 interface RunFlags extends AgentExecOptions, OutputFlags {
   download?: string;
   until?: string;
+  bell?: boolean;
 }
 
 export function registerRun(program: Command): void {
@@ -46,6 +47,7 @@ export function registerRun(program: Command): void {
   addStreamFlags(addAgentExecFlags(run))
     .option("--download <dir>", "save each turn's outputs to directory as the turn ends")
     .option("--until <turn|exit>", "on a terminal, return when the turn ends (turn) or when you leave (exit, the default)")
+    .option("--bell", BELL_HELP)
     .addHelpText("after", UNTIL_HELP)
     .action(
       (agent: string | undefined, options: RunFlags, command: Command) =>
@@ -71,6 +73,15 @@ async function runRun(
   untilOf(options.until);
   if (options.detach === true && (options.download ?? "") !== "") {
     throw new UsageError("--download waits for the turn; --detach does not");
+  }
+  // A detached run is followed by nobody, so nothing would apply the default:
+  // its asks wait for the run's owner, as every CLI turn's do.
+  if (options.detach === true && (options.approveDefault ?? "") !== "") {
+    throw new UsageError(
+      "--approve-default answers asks while the CLI follows the turn; --detach does not\n\n" +
+        "A detached run's asks wait for you: answer them by re-attaching with stigmer resume <session-id>, " +
+        "or start the run with --auto-approve to approve every call.",
+    );
   }
 
   // 0 args → the built-in assistant when a message was given; else the
@@ -195,6 +206,7 @@ async function runResolvedAgent(
     downloadDir: options.download ?? "",
     outputMode,
     until: untilOf(options.until),
+    bell: options.bell,
     client,
   });
 }

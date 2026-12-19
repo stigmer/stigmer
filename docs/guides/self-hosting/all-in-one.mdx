@@ -10,10 +10,11 @@ the web console, an embedded Temporal dev-server, an embedded runner that
 executes your Agents, and SQLite. One `docker run`, one volume, no Node.js on
 your machine.
 
-It is the laptop shape from [Self-hosting](./overview) for a machine without
-Node.js. With Node.js installed, `stigmer up` runs the same stack as a daemon on
-your machine, and the [quickstart](/docs/getting-started/quickstart) takes you
-from install to a first Agent in the terminal.
+It is the laptop shape from [Self-hosting](/docs/guides/self-hosting) for a
+machine without Node.js. With Node.js installed, `stigmer up` runs the same
+stack as a daemon on your machine, and the
+[quickstart](/docs/getting-started/quickstart) takes you from install to a first
+Agent in the terminal.
 
 <Callout type="warn">
   **Evaluation only — not for production.** One container is right for a
@@ -44,9 +45,14 @@ Open the console at [http://localhost:7234](http://localhost:7234). The first
 start takes a moment: the container starts Temporal, the server, and the runner.
 Watch it with `docker logs -f stigmer`.
 
-Once it is up, the console opens on the workbench. Send a message without
-picking an Agent: the built-in assistant answers through the runner inside the
-container, using the key you passed.
+Once it is up, the console opens on its first screen: choose **Just chat with
+Stigmer** and send a message. The built-in assistant answers through the runner
+inside the container, using the key you passed.
+
+<Screen
+  name="first-screen"
+  alt="The console's first screen: What should your agent do for your users?, four example jobs, describe your own, Just chat with Stigmer, and the coding agent's prompt"
+/>
 
 Both amd64 and arm64 are supported — every release is smoke-tested on both
 architectures before the image publishes.

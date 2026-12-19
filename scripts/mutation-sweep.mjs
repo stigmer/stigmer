@@ -2,17 +2,16 @@
 
 /**
  * Finds the tests that run the important code but would not notice it
- * breaking, and keeps one GitHub issue per area listing them.
+ * breaking, and keeps one GitHub issue per area listing the new ones.
  *
  * A green run says the tests passed, and coverage says they ran a line; neither
  * says a test checked what the line does. A test can call the code that
  * decides whether an organization has credits left, assert only that nothing
  * threw, and pass for ever, including after someone turns `<` into `<=`. This
  * script drives StrykerJS, which plants small changes in a package's files (a
- * flipped comparison, `&&` for `||`, an emptied function body, a blanked
- * string), switches them on one at a time, and runs the tests that cover
- * each. A change no test notices is a finding: the line is run, and nothing
- * checks it.
+ * flipped comparison, `&&` for `||`, an emptied function body), switches them
+ * on one at a time, and runs the tests that cover each. A change no test
+ * notices is a finding: the line is run, and nothing checks it.
  *
  * The areas swept are a committed targets file:
  *   {
@@ -21,12 +20,16 @@
  *         "title": "the server's authorization decisions",
  *         "package": "backend/services/stigmer-server",
  *         "mutate": ["src/authorization/**\/*.ts", "!src/authorization/**\/__tests__/**"],
- *         "concurrency": 2
+ *         "concurrency": 2,
+ *         "priority": 1
  *       }
  *     },
  *     "check": "make sweep TARGET={target} ONLY=<file>"
  *   }
- * `mutate` is relative to the package, as Stryker reads it. The engines a
+ * `mutate` is relative to the package, as Stryker reads it. `priority`,
+ * required, says how dangerous an unchecked line in the target is, from 1 to
+ * 3 (`PRIORITIES` says what each means); the issue carries it, hidden and in
+ * words, and the findings are worked in that order. The engines a
  * target's tests need (Postgres, OpenFGA) are the caller's to provide, with
  * `STIGMER_TEST_GATE=1` so a missing one fails instead of skipping: a sweep
  * whose database suites skipped would report every line only they check as
@@ -69,27 +72,37 @@
  *     (`[{ "name", "package" }]`), for a workflow's matrix.
  *   - `--report` reads every `target.json` under the `--input` directories
  *     and prints, per target: the changes no test noticed (Stryker's
- *     `Survived`, less the ones the confirm step refuted), the blanked strings
- *     and emptied objects apart as probably harmless, the lines no test runs
- *     at all (`NoCoverage`, coverage's question rather than this one's, listed
- *     apart), and every `// Stryker disable` comment that gives no reason.
+ *     `Survived`, less the ones the confirm step refuted, and its
+ *     `NoCoverage`, a line no test runs at all, marked so), and every
+ *     `// Stryker disable` comment that gives no reason.
  *   - `--report --publish` keeps one issue per target, labelled
  *     `mutation-sweep`: created when a target first has findings, its body
  *     rewritten every run, a comment added when the list changed, closed when
- *     the list is empty, reopened when a finding returns. The previous run's
- *     list is read back from the issue body, so the script keeps no state.
+ *     the list is empty. Closing an issue by hand, or by a pull request,
+ *     accepts every finding it lists: they are not worth a test, they are
+ *     never listed again, and the issue reopens only for a new one, listing
+ *     that alone. Both lists, what is listed and what was accepted, are
+ *     read back from the issue body, so the script keeps no state. An
+ *     accepted finding that a test caught and that later comes back is new;
+ *     one whose run only timed out stays accepted.
  *     An open issue whose target the targets file no longer names is closed,
- *     since nothing will rewrite it again. That is judged against the file,
+ *     since nothing will rewrite it again, and its hidden target name goes, so
+ *     a target that comes back starts a fresh issue: the script closing an
+ *     issue is nobody's decision to accept it. That is judged against the file,
  *     not the runs, so a run that swept only some targets closes nothing
  *     else; and a run of one-file checks, which publishes nothing, closes
  *     nothing either.
  *     `--failed` files or comments on one `mutation-sweep-failure` issue
  *     instead, for a run that could not sweep.
  *
- * A finding is named by its file, Stryker's rule, the original text and the
- * replacement, not by Stryker's mutant id (renumbered every run) or its line
- * (moved by every edit above it), so a week-to-week change is honest. Two
- * identical changes in one file are told apart by their order.
+ * A finding is named by its file, Stryker's rule, the text of the line it
+ * starts on, the original text and the replacement, not by Stryker's mutant id
+ * (renumbered every run) or its line number (moved by every edit above it), so
+ * a week-to-week change is honest, and a new unchecked line never takes the
+ * name of one a person accepted. Only the same change on identical lines is
+ * told apart by a number, counted over the findings: when a file holds more of
+ * them than were accepted, nothing says which is the new one, so all of them
+ * are listed.
  *
  * Usage:
  *   node scripts/mutation-sweep.mjs --targets <file> --run <target> --out <dir> [--only <file>] [--budget <minutes>]
@@ -124,6 +137,22 @@ export const LABEL = "mutation-sweep";
 export const FAILURE_LABEL = "mutation-sweep-failure";
 
 const TARGET_NAME = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * What each target priority means, most dangerous first. A target names one,
+ * its issue shows it in these words, and the findings are worked 1 before 2
+ * before 3. A target that mixes two is split, so its issue has one. Code whose
+ * worst mistake is what a person reads on a screen has no priority, and no
+ * target: its findings cost more to settle than they were worth.
+ */
+export const PRIORITIES = Object.freeze({
+  1: "access and agent safety",
+  2: "money and usage",
+  3: "the engine's other decisions",
+});
+
+/** The least dangerous priority, for the words that say "from 1 to". */
+const LOWEST_PRIORITY = Math.max(...Object.keys(PRIORITIES).map(Number));
 
 /** Where a `check` command puts the target's name. */
 export const TARGET_PLACEHOLDER = "{target}";
@@ -160,6 +189,9 @@ export function readTargets(text) {
     if (target?.concurrency !== undefined && !(Number.isInteger(target.concurrency) && target.concurrency >= 1)) {
       problems.push(`target "${name}": "concurrency" is a whole number of test workers, at least 1`);
     }
+    if (!(Number.isInteger(target?.priority) && Object.hasOwn(PRIORITIES, target.priority))) {
+      problems.push(`target "${name}": "priority" is a whole number from 1 (most dangerous) to ${LOWEST_PRIORITY}: ${Object.entries(PRIORITIES).map(([n, meaning]) => `${n} ${meaning}`).join(", ")}`);
+    }
   }
   return { targets, check, problems };
 }
@@ -186,8 +218,91 @@ export function issueTargetsPath(targetsPath, repoRoot) {
 }
 
 /**
+ * Stryker's rules the sweep never plants: a blanked string and an emptied
+ * object are nearly always an error message or a log or event payload. A
+ * string that matters (an error name a caller compares) goes unlisted with
+ * them, which is the price.
+ */
+export const EXCLUDED_RULES = ["StringLiteral", "ObjectLiteral"];
+
+/** The methods of a logger, and the names a logger goes by (`console`, `logger`, `deps.logger`). */
+const LOG_METHODS = new Set(["trace", "debug", "info", "warn", "error", "fatal", "log"]);
+const LOGGER_NAMES = new Set(["console", "logger"]);
+
+/** A function of our own that only writes a log, by its name: `logRefusal`, never `logIn` or `logOut`. */
+const LOG_FUNCTION = /^log(?!(?:In|Out)(?![a-z]))[A-Z]/;
+
+/**
+ * The comment that keeps a log call in the sweep: a line some reader parses
+ * as a record (the approval gate's receipt), whose tests catch a change to
+ * it, put on the line above the call.
+ */
+const RECORD_MARK = /^\s*mutation-sweep: a record\b/;
+
+/** The name an identifier or a plain `a.b` reference ends with, or undefined for anything else. */
+function lastName(node) {
+  if (node?.type === "Identifier") return node.name;
+  if ((node?.type === "MemberExpression" || node?.type === "OptionalMemberExpression") && !node.computed) return lastName(node.property);
+  return undefined;
+}
+
+/**
+ * Whether a syntax node (Babel's, as Stryker reads a file) does nothing but
+ * write a log: a call to a logger, the statement that is one, a block holding
+ * only such statements, or an arrow function that returns one. A condition
+ * around a log line is not: what it asks can be more than whether to log.
+ */
+export function onlyLogs(node) {
+  switch (node?.type) {
+    case "ExpressionStatement":
+      return onlyLogs(node.expression);
+    case "BlockStatement":
+      return node.body.length > 0 && node.body.every((statement) => onlyLogs(statement));
+    case "ArrowFunctionExpression":
+      return onlyLogs(node.body);
+    case "CallExpression":
+    case "OptionalCallExpression": {
+      const { callee } = node;
+      if (callee.type === "Identifier") return LOG_FUNCTION.test(callee.name);
+      return LOG_METHODS.has(lastName(callee)) && LOGGER_NAMES.has(lastName(callee.object));
+    }
+    default:
+      return false;
+  }
+}
+
+/** Whether a node lies in a statement marked as a record (`RECORD_MARK`), which the sweep plants in like any code. */
+function inRecord(path) {
+  for (let at = path; at; at = at.parentPath) {
+    if ((at.node?.leadingComments ?? []).some((comment) => RECORD_MARK.test(comment.value))) return true;
+  }
+  return false;
+}
+
+/** Whether Stryker plants nothing at `path`: a log line, outside a record. */
+export function isLogLine(path) {
+  return onlyLogs(path.node) && !inRecord(path);
+}
+
+/** The name the config asks for the ignorer by. */
+const LOG_IGNORER = "log-lines";
+
+/**
+ * This script as a Stryker plugin: an ignorer that plants nothing in a log
+ * line, its arguments included. A removed log line is a change no test should
+ * have to notice, and excluding blanked strings makes Stryker plant it for
+ * nearly every one: it removes a whole call only when nothing inside the call
+ * can be changed. Stryker finds a plugin module by this export's name.
+ */
+export const strykerPlugins = [
+  { kind: "Ignore", name: LOG_IGNORER, value: { shouldIgnore: (path) => (isLogLine(path) ? "a log line, which no test has to notice" : undefined) } },
+];
+
+/**
  * The Stryker config for one target. Every setting but the files and the
  * worker count is the same for every target:
+ *   - blanked strings and emptied objects are not planted
+ *     (`EXCLUDED_RULES`), nor is anything in a log line (`strykerPlugins`);
  *   - static mutants are skipped: a change that only runs while a module loads
  *     costs a full restart per mutant and rarely means anything;
  *   - a change counts as caught when any test that imports the file fails
@@ -218,9 +333,11 @@ export function issueTargetsPath(targetsPath, repoRoot) {
 export function strykerConfig(target, outDir, { only, dryRun = false } = {}) {
   return {
     testRunner: "vitest",
-    plugins: ["@stryker-mutator/vitest-runner", "@stryker-mutator/typescript-checker"],
+    plugins: ["@stryker-mutator/vitest-runner", "@stryker-mutator/typescript-checker", fileURLToPath(import.meta.url)],
+    ignorers: [LOG_IGNORER],
     checkers: ["typescript"],
     mutate: only ? [only] : target.mutate,
+    mutator: { excludedMutations: EXCLUDED_RULES },
     ignoreStatic: true,
     dryRunTimeoutMinutes: 60,
     concurrency: target.concurrency ?? 2,
@@ -238,15 +355,8 @@ export function strykerConfig(target, outDir, { only, dryRun = false } = {}) {
 
 // ─── Reading Stryker's report ───────────────────────────────────────────
 
-/** The statuses that are findings, each with the heading it is listed under. */
-export const FINDING_STATUSES = { Survived: "not noticed", NoCoverage: "never run" };
-
-/**
- * Stryker's rules whose not-noticed changes are mostly harmless: a blanked
- * error message, an emptied log or event payload. They are listed apart, not
- * dropped, because a few matter (an error name a caller compares).
- */
-export const PROBABLY_HARMLESS = new Set(["StringLiteral", "ObjectLiteral"]);
+/** The statuses that are findings: a change every test passed with, and a change to a line no test runs. */
+const FINDING_STATUSES = new Set(["Survived", "NoCoverage"]);
 
 /** The text a location spans in `source` (lines and columns start at 1; the end is exclusive). */
 export function sliceSource(source, location) {
@@ -265,23 +375,32 @@ export function oneLine(text, max = 80) {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** A short, stable name for a finding: what changed where, not when or on which line. */
-export function findingKey(file, mutator, original, replacement, occurrence) {
-  const digest = createHash("sha256").update([file, mutator, original, replacement, String(occurrence)].join("\u0000")).digest("hex");
-  return digest.slice(0, 12);
+/** A short, stable name for the parts given, in order. */
+export function findingKey(...parts) {
+  return createHash("sha256").update(parts.map(String).join("\u0000")).digest("hex").slice(0, 12);
 }
 
-/** A `// Stryker disable` comment; group 1 is what it disables, group 2 the reason after a colon. */
-const DISABLE = /\/\/\s*Stryker\s+disable\b(?:\s+next-line)?\s*([^:\n]*?)\s*(?::\s*(.*?))?\s*$/;
+/**
+ * A Stryker disable comment; group 1 is what it disables, group 2 the reason
+ * after a colon. The line form runs to the end of its line; the block form
+ * runs to its closing star-slash and may span lines.
+ */
+const DISABLE_LINE = /\/\/[ \t]*Stryker\s+disable\b(?:\s+next-line)?[ \t]*([^:\n]*?)[ \t]*(?::[ \t]*(.*?))?[ \t]*$/gm;
+const DISABLE_BLOCK = /\/\*[ \t]*Stryker\s+disable\b(?:\s+next-line)?[ \t]*([^:*]*?)[ \t]*(?::[ \t]*([\s\S]*?))?[ \t]*\*\//g;
 
-/** Every `// Stryker disable` comment in `source` that gives no reason, by line. */
+/** Every Stryker disable comment in `source` that gives no reason, by line. */
 export function reasonlessDisables(source) {
   const found = [];
-  source.split("\n").forEach((text, index) => {
-    const match = DISABLE.exec(text);
-    if (match && !(match[2] ?? "").trim()) found.push({ line: index + 1, text: text.trim() });
-  });
-  return found;
+  const collect = (pattern, textOf) => {
+    for (const match of source.matchAll(pattern)) {
+      if ((match[2] ?? "").trim()) continue;
+      const line = source.slice(0, match.index).split("\n").length;
+      found.push({ line, text: textOf(match) });
+    }
+  };
+  collect(DISABLE_LINE, (match) => match[0].trim());
+  collect(DISABLE_BLOCK, (match) => match[0].replace(/\s+/g, " ").trim());
+  return found.sort((a, b) => a.line - b.line);
 }
 
 /** A short hash of a file's content, so a cached confirmation is dropped when the file changes. */
@@ -295,13 +414,19 @@ export function contentHash(source) {
  * `confirmed` maps a finding's confirm key to the confirm step's verdict: true
  * when the change, applied for real, left every related test green; false when
  * a test went red, so Stryker's "not noticed" was wrong and the finding is
- * dropped (counted as `refuted`).
+ * dropped (counted as `refuted`). `judged` counts the changes the tests gave
+ * an answer about: Stryker's report also holds the ones it never planted (an
+ * excluded rule, a static or disabled line) and the ones that do not compile.
+ * `timedOut` names the changes whose tests ran out of time, as `findings`
+ * would: they count as caught, though a slow machine reads the same as a
+ * change that hangs, so they are never a reason to forget an accepted finding.
  */
 export function summarize(report, packageDir, { confirmed = {} } = {}) {
   const counts = { total: 0, killed: 0, survived: 0, refuted: 0, timeout: 0, noCoverage: 0, ignored: 0, errors: 0 };
   const findings = [];
   const reasonless = [];
   const survivedKeys = [];
+  const timedOut = [];
   const testNames = new Map();
   for (const file of Object.values(report.testFiles ?? {})) {
     for (const t of file.tests ?? []) testNames.set(t.id, t.name);
@@ -312,7 +437,10 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
     const source = file.source ?? "";
     const hash = contentHash(source);
     for (const disable of reasonlessDisables(source)) reasonless.push({ path, ...disable });
+    const lines = source.split("\n");
     const seen = new Map();
+    const alike = new Map();
+    const timeouts = [];
     const mutants = [...(file.mutants ?? [])].sort((a, b) => a.location.start.line - b.location.start.line || a.location.start.column - b.location.start.column);
     for (const mutant of mutants) {
       counts.total += 1;
@@ -321,17 +449,19 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
       else if (mutant.status === "NoCoverage") counts.noCoverage += 1;
       else if (mutant.status === "Ignored") counts.ignored += 1;
       else if (mutant.status !== "Survived") counts.errors += 1;
-      // Identical changes are numbered across every mutant, whatever its
-      // status: counting only the findings would hand the first one's name,
-      // and its cached verdict, to the second once a test catches the first.
+      // For the cached verdict, identical changes are numbered across every
+      // mutant, whatever its status: counting only the findings would hand the
+      // first one's verdict to the second once a test catches the first. The
+      // file's content is in the name too, so the numbering never shifts.
       const original = sliceSource(source, mutant.location);
       const replacement = mutant.replacement ?? "";
       const identity = [mutant.mutatorName, original, replacement].join("\u0000");
       const occurrence = seen.get(identity) ?? 0;
       seen.set(identity, occurrence + 1);
-      if (!(mutant.status in FINDING_STATUSES)) continue;
-      const key = findingKey(path, mutant.mutatorName, original, replacement, occurrence);
-      const confirmKey = `${key}@${hash}`;
+      const group = findingKey(path, mutant.mutatorName, (lines[mutant.location.start.line - 1] ?? "").trim(), original, replacement);
+      if (mutant.status === "Timeout") timeouts.push(group);
+      if (!FINDING_STATUSES.has(mutant.status)) continue;
+      const confirmKey = `${findingKey(path, mutant.mutatorName, original, replacement, occurrence)}@${hash}`;
       if (mutant.status === "Survived") {
         survivedKeys.push(confirmKey);
         if (confirmed[confirmKey] === false) {
@@ -340,8 +470,11 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
         }
         counts.survived += 1;
       }
+      const copy = alike.get(group) ?? 0;
+      alike.set(group, copy + 1);
       findings.push({
-        key,
+        key: findingKey(group, copy),
+        group,
         confirmKey,
         status: mutant.status,
         path,
@@ -349,32 +482,36 @@ export function summarize(report, packageDir, { confirmed = {} } = {}) {
         line: mutant.location.start.line,
         location: mutant.location,
         mutator: mutant.mutatorName,
-        harmless: PROBABLY_HARMLESS.has(mutant.mutatorName),
         confirmed: confirmed[confirmKey] === true,
         original,
         replacement,
         tests: (mutant.coveredBy ?? []).map((id) => testNames.get(id) ?? id),
       });
     }
+    // Numbered after the findings on identical lines, whose own numbers stay as they are.
+    for (const group of timeouts) {
+      const copy = alike.get(group) ?? 0;
+      alike.set(group, copy + 1);
+      timedOut.push({ key: findingKey(group, copy), group });
+    }
   }
   const caught = counts.killed + counts.timeout + counts.refuted;
   const judged = caught + counts.survived + counts.noCoverage;
-  return { counts, score: judged === 0 ? undefined : Math.floor((caught / judged) * 1000) / 10, findings, reasonless, survivedKeys };
+  return { counts, judged, score: judged === 0 ? undefined : Math.floor((caught / judged) * 1000) / 10, findings, reasonless, survivedKeys, timedOut };
 }
 
 // ─── The confirm step ───────────────────────────────────────────────────
 
 /**
- * The findings the confirm step must still check: the not-noticed ones in
- * the main list whose verdict is not cached. Stryker compiles every change
- * in at once and switches one on per test run, so code that runs while a
- * module loads (a registry filled at import) is never really changed, and its
- * changes read as not noticed although a test would fail on them: about one
- * finding in ten on the server's authorization code (2026-10-01). The
- * probably-harmless ones are not checked; their section says so.
+ * The findings the confirm step must still check: the not-noticed ones whose
+ * verdict is not cached. Stryker compiles every change in at once and switches
+ * one on per test run, so code that runs while a module loads (a registry
+ * filled at import) is never really changed, and its changes read as not
+ * noticed although a test would fail on them: about one finding in ten on the
+ * server's authorization code (2026-10-01).
  */
 export function toConfirm(summary) {
-  return summary.findings.filter((f) => f.status === "Survived" && !f.harmless && !f.confirmed);
+  return summary.findings.filter((f) => f.status === "Survived" && !f.confirmed);
 }
 
 /** `source` with the text at `location` replaced (lines and columns start at 1; the end is exclusive). */
@@ -586,7 +723,9 @@ const MAX_TEXT = 55_000;
  * The longest body the script writes. GitHub refuses one over 65,536
  * characters, and the hidden list of finding keys grows with the findings, not
  * with what is listed: past this, the keys are left out and marked partial,
- * and the next run reports no week-to-week change rather than a wrong one.
+ * as they are when the page could not list every finding. From a partial
+ * body the next run reports no week-to-week change rather than a wrong one,
+ * and accepts nothing, since nobody saw the whole list.
  */
 export const MAX_BODY = 60_000;
 
@@ -603,6 +742,22 @@ export function targetOfBody(body) {
   return match ? match[1] : undefined;
 }
 
+/** The hidden line that names an issue's priority, from its target's `priority`. */
+export function priorityMarker(priority) {
+  return `<!-- ${MARKER}:priority=${priority} -->`;
+}
+
+/** The priority an issue body's marker names, or undefined for a body that names none (one written before priorities). */
+export function priorityOfBody(body) {
+  const match = new RegExp(`<!-- ${MARKER}:priority=([1-9]) -->`).exec(body ?? "");
+  return match && Object.hasOwn(PRIORITIES, match[1]) ? Number(match[1]) : undefined;
+}
+
+/** An issue body with its target's hidden name taken out, so no later run takes the issue for that target's. */
+export function withoutTarget(body) {
+  return body.replace(new RegExp(`<!-- ${MARKER}:target=[^>]* -->\\n?`), "");
+}
+
 /**
  * The open issues whose target `targets` no longer names: a target removed
  * from the file, or renamed, which no run will rewrite again. A closed one is
@@ -615,15 +770,43 @@ export function orphanedIssues(issues, targets) {
   });
 }
 
+/** A hidden line listing finding keys under `name`, and the keys it lists when read back. */
+const keyList = (name) => ({
+  render: (keys) => `<!-- ${MARKER}:${name}=${keys.join(",")} -->`,
+  read: (body) => {
+    const match = new RegExp(`<!-- ${MARKER}:${name}=([0-9a-f,]*) -->`).exec(body ?? "");
+    return match && match[1] ? match[1].split(",") : [];
+  },
+});
+const LISTED = keyList("keys");
+const ACCEPTED = keyList("accepted");
+const PARTIAL_MARKER = `<!-- ${MARKER}:keys-partial -->`;
+
 /**
- * The finding keys a previous body recorded: none for a body without the
- * marker (a new issue), undefined when the body recorded too many to keep, so
- * no change can be computed against it.
+ * The finding keys a previous body listed: none for a body without the
+ * marker (a new issue), undefined when it did not show them all or recorded
+ * too many to keep, so no change can be computed against it.
  */
 export function keysFromBody(body) {
-  if ((body ?? "").includes(`<!-- ${MARKER}:keys-partial -->`)) return undefined;
-  const match = new RegExp(`<!-- ${MARKER}:keys=([0-9a-f,]*) -->`).exec(body ?? "");
-  return match && match[1] ? match[1].split(",") : [];
+  return (body ?? "").includes(PARTIAL_MARKER) ? undefined : LISTED.read(body);
+}
+
+/**
+ * The findings of this run a person decided to leave, as a set of keys.
+ * `existing` is the target's issue, if it has one. A closed issue adds every
+ * finding its body lists to the ones accepted before it; an open one adds
+ * nothing. Cut to this run's `findings`, so one that went away is forgotten and
+ * is new if it comes back, and to the changes that only `timedOut`, which stay
+ * accepted: no test caught them. Identical findings (one `group`) are accepted
+ * together or not at all: with more of them than were accepted, nothing says
+ * which is the new one.
+ */
+export function acceptedKeys(existing, findings, timedOut = []) {
+  const decided = new Set(ACCEPTED.read(existing?.body));
+  if (existing?.state === "CLOSED") for (const key of keysFromBody(existing.body) ?? []) decided.add(key);
+  const grew = new Set(findings.filter((f) => !decided.has(f.key)).map((f) => f.group));
+  const left = [...findings, ...timedOut.filter((f) => decided.has(f.key))];
+  return new Set(left.filter((f) => !grew.has(f.group)).map((f) => f.key));
 }
 
 /**
@@ -640,8 +823,8 @@ export function codeSpan(text) {
 
 function findingLine(f) {
   const ran = f.tests.length === 0 ? "" : ` -- ran by: ${codeSpan(oneLine(f.tests[0], 70))}${f.tests.length > 1 ? ` and ${f.tests.length - 1} more` : ""}`;
-  const unchecked = f.status === "Survived" && !f.harmless && !f.confirmed ? " (not re-checked)" : "";
-  return `- L${f.line} ${codeSpan(oneLine(f.original, 60))} -> ${codeSpan(oneLine(f.replacement, 60))} (${f.mutator})${ran}${unchecked}`;
+  const note = f.status === "NoCoverage" ? " (no test runs this line)" : f.confirmed ? "" : " (not re-checked)";
+  return `- L${f.line} ${codeSpan(oneLine(f.original, 60))} -> ${codeSpan(oneLine(f.replacement, 60))} (${f.mutator})${ran}${note}`;
 }
 
 /**
@@ -675,26 +858,29 @@ function byFileEntries(findings) {
 
 /**
  * The issue for one target: its title, and a body a person can act on that
- * also carries, hidden, the target's name and this run's finding keys.
+ * also carries, hidden, the target's name, its priority, the keys of the
+ * findings it lists and the keys of the ones a person accepted earlier
+ * (`accepted`), which it counts and does not list. `summary.findings` holds
+ * only the ones to list.
  */
-export function renderIssue({ name, target, check, summary, change, commit, runUrl }) {
-  const notNoticed = summary.findings.filter((f) => f.status === "Survived" && !f.harmless);
-  const harmless = summary.findings.filter((f) => f.status === "Survived" && f.harmless);
-  const neverRun = summary.findings.filter((f) => f.status === "NoCoverage");
-  const title = `Mutation sweep: ${target.title} -- ${notNoticed.length} change${notNoticed.length === 1 ? "" : "s"} no test notices`;
+export function renderIssue({ name, target, check, summary, accepted = [], change, commit, runUrl }) {
+  const findings = summary.findings;
+  const title = `Mutation sweep: ${target.title} -- ${findings.length} change${findings.length === 1 ? "" : "s"} no test notices`;
   const c = summary.counts;
   const facts = [
+    `priority ${target.priority} of ${LOWEST_PRIORITY}: ${PRIORITIES[target.priority]}`,
     runUrl ? `[run](${runUrl})` : undefined,
     commit ? `at \`${commit.slice(0, 9)}\`` : undefined,
-    `${c.killed + c.timeout + c.refuted} of ${c.total} changes caught${summary.score === undefined ? "" : ` (${summary.score}%)`}`,
+    `${c.killed + c.timeout + c.refuted} of ${summary.judged} changes caught${summary.score === undefined ? "" : ` (${summary.score}%)`}`,
     c.refuted > 0 ? `${c.refuted} that Stryker missed were caught on re-check` : undefined,
     change ? `${change.added.length} new and ${change.gone.length} gone since the last run` : undefined,
   ].filter(Boolean);
   const body = [
     targetMarker(name),
-    `The weekly mutation sweep planted ${c.total} small changes, one at a time, in ${target.title} (\`${target.package}\`: ${target.mutate.map((g) => `\`${g}\``).join(", ")}), and ran every test that imports the file. The changes under "Not noticed" were **not noticed**: every one of those tests still passed with the change in place. Each was applied again for real, outside Stryker, with the same result, except those marked "(not re-checked)", which are Stryker's verdict alone.`,
+    priorityMarker(target.priority),
+    `The weekly mutation sweep planted ${summary.judged} small changes, one at a time, in ${target.title} (\`${target.package}\`: ${target.mutate.map((g) => `\`${g}\``).join(", ")}), and ran every test that imports the file. The changes listed here were **not noticed**: every one of those tests still passed with the change in place. Each was applied again for real, outside Stryker, with the same result, except those marked "(not re-checked)", which are Stryker's verdict alone, and those marked "(no test runs this line)", which no test could notice.`,
     "",
-    "A finding is closed by a test that fails when the code is changed that way. When the change truly makes no difference (two ways of writing the same thing), the line above it carries `// Stryker disable next-line <rule>: <why it makes no difference>`, and the reviewer judges the reason. To check a fix locally:",
+    "Where the mistake would matter (it would leak access, lose money or break a promise someone relies on), add a test that fails when the code is changed that way. Leave the rest. **Closing this issue says the rest is not worth a test. It reopens only for a new one.** To check a fix locally:",
     "",
     "```",
     check.replaceAll(TARGET_PLACEHOLDER, name),
@@ -702,30 +888,28 @@ export function renderIssue({ name, target, check, summary, change, commit, runU
     "",
     facts.join(" · "),
   ];
-  const budget = { lines: MAX_LISTED, chars: MAX_TEXT - body.join("\n").length };
-  for (const [heading, group, note] of [
-    [`Not noticed (${notNoticed.length})`, notNoticed, undefined],
-    [`Never run by any test (${neverRun.length})`, neverRun, "No test runs these lines at all, so no change to them can be noticed."],
-    [`Probably harmless: messages and payloads (${harmless.length})`, harmless, "A blanked string or an emptied object that no test noticed: mostly error messages and log or event payloads, listed so the few that matter (an error name a caller compares) are seen. Not re-checked."],
-  ]) {
-    if (group.length === 0) continue;
-    const { lines, taken } = takeWithin(byFileEntries(group), budget);
-    body.push("", `### ${heading}`, ...(note ? ["", note] : []), ...lines);
-    if (taken < group.length) body.push("", `…and ${group.length - taken} more in the run's \`mutation.json\`.`);
+  if (accepted.length > 0) body.push("", `${accepted.length} more ${accepted.length === 1 ? "was" : "were"} left as ${accepted.length === 1 ? "it is" : "they are"} when this issue was closed before, and ${accepted.length === 1 ? "is" : "are"} not listed.`);
+  const hidden = accepted.length > 0 ? `${ACCEPTED.render(accepted)}\n` : "";
+  const budget = { lines: MAX_LISTED, chars: MAX_TEXT - body.join("\n").length - hidden.length };
+  let shownAll = true;
+  if (findings.length > 0) {
+    const { lines, taken } = takeWithin(byFileEntries(findings), budget);
+    shownAll = taken === findings.length;
+    body.push("", `### Not noticed (${findings.length})`, ...lines);
+    if (!shownAll) body.push("", `…and ${findings.length - taken} more in the run's \`mutation.json\`. While some are not shown, closing this issue accepts none of them, and the next run reopens it.`);
   }
   if (summary.reasonless.length > 0) {
     const { lines, taken } = takeWithin(summary.reasonless.map((r) => [`- ${codeSpan(`${r.path}:${r.line}`)} ${codeSpan(oneLine(r.text, 100))}`]), budget);
-    body.push("", `### Disable comments without a reason (${summary.reasonless.length})`, "", ...lines);
+    body.push("", `### Disable comments without a reason (${summary.reasonless.length})`, "", "A reason is always owed, so closing this issue does not accept these.", "", ...lines);
     if (taken < summary.reasonless.length) body.push("", `…and ${summary.reasonless.length - taken} more.`);
   }
-  if (summary.findings.length === 0 && summary.reasonless.length === 0) body.push("", "Every change was caught. This issue closes itself, and reopens if a finding returns.");
-  const keys = `<!-- ${MARKER}:keys=${summary.findings.map((f) => f.key).join(",")} -->`;
-  const text = body.join("\n");
-  const fits = text.length + keys.length + 3 <= MAX_BODY;
-  return { title, body: `${text}\n\n${fits ? keys : `<!-- ${MARKER}:keys-partial -->`}\n` };
+  if (findings.length === 0 && summary.reasonless.length === 0) body.push("", accepted.length > 0 ? "Nothing new. This issue closes itself, and reopens for a new finding." : "Every change was caught. This issue closes itself, and reopens if a finding returns.");
+  const text = `${body.join("\n")}\n\n${hidden}`;
+  const keys = LISTED.render(findings.map((f) => f.key));
+  return { title, body: `${text}${shownAll && text.length + keys.length + 1 <= MAX_BODY ? keys : PARTIAL_MARKER}\n` };
 }
 
-/** Whether a target's run left anything for a person to do. */
+/** Whether a target's run left anything for a person to do: a finding to list, or a disable comment with no reason. */
 export function hasWork(summary) {
   return summary.findings.length > 0 || summary.reasonless.length > 0;
 }
@@ -734,8 +918,10 @@ export function hasWork(summary) {
  * What to do with a target's issue: `existing` is the open or closed issue
  * that carries its marker, if any. Returns the gh calls to make, in order, as
  * argument lists (the body is passed as a file, `{body}` in an argument).
+ * `accepted` is how many findings a person left earlier, which decides only
+ * what a closing issue is told.
  */
-export function publishPlan({ repo, existing, rendered, work, change }) {
+export function publishPlan({ repo, existing, rendered, work, change, accepted = 0 }) {
   if (!existing) {
     if (!work) return [];
     return [["issue", "create", "--repo", repo, "--label", LABEL, "--title", rendered.title, "--body-file", "{body}"]];
@@ -749,7 +935,7 @@ export function publishPlan({ repo, existing, rendered, work, change }) {
   if (moved && (work || open)) {
     calls.push(["issue", "comment", number, "--repo", repo, "--body", `${change.added.length} new and ${change.gone.length} gone since the last run.`]);
   }
-  if (!work && open) calls.push(["issue", "close", number, "--repo", repo, "--comment", "Every change was caught this run."]);
+  if (!work && open) calls.push(["issue", "close", number, "--repo", repo, "--comment", accepted > 0 ? `Nothing new is left: the other ${accepted} ${accepted === 1 ? "was" : "were"} left as ${accepted === 1 ? "it is" : "they are"} when this issue was closed before.` : "Every change was caught this run."]);
   return calls;
 }
 
@@ -1011,11 +1197,23 @@ function listTargets(opts) {
 }
 
 /** What a closed orphan's issue is told. */
-const ORPHAN_COMMENT = "Its target is no longer in the targets file, so the sweep will not rewrite this issue again.";
+const ORPHAN_COMMENT = "Its target is no longer in the targets file, so the sweep will not rewrite this issue again. If the target comes back, it starts a fresh issue.";
 
 function previousIssues(repo) {
   const listed = JSON.parse(gh(["issue", "list", "--repo", repo, "--label", LABEL, "--state", "all", "--limit", "200", "--json", "number,state,body"]));
   return listed;
+}
+
+/** Runs `gh` calls whose `{body}` argument is a file holding `body`. */
+function ghWithBody(calls, body) {
+  const dir = mkdtempSync(join(tmpdir(), "mutation-sweep-"));
+  try {
+    const file = join(dir, "body.md");
+    writeFileSync(file, body);
+    for (const call of calls) gh(call.map((a) => (a === "{body}" ? file : a)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function report(opts) {
@@ -1035,37 +1233,36 @@ function report(opts) {
   const out = [];
   for (const run of runs) {
     const target = targets[run.target];
-    const summary = summarize(run.report, target.package, { confirmed: run.confirmed });
+    const all = summarize(run.report, target.package, { confirmed: run.confirmed });
     const existing = issues.find((i) => (i.body ?? "").includes(targetMarker(run.target)));
+    const left = acceptedKeys(existing, all.findings, all.timedOut);
+    const accepted = [...left];
+    const summary = { ...all, findings: all.findings.filter((f) => !left.has(f.key)) };
     const previousKeys = keysFromBody(existing?.body);
-    const change = existing && previousKeys ? compareRuns(previousKeys, summary.findings.map((f) => f.key)) : undefined;
-    const rendered = renderIssue({ name: run.target, target, check, summary, change, commit: run.commit, runUrl: opts.runUrl });
-    out.push({ target: run.target, summary, rendered });
+    const change = existing && previousKeys ? compareRuns(previousKeys.filter((k) => !left.has(k)), summary.findings.map((f) => f.key)) : undefined;
+    const rendered = renderIssue({ name: run.target, target, check, summary, accepted, change, commit: run.commit, runUrl: opts.runUrl });
+    out.push({ target: run.target, summary, accepted, rendered });
     if (opts.publish && !run.only) {
-      const bodyDir = mkdtempSync(join(tmpdir(), "mutation-sweep-"));
-      try {
-        const bodyFile = join(bodyDir, "body.md");
-        writeFileSync(bodyFile, rendered.body);
-        for (const call of publishPlan({ repo: opts.repo, existing, rendered, work: hasWork(summary), change: change ?? { added: [], gone: [] } })) {
-          gh(call.map((a) => (a === "{body}" ? bodyFile : a)));
-        }
-      } finally {
-        rmSync(bodyDir, { recursive: true, force: true });
-      }
+      ghWithBody(publishPlan({ repo: opts.repo, existing, rendered, work: hasWork(summary), change: change ?? { added: [], gone: [] }, accepted: accepted.length }), rendered.body);
     }
   }
   if (opts.publish && runs.some((run) => !run.only)) {
     for (const orphan of orphanedIssues(issues, targets)) {
-      gh(["issue", "close", String(orphan.number), "--repo", opts.repo, "--comment", ORPHAN_COMMENT]);
+      const number = String(orphan.number);
+      // The edit comes first: should the close then fail, the issue is left open for a person to see.
+      ghWithBody([
+        ["issue", "edit", number, "--repo", opts.repo, "--body-file", "{body}"],
+        ["issue", "close", number, "--repo", opts.repo, "--comment", ORPHAN_COMMENT],
+      ], withoutTarget(orphan.body));
       console.log(`• closed #${orphan.number}: its target, ${targetOfBody(orphan.body)}, is no longer in ${opts.targets}`);
     }
   }
   if (opts.json) {
-    console.log(JSON.stringify(out.map(({ target, summary }) => ({ target, ...summary })), null, 2));
+    console.log(JSON.stringify(out.map(({ target, summary, accepted }) => ({ target, ...summary, accepted })), null, 2));
   } else {
-    for (const { target, summary, rendered } of out) {
+    for (const { target, summary, accepted, rendered } of out) {
       const c = summary.counts;
-      console.log(`• ${target}: ${c.total} changes, ${c.killed + c.timeout + c.refuted} caught (${c.refuted} on re-check), ${c.survived} not noticed, ${c.noCoverage} never run, ${summary.reasonless.length} reasonless disable(s)${summary.score === undefined ? "" : ` (${summary.score}%)`}`);
+      console.log(`• ${target}: ${summary.judged} changes, ${c.killed + c.timeout + c.refuted} caught (${c.refuted} on re-check), ${c.survived} not noticed, ${c.noCoverage} never run, ${accepted.length} of those left earlier, ${summary.reasonless.length} reasonless disable(s)${summary.score === undefined ? "" : ` (${summary.score}%)`}`);
       if (!opts.publish) console.log(`\n${rendered.title}\n\n${rendered.body}`);
     }
   }

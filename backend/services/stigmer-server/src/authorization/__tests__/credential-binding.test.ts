@@ -4,7 +4,8 @@
  *
  * What it pins:
  *   - an unbound caller is never read for and gets the inner answer byte
- *     for byte, on every decorator;
+ *     for byte, on every decorator; the list scope hands the inner scope
+ *     the caller's own array and runs no binding rule per candidate;
  *   - every scope class: the organization itself (by id), an
  *     organization-scoped row and a parent-scoped execution (by the row's
  *     organization), an owner-only kind and an unscoped one (inside);
@@ -12,8 +13,10 @@
  *   - the one admitted path and its limits: a blueprint the bound
  *     organization's own parent shares at visibility_child_orgs, for a read
  *     or run permission, and refusals for an org-visible blueprint, another parent's
- *     shared blueprint, a bound organization with no parent and an edit
- *     permission;
+ *     shared blueprint, a bound organization with no parent, a shared
+ *     blueprint that names no organization, and an edit permission;
+ *   - an unlimited API key costs a bound caller its own row and no
+ *     organization read;
  *   - a parent's children: a credential bound to the parent reaches a
  *     child and its rows, keys and service accounts for any permission
  *     (the inner driver decides as the account's role allows), never
@@ -28,8 +31,8 @@
  *     there, never from the store;
  *   - the list scope drops candidates by their facts (and, for a shared
  *     blueprint, the bound organization's parent), the enumeration
- *     narrows by each id's row, and the directory answers the bound
- *     organization alone;
+ *     narrows by each id's row, at most one read batch (16) in flight at
+ *     a time, and the directory answers the bound organization alone;
  *   - the deleting rule's decision seat, for every caller: an
  *     organization being deleted, and any row whose organization is, is
  *     not found before the inner driver is asked (a per-resource owner
@@ -38,9 +41,14 @@
  *     cost: while nothing is being deleted, an unbound by-id check reads
  *     the deletion table once per request and no row; while something is,
  *     it reads the target's row too, once per request; a check with
- *     nothing to read reads nothing; a deletion table that cannot be read answers
+ *     nothing to read reads nothing, an owner-only kind and an undeclared
+ *     one included; a deletion table that cannot be read answers
  *     unavailable; an enumeration of organizations drops a deleting one by
- *     its id alone.
+ *     its id alone, and a list of organizations by each entry's own id;
+ *     while nothing is being deleted the enumeration asks nothing per id;
+ *     while something is, it reads at most one batch (16) of rows at a
+ *     time; a caller bound to a deleting organization gets no organization
+ *     from a directory that answers every organization.
  */
 import type { Message } from "@bufbuild/protobuf";
 import { create } from "@bufbuild/protobuf";
@@ -56,6 +64,7 @@ import type { Grant } from "@stigmer/apis/ai/stigmer/iam/grant/v1/api_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
 import type { Authorizer, AuthzCheck } from "../../extensions/authorizer.js";
+import type { BindingTarget } from "../../extensions/credential-binding.js";
 import type { CallerIdentity } from "../../extensions/identity.js";
 import { SERVICE_ACCOUNT_CALLER_CLASS } from "../../extensions/identity.js";
 import type {
@@ -64,6 +73,8 @@ import type {
 } from "../../extensions/list-read-scope.js";
 import type { OrganizationDirectory } from "../../extensions/organization-directory.js";
 import { ALL_ORGANIZATIONS } from "../../extensions/organization-directory.js";
+import type { RowAuthorizationFacts } from "../../extensions/resource-authorization.js";
+import type { ResourceRowReader } from "../../extensions/resource-row-reader.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 import {
@@ -73,7 +84,10 @@ import {
   bindOrganizationDirectory,
   newCredentialBinding,
 } from "../credential-binding.js";
-import type { CredentialBindingDeps } from "../credential-binding.js";
+import type {
+  ComposedCredentialBinding,
+  CredentialBindingDeps,
+} from "../credential-binding.js";
 import { newOrganizationLifecycle } from "../../domain/organization/lifecycle.js";
 import { fixtureRow, storedDeclaration } from "./support.js";
 
@@ -316,7 +330,12 @@ describe("the rule, for a caller bound to one organization", () => {
       });
     expect(await verdictOf("key_a")).toBe("inside");
     expect(await verdictOf("key_b")).toBe("outside");
+    const before = f.reads.length;
     expect(await verdictOf("key_everywhere")).toBe("outside");
+    expect(
+      f.reads.slice(before),
+      "an unlimited key costs its own row and no organization read",
+    ).toEqual([`${ApiResourceKind.api_key}:key_everywhere`]);
     expect(await verdictOf("key_missing")).toBe("missing");
   });
 
@@ -404,6 +423,9 @@ describe("the rule, for a caller bound to one organization", () => {
       row("agent", "agt_beta_shared", BETA, {
         visibility: ApiResourceVisibility.visibility_child_orgs,
       }),
+      row("agent", "agt_orgless_shared", "", {
+        visibility: ApiResourceVisibility.visibility_child_orgs,
+      }),
     ]);
     const binding = newCredentialBinding(f.deps);
     expect(
@@ -413,6 +435,22 @@ describe("the rule, for a caller bound to one organization", () => {
         permission: VIEW,
       }),
     ).toBe("outside");
+    // GAMMA's parent is "", and a row that names no organization is no
+    // parent's share: "no parent" never matches "no organization".
+    expect(
+      await binding.verdict(boundTo(GAMMA), {
+        kind: ApiResourceKind.agent,
+        id: "agt_orgless_shared",
+        permission: VIEW,
+      }),
+    ).toBe("outside");
+    expect(
+      await binding.keepsEntry(
+        boundTo(GAMMA),
+        ApiResourceKind.agent,
+        entry("agt_orgless_shared", "", ApiResourceVisibility.visibility_child_orgs),
+      ),
+    ).toBe(false);
     // GAMMA has no parent, so BETA's shared agent is not GAMMA's to reach.
     expect(
       await binding.verdict(boundTo(GAMMA), {
@@ -669,6 +707,55 @@ function recordingAuthorizer(): Authorizer & { checks: AuthzCheck[] } {
   };
 }
 
+/**
+ * The binding, counting how often the list scope asks it per candidate
+ * (`keepsEntry`) and per id (`deleting`): the decorators' fast paths change
+ * no answer and no read, only how much of this work runs.
+ */
+function countingBinding(binding: ComposedCredentialBinding): ComposedCredentialBinding & {
+  calls: { keepsEntry: number; deleting: number };
+} {
+  const calls = { keepsEntry: 0, deleting: 0 };
+  return {
+    ...binding,
+    calls,
+    keepsEntry(caller: CallerIdentity, kind: ApiResourceKind, candidate: RowAuthorizationFacts) {
+      calls.keepsEntry += 1;
+      return binding.keepsEntry(caller, kind, candidate);
+    },
+    deleting(caller: CallerIdentity, target: BindingTarget) {
+      calls.deleting += 1;
+      return binding.deleting(caller, target);
+    },
+  };
+}
+
+/**
+ * A unit's row reader that records the most reads in flight at once. Each
+ * read answers on a later timer turn, so every read a batch starts is in
+ * flight before the first one ends.
+ */
+function peakReader(
+  rows: ReadonlyArray<{ id: string; row: Message }>,
+): ResourceRowReader & { peak(): number } {
+  const byId = new Map(rows.map((r) => [r.id, r.row]));
+  let inFlight = 0;
+  let peak = 0;
+  return {
+    peak: () => peak,
+    findById(id) {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          inFlight -= 1;
+          resolve(byId.get(id));
+        }, 0);
+      });
+    },
+  };
+}
+
 describe("bindAuthorizer", () => {
   const f = fixture([
     row("session", "ses_a", ALPHA),
@@ -738,16 +825,20 @@ function entry(
 describe("bindListReadScope", () => {
   function recordingScope(): ListReadScope & {
     offered: string[][];
+    received: ReadonlyArray<ListEntryMeta>[];
   } {
     const offered: string[][] = [];
+    const received: ReadonlyArray<ListEntryMeta>[] = [];
     return {
       offered,
+      received,
       authorizedResourceIds: () =>
         Promise.resolve(
           new Set(["agt_a", "agt_b", "agt_shared", "agt_gamma_shared"]),
         ),
       restrictListEntries(_caller, _kind, entries) {
         offered.push(entries.map((e) => e.id));
+        received.push(entries);
         return Promise.resolve(new Set(entries.map((e) => e.id)));
       },
     };
@@ -772,6 +863,19 @@ describe("bindListReadScope", () => {
       entry("agt_b", BETA),
     ]);
     expect(inner.offered).toEqual([["agt_a", "agt_b"]]);
+  });
+
+  it("asks an unbound caller's binding nothing per candidate while nothing is being deleted, and hands the inner scope the caller's own list", async () => {
+    const inner = recordingScope();
+    const binding = countingBinding(newCredentialBinding(f.deps));
+    const scope = bindListReadScope(inner, binding);
+    const candidates = [entry("agt_a", ALPHA), entry("agt_b", BETA)];
+    await scope.restrictListEntries(unbound, ApiResourceKind.agent, candidates);
+    expect(inner.received[0], "no filtered copy when nothing is deleting").toBe(candidates);
+    expect(
+      (await scope.authorizedResourceIds(unbound, ApiResourceKind.agent)).size,
+    ).toBe(4);
+    expect(binding.calls).toEqual({ keepsEntry: 0, deleting: 0 });
   });
 
   it("drops a bound caller's candidates outside its organizations, keeping its parent's shared blueprints for the inner scope, with one read of each organization the candidates name", async () => {
@@ -815,6 +919,26 @@ describe("bindListReadScope", () => {
         .map((r) => r.id)
         .sort(),
     );
+  });
+
+  it("reads an enumeration's rows one batch of 16 at a time, never all at once", async () => {
+    const rows = Array.from({ length: 40 }, (_, i) =>
+      row("session", `ses_${i}`, i % 2 === 0 ? ALPHA : BETA),
+    );
+    const reader = peakReader(rows);
+    const binding = newCredentialBinding(
+      fixture([...ORGANIZATIONS], {
+        readers: new Map([[ApiResourceKind.session, reader]]),
+      }).deps,
+    );
+    const kept = await binding.narrowIds(
+      boundTo(ALPHA),
+      ApiResourceKind.session,
+      new Set(rows.map((r) => r.id)),
+      VIEW,
+    );
+    expect(kept.size).toBe(20);
+    expect(reader.peak()).toBeLessThanOrEqual(16);
   });
 
   it("narrows the enumeration by each id's row", async () => {
@@ -972,10 +1096,27 @@ describe("the deleting rule's decision seat", () => {
         })
       ).kind,
     ).toBe("allow");
+    // An owner-only kind has a schema, so a read of it would reach the
+    // store; an undeclared kind has no scope to ask about at all.
+    for (const resourceKind of [
+      ApiResourceKind.identity_account,
+      ApiResourceKind.api_resource_kind_unknown,
+    ]) {
+      expect(
+        (
+          await bound.authorize(unbound, {
+            permission: IamPermission.can_view,
+            resourceKind,
+            resourceId: "x",
+          })
+        ).kind,
+        ApiResourceKind[resourceKind],
+      ).toBe("allow");
+    }
     expect(f.reads, "no row read for a kind no organization owns").toEqual([]);
     expect((await bound.authorize(unbound, sessionCheck("ses_gone"))).kind).toBe("allow");
     expect(f.reads).toEqual([`${ApiResourceKind.session}:ses_gone`]);
-    expect(inner.checks, "the inner driver answers both").toHaveLength(2);
+    expect(inner.checks, "the inner driver answers every one").toHaveLength(4);
   });
 
   it("drops a deleting organization's candidates from lists and the organization from the directory", async () => {
@@ -1002,6 +1143,12 @@ describe("the deleting rule's decision seat", () => {
       entry("agt_b", BETA),
     ]);
     expect(offered).toEqual([["agt_a"]]);
+    // An organization's entry names no organization: it is dropped by its own id.
+    await scope.restrictListEntries(unbound, ApiResourceKind.organization, [
+      entry(ALPHA, ""),
+      entry(BETA, ""),
+    ]);
+    expect(offered[1]).toEqual([ALPHA]);
     expect([
       ...(await scope.authorizedResourceIds(unbound, ApiResourceKind.agent)),
     ]).toEqual(["agt_a"]);
@@ -1013,6 +1160,34 @@ describe("the deleting rule's decision seat", () => {
     );
     expect(await directory.listMyOrganizationIds(unbound)).toEqual([ALPHA]);
     expect(await directory.listMyOrganizationIds(boundTo(BETA))).toEqual([]);
+    const everyOrganization = bindOrganizationDirectory(
+      { listMyOrganizationIds: () => Promise.resolve(ALL_ORGANIZATIONS) },
+      lifecycle(reads),
+    );
+    expect(await everyOrganization.listMyOrganizationIds(boundTo(BETA))).toEqual([]);
+    expect(await everyOrganization.listMyOrganizationIds(boundTo(ALPHA))).toEqual([ALPHA]);
+  });
+
+  it("reads the rows of a deleting enumeration one batch of 16 at a time, never all at once", async () => {
+    const rows = Array.from({ length: 40 }, (_, i) =>
+      row("session", `ses_${i}`, i % 2 === 0 ? ALPHA : BETA),
+    );
+    const reader = peakReader(rows);
+    const f = fixture([], { readers: new Map([[ApiResourceKind.session, reader]]) });
+    const reads: string[] = [];
+    // The composition hands the binding and the scope one lifecycle.
+    const shared = lifecycle(reads);
+    const scope = bindListReadScope(
+      {
+        authorizedResourceIds: () => Promise.resolve(new Set(rows.map((r) => r.id))),
+        restrictListEntries: () => Promise.resolve(new Set<string>()),
+      },
+      newCredentialBinding({ ...f.deps, lifecycle: shared }),
+      shared,
+    );
+    const live = await scope.authorizedResourceIds(unbound, ApiResourceKind.session);
+    expect(live.size).toBe(20);
+    expect(reader.peak()).toBeLessThanOrEqual(16);
   });
 
   it("answers unavailable when the deletion table cannot be read, never a pass", async () => {
@@ -1035,18 +1210,22 @@ describe("the deleting rule's decision seat", () => {
   it("drops a deleting organization from an enumeration of organizations without reading its row", async () => {
     const f = fixture([]);
     const reads: string[] = [];
+    const binding = countingBinding(
+      newCredentialBinding({ ...f.deps, lifecycle: lifecycle(reads) }),
+    );
     const scope = bindListReadScope(
       {
         authorizedResourceIds: () => Promise.resolve(new Set([ALPHA, BETA])),
         restrictListEntries: () => Promise.resolve(new Set<string>()),
       },
-      newCredentialBinding({ ...f.deps, lifecycle: lifecycle(reads) }),
+      binding,
       lifecycle(reads),
     );
     expect([
       ...(await scope.authorizedResourceIds(unbound, ApiResourceKind.organization)),
     ]).toEqual([ALPHA]);
     expect(f.reads).toEqual([]);
+    expect(binding.calls.deleting, "an organization is dropped by its id, never asked per id").toBe(0);
   });
 });
 

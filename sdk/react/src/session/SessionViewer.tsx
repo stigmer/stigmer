@@ -65,8 +65,8 @@ import { useSessionGivenFiles } from "./useSessionGivenFiles.js";
 import { useCustomToolUseCallback, type OnCustomToolUse } from "./useCustomToolUseCallback.js";
 import { useCustomToolAnswers } from "../run/CustomToolAnswerContext.js";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import type { SessionAudience } from "./audience.js";
-import { showsRunScores } from "./audience.js";
+import type { ComposerControls, SessionAudience } from "./audience.js";
+import { composerControls, sessionChrome, showsRunScores } from "./audience.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { Button } from "../button/Button.js";
 import { FailureHelpLine } from "../help/HelpLink.js";
@@ -153,8 +153,9 @@ export interface SessionViewerProps {
    * configuration in both the composer and the
    * inspector's Setup tab — for product-embedded chat where the agent
    * is configured upstream by the platform. The model selector,
-   * interaction mode, file uploads, and workspace picker remain; the
-   * harness is the session's own, never offered here.
+   * interaction mode, file uploads, workspace picker and run settings
+   * remain unless the host hides them; the harness is the session's own,
+   * never offered here.
    *
    * `"guest"` (anonymous visitor with a guest token) is pure chat: it
    * additionally hides the model/mode pickers, file uploads, the
@@ -217,6 +218,29 @@ export interface SessionViewerProps {
    */
   readonly showInteractionModePicker?: boolean;
   /**
+   * Whether the composer offers the agent's folders and repositories, where
+   * the audience allows them. `false` hides the workspace picker, for a host
+   * that wants a bare chat; a guest never has it.
+   * @default true
+   */
+  readonly enableWorkspace?: boolean;
+  /**
+   * Whether the composer takes files: attach, paste and drop, where the
+   * audience allows them. `false` hides the attach button and ignores a
+   * pasted or dropped file; a guest never has them.
+   * @default true
+   */
+  readonly enableFiles?: boolean;
+  /**
+   * Whether the composer's configure menu offers the Run settings row, where
+   * the audience allows it. `false` hides the row, for a host that wants a
+   * bare chat; the menu still opens while the agent needs the person's
+   * answers to its setup, so hiding run settings never blocks it. A guest
+   * never has the row.
+   * @default true
+   */
+  readonly showRunSettings?: boolean;
+  /**
    * The builder mode: the explorer, editor tabs, search, Changes and Files
    * beside the conversation, with the chip that opens them. The console
    * and the desktop app pass `<SessionInspector />`; an embed passes
@@ -256,11 +280,27 @@ export interface SessionViewerProps {
    * for every audience, so wherever a conversation can be viewed its
    * transcript stays reachable. The export carries only
    * what the current caller can already read (`can_view`-scoped). Hosts
-   * that own their export surface (or inert demo scenes) opt out.
+   * that own their export surface (or inert demo scenes) opt out, as does
+   * an app showing a conversation to its own customers.
    *
    * @default true
    */
   readonly transcriptExport?: boolean;
+  /**
+   * Whether the conversation's summary shows above the thread: its title,
+   * the status pill ("Done · 7s") and the facts after it. `false` hides it,
+   * for an app whose users see a conversation rather than a run; the thread
+   * still says when the agent works or waits (stigmer/stigmer#3628).
+   * @default true
+   */
+  readonly showSessionSummary?: boolean;
+  /**
+   * Whether a finished answer is followed by the "How it got there" line
+   * that opens to its steps. `false` hides the line; a host's own tool cards
+   * still show (stigmer/stigmer#3628).
+   * @default true
+   */
+  readonly showWorkingSteps?: boolean;
   /**
    * Host-injected access management control (e.g. the Console's
    * `ManageAccessButton` with its own permission gating), rendered in the
@@ -293,6 +333,17 @@ export interface SessionViewerProps {
    * the inner {@link MessageThread} (see its `messageActions`).
    */
   readonly messageActions?: (message: MessageInfo) => readonly MessageAction[];
+  /**
+   * Opens an eval run in the host, where the test made from an answer says
+   * "See the run" — forwarded to the inner {@link MessageThread}. Absent,
+   * the test's state is words with no link.
+   */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /**
+   * Opens a run in the host, from each try of the test made from an answer
+   * — forwarded to the inner {@link MessageThread}. Absent, a try is words.
+   */
+  readonly onNavigateToRun?: (runId: string) => void;
   /**
    * Hears each call of the app's own tools (the session's `custom_tools`)
    * that waits for the app's answer, for a host that answers it outside the
@@ -362,17 +413,24 @@ export function SessionViewer({
   accountDefaults,
   showModelSelector = true,
   showInteractionModePicker,
+  enableWorkspace,
+  enableFiles,
+  showRunSettings,
   inspector,
   modelsHubHref = DEFAULT_MODELS_HUB_HREF,
   routineHref,
   agentHref,
   headerActions,
-  transcriptExport = true,
+  transcriptExport,
+  showSessionSummary,
+  showWorkingSteps,
   accessSlot,
   nextStep,
   onApplied,
   threadSlots,
   messageActions,
+  onOpenEvalRun,
+  onNavigateToRun,
   onCustomToolUse,
   className,
 }: SessionViewerProps) {
@@ -398,13 +456,25 @@ export function SessionViewer({
   // turns there (stigmer/stigmer#1580).
   const org = conv.org;
   const isGuest = audience === "guest";
+  // What the composer offers beside its box and Send: the audience's
+  // preset, from which the host's switches can only take away.
+  const controls = composerControls(audience, {
+    interactionModePicker: showInteractionModePicker,
+    modelSelector: showModelSelector,
+    workspace: enableWorkspace,
+    files: enableFiles,
+    runSettings: showRunSettings,
+  });
+  // What the view draws around the messages: the audience's preset, from
+  // which the host's switches can only take away.
+  const chrome = sessionChrome(audience, {
+    summary: showSessionSummary,
+    transcriptExport,
+    workingSteps: showWorkingSteps,
+  });
   // A pinned model makes the picker a dead control (the pin wins over any
-  // choice it could offer), so the pin forces it hidden; the guest strip
-  // and the host's explicit opt-out compose with it.
-  const modelSelectorVisible =
-    showModelSelector && !isGuest && runConfig?.modelName === undefined;
-  // The mode toggle: the host may turn it off, never on for a guest.
-  const modePickerVisible = !isGuest && (showInteractionModePicker ?? true);
+  // choice it could offer), so the pin forces it hidden.
+  const modelSelectorVisible = controls.modelSelector && runConfig?.modelName === undefined;
   // Channel-originated sessions (Slack/WhatsApp conversations owned by the
   // channel runtime) are read-only for every console caller — the server
   // grants channel viewers can_view without can_create_run_in — so the
@@ -785,10 +855,10 @@ export function SessionViewer({
             defaultModelId={modelId}
             agentRunDefaults={flow.agentRunDefaults}
             interactionMode={interactionMode}
-            showInteractionModePicker={modePickerVisible}
+            showInteractionModePicker={controls.interactionModePicker}
             showModelSelector={modelSelectorVisible}
-            enableFiles={!isGuest}
-            workspace={isGuest ? undefined : flow.workspace}
+            enableFiles={controls.files}
+            workspace={controls.workspace ? flow.workspace : undefined}
             agentRef={flow.agentRef}
             lockAgent={isCurated}
             className={cn("stg:py-3", THREAD_GUTTER_CLASS)}
@@ -804,15 +874,18 @@ export function SessionViewer({
   // on the title's line (SessionSummary). A viewer without an inspector (an
   // embed, or a guest) has no toggle: it is simply absent. Access and the
   // transcript export are header actions for every viewer, inspector or
-  // not.
-  const headerCorner = (
+  // not. A corner with nothing in it is no corner (undefined), so a view
+  // that hides the summary and the export draws no empty row above the
+  // thread.
+  // Observers cannot manage access (no can_grant_access / can_view_access on
+  // a channel session): withheld rather than left to fail server-side.
+  const cornerAccess = isObserver ? undefined : accessSlot;
+  const hasCorner = headerActions != null || cornerAccess != null || chrome.transcriptExport || panelEnabled;
+  const headerCorner = hasCorner ? (
     <>
       {headerActions}
-      {/* Observers cannot manage access (no can_grant_access /
-          can_view_access on a channel session): withheld rather than
-          left to fail server-side. */}
-      {!isObserver && accessSlot}
-      {transcriptExport && <TranscriptExportMenu sessionId={sessionId} />}
+      {cornerAccess}
+      {chrome.transcriptExport && <TranscriptExportMenu sessionId={sessionId} />}
       {panelEnabled && (
         <SessionPanelChip
           isOpen={panel.isOpen}
@@ -821,12 +894,12 @@ export function SessionViewer({
         />
       )}
     </>
-  );
+  ) : undefined;
   // They ride the conversation's title row once it has one, so they stay
   // with the conversation column and never cover the thread or the
   // inspector (stigmer#2709, #2726); before that, the layout gives them a
   // row of their own.
-  const summaryShows = conv.session !== null && conv.turns.length > 0;
+  const summaryShows = chrome.summary && conv.session !== null && conv.turns.length > 0;
 
   return (
     <OutputFileContext.Provider value={outputFileOpener}>
@@ -863,10 +936,12 @@ export function SessionViewer({
           isParticipant={isParticipant}
           creatorName={creatorName}
           runScores={runScores}
+          controls={controls}
           modelSelectorVisible={modelSelectorVisible}
-          modePickerVisible={modePickerVisible}
           threadSlots={threadSlots}
           messageActions={messageActions}
+          onOpenEvalRun={onOpenEvalRun}
+          onNavigateToRun={onNavigateToRun}
           files={files}
           onOpenOutputFile={handleOpenOutputFile}
           canOpenTurnChange={canOpenTurnChange}
@@ -875,6 +950,9 @@ export function SessionViewer({
           routineHref={routineHref}
           agentHref={agentHref}
           summaryActions={summaryShows ? headerCorner : undefined}
+          showSummary={chrome.summary}
+          showWorkingSteps={chrome.workingSteps}
+          audience={audience}
           nextStep={nextStep}
         />
       }
@@ -990,17 +1068,20 @@ interface ConversationColumnProps {
   readonly creatorName: string;
   /** Whether the thread shows run scores (thumbs and run-health flags). */
   readonly runScores: boolean;
+  /** What the composer offers beside its box and Send: the audience's preset after the host's switches. */
+  readonly controls: ComposerControls;
   /**
-   * Whether the composer offers the model picker — the composed result
-   * of the host's `showModelSelector`, the guest strip, and a
-   * `runConfig` model pin (a pinned model makes the picker a dead
-   * control, so the pin forces it hidden).
+   * Whether the composer offers the model picker — the composer's
+   * `modelSelector` control, hidden too by a `runConfig` model pin (a
+   * pinned model makes the picker a dead control).
    */
   readonly modelSelectorVisible: boolean;
-  /** Whether the composer offers the mode toggle: the host's `showInteractionModePicker`, never for a guest. */
-  readonly modePickerVisible: boolean;
   readonly threadSlots?: MessageThreadSlots;
   readonly messageActions?: (message: MessageInfo) => readonly MessageAction[];
+  /** Opens an eval run in the host (`SessionViewer`'s `onOpenEvalRun`). */
+  readonly onOpenEvalRun?: (agentId: string, evalRunId: string) => void;
+  /** Opens a run in the host (`SessionViewer`'s `onNavigateToRun`). */
+  readonly onNavigateToRun?: (runId: string) => void;
   readonly files: readonly StigmerFile[];
   /** Opens a File a turn returned, in place. */
   readonly onOpenOutputFile: (file: StigmerFile) => void;
@@ -1013,6 +1094,12 @@ interface ConversationColumnProps {
   readonly agentHref?: (agent: SessionAgentRef) => string;
   /** The header's controls, drawn on the summary's title row. */
   readonly summaryActions?: ReactNode;
+  /** Whether the summary shows above the thread ({@link SessionViewerProps.showSessionSummary}). */
+  readonly showSummary: boolean;
+  /** Whether a finished answer has its "How it got there" line ({@link SessionViewerProps.showWorkingSteps}). */
+  readonly showWorkingSteps: boolean;
+  /** Who is reading: a refusal for a missing model key speaks to them. */
+  readonly audience: SessionAudience;
   /** The host's next step, drawn under a settled turn (see {@link SessionViewerProps.nextStep}). */
   readonly nextStep?: (session: SessionNextStepContext) => ReactNode;
 }
@@ -1056,10 +1143,12 @@ const ConversationColumn = memo(function ConversationColumn({
   isParticipant,
   creatorName,
   runScores,
+  controls,
   modelSelectorVisible,
-  modePickerVisible,
   threadSlots,
   messageActions,
+  onOpenEvalRun,
+  onNavigateToRun,
   files,
   onOpenOutputFile,
   canOpenTurnChange,
@@ -1068,18 +1157,22 @@ const ConversationColumn = memo(function ConversationColumn({
   routineHref,
   agentHref,
   summaryActions,
+  showSummary,
+  showWorkingSteps,
+  audience,
   nextStep,
 }: ConversationColumnProps) {
   const { conv } = flow;
   useReportChatActivity(conv.activeTurn, conv.turns.at(-1), files);
   // How the next turn runs, in the composer's configure menu: never a
-  // guest's (the share policy owns its run), and the auto-approve switch
-  // only for the conversation's owners.
+  // guest's (the share policy owns its run), nor offered where the host
+  // hides it, and the auto-approve switch only for the conversation's
+  // owners.
   const runSettingsRow = useRunSettings(flow, !isParticipant, isCurated);
   // The owner by name for a waiting step; unnamed, the step says "the owner".
   const creator = conv.session?.status?.audit?.specAudit?.createdBy;
   const approverName = creator?.displayName || creator?.email || undefined;
-  const extraSettings = useMemo(() => (isGuest ? undefined : [runSettingsRow]), [isGuest, runSettingsRow]);
+  const extraSettings = useMemo(() => (controls.runSettings ? [runSettingsRow] : undefined), [controls.runSettings, runSettingsRow]);
 
   // Each ended turn closes with what it produced, from the conversation's
   // Files and the turn's own run. Its changed files are the one place a
@@ -1244,7 +1337,7 @@ const ConversationColumn = memo(function ConversationColumn({
 
   return (
     <div ref={columnRef} className="stg:@container/session stg:flex stg:h-full stg:min-w-0 stg:flex-col">
-      {conv.session !== null && hasTurns && (
+      {showSummary && conv.session !== null && hasTurns && (
         <div className={cn(CONVERSATION_COLUMN_CLASS, THREAD_GUTTER_CLASS)}>
           <SessionSummary
             session={conv.session}
@@ -1323,17 +1416,21 @@ const ConversationColumn = memo(function ConversationColumn({
         runScores={runScores}
         sessionId={sessionId}
         messageActions={messageActions}
+        onOpenEvalRun={onOpenEvalRun}
+        onNavigateToRun={onNavigateToRun}
         turnOutcome={renderTurnOutcome}
+        showWorkingSteps={showWorkingSteps}
         // The header's pill and the plan say what the turn does; the
         // thread's tail speaks only for the background commands a turn
-        // waits on.
-        ambientLiveness={false}
+        // waits on. With no summary there is no pill, so the tail says
+        // "Thinking…" itself.
+        ambientLiveness={!showSummary}
         className="stg:flex-1"
       />
       <div className={CONVERSATION_COLUMN_CLASS}>
         {nextStep !== undefined && !isObserver && !isGuest && !isParticipant && settled && nextStep({ agentRef: sessionAgentRef ?? undefined })}
         {!isObserver && sendError && !(unsentInThread && sendError === conv.sendError && isPlainSendError(sendError)) && (
-          <SendErrorBanner error={sendError} modelsHubHref={modelsHubHref} />
+          <SendErrorBanner error={sendError} modelsHubHref={modelsHubHref} audience={audience} />
         )}
         {/* The strips: shaded cards stacked 8px apart on the composer's
             gutter, so their edges are the reply box's (S18, S53). */}
@@ -1401,10 +1498,10 @@ const ConversationColumn = memo(function ConversationColumn({
             onModelPickCleared={flow.clearModelPick}
             interactionMode={interactionMode}
             onInteractionModeChange={setInteractionMode}
-            showInteractionModePicker={modePickerVisible}
+            showInteractionModePicker={controls.interactionModePicker}
             showModelSelector={modelSelectorVisible}
-            enableFiles={!isGuest}
-            workspace={isGuest ? undefined : flow.workspace}
+            enableFiles={controls.files}
+            workspace={controls.workspace ? flow.workspace : undefined}
             gitHubConnection={isGuest ? undefined : gitHubConnection}
             enableGitHub={enableGitHub && !isGuest}
             enableLocal={enableLocal && !isGuest}
@@ -1569,12 +1666,27 @@ function isPlainSendError(error: Error): boolean {
   return !isSecretFlowError(error) && providerKeyRequired(error) === null && agentHoursUsedUp(error) === null;
 }
 
-function SendErrorBanner({ error, modelsHubHref }: { readonly error: Error; readonly modelsHubHref: string }) {
+function SendErrorBanner({
+  error,
+  modelsHubHref,
+  audience,
+}: {
+  readonly error: Error;
+  readonly modelsHubHref: string;
+  readonly audience: SessionAudience;
+}) {
   if (isSecretFlowError(error)) {
     return <SecretFlowErrorGuide error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
   }
   if (providerKeyRequired(error) !== null) {
-    return <ProviderKeyNotice error={error} modelsHubHref={modelsHubHref} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;
+    return (
+      <ProviderKeyNotice
+        error={error}
+        modelsHubHref={modelsHubHref}
+        audience={audience}
+        className={cn("stg:my-2", THREAD_GUTTER_CLASS)}
+      />
+    );
   }
   if (agentHoursUsedUp(error) !== null) {
     return <AgentHoursNotice error={error} className={cn("stg:my-2", THREAD_GUTTER_CLASS)} />;

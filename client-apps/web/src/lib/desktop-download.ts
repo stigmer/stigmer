@@ -68,6 +68,9 @@ export type ReleaseFetchResult =
  * Uses `navigator.userAgentData` (Chromium) for accurate architecture
  * detection on macOS, falling back to arm64 as the default since the
  * majority of active Macs shipped after 2020 use Apple Silicon.
+ *
+ * Phones and tablets get no platform: an iPhone or iPad says "like Mac OS X"
+ * and an Android device says "Linux", but no desktop installer runs there.
  */
 export function detectPlatform(): Promise<DetectedPlatform> {
   return new Promise((resolve) => {
@@ -77,6 +80,11 @@ export function detectPlatform(): Promise<DetectedPlatform> {
     }
 
     const ua = navigator.userAgent.toLowerCase();
+
+    if (/iphone|ipad|ipod|android/.test(ua)) {
+      resolve({ os: null, arch: null });
+      return;
+    }
 
     let os: DetectedOS = null;
     if (ua.includes("mac")) os = "macos";

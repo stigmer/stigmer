@@ -1,0 +1,22 @@
+⚠ Installed plugin 'thermos' (2 skills, 1 MCP server, 1 agent) with 1 warning
+
+Plugin:
+  ID         plg_01kbx3m7q9t2v5w8y0z4c6d1fh
+  Slug       thermos
+  Version    1.2.0
+  Digest     sha256:ca603068e1aa
+  Format     Cursor plugin
+  Size       1.6 KB
+
+Installed:
+  Skills         code-review, triage
+  MCP servers    github (http)
+  Agents         reviewer
+
+Warnings:
+  - subagent 'reviewer' in 'agents/reviewer.md' names model 'grok-4.6', which is not a model alias Stigmer knows; the subagent runs on it only where the conversation's harness lists it as a model, else on the conversation's model
+
+Next:
+  - Save GITHUB_TOKEN in your vault:  stigmer vault set-secret GITHUB_TOKEN --mine
+  - Use it in a conversation:  stigmer run --plugin thermos
+  - Give it to an agent: add '- slug: thermos' under spec.plugins in the agent's YAML, or from the plugin's page in the console

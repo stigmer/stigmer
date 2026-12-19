@@ -3,12 +3,14 @@
  * kept per declarer (a tool's group keyed by its plugin and its server's
  * name there, a plugin's hook values by plugin id), a repository's token matched by its entry's name and
  * URL together, a refusal the person fixes kept apart from every other
- * failure, and the turn's credential presented on the fetch with no
+ * failure with the Stigmer reason it carries (SIGN_IN_NOT_RENEWED for a
+ * sign-in that cannot be renewed), and the turn's credential presented on the fetch with no
  * fallback to a read without one.
  */
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ExecutionValuesSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/values_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockStigmerClient } from "../../__test-utils__/mock-client.js";
@@ -18,6 +20,7 @@ import {
   repositoryTokenFor,
   RunValuesRefusedError,
   runValuesOf,
+  SIGN_IN_NOT_RENEWED_REASON,
   toolValuesKey,
 } from "../run-values.js";
 
@@ -91,6 +94,32 @@ describe("fetchRunValues", () => {
     const failure = fetchRunValues(client, "run_1");
     await expect(failure).rejects.toBeInstanceOf(RunValuesRefusedError);
     await expect(failure).rejects.toThrow("LINEAR_TOKEN for Linear is gone from vault 'Support': fix it and recover");
+  });
+
+  it("keeps the reason a refusal carries, so a sign-in that cannot be renewed is told apart", async () => {
+    const refusal = new ConnectError(
+      "the sign-in for https://mcp.linear.app/mcp in My vault could not be renewed: it has expired. Sign in again, then list the tools again",
+      Code.FailedPrecondition,
+      undefined,
+      [{ desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: SIGN_IN_NOT_RENEWED_REASON, domain: "stigmer.ai" }) }],
+    );
+    const client = mockStigmerClient({ fetchExecutionValues: vi.fn().mockRejectedValue(refusal) });
+
+    const failure = await fetchRunValues(client, "run_1").catch((err: unknown) => err);
+    expect(failure).toBeInstanceOf(RunValuesRefusedError);
+    expect((failure as RunValuesRefusedError).reason).toBe("SIGN_IN_NOT_RENEWED");
+    expect((failure as RunValuesRefusedError).message).toContain("could not be renewed");
+  });
+
+  it("keeps no reason from a refusal that carries none, or another domain's", async () => {
+    const foreign = new ConnectError("refused", Code.FailedPrecondition, undefined, [
+      { desc: ErrorInfoSchema, value: create(ErrorInfoSchema, { reason: SIGN_IN_NOT_RENEWED_REASON, domain: "example.com" }) },
+    ]);
+    for (const refusal of [new ConnectError("refused", Code.FailedPrecondition), foreign]) {
+      const client = mockStigmerClient({ fetchExecutionValues: vi.fn().mockRejectedValue(refusal) });
+      const failure = await fetchRunValues(client, "run_1").catch((err: unknown) => err);
+      expect((failure as RunValuesRefusedError).reason).toBeUndefined();
+    }
   });
 
   it("propagates every other failure as it is: a refused credential is the platform's", async () => {

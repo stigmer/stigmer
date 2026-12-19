@@ -45,7 +45,6 @@ export function newStoredResources(store: Store): StoredResources {
     const kind = kindByEnumName(kindName);
     const schema = builtInModel.byKind(kind)?.schema;
     if (
-      kind === ApiResourceKind.api_resource_kind_unknown ||
       kind === ApiResourceKind.identity_account ||
       schema === undefined ||
       id === ""

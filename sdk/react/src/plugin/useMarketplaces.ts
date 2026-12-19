@@ -17,24 +17,29 @@
  * `add` reads the source before recording it, as `stigmer marketplace add`
  * does: a repository that is not a marketplace is refused with the
  * library's sentences, and the name defaults to the one the marketplace
- * file gives itself, so the form has one required field.
+ * file gives itself, so the form has one required field. A repository whose
+ * marketplace files offer different plugins is not recorded until the caller
+ * says which one to read: `add` comes back with the `choices`, and the same
+ * call with the chosen file records it.
  */
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { isValidPluginName } from "@stigmer/plugin-package";
+import { type MarketplaceFileSummary, MARKETPLACE_LOCATIONS, isMarketplaceFilePath, isValidPluginName } from "@stigmer/plugin-package";
 import {
   type GitHubMarketplaceSource,
   type GitHubSourceOutcome,
   BUILT_IN_MARKETPLACES,
   OFFICIAL_MARKETPLACE_NAME,
   builtInSourceRefusal,
+  describeGitHubSource,
   isBuiltInMarketplaceName,
   isOwnerRepo,
+  marketplaceChoiceSentence,
   parseGitHubSource,
 } from "@stigmer/plugin-package/client";
 
 import { openGitHubTree } from "./sources/github.js";
-import { PluginReadRefusal, openMarketplace } from "./sources/read.js";
+import { PluginReadRefusal, marketplaceFilesToChoose, openMarketplace } from "./sources/read.js";
 import type { FetchImpl, KnownMarketplace, MarketplaceSource } from "./sources/types.js";
 
 export { OFFICIAL_MARKETPLACE_NAME };
@@ -61,7 +66,14 @@ export interface UnreadableMarketplace {
 }
 
 /** What `add` comes to: the source recorded under `name`, or the sentence refusing it. */
-export type AddSourceOutcome = { readonly ok: true; readonly name: string } | { readonly ok: false; readonly message: string };
+export type AddSourceOutcome =
+  | { readonly ok: true; readonly name: string }
+  | {
+      readonly ok: false;
+      readonly message: string;
+      /** Set when the repository carries several lists that offer different plugins: call `add` again with one's `path`. */
+      readonly choices?: readonly MarketplaceFileSummary[];
+    };
 
 export interface UseMarketplacesOptions {
   /** The HTTP client `add` reads a source with; `globalThis.fetch` by default, a fake in tests. */
@@ -77,9 +89,10 @@ export interface UseMarketplacesReturn {
    * Read a GitHub source and remember it. The name is the marketplace
    * file's own unless `name` is given; a reserved or taken name, a text that
    * is not a GitHub source, and a repository that is not a marketplace are
-   * refused with their sentences.
+   * refused with their sentences. A repository whose marketplace files offer
+   * different plugins comes back with `choices` until `file` names one.
    */
-  readonly add: (sourceText: string, name?: string) => Promise<AddSourceOutcome>;
+  readonly add: (sourceText: string, name?: string, file?: string) => Promise<AddSourceOutcome>;
   /** Forget the source called `name`; a built-in refuses. Returns the refusal or `null`. */
   readonly remove: (name: string) => string | null;
   /** Parse a source the user typed without adding it, for live validation in a form. */
@@ -151,7 +164,11 @@ export function narrowStoredEntry(entry: unknown): NarrowedStoredEntry {
       if (ref !== undefined && (typeof ref !== "string" || ref === "")) {
         return { ok: false, reason: "'ref' must be a non-empty branch, tag or commit" };
       }
-      return { ok: true, source: { type: "github", repo, ...(typeof ref === "string" && { ref }) } };
+      const file = record["file"];
+      if (file !== undefined && (typeof file !== "string" || !isMarketplaceFilePath(file))) {
+        return { ok: false, reason: `'file' must be one of ${Object.values(MARKETPLACE_LOCATIONS).join(", ")}` };
+      }
+      return { ok: true, source: { type: "github", repo, ...(typeof ref === "string" && { ref }), ...(typeof file === "string" && { file }) } };
     }
     case undefined:
       return { ok: false, reason: "no 'type' (expected 'github')" };
@@ -161,16 +178,23 @@ export function narrowStoredEntry(entry: unknown): NarrowedStoredEntry {
 }
 
 /**
- * Read a GitHub source once, for `add`: the marketplace's own name and how
- * many plugins it offers. Refusals are the source's or the library's
- * sentences, returned rather than thrown.
+ * Read a GitHub source once, for `add`: the marketplace's own name, or the
+ * lists to choose from when nobody has chosen and they differ. Refusals are
+ * the source's or the library's sentences, returned rather than thrown.
  */
 async function readSourceForAdd(
   source: GitHubMarketplaceSource,
   fetchImpl: FetchImpl,
-): Promise<{ readonly ok: true; readonly name: string } | { readonly ok: false; readonly message: string }> {
+): Promise<AddSourceOutcome> {
   try {
-    const opened = await openMarketplace(await openGitHubTree(source, fetchImpl));
+    const tree = await openGitHubTree(source, fetchImpl);
+    if (source.file === undefined) {
+      const choices = await marketplaceFilesToChoose(tree);
+      if (choices.length > 0) {
+        return { ok: false, message: `${marketplaceChoiceSentence(describeGitHubSource(source), choices)}. Choose the one to read.`, choices };
+      }
+    }
+    const opened = await openMarketplace(tree, source);
     return { ok: true, name: opened.marketplace.name };
   } catch (error) {
     if (error instanceof PluginReadRefusal) {
@@ -212,10 +236,11 @@ export function useMarketplaces(options: UseMarketplacesOptions = {}): UseMarket
   }, [raw]);
 
   const add = useCallback(
-    async (sourceText: string, name?: string): Promise<AddSourceOutcome> => {
+    async (sourceText: string, name?: string, file?: string): Promise<AddSourceOutcome> => {
       const parsed = parseGitHubSource(sourceText.trim());
       if (!parsed.ok) return { ok: false, message: parsed.message };
-      const read = await readSourceForAdd(parsed.source, fetchImpl);
+      const source: GitHubMarketplaceSource = { ...parsed.source, ...(file !== undefined && { file }) };
+      const read = await readSourceForAdd(source, fetchImpl);
       if (!read.ok) return read;
       const chosen = name === undefined || name.trim() === "" ? read.name : name.trim();
       if (isBuiltInMarketplaceName(chosen)) {
@@ -228,7 +253,7 @@ export function useMarketplaces(options: UseMarketplacesOptions = {}): UseMarket
       if (entries[chosen] !== undefined) {
         return { ok: false, message: `a source named '${chosen}' is already added; remove it first or choose another name` };
       }
-      writeEntries({ ...entries, [chosen]: parsed.source });
+      writeEntries({ ...entries, [chosen]: source });
       return { ok: true, name: chosen };
     },
     [fetchImpl],

@@ -350,13 +350,14 @@ on offer by default.
   entry in the sidebar; "Manage sources", beside the chips, lists the sources
   and, under "Add your own catalogue", adds or removes your own. Nothing is
   installed from a source unasked.
-- **File structure**: a source's marketplace file is in one of four locations,
-  read in this precedence: `marketplace.json` (Stigmer's own),
-  `.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`,
-  `.agents/plugins/marketplace.json`. Each entry is a `name` and a `source`
-  naming a folder in the tree. A field that names entries to install unasked
-  (Codex's `INSTALLED_BY_DEFAULT`, the `defaults` list of older Stigmer files)
-  is read past.
+- **File structure**: a source's marketplace file is in one of four locations:
+  `marketplace.json` (Stigmer's own), `.claude-plugin/marketplace.json`,
+  `.cursor-plugin/marketplace.json`, `.agents/plugins/marketplace.json`. When a
+  source carries several that offer different plugins, the person adding it
+  chooses which one is read; otherwise the first in that order is. Each entry is
+  a `name` and a `source` naming a folder in the tree. A field that names
+  entries to install unasked (Codex's `INSTALLED_BY_DEFAULT`, the `defaults`
+  list of older Stigmer files) is read past.
 - **What it is not**: the Marketplace does not know where an installed plugin
   came from. Nothing on the server records the source, so installing `thermos`
   from a second source upgrades the `thermos` from the first: a plugin is
@@ -1838,11 +1839,11 @@ the monthly spending limit, and the judge's model.
 
 #### Eval
 
-A set of test cases for an Agent: an evals/ folder in Claude Code's plugin-eval
-format, pushed whole and kept with every version. Pushing the same folder again
-changes nothing; a changed folder is a new version, reachable by its digest or
-by a tag. An eval run on an Agent runs an eval's cases, its mocks standing in
-for the Agent's own servers and its plugins'.
+An Agent's test cases: an evals/ folder in Claude Code's plugin-eval format,
+kept with the Agent, one set per Agent, with every version. Pushing the same
+folder again changes nothing; a changed folder is a new version, reachable by
+its digest or by a tag. An eval run on an Agent runs its own cases by default,
+their mocks standing in for the Agent's own servers and its plugins'.
 
 - **User-facing alternative**: "eval" in prose ("push the eval", "the support
   agent's evals"); its contents are "test cases". Never "eval suite" for the
@@ -1850,16 +1851,16 @@ for the Agent's own servers and its plugins'.
 - **Capitalize**: As the resource name in labels and reference pages
   (`kind: Eval`, display name "Eval"). In prose say "eval" in lower case.
 - **API surface**: `kind: Eval`, prefix `evs`. proto:
-  `agentic/eval/v1/spec.proto`. Pushed as a folder; there is no `apply` and no
-  manifest. Visible to its whole organization by default, or private to its
-  owner. CLI:
+  `agentic/eval/v1/spec.proto`. Reached through its Agent (`spec.agent_id`);
+  pushed as a folder, with no `apply` and no manifest. Whoever may edit the
+  Agent may change them, its own organization's viewers may read them, and they
+  go with the Agent. CLI:
 
   ```bash
-  stigmer push eval <folder> --name <slug> [--tag <tag>] [-m <message>]
-  stigmer get eval <slug>
-  stigmer list evals
-  stigmer download eval <slug>[@<digest|tag>] [--output-dir <dir>]
-  stigmer delete eval <slug>
+  stigmer push eval <folder> --agent <agent> [--tag <tag>] [-m <message>] [--force]
+  stigmer get eval --agent <agent> [--version <digest|tag>]
+  stigmer download eval --agent <agent> [--version <digest|tag>] [--output-dir <dir>]
+  stigmer runs to-eval-case <run-id> --add
   ```
 
 - **Key fields**: `spec.tag` (the tag the current version holds), and the
@@ -1870,16 +1871,15 @@ for the Agent's own servers and its plugins'.
 
 #### Eval Run
 
-One run of test cases: on an Agent, the cases of the plugins it uses or of the
-evals it names, tried several times on the Agent itself; or on a plugin, the
-plugin's own cases, tried on the built-in assistant. Comparing a plugin tries
-each case with the plugin and without it and records the difference it makes. An
-eval run on an Agent is stamped with the Agent's version, so two versions
-compare side by side.
+One run of test cases: on an Agent, its own cases and those of the plugins it
+uses, tried several times on the Agent itself; or on a plugin, the plugin's own
+cases, tried on the built-in assistant. Comparing a plugin tries each case with
+the plugin and without it and records the difference it makes. An eval run on an
+Agent is stamped with the Agent's version, so two versions compare side by side.
 
 - **User-facing alternative**: "eval run" in prose ("start an eval run", "the
   Agent's eval runs"); "evals" for the feature and the tab. The cases are a
-  plugin's or an eval's "test cases".
+  plugin's or the Agent's own "test cases".
 - **Capitalize**: As the resource name in labels and reference pages
   (`kind: EvalRun`, display name "Eval Run"). In prose say "eval run" in lower
   case.
@@ -1889,7 +1889,7 @@ compare side by side.
   update and no manifest. CLI:
 
   ```bash
-  stigmer eval run --agent <agent>[@version] [--plugin <plugin>] [--cases-from <plugin>]... [--eval <eval>[@<digest|tag>]]...
+  stigmer eval run --agent <agent>[@version] [--plugin <plugin>] [--cases-from <plugin>]... [--evals-version <digest|tag> | --without-agent-evals]
   stigmer eval run --plugin <plugin>[@digest]
   stigmer eval cancel <id>
   stigmer get eval-run <id>
@@ -2168,8 +2168,8 @@ that define Stigmer's API contracts.
 The gRPC API server that powers the local development experience.
 
 - **Capitalize**: Yes.
-- **CLI**: `stigmer server`, `stigmer server status`, `stigmer server stop`,
-  `stigmer server setup`, `stigmer server reset`.
+- **CLI**: `stigmer up`, `stigmer status`, `stigmer down`, `stigmer setup`,
+  `stigmer reset`.
 - **Context rule**: Quickstart and docs (it's the command they run). Not on the
   sales site.
 

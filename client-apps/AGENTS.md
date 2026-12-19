@@ -33,8 +33,8 @@ names are the truth.
   appear only in debug mode.
 - Off a TTY there are no colours, spinners or prompts: colour honours the stream
   and `NO_COLOR`, a destructive command without `--force` aborts, and a headless
-  run resolves each approval by `--approve-default` (deny when unset), never by
-  waiting on a prompt.
+  run answers each approval by `--approve-default` (deny when unset). A dumb
+  terminal asks by line (`cli/src/resources/stream/ask-line.ts`).
 - An approval prompt is unmissable, keyboard-driven, and never times out into
   approval.
 - Destructive commands confirm on a TTY; `--force` is the only bypass.

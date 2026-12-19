@@ -123,18 +123,18 @@ export function SecretFlowErrorGuide({
       <div className="stg:flex stg:items-start stg:gap-3">
         <KeyIcon className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-status-degraded" />
 
-        <div className="stg:min-w-0 stg:flex-1 stg:space-y-2">
+        <div className="stg:min-w-0 stg:flex-1 stg:flex stg:flex-col stg:gap-2">
           <p className="stg:text-sm stg:font-medium stg:text-foreground">
             Missing logins and secrets
           </p>
 
-          <div className="stg:space-y-1.5">
+          <div className="stg:flex stg:flex-col stg:gap-1.5">
             {Array.from(grouped).map(([declarer, items]) => (
               <div key={declarer}>
                 <p className="stg:text-xs stg:text-status-degraded">
                   <span className="stg:font-medium">{declarer}</span> needs:
                 </p>
-                <ul className={cn(UNSTYLED_LIST, "stg:mt-0.5 stg:space-y-0.5")}>
+                <ul className={cn(UNSTYLED_LIST, "stg:mt-0.5 stg:flex stg:flex-col stg:gap-0.5")}>
                   {items.map((item) => (
                     <li
                       key={item.variableName}

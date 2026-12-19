@@ -13,13 +13,17 @@
  * also the contract's own default. The start waits for the server's answer
  * rather than switching under the person's hand once it arrives.
  */
-import { type FormEvent, useCallback, useId, useState } from "react";
+import { type FormEvent, useCallback, useId, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
-import { getUserMessage, StigmerError, type EnvironmentAvailability } from "@stigmer/client";
+import type { EnvironmentAvailability, ResourceRef } from "@stigmer/client";
 import type { Environment } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
 import { useServerInfo } from "../server-info.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { Button } from "../button/Button.js";
+import type { RenderLink } from "../button/LinkButton.js";
+import { isNameTaken } from "../internal/name-taken.js";
+import { generateSlug } from "../internal/slug.js";
+import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { PageHeader } from "../page/PageHeader.js";
 import {
   EMPTY_PACKAGES_DRAFT,
@@ -32,7 +36,7 @@ import {
 } from "./EnvironmentFields.js";
 import { EnvironmentsNotOnServerNotice } from "./EnvironmentsNotOnServerNotice.js";
 import { useCreateEnvironment } from "./useCreateEnvironment.js";
-import { FIELD_LABEL_CLASSES, FieldError, TextArea, TextInput } from "../internal/form/index.js";
+import { FIELD_LABEL_CLASSES, NameTaken, TextArea, TextInput } from "../internal/form/index.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
 
 /** Props for {@link EnvironmentForm}. */
@@ -43,6 +47,14 @@ export interface EnvironmentFormProps {
   readonly onCreated?: (environment: Environment) => void;
   /** Fired when the person cancels. */
   readonly onCancel?: () => void;
+  /**
+   * The address of an Environment of this organization, in the host's routing: when
+   * the name is already taken, "Open it" links there. `ref.org` is `org` as
+   * given. No link when omitted.
+   */
+  readonly environmentHref?: (ref: ResourceRef) => string;
+  /** Draws that link; a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   /** Additional CSS class names for the root form element. */
   readonly className?: string;
 }
@@ -57,12 +69,17 @@ export function startingNetworkOf(availability: EnvironmentAvailability | undefi
 /**
  * Single-page form for creating an Environment.
  *
+ * A name the organization already has is refused, nothing existing changes,
+ * and the form says so under Name with a link to the Environment that has it
+ * (`environmentHref`).
+ *
  * @example
  * ```tsx
  * function NewEnvironmentPage({ onOpen }: { onOpen: (href: string) => void }) {
  *   return (
  *     <EnvironmentForm
  *       org="acme"
+ *       environmentHref={({ slug }) => `/library/environments/${slug}`}
  *       onCreated={(environment) => onOpen(`/library/environments/${environment.metadata?.slug}`)}
  *       onCancel={() => onOpen("/library/environments")}
  *     />
@@ -82,14 +99,18 @@ function EnvironmentFormBody({
   org,
   onCreated,
   onCancel,
+  environmentHref,
+  renderLink,
   className,
   availability,
 }: EnvironmentFormProps & { readonly availability: EnvironmentAvailability | undefined }) {
   const baseId = useId();
-  const { create, isCreating, error } = useCreateEnvironment();
-  // A name the organization already holds is the Name field's to fix, said
+  const slugForOrg = useOrgSlugForId();
+  const { create, isCreating, error, clearError } = useCreateEnvironment();
+  // A name the organization already has is the Name field's to fix, said
   // under it; any other refusal is the form's, said above its acts.
-  const nameTaken = error instanceof StigmerError && error.code === "already-exists";
+  const nameTaken = !isCreating && isNameTaken(error) ? error : null;
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [network, setNetwork] = useState<NetworkingDraft>(() => startingNetworkOf(availability));
@@ -119,7 +140,7 @@ function EnvironmentFormBody({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:max-w-2xl stg:space-y-5", className)} aria-label="New environment">
+    <form onSubmit={handleSubmit} className={cn("stg:max-w-2xl stg:flex stg:flex-col stg:gap-5", className)} aria-label="New environment">
       <PageHeader
         title="New environment"
         description="The packages and network access the sandboxes of the agents, routines and conversations that use it get."
@@ -128,26 +149,42 @@ function EnvironmentFormBody({
 
       <EnvironmentsNotOnServerNotice />
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-name`} className={labelClasses}>
           Name
         </label>
         <TextInput
+          ref={nameRef}
           id={`${baseId}-name`}
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            // The sentence names the name that was sent.
+            if (nameTaken) clearError();
+          }}
           placeholder="e.g. data-science"
           disabled={isCreating}
           autoFocus
           required
-          invalid={nameTaken}
+          invalid={nameTaken !== null}
           aria-describedby={nameTaken ? `${baseId}-name-error` : undefined}
         />
-        {nameTaken && <FieldError id={`${baseId}-name-error`}>{getUserMessage(error)}</FieldError>}
+        {nameTaken && (
+          <NameTaken
+            id={`${baseId}-name-error`}
+            kind="environment"
+            org={slugForOrg(org)}
+            slug={generateSlug(name.trim())}
+            error={nameTaken}
+            field={nameRef}
+            href={environmentHref?.({ org, slug: generateSlug(name.trim()) })}
+            renderLink={renderLink}
+          />
+        )}
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-description`} className={labelClasses}>
           Description <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
         </label>

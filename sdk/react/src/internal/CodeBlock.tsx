@@ -48,7 +48,7 @@ const SIZE: Record<NonNullable<CodeBlockProps["size"]>, string> = {
   sm: "stg:text-sm",
 };
 
-const BOX = "stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-2.5 stg:py-2";
+const BOX = "stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2";
 
 export function CodeBlock({ children, size = "xs", box, wrap, label, className, ref, ...rest }: CodeBlockProps) {
   return (

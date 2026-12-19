@@ -49,6 +49,12 @@ describe("fittedSlug", () => {
     expect(one.startsWith("x".repeat(54))).toBe(true);
   });
 
+  it("drops the hyphen a cut lands on, and only that one", () => {
+    const beforeTheCut = `ops-${"x".repeat(49)}`;
+    const slug = fittedSlug(`${beforeTheCut}-${"y".repeat(20)}`, "s");
+    expect(slug.replace(/[0-9a-f]{8}$/, "")).toBe(`${beforeTheCut}-`);
+  });
+
   it("lengthens a one-character slug with the hash", () => {
     const slug = fittedSlug("x", "s");
     expect(slug).toMatch(/^x-[0-9a-f]{8}$/);

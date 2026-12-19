@@ -25,6 +25,7 @@ import { RunnerAdapterContext } from "@stigmer/react-core/internal";
 import type { ColorMode, ResolvedColorMode } from "./color-mode.js";
 import { ColorModeContext, useSystemColorMode } from "./color-mode.js";
 import { PortalContainerContext } from "./portal-container.js";
+import { installInputModality } from "./internal/input-modality.js";
 import { MermaidLoaderContext, type MermaidLoader } from "./mermaid-loader-context.js";
 import { ToolCardsContext, type ToolCards } from "./run/tool-cards-context.js";
 import { ModelRegistryContext } from "./models/ModelRegistryContext.js";
@@ -366,6 +367,9 @@ export function StigmerProvider({
   const registryState = useModelRegistryFetch(client);
   const mermaidLoader = useStableLoader(loadMermaid);
   const cards = useStableRecord(toolCards);
+  // The focus ring follows the keyboard, not every key (#3766): one
+  // document-wide tracker outside React, shared by every provider on the page.
+  useEffect(() => installInputModality(), []);
 
   return (
     <StigmerContext.Provider value={client}>

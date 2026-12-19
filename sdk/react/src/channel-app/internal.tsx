@@ -101,7 +101,7 @@ export function UnknownAddressRow({
   subject: string;
 }) {
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <p className="stg:text-xs stg:font-medium stg:text-foreground">{label}</p>
       <UnknownPublicAddressNotice subject={subject} />
     </div>

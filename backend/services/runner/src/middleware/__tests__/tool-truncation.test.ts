@@ -108,6 +108,22 @@ describe("cutToBound", () => {
     expect(cut.endsWith("line 1000\n")).toBe(true);
   });
 
+  it("counts lines as read_file does: a line end closes the last line, and text after it is one more", () => {
+    const totalIn = (text: string): number => {
+      let total = 0;
+      cutToBound(text, 10, (omission) => {
+        total = omission.totalLines;
+        return "gap";
+      });
+      return total;
+    };
+    const line = "x".repeat(20);
+    expect(totalIn(`${line}\n${line}\n`)).toBe(2);
+    expect(totalIn(`${line}\n${line}`)).toBe(2);
+    expect(totalIn(line)).toBe(1);
+    expect(totalIn(`\n${line}\n${line}`), "a blank first line is a line").toBe(3);
+  });
+
   it("cuts a single long line by characters, within the bound", () => {
     const text = "x".repeat(5000);
     const { text: cut, omitted } = cutToBound(text, 500, gap);
@@ -325,6 +341,14 @@ describe("ToolTruncationMiddleware", () => {
     await run(mw, makeToolMessage(numberedLines(400)));
     expect(await readdir(join(offloadDir, "large_tool_results"))).toEqual(["tc_1.txt"]);
     expect(await readFile(join(offloadDir, "large_tool_results", "tc_1.txt"), "utf8")).toBe(numberedLines(400));
+  });
+
+  it("keeps a result under the id the result names, and under the call's own when it names none", async () => {
+    for (const [named, file] of [["tc_result", "tc_result.txt"], ["", "tc_call.txt"]] as const) {
+      const mw = createToolTruncationMiddleware({ maxChars: 1000, backend: routed });
+      await run(mw, makeToolMessage("x".repeat(5000), named), makeRequest("execute", "tc_call"));
+      expect(await readdir(join(offloadDir, "large_tool_results")), JSON.stringify(named)).toContain(file);
+    }
   });
 
   it("names the file after the call, path-safe, and hashes an id too long for a name", () => {

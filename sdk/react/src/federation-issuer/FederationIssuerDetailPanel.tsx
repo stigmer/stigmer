@@ -167,7 +167,7 @@ export function FederationIssuerDetailPanel({
   const updatedAt = federationIssuer.status?.audit?.specAudit?.updatedAt;
 
   return (
-    <div className={cn("stg:space-y-4", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {/* Header */}
       <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
         <div className="stg:min-w-0">
@@ -229,7 +229,7 @@ export function FederationIssuerDetailPanel({
           )}
         </>
       ) : (
-        <form onSubmit={handleSave} className="stg:space-y-3">
+        <form onSubmit={handleSave} className="stg:flex stg:flex-col stg:gap-3">
           <FieldInput
             id={`${baseId}-name`}
             label="Display name"
@@ -320,7 +320,7 @@ function ViewMode({
   return (
     <>
       <Section title="How tokens are checked">
-        <ReadOnlyFields className="stg:p-4">
+        <ReadOnlyFields>
           <Field label="JWKS URI" value={spec?.jwksUri} mono />
           <Field label="Allowed issuers" value={spec?.allowedIssuers.join(", ")} mono />
           <Field label="Expected audience" value={spec?.expectedAudience} mono />
@@ -329,7 +329,7 @@ function ViewMode({
         </ReadOnlyFields>
       </Section>
       <Section title="When someone signs in">
-        <ReadOnlyFields className="stg:p-4">
+        <ReadOnlyFields>
           {spec && <Field label="Create accounts on sign-in" value={spec.createAccountsOnSignIn ? "On" : "Off"} />}
           {spec && <Field label="Sign-in role" value={formatSignInRole(spec.signInRole)} />}
           {createdAt && <Field label="Created" value={formatDate(timestampDate(createdAt))} />}
@@ -381,7 +381,7 @@ function FieldInput({
   required?: boolean;
 }) {
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <label htmlFor={id} className={FIELD_LABEL_CLASSES}>
         {label}
       </label>
@@ -462,7 +462,7 @@ function DeleteIssuer({
   return (
     <PermissionGate fail="closed" resource={{ kind: "federation_issuer", id: issuerId }} relation="can_delete">
       <Section title="Delete this issuer">
-        <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3 stg:p-4">
+        <div className="stg:flex stg:flex-wrap stg:items-center stg:justify-between stg:gap-3">
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{consequence}</p>
           <Button variant="outline" size="sm" onClick={() => void askToDelete()}>
             Delete issuer

@@ -1,0 +1,18 @@
+✓ Installed plugin 'thermos' (2 skills, 1 agent)
+
+Plugin:
+  ID             plg_01kbx3p5k7m9n1q3r5s7t9v1w3
+  Slug           thermos
+  Version        1.0.0
+  Digest         sha256:f8e82cc3f2eb
+  Format         Cursor plugin
+  Size           982 B
+  Marketplace    acme-plugins (github.com/acme/agent-plugins)
+
+Installed:
+  Skills    thermos-checkin, thermos-warmup
+  Agents    thermos
+
+Next:
+  - Use it in a conversation:  stigmer run --plugin thermos
+  - Give it to an agent: add '- slug: thermos' under spec.plugins in the agent's YAML, or from the plugin's page in the console

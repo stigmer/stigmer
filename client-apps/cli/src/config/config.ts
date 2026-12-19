@@ -101,6 +101,8 @@ export interface MarketplaceEntryConfig {
   ref?: string;
   /** Absolute directory for `type: local`. */
   path?: string;
+  /** The marketplace file to read, when the source carries several; the reader's precedence when absent. */
+  file?: string;
 }
 
 export interface Config {
@@ -114,7 +116,7 @@ export interface Config {
 
 const SAVE_HEADER = `# Stigmer CLI Configuration
 # For configuration options and examples, see:
-# https://github.com/stigmer/stigmer/blob/main/docs/cli/configuration.md
+# https://github.com/stigmer/stigmer/blob/main/docs/cli/commands/config.mdx
 
 `;
 

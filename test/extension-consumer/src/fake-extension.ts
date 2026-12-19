@@ -16,8 +16,9 @@
  * THIS compile via the GateSlotName union), a gate-step body built from
  * the pipeline primitives, the store-fault idiom, the
  * identity-account seams (the store PORT, the federation capability, and
- * a verifier converging on the exported subject-resolution rule, and the
- * create path a unit provisions a federated account through), the compose
+ * a verifier converging on the exported subject-resolution rule, the
+ * create path a unit provisions a federated account through, and the
+ * actor an account row answers for), the compose
  * entry itself, and the process body an edition's own entry boots with. It is never executed — the runtime behavior is pinned by the
  * server's own extension suite; execution here would need real
  * infrastructure for no additional proof.
@@ -47,6 +48,7 @@ import { BillingAccountSchema } from "@stigmer/apis/ai/stigmer/billing/v1/billin
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { LicenseCommandController } from "@stigmer/apis/ai/stigmer/billing/license/v1/command_pb";
 import { BillingQueryController } from "@stigmer/apis/ai/stigmer/billing/v1/query_pb";
+import type { ApiResourceAuditActor } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import type { IdentityAccount } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/api_pb";
 import { IdentityAccountSpecSchema } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/spec_pb";
@@ -67,6 +69,7 @@ import { ServerEdition } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_
 
 import {
   ArtifactStorageNotFoundError,
+  auditActorOfAccount,
   callerIdentityKey,
   callerIdentityOf,
   canSign,
@@ -309,6 +312,21 @@ export async function runConsumerIdentityAccountStoreContract(): Promise<void> {
   for (const contractCase of consumerIdentityAccountStoreContract()) {
     await contractCase.run();
   }
+}
+
+/**
+ * A record the consumer serves that names people by account id (the
+ * cloud's provider keys, who saved each) answers them as the platform's
+ * actor: one read through the store for the ids, each person named by the
+ * library's one rule, so clients render them as they render an audit stamp.
+ */
+export async function consumerActorsOf(
+  ids: ReadonlyArray<string>,
+): Promise<ReadonlyMap<string, ApiResourceAuditActor>> {
+  const accounts = await consumerIdentityAccountStore.findByIds(ids);
+  return new Map(
+    accounts.map((account) => [account.metadata?.id ?? "", auditActorOfAccount(account)]),
+  );
 }
 
 /**

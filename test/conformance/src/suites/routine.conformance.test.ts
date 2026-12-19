@@ -5,7 +5,8 @@
 // starts from, an optional cron, the routine's own time zone and the
 // owner's enablement switch. Everything in the first blocks is
 // edition-unconditional and needs no Temporal, no clock, no runner: the
-// CRUD and query surface (create/delete, apply create/update branching,
+// CRUD and query surface (create/delete, a taken name refused on create,
+// apply create/update branching,
 // update with the immutable agent_ref — repointing would bypass the
 // create-time consent bar on the referenced agent, the Channel rule —
 // getByReference, the agent-id-keyed listByAgent, the org-scoped list); a
@@ -177,6 +178,24 @@ describe("Routine CRUD contract", () => {
     const fetched = await clients.routineQuery.get({ value: created.metadata!.id });
     expect(fetched.spec?.cron).toBeUndefined();
     expect(fetched.status?.nextFireAt).toBeUndefined();
+  });
+
+  it("[rpc:RoutineCommandController.create] a second create of a routine's name is refused AlreadyExists and leaves the first as it was", async () => {
+    // Create makes a new routine; only apply updates the one that has the
+    // name. The consoles' New routine stands on this refusal (stigmer#3842).
+    const { org } = await target.provisionTenancy();
+    const { slug: agentSlug } = await createAgentFixture(org);
+    const first = await createRoutineFixture(org, agentSlug, { cron: "0 9 * * *" });
+
+    await expectGrpcCode(
+      () => clients.routineCommand.create(makeRoutine(org, first.metadata!.name, agentSlug, { cron: "30 18 * * *" })),
+      Code.AlreadyExists,
+      "a second create of the same name",
+    );
+
+    const after = await clients.routineQuery.get({ value: first.metadata!.id });
+    expect(after.metadata).toEqual(first.metadata);
+    expect(after.spec).toEqual(first.spec);
   });
 
   it("[rpc:RoutineCommandController.delete] delete removes the routine", async () => {

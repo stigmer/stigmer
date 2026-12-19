@@ -245,7 +245,7 @@ describe("ToolIntentMiddleware (real deepagents graph)", () => {
 
 describe("sub-agent stack wiring", () => {
   it("includes the tool-intent middleware in every sub-agent stack", () => {
-    const stack = buildSubAgentMiddleware({});
+    const stack = buildSubAgentMiddleware({ runsCommands: false });
     expect(stack.map((m) => m.name)).toContain("StigmerToolIntentMiddleware");
   });
 });

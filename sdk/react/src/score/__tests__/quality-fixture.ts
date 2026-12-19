@@ -153,7 +153,7 @@ export function emptyReport(): AgentQualityReport {
 /**
  * A flagged score: `metric` failed on `runId`, with `failed` the names of
  * its failed criteria. Each criterion carries a reason and the score a
- * comment, which the view must never show.
+ * comment; `opts` names the conversation, who rated it and when.
  */
 export function flaggedScore(
   id: string,
@@ -161,6 +161,8 @@ export function flaggedScore(
   runId: string,
   failed: readonly string[] = [],
   versionHash: string = VERSION_HASH,
+  comment: string = "the conversation said something private",
+  opts: { readonly sessionId?: string; readonly createdBy?: string; readonly at?: number } = {},
 ): Score {
   return create(ScoreSchema, {
     metadata: { id, org: "org_acme", name: id },
@@ -168,7 +170,8 @@ export function flaggedScore(
       runId,
       metric,
       value: { case: "passed", value: false },
-      comment: "the conversation said something private",
+      sessionId: opts.sessionId ?? "",
+      comment,
       criteria: [
         ...failed.map((name) => ({
           name,
@@ -181,7 +184,12 @@ export function flaggedScore(
     status: {
       agentId: "agt_1",
       agentVersionHash: versionHash,
-      audit: { specAudit: { createdAt: timestampFromMs(Date.UTC(2026, 9, 10, 12)) } },
+      audit: {
+        specAudit: {
+          createdAt: timestampFromMs(opts.at ?? Date.UTC(2026, 9, 10, 12)),
+          ...(opts.createdBy === undefined ? {} : { createdBy: { id: opts.createdBy } }),
+        },
+      },
     },
   });
 }

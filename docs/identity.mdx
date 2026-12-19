@@ -114,7 +114,7 @@ provisioning---with JIT enabled, Stigmer handles them automatically on first
 authentication. Steps 4--8 happen on every API call.
 
 For the full setup guide, see
-[Identity federation](/docs/guides/authentication/federation/overview).
+[Identity federation](/docs/guides/authentication/federation).
 
 ## How minted user tokens work
 
@@ -196,15 +196,15 @@ Without a matching Grant, an authenticated user gets `403 Forbidden`.
 Choose the authentication path that fits your integration:
 
 - **Your users have an OIDC provider** (Auth0, Okta, Entra ID) --- the
-  [federation guide](/docs/guides/authentication/federation/overview) walks you
-  through registering a Federation Issuer, provisioning accounts, and the
-  runtime authentication flow.
+  [federation guide](/docs/guides/authentication/federation) walks you through
+  registering a Federation Issuer, provisioning accounts, and the runtime
+  authentication flow.
 - **You want to embed Stigmer without OIDC setup** --- the
   [product users guide](/docs/guides/authentication/product-users) shows how to
   mint user tokens from your backend.
 - **Not sure which to use?** --- the
-  [authentication overview](/docs/guides/authentication/overview) compares all
-  three authentication paths side by side.
+  [authentication overview](/docs/guides/authentication) compares all three
+  authentication paths side by side.
 
 For API reference details, see
 [FederationIssuer](/docs/sdk/resources/federation-issuer),

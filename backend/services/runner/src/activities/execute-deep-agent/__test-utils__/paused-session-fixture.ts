@@ -15,7 +15,9 @@
  *    recorded on an older deepagents line;
  *  - `__tests__/hermetic/resume-across-think-retirement.test.ts` and its live
  *    twin: a session whose history holds a call to a tool the engine no
- *    longer binds.
+ *    longer binds;
+ *  - `__tests__/subagent-parallel-gates.test.ts`: a session paused with a
+ *    sub-agent's two gated calls, its rows read and written here.
  */
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -146,7 +148,7 @@ export function readRows(dbPath: string): Pick<PausedSessionFixture, "checkpoint
 }
 
 /** Write a fixture's rows into a checkpoint file whose schema the saver itself created. */
-export async function loadRows(dbPath: string, fixture: PausedSessionFixture): Promise<void> {
+export async function loadRows(dbPath: string, fixture: Pick<PausedSessionFixture, "threadId" | "checkpoints" | "writes">): Promise<void> {
   mkdirSync(dirname(dbPath), { recursive: true });
   const saver = new SqliteCheckpointSaver(dbPath);
   expect(await saver.getTuple({ configurable: { thread_id: fixture.threadId } }), "a fresh file").toBeUndefined();

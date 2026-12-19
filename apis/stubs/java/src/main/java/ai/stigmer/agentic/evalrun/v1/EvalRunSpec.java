@@ -386,11 +386,13 @@ private static final long serialVersionUID = 0L;
   private java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource> cases_;
   /**
    * <pre>
-   * Whose cases run, on an agent: Evals of the agent's organization, and
-   * plugins the agent attaches or the compared plugin. Empty runs the
-   * compared plugin's cases when one is named, else the cases of every
-   * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-   * runs that plugin's own cases.
+   * Whose cases run, on an agent: the agent's own evals, and plugins the
+   * agent attaches or the compared plugin. Empty runs the agent's own
+   * evals when it has any, at their current version, and the compared
+   * plugin's cases when one is named, else the cases of every plugin the
+   * agent attaches. Naming sources runs only those: plugins alone leave the
+   * agent's evals out. Only with agent_id; an eval run of a plugin runs
+   * that plugin's own cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -401,11 +403,13 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Whose cases run, on an agent: Evals of the agent's organization, and
-   * plugins the agent attaches or the compared plugin. Empty runs the
-   * compared plugin's cases when one is named, else the cases of every
-   * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-   * runs that plugin's own cases.
+   * Whose cases run, on an agent: the agent's own evals, and plugins the
+   * agent attaches or the compared plugin. Empty runs the agent's own
+   * evals when it has any, at their current version, and the compared
+   * plugin's cases when one is named, else the cases of every plugin the
+   * agent attaches. Naming sources runs only those: plugins alone leave the
+   * agent's evals out. Only with agent_id; an eval run of a plugin runs
+   * that plugin's own cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -417,11 +421,13 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Whose cases run, on an agent: Evals of the agent's organization, and
-   * plugins the agent attaches or the compared plugin. Empty runs the
-   * compared plugin's cases when one is named, else the cases of every
-   * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-   * runs that plugin's own cases.
+   * Whose cases run, on an agent: the agent's own evals, and plugins the
+   * agent attaches or the compared plugin. Empty runs the agent's own
+   * evals when it has any, at their current version, and the compared
+   * plugin's cases when one is named, else the cases of every plugin the
+   * agent attaches. Naming sources runs only those: plugins alone leave the
+   * agent's evals out. Only with agent_id; an eval run of a plugin runs
+   * that plugin's own cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -432,11 +438,13 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Whose cases run, on an agent: Evals of the agent's organization, and
-   * plugins the agent attaches or the compared plugin. Empty runs the
-   * compared plugin's cases when one is named, else the cases of every
-   * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-   * runs that plugin's own cases.
+   * Whose cases run, on an agent: the agent's own evals, and plugins the
+   * agent attaches or the compared plugin. Empty runs the agent's own
+   * evals when it has any, at their current version, and the compared
+   * plugin's cases when one is named, else the cases of every plugin the
+   * agent attaches. Naming sources runs only those: plugins alone leave the
+   * agent's evals out. Only with agent_id; an eval run of a plugin runs
+   * that plugin's own cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -447,11 +455,13 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Whose cases run, on an agent: Evals of the agent's organization, and
-   * plugins the agent attaches or the compared plugin. Empty runs the
-   * compared plugin's cases when one is named, else the cases of every
-   * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-   * runs that plugin's own cases.
+   * Whose cases run, on an agent: the agent's own evals, and plugins the
+   * agent attaches or the compared plugin. Empty runs the agent's own
+   * evals when it has any, at their current version, and the compared
+   * plugin's cases when one is named, else the cases of every plugin the
+   * agent attaches. Naming sources runs only those: plugins alone leave the
+   * agent's evals out. Only with agent_id; an eval run of a plugin runs
+   * that plugin's own cases.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2557,11 +2567,13 @@ private static final long serialVersionUID = 0L;
 
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2575,11 +2587,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2593,11 +2607,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2611,11 +2627,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2636,11 +2654,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2658,11 +2678,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2682,11 +2704,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2707,11 +2731,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2729,11 +2755,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2751,11 +2779,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2774,11 +2804,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2795,11 +2827,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2816,11 +2850,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2831,11 +2867,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2849,11 +2887,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2868,11 +2908,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2883,11 +2925,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>
@@ -2899,11 +2943,13 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Whose cases run, on an agent: Evals of the agent's organization, and
-     * plugins the agent attaches or the compared plugin. Empty runs the
-     * compared plugin's cases when one is named, else the cases of every
-     * plugin the agent attaches. Only with agent_id; an eval run of a plugin
-     * runs that plugin's own cases.
+     * Whose cases run, on an agent: the agent's own evals, and plugins the
+     * agent attaches or the compared plugin. Empty runs the agent's own
+     * evals when it has any, at their current version, and the compared
+     * plugin's cases when one is named, else the cases of every plugin the
+     * agent attaches. Naming sources runs only those: plugins alone leave the
+     * agent's evals out. Only with agent_id; an eval run of a plugin runs
+     * that plugin's own cases.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource cases = 6 [json_name = "cases", (.buf.validate.field) = { ... }</code>

@@ -10,19 +10,20 @@
 //     source (`checkout`), or a published version installed from a
 //     registry into the scratch folder (`registry`), as a developer installs
 //     it;
-//   - `BROWSER` set to a stand-in that hands every address the CLI opens to
-//     the journey (appended to a file), which opens it in the person's own
-//     browser context, so a login page sees the person's session and a
-//     machine's real browser never opens;
+//   - `BROWSER` set to test/support's hand-off (browser-handoff.ts), which
+//     hands every address the CLI opens to the journey, which opens it in
+//     the person's own browser context, so a login page sees the person's
+//     session and a machine's real browser never opens;
 //   - `line`: one command line run in bash as a page shows it, its browser
 //     addresses answered by `onBrowser` while it runs;
 //   - `terminal`: the same on a pseudo-terminal, as a person runs a command
 //     in their own terminal (`stigmer connect plugin`).
 
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { browserHandoff } from "@stigmer/test-support/browser-handoff";
 import type { JourneyPackages } from "./first-hour/target";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
@@ -66,13 +67,6 @@ export interface JourneyCli {
   dispose(): void;
 }
 
-// The stand-in browser: appends the address it is asked to open to the file
-// it names, one per line, and exits at once, as `open` does.
-const HANDOFF = `import { appendFileSync } from "node:fs";
-const [file, url] = process.argv.slice(2);
-appendFileSync(file, url + "\\n");
-`;
-
 /** Makes the scratch person's CLI: HOME, working folder, `stigmer` on PATH, and the browser stand-in. */
 export function journeyCli(packages: JourneyPackages): JourneyCli {
   const root = mkdtempSync(join(tmpdir(), "stigmer-first-hour-"));
@@ -80,10 +74,7 @@ export function journeyCli(packages: JourneyPackages): JourneyCli {
   const workDir = join(root, "work");
   const bin = join(root, "bin");
   for (const dir of [home, workDir, bin]) mkdirSync(dir, { recursive: true });
-  const handoff = join(root, "browser.mjs");
-  writeFileSync(handoff, HANDOFF);
-  const opened = join(root, "opened.txt");
-  writeFileSync(opened, "");
+  const handoff = browserHandoff(root);
 
   const stigmer = join(bin, "stigmer");
   if (packages.kind === "checkout") {
@@ -106,7 +97,7 @@ export function journeyCli(packages: JourneyPackages): JourneyCli {
   Object.assign(baseEnv, {
     HOME: home,
     PATH: `${bin}:${process.env.PATH ?? ""}`,
-    BROWSER: `"${process.execPath}" "${handoff}" "${opened}"`,
+    BROWSER: handoff.browser,
     NO_COLOR: "1",
   });
 
@@ -132,7 +123,7 @@ export function journeyCli(packages: JourneyPackages): JourneyCli {
     const deadline = Date.now() + (options.timeoutMs ?? 120_000);
     let failure: unknown;
     while (status === undefined && failure === undefined) {
-      const addresses = readFileSync(opened, "utf8").split("\n").filter((url) => url !== "");
+      const addresses = handoff.opened();
       for (const url of addresses.slice(answered)) {
         answered += 1;
         if (options.onBrowser === undefined) {

@@ -4,7 +4,6 @@ package ai.stigmer.agentic.eval.v1;
 
 import "ai/stigmer/agentic/eval/v1/api.proto";
 import "ai/stigmer/agentic/eval/v1/io.proto";
-import "ai/stigmer/commons/apiresource/io.proto";
 import "ai/stigmer/commons/apiresource/rpc_service_options.proto";
 import "ai/stigmer/commons/rpc/method_options.proto";
 
@@ -12,7 +11,12 @@ import "ai/stigmer/commons/rpc/method_options.proto";
 service EvalQueryController {
   option (ai.stigmer.commons.apiresource.api_resource_kind) = eval;
 
-  // Get a single eval by ID.
+  // Get an agent's evals by their ID, as eval runs, runs and conversation
+  // cases name them.
+  //
+  // @internal
+  // Authorization: can_view on the evals, which is viewing the agent from
+  // its own organization.
   rpc get(EvalId) returns (Eval) {
     option (ai.stigmer.commons.rpc.config).resource_kind = eval;
     option (ai.stigmer.commons.rpc.config).permission = can_view;
@@ -20,67 +24,61 @@ service EvalQueryController {
     option (ai.stigmer.commons.rpc.config).error_msg = "unauthorized to get eval";
   }
 
-  // Get an eval by API resource reference, at a version.
+  // Get an agent's evals at a version.
   //
-  // Version resolution (via ApiResourceReference.version field):
-  // - Empty/"latest" → Returns the current version
-  // - Tag name (e.g. "stable") → Resolves to the version holding this tag
-  // - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+  // Version resolution (AgentEvalsRef.version):
+  // - Empty/"latest" → the current version
+  // - Tag name (e.g. "stable") → the version holding this tag
+  // - SHA-256 digest (64 hex chars) → that exact immutable version
+  //
+  // NOT_FOUND when the agent has no evals yet, with the reason
+  // AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+  // agent answers it so. A NOT_FOUND without that reason is an agent that
+  // is not there.
   //
   // @internal
-  // Authorization is handled in the handler after resolving the reference to
-  // an eval ID (the input carries org and slug, not an id).
-  rpc getByReference(ai.stigmer.commons.apiresource.ApiResourceReference) returns (Eval) {
+  // Authorization in-handler: the agent is resolved, then can_view is asked
+  // on its evals (or, when it has none, on the agent, before NOT_FOUND).
+  // Never a declared can_view on the agent, which a child organization's
+  // viewer holds: an agent's evals copy its own organization's
+  // conversations.
+  rpc getByAgent(AgentEvalsRef) returns (Eval) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
-  // List an organization's evals, newest first.
-  //
-  // Returns the evals of the input org that the caller may view, one page at
-  // a time.
+  // List the versions of an agent's evals, newest first, each with its
+  // digest, tag, message and who pushed it.
   //
   // @internal
-  // Authorization in-handler: the list read scope keeps the evals the caller
-  // could get by id, as every organization list does.
-  rpc list(ListEvalsRequest) returns (EvalList) {
-    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
-  }
-
-  // List an eval's versions, newest first, each with its digest, tag,
-  // message and who pushed it.
-  //
-  // @internal
-  // Authorization is handled in the handler after resolving the eval (the
-  // input carries org and slug, not an id).
+  // Authorization in-handler, as getByAgent.
   rpc listVersions(ListEvalVersionsInput) returns (ListEvalVersionsResponse) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
-  // Download one version of an eval as the ZIP archive it was pushed as.
-  // The reference's version picks it as getByReference does; none is the
-  // current version. Larger archives ride getDownloadUrl.
+  // Download one version of an agent's evals as the ZIP archive it was
+  // pushed as: the reference's version picks it as getByAgent does. Larger
+  // archives ride getDownloadUrl.
   //
   // @internal
-  // Authorization in-handler: the reference is resolved to the eval at its
-  // version, then can_view is asked on the eval, so a person who can no
-  // longer view it cannot download any version, whatever digest they hold.
-  rpc download(ai.stigmer.commons.apiresource.ApiResourceReference) returns (EvalArchive) {
+  // Authorization in-handler, as getByAgent, so a person who can no longer
+  // view the agent cannot download any version, whatever digest they hold.
+  rpc download(AgentEvalsRef) returns (EvalArchive) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
-  // Mint a URL for downloading one version of an eval over HTTP.
+  // Mint a URL for downloading one version of an agent's evals over HTTP.
   //
   // Preferred over download for anything that might exceed the gRPC
   // message-size cap (10MB). The reference's version picks the version as
-  // getByReference does.
+  // getByAgent does.
   //
   // @internal
-  // Authorization in-handler, as download: can_view on the resolved eval
-  // before any URL is minted. A person asks it (the CLI's download eval,
-  // the SDK), so the link is signed for a person's address; a runner
-  // fetching its run's case asks RunEvalCaseController, whose link is
-  // signed for the runner's.
-  rpc getDownloadUrl(ai.stigmer.commons.apiresource.ApiResourceReference) returns (EvalArchiveDownloadUrl) {
+  // Authorization in-handler, as download: can_view on the evals before
+  // any URL is minted. A person asks it (the CLI's download eval, the SDK),
+  // so the link is signed for a person's address; a runner fetching its
+  // run's case asks RunEvalCaseController, whose link is signed for the
+  // runner's.
+  rpc getDownloadUrl(AgentEvalsRef) returns (EvalArchiveDownloadUrl) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
@@ -106,5 +104,28 @@ service EvalQueryController {
   // events and scores are read under.
   rpc buildCaseFromRun(BuildEvalCaseFromRunRequest) returns (EvalCaseArchive) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+  }
+
+  // List the eval cases made from the answers in one conversation, newest
+  // first, each with the newest eval run of it, so a conversation shows
+  // the test made from each answer. The cases are those the conversation's
+  // agent's evals hold.
+  //
+  // Lists at most 100 cases, and none when the caller may not view the
+  // agent's evals. Requires can_view on the session.
+  //
+  // @internal
+  // Authorized as ScoreQueryController.listBySession is. The handler reads
+  // the session's agent's evals through the eval list index's agent key,
+  // asks can_view on them, and keeps the case sources that name the
+  // session. Each entry's newest eval run is read from the agent's eval
+  // runs (the eval run list index's agent key, one page): the matching
+  // ones, newest first, each asked can_view as listByAgent asks of its
+  // rows, until one is allowed.
+  rpc listCasesBySession(ListEvalCasesBySessionRequest) returns (EvalCaseSourceList) {
+    option (ai.stigmer.commons.rpc.config).resource_kind = session;
+    option (ai.stigmer.commons.rpc.config).permission = can_view;
+    option (ai.stigmer.commons.rpc.config).field_path = "session_id";
+    option (ai.stigmer.commons.rpc.config).error_msg = "unauthorized to list eval cases of session";
   }
 }

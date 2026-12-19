@@ -1,0 +1,4 @@
+✓ Added source 'acme-plugins' (github.com/acme/agent-plugins), offering 12 plugins
+
+  See what it offers with: stigmer marketplace show acme-plugins
+  Install from it with:     stigmer install acme-plugins/<plugin>

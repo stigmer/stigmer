@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
@@ -18,6 +18,7 @@ import { EmptyState } from "../empty-state/EmptyState.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
+import { BoundedContent } from "../internal/BoundedContent.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -61,10 +62,15 @@ import { MakeItYoursTab, type MakeItYoursLinks } from "../journey/MakeItYoursTab
 import { isJourneyAgentSlug } from "@stigmer/examples/journey";
 import { InAppTab, type InAppLinks } from "../app-handover/InAppTab.js";
 
-const INSTRUCTIONS_COLLAPSED_HEIGHT = "12rem";
+// How much of a long field the Overview shows before "Show more": the same in
+// the owner's and the reader's view.
+const INSTRUCTIONS_COLLAPSED_HEIGHT = "stg:max-h-48";
+const DESCRIPTION_COLLAPSED_HEIGHT = "stg:max-h-20";
 
 const MAKE_IT_YOURS_TAB: TabItem = { id: "make-it-yours", label: "Make it yours" };
 const OVERVIEW_TAB: TabItem = { id: "overview", label: "Overview" };
+/** The Overview's Plugins section, as the Evals tab's link opens it. */
+const PLUGINS_SCROLL_TARGET = "agent-plugins";
 const IN_APP_TAB: TabItem = { id: "in-app", label: "In your app" };
 const CHANNELS_TAB: TabItem = { id: "channels", label: "Channels" };
 const QUALITY_TAB: TabItem = { id: "quality", label: "Quality" };
@@ -144,6 +150,13 @@ export interface AgentDetailViewProps {
    */
   readonly activeTab?: string;
   /**
+   * An eval run the Evals tab opens on, as in a link from a conversation's
+   * test to its run (the console's `?tab=evals&evalRun=<id>`); a later
+   * value moves the tab to that run. The Quality tab's version table opens
+   * an eval run the same way.
+   */
+  readonly initialEvalRunId?: string;
+  /**
    * Controlled tab change handler. When provided together with `activeTab`,
    * the component operates in controlled mode.
    */
@@ -216,8 +229,9 @@ export interface AgentDetailViewProps {
   readonly onConnectExternal?: (channel: Channel | null) => void;
   /**
    * Called with a run id when the user opens one of an eval's tries from
-   * the Evals tab, or a flagged run from the Quality tab; the host owns the
-   * route. Tries and flagged runs are listed without links when omitted.
+   * the Evals tab, or a flagged conversation from the Quality tab; the host
+   * owns the route. Tries and flagged conversations are listed without links
+   * when omitted.
    */
   readonly onNavigateToRun?: (runId: string) => void;
   /**
@@ -308,6 +322,7 @@ export function AgentDetailView({
   yamlActions = false,
   additionalTabs,
   activeTab,
+  initialEvalRunId,
   onTabChange,
   defaultTab,
   editable: editableProp = false,
@@ -395,9 +410,20 @@ export function AgentDetailView({
     [onRenamed, refetch],
   );
 
-  // The eval the Quality tab's version table last opened: the Evals tab
-  // mounts on it.
-  const [openEvalId, setOpenEvalId] = useState<string | null>(null);
+  // The eval run the Quality tab's version table last opened, or the one a
+  // link named: the Evals tab mounts on it.
+  const [openEvalId, setOpenEvalId] = useState<string | null>(initialEvalRunId ?? null);
+  // A link that names another eval run once the view is drawn (a host's
+  // client-side arrival reads its address a render late) moves to it; set
+  // during render, as React allows for a component's own state.
+  const [linkedEvalRunId, setLinkedEvalRunId] = useState(initialEvalRunId);
+  if (initialEvalRunId !== linkedEvalRunId) {
+    setLinkedEvalRunId(initialEvalRunId);
+    if (initialEvalRunId !== undefined) setOpenEvalId(initialEvalRunId);
+  }
+  // The Evals tab's "The agent's plugins" opens Overview at its Plugins
+  // section: scrolled to once Overview has drawn it.
+  const [revealPlugins, setRevealPlugins] = useState(false);
 
   const { tree, isEmpty: noDeps } = useDependencyGraph({
     agentName: agent?.metadata?.name || agent?.metadata?.slug || slug,
@@ -452,6 +478,14 @@ export function AgentDetailView({
     onTabChange,
     defaultTab,
   });
+
+  useEffect(() => {
+    if (!revealPlugins || effectiveActiveTab !== OVERVIEW_TAB.id) return;
+    setRevealPlugins(false);
+    document
+      .querySelector<HTMLElement>(`[data-scroll-target="${PLUGINS_SCROLL_TARGET}"]`)
+      ?.scrollIntoView?.({ block: "start" });
+  }, [revealPlugins, effectiveActiveTab]);
 
   const handleNodeClick = useCallback(
     (node: DependencyNode) => {
@@ -623,7 +657,14 @@ export function AgentDetailView({
         agent={agent}
         onNavigateToRun={onNavigateToRun}
         initialEvalRunId={openEvalId ?? undefined}
-        onOpenPlugins={() => effectiveOnTabChange(OVERVIEW_TAB.id)}
+        onOpenPlugins={
+          editable
+            ? () => {
+                setRevealPlugins(true);
+                effectiveOnTabChange(OVERVIEW_TAB.id);
+              }
+            : undefined
+        }
       />
     );
   } else if (effectiveActiveTab === "dependencies" && tree) {
@@ -898,9 +939,9 @@ function AgentOverview({
   return (
     <div className="stg:flex stg:flex-col stg:gap-6">
       {showDescription && (
-        <Section title="Description">
+        <Section title="Description" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-20 stg:overflow-y-auto stg:p-3">
+            <div className="stg:p-4">
               <InlineEditTextarea
                 value={spec?.description || ""}
                 onSave={(v) => saveField?.("description", v || undefined) ?? Promise.resolve(false)}
@@ -908,22 +949,21 @@ function AgentOverview({
                 error={errorFor("description")}
                 placeholder="Add a description"
                 minRows={2}
+                collapsedHeight={DESCRIPTION_COLLAPSED_HEIGHT}
               />
             </div>
           ) : (
-            <div className="stg:p-3">
-              <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
-                {description}
-              </pre>
-            </div>
+            <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
+              {description}
+            </pre>
           )}
         </Section>
       )}
 
       {showInstructions && (
-        <Section title="Instructions">
+        <Section title="Instructions" flush={editable}>
           {editable ? (
-            <div className="stg:max-h-72 stg:overflow-y-auto stg:p-3">
+            <div className="stg:p-4">
               <InlineEditTextarea
                 value={spec?.instructions ?? ""}
                 onSave={handleInstructionsSave}
@@ -931,6 +971,7 @@ function AgentOverview({
                 error={errorFor("instructions")}
                 placeholder="Add instructions for the agent"
                 minRows={4}
+                collapsedHeight={INSTRUCTIONS_COLLAPSED_HEIGHT}
               />
             </div>
           ) : (
@@ -968,7 +1009,7 @@ function AgentOverview({
       />
 
       {showPlugins && (
-        <Section title="Plugins" count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined}>
+        <Section title="Plugins" scrollTarget={PLUGINS_SCROLL_TARGET} count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined} flush={!(editable && pluginsEditing)}>
           {editable ? (
             <InlineEditResourceList
               value={pluginRefRows}
@@ -1015,7 +1056,7 @@ function AgentOverview({
       <AgentHooksSection hooks={spec?.hooks ?? []} />
 
       {showSkills && (
-        <Section title="Skills" count={spec?.skillRefs.length} onEdit={editable ? () => handleSkillsEditingChange(!skillsEditing) : undefined}>
+        <Section title="Skills" count={spec?.skillRefs.length} onEdit={editable ? () => handleSkillsEditingChange(!skillsEditing) : undefined} flush={!(editable && skillsEditing)}>
           {editable ? (
             <InlineEditResourceList
               value={skillRefRows}
@@ -1054,7 +1095,7 @@ function AgentOverview({
       )}
 
       {showEnv && (
-        <Section title="Environment Variables" count={Object.keys(spec?.env ?? {}).length} onEdit={editable ? () => handleEnvEditingChange(!envEditing) : undefined}>
+        <Section title="Environment Variables" count={Object.keys(spec?.env ?? {}).length} onEdit={editable ? () => handleEnvEditingChange(!envEditing) : undefined} flush={!(editable && envEditing)}>
           {editable ? (
             <InlineEditKeyValue
               value={envRows}
@@ -1081,47 +1122,19 @@ function AgentOverview({
 // Internal section components
 // ---------------------------------------------------------------------------
 
-function InstructionsContent({ text }: { readonly text: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const contentId = useId();
-  const contentRef = useRef<HTMLPreElement>(null);
-  const [overflows, setOverflows] = useState(false);
-
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    setOverflows(el.scrollHeight > el.clientHeight);
-  }, [text]);
-
+/**
+ * The reader's view of an agent's instructions: the same bound, fade and
+ * "Show more" as the owner's editable field, ending in the card's colour.
+ *
+ * @internal Exported for the kit's layout test; not part of the public API.
+ */
+export function InstructionsContent({ text }: { readonly text: string }) {
   return (
-    <div className="stg:relative stg:p-3">
-      <CodeBlock
-        id={contentId}
-        ref={contentRef}
-        size="sm"
-       
-        wrap
-        className={cn("stg:overflow-y-auto stg:transition-[max-height] stg:duration-200", !expanded && "stg:overflow-hidden")}
-        style={{ maxHeight: expanded ? "none" : INSTRUCTIONS_COLLAPSED_HEIGHT }}
-      >
+    <BoundedContent maxHeightClass={INSTRUCTIONS_COLLAPSED_HEIGHT} surface="card">
+      <CodeBlock size="sm" wrap>
         {text}
       </CodeBlock>
-      {!expanded && overflows && (
-        <div className="stg:pointer-events-none stg:absolute stg:inset-x-3 stg:bottom-10 stg:h-8 stg:bg-gradient-to-t stg:from-background stg:to-transparent" />
-      )}
-      {overflows && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          aria-controls={contentId}
-          // eslint-disable-next-line stigmer/no-handrolled-button -- a disclosure (aria-expanded) drawn in the link colour on the agent page, which passed as built; the agent page's own redesign owns its look
-          className="stg:mt-2 stg:text-xs stg:font-medium stg:text-primary stg:transition-colors stg:hover:text-primary-muted"
-        >
-          {expanded ? "Show less" : "Show more"}
-        </button>
-      )}
-    </div>
+    </BoundedContent>
   );
 }
 
@@ -1284,14 +1297,14 @@ function LoadingSkeleton({ className }: { readonly className?: string }) {
     >
       <div className="stg:flex stg:items-start stg:gap-3">
         <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:space-y-2">
+        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
           <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div className="stg:h-4 stg:w-full stg:max-w-md stg:animate-pulse stg:rounded stg:bg-muted" />
         </div>
       </div>
       {[40, 24, 16].map((h) => (
-        <div key={h} className="stg:space-y-2">
+        <div key={h} className="stg:flex stg:flex-col stg:gap-2">
           <div className="stg:h-3 stg:w-24 stg:animate-pulse stg:rounded stg:bg-muted" />
           <div
             className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"

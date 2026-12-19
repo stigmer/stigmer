@@ -62,6 +62,7 @@ turn's outcome (`phase`, `answer`, `structuredOutput`, `error`, the folded
 | `signal` | none | Stops waiting at once; the run goes on, and the exit code is 130. |
 | `mode` | `"agent"` | `"plan"` for read-only follow-ups. |
 | `composer` | none | Your `/` commands, completions and prompt history (below). |
+| `bell` | `false` | Ring the bell on a live terminal when a turn over ten seconds ends or starts waiting for approval. |
 | `leaveHint` | none | How to come back after leaving: a function of the session's id that returns your words, such as "Come back with: mycli resume" and the id. |
 
 A turn that cannot start (no server, a refused key) is written to stderr in
@@ -163,6 +164,7 @@ turn leaves "✻ Worked for 1m 12s"; a failed or stopped one keeps its badge.
 | Enter | Send the message |
 | `\` then Enter, Ctrl+J, Alt+Enter | Start a new line (Shift+Enter too, where the terminal reports it) |
 | Up, Down | Move between the message's lines, then through earlier messages |
+| Ctrl+R | Search earlier messages. Press again for an older match, Enter to edit, or Esc or Ctrl+C to cancel |
 | Esc | Stop the agent's turn; a second Esc while it stops ends it now |
 | Ctrl+C | Clear the message; on an empty one, say the agent keeps working and how to come back, and leave on a second press within two seconds |
 | Shift+Tab, Ctrl+T | Switch plan and agent mode |
@@ -254,7 +256,7 @@ It is re-exported from `@stigmer/client/node` for convenience.
 Every hook `@stigmer/react-core` exports works under `InkStigmerProvider`. This
 is the main reason to choose `@stigmer/ink-ui` over building a terminal UI from
 scratch: you get the complete data layer for free.
-[Build a chat from the hooks](/docs/sdk/react-core/build-a-chat) walks through a
+[Build a chat from the hooks](/docs/sdk/react-core) walks through a
 whole chat built on them, in the browser; the same hooks drive it here.
 
 ```tsx

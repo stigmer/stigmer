@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as fontkit from "fontkit";
-import { CARD_TYPE, TYPE } from "../type";
+import { CARD_TYPE, HAND_TYPE, TYPE } from "../type";
 
 const FONTS = fileURLToPath(new URL("../fonts/", import.meta.url));
 const CONSOLE_FONTS = fileURLToPath(
@@ -23,7 +23,7 @@ const sha256 = (path: string) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 
 test("every face the brand names ships in brand/fonts with its licence", () => {
-  for (const [role, face] of Object.entries(TYPE)) {
+  for (const [role, face] of Object.entries({ ...TYPE, hand: HAND_TYPE })) {
     assert.ok(existsSync(FONTS + face.file), `${role}: ${face.file}`);
     assert.ok(existsSync(FONTS + face.licence), `${role}: ${face.licence}`);
     assert.match(
@@ -37,6 +37,8 @@ test("brand/fonts holds the named faces, their licences and the provenance, noth
   const named = new Set([
     ...Object.values(TYPE).flatMap((face) => [face.file, face.licence]),
     ...Object.values(CARD_TYPE).map((face) => face.file),
+    HAND_TYPE.file,
+    HAND_TYPE.licence,
   ]);
   assert.deepEqual(
     readdirSync(FONTS).sort(),
@@ -59,7 +61,7 @@ test("the Geist pair is the console's, byte for byte", () => {
 });
 
 test("each face the card draws from is its weight at the file's default instance", () => {
-  for (const [part, face] of Object.entries(CARD_TYPE)) {
+  for (const [part, face] of Object.entries({ ...CARD_TYPE, hand: HAND_TYPE })) {
     const font = fontkit.create(readFileSync(FONTS + face.file));
     assert.ok("familyName" in font, `${face.file} is a single font`);
     assert.equal(font.familyName, face.family, part);

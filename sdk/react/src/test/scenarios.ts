@@ -80,10 +80,10 @@ export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
 /**
  * A story the catalogue tells beside its states, whole: the scripted turn the
- * docs play, the first agent job's ledger turn, or one of the step turns
- * ({@link STEP_STORY_NAMES}).
+ * docs play, the first agent job's ledger turn, the self-hosting pages' first
+ * agent's turn, or one of the step turns ({@link STEP_STORY_NAMES}).
  */
-export type StoryName = "scripted-turn" | "ledger-turn" | StepStoryName | EndingStoryName;
+export type StoryName = "scripted-turn" | "ledger-turn" | "first-agent-turn" | StepStoryName | EndingStoryName;
 
 /** What the session's usage report says, in the few figures the surfaces show. */
 export interface ScenarioUsage {
@@ -924,6 +924,44 @@ export function ledgerStory(): Scenario {
 }
 
 // ---------------------------------------------------------------------------
+// The first agent's turn: the self-hosting pages' first run
+// ---------------------------------------------------------------------------
+
+/** What the self-hosting pages' `stigmer run my-first-agent` sends (docs/guides/self-hosting/docker-compose.mdx, kubernetes.mdx). */
+export const FIRST_AGENT_MESSAGE = "What can you help me with?";
+
+/**
+ * The first agent's turn, filed under `runId`: the person asks the pages'
+ * question, and an Agent with instructions and no tools answers in plain
+ * words, 3 seconds after the turn began. No tool, no ask, no File: the
+ * pages' `agent.yaml` gives it nothing to call.
+ */
+export function firstAgentTurn(runId: string = RUN_ID): SessionEvent[] {
+  const o = (atMs: number, id?: string) => ({ runId, processedAt: sampleInstant(atMs), ...(id === undefined ? {} : { id }) });
+  return [
+    samples.userMessageEvent(FIRST_AGENT_MESSAGE, o(0)),
+    samples.runStatusEvent("running", o(400)),
+    samples.agentMessageEvent(
+      "I can answer questions, explain ideas, and help you write, edit or summarize text, such as emails, notes or code. Tell me what you're working on, and I'll keep my answers clear and short. When I don't know something, I'll say so.",
+      o(2_800, `${runId}.root.m0`),
+    ),
+    samples.runStatusEvent("completed", o(3_000)),
+  ];
+}
+
+/**
+ * The first agent's turn as a story, whole, in a conversation whose title
+ * is not picked yet: the console picks it from what was said, so the
+ * recording promises none. The terminal kit's `self-host-first-run`
+ * recording draws it event by event ({@link upTo}).
+ */
+export function firstAgentStory(): Scenario {
+  return loaded("first-agent-turn", "the first agent's turn: the self-hosting pages' question, answered in plain words", firstAgentTurn(), {
+    session: samples.session({ subject: "", agentRef: { org: "demo", slug: "my-first-agent" } }),
+  });
+}
+
+// ---------------------------------------------------------------------------
 // The step turns: one turn per family of step the session viewer draws, so
 // every kind of step has a picture: a connected app's tools, a turn that made
 // twenty Files, every file step, every shell step, a helper's step waiting
@@ -1364,6 +1402,7 @@ export const ENDING_STORY_NAMES = [
   "fail-request-rejected",
   "fail-cost-cap",
   "fail-tool-call-limit",
+  "fail-turn-length",
   "fail-stalled",
   "fail-operation-limit",
   "fail-workspace-busy",
@@ -1479,6 +1518,15 @@ const ENDINGS: Readonly<Record<EndingStoryName, Ending>> = {
     error: "Agent reached the tool-call limit for this message. Send another message to continue.",
     midPlan: true,
     endsAtMs: 242_000,
+  },
+  "fail-turn-length": {
+    title: "the turn waited for approvals or pauses too many times to go on as one turn",
+    phase: "terminated",
+    stopCause: "budget_reached",
+    kind: "turn_length",
+    error:
+      "This turn stopped because it waited for so many approvals or pauses that it can't go on as one turn. Send a message to carry on from where it stopped.",
+    midPlan: true,
   },
   "fail-stalled": {
     title: "the turn stopped making progress",

@@ -25,6 +25,19 @@
  * provider is inferred from the requested name exactly as the real module
  * does, so a golden's provider-labelled copy reads as in production.
  *
+ * The model handed back states the build's `provider:model` name
+ * (`ScriptedModel.named`), the Google model's idiom
+ * (`shared/model-client.ts`): deepagents places a graph's harness profile by
+ * the model's class, which a scripted model never is, and falls back to that
+ * name. So every hermetic graph, parent, sub-agent and extractor alike,
+ * resolves Stigmer's profile (`deepagents-profiles.ts`) by the build's own
+ * provider, and offers the tools production's graph offers: no `delete`
+ * (stigmer#3540).
+ * The name carries the id the build was asked for, never the provider's API
+ * id, so deepagents' exact per-model entries (a prompt add-on) still do not
+ * apply to hermetic runs (stigmer#3623). An id with a colon of its own would
+ * make a three-part name, which deepagents ignores, so the module refuses it.
+ *
  * A scenario binds ONE model (every build of every execution gets it) or a
  * RESOLVER over the build's options: production scopes every build to its
  * execution through `headerScope.executionId` (the proxy's attribution
@@ -35,7 +48,7 @@
  */
 
 import type { BuildChatModelOptions, BuiltChatModel } from "../../../shared/model-client.js";
-import { stripProviderPrefix, tryInferProvider } from "../../../shared/llm-proxy.js";
+import { stripProviderPrefix, tryInferProvider, type LlmProvider } from "../../../shared/llm-proxy.js";
 import type { ScriptedModel } from "./scripted-model.js";
 
 /** Which `ScriptedModel` answers one `buildChatModel` call. */
@@ -60,6 +73,20 @@ export function recordedModelBuilds(): readonly BuildChatModelOptions[] {
   return builds;
 }
 
+/**
+ * The `provider:model` name deepagents places the build's harness profile by;
+ * see the header. Throws for an id that would make a name of three parts.
+ */
+export function profileNameOf(provider: LlmProvider, apiModelId: string): string {
+  if (apiModelId.includes(":")) {
+    throw new Error(
+      `scripted-model-module: model id "${apiModelId}" holds a colon, so "${provider}:${apiModelId}" ` +
+        "would name no deepagents harness profile and the graph would lose Stigmer's",
+    );
+  }
+  return `${provider}:${apiModelId}`;
+}
+
 /** The factory a test passes to `vi.mock(".../shared/model-client.js", ...)`. */
 export function scriptedModelClientModule(): {
   buildChatModel: (opts: BuildChatModelOptions) => Promise<BuiltChatModel>;
@@ -73,11 +100,9 @@ export function scriptedModelClientModule(): {
         );
       }
       builds.push(opts);
-      return {
-        model: resolve(opts),
-        provider: tryInferProvider(opts.modelName) ?? "anthropic",
-        apiModelId: stripProviderPrefix(opts.modelName),
-      };
+      const provider = tryInferProvider(opts.modelName) ?? "anthropic";
+      const apiModelId = stripProviderPrefix(opts.modelName);
+      return { model: resolve(opts).named(profileNameOf(provider, apiModelId)), provider, apiModelId };
     },
   };
 }

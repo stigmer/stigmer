@@ -29,7 +29,7 @@ export function AgentHooksSection({ hooks }: AgentHooksSectionProps) {
   const inline = hooks.flatMap((source) => (source.source.case === "inline" ? [source.source.value] : []));
   if (inline.length === 0) return null;
   return (
-    <Section title="Hooks" count={inline.length}>
+    <Section title="Hooks" count={inline.length} flush>
       <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:divide-y stg:divide-border")} aria-label="Hook sources">
         {inline.map((config, index) => (
           <li key={`inline:${index}`} className="stg:flex stg:min-w-0 stg:flex-col">

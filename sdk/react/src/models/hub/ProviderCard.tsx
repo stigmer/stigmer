@@ -32,8 +32,11 @@ import type { ModelReadiness, ProviderAvailability, ProviderReadiness } from "..
 import { ProviderKeyForm } from "./ProviderKeyForm.js";
 import { ProviderMark } from "./ProviderMark.js";
 
-/** A model's readiness with the name the registry gives it. */
-export type NamedModelReadiness = ModelReadiness & { readonly displayName: string };
+/**
+ * A model's readiness with the name the registry gives it, and whether the
+ * registry features it (its curated list, the one the model picker opens on).
+ */
+export type NamedModelReadiness = ModelReadiness & { readonly displayName: string; readonly featured?: boolean };
 
 /**
  * What a card offers for its provider, from the server's report and who is
@@ -235,7 +238,7 @@ export function ProviderCard({
       {showBody && (
         <div
           className={cn(
-            "stg:space-y-3 stg:border-t stg:border-border",
+            "stg:flex stg:flex-col stg:gap-3 stg:border-t stg:border-border",
             prominent ? "stg:px-5 stg:py-4" : "stg:px-4 stg:py-3",
           )}
         >
@@ -258,15 +261,18 @@ export function ProviderCard({
               the Connect button on Stigmer Cloud, and for the setup command
               on a laptop. The open form says it in its own row. */}
           {!(editing && keyProvider !== null) && keyingFace(face) && presentation.keysUrl !== null && (
-            <a
-              href={presentation.keysUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="stg:inline-flex stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground stg:hover:text-foreground"
-            >
-              Get a key at {presentation.keysUrlLabel}
-              <ArrowUpRight aria-hidden className="stg:size-3" />
-            </a>
+            // A block around the link keeps its line.
+            <div>
+              <a
+                href={presentation.keysUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="stg:inline-flex stg:items-center stg:gap-1 stg:text-xs stg:text-muted-foreground stg:hover:text-foreground"
+              >
+                Get a key at {presentation.keysUrlLabel}
+                <ArrowUpRight aria-hidden className="stg:size-3" />
+              </a>
+            </div>
           )}
         </div>
       )}
@@ -373,7 +379,7 @@ export function SetupCommand({ provider }: SetupCommandProps) {
     );
   }
   return (
-    <div className="stg:space-y-1.5">
+    <div className="stg:flex stg:flex-col stg:gap-1.5">
       <p className="stg:text-sm stg:text-foreground">{setup.lead}</p>
       <div className="stg:flex stg:items-start stg:gap-2 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2">
         <CodeBlock className="stg:min-w-0 stg:flex-1">
@@ -388,6 +394,26 @@ export function SetupCommand({ provider }: SetupCommandProps) {
 /** How many models a card names per engine before it counts the rest. */
 const MODELS_NAMED = 5;
 
+/** Version numbers compare as numbers ("Sonnet 5.5" after "Sonnet 5", "4.10" after "4.9"). */
+const BY_NAME = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+/**
+ * The order a card names a provider's models in, so the five it shows are
+ * the ones a person adding a key came for (stigmer#3631): the registry's
+ * featured models first, then the rest; within each, names in descending
+ * order with their version numbers compared as numbers, so each family's
+ * newest leads (Sonnet 5.5, Sonnet 5, Sonnet 4.6, then Opus 5.5, …). The
+ * registry lists models alphabetically by id and carries no release date,
+ * so a name's version is the newest-first signal it has. Pure.
+ *
+ * @internal
+ */
+export function unlocksOrder(models: readonly NamedModelReadiness[]): NamedModelReadiness[] {
+  return [...models].sort(
+    (a, b) => Number(b.featured === true) - Number(a.featured === true) || BY_NAME.compare(b.displayName, a.displayName),
+  );
+}
+
 /** The models a provider unlocks, by engine. */
 function Unlocks({
   models,
@@ -398,7 +424,7 @@ function Unlocks({
 }) {
   const engines = HARNESS_OPTIONS.map((harness) => ({
     harness,
-    models: models.filter((model) => model.harness === harness),
+    models: unlocksOrder(models.filter((model) => model.harness === harness)),
   })).filter((engine) => engine.models.length > 0);
   if (engines.length === 0) return null;
   const named = MODELS_NAMED;
@@ -407,7 +433,7 @@ function Unlocks({
       <p className="stg:mb-2 stg:text-xs stg:font-medium stg:text-muted-foreground">
         {served ? "Ready to run" : "Unlocks"}
       </p>
-      <dl className="stg:space-y-1.5">
+      <dl className="stg:flex stg:flex-col stg:gap-1.5">
         {engines.map(({ harness, models: engineModels }) => (
           // On a phone the engine's name sits above its models, so the
           // models get the card's whole width.
@@ -482,7 +508,8 @@ function detailLine(
   if (checked !== null) parts.push(checked);
   if (key.baseUrl !== "") parts.push(`on ${endpointHost(key.baseUrl)}`);
   if (key.inheritedFromOrg === "" && key.updatedAt !== undefined) {
-    parts.push(`saved ${formatDay(timestampDate(key.updatedAt))}${key.createdBy ? ` by ${key.createdBy}` : ""}`);
+    const saver = key.savedBy?.displayName || key.savedBy?.email || "";
+    parts.push(`saved ${formatDay(timestampDate(key.updatedAt))}${saver ? ` by ${saver}` : ""}`);
   }
   parts.push(key.lastUsedAt === undefined ? "not used yet" : `last used ${formatDay(timestampDate(key.lastUsedAt))}`);
   return parts.join(" · ");

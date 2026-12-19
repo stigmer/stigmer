@@ -611,7 +611,7 @@ function CapturedFileContent({
 function LoadingSkeleton() {
   return (
     <LoadingRegion
-      className="stg:space-y-2 stg:p-4"
+      className="stg:flex stg:flex-col stg:gap-2 stg:p-4"
       label="Loading file"
     >
       {SKELETON_LINE_WIDTHS.map((width, i) => (

@@ -190,6 +190,14 @@ describe("GuardMemoryCapture with the capability composed", () => {
     );
   });
 
+  it("a refusal from the capability is final, for a person the allow-list would have admitted too", async () => {
+    const step = newGuardMemoryCaptureStep<typeof MemorySchema>(
+      providerWith(() => ({ verdict: "refuse" })),
+    );
+    const error = await rejectionOf(step.execute(memoryCtx(LOCAL_USER)));
+    expect((error as ConnectError).code).toBe(Code.PermissionDenied);
+  });
+
   it("hands the capability the caller and the capture org", async () => {
     const observed: Array<{ caller: CallerIdentity; org: string }> = [];
     const step = newGuardMemoryCaptureStep<typeof MemorySchema>(

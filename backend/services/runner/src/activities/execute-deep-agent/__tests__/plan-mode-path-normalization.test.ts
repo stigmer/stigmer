@@ -61,6 +61,7 @@ async function buildPlanModeParent(
   platformDir?: string,
 ) {
   const { middleware } = buildMiddlewareStack({
+    runsCommands: false,
     approvalGate: null,
     pathNormalization: { rootDir: root },
   });

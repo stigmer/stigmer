@@ -1,7 +1,8 @@
 /**
  * Pins the tuple vocabulary's contract: the string notation the cloud's
  * store tests and the Grant proto share round-trips through parse and
- * format. The person's construction is person.test.ts's.
+ * format, and refuses a userset with no type, quoting the text it was
+ * given. The person's construction is person.test.ts's.
  */
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +37,9 @@ describe("the string notation", () => {
   it("refuses text with no type", () => {
     expect(() => parseObjectRef("nonsense")).toThrow("not an object reference");
     expect(() => parseObjectRef(":id")).toThrow("not an object reference");
+    expect(() => parseSubject("#viewer")).toThrow(
+      "not an object reference: '#viewer'",
+    );
   });
 
   it("refuses the wildcard notation — no line of the model admits one", () => {

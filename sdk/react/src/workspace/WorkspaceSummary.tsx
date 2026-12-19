@@ -47,7 +47,7 @@ export function WorkspaceSummary({
   if (roots.length === 0) return null;
 
   return (
-    <ul className={cn(UNSTYLED_LIST, "stg:space-y-1.5", className)} aria-label="Workspace entries">
+    <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1.5", className)} aria-label="Workspace entries">
       {roots.map((entry) => (
         <li key={entry.name} className="stg:text-xs">
           <div className="stg:flex stg:items-center stg:gap-1.5 stg:font-medium">

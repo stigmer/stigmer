@@ -198,7 +198,7 @@ export function PrincipalPicker({
 
   if (value) {
     return (
-      <div className={cn("stg:space-y-1", className)}>
+      <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
         <span className="stg:block stg:text-xs stg:font-medium stg:text-foreground">{fieldLabel}</span>
         <div className="stg:flex stg:items-center stg:justify-between stg:gap-2 stg:rounded-md stg:border stg:border-input stg:bg-background stg:px-2.5 stg:py-1.5">
           <div className="stg:flex stg:min-w-0 stg:items-center stg:gap-2">
@@ -266,7 +266,7 @@ export function PrincipalPicker({
   const nothingMatches = options.length === 0;
 
   return (
-    <div className={cn("stg:space-y-1", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-1", className)}>
       <label
         htmlFor={`${listboxId}-input`}
         className={cn(FIELD_LABEL_CLASSES, "stg:block")}

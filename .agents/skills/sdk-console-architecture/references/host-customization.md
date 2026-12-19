@@ -445,7 +445,7 @@ app, or a page in its own design system (Headless first). The level's promise is
 that every kind of thing a session shows is public data, in that one package,
 with the client's own words for it where a host wants ours (`stepPhrase`,
 `turnSteps`, `describeTurnEnding`). The guide "Build a chat from the hooks"
-(`docs/sdk/react-core/build-a-chat.mdx`) draws all of it in one program,
+(`docs/sdk/react-core/index.mdx`) draws all of it in one program,
 `sdk/react-core/examples/chat/Chat.tsx`.
 
 Our grouping of a turn into rows is not public: `buildThreadItems` and

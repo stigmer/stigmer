@@ -81,20 +81,27 @@ The operator runs with cluster-wide rights, because it installs what Stigmer
 needs when the cluster has none: CloudNativePG and its backup plugin,
 agent-sandbox, and Agent Substrate with its definitions, roles, webhooks and
 admission policy. It labels everything it installs and removes only what carries
-its label, once no `Stigmer` remains. It writes the network fences
-(NetworkPolicies) and the front door (an Ingress or an HTTPRoute, and a
-cert-manager Certificate), reads the Secrets it is pointed at by name, and calls
-only components it runs. Its role is generated from the controller's code.
+its label, once no `Stigmer` remains; the sandbox namespace goes with every pod
+still running in it. It writes the network fences (NetworkPolicies) and the
+front door (an Ingress or an HTTPRoute, and a cert-manager Certificate), reads
+the Secrets it is pointed at by name, and calls only components it runs. Its
+role is generated from the controller's code.
 
 ## Uninstall
 
-Delete the `Stigmer` first, while the operator runs, so it removes what it
-installed:
+Delete the `Stigmer` first, while the operator runs, and wait until the operator
+says it has removed what it installed:
 
 ```sh
 kubectl -n stigmer delete stigmer stigmer
+kubectl -n stigmer-system wait deployment/stigmer-operator \
+  --for=condition=stigmer.ai/SafeToUninstall --timeout=10m
 helm uninstall stigmer-operator --namespace stigmer-system
 ```
+
+The operator keeps that condition on its own Deployment, with a message that
+says what it is waiting for. It covers everything the operator installed; what
+another team still uses stays, and the wait doesn't hold for it.
 
 The keys Secret, your bucket and a certificate cert-manager issued outlive the
 delete, so a restore stays possible. The `Stigmer` definition stays too; a later

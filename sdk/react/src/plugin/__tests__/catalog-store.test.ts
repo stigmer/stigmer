@@ -48,6 +48,14 @@ const cursor: KnownMarketplace = { name: "cursor-plugins", source: { type: "gith
 const acme: KnownMarketplace = { name: "acme", source: { type: "github", repo: "acme/plugins" } };
 
 describe("MarketplaceCatalogStore", () => {
+  it("reads a source again when another of its lists is chosen under the same name", () => {
+    const store = new MarketplaceCatalogStore();
+    const { open, calls } = controlledOpen();
+    store.sync([cursor], open);
+    store.sync([{ ...cursor, source: { type: "github", repo: "cursor/plugins", file: ".cursor-plugin/marketplace.json" } }], open);
+    expect(calls).toEqual(["github:cursor/plugins@", "github:cursor/plugins@#.cursor-plugin/marketplace.json"]);
+  });
+
   it("reads every source at once and settles each on its own, in listing order", async () => {
     const store = new MarketplaceCatalogStore();
     const { open, settle, calls } = controlledOpen();

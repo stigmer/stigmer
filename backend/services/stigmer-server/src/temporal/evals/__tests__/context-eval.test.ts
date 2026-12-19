@@ -97,13 +97,13 @@ function contextOf(compared: boolean): EvalContext {
         comparedPluginId: compared ? "plg_thermos" : "",
         ablation: EvalRunAblation.with_without,
       },
-      status: { evals: [{ evalId: "evs_1", evalSlug: "support", evalDigest: DIGEST }] },
+      status: { evals: [{ evalId: "evs_1", evalDigest: DIGEST }] },
     }),
     agent: { org: "org_acme", id: "agt_1", slug: "desk", versionHash: "a".repeat(64) },
     loaded: [attachedPluginOf(thermos, PLUGIN_DIGEST)],
     comparedPluginId: compared ? "plg_thermos" : undefined,
     ownServers: [{ slug: "billing", key: "billing", home: { kind: "agent", agentId: "agt_1", server: "billing" } }],
-    sources: [{ kind: "eval", eval: evalRow, digest: DIGEST, files: { entries: [], read: () => new Uint8Array() }, suite: suite([evalCaseRow]), evalIndex: 0 }],
+    sources: [{ kind: "eval", eval: evalRow, digest: DIGEST, files: { entries: [], read: () => new Uint8Array() }, suite: suite([evalCaseRow]), evalIndex: 0, caseToolsGranted: true }],
     caseSources: [0],
     matrix: {
       cases: [{ evalCase: evalCaseRow, targets: [{ target: { harness: Harness.STIGMER, modelName: "" }, runs: 1 }] }],
@@ -146,7 +146,7 @@ describe("an Eval's case on its agent", () => {
       pluginServers: caseServersOf(context, 0, "with") ?? [],
       otherServers: otherServersOf(context, 0),
       attachment,
-      source: { kind: "eval", evalId: "evs_1", digest: DIGEST },
+      source: { kind: "eval", evalId: "evs_1", digest: DIGEST, caseToolsGranted: true },
     });
     const caseContext = run.spec?.evalCase;
     expect([caseContext?.evalId, caseContext?.evalDigest, caseContext?.pluginId, caseContext?.suiteDir]).toEqual(["evs_1", DIGEST, "", ""]);
@@ -160,7 +160,7 @@ describe("an Eval's case on its agent", () => {
 
   it("lists the case under its Eval in the skeleton, with each mock that names no server of the agent", () => {
     const context = contextOf(false);
-    const status = create(EvalRunStatusSchema, { evals: [{ evalId: "evs_1", evalSlug: "support", evalDigest: DIGEST }] });
+    const status = create(EvalRunStatusSchema, { evals: [{ evalId: "evs_1", evalDigest: DIGEST }] });
     writeSkeleton(status, context);
     expect(status.plugins).toEqual([]);
     expect(status.evals[0]?.cases.map((c) => [c.caseName, c.path])).toEqual([["refund", "refund"]]);
@@ -213,8 +213,8 @@ describe("the loader's Eval sources", () => {
         spec: { subject: { case: "agentId", value: "agt_1" }, agentVersion: AGENT_HASH, runs: 1, maxCostUsd: 5 },
         status: {
           evals: [
-            { evalId: "evs_0", evalSlug: "unbuilt", evalDigest: "", notRunReason: "no version to run" },
-            { evalId: "evs_1", evalSlug: "support", evalDigest: DIGEST },
+            { evalId: "evs_0", evalDigest: "", notRunReason: "no version to run" },
+            { evalId: "evs_1", evalDigest: DIGEST },
           ],
         },
       }),

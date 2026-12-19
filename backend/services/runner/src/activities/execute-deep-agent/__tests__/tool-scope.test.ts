@@ -165,6 +165,7 @@ describe("tool scope on a real deepagents graph", () => {
         }
       : null;
     const { middleware } = buildMiddlewareStack({
+      runsCommands: true,
       pathNormalization: { rootDir: root },
       toolScope: scopeConfig,
       approvalGate: gate,

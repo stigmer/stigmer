@@ -3,10 +3,9 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BuildEvalCaseFromRunRequest, EvalArchive, EvalArchiveDownloadUrl, EvalCaseArchive, EvalId, EvalList, ListEvalsRequest, ListEvalVersionsInput, ListEvalVersionsResponse } from "./io_pbjs";
+import { AgentEvalsRef, BuildEvalCaseFromRunRequest, EvalArchive, EvalArchiveDownloadUrl, EvalCaseArchive, EvalCaseSourceList, EvalId, ListEvalCasesBySessionRequest, ListEvalVersionsInput, ListEvalVersionsResponse } from "./io_pbjs";
 import { Eval } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
-import { ApiResourceReference } from "../../../commons/apiresource/io_pbjs";
 
 /**
  * EvalQueryController handles read operations for evals.
@@ -17,7 +16,8 @@ export const EvalQueryController = {
   typeName: "ai.stigmer.agentic.eval.v1.EvalQueryController",
   methods: {
     /**
-     * Get a single eval by ID.
+     * Get an agent's evals by their ID, as eval runs, runs and conversation
+     * cases name them.
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.get
      */
@@ -28,38 +28,29 @@ export const EvalQueryController = {
       kind: MethodKind.Unary,
     },
     /**
-     * Get an eval by API resource reference, at a version.
+     * Get an agent's evals at a version.
      *
-     * Version resolution (via ApiResourceReference.version field):
-     * - Empty/"latest" → Returns the current version
-     * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-     * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+     * Version resolution (AgentEvalsRef.version):
+     * - Empty/"latest" → the current version
+     * - Tag name (e.g. "stable") → the version holding this tag
+     * - SHA-256 digest (64 hex chars) → that exact immutable version
      *
-     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.getByReference
+     * NOT_FOUND when the agent has no evals yet, with the reason
+     * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+     * agent answers it so. A NOT_FOUND without that reason is an agent that
+     * is not there.
+     *
+     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.getByAgent
      */
-    getByReference: {
-      name: "getByReference",
-      I: ApiResourceReference,
+    getByAgent: {
+      name: "getByAgent",
+      I: AgentEvalsRef,
       O: Eval,
       kind: MethodKind.Unary,
     },
     /**
-     * List an organization's evals, newest first.
-     *
-     * Returns the evals of the input org that the caller may view, one page at
-     * a time.
-     *
-     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.list
-     */
-    list: {
-      name: "list",
-      I: ListEvalsRequest,
-      O: EvalList,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * List an eval's versions, newest first, each with its digest, tag,
-     * message and who pushed it.
+     * List the versions of an agent's evals, newest first, each with its
+     * digest, tag, message and who pushed it.
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.listVersions
      */
@@ -70,30 +61,30 @@ export const EvalQueryController = {
       kind: MethodKind.Unary,
     },
     /**
-     * Download one version of an eval as the ZIP archive it was pushed as.
-     * The reference's version picks it as getByReference does; none is the
-     * current version. Larger archives ride getDownloadUrl.
+     * Download one version of an agent's evals as the ZIP archive it was
+     * pushed as: the reference's version picks it as getByAgent does. Larger
+     * archives ride getDownloadUrl.
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.download
      */
     download: {
       name: "download",
-      I: ApiResourceReference,
+      I: AgentEvalsRef,
       O: EvalArchive,
       kind: MethodKind.Unary,
     },
     /**
-     * Mint a URL for downloading one version of an eval over HTTP.
+     * Mint a URL for downloading one version of an agent's evals over HTTP.
      *
      * Preferred over download for anything that might exceed the gRPC
      * message-size cap (10MB). The reference's version picks the version as
-     * getByReference does.
+     * getByAgent does.
      *
      * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.getDownloadUrl
      */
     getDownloadUrl: {
       name: "getDownloadUrl",
-      I: ApiResourceReference,
+      I: AgentEvalsRef,
       O: EvalArchiveDownloadUrl,
       kind: MethodKind.Unary,
     },
@@ -121,6 +112,23 @@ export const EvalQueryController = {
       name: "buildCaseFromRun",
       I: BuildEvalCaseFromRunRequest,
       O: EvalCaseArchive,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the newest eval run of it, so a conversation shows
+     * the test made from each answer. The cases are those the conversation's
+     * agent's evals hold.
+     *
+     * Lists at most 100 cases, and none when the caller may not view the
+     * agent's evals. Requires can_view on the session.
+     *
+     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalQueryController.listCasesBySession
+     */
+    listCasesBySession: {
+      name: "listCasesBySession",
+      I: ListEvalCasesBySessionRequest,
+      O: EvalCaseSourceList,
       kind: MethodKind.Unary,
     },
   }

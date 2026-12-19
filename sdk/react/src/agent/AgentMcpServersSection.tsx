@@ -128,7 +128,7 @@ export function AgentMcpServersSection({
   );
 
   return (
-    <Section title="MCP servers" count={servers.length} onEdit={mayEdit ? toggleEditing : undefined}>
+    <Section title="MCP servers" count={servers.length} onEdit={mayEdit ? toggleEditing : undefined} flush>
       <AgentMcpServerList
         servers={values}
         editing={mayEdit && isEditing}

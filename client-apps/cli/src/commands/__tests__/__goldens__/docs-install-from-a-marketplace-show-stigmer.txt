@@ -1,0 +1,330 @@
+✓ Marketplace 'stigmer' offers 311 plugins
+
+Marketplace:
+  Name           stigmer
+  Source         built in
+  Description    Stigmer's official plugin catalogue: the plugins you add by name.
+  Owner          Stigmer
+  Format         marketplace.json
+
+Plugins:
+  - 17track@1.0.0  Track a package by number and see its latest carrier scan, including the time and location when available.
+  - 3gpp-scout@1.0.0  Search 3GPP specifications, TDocs and meeting decisions, with spec number, version and clause on every excerpt. Follow a spec or topic and read its updates.
+  - acquisity@1.0.0  Run Acquisity cold email campaigns, the AI SDR inbox, lead search, and CRM.
+  - adplug@1.0.0  Read Google, Meta, LinkedIn, and Microsoft Ads performance, research keywords and competitor ads, and preview and apply campaign changes with AdPlug.
+  - advisor@1.0.0  Consult a stronger model at key checkpoints: before major decisions, when stuck on an error, and before declaring a task done. The advisor gets a full briefing plus the conversation transcript, returns guidance, and the main model keeps doing the work.
+  - affogato-ai@1.0.0  Affogato is a creative studio for AI images, video and audio. Describe what you want and Affogato makes it: images from a prompt, image edits, short videos from a prompt or an image, voiceovers in library voices, and product photos placed into ad scenes. It gives access to 120+ image, video and audio models through one account, and everything is saved to your Affogato library. Requires an Affogato account; generations use the credits of the connected workspace.
+  - agentline@1.0.0  AgentLine gives your AI agent a real phone number. From Grok Bot or Cursor, the agent can create voice agents with custom prompts and voices, buy and release numbers, place outbound calls, answer inbound calls automatically, read transcripts and inbound SMS, and receive call events by webhook or polling. Docs: https://docs.agentline.cloud
+  - agentmash@1.0.0  AgentMash lets a person search the posts they saved on X, LinkedIn, Instagram, Reddit, YouTube, and Facebook.
+  - ahrefs@1.0.0  Research keywords, backlinks, rankings, and site health.
+  - aiapply@1.0.0  Job search with AiApply: find jobs, review matches, track applications, and set up Auto Apply from chat.
+  - airtable@1.0.0  Airtable's hosted MCP server: read and update the bases, tables and records your account can see. Sign in with your Airtable account.
+  - airtasker@1.0.0  Browse and post Airtasker tasks, review the offers on your tasks, hire a Tasker by accepting an offer, and look up user profiles.
+  - ajel@1.0.0  Search and explore breaking Saudi, regional, and global news from Ajel in 10 languages. Access the latest headlines, search published articles, explore Saudi government service guides, and retrieve original source links. Free, read-only access with no registration or API key required.
+  - ambrook@1.0.0  Read profit and loss, balance sheets, transactions, invoices, bills, and attachments, export reports, and search help articles in Ambrook. Read-only.
+  - amplemarket@1.0.0  Search people and companies, enrich leads, run sequences.
+  - anydo@1.0.0  Find and create Any.do tasks, lists, and boards, set reminders, and check your connected calendars.
+  - apogee@1.0.0  Bulk-launch, manage, and analyze ads across many Meta, TikTok, and Snapchat ad accounts with Apogee.
+  - artificial-analysis@1.0.0  Compare AI models and API providers on intelligence, price, speed, and latency, and rank image, video, speech, and music models with Artificial Analysis benchmarks.
+  - ashby@1.0.0  Search candidates, prep interviews, and manage pipeline tasks.
+  - asinrating@1.0.0  ASINRating is a read-only MCP connector that gives AI agents structured Amazon shopping intelligence: Top-100 BSR rankings, product profiles, price and price-change history, category briefs, and side-by-side comparisons across core subcategories.
+  - askedith@1.0.0  AskEdith helps families find care for an aging parent. Tell it a city and what you need, and it shows nearby assisted living, memory care, nursing homes, home care agencies, rehab after a hospital stay, elder law attorneys, hospice and other senior care services. Each result has ratings, an address, a phone number and a website. It covers more than 1 million providers across the US, is free, and needs no sign-up.
+  - assemblyai@1.0.0  Transcribe audio and video, label speakers, translate and summarize transcripts, pull out action items, and redact PII with AssemblyAI.
+  - atlassian@1.0.0  Atlassian's Rovo MCP server: Jira issues and Confluence pages across your Atlassian site. Sign in with your Atlassian account.
+  - attio@1.0.0  Search and update CRM records, lists, notes, and tasks.
+  - axiom@1.0.0  Query logs, traces, and metrics, explore service maps, and create and manage dashboards, monitors, and notifiers in Axiom.
+  - beacons@1.0.0  Work with your Beacons creator account: link in bio, store, media kit, email, affiliate links, analytics, and brand deals.
+  - beehiiv@1.0.1  Run your beehiiv newsletter from chat: draft and edit posts, organize subscribers with tags, custom fields, and segments, build automations, and review publication, post, and website performance.
+  - bilance@1.0.0  Ask about your Bilance spending, budgets, recurring payments, and net worth, and tidy up your records. Never moves money.
+  - binance@1.0.0  Read live Binance market data with no sign-in, including USDⓈ-M futures prices, price tickers, order books, candlesticks, and funding rates.
+  - blotato@1.0.0  Blotato helps creators, marketers, and businesses manage their social media. In one conversation, organize a week of scheduled posts, coordinate publishing schedules across connected social accounts, and review publishing status.
+  - boltz-api-cli@0.1.1  Predict structures, screen molecules and proteins, and design binders.
+  - brain-memory@1.0.0  Long-term memory shared across your AI tools. It remembers your decisions, preferences and lessons, with your consent, and recalls them in Grok, ChatGPT, Claude and Cursor, so you never re-explain yourself.
+  - brevo@1.0.0  Manage contacts, email and SMS campaigns, and CRM deals.
+  - brex@1.0.0  Query expenses, receipts, bills, cards, and travel.
+  - buffer@1.0.1  Manage social media with Buffer: draft, schedule, and publish posts across connected channels, manage the queue and ideas, and review post performance.
+  - buildy@1.0.0  Create, edit, preview, and publish websites, web apps, online stores, and sales funnels with Buildy.
+  - buzzfy@1.0.0  Read Instagram stats, comments, and DMs, research what goes viral in your niche, and publish, schedule, and reply after you approve, with Buzzfy.
+  - calendly@1.0.0  Check availability and book, cancel, or reschedule.
+  - campfire@1.0.0  Pull financial statements, ledgers, AR/AP, revenue recognition, and close status, and ask Ember about your books.
+  - canny@1.0.0  Search, create, and organize ideas and insights, see the revenue behind each request, manage companies, users, and the public portal, and write changelog entries in Canny.
+  - canva@1.0.0  Canva's hosted MCP server: find, create and export designs in your Canva account. Sign in with your Canva account.
+  - capital-one-shopping@1.0.0  Check Capital One Shopping Rewards rates and coupon codes for online stores, compare rewards across retailers, browse featured deals, and view your rewards balance and shopping trip status (US only).
+  - checkmyads@1.0.0  Audit Google Ads accounts, find wasted spend and make changes from chat.
+  - circleback@1.0.0  Search meetings, transcripts, action items, and emails.
+  - clappie@1.0.0  Clappie is a teleprompter app for iPhone and Android. Ask Grok for a script and it lands in the app split into scenes, with the lines to say and the shot notes, ready to read next to the front camera. Before a take you can share one still of a scene with Grok for 10 minutes; Grok compares the shot with the notes and can suggest a change, which you accept or ignore in the app. Clappie generates no images, video or audio, strips location data from the still and deletes it within 5 minutes after the share ends. Sign in with your email; a new email gets an account.
+  - clay@1.0.0  Enrich people and companies, run AI research agents.
+  - cli-for-agent@1.0.0  Patterns for designing CLIs that coding agents can run reliably: non-interactive flags, layered help with examples, pipelines, actionable errors, idempotency, and dry-run.
+  - clickup@1.0.0  ClickUp's hosted MCP server: tasks, lists, docs and comments in your workspace. Sign in with your ClickUp account.
+  - close@1.0.0  Search and update leads, contacts, opportunities, tasks, and conversations in Close.
+  - cloudflare@1.0.0  Cloudflare's hosted MCP server: the zones, Workers, DNS and settings of your Cloudflare account. Sign in with your Cloudflare account.
+  - cobl@1.0.0  Answer RFPs from your past bids, get deal and account context, prepare proposals and follow-ups, and keep the CRM current with Cobl.
+  - coda@1.0.0  Search docs, read pages, and update tables.
+  - coinbase@1.0.0  Check balances, get quotes, and preview or place trades.
+  - connecteam@1.0.1  Connecteam is the employee management app built for deskless teams. More than 100,000 businesses of all sizes worldwide use it to schedule shifts, track hours, communicate with employees, and much more, all in one app.
+
+Connect your account and ask Grok about your team in your own words. See who's off next week, get a breakdown of hours by employee, or find out who clocked out today without submitting their daily checklist. Grok can combine several reads in one answer.
+
+Only Connecteam account owners can connect the plugin. It's read-only and can't create, change, or delete anything in Connecteam. It uses your existing Connecteam permissions, so it can only access information you already see.
+
+Sign in with your Connecteam account and approve access. You can disconnect at any time.
+  - consensus@1.0.0  Consensus's hosted MCP server: search peer-reviewed research and summarise what the papers found. Sign in with your Consensus account.
+  - contextqa@1.0.0  Write, generate, and run browser, mobile, and API tests, investigate failures, analyze pull request impact, and reproduce bugs with ContextQA.
+  - continual-learning@1.0.0  Incrementally learns durable user preferences and workspace facts from transcript changes and keeps AGENTS.md up to date with plain bullet points.
+  - convirza@1.0.0  Report on calls and attribution, score agents, provision and route tracking numbers, send SMS broadcasts, and manage webhooks, users, and AI voice agents in Convirza.
+  - craft@1.0.0  Search, create, and update documents and daily notes.
+  - create-plugin@1.0.0  Scaffold and validate new agent plugins. Handles directory setup, manifest generation, and pre-submission quality checks for the marketplace.
+  - createos@1.0.0  Deploy and manage projects, environments, deployments, domains, logs, cron jobs, security scans, templates, and sandboxes on NodeOps CreateOS.
+  - creative-claw@1.0.0  Generate and edit images, videos, and speech, edit media, manage brand themes, Characters, assets, and multi-shot films, and track credits with Creative Claw.
+  - cursor-sdk@1.0.0  Build apps, scripts, and automations with the TypeScript SDK.
+  - cursor-team-kit@1.2.0  Internal engineering team workflows for CI, code review, shipping, control-cli, control-ui, verify-this, test reliability, code cleanup, and work summaries. Designed to work without requiring third-party service integrations.
+  - customer-io@1.0.0  Build campaigns, manage segments, and query people.
+  - dadan@1.0.0  Search, edit, transcribe, translate, and share videos, generate meeting notes, track viewer analytics, and manage playlists, folders, and recording requests in Dadan.
+  - daloopa@1.0.0  Pull source-linked fundamentals, KPIs, filings, and prices.
+  - daydream@1.0.0  Describe a song and Daydream makes it: an original instrumental, up to two minutes, in the genre, mood, tempo and key you ask for, or a seamless loop for a game level.
+  - dealmachine@1.0.0  Search and export US properties, find owners and comparable sales, look up people, and enrich properties and contacts by address, APN, phone, email, or name with DealMachine.
+  - deliverect@1.0.0  Read orders, sales and billing reports, stores and opening hours, menus and schedules, and operational issues such as paused channels and failed orders in Deliverect.
+  - desert-luxury-estates@1.0.0  Find live availability and all-inclusive prices for luxury vacation homes with private pools in Palm Springs, Palm Desert, Rancho Mirage, Indian Wells and La Quinta, direct from Desert Luxury Estates. Search homes by dates, guests, city, bedrooms or pets, see home details, amenities and photos, and get an itemized quote for one home and dates with a link to book direct. Read-only, no sign-in.
+  - dewa@1.0.0  Check DEWA bill balances, browse DEWA services, find EV chargers and Customer Happiness Centers, get support options, and read news from Dubai Electricity and Water Authority.
+  - docs-canvas@0.1.0  Render documentation as a navigable canvas.
+  - dotsy@1.0.0  Build and publish websites from chat.
+  - dropbox@1.0.0  Dropbox's hosted MCP server: search, read and organise the files and folders in your Dropbox. Sign in with your Dropbox account.
+  - easypdf@1.0.0  Edit PDF text with original fonts, compress, merge, split, rotate, protect, watermark, translate, and convert PDFs to Word, Excel, or PowerPoint with easyPDF.
+  - easyship@1.0.0  Compare courier rates, create shipments, buy labels, book pickups, track parcels, and read shipping analytics across 550+ couriers.
+  - eclincher@1.0.0  Eclincher connects Grok to your full social media stack: publishing, unified inbox, and analytics across all major networks, including Facebook, Instagram, LinkedIn, X, and YouTube.
+  - eight-sleep@1.0.0  Connect your Eight Sleep account to see your sleep scores, stages and heart metrics, check your Pod's status and temperature settings, and manage your alarms and your side of the Pod, with your approval for each change.
+  - emailit@1.0.0  Send transactional email, verify domains and DMARC, manage contacts, audiences, and segments, and run campaigns, automations, forms, and webhooks in Emailit.
+  - esky@1.0.0  List eSky destination countries and search and compare flight-and-hotel holiday packages, with prices, hotel details, and booking links.
+  - etoro-trading@1.0.3  View your eToro portfolio, balances, positions, and watchlists, research instruments and traders, and prepare and place trades.
+  - evaboot@1.0.0  Build Sales Navigator searches from a prompt, export leads and lists, find and verify emails, schedule recurring exports, and push leads to your CRM with Evaboot.
+  - everyn@1.0.0  Run AI workflows across entire datasets from Cursor. Use Everyn to enrich, classify, research, and transform CSV rows, monitor runs, and export structured results.
+  - excalidraw@1.0.1  Draw and export hand-drawn diagrams from chat.
+  - expandeo@1.0.0  Expandeo.com is a price comparison service for e-shops in 22 countries in Europe and in the United States. Connect it to your AI assistant and ask: search products by name, model, brand or barcode (EAN), filter by price, e-shop, brand, size or color, see offers sorted from the cheapest (incl. price per kg, liter or piece), compare products, find cheaper alternatives and check the price history to see if the current price is a good deal. Prices come from e-shop feeds, usually updated daily; links lead to the e-shop. Sorted by price, never by payment from e-shops. Free, read-only, no account.
+  - expensify@1.0.0  Connect your Expensify account so Grok can search your expenses, reports, receipts, and invoices to answer questions about your spending. You'll share the Expensify data your account can already see. Access is read-only, and you can revoke it anytime.
+  - expo@1.0.2  Official Expo skills for building, deploying, upgrading, and debugging Expo and React Native apps.
+  - facturadirecta@1.0.0  Find invoices and expenses, create draft invoices and estimates, record payments, reconcile bank transactions, and read payroll, tax forms, and reports in FacturaDirecta.
+  - fair-value-calculator@1.0.0  Look up fair value, quality scores, and buy rules for 40,000+ stocks, compare and screen them, check your portfolio and market valuation, and manage a watchlist.
+  - fastexpert@1.0.0  FastExpert helps home buyers and sellers find the right real estate agent and explore homes across the United States.
+  - fathom@1.0.0  Search meetings and pull transcripts and summaries.
+  - feishu@1.0.0  Search, create, and update Feishu docs, and read Feishu messages and groups.
+  - figma@1.0.0  Figma's hosted MCP server: read design files, components, variables and comments. Sign in with your Figma account.
+  - filify@1.0.0  Creators on Filify ask about their own campaigns in plain language: which ones they're approved on, their tracking links and discount codes, their gift cards and what the brief asks them to post. Read-only, and each creator sees only their own data.
+  - finary@1.0.0  Read your net worth, accounts, holdings, spending, and budgets.
+  - find-your-great@1.0.0  Find Your Great gives you private feedback and coaching, drawn from your actual work. It reads your meetings and messages each day, takes meeting notes with no bot joining the call, and tells you what's working and what's holding you back, each point linked to its source. This connector lets your assistant read that record: "I was told I don't push back enough. Does my work show that?", "What did I do last week?" It reads your activities, meetings, feedback and job search.
+  - fireflies@1.0.0  Search meeting transcripts, summaries, and action items.
+  - fiscal-ai@1.0.0  Pull source-linked financials, filings, ratios, prices, segments, KPIs, ownership, fund letters, and news from Fiscal.ai.
+  - fish-audio@1.0.0  Generate speech, clone and design voices, transcribe audio, make sound effects, images, and video, and build Story Studio audiobooks and podcasts with Fish Audio.
+  - fitmetrics@1.0.0  Review Trainerize clients and check-ins, and update macros, messages, and programs.
+  - fitnito@1.0.0  Gym software for independent gyms and studios. Run your schedule, members and bookings from chat.
+  - folk@1.0.0  Search and update people, companies, deals, notes, tasks, and interactions, enrich contacts, and run email campaigns in folk.
+  - formaloo@1.0.0  Build forms with fields, logic, and themes, work with submissions, build apps and dashboards, and set up integrations in Formaloo.
+  - format-on-edit@1.0.0  Runs the project's own formatter (Prettier, Biome, gofmt, Ruff, rustfmt and others) on every file the agent writes or edits, and tells the agent which lines moved. Nothing is downloaded: a formatter runs only when the project uses it and it is installed.
+  - freshbooks@1.0.0  Manage invoices, clients, expenses, bills, time tracking, and accounting reports.
+  - gamma@1.0.0  Generate presentations, documents, and webpages.
+  - getimg@1.0.0  Generate and edit images, video, music, speech, and sound effects with your getimg.ai account.
+  - github@1.0.0  Manage repos, issues, pull requests, and Actions.
+  - glassnode@1.0.0  Look up the crypto assets and metrics Glassnode covers, read metric metadata, and fetch on-chain and market metrics for one or many assets.
+  - gleap@1.0.0  Triage tickets and reply to customers, manage contacts and CRM pipelines, write help center articles, and run surveys, emails, and outbound messages in Gleap.
+  - gloriads@1.0.0  Ask Grok about your Amazon Ads: spend, sales, ACOS, campaigns, keywords, search terms and rules across every marketplace.
+  - godaddy@1.0.0  Brainstorm domain names and check availability.
+  - gong@1.0.0  Gong's hosted MCP server: account summaries, deal insights and call briefs from your Gong workspace. Sign in with your Gong account.
+  - grain@1.0.0  Search meetings, notes, action items, and transcripts, pull company dossiers, deals, and coaching feedback, and create clips and stories in Grain.
+  - granola@1.0.0  Granola's hosted MCP server: your meeting notes and transcripts. Sign in with your Granola account.
+  - greenhouse@1.0.0  Search candidates, jobs, and applications, and review scorecards in Greenhouse Recruiting.
+  - grocerypulse@1.0.0  Compares a grocery list across Canadian chains in 16 cities (all 10 provincial capitals), with dated prices, coverage and links to each store's own product pages.
+  - grok-voice@0.1.0  Add Grok voice to an app: realtime speech-to-speech, speech-to-text dictation, text-to-speech read-aloud, and a log-driven fix loop for voice sessions.
+  - growpulse@1.0.0  GrowPulse turns greenhouse climate into agronomic decisions. Connect your GrowPulse account to ask about climate, VPD, irrigation, harvest vs. projections, packing, crop health, phenology and labor, and get answers from your own greenhouse data. Read-only access (OAuth 2.0 with PKCE); each account only sees the greenhouses and modules it can access in GrowPulse.
+  - guru@1.0.0  Search company knowledge and draft verified answers.
+  - guruwalk@1.0.0  Find and book free walking tours (pay-what-you-want, led by local guides) and paid activities, tickets and day trips in 1,000+ cities. Search a city, check live availability for a date, time and group size, read itinerary, languages, meeting point and verified reviews, and get a booking link to guruwalk.com. Read-only, no sign-in needed.
+  - gusto@1.0.0  Work with payroll, employees, contractors, time off, and reports.
+  - helpdesky@1.0.0  A helpdesk app for customer support and software documentation for apps and sites.
+  - hexby@1.0.0  Describe an app, page, or component, and Hexby turns your ideas into interactive designs you can explore and refine.
+  - higgsfield@1.0.0  Higgsfield's hosted MCP server: generate images and video from prompts in your Higgsfield account. Sign in with your Higgsfield account.
+  - highlevel@1.1.0  Work with contacts, conversations, opportunities, calendars, and payments.
+  - hospitable@1.0.0  Manage short-term rental properties, reservations, calendars, guest messages, tasks, payouts, and owner statements in Hospitable.
+  - howbridge@1.0.0  HowBridge (好運器, 0523.tw) ships consolidated parcels from our Shenzhen warehouse in mainland China to Taiwan. This plugin gives Grok read-only access to our public tools: China-to-Taiwan shipping fee estimates (sea express and air), Taiwan import tax estimates, Taiwan CCC tariff code lookup with import rules, product-to-tariff-code suggestions, Taiwan simplified customs declaration rules, and HCT oversize fees for the Taiwan last mile. No sign-in, no personal data. Results are estimates; final amounts follow Taiwan Customs and the weighed parcel.
+  - hq@1.0.0  Read and capture company knowledge, projects, policies, files, and skills, message teammates and bots, and call governed integrations in HQ by Indigo.
+  - humetric@1.0.0  HuMetric connects opted-in professionals with recruiters, starting with semiconductor and tech talent in Taiwan.
+  - hunter@1.0.0  Find and verify emails, discover companies, and save leads.
+  - insertchat@1.0.0  Triage the calls and chats your AI receptionist and chatbot handled, draft replies, look up leads, read reports, and add knowledge pages in InsertChat.
+  - instafill@1.0.0  Fill any PDF form from your files, saved profiles, or a few lines of text, search your form library, and download the finished document.
+  - interactive-brokers@1.0.0  Review positions, balances, P&L, and draft trade instructions.
+  - intercom@1.0.0  Search conversations, contacts, and Help Center articles.
+  - ipinfo@1.0.0  Look up IP address data, geolocation, and network ownership, detect VPNs, proxies, Tor, and residential proxies, and check your quota with IPinfo.
+  - italic@1.0.0  Search, recap, save, and edit your voice notes, manage settings and workflows, and approve or discard the drafts your workflows prepared in Italic.
+  - item@1.0.0  Search, create, and update CRM contacts, companies, and custom objects, run saved views, manage lists, notes, and tasks, and ask the Item assistant about your customer data.
+  - jepto@1.0.0  Query live ads, analytics, and search data for your clients, track KPIs and budgets, pause or enable Google Ads campaigns, and build reports in Jepto.
+  - jet@1.0.0  JET city mobility: ask how to get from A to B and get a door-to-door route with a JET shared e-scooter on a live map, with time and price.
+  - juicebox@1.0.0  Query recruiting analytics, shortlists, and sourcing agents.
+  - juicer@1.0.0  Find social posts across networks, create and moderate social feeds, read feed analytics, and schedule posts on your connected channels.
+  - keboola@1.0.0  Explore and query project data, build and run SQL transformations and flows, debug jobs, and manage Data Streams, data apps, and semantic models in Keboola.
+  - klaviyo@1.0.0  Manage profiles, segments, campaigns, and flows.
+  - lark@1.0.0  Search, create, and update Lark Suite docs, and read Lark messages and groups.
+  - leadconnector@1.0.0  Run your CRM, marketing, and payments from GrokBot
+  - leadpages@1.0.0  Create, edit, and publish Leadpages landing pages, sites, blogs, and ad campaigns.
+  - leadspicker@1.0.0  Search and count B2B companies and people, import them into private prospect lists, and create draft outreach sequences in Leadspicker, without sending anything.
+  - leanscaper@1.0.0  Ask about your huddles, LeanBoards, LeanDocs, customers, and jobs in LeanScaper, and create, update, or move cards.
+  - leapio@1.0.0  Go-to-market analytics that drive revenue and action, not just insights.
+  - lemlist@1.0.0  Create multichannel outreach campaigns, build and preview sequences, add and enrich leads, manage CRM contacts, work inbox replies, read campaign stats, and check deliverability and DNS health in lemlist.
+  - linear@1.0.0  Linear's hosted MCP server: issues, projects, cycles and comments in your Linear workspace. Sign in with your Linear account.
+  - linqsender@1.0.0  Check LinkedIn campaign status and skipped actions, read results and replies, manage people and the do-not-contact list, and prepare campaigns in LinqSender.
+  - lmty@1.0.1  Read tracked competitors, competitive intelligence reports, change logs, evidence, social mentions, and market feeds for your products, and browse LMTY's public company, product, and person profiles, with their event calendars and connections.
+  - loot@1.0.0  See your Loot line of credit: available credit, upcoming payments, and recent activity. Read-only.
+  - lufthaven@1.0.0  Live flight status, airport security wait times, Starlink Wi-Fi checks, and Google Flights fare search.
+  - luxury-escapes@1.0.0  Search Luxury Escapes hotel offers, compare pricing, ratings, and included amenities, and get links to book each offer on Luxury Escapes.
+  - magic-hour@1.0.0  Generate and edit images and video, including face swap, lip sync, talking photos, and translation, and create music and speech with Magic Hour.
+  - mailchimp@1.0.0  Manage audiences, segments, campaigns, and reports.
+  - mailerlite@1.0.0  Manage subscribers, groups, campaigns, and automations.
+  - mailslurp@1.0.0  Render emails on real clients, run inbox placement tests, manage sending connections and sender warmup, and look up API references with MailSlurp.
+  - masonry@1.0.0  Make AI videos in your own Masonry workspace: short reels, UGC-style product ads, captioned shorts, voiceovers and music, plus images.
+  - meltwater@1.0.0  Search media and social mentions and pull analytics.
+  - mem@1.0.0  Capture, search, and organize notes and collections.
+  - memoket@1.0.0  Memoket is an AI voice recorder and companion app that turns meetings and conversations into transcripts, summaries, briefs, and action items.
+  - memoring@1.0.0  Search the meetings, conversations and voice memos recorded with your MemoRing smart ring: transcripts, summaries, follow-ups and saved memories. Read-only. Sign in with your MemoMind account.
+  - metricool@1.0.0  Plan and publish social posts, pull metrics and reports, and manage inbox, reviews, and ads across your Metricool brands.
+  - minds@1.0.0  Build synthetic Audiences and run Studies for concept testing, message testing, and segment comparison with Minds.
+  - mixpanel@1.0.0  Query events, funnels, flows, and retention in Mixpanel, and manage dashboards, cohorts, experiments, and feature flags.
+  - mixpanel-headless@0.1.2  Analyze Mixpanel data with the mixpanel_headless Python SDK and Codex skills.
+  - molecular-pour@1.0.0  Molecular Pour is a drink library built on flavor chemistry: each ingredient is mapped to its aroma compounds, and drinks bring together ingredients that share or complement them.
+  - monday@1.0.0  monday.com's hosted MCP server: boards, items and updates in your monday.com workspace. Sign in with your monday.com account.
+  - moneycoach@1.0.0  Securely connect your bank accounts in the EU and US with MoneyCoach. Ask about your own spending, bills, budgets, savings goals and net worth through 12 read-only tools.
+  - morel@1.0.0  Morel is a social food app (morel.app).
+  - morpho@1.0.0  Read live Morpho vault, market, position, and docs data, and prepare unsigned transactions for your own wallet to sign. Never signs or sends.
+  - navan@1.0.0  Query expenses, travel bookings, policies, and cards.
+  - newegg@1.0.0  Search Newegg products and deals on computer hardware and electronics, compare prices and ratings, and read product details before buying on newegg.com.
+  - nonito@1.0.0  Nonito is a customer engagement platform for e-commerce brands (WhatsApp, SMS and email).
+  - noticed@1.0.0  noticed brings together who you know, your relationship history, and who on your team can make an introduction.
+  - notion@1.0.0  Notion's hosted MCP server: search, read and write the pages and databases your account can reach. Sign in with your Notion account.
+  - nubank@1.0.0  Nubank for Agents lets eligible Nubank customers in Brazil ask about their account and credit card activity and request supervised Pix payments. Customers review and approve each payment in the Nubank app. The connector cannot authorize or execute a transfer.
+  - officina@1.0.0  Read your officina.it workshop data: customers, vehicles, worksheets, quotes, invoices, and the calendar. Read-only.
+  - onepay@1.0.0  Connect Grok to OnePay to better understand your finances. View balances across Banking, Credit Card, Pay Later, Invest, Crypto and OnePay @ Work. Drill into transactions by date, merchant, or category to understand your spending. Monitor your investment portfolio and crypto holdings alongside your cash. You sign in with OnePay and approve the access Grok requests; xAI never sees or stores your OnePay credentials, and you can disconnect anytime from grok.com.
+  - oneup@1.0.0  OneUp is a social media scheduling tool.
+  - oobit@1.0.0  Pay online with single-use Oobit virtual cards: check your balance and confirm each purchase in chat before a card is issued.
+  - opendoor@1.0.0  Opendoor helps you understand your home value, compare selling options and plan the cost of your next home. Get an estimated home-value range for your U.S. property, compare selling traditionally with selling to Opendoor, and estimate what you could walk away with with either option. Explore how your sale proceeds could fund your next purchase and estimate mortgage rates and monthly payments based on your assumptions. Ask product and process questions with answers from the Opendoor Help Center.
+  - ordalie@1.0.0  Free global legal-entity, person, IP and real-estate KYC/KYB intelligence across 28 national company registries (24 instant-search + 4 on-demand) and global GLEIF LEI (200+ countries), 8 global sanctions and cross-debarment lists (including World Bank & Canada SEMA), EU ESMA financial licenses and sanctions, US SEC EDGAR/Form D/FDA recalls, EU TED & FR BOAMP procurement, official PEPs and ICIJ Offshore Leaks.
+  - origin-apps@0.1.0  Skills for building on the Cursor Origin API. Fetch the live spec first, then follow the Origin rules for credentials, scopes, webhooks, paging, and errors. Includes a skill that plans the port of an existing GitHub App.
+  - orion-sleep@1.0.0  Control your Orion Sleep System temperature, schedule, and settings. Set yourself away, add a guest, and even read your sleep insights.
+  - otter@1.0.0  Search meeting history and pull full transcripts.
+  - outreach@1.0.0  Search sequences, prospects, and Kaia meetings.
+  - paidsync@1.0.1  Campaign management, keyword research, ad copy and bidding for Google Ads, Meta Ads (Facebook, Instagram), LinkedIn Ads and TikTok Ads. Also Microsoft Ads, Snapchat Ads and ChatGPT Ads, plus budgets, PPC audits, ROAS reporting, GA4 and Tag Manager, from Cursor.
+  - paperform@1.0.0  Build and publish forms that take payments and bookings, summarize submissions, build and test Stepper workflows, and send Papersign documents in Paperform.
+  - parcellab@1.0.0  Configure parcelLab journeys, tracking pages, returns portals, and campaigns, look into orders, and query delivery analytics.
+  - parloa@1.0.0  Review, edit, test, and compare Parloa AI agents, simulations, evaluations, and knowledge.
+  - paypal@1.0.0  Work with invoices, orders, refunds, subscriptions, disputes, and transactions in PayPal.
+  - perigon@1.0.0  Search, monitor, and analyze the world's news in real time.
+  - phare@1.0.0  Check and manage uptime monitors, heartbeats, incidents, maintenance windows, status pages, and alert rules in Phare.
+  - pinata@1.0.0  Upload files to public or private IPFS, organize them into groups, create gateway links, pin by CID, and vectorize files with Pinata.
+  - pitchbook@1.0.0  Research private companies, deals, investors, and funds.
+  - pixverse@1.0.0  Generate and edit videos and images, create speech and music, use templates and effects, and finish footage with timeline edits in PixVerse.
+  - planewx@1.0.0  Weather decision support for general aviation pilots: WX Scores and briefings for your flights, scored against your own aircraft and personal minimums.
+  - planoly@1.0.0  Plan, create, schedule, and analyze social posts, and manage media, brand voice, the Instagram inbox, and automations in Planoly.
+  - plaud@1.0.1  Work with your Plaud recordings: list and search meetings and voice notes, read full transcripts with speaker labels, and pull AI summaries, action items, and key topics into your workflow.
+  - plivo@1.0.0  Send SMS, make calls, buy and manage phone numbers, diagnose failed calls and messages, and call any Plivo API operation with Plivo.
+  - ploid@1.0.0  Search people, run source-reviewed research on one person, and build verified lists of people and decision-makers from Ploid's people index.
+  - podtyper@1.0.0  Turn a Spotify, Apple Podcasts, YouTube, or direct audio link into a transcript. Podtyper labels who spoke when and infers speaker names. Track progress, search transcripts and read timestamped excerpts and saved insights.
+  - pollo@1.0.0  Generate and edit images, video, speech, and music with many models, estimate credits, transcribe and translate video, and assemble cuts in Pollo AI.
+  - polymarket@1.0.0  Live Polymarket data in your agent: search markets and events, check current odds, order books, price history, trades, top holders, leaderboards and comments. Read-only, no account needed, and it never places trades.
+  - posthog@1.0.0  PostHog's hosted MCP server: insights, feature flags, experiments and error tracking for your projects. Sign in with your PostHog account.
+  - posthog-mcp@1.0.1  Work with PostHog from chat: query product analytics and run SQL, manage feature flags and experiments, triage error tracking issues, and review session replays, surveys, and dashboards (URL-only connector to PostHog's hosted MCP server).
+  - ppc-io@1.0.0  Postclick audits the landing page your ads send people to and tells you what to change on it.
+  - pr-review-canvas@0.1.0  Render PR diffs as review canvases grouped by importance.
+  - premierecopilot@1.0.0  Edit your open Premiere Pro or DaVinci Resolve timeline: cuts, captions, reframing, effects, titles, rough cuts, and viral clips.
+  - process-street@1.0.0  Start and manage workflow runs, assign and update tasks, fill in form fields, record approvals, and edit data set records in Process Street.
+  - productboard@1.0.0  Search and update Productboard features and roadmaps, read and edit specs and documents, and log customer feedback.
+  - profound@1.0.0  Track AI visibility, sentiment, and citations.
+  - proofsource@1.0.0  Proofsource shows how AI answer engines (ChatGPT, Claude, Perplexity, Google AI Overviews and more) answer your buyers' questions: whether they name your brand, which competitors they recommend instead, which sources they cite, and whether the fixes you ship move those numbers.
+  - prosocial@1.0.0  Check and rewrite messages for warmth and competence, audit first impressions, and pull people skills tactics.
+  - publer@1.0.0  Create, schedule, and publish social media posts, manage drafts, ideas, labels, and media, and review analytics and competitor performance in Publer.
+  - publora@1.0.0  Draft, schedule and publish social media posts on LinkedIn, X, Instagram, Threads, TikTok, YouTube, Facebook, Bluesky, Mastodon and Telegram.
+  - pylon@1.0.0  Work with issues, accounts, contacts, knowledge base articles, and tasks in Pylon.
+  - quantum-metric@1.0.0  Run analytics queries, funnels, and dashboard cards, analyze drop-off, and summarize sessions and replays in Quantum Metric.
+  - questrade@1.0.0  Read your Questrade portfolio, get live market data, and discuss potential trades.
+  - raindrop@1.0.0  Search, save, and organize bookmarks, collections, tags, and highlights, and find misplaced, mistagged, duplicate, or broken bookmarks in Raindrop.io.
+  - ralph-loop@1.0.0  Continuous self-referential AI loops for iterative development, implementing the Ralph Wiggum technique. Run the agent in a while-true loop with the same prompt until task completion.
+  - raygun@1.0.0  Investigate errors, traces, and slow pages in Raygun, tie them to deployments, and look at customer sessions.
+  - reachkit@1.0.0  Find B2B leads with verified emails, write sequences, launch and track cold email campaigns, and answer replies with Reachkit.
+  - readwise@1.0.0  Search highlights and Reader documents, save articles.
+  - reap@1.0.0  Turn long videos into short clips with captions, reframing, and dubbing, then schedule or publish them with reap.
+  - receiptor-ai@1.0.0  Get your receipts and invoices ready for your accountant.
+  - redirhub@1.0.0  Create redirects, branded short links, QR codes, and site migrations, connect domains and check DNS, and read click stats and access logs with RedirHub.
+  - redo@1.0.0  Look up orders and customers, create and process returns, work support tickets, review marketing campaigns and automations, manage fulfillment and inventory, and build analytics reports in Redo.
+  - redocly@1.0.0  Write, lint, and document APIs with Redocly. Skills for Redocly CLI, lint rules, and Redocly docs projects, plus live search across the Redocly docs.
+  - releve-de-compte@1.0.0  Compare les produits bancaires proposés en France avec des chiffres à jour, en euros pour votre cas : livrets d'épargne, crédits immobiliers et à la consommation, assurance de prêt, frais d'assurance-vie et de PER, cartes bancaires. Les pages officielles des établissements sont relues en continu ; chaque offre porte la date de son relevé et le lien de sa source. Lecture seule, sans compte ni connexion, aucune donnée personnelle demandée. Indique aussi l'offre en tête d'un comparatif et le lien pour être prévenu gratuitement quand elle change.
+  - repslog@1.0.0  Log and review work hours for Real Estate Professional Status (REPS) and short-term rental material participation.
+  - revensi@1.0.0  Build your next AI agent from a blueprint.
+  - ringcentral-chat@1.0.0  Read team chats and posts, send messages, and manage teams, tasks, and notes.
+  - ringcentral-phone@1.1.0  Read call activity, AI call notes, SMS, voicemail, and fax, and send SMS.
+  - robinhood@1.0.0  View portfolios, positions, orders, watchlists, and market data, and trade in a Robinhood Agentic account.
+  - rocketreach@1.0.0  Search people and companies with buyer signals, look up verified emails and phone numbers, enrich companies, and verify email addresses with RocketReach.
+  - runneth@1.0.0  Runneth is Motion's creative strategy teammate. Connect it and your assistant hands off any question that depends on your brand's ads, so you get answers from your real results instead of general advice.
+  - sabre-developer-hub@1.0.0  Search and read Sabre Developer Hub documentation, OpenAPI specs, and Sabre-published agent skills for travel APIs, SDKs, and product collections.
+  - salsmart@1.0.0  Search Israeli supermarket prices by Hebrew or English name, manufacturer or exact barcode.
+  - scalable-capital@1.0.1  Explore your Scalable portfolio. Review and confirm supported orders in chat, then approve them in the Scalable app.
+Agentic Investing connects your Scalable account to Grok or Grok Bot once you have authorised it. Grok or Grok Bot can then view account information and place orders. AI makes mistakes. Scalable Capital does not review or monitor Grok or Grok Bot and does not provide investment advice. Grok’s and Grok Bot’s responses and actions are subject exclusively to the terms of xAI. You bear the risks of investing.
+  - seatgeek@1.0.0  Search SeatGeek for concerts, sports, theater, and other live events, browse dates, venues, and starting prices, and see ticket listings by section and row.
+  - secondinbox@1.0.0  Give your AI assistant its own temporary email (temp mail). It creates disposable inboxes, waits for new emails and reads them to you.
+  - section-store@1.0.0  Build Shopify bundles and cart drawers in Section Store from chat.
+  - semrush@1.0.0  Research keywords, backlinks, traffic, and competitors.
+  - sentry@1.0.0  Sentry's hosted MCP server: issues, events and projects in your Sentry organization. Sign in with your Sentry account.
+  - shiftbrook@1.0.0  Run your staff rota from Grok Bot. Ask who's working, who's off or late, what leave, swaps and timesheets are waiting, and ask for changes like "Put Jo on Friday 9 to 5" or "Approve Amy's leave". Every change is shown as a preview first and saved only after you say yes. For Shiftbrook owners, admins and managers, on every plan including Free.
+  - shipbook@1.0.0  Search app logs, read Loglytics classified errors and fired alerts, and check daily stats and release health in Shipbook.
+  - shopify-store@1.0.0  Connect your Shopify store so Grok can answer questions about your products, orders, customers, inventory, and sales. You sign in with Shopify and approve the store access Grok requests; Grok keeps that authorization so the connector can work, and Grok Bot's privacy mode still controls whether your conversations are stored or used for training. xAI never sees or stores your Shopify password, and you can disconnect the store anytime from grok.com.
+  - shortsintel@1.0.0  Research short-form video niches, look up videos, creators, hashtags, and sounds, search Meta and TikTok ad libraries, and track what changes with ShortsIntel.
+  - signal-house@1.0.0  Send and track SMS and MMS, buy and release phone numbers, register and appeal 10DLC brands and campaigns, and check wallet spend in Signal House.
+  - similarweb@1.0.0  Analyze website traffic, audiences, and competitors.
+  - simpledock@1.0.0  SimpleDock is dock appointment scheduling for warehouses, distribution centers, and 3PLs.
+  - sitewarming@1.0.0  Manage your SiteWarming domain portfolio in plain language: domain reports, warming status, guided launches, tracked domains, and DNS setup.
+  - sleek@1.0.0  Sleek designs real, editable mobile app screens from a plain-language brief.
+  - smartlead@1.0.0  Manage Smartlead cold email campaigns, leads, mailboxes, inbox replies, and analytics.
+  - smartsheet@1.0.0  Query and update sheets, rows, and workspaces.
+  - snaplii@1.0.0  Pay and save with Snaplii, a pre-funded account with user-controlled permissions and spending limits. Authorize AI spending without sharing your credit card and save an extra 5-10% through gift cards from 500+ brands in Canada and the US.
+  - sota2@1.0.0  Find and compare AI solutions by industry and task.
+  - sp-global@1.0.0  Query S&P Capital IQ financials, prices, and transcripts.
+  - spiderlook@1.0.0  Research rivals using your Spiderlook projects, stored posts, ads, website evidence, metrics, signals, and sales battlecards.
+  - spiking@1.0.0  Spiking gives Grok read-only access to US stock filing data: institutional fund moves from SEC 13F filings, open-market insider trades from Form 4, the Holy Grail portfolio aggregated from top funds, a single ticker's smart-money picture, and Spiking's ticker alerts. Ask "Which funds added NVDA last quarter?" or "Show insider buys over $1M this month". The tools only read data and cannot trade or change accounts. Sign-in is OAuth with a Spiking login. Market information only, not investment advice.
+  - square@1.0.0  Work with payments, orders, catalog, customers, and invoices.
+  - squarespace@1.0.0  Brainstorm business names and check domain availability, pricing, and checkout links on Squarespace.
+  - stable@1.0.0  Find mail, read scanned documents, and call Stable API endpoints.
+  - stack-overflow@1.0.0  Search your company's Stack Overflow Internal knowledge base and read the full answers, with links back to each source.
+  - statsig@2.0.0  Inspect and manage feature gates, experiments, dynamic configs, and metrics.
+  - stripe@1.0.0  Stripe's hosted MCP server: customers, payments, subscriptions and the Stripe documentation. Sign in with your Stripe account.
+  - subbly@1.0.0  Manage products, bundles, subscriptions, customers, orders, invoices, coupons, inventory, and webhooks in your Subbly store.
+  - submagic@1.0.0  Caption and edit videos with Iris, cut YouTube videos into short clips, publish to social accounts, and read post performance with Submagic.
+  - suncani-hvar@1.0.0  Search Sunčani Hvar hotels on the island of Hvar, check live availability and get price quotes with direct booking links. Read-only, no login needed.
+  - supabase@1.0.0  Manage Supabase projects directly through ChatGPT. Execute SQL queries on PostgreSQL databases, design and modify table schemas, deploy serverless edge functions, and configure user authentication. Access real-time logs for debugging, create and apply database migrations, and manage development branches through natural language.
+  - superpowers@6.3.0  An agentic skills framework & software development methodology that works: planning, TDD, debugging, and collaboration workflows.
+  - tactiq@1.0.0  Search your Tactiq meetings and read their details, summaries, action items, AI artifacts, transcripts, and transcript excerpts.
+  - tailscale@1.0.7  Let Grok Bot reach your private Tailscale network. Connect your own tailnet in one click: Grok Bot's computer reaches your tailnet hosts by name, and Grok Bot can use MCP servers running on them. Company tailnets for teams are in beta.
+  - takeprofit@1.0.0  Write and validate Indie indicator scripts, manage alerts and watchlists, and run strategy backtests on TakeProfit (Charting.com).
+  - taskade@1.0.0  Manage projects, tasks, AI agents, and automations, edit and build Taskade Genesis apps, and copy App Kits in Taskade.
+  - teaching@1.0.0  Skill mapping, practice plans, and learning retrospectives. Builds personalized roadmaps with milestones and practice checkpoints, and runs periodic reviews to adjust based on progress.
+  - templated@1.0.0  Render images, PDFs, and MP4 videos from Templated templates, and manage templates, folders, uploads, and fonts.
+  - temporal@0.4.0  Comprehensive skill for the entire Temporal lifecycle — developing applications, using the Temporal CLI, running and managing Temporal Server, and working with Temporal Cloud.
+  - thermos@1.0.0  Thermo-nuclear branch review: deep correctness and security audits plus harsh code-quality rubrics, parallel subagents, thermos orchestration, and optional take-the-wheel and FSD merge-ready flows.
+  - tiktok-for-business@1.0.0  Manage TikTok ad campaigns, ad groups, ads, audiences, creatives, and reports.
+  - tinyfish@1.0.1  Browse and automate the web with TinyFish: run multi-step web automations, search the web, extract clean page content, and drive remote stealth browser sessions.
+  - todoist@1.0.1  Create, find, and complete tasks and projects.
+  - tolstoy@1.0.1  Create images and videos from your store's products, manage your media library and read store analytics with Tolstoy. Once a brand connects them in Tolstoy, the Tolstoy Agent also reaches Instagram, Meta Ads, Pinterest, YouTube, OpenAI Ads (ChatGPT Ads), Gorgias, Triple Whale, Attentive, Yotpo, Judge.me, Okendo, Postscript, Rebuy, Nosto, Klevu, Bazaarvoice, Smile.io, Loop Returns, AfterShip, Feedonomics, Channable, Akeneo and Brandfolder.
+  - tomba@1.0.0  Find, verify, and enrich B2B email contacts, look up phone numbers and company data, and manage leads and credits with Tomba.
+  - tovel-ai@1.0.0  Connects your assistant to the meeting recordings in your Tovel account. Search recordings and transcripts, read existing summaries, decisions and risks, and review action items, with links back to the original recording. Read-only: it cannot record, upload, send messages, change tasks or delete anything. Access follows your Tovel workspace role and the permissions you approve. Requires a Tovel account with a subscription that includes assistant connections.
+  - trello@1.0.1  Manage your Trello workspace from chat: browse and create boards, view and move lists, create, update, move, archive, and complete cards with labels and due dates, manage checklists, capture Inbox cards, schedule Planner focus time, and search across boards.
+  - trendwidget@1.0.0  Live trending searches for Korea, the US and Japan, refreshed about every 10 minutes, with a short summary of why each keyword is trending, related news and breaking headlines.
+  - tripsy@1.0.0  Tripsy connects AI assistants to your travel plans.
+  - twelfth@1.0.0  Ask about the products, suppliers, sales, inventory, pricing, projects and actions you are allowed to see in your Twelfth workspace.
+  - typeform@1.0.0  Build forms, analyze responses, and manage contacts.
+  - upwork@1.0.0  Search talent, post jobs, and manage contracts.
+  - usercall@1.0.0  Run voice and text interviews with real users from Cursor, and get themes and real quotes back.
+  - vercel@1.0.0  Vercel's hosted MCP server: projects, deployments and logs in your Vercel team. Sign in with your Vercel account.
+  - veriacta@1.0.0  Get the official text of EU and national law, read from each government's own source, quoted in full with its citation.
+  - versatly@1.0.0  Trustline Sign is e-signature for AI agents and people.
+  - vonage@1.0.0  Search the Vonage developer docs and get API references, SDK details, code samples, tutorials, and troubleshooting help for Vonage APIs.
+  - wander@1.0.0  Search vacation homes on Wander, check availability, and estimate the price of a stay. Booking and payment happen on wander.com.
+  - wego@1.0.0  Search and compare live flights and hotels on Wego, find airports and cities, look up public holidays, and get checkout links to book.
+  - whatsable@1.0.0  Send WhatsApp messages and templates, manage chats, contacts, broadcasts, and AI agents, and read analytics with Whatsable.
+  - windsor-ai@1.0.0  Query data from Google, Meta, TikTok, LinkedIn, and Microsoft ads, GA4, CRMs, and 350+ sources, run confirmed ad and social changes, and schedule exports with Windsor.ai.
+  - wolfram@1.0.0  Get computed answers from Wolfram|Alpha, run Wolfram Language code, and search Wolfram documentation.
+  - workable@1.0.0  Search candidates, move pipelines, and manage HR records.
+  - wrike@1.0.0  Search projects, create tasks, and post comments.
+  - zarla@1.0.0  Build, edit, design, preview, and publish websites hosted by Zarla, from page blocks and SEO to logos and photos.
+
+  Install one with: stigmer install stigmer/<plugin>

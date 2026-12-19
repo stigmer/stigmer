@@ -224,11 +224,13 @@ gen-substrate-stubs: ## Generate the substrate sandbox driver's Agent Substrate 
 	cd $(SERVER_DIR) && buf generate --template buf.gen.substrate.yaml -o src/sandbox/substrate
 
 gen-substrate-stubs-check: ## Verify the committed Agent Substrate stubs match their generator config (CI)
-	@tmp=$$(mktemp -d) && \
-	(cd $(SERVER_DIR) && buf generate --template buf.gen.substrate.yaml -o $$tmp) && \
-	if ! diff -r $$tmp/gen $(SERVER_DIR)/src/sandbox/substrate/gen > /dev/null; then \
-		rm -rf $$tmp; echo "error: the Agent Substrate stubs are stale — run 'make gen-substrate-stubs'"; exit 1; \
-	fi; rm -rf $$tmp
+	@set -e; \
+	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-substrate.XXXXXX"); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	(cd "$(SERVER_DIR)" && buf generate --template buf.gen.substrate.yaml -o "$$tmp"); \
+	if ! diff -r "$$tmp/gen" "$(SERVER_DIR)/src/sandbox/substrate/gen" > /dev/null; then \
+		echo "error: the Agent Substrate stubs are stale — run 'make gen-substrate-stubs'"; exit 1; \
+	fi
 
 gen-runner-turn-stubs: ## Generate the runner's private turn-row stubs (runner-private, from $(RUNNER_DIR)/proto)
 	rm -rf $(RUNNER_DIR)/src/gen/turn
@@ -635,6 +637,13 @@ smoke-examples-live: build-runner build-server build-web ## Run every example un
 	@cd $(SERVER_DIR) && node scripts/bundle-slim.mjs
 	node test/install/smoke-examples.mjs --live-model
 
+# The install script leaves `stigmer` ready to type in a new terminal
+# (test/install/smoke-install-script.mjs): real installs into empty homes, then
+# a new shell of each kind found here types `stigmer` by name.
+.PHONY: smoke-install-script
+smoke-install-script: ## Run the install script as a reader does, for each shell found here (zsh, bash, fish, sh): a new terminal finds stigmer by name; re-runs, odd folders, an unwritable start-up file, the opt-out
+	node test/install/smoke-install-script.mjs --installer site/public/install.sh --shared $$(for s in zsh bash fish sh; do command -v $$s >/dev/null 2>&1 && printf '%s ' $$s; done)
+
 # The model key on `stigmer up` and `stigmer setup` from source: a rejected
 # key refused by setup's flag, asked again on a terminal and carried to the
 # runner with no restart, said on the card off a terminal, a key the provider
@@ -656,7 +665,7 @@ smoke-up-key: build-runner build-server build-web ## Check the model key at stig
 # one of its users. Needs a coding agent, so it is in no lane; DOOR_ARGS passes
 # its flags (--repo=<app-with-tools|empty>, --keep, --max-turns=<n>).
 .PHONY: door-coding-agent
-door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the agent called the app's tool (by hand; needs claude signed in)
+door-coding-agent: build-libs build-server build-runner ## Paste the coding-agent prompt into Claude Code in a scratch app and check the agent called the app's tool (by hand; needs claude signed in, and no Stigmer plugin in that Claude Code: run it under a scratch HOME)
 	@command -v claude >/dev/null 2>&1 || { echo "error: claude not found (Claude Code, signed in)"; exit 1; }
 	node test/install/coding-agent-door.mjs $(DOOR_ARGS)
 
@@ -783,11 +792,10 @@ test-site: build-libs ## Build the docs site and audit a sample of its pages wit
 # did, or its open issue. It runs only the files that hold a promise, writing
 # their reports under .test-output-ux-scorecard/. SMOKE=1 adds the library
 # smokes, built first; VISUAL=1 adds the visual suite through the pinned
-# browser image; MUTATION=<dir> reads a sweep's reports for the planted-bug
-# line; FORMAT=markdown prints the table as Markdown.
+# browser image; FORMAT=markdown prints the table as Markdown.
 .PHONY: ux-scorecard
-ux-scorecard: $(if $(SMOKE)$(VISUAL),build-libs) ## Print every UX promise with its tests and their results, or its open issue (SMOKE=1, VISUAL=1, MUTATION=<dir>, FORMAT=markdown)
-	node scripts/ux-scorecard.mjs --run --input .test-output-ux-scorecard $(if $(SMOKE),--smoke) $(if $(VISUAL),--visual) $(if $(MUTATION),--mutation $(MUTATION)) $(if $(FORMAT),--format $(FORMAT))
+ux-scorecard: $(if $(SMOKE)$(VISUAL),build-libs) ## Print every UX promise with its tests and their results, or its open issue (SMOKE=1, VISUAL=1, FORMAT=markdown)
+	node scripts/ux-scorecard.mjs --run --input .test-output-ux-scorecard $(if $(SMOKE),--smoke) $(if $(VISUAL),--visual) $(if $(FORMAT),--format $(FORMAT))
 
 # The bundle targets linux for THIS machine's arch (the docker daemon's
 # native platform), not the host OS — the smoke builds a linux container.
@@ -1022,7 +1030,8 @@ audit-plugins: ## Audit the vendor catalogues against the inclusion rubric (netw
 # plugins/vendor.json, copying every pinned folder from its source at its
 # commit byte for byte and rewriting NOTICE and marketplace.json's plugin
 # list. With `--from-audit <audit.json>` it first rewrites the pins from an
-# audit's verdicts (minus the strikes, plus any `--strike source/name=reason`).
+# audit's verdicts: every plugin that passes, new ones included, minus the
+# strikes (plus any `--strike source/name=reason`).
 # Network through `git` alone; a second run is a no-op.
 sync-plugins: ## Sync the catalogue's vendored folders with plugins/vendor.json (git; ARGS="--from-audit <audit.json>")
 	@npm run build -w @stigmer/eval-runtime --silent

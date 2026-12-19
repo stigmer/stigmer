@@ -309,7 +309,38 @@ export function launcherFirstQuestionScene(answer: GetModelReadinessOutput, keyS
     },
     render: () => (
       <div style={{ height: "calc(100vh - 48px)" }}>
-        <NewSessionViewer org={ORG_ID} onSessionCreated={inert} autoFocus={false} inspector={<SessionInspector />} firstQuestion />
+        <NewSessionViewer org={ORG_ID} onSessionCreated={inert} autoFocus={false} inspector={<SessionInspector />} firstQuestion nameAgent />
+      </div>
+    ),
+  };
+}
+
+/**
+ * The launcher opened from an agent's page (Start session): the composer
+ * names the agent beside Configure from the moment it opens, and keeps it
+ * (stigmer/stigmer#3666).
+ */
+export function launcherForAgentScene(): Drawing {
+  const agent = create(AgentSchema, {
+    metadata: { id: "agt_variance-reporter", org: ORG_ID, name: "variance-reporter", slug: "variance-reporter" },
+    spec: { description: "", instructions: "Write the variance report." },
+  });
+  return {
+    inOrganization: true,
+    routes: (router: ConnectRouter) => {
+      launcherRoutes(ANTHROPIC_ONLY, "admin")(router);
+      router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
+    },
+    render: () => (
+      <div style={{ height: "calc(100vh - 48px)" }}>
+        <NewSessionViewer
+          org={ORG_ID}
+          initialAgentRef={{ org: ORG_ID, slug: "variance-reporter" }}
+          nameAgent
+          onSessionCreated={inert}
+          autoFocus={false}
+          inspector={<SessionInspector />}
+        />
       </div>
     ),
   };

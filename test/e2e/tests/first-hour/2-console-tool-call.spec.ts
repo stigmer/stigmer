@@ -12,10 +12,20 @@
 // Between the two, Check tools lists what the server offers through the
 // saved login (the plugin journey's sign-in arm checked it too).
 //
+// The conversation is read before the tool call is awaited: a conversation
+// that started without the agent (the default assistant answers it, and
+// has no tools) fails naming that, not as a timeout on the call
+// (stigmer/stigmer#3550).
+//
 // The sign-in window is awaited to close, and a window that stays open
 // fails the step naming the page it stopped on, instead of failing later on
 // a symptom (stigmer/stigmer#1571, which this step replaces: the plugin
 // journey's sign-in arm swallowed that timeout).
+//
+// Each console page it opens (the Add MCP server dialog, the plugin's page
+// before and after its sign-in, the agent's page, the new session's
+// composer and the conversation once its tool call is drawn) is measured
+// for text placement (helpers/text-placement.ts).
 //
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { AGENT, TOOL, TOOL_SERVER, expect, journeySkipReason, test } from "../../fixtures/first-hour";
@@ -23,13 +33,17 @@ import {
   addToolServer,
   askForTheTool,
   drainModel,
+  expectConversationOfAgent,
   expectConversationStarted,
   expectToolResultInTimeline,
+  journeyAgent,
   listPluginInAgentFile,
   nonce,
   resetModel,
   scriptToolCall,
+  sendWhenFree,
 } from "../../helpers/first-hour/steps";
+import { expectTextPlaced } from "../../helpers/text-placement";
 
 test.describe("a developer's agent calls their tool server, signed in from the console", () => {
   test.skip(journeySkipReason() !== null, journeySkipReason() ?? "");
@@ -70,21 +84,32 @@ test.describe("a developer's agent calls their tool server, signed in from the c
     await test.step("Check tools asks the server with the saved login, and lists its tool", async () => {
       await page.getByRole("button", { name: "Check tools" }).click();
       await expect(page.getByRole("list", { name: `Tools of ${TOOL_SERVER}` }).getByText(TOOL, { exact: true })).toBeVisible({ timeout: 60_000 });
+      await expectTextPlaced(page);
     });
 
     await test.step("the person's conversation with the agent calls the tool, and its result carries the nonce", async () => {
+      const agent = await journeyAgent(journey);
       const value = nonce("console");
       await scriptToolCall(target.model, value, "call_first_hour_console");
       try {
         await page.goto(`/library/agents/${journey.found.org ?? ""}/${AGENT}`);
-        await page.getByRole("button", { name: "Start session" }).or(page.getByRole("link", { name: "Start session" })).first().click();
+        const start = page.getByRole("button", { name: "Start session" }).or(page.getByRole("link", { name: "Start session" })).first();
+        await expect(start).toBeVisible({ timeout: 30_000 });
+        await expectTextPlaced(page);
+        await start.click();
         const composer = page.getByRole("form", { name: "Start a new session" }).getByRole("textbox");
         await expect(composer).toBeVisible({ timeout: 30_000 });
+        await expectTextPlaced(page);
         await composer.fill(askForTheTool(value));
-        await page.getByRole("button", { name: "Send message" }).click();
+        // Send waits for the agent the launcher was opened for; a Send it
+        // keeps held fails naming why, and a conversation started without
+        // the agent fails naming that, before any wait for the tool call.
+        await sendWhenFree(page);
         await expectConversationStarted(page);
+        await expectConversationOfAgent(journey, page, agent);
         await expectToolResultInTimeline(page, value);
         await drainModel(target.model);
+        await expectTextPlaced(page);
       } finally {
         await resetModel(target.model);
       }

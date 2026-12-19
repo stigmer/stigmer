@@ -54,6 +54,12 @@ const OPEN_STDIO_FIELDS: ReadonlySet<string> = new Set(["type", "command", "args
 const OPEN_HTTP_FIELDS: ReadonlySet<string> = new Set(["type", "url", "headers"]);
 const VENDOR_STDIO_FIELDS: ReadonlySet<string> = new Set(["type", "command", "args", "env", "cwd"]);
 const VENDOR_HTTP_FIELDS: ReadonlySet<string> = new Set(["type", "url", "headers"]);
+/**
+ * Cursor's `placement: "server"` says a remote server is reached from the
+ * host, not the user's machine: how Stigmer reaches every HTTP server, so
+ * it is read as said, without a warning. Any other placement still warns.
+ */
+const CURSOR_SERVER_PLACEMENT = "server";
 
 // RFC 9110 token characters, the set a header field name may use.
 const HEADER_NAME_PATTERN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
@@ -158,6 +164,7 @@ function readServer(name: string, raw: unknown, path: string, open: boolean, fin
   let valid = true;
   for (const [field, value] of fields(raw)) {
     if (known.has(field)) continue;
+    if (!open && transport !== "stdio" && field === "placement" && value === CURSOR_SERVER_PLACEMENT) continue;
     if (open) {
       findings.error("mcp-server-field-unknown", { ...ctx, detail: field });
       valid = false;

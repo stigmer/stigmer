@@ -7,12 +7,26 @@
 // The chat link is the chat link page's own (its permanent ID, open to
 // anyone, embeddable on the embed page's site); the Slack workspace and the
 // WhatsApp business carry the organization's name, which no page prints.
+// The proactive messaging page
+// (docs/channels/send-proactive-messages-with-templates.mdx) opens its own
+// channel's templates from the same tab.
 import type { ConnectRouter } from "@connectrpc/connect";
+import { ChannelMessageQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/message_query_pb";
 import { ChannelQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/query_pb";
 import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { ChannelAppQueryController } from "@stigmer/apis/ai/stigmer/agentic/channelapp/v1/query_pb";
 import { AgentDetailView, VisitorChat } from "@stigmer/react-sdk";
-import { CHAT_LINK, LEDGER_KEYS, META_APP, SLACK_CHANNEL, VARIANCE_REPORTER, VARIANCE_REPORTER_VERSIONS, WHATSAPP_CHANNEL } from "../docs-fixtures.ts";
+import {
+  CHAT_LINK,
+  ISC_TEMPLATES,
+  ISC_WHATSAPP,
+  LEDGER_KEYS,
+  META_APP,
+  SLACK_CHANNEL,
+  VARIANCE_REPORTER,
+  VARIANCE_REPORTER_VERSIONS,
+  WHATSAPP_CHANNEL,
+} from "../docs-fixtures.ts";
 import { ORGANIZATION } from "../fixtures.ts";
 import { agentRoutes, MENU, START_SESSION } from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -21,16 +35,25 @@ import { productWindow } from "./story.tsx";
 /** The address the console gives a chat link: the hosted chat page at its permanent ID. */
 const chatLinkUrl = (channelId: string): string => `https://app.stigmer.ai/chat/${channelId}`;
 
+/** Which channels the tab holds, by the pages that made them. */
+const TAB_CHANNELS = {
+  all: [CHAT_LINK, SLACK_CHANNEL, WHATSAPP_CHANNEL],
+  "chat-link": [CHAT_LINK],
+  proactive: [ISC_WHATSAPP],
+} as const;
+
 /**
  * The variance reporter's Channels tab, as its owner, an admin, sees it:
- * with its three channels once the pages' steps are done, or with only its
- * chat link before Slack and WhatsApp are connected.
+ * with its three channels once the pages' steps are done, with only its
+ * chat link before Slack and WhatsApp are connected, or with the proactive
+ * messaging page's channel, whose templates WhatsApp answers (on Stigmer
+ * Cloud, the gallery's edition, where the registry is read).
  */
-export function agentChannelsScene(connected: "all" | "chat-link"): Drawing {
+export function agentChannelsScene(connected: keyof typeof TAB_CHANNELS): Drawing {
   const page = agentRoutes("owner", {
     agent: VARIANCE_REPORTER,
     versions: VARIANCE_REPORTER_VERSIONS,
-    channels: connected === "all" ? [CHAT_LINK, SLACK_CHANNEL, WHATSAPP_CHANNEL] : [CHAT_LINK],
+    channels: [...TAB_CHANNELS[connected]],
     vaults: [LEDGER_KEYS],
   });
   return {
@@ -38,6 +61,7 @@ export function agentChannelsScene(connected: "all" | "chat-link"): Drawing {
     routes: (router: ConnectRouter) => {
       page(router);
       router.service(ChannelAppQueryController, { list: () => ({ entries: [META_APP] }) });
+      if (connected === "proactive") router.service(ChannelMessageQueryController, { listTemplates: () => ISC_TEMPLATES });
     },
     render: () => (
       <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>

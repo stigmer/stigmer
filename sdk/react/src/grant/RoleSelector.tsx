@@ -93,8 +93,8 @@ export function RoleSelector({
   }
 
   return (
-    <fieldset className={cn(UNSTYLED_FIELDSET, "stg:space-y-1.5", className)}>
-      <legend className="stg:text-xs stg:font-medium stg:text-foreground">Role</legend>
+    <fieldset className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-1.5", className)}>
+      <legend className="stg:mb-1.5 stg:text-xs stg:font-medium stg:text-foreground">Role</legend>
       <div className="stg:flex stg:flex-wrap stg:gap-2">
         {options.map((opt) => {
           const isChecked = currentSelected === opt.role;
@@ -102,7 +102,7 @@ export function RoleSelector({
             <label
               key={opt.value}
               className={cn(
-                "stg:inline-flex stg:cursor-pointer stg:flex-col stg:rounded-md stg:border stg:px-3 stg:py-1.5 stg:text-xs stg:transition-colors",
+                "stg:inline-flex stg:cursor-pointer stg:flex-col stg:rounded-md stg:border stg:px-3 stg:py-2 stg:text-xs stg:transition-colors",
                 isChecked
                   ? "stg:border-primary stg:bg-primary-subtle stg:text-primary stg:font-medium"
                   : "stg:border-input stg:bg-background stg:text-muted-foreground stg:hover:border-border stg:hover:text-foreground",

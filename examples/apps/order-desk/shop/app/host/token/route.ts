@@ -1,6 +1,7 @@
 /**
- * `POST /host/token` with `{ "user": "<email>" }`: a customer's short-lived
- * token for the shop's tools, from the stand-in sign-in. It hands anyone a
+ * `POST /host/token` with `{ "user": "<email>" }` answers `{ token }`: a
+ * customer's short-lived token for the shop's tools, from the stand-in
+ * sign-in, in a field named `token` and nothing else. It hands anyone a
  * token for any customer, which is only safe because the orders are made
  * up; your own app gives one only to the person its sign-in proved.
  */

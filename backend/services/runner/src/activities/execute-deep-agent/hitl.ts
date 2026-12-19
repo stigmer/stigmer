@@ -110,6 +110,9 @@ export interface InterruptValue {
  * reads (`middleware/approval-gate.ts`). The arguments a card showed, when
  * they were a hook's rewrite, ride it as `args`, read from the interrupt that
  * showed them: the gate runs an approved call only as its card showed it.
+ * Each answer names the tool call it was given for (`tool_call_id`): the map
+ * is keyed by interrupt id, which the engine mints, and the gate decides
+ * nothing on an answer that reaches another call's pause.
  * The graph checkpoint snapshot is read once by the
  * caller and passed in: on the durable (http) saver an extra `getState` is a
  * network round-trip best avoided.
@@ -129,7 +132,7 @@ export function resolveResumeInput(
     return { isResumeFromApproval: false };
   }
 
-  const resumeDict: Record<string, { action: string; comment?: string; args?: Record<string, unknown> }> = {};
+  const resumeDict: Record<string, { action: string; tool_call_id?: string; comment?: string; args?: Record<string, unknown> }> = {};
 
   for (const intr of pendingInterrupts) {
     if (intr.customTool) {
@@ -146,6 +149,7 @@ export function resolveResumeInput(
     const comment = denyMessages.get(intr.toolCallId) ?? "";
     resumeDict[intr.interruptId] = {
       action,
+      tool_call_id: intr.toolCallId,
       ...(comment !== "" ? { comment } : {}),
       ...(intr.shownArgs !== undefined ? { args: intr.shownArgs } : {}),
     };

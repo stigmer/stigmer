@@ -24,7 +24,13 @@
  *     row, which is the state arms 4 and 5 grant on);
  *   - nothing for a non-`user` caller class; nothing on an organization
  *     the account already holds a row on (idempotent by construction), so
- *     a run that faulted midway converges on the next;
+ *     a run that faulted midway converges on the next. Only a row on the
+ *     ORGANIZATION counts: a row on another kind that shares the
+ *     organization's id is no row on it;
+ *   - with no organization yet, the hook reads no grant row, so a grant
+ *     store fault cannot fail a first sign-in on an empty server;
+ *   - an account handed in with no id is refused before the rules read
+ *     anything, whatever the store holds, and no row is written;
  *   - nothing, in the server-organization pass, for a federated account,
  *     whose subject and email its federation issuer chose: one asserting
  *     the operator's email earns no role there;
@@ -42,7 +48,8 @@
  *   has NO owner row (a boot-time write never overrides a recorded
  *   human grant); a second boot writes nothing; the row's audit actor is
  *   the operator's account — id, email and display name — like every
- *   other trusted-local write.
+ *   other trusted-local write. An operator with no id is refused, in the
+ *   membership rules' own words, before any owner row is written.
  *
  *   ensureRolesOnServerOrganization(): the pass over the organization a
  *   one-organization server made on a store that already held people. It
@@ -101,7 +108,7 @@ import {
 } from "../membership.js";
 import type { MembershipRules, ScannedResource } from "../membership.js";
 import type { GrantStore } from "../store.js";
-import { NO_STORED_RESOURCES, fakeGrantStore } from "./support.js";
+import { NO_STORED_RESOURCES, fakeGrantStore, triple } from "./support.js";
 import type { FakeGrantStore } from "./support.js";
 
 const OPERATOR_EMAIL = "operator@example.com";
@@ -522,6 +529,41 @@ describe("membership rules", () => {
       expect(grants.rows.size).toBe(0);
     });
 
+    it("with no organization yet, the hook reads no grant row, so a grant store fault cannot fail the sign-in", async () => {
+      const faulty = rulesOver({
+        ...fakeGrantStore(),
+        async findByPrincipal() {
+          throw new Error("grant store down");
+        },
+      });
+      const alice = account("auth0|alice", "alice@example.com");
+
+      await expect(
+        faulty.onAccountCreated(alice, userCaller(alice.metadata!.id)),
+      ).resolves.toBeUndefined();
+    });
+
+    it("an account handed in with no id is refused before the rules read anything, whatever the store holds", async () => {
+      const nobody = create(IdentityAccountSchema, {
+        spec: {
+          idpId: "auth0|nobody",
+          email: "nobody@example.com",
+          provisioningMode: IdentityAccountProvisioningMode.direct,
+        },
+      });
+      const caller = userCaller("auth0|nobody");
+
+      await expect(rules.onAccountCreated(nobody, caller)).rejects.toThrow(
+        "membership rules: the provisioned account carries no id",
+      );
+
+      await seedOrg("acme", "auth0|nobody");
+      await expect(rules.onAccountCreated(nobody, caller)).rejects.toThrow(
+        "membership rules: the provisioned account carries no id",
+      );
+      expect(grants.rows.size).toBe(0);
+    });
+
     it("never grants a runner, machine or internal caller a role", async () => {
       await seedOrg("acme", "system");
       const bot = account("@clients|bot", "");
@@ -543,6 +585,26 @@ describe("membership rules", () => {
       await rules.onAccountCreated(alice, userCaller(alice.metadata!.id));
 
       expect([...grants.rows.keys()]).toEqual(before);
+    });
+
+    it("a row on another kind with the organization's id is not a row on the organization: the account still gets its role", async () => {
+      // Ids carry a kind prefix in production; the rule's contract is still
+      // (kind, id), so a bare id shared across kinds pins it.
+      await seedOrg("acme", "auth0|alice");
+      const alice = account("auth0|alice", "alice@example.com");
+      const aliceId = alice.metadata!.id;
+      await grantPath.grant(
+        triple({ kind: "identity_account", id: aliceId }, "viewer", {
+          kind: "agent",
+          id: "acme",
+        }),
+        userCaller(aliceId),
+        "grant",
+      );
+
+      await rules.onAccountCreated(alice, userCaller(aliceId));
+
+      expect(rolesOf(aliceId)).toEqual(["owner@acme", "viewer@acme"]);
     });
   });
 
@@ -592,6 +654,22 @@ describe("membership rules", () => {
       expect(actor?.id).toBe(operator.metadata!.id);
       expect(actor?.email).toBe(OPERATOR_EMAIL);
       expect(actor?.displayName).toBe("The Operator");
+    });
+
+    it("an operator with no id is refused before any owner row is written", async () => {
+      await seedOrg("acme", "system");
+      const operator = create(IdentityAccountSchema, {
+        spec: {
+          idpId: `local|${OPERATOR_EMAIL}`,
+          email: OPERATOR_EMAIL,
+          provisioningMode: IdentityAccountProvisioningMode.direct,
+        },
+      });
+
+      await expect(rules.ensureOperatorOwnership(operator)).rejects.toThrow(
+        "membership rules: the operator account carries no id",
+      );
+      expect(grants.rows.size).toBe(0);
     });
   });
 

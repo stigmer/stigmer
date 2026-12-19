@@ -41,8 +41,13 @@ service VaultValueController {
   // entry gone since the run was planned, a vault the run may no longer
   // use, a tool moved to another address, or a renewal the provider
   // refuses answers FAILED_PRECONDITION naming the key, its declarer and
-  // the vault. A plugin tools listing is planned when it fetches: the
-  // listing person's My vault for that one server.
+  // the vault. A sign-in that could not be renewed (no refresh token, the
+  // provider refused the renewal, or its login was removed while it was
+  // renewed) also carries a google.rpc.ErrorInfo detail (domain
+  // "stigmer.ai") with the reason SIGN_IN_NOT_RENEWED and no metadata, so a
+  // tools listing answers it as a refused login. A plugin tools listing is
+  // planned when it fetches: the listing person's My vault for that one
+  // server.
   rpc fetchValues(FetchExecutionValuesInput) returns (ExecutionValues) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
     option (ai.stigmer.commons.rpc.is_runner_only) = true;

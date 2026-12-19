@@ -87,6 +87,8 @@ export interface MessageThreadProps {
    * it is added.
    */
   readonly notes?: readonly ThreadNote[];
+  /** On a live screen, write the remaining thread and this content once before the host clears the frame. */
+  readonly finalContent?: React.ReactNode;
 }
 
 /** What a message sent while a turn worked says while no turn has read it. */
@@ -97,6 +99,7 @@ export const DROPPED_MESSAGE_LABEL = "Not read — the turn was stopped";
 const EMPTY_RUNS: readonly Run[] = [];
 const NO_NOTES: readonly ThreadNote[] = [];
 const NO_REVIEWS: ReadonlyMap<string, readonly FileReviewSet[]> = new Map();
+type HistoryItem = ThreadItem | { readonly kind: "final-content"; readonly key: string; readonly content: React.ReactNode };
 
 /**
  * Each turn's file reviews from the fold, keyed by run id, and the runs'
@@ -143,6 +146,7 @@ export function MessageThread({
   live = true,
   subject,
   notes = NO_NOTES,
+  finalContent,
 }: MessageThreadProps) {
   const includeApprovals = onAnswerToolUse != null;
   const items = useMemo(
@@ -179,9 +183,10 @@ export function MessageThread({
   // history when it is known before anything is written; one that resolves
   // later is not written above what is already there.
   const written = useRef<readonly ThreadItem[]>([]);
+  const finalized = useRef<readonly HistoryItem[] | undefined>(undefined);
   const subjectItem: ThreadItem | undefined = subject ? { kind: "subject", text: subject, key: "subject", settled: true } : undefined;
   const settledCount = settledPrefixLength(items);
-  let historyItems: readonly ThreadItem[] = [];
+  let historyItems: readonly HistoryItem[] = [];
   const noted = noteItems(notes);
   let liveItems: readonly ThreadItem[] = [...(subjectItem ? [subjectItem] : []), ...items, ...noted];
   if (live) {
@@ -190,6 +195,15 @@ export function MessageThread({
     historyItems = written.current;
     const writtenKeys = new Set(historyItems.map((item) => item.key));
     liveItems = items.slice(settledCount).filter((item) => !writtenKeys.has(item.key));
+    if (finalContent !== undefined) {
+      // Static tracks its items by position. Freeze this final append while the host flushes.
+      finalized.current ??= [
+        ...appendOnce(written.current, liveItems),
+        { kind: "final-content", key: "session-final-content", content: finalContent },
+      ];
+      historyItems = finalized.current;
+      liveItems = [];
+    }
   }
   const render = (item: ThreadItem): React.ReactNode =>
     renderItem(item, onAnswerToolUse, answeringToolUseIds, expandToolCalls, firstApprovalKey);
@@ -198,10 +212,10 @@ export function MessageThread({
     <FileReviewContext.Provider value={fileReviewContext}>
       <Box flexDirection="column">
         <FileReviewContext.Provider value={historyContext}>
-          <Static items={historyItems as ThreadItem[]}>
+          <Static items={historyItems as HistoryItem[]}>
             {(item) => (
               <Box key={item.key} flexDirection="column" marginBottom={1}>
-                {render(item)}
+                {item.kind === "final-content" ? item.content : render(item)}
               </Box>
             )}
           </Static>

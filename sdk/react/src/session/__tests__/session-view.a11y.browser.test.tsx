@@ -41,7 +41,7 @@ describe("Session view a11y", () => {
     const busy = scenarios.busy;
     const approval = scenarios.approval;
     const container = renderAudited(
-      <div className="stg:space-y-2 stg:p-4">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:p-4">
         <SessionSummary session={busy.session!} turns={busy.fold.turns} runs={busy.runs} files={busy.files} showCost />
         <SessionSummary session={approval.session!} turns={approval.fold.turns} runs={approval.runs} files={approval.files} showCost />
       </div>,
@@ -56,7 +56,7 @@ describe("Session view a11y", () => {
 
   it.each(COLOR_MODES)("a turn's outcome and the finished conversation's summary (%s)", async (mode) => {
     const container = renderAudited(
-      <div className="stg:space-y-4 stg:p-4">
+      <div className="stg:flex stg:flex-col stg:gap-4 stg:p-4">
         <SessionSummary
           session={finished.session!}
           turns={finished.fold.turns}

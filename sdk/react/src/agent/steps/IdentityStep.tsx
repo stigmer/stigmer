@@ -1,15 +1,32 @@
 "use client";
 
-import { useCallback, useId } from "react";
+import { useCallback, useId, useRef } from "react";
 import { generateSlug } from "../../internal/slug.js";
 import type { AgentWizardData } from "./types.js";
-import { FieldError, TextArea, TextInput } from "../../internal/form/index.js";
+import type { RenderLink } from "../../button/LinkButton.js";
+import { FieldError, NameTaken, TextArea, TextInput } from "../../internal/form/index.js";
+
+/** A create the server refused because the organization already has an agent of that name. */
+export interface TakenAgentName {
+  readonly error: Error;
+  /** The slug that was sent, or that the name sent makes. */
+  readonly slug: string;
+  /** The field that set it: the slug only when the person wrote one, since a new name would then not change it. */
+  readonly field: "name" | "slug";
+}
 
 /** Props for {@link IdentityStep}. */
 export interface IdentityStepProps {
   readonly data: AgentWizardData;
   readonly updateData: (partial: Partial<AgentWizardData>) => void;
   readonly validationError: string | null;
+  /** The last create's refusal, when the name was taken. */
+  readonly taken?: TakenAgentName | null;
+  /** The organization as a person reads it, for the taken name's sentence. */
+  readonly org?: string;
+  /** The address of the agent that has the name; no link without it. */
+  readonly takenHref?: string;
+  readonly renderLink?: RenderLink;
 }
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -29,8 +46,14 @@ export function IdentityStep({
   data,
   updateData,
   validationError,
+  taken = null,
+  org = "",
+  takenHref,
+  renderLink,
 }: IdentityStepProps) {
   const baseId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const slugRef = useRef<HTMLInputElement>(null);
   const handleNameChange = useCallback(
     (value: string) => {
       if (!data.slugTouched) {
@@ -54,6 +77,21 @@ export function IdentityStep({
       ? "Use lowercase letters, numbers and hyphens."
       : null;
 
+  const nameTaken = taken?.field === "name";
+  const slugTaken = taken?.field === "slug";
+  const takenSaid = taken && (
+    <NameTaken
+      id={`${baseId}-${taken.field}-error`}
+      kind="agent"
+      org={org}
+      slug={taken.slug}
+      error={taken.error}
+      field={taken.field === "slug" ? slugRef : nameRef}
+      href={takenHref}
+      renderLink={renderLink}
+    />
+  );
+
   return (
     <div className="stg:flex stg:flex-col stg:gap-6">
       <div>
@@ -67,14 +105,18 @@ export function IdentityStep({
 
       <div className="stg:grid stg:gap-4 stg:sm:grid-cols-2">
         {/* Name */}
-        <div className="stg:space-y-1.5">
-          <label
-            htmlFor={`${baseId}-name`}
-            className="stg:text-sm stg:font-medium stg:text-foreground"
-          >
-            Name
-          </label>
+        <div className="stg:flex stg:flex-col stg:gap-1.5">
+          {/* A block around the label keeps its line. */}
+          <div>
+            <label
+              htmlFor={`${baseId}-name`}
+              className="stg:text-sm stg:font-medium stg:text-foreground"
+            >
+              Name
+            </label>
+          </div>
           <TextInput
+            ref={nameRef}
             id={`${baseId}-name`}
             type="text"
             value={data.name}
@@ -82,31 +124,38 @@ export function IdentityStep({
             placeholder="e.g. PR Review Bot"
             autoFocus
             className="stg:w-full"
-            invalid={Boolean(validationError)}
-            aria-describedby={validationError ? `${baseId}-name-error` : undefined}
+            invalid={Boolean(validationError) || nameTaken}
+            aria-describedby={validationError || nameTaken ? `${baseId}-name-error` : undefined}
           />
           {/* The step's check is about the name, so its words sit under the name. */}
           {validationError && <FieldError id={`${baseId}-name-error`}>{validationError}</FieldError>}
+          {!validationError && nameTaken && takenSaid}
         </div>
 
         {/* Slug */}
-        <div className="stg:space-y-1.5">
-          <label
-            htmlFor={`${baseId}-slug`}
-            className="stg:text-sm stg:font-medium stg:text-foreground"
-          >
-            Slug
-          </label>
+        <div className="stg:flex stg:flex-col stg:gap-1.5">
+          <div>
+            <label
+              htmlFor={`${baseId}-slug`}
+              className="stg:text-sm stg:font-medium stg:text-foreground"
+            >
+              Slug
+            </label>
+          </div>
           <TextInput
+            ref={slugRef}
             id={`${baseId}-slug`}
             type="text"
             value={data.slug}
             onChange={(e) => handleSlugChange(e.target.value)}
             placeholder="auto-generated"
             className="stg:w-full stg:font-mono"
-            invalid={Boolean(slugError)}
+            invalid={Boolean(slugError) || slugTaken}
+            aria-describedby={slugTaken ? `${baseId}-slug-error` : undefined}
           />
-          {slugError ? (
+          {slugTaken ? (
+            takenSaid
+          ) : slugError ? (
             <FieldError>{slugError}</FieldError>
           ) : (
             <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
@@ -117,13 +166,15 @@ export function IdentityStep({
       </div>
 
       {/* Description */}
-      <div className="stg:space-y-1.5">
-        <label
-          htmlFor={`${baseId}-description`}
-          className="stg:text-sm stg:font-medium stg:text-foreground"
-        >
-          Description
-        </label>
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
+        <div>
+          <label
+            htmlFor={`${baseId}-description`}
+            className="stg:text-sm stg:font-medium stg:text-foreground"
+          >
+            Description
+          </label>
+        </div>
         <TextInput
           id={`${baseId}-description`}
           type="text"
@@ -136,13 +187,15 @@ export function IdentityStep({
       </div>
 
       {/* Icon URL */}
-      <div className="stg:space-y-1.5">
-        <label
-          htmlFor={`${baseId}-icon`}
-          className="stg:text-sm stg:font-medium stg:text-foreground"
-        >
-          Icon URL
-        </label>
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
+        <div>
+          <label
+            htmlFor={`${baseId}-icon`}
+            className="stg:text-sm stg:font-medium stg:text-foreground"
+          >
+            Icon URL
+          </label>
+        </div>
         <TextInput
           id={`${baseId}-icon`}
           type="url"
@@ -154,13 +207,15 @@ export function IdentityStep({
       </div>
 
       {/* Instructions */}
-      <div className="stg:space-y-1.5">
-        <label
-          htmlFor={`${baseId}-instructions`}
-          className="stg:text-sm stg:font-medium stg:text-foreground"
-        >
-          Instructions
-        </label>
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
+        <div>
+          <label
+            htmlFor={`${baseId}-instructions`}
+            className="stg:text-sm stg:font-medium stg:text-foreground"
+          >
+            Instructions
+          </label>
+        </div>
         <p className="stg:text-xs stg:text-muted-foreground">
           The system prompt that defines this agent&apos;s behavior.
         </p>

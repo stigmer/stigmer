@@ -9,8 +9,10 @@
 // makes the agent from the page's file, which the server then holds as
 // theirs. The tab's lines run as the page shows them, read from the page
 // (test/install/lib/doc-steps.mjs, target "Stigmer Cloud"), so a renamed
-// line on that tab turns this red before it merges. The page's run and
-// download that follow are the getting-started smoke's
+// line on that tab turns this red before it merges. Each page it opens, the
+// CLI's own signed-in page included, is measured for text placement
+// (helpers/text-placement.ts) once its step's own assertion holds. The
+// page's run and download that follow are the getting-started smoke's
 // (test/install/smoke-getting-started.mjs, on the machine's tab, with the
 // same steps after this one); this journey's own run is the tool call.
 //
@@ -35,6 +37,7 @@ import { ListMyOrganizationsInputSchema } from "@stigmer/apis/ai/stigmer/tenancy
 import { docSteps } from "../../../install/lib/doc-steps.mjs";
 import { AGENT, expect, journeySkipReason, test } from "../../fixtures/first-hour";
 import { expectCliSucceeded, signInFromCli } from "../../helpers/first-hour/steps";
+import { expectTextPlaced } from "../../helpers/text-placement";
 
 const QUICKSTART = resolve(import.meta.dirname, "../../../../docs/getting-started/quickstart.mdx");
 
@@ -63,6 +66,7 @@ test.describe("a developer signs up and makes the quickstart's agent from its St
     await test.step("signs up through the console's sign-up door and lands signed in", async () => {
       journey.found.email = await target.signUp(page);
       await expect(page.getByRole("navigation").first()).toBeVisible({ timeout: 30_000 });
+      await expectTextPlaced(page);
     });
 
     if (target.cliBackend.kind === "address") {
@@ -97,6 +101,7 @@ test.describe("a developer signs up and makes the quickstart's agent from its St
           await card.getByRole("button", { name: `Connect ${target.model.provider}` }).click();
           await expect(card.getByText("Not connected", { exact: true })).toHaveCount(0, { timeout: 60_000 });
           await expect(card.getByLabel(`${target.model.provider} API key`)).toHaveCount(0);
+          await expectTextPlaced(page);
         });
       } else if (step.kind === "harness" && step.performs === "org-context") {
         await test.step("points the CLI at the Organization the person signed up to", async () => {

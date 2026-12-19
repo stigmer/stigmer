@@ -44,7 +44,11 @@ export function isTerminalAgentPhase(phase: RunPhase): boolean {
 export interface CancelRunResult {
   /** The run as it reads after the cancel (or as it was, when already terminal). */
   readonly run: Run;
-  /** True when the run was already terminal, so nothing was interrupted. */
+  /**
+   * True when the run had ended before the cancel stopped it: finished
+   * before the call, or on its own while its session was being stopped
+   * (the interrupt then leaves it out of the turns it stopped, stigmer#3726).
+   */
   readonly wasAlreadyTerminal: boolean;
   /** The turns the interrupt stopped: this run, and any other unfinished turn of its session. */
   readonly stoppedRunIds: readonly string[];
@@ -55,7 +59,8 @@ export interface CancelRunResult {
  * terminal. Get first to read the phase and the session, short-circuit if
  * terminal (so a finished run's conversation is never stopped by it),
  * otherwise interrupt the session, which stops every unfinished turn of it,
- * and read the run again for the phase it ended in.
+ * and read the run again for the phase it ended in. A run the interrupt did
+ * not stop and that reads terminal had ended on its own meanwhile.
  */
 export async function cancelAgentRun(client: Stigmer, id: string): Promise<CancelRunResult> {
   const current = await client.run.get(id);
@@ -65,7 +70,11 @@ export async function cancelAgentRun(client: Stigmer, id: string): Promise<Cance
   }
   const sessionId = sessionOfRun(current);
   const interrupted = await client.session.interrupt(create(InterruptSessionInputSchema, { sessionId }));
-  return { run: await client.run.get(id), wasAlreadyTerminal: false, stoppedRunIds: interrupted.stoppedRunIds };
+  const after = await client.run.get(id);
+  const endedOnItsOwn =
+    !interrupted.stoppedRunIds.includes(id) &&
+    TERMINAL_AGENT_PHASES.has(after.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED);
+  return { run: after, wasAlreadyTerminal: endedOnItsOwn, stoppedRunIds: interrupted.stoppedRunIds };
 }
 
 // The run kind's spellings, derived from its kind_meta row like every

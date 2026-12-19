@@ -97,6 +97,13 @@ service PluginCommandController {
   //   vaults, or the server needs a sign-in the caller has not made
   // - NOT_FOUND: the plugin, or the server in it, does not exist
   //
+  // A refused login answers FAILED_PRECONDITION carrying a google.rpc.ErrorInfo
+  // detail (domain "stigmer.ai"):
+  //
+  //   - LOGIN_REFUSED — the server refused the login or key it was sent, or
+  //     the caller's sign-in for it expired and could not be renewed: sign in
+  //     again. No metadata.
+  //
   // @internal
   // The server is reached by a runner of the organization, through the
   // connect lane: a connect attempt names the plugin and the server, and the

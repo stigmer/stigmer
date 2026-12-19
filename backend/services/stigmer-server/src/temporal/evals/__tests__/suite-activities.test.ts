@@ -13,7 +13,8 @@
  *     nothing, an unreadable suite included;
  *   - a try recorded for an eval gone writes nothing and does not throw; a
  *     try not started because the plugin was updated notes it on its case,
- *     once;
+ *     once; a graded try's failure reaches its slot, and a later result
+ *     carrying none clears it;
  *   - the finish ends an eval failed with the workflow's error, and writes
  *     nothing for an eval deleted while its workflow ran;
  *   - an eval another writer ended between the finish's read and its write
@@ -303,6 +304,18 @@ describe("record-try", () => {
     );
   });
 
+
+  it("writes why a graded try failed into its slot, and clears it for a result that carries none", async () => {
+    await seedPlugin(temp.store);
+    await seedEval(temp.store);
+    const suite = activities();
+    await suite[LOAD_SUITE_ACTIVITY_NAME](EVAL_ID);
+    await suite[RECORD_TRY_ACTIVITY_NAME](EVAL_ID, CELL, { ...GRADED, score: 0, failure: "criteria: it never wrote the report" });
+    const tryOf = async () => (await readEval(temp.store)).status?.plugins[0]?.cases[0]?.targets[0]?.withPlugin?.tries[0];
+    expect((await tryOf())?.failure).toBe("criteria: it never wrote the report");
+    await suite[RECORD_TRY_ACTIVITY_NAME](EVAL_ID, CELL, GRADED);
+    expect((await tryOf())?.failure).toBe("");
+  });
 
   it("writes nothing for an eval gone, and does not throw", async () => {
     await activities()[RECORD_TRY_ACTIVITY_NAME](EVAL_ID, CELL, GRADED);

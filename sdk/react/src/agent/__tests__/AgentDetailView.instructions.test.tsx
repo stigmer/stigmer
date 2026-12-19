@@ -16,15 +16,16 @@ const INSTRUCTIONS = "Answer tickets.\nEscalate refunds.";
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
 
-// A pre reads as taller than its clamp, so the view offers "Show more";
-// deleting the stubs afterwards leaves the inherited HTMLElement getters.
+// The clamp is a div that reads as taller than its height, so the view offers
+// "Show more"; deleting the stubs afterwards leaves the inherited HTMLElement
+// getters.
 beforeAll(() => {
-  Object.defineProperty(HTMLPreElement.prototype, "scrollHeight", { configurable: true, get: () => 400 });
-  Object.defineProperty(HTMLPreElement.prototype, "clientHeight", { configurable: true, get: () => 192 });
+  Object.defineProperty(HTMLDivElement.prototype, "scrollHeight", { configurable: true, get: () => 400 });
+  Object.defineProperty(HTMLDivElement.prototype, "clientHeight", { configurable: true, get: () => 192 });
 });
 afterAll(() => {
-  delete (HTMLPreElement.prototype as { scrollHeight?: number }).scrollHeight;
-  delete (HTMLPreElement.prototype as { clientHeight?: number }).clientHeight;
+  delete (HTMLDivElement.prototype as { scrollHeight?: number }).scrollHeight;
+  delete (HTMLDivElement.prototype as { clientHeight?: number }).clientHeight;
 });
 
 describe("AgentDetailView: the instructions' Show more", () => {

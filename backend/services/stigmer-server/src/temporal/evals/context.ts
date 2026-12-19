@@ -80,11 +80,16 @@ interface LoadedSource {
  * One source of an eval run's cases: a plugin's suite (the plugin as of the
  * digest its tries run, at `pluginIndex` in `loaded` and the status's
  * plugins), or an Eval's (as of its stamped version, at `evalIndex` in the
- * status's evals).
+ * status's evals, with its stamped `caseToolsGranted`).
  */
 export type EvalCaseSource =
   | (LoadedSource & { readonly kind: "plugin"; readonly plugin: Plugin; readonly pluginIndex: number })
-  | (LoadedSource & { readonly kind: "eval"; readonly eval: Eval; readonly evalIndex: number });
+  | (LoadedSource & {
+      readonly kind: "eval";
+      readonly eval: Eval;
+      readonly evalIndex: number;
+      readonly caseToolsGranted: boolean;
+    });
 
 /** One plugin an eval run's tries list, as they list it. */
 export interface AttachedPlugin {
@@ -227,7 +232,14 @@ async function loadEvalContext(
       continue;
     }
     const loaded = await readSuite({ kind: "eval", id: entry.evalId, digest: entry.evalDigest });
-    plan({ kind: "eval", eval: evals[evalIndex]!, digest: entry.evalDigest, ...loaded, evalIndex });
+    plan({
+      kind: "eval",
+      eval: evals[evalIndex]!,
+      digest: entry.evalDigest,
+      ...loaded,
+      evalIndex,
+      caseToolsGranted: entry.caseToolsGranted,
+    });
   }
   const compared = stamped.find((entry) => entry.compared);
   return {

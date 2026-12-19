@@ -74,10 +74,38 @@
  *     immediately (buffered signal semantics).
  *   - HITL loop: while the runner reports WAITING_FOR_APPROVAL, persist
  *     the phase, count the turn's open gates in its session's log
- *     (CountOpenGates), and either wait for approvalGateResolved or fail fast after
- *     MAX_ZERO_GATE_CYCLES empty-gate cycles. File review never holds a
- *     turn (stigmer#1471): a turn with review on ends with its edits
- *     applied, and its change sets are decided after it.
+ *     (CountOpenGates), and either wait for approvalGateResolved or, on
+ *     an empty gate, carry on. An empty gate is the fast path when an
+ *     answer arrived since the last cycle (a person, or
+ *     `--approve-default`, answered before the workflow looked:
+ *     stigmer#3637); with no answer it is an inconsistency, failed fast
+ *     after MAX_ZERO_GATE_CYCLES such cycles. The signal buffer is also an
+ *     answer ledger (every approvalGateResolved received, never taken
+ *     back), and a wait takes only an answer that arrived after its read
+ *     began, so a quick answer's signal never lets a later ask skip its
+ *     wait; that wait is behind `patched()` (HITL_FRESH_ANSWER_PATCH_ID),
+ *     and the fast path changes no command a history recorded, so it
+ *     needs none. File review never holds a turn (stigmer#1471): a turn
+ *     with review on ends with its edits applied, and its change sets are
+ *     decided after it.
+ *   - The turn's length (../turn-length.ts, stigmer#3663, stigmer#3703):
+ *     no count of a person's acts ends a turn, neither answered asks nor
+ *     pauses. Before the turn does more work after one (before each
+ *     approval round, and on each resume, in the main loop and in the wait
+ *     for room, before the resumed or waiting status is written), it reads
+ *     its history (`workflowInfo()`, endIfTurnIsFull), and a history at
+ *     about 80% of Temporal's default limits ends the turn as a deliberate
+ *     limit: RUN_TERMINATED, `budget_reached` / `turn_length`, with a
+ *     person's sentence; the workflow then releases its place, starts the
+ *     session's queued turn and completes, as it does when the runner ends
+ *     a turn at its cost cap. A pause is always written PAUSED: the check
+ *     is at the resume, not the pause. No `patched()` id is needed: the
+ *     check differs from the counts it replaced only past round 100 of an
+ *     attempt or pause 100 of a turn (histories that already failed
+ *     there) or past 40,000 events (no history of 100 rounds or pauses is
+ *     near: about 1,400 and 1,450, measured), the history's length and size
+ *     come with each activation so a replay reads what the run read, and
+ *     the ending's write is on a path no recorded history took.
  *   - The previous turn's file review closes first: a message turn's
  *     workflow runs the CloseFileReview local activity before the runner,
  *     keeping the previous turn's undecided edits now that this message
@@ -118,7 +146,7 @@
  * deterministic sandbox. Only @temporalio/workflow, @temporalio/common,
  * @bufbuild/protobuf, generated protos, and verified-pure modules
  * (../recovery-window.js, ../runner-result.js, ../sandbox-wait.js,
- * ../../runner-failure.js) may be imported. The SDK bundler hard-fails otherwise.
+ * ../turn-length.js, ../../runner-failure.js) may be imported. The SDK bundler hard-fails otherwise.
  */
 import { create, toJson } from "@bufbuild/protobuf";
 import type { JsonValue } from "@bufbuild/protobuf";
@@ -205,26 +233,39 @@ import {
   type SharedTurnAdmissionOutcome,
   type SharedTurnInput,
 } from "../shared-turn.js";
+import {
+  TURN_LENGTH_STOP_CAUSE,
+  TURN_LENGTH_STOP_KIND,
+  TurnTooLong,
+  turnHistoryFull,
+} from "../turn-length.js";
 import type { InvokeAgentExecutionWorkflowInput } from "../workflow-input.js";
 
 // ─── Loop-safety bounds (values are contract) ───────────────────────────
 
-/** Maximum HITL approval iterations — prevents infinite loops. */
-const MAX_APPROVAL_CYCLES = 100;
-
 /**
- * Bounds consecutive HITL cycles tolerated with phase=WAITING_FOR_APPROVAL
- * but an EMPTY gate. Once the runner↔backend finalize contract holds
- * this state is unreachable; if it
- * occurs the workflow fails fast rather than tight-looping the full agent
- * activity to MAX_APPROVAL_CYCLES (the production "RUNNING↔WAITING"
- * churn). The small tolerance absorbs a transient read race between the
- * runner's WAITING persist and this workflow's DB read.
+ * Bounds consecutive HITL cycles tolerated with phase=WAITING_FOR_APPROVAL,
+ * an EMPTY gate and no answer since the last cycle. A gate answered before
+ * the workflow read it is empty because it was answered, and resets the
+ * count (stigmer#3637); an answer that lands during the read counts on the
+ * next cycle. With no answer, the state is unreachable once the
+ * runner↔backend finalize contract holds; if it occurs the workflow fails
+ * fast rather than tight-looping the full agent activity until the turn's
+ * history is full (the production "RUNNING↔WAITING" churn). It is the
+ * loop's only guard: a round with an answer is real work, however many
+ * there are (stigmer#3663). The small
+ * tolerance absorbs a transient read race between the runner's WAITING
+ * persist and this workflow's DB read.
  */
 const MAX_ZERO_GATE_CYCLES = 3;
 
-/** Maximum pause/resume cycles — prevents infinite loops. */
-const MAX_PAUSE_CYCLES = 100;
+/**
+ * The `patched()` id that gates a HITL wait taking only an answer that
+ * arrived after its read began (module header), instead of any signal the
+ * buffer holds. Wire constant: a history that took the patched path
+ * records it.
+ */
+export const HITL_FRESH_ANSWER_PATCH_ID = "hitl-wait-for-fresh-answer";
 
 /**
  * Bounds auto-resume attempts for interrupted activities (worker died /
@@ -557,6 +598,17 @@ export async function invokeAgentExecution(
       );
     }
 
+    if (flowError instanceof TurnTooLong) {
+      // A deliberate limit, not a failure (../turn-length.ts): the turn's
+      // ending is written, and the workflow completes, as it does when the
+      // runner ends a turn at its cost cap.
+      log.warn("The turn ended at its length limit", { executionId });
+      await persistTurnLengthEnd(executionId, flowError);
+      await releaseSharedPlace(input, place);
+      await startQueuedTurn(input);
+      return;
+    }
+
     log.error("Workflow execution failed", {
       executionId,
       error: errorMessage(flowError),
@@ -617,13 +669,29 @@ interface SignalBuffers {
   /** Pending pause reasons; each monitor consumes exactly one. */
   readonly pauseQueue: string[];
   consumeResume(): Promise<void>;
+  /**
+   * Takes one buffered approvalGateResolved, waiting for one if none is
+   * buffered: the wait a history recorded before HITL_FRESH_ANSWER_PATCH_ID.
+   */
   consumeApprovalGateResolved(): Promise<void>;
+  /** The approvalGateResolved signals received so far: the answer ledger, never taken back. */
+  answers(): number;
+  /** Resolves once the ledger holds more than `after` answers. */
+  waitForAnswer(after: number): Promise<void>;
 }
 
+/**
+ * The workflow's signal buffers, installed once per workflow so they span
+ * its attempts (pause, recovery). approvalGateResolved is kept twice: as
+ * a count each recorded wait takes one from, and as a ledger the HITL
+ * loop reads by position, so it can tell an answer that arrived since it
+ * last looked from one an earlier ask already had.
+ */
 function installSignalBuffers(): SignalBuffers {
   const pauseQueue: string[] = [];
   let resumePending = 0;
   let approvalPending = 0;
+  let approvalsReceived = 0;
   setHandler(pauseSignal, (reason?: string) => {
     pauseQueue.push(reason ?? "");
   });
@@ -632,6 +700,7 @@ function installSignalBuffers(): SignalBuffers {
   });
   setHandler(approvalGateResolvedSignal, () => {
     approvalPending++;
+    approvalsReceived++;
   });
   return {
     pauseQueue,
@@ -642,6 +711,12 @@ function installSignalBuffers(): SignalBuffers {
     async consumeApprovalGateResolved() {
       await condition(() => approvalPending > 0);
       approvalPending--;
+    },
+    answers() {
+      return approvalsReceived;
+    },
+    async waitForAnswer(after: number) {
+      await condition(() => approvalsReceived > after);
     },
   };
 }
@@ -674,7 +749,7 @@ async function executeDeterministicStateFlow(
   const executionId = input.execution_id;
   const sessionId = input.session_id;
 
-  const pauseCyclesWaiting = await waitForSandboxRoom(input, signals, place);
+  await waitForSandboxRoom(input, signals, place);
 
   log.info("Step 1: Ensuring thread", { sessionId, agentId: input.agent_id });
   const ensureThread = newEnsureThreadProxy(activityTaskQueue);
@@ -704,7 +779,6 @@ async function executeDeterministicStateFlow(
     activityLabel: executeActivity,
     signals,
     isWorkflowCancelled,
-    pauseCyclesSpent: pauseCyclesWaiting,
     // A parked turn holds no place on a shared runner (../shared-turn.ts).
     onPark: () => releaseSharedPlace(input, place),
     executeWithHitl: () =>
@@ -742,12 +816,12 @@ async function executeDeterministicStateFlow(
  * with the waiting phase text and asks again `sandboxWaitBackoffMs` apart,
  * until another answer or the input's limit. Any answer but "no room" goes
  * on exactly as before the wait existed: `failed` keeps its stamped root
- * cause and the runner activity's own window. Returns the pause cycles it
- * spent, which count against the turn's MAX_PAUSE_CYCLES.
+ * cause and the runner activity's own window.
  *
  * A pause while it waits is taken in the sleep: the run is written PAUSED
- * with cause `user` and takes no sandbox; on resume it is written waiting
- * again and the wait starts over, so a pause spends none of the limit. The
+ * with cause `user` and takes no sandbox; on resume the turn checks its
+ * history (endIfTurnIsFull), is written waiting again and the wait starts
+ * over, so a pause spends none of the limit. The
  * waiting write repeats on every "no room" (a session event is appended
  * only when the phase changes, so repeats are quiet), which also heals a
  * recover's IN_PROGRESS write that lands after the first one. `Date.now()`
@@ -757,13 +831,12 @@ async function waitForSandboxRoom(
   input: InvokeAgentExecutionWorkflowInput,
   signals: SignalBuffers,
   place: SharedPlace,
-): Promise<number> {
+): Promise<void> {
   const ask = placeAskOf(input);
   if (ask === undefined || (ask.kind === "sandbox" && !patched(SANDBOX_WAIT_PATCH_ID))) {
-    return 0;
+    return;
   }
-  const wait = await askForRoom(input, ask, signals, "here", place);
-  return wait.pauseCycles;
+  await askForRoom(input, ask, signals, "here", place);
 }
 
 /**
@@ -865,8 +938,6 @@ async function releaseSharedPlace(
 
 /** What one wait for room came to. */
 interface RoomWait {
-  /** Pause cycles taken while waiting; only a wait that takes its own pauses spends any. */
-  readonly pauseCycles: number;
   /** Whether the last ask followed a "no room", so the run was written PENDING. */
   readonly waited: boolean;
 }
@@ -932,7 +1003,7 @@ async function askForRoom(
           outcome,
         });
       }
-      return { pauseCycles, waited: since !== undefined };
+      return { waited: since !== undefined };
     }
 
     const now = Date.now();
@@ -975,12 +1046,6 @@ async function askForRoom(
 
     const reason = signals.pauseQueue.shift() ?? "";
     pauseCycles++;
-    if (pauseCycles > MAX_PAUSE_CYCLES) {
-      log.error("Max pause cycles reached", { executionId, cycles: pauseCycles });
-      throw new Error(
-        `max pause cycles (${MAX_PAUSE_CYCLES}) reached - possible infinite loop`,
-      );
-    }
     log.info("Paused while waiting for a sandbox; waiting for resume signal", {
       executionId,
       reason,
@@ -995,6 +1060,7 @@ async function askForRoom(
       "Failed to persist PAUSED status (non-fatal)",
     );
     await signals.consumeResume();
+    endIfTurnIsFull(executionId, "a resume", pauseCycles);
     log.info("Resumed; waiting for a sandbox again", { executionId, pauseCycle: pauseCycles });
     await persistWaitingStatus(executionId, waitingPhaseText(ask));
     since = undefined;
@@ -1154,13 +1220,39 @@ async function closePreviousFileReview(
 
 // ─── The shared pause/recovery loop ─────────────────────────────────────
 
+/**
+ * The one rule of the turn's length (module header, ../turn-length.ts):
+ * before the turn does more work after a person's act (`after`: an
+ * answered ask or a resume), it checks that its history has room, and a
+ * full one throws TurnTooLong, which the flow's ending writes as the
+ * limit. The turn is about to outgrow what Temporal keeps for one
+ * workflow, so it ends itself before the engine terminates it with no
+ * ending at all. `cycle` is the act's number, for the log only.
+ */
+function endIfTurnIsFull(
+  executionId: string,
+  after: "an answer" | "a resume",
+  cycle: number,
+): void {
+  const history = workflowInfo();
+  if (!turnHistoryFull(history)) {
+    return;
+  }
+  log.error("The turn's history is full; ending it at its length limit", {
+    executionId,
+    after,
+    cycle,
+    historyLength: history.historyLength,
+    historySize: history.historySize,
+  });
+  throw new TurnTooLong();
+}
+
 interface PauseRecoveryOptions {
   readonly executionId: string;
   readonly activityLabel: DeterministicStateActivityName;
   readonly signals: SignalBuffers;
   readonly isWorkflowCancelled: () => boolean;
-  /** Pause cycles the turn already spent waiting for a sandbox; they count against MAX_PAUSE_CYCLES. */
-  readonly pauseCyclesSpent: number;
   /** Runs when the turn parks on a pause, before it waits for resume (a shared turn gives back its place). */
   readonly onPark: () => Promise<void>;
   readonly executeWithHitl: () => Promise<RunnerActivityResult>;
@@ -1181,7 +1273,7 @@ async function runWithPauseAndRecovery(
   const { executionId, activityLabel, signals, isWorkflowCancelled } = options;
 
   let finalResult: RunnerActivityResult;
-  let pauseCycle = options.pauseCyclesSpent;
+  let pauseCycle = 0;
   let recoveryCycle = 0;
   const recoveryInstants: number[] = [];
 
@@ -1194,14 +1286,9 @@ async function runWithPauseAndRecovery(
 
     if (attempt.error !== undefined && attempt.pauseRequested) {
       // Activity (or HITL wait) was cancelled FOR PAUSE — the checkpoint
-      // is saved; block on resume, then re-invoke from it.
+      // is saved; block on resume, then re-invoke from it. A person's
+      // pauses are never counted: the turn's history bounds them.
       pauseCycle++;
-      if (pauseCycle > MAX_PAUSE_CYCLES) {
-        log.error("Max pause cycles reached", { executionId, cycles: pauseCycle });
-        throw new Error(
-          `max pause cycles (${MAX_PAUSE_CYCLES}) reached - possible infinite loop`,
-        );
-      }
 
       log.info("Execution paused — checkpoint saved, waiting for resume signal", {
         executionId,
@@ -1221,6 +1308,7 @@ async function runWithPauseAndRecovery(
 
       await options.onPark();
       await signals.consumeResume();
+      endIfTurnIsFull(executionId, "a resume", pauseCycle);
       log.info("Resume signal received — restarting activity from checkpoint", {
         executionId,
         pauseCycle,
@@ -1242,11 +1330,13 @@ async function runWithPauseAndRecovery(
     if (
       attempt.error instanceof SandboxWaitRanOut ||
       attempt.error instanceof SandboxNotCarried ||
-      attempt.error instanceof SandboxOutOfMemory
+      attempt.error instanceof SandboxOutOfMemory ||
+      attempt.error instanceof TurnTooLong
     ) {
       // A resumed turn's wait for room ran out, its sandbox cannot be
-      // carried, or its sandbox was killed for its memory
-      // (askBeforeCarryingOn): it ends with its own cause and sentence,
+      // carried, its sandbox was killed for its memory
+      // (askBeforeCarryingOn), or the turn grew too long for one turn
+      // (executeWithHitlLoop): it ends with its own cause and sentence,
       // never recovered into or wrapped as the runner activity's failure.
       throw attempt.error;
     }
@@ -1396,12 +1486,21 @@ interface HitlLoopOptions {
  * log alone: file review never holds a turn (filereview/gate.ts). TurnSeq is the approvalCycle:
  * the runner mints the deterministic change-set id `executionId:turnSeq`
  * from it, so the file record stays idempotent across Temporal retries.
+ *
+ * The loop keeps its own position in the answer ledger (`answersCounted`):
+ * an empty gate with an answer past it was answered before the workflow
+ * looked, and an open gate waits for an answer past the read's own
+ * position. Both rest on the one signal the answer pipeline sends, once the
+ * run's last open ask is answered (domain/session/hitl/answer.ts,
+ * `signalWhenResolved`): the runner has stopped when the loop reads, so if
+ * the read finds an ask open, every answer before it was an earlier ask's.
  */
 async function executeWithHitlLoop(
   options: HitlLoopOptions,
 ): Promise<RunnerActivityResult> {
   const { executionId, signals } = options;
 
+  let answersCounted = signals.answers();
   let result = await options.firstInvoke();
   if (result === null || result === undefined) {
     log.error("Agent activity returned NULL status", { executionId });
@@ -1418,12 +1517,7 @@ async function executeWithHitlLoop(
   let zeroGateCycles = 0;
   while (phase === RunPhase.RUN_WAITING_FOR_APPROVAL) {
     approvalCycle++;
-    if (approvalCycle > MAX_APPROVAL_CYCLES) {
-      log.error("Max approval cycles reached", { executionId, cycles: approvalCycle });
-      throw new Error(
-        `max approval cycles (${MAX_APPROVAL_CYCLES}) reached - possible infinite loop`,
-      );
-    }
+    endIfTurnIsFull(executionId, "an answer", approvalCycle);
 
     await persistFinalStatus(
       executionId,
@@ -1433,46 +1527,67 @@ async function executeWithHitlLoop(
       "Failed to persist WAITING_FOR_APPROVAL status before signal wait (non-fatal)",
     );
 
-    // Re-read the gate from the system of record; a read failure
-    // defaults to 1 (wait for the signal — failing open would re-invoke
+    // Re-read the gate from the system of record; a read failure counts
+    // as an open gate (wait for the signal — failing open would re-invoke
     // against an undecided gate).
+    const answersBeforeRead = signals.answers();
     const gateCount = await readGateCount(executionId, options.sessionId);
 
     log.info("Execution waiting at HITL gate — waiting for approvalGateResolved signal", {
       executionId,
       cycle: approvalCycle,
-      gateCount,
+      gateCount: gateCount ?? 1,
     });
 
     if (gateCount === 0) {
-      // WAITING_FOR_APPROVAL with an empty gate is an inconsistency the
-      // finalize contract should make impossible. Tolerate a few
-      // consecutive occurrences (transient read race) then fail fast,
-      // rather than tight-looping the full activity to
-      // MAX_APPROVAL_CYCLES.
-      zeroGateCycles++;
-      if (zeroGateCycles > MAX_ZERO_GATE_CYCLES) {
-        log.error(
-          "WAITING_FOR_APPROVAL with empty HITL gate across consecutive cycles — failing fast to avoid a tight re-invocation loop",
+      if (signals.answers() > answersCounted) {
+        // Answered before the turn waited (stigmer#3637): the gate is
+        // empty because its asks were answered, which is the fast path.
+        log.info("The gate was answered before the turn waited", {
+          executionId,
+          cycle: approvalCycle,
+        });
+        zeroGateCycles = 0;
+      } else {
+        // WAITING_FOR_APPROVAL with an empty gate and no answer is an
+        // inconsistency the finalize contract should make impossible.
+        // Tolerate a few consecutive occurrences (transient read race)
+        // then fail fast, rather than tight-looping the full activity
+        // until the turn's history is full.
+        zeroGateCycles++;
+        if (zeroGateCycles > MAX_ZERO_GATE_CYCLES) {
+          log.error(
+            "WAITING_FOR_APPROVAL with empty HITL gate across consecutive cycles — failing fast to avoid a tight re-invocation loop",
+            { executionId, cycle: approvalCycle, zeroGateCycles },
+          );
+          throw new Error(
+            `execution stuck in WAITING_FOR_APPROVAL with an empty HITL gate after ${zeroGateCycles} consecutive cycles - gate propagation is broken`,
+          );
+        }
+        log.warn(
+          "HITL gate is empty but phase is WAITING_FOR_APPROVAL — re-invoking (bounded) to resolve inconsistency",
           { executionId, cycle: approvalCycle, zeroGateCycles },
         );
-        throw new Error(
-          `execution stuck in WAITING_FOR_APPROVAL with an empty HITL gate after ${zeroGateCycles} consecutive cycles - gate propagation is broken`,
-        );
       }
-      log.warn(
-        "HITL gate is empty but phase is WAITING_FOR_APPROVAL — re-invoking (bounded) to resolve inconsistency",
-        { executionId, cycle: approvalCycle, zeroGateCycles },
-      );
     } else {
       zeroGateCycles = 0;
       await options.onPark();
-      await signals.consumeApprovalGateResolved();
+      if (!patched(HITL_FRESH_ANSWER_PATCH_ID)) {
+        await signals.consumeApprovalGateResolved();
+      } else if (gateCount === undefined) {
+        // An unread gate may have been answered before the read: an
+        // answer since the last cycle is taken, not waited for again.
+        await signals.waitForAnswer(answersCounted);
+      } else {
+        // An open ask: every answer before the read was an earlier ask's.
+        await signals.waitForAnswer(answersBeforeRead);
+      }
       log.info("Received approvalGateResolved signal", {
         executionId,
         cycle: approvalCycle,
       });
     }
+    answersCounted = signals.answers();
 
     log.info("Re-invoking agent after HITL gate resolved", {
       executionId,
@@ -1608,6 +1723,38 @@ async function updateStatusOnFailure(
 }
 
 /**
+ * The ending of a turn that grew too long for one turn (../turn-length.ts):
+ * RUN_TERMINATED, `budget_reached` / `turn_length`, the person's sentence
+ * as status.error, through the failure path's activity as
+ * updateStatusOnFailure writes. A write that fails after its retries is
+ * logged, and the workflow ends as it would have.
+ */
+async function persistTurnLengthEnd(
+  executionId: string,
+  ending: TurnTooLong,
+): Promise<void> {
+  try {
+    await failurePathActivities[UPDATE_EXECUTION_STATUS_ACTIVITY_NAME](
+      executionId,
+      toJson(
+        RunStatusSchema,
+        create(RunStatusSchema, {
+          phase: RunPhase.RUN_TERMINATED,
+          error: ending.message,
+          stopCause: TURN_LENGTH_STOP_CAUSE,
+          stopDetail: { kind: TURN_LENGTH_STOP_KIND },
+        }),
+      ),
+    );
+    log.info("Updated execution status to TERMINATED at the turn's length limit", { executionId });
+  } catch (error) {
+    log.error("Failed to update execution status", {
+      error: errorMessage(error),
+    });
+  }
+}
+
+/**
  * Cancellation cleanup on a non-cancellable scope: the persist is
  * best-effort, and the execution must reach CANCELLED regardless.
  */
@@ -1727,9 +1874,13 @@ async function persistResumedStatus(executionId: string): Promise<void> {
 /**
  * The turn's open gates (module header, HITL loop), counted from the
  * session's log by CountOpenGates (filereview/gate.ts). A failed count is
- * 1, so the turn waits for the signal.
+ * undefined, which the loop treats as an open gate, so the turn waits for
+ * the signal.
  */
-async function readGateCount(executionId: string, sessionId: string): Promise<number> {
+async function readGateCount(
+  executionId: string,
+  sessionId: string,
+): Promise<number | undefined> {
   try {
     return await localActivities[COUNT_OPEN_GATES_ACTIVITY_NAME](executionId, sessionId);
   } catch (error) {
@@ -1740,7 +1891,7 @@ async function readGateCount(executionId: string, sessionId: string): Promise<nu
       "Failed to count the turn's open gates (non-fatal, will wait for signal)",
       { executionId, error: errorMessage(error) },
     );
-    return 1;
+    return undefined;
   }
 }
 

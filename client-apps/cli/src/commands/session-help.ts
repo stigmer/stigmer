@@ -4,6 +4,9 @@
 // composer's (resources/stream/composer.ts); this is their words, kept light
 // so `--help` loads no part of the session view.
 
+/** The shared `--bell` flag description for run and resume. */
+export const BELL_HELP = "on a terminal, ring when a turn over ten seconds ends or starts waiting for approval";
+
 /** What `--help` says about how a run returns and the code it exits with. */
 export const UNTIL_HELP = `
 How it ends:
@@ -23,6 +26,8 @@ In the session (on a terminal):
   Enter                       send the message
   \\ Enter, Ctrl+J, Alt+Enter  start a new line (Shift+Enter where the terminal reports it)
   Up, Down                    earlier messages, kept per directory
+  Ctrl+R                      search earlier messages, repeat for older matches
+                              (Enter to edit, Esc or Ctrl+C to cancel)
   Esc                         stop the agent's turn; twice while it stops, end it now
   Ctrl+C                      clear the message; on an empty one, twice to leave
                               (the agent keeps working: come back with stigmer resume)

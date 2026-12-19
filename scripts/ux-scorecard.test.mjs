@@ -8,9 +8,8 @@
 // inventory key meets a report's (exactly, or by shape for a template title);
 // a reporter's absolute paths read as the repository's; a case with no result
 // reading "not run", never a pass; each promise's verdict and cell (passing,
-// failing, not run, open, held in part); the planted-bug line, counted by the
-// sweep's own summary; the text and Markdown tables; and, through a
-// throwaway git repository, the command reading reports it is handed.
+// failing, not run, open, held in part); the text and Markdown tables; and,
+// through a throwaway git repository, the command reading reports it is handed.
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -27,7 +26,6 @@ import {
   commandOf,
   formatScorecard,
   keyMatcher,
-  mutationLine,
   NODE_REPORTER,
   packageOf,
   placeOf,
@@ -186,28 +184,10 @@ test("lists at most two places for a promise held in many files", () => {
   assert.equal(scoreRows(one, holders, byFile)[0].cell, "✓ cli/a, cli/b +1 (3 cases)");
 });
 
-test("counts planted bugs as the sweep's own summary does", () => {
-  assert.equal(mutationLine([]), undefined);
-  const mutant = (id, status, line) => ({ id, mutatorName: "EqualityOperator", replacement: "<=", status, location: { start: { line, column: 1 }, end: { line, column: 2 } } });
-  const report = {
-    files: {
-      "src/command-tree.ts": {
-        source: "a\nb\nc\nd\ne\n",
-        mutants: [mutant("1", "Killed", 1), mutant("2", "Killed", 2), mutant("3", "Survived", 3), mutant("4", "NoCoverage", 4), mutant("5", "Ignored", 5)],
-      },
-    },
-  };
-  assert.equal(
-    mutationLine([{ package: "client-apps/cli", report, confirmed: {} }]),
-    "planted bugs caught: 2 of 4 (1 not noticed, 1 never run; 1 disabled with a reason)",
-  );
-});
-
 test("prints the table as text, truncating long promises, and as Markdown", () => {
   const rows = scoreRows(bar(), HOLDERS, BY_FILE);
-  const text = formatScorecard(rows, { mutation: "planted bugs caught: 1 of 1 (0 not noticed, 0 never run; 0 disabled with a reason)" }).split("\n");
+  const text = formatScorecard(rows).split("\n");
   assert.equal(text[0], `CLI-01  ${"Data goes to stdout and everything else to stderr; -o json…".padEnd(60)}  ✓ cli/a (1 case)`);
-  assert.equal(text.at(-2), "planted bugs caught: 1 of 1 (0 not noticed, 0 never run; 0 disabled with a reason)");
   assert.match(text.at(-1), /^ux-scorecard: 5 promise\(s\)/);
   const markdown = formatScorecard(rows, { format: "markdown" }).split("\n");
   assert.deepEqual(markdown.slice(0, 3), [

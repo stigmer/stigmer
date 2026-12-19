@@ -16,7 +16,9 @@
  * Manage sources opens the dialog listing the built-ins as such with
  * Remove on the added one only, and each row says what its catalogue
  * offers and what it lists that cannot be installed, a fact the grid
- * itself never shows. And who may install (CON-01): an admin, whom the
+ * itself never shows. Add source asks which plugin list to read when a
+ * repository's lists differ, chooses nothing for the person, and a source
+ * added before that says what it is not showing. And who may install (CON-01): an admin, whom the
  * server's self-check answers yes for `can_create_plugin`, gets Install
  * and the Upload tile; a member gets the same cards saying "Ask an admin
  * to install", no Install and no Upload tile; while the check is in flight
@@ -39,7 +41,16 @@ import { StigmerContext } from "@stigmer/react-core";
 import { CATALOG_PAGE_SIZE, MarketplaceCatalog, filterEntries } from "../MarketplaceCatalog.js";
 import { resetGitHubListingCache } from "../sources/github.js";
 import { MARKETPLACES_STORAGE_KEY } from "../useMarketplaces.js";
-import { HOSTED_COMMIT, HOSTED_MARKETPLACE_NAME, HOSTED_REPO, hostedFetch, hostedMarketplaceFiles } from "./fixtures/hosted-marketplace.js";
+import {
+  CLAUDE_FILE,
+  CURSOR_FILE,
+  HOSTED_COMMIT,
+  HOSTED_MARKETPLACE_NAME,
+  HOSTED_REPO,
+  hostedFetch,
+  hostedMarketplaceFiles,
+  twoListMarketplaceFiles,
+} from "./fixtures/hosted-marketplace.js";
 
 const ORG = "acme";
 
@@ -259,6 +270,75 @@ describe("MarketplaceCatalog: Manage sources", () => {
     expect(within(dialog).getByRole("button", { name: "Add source" })).toBeTruthy();
     // A format path in a reader's sentence (`.cursor-plugin/marketplace.json`) is a fact; a vendor's catalogue on offer would be a presentation.
     expect(dialog.textContent).not.toMatch(/Cursor's|Claude Code's|Codex's|cursor-plugins|claude-code-plugins|codex-plugins/);
+  });
+
+  /** Opens Manage sources and returns the dialog. */
+  async function manageSources(): Promise<HTMLElement> {
+    fireEvent.click(await screen.findByRole("button", { name: "Manage sources" }));
+    return screen.findByRole("dialog", { name: "Sources" });
+  }
+
+  it("asks which list to read when a repository's lists offer different plugins, and adds the one chosen", async () => {
+    window.localStorage.clear();
+    renderCatalog([], twoListMarketplaceFiles());
+    const dialog = await manageSources();
+    const add = () => within(dialog).getByRole("button", { name: "Add source" }) as HTMLButtonElement;
+    fireEvent.change(within(dialog).getByLabelText("GitHub repository"), { target: { value: HOSTED_REPO } });
+    fireEvent.click(add());
+
+    const question = await within(dialog).findByRole("group", {
+      name: "This repository has 2 plugin lists, and they offer different plugins. Which one do you want?",
+    });
+    const lists = within(question).getAllByRole("radio") as HTMLInputElement[];
+    expect(lists.map((radio) => radio.closest("label")?.textContent)).toEqual([
+      `Claude Code's list, 1 plugin${CLAUDE_FILE}`,
+      `Cursor's list, 2 plugins${CURSOR_FILE}`,
+    ]);
+    // The button follows the lists, so the answer is on the way to it.
+    expect(question.compareDocumentPosition(add()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nothing is chosen for the person, and nothing is added until they choose.
+    expect(lists.some((radio) => radio.checked)).toBe(false);
+    expect(add().disabled).toBe(true);
+    // The focus moves once the lists are drawn, a moment after they appear: wait for it.
+    await waitFor(() => expect(document.activeElement).toBe(lists[0]));
+
+    fireEvent.click(lists[1]!);
+    expect(add().disabled).toBe(false);
+    fireEvent.click(add());
+    expect(await within(dialog).findByText(`Added source '${HOSTED_MARKETPLACE_NAME}'.`)).toBeTruthy();
+    expect(within(dialog).queryByRole("group", { name: /plugin lists/ })).toBeNull();
+    const row = within(dialog).getByRole("list", { name: "Known sources" }).lastElementChild as HTMLElement;
+    expect(row.textContent).toContain(`github.com/${HOSTED_REPO}, reading ${CURSOR_FILE}`);
+    await waitFor(() => expect(row.textContent).toContain("Offers 2 plugins"));
+    expect(row.textContent).not.toContain("Not shown");
+  });
+
+  it("forgets the lists when another repository is typed, and never offers one that cannot be read", async () => {
+    window.localStorage.clear();
+    renderCatalog([], twoListMarketplaceFiles().set(CLAUDE_FILE, "{ oops"));
+    const dialog = await manageSources();
+    const repository = within(dialog).getByLabelText("GitHub repository");
+    fireEvent.change(repository, { target: { value: HOSTED_REPO } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add source" }));
+    const [broken, readable] = (await within(dialog).findAllByRole("radio")) as HTMLInputElement[];
+    expect(broken?.disabled).toBe(true);
+    expect(broken?.closest("label")?.textContent).toContain("Claude Code's list, cannot be read");
+    await waitFor(() => expect(document.activeElement).toBe(readable));
+
+    fireEvent.change(repository, { target: { value: "acme/other" } });
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    expect((within(dialog).getByRole("button", { name: "Add source" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says what a source added before the question existed is not showing, and how to read it", async () => {
+    renderCatalog([], twoListMarketplaceFiles());
+    await screen.findByRole("button", { name: "Install thermos" });
+    const dialog = await manageSources();
+    expect(
+      within(dialog).getByText(
+        `Not shown: Cursor's list, 2 plugins (${CURSOR_FILE}). To read another list, remove this source and add it again.`,
+      ),
+    ).toBeTruthy();
   });
 
   it("says what each catalogue came to on its row, and the storefront itself says nothing about dropped entries", async () => {

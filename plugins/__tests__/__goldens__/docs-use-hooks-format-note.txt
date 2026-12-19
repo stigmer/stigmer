@@ -1,0 +1,1 @@
+Prettier reformatted src/app.ts after this change (lines 12-18 now differ from what you wrote). Read those lines again before quoting them in another edit.

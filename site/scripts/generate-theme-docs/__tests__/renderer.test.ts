@@ -77,7 +77,7 @@ describe("renderPresetsPage", () => {
     expect(mdx).toContain(
       "add the class yourself.\n\n" +
         "Corporate, Friendly and Fintech name a font and put every piece of text inside the provider in it.\n" +
-        "Your page loads the font; see [Theming](/docs/sdk/theme/theming#start-from-a-preset).\n\n| Preset |",
+        "Your page loads the font; see [Theming](/docs/sdk/theme#start-from-a-preset).\n\n| Preset |",
     );
   });
 

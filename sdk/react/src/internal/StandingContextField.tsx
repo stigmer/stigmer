@@ -54,7 +54,7 @@ export function StandingContextField({
   const remaining = STANDING_CONTEXT_MAX_LEN - value.length;
 
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <label htmlFor={id} className={FIELD_LABEL_CLASSES}>
         Standing context
       </label>

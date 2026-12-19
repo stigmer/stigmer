@@ -30,7 +30,7 @@ import { stripVTControlCharacters } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { render } from "ink";
 import type { UseSessionConversationReturn, UseSessionUsageReturn } from "@stigmer/react-core";
-import { conversationOf, ledgerStory, scenarios, scriptedStory, upTo, usageOf, type Scenario } from "@stigmer/react-sdk/test";
+import { conversationOf, firstAgentStory, ledgerStory, scenarios, scriptedStory, upTo, usageOf, type Scenario } from "@stigmer/react-sdk/test";
 import { SessionView, type TurnEndContext } from "../app/SessionView.js";
 import { RECORDINGS, type RecordedSession, type Recording, type RecordingFrame } from "../recordings.js";
 import { FakeStdin, FakeStdout } from "./fake-terminal.js";
@@ -72,6 +72,7 @@ afterAll(() => {
 const STORIES: Readonly<Record<Recording["story"], () => Scenario>> = {
   "scripted-turn": () => scriptedStory(),
   "ledger-turn": () => ledgerStory(),
+  "first-agent-turn": () => firstAgentStory(),
 };
 
 /** When an event was appended, in milliseconds since the epoch. */

@@ -7,10 +7,10 @@ description:
 ---
 
 The Docker Compose stack is the one-server shape from
-[Self-hosting](./overview): the server with the web console, one runner,
-Postgres and a real Temporal server, on a machine you control. One rule holds
-for the whole page: every setting you change is a line in `.env`. You never edit
-`docker-compose.yml`; it belongs to the release you're running.
+[Self-hosting](/docs/guides/self-hosting): the server with the web console, one
+runner, Postgres and a real Temporal server, on a machine you control. One rule
+holds for the whole page: every setting you change is a line in `.env`. You
+never edit `docker-compose.yml`; it belongs to the release you're running.
 
 <Callout type="warn">
   **No sign-in until you turn it on.** A fresh stack trusts every caller that
@@ -49,8 +49,8 @@ volumes hold durable state: `postgres-data` (every resource and run record, and
 Temporal's own tables), `artifacts` (Files and what runs store) and
 `server-data` (the Skill content store). The fourth, `runner-data`, holds
 in-flight Session checkpoints so a paused run survives a container restart;
-losing it abandons runs in flight but loses no durable data. Those three volumes
-plus `.env` are a complete backup.
+losing it abandons runs in flight but loses no durable data. Back up those three
+volumes, `.env` and the release tag.
 [Back up and upgrade your stack](./operations) has the procedures.
 
 ## What you need
@@ -77,7 +77,7 @@ set `STIGMER_VERSION` to its tag from [Releases](https://stigmer.ai/releases).
 `--depth 1` downloads only that revision.
 
 ```bash
-STIGMER_VERSION=v0.4.1
+STIGMER_VERSION=v0.4.4
 git clone --depth 1 --branch "$STIGMER_VERSION" https://github.com/stigmer/stigmer.git
 cd stigmer
 ```
@@ -93,19 +93,22 @@ cp .env.example .env
 ```
 
 ```bash
-# POSTGRES_PASSWORD, internal to the stack
+# POSTGRES_PASSWORD: the stack's own database password; nothing outside it uses it
 openssl rand -hex 24
 
-# STIGMER_ENCRYPTION_KEY, encrypts secret values at rest
+# STIGMER_ENCRYPTION_KEY: locks the secrets Stigmer stores, such as an Agent's tokens
 openssl rand -base64 32
 
-# STIGMER_RUNNER_TOKEN_KEY, signs the runner's execution-scoped tokens
+# STIGMER_RUNNER_TOKEN_KEY: lets the server trust what the runner reports for each run
 openssl rand -base64 32
 ```
 
-Paste each value into its line. A database password of your own must not contain
-a space, which Temporal can't use. Two optional lines are worth setting now. The
-template has each one commented out, so remove its `#` as you fill it in:
+Paste each output into its line, all of it: a trailing `=` is part of the key,
+and the server won't start with a key cut short. Back up the encryption key with
+your data; without it, the secrets it locked can't be read again. A database
+password of your own must not contain a space, which Temporal can't use. Two
+optional lines are worth setting now. The template has each one commented out,
+so remove its `#` as you fill it in:
 
 - `ANTHROPIC_API_KEY`, for Agents that use Anthropic. The stack serves the
   console and the API without a model key. If your model traffic goes through an
@@ -130,19 +133,45 @@ docker compose up -d
 ```
 
 The first start pulls five images and lets Temporal create its databases and its
-namespace, so give it a few minutes. `docker compose ps` is the health check:
-every service shows `Up`, and `postgres` and `stigmer-server` also show
-`(healthy)`. The two setup steps exit once they finish, so `docker compose ps`
-leaves them out; `docker compose ps -a` lists them as `Exited (0)`, which is
-success. A step listed as `Exited (1)` failed, and its log says why: for
-example, `docker compose logs temporal-schema`.
+namespace, so give it a few minutes. Then check every service and setup step:
+
+```bash
+docker compose ps -a --format "table {{.Service}}\t{{.Status}}"
+```
+
+A healthy stack prints:
+
+```text held-by="test/install/smoke-compose.mjs"
+SERVICE              STATUS
+postgres             Up 2 minutes (healthy)
+stigmer-runner       Up 2 minutes
+stigmer-server       Up 2 minutes (healthy)
+temporal             Up 2 minutes
+temporal-namespace   Exited (0) 2 minutes ago
+temporal-schema      Exited (0) 2 minutes ago
+```
+
+Every service shows `Up`, and `postgres` and `stigmer-server` also show
+`(healthy)`; while they settle they show `(health: starting)`, so run the line
+again. The two setup steps exit once they finish, and `Exited (0)` is success. A
+step listed as `Exited (1)` failed, and its log says why: for example,
+`docker compose logs temporal-schema`.
 
 ### Open the console
 
 Open [http://localhost:7234](http://localhost:7234). The console opens ready to
 use: the server set up the one place everything on this page lands the first
-time it started, so there is nothing to create first. Download links the
-platform mints point at port 7235.
+time it started, so there is nothing to create first. With nothing run yet, it
+opens on a question with four example jobs, a way to just chat, and a prompt to
+paste into your coding agent:
+
+<Screen
+  name="first-screen"
+  alt="The console's first screen: What should your agent do for your users?, four example jobs (Variance report, Ticket replies, Contract check, Invoice match), Describe your own, Just chat with Stigmer, and the prompt to paste into your coding agent"
+/>
+
+This page creates its Agent from the CLI instead. Download links the platform
+mints point at port 7235.
 
 ### Connect the CLI
 
@@ -187,12 +216,24 @@ stigmer apply -f agent.yaml
 stigmer run my-first-agent -m "What can you help me with?" --until turn
 ```
 
-The Agent's answer streams into your terminal. `--until turn` gives you your
-shell back once the Agent has answered; without it the conversation stays open
-for a follow-up until you leave with `/exit`. The run traveled from the CLI to
-the server, through Temporal, and executed inside the runner container: your
-whole stack, end to end. Reload the console: your Agent is under **Library →
-Agents**, and its conversation under **Recents**.
+The Agent's answer streams into your terminal, in its own words:
+
+<TerminalRecording
+  name="self-host-first-run"
+  alt="stigmer run my-first-agent asks What can you help me with?, the Agent answers in a few plain sentences, and the session shows Worked for 3s"
+/>
+
+`--until turn` gives you your shell back once the Agent has answered; without it
+the conversation stays open for a follow-up until you leave with `/exit`. The
+run traveled from the CLI to the server, through Temporal, and executed inside
+the runner container: your whole stack, end to end. Reload the console: your
+Agent is under **Library → Agents**, and its conversation under **Recents**,
+with a title the console picks from what was said.
+
+<Screen
+  name="self-host-first-agent"
+  alt="Library, Agents with one row: my-first-agent, its instructions under its name"
+/>
 
 </Steps>
 
@@ -228,7 +269,7 @@ Compose recreates the services whose settings changed. A worked example with
 [Caddy](https://caddyserver.com), which fetches and renews its certificates
 itself when the hostnames resolve to this machine:
 
-```text
+```text title="Caddyfile"
 stigmer.example.com {
     reverse_proxy h2c://127.0.0.1:7234
 }
@@ -288,10 +329,10 @@ shape that points at them, through the `Stigmer` resource's
 
 ## Back up, upgrade, uninstall
 
-A complete backup is the three durable volumes and `.env`. To upgrade, check out
-the new release tag, pull its images and restart the stack. The server migrates
-its schema forward on start. `docker compose down` stops the stack and keeps
-every volume; `docker compose down -v` deletes them.
+A complete backup includes the three durable volumes, `.env` and the release
+tag. To upgrade, check out the new release tag, pull its images and restart the
+stack. The server migrates its schema forward on start. `docker compose down`
+stops the stack and keeps every volume; `docker compose down -v` deletes them.
 [Back up and upgrade your stack](./operations) has each procedure in full.
 
 ## Every setting

@@ -163,7 +163,6 @@ export function useCheckPermissions<R extends string>(
             next.delete(key);
             return next;
           });
-          // Stryker disable next-line ArithmeticOperator: the counter is read only as "changed", which re-runs the effect; its direction is never read
           setRetries((n) => n + 1);
         },
       };

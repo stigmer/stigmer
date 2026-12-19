@@ -3,6 +3,8 @@
 // `updateVisibility`. The resource keeps what it has and the rest of the
 // document applies; both dialogs say so before Apply is pressed, from the
 // target `stigmer.manifest.resolveTarget` answered, in the same sentences.
+// The same home holds the sentence for a slug the resource was renamed
+// away from, which the lookup answers as a `SlugRenamedError`.
 // Pinned through the dialogs' tests.
 
 /** What a document declares that its kind will not change. */
@@ -25,4 +27,13 @@ export function keptChangeSentences(displayName: string, kept: KeptChanges): str
     sentences.push(`${displayName} visibility does not change, so it keeps its visibility.`);
   }
   return sentences;
+}
+
+/**
+ * The sentence for a document naming a slug its resource was renamed away
+ * from: applying it as written is refused, so the sentence names the
+ * current slug and the edit that makes the document apply.
+ */
+export function renamedSlugSentence(slug: string, currentSlug: string): string {
+  return `${slug} was renamed to ${currentSlug}. Set metadata.slug to ${currentSlug} to apply.`;
 }

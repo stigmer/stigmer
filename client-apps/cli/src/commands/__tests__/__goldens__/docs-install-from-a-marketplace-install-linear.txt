@@ -1,0 +1,18 @@
+✓ Installed plugin 'linear' (1 MCP server)
+
+Plugin:
+  ID             plg_01kbx3n2r8s4t6v9w1y3z5a7c9
+  Slug           linear
+  Version        1.0.0
+  Digest         sha256:98030c3621ad
+  Format         Agent Plugins 1.0
+  Size           688 B
+  Marketplace    stigmer (built in)
+
+Installed:
+  MCP servers    linear (http)
+
+Next:
+  - Sign in to linear:  stigmer connect plugin linear
+  - Use it in a conversation:  stigmer run --plugin linear
+  - Give it to an agent: add '- slug: linear' under spec.plugins in the agent's YAML, or from the plugin's page in the console

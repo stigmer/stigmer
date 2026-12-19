@@ -93,6 +93,8 @@ function client(scores: Score[]) {
       get: vi.fn(),
       update: vi.fn(),
     },
+    session: { get: vi.fn(async () => ({ spec: { subject: "" } })) },
+    eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })) },
     identityAccount: {
       whoAmI: vi.fn(async () => ({
         metadata: { id: "ida_me" },

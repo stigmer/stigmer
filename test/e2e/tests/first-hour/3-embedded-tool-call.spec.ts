@@ -14,11 +14,17 @@
 // own turn reads the logins there, each for the tool at its address, after
 // the conversation's and the embedding settings' vaults; stigmer/stigmer#3470),
 // the tool's result carries the step's nonce, and the refusal naming the
-// login key never shows.
+// login key never shows. The conversation is read as the app's user before
+// the call is awaited, so one started without the agent fails naming that
+// (stigmer/stigmer#3550).
 //
 // Before it signs in, the chat is read as the kit draws it in that app: the
 // app keeps the template's own stylesheet, which centers everything under
-// `#root`, and the chat's text still starts at the start edge (#3491).
+// `#root`, and the chat's text still starts at the start edge (#3491). The
+// chat under `#root` is measured for text placement there, and again once
+// the tool call is drawn, and so is the page the login returns to, when its
+// window stays open (helpers/text-placement.ts); the page around the chat is
+// the app's own.
 //
 // The earlier pages' state (the `report-backend` service account and its
 // key, account creation on in the embedding settings) is made through the
@@ -30,10 +36,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TOOL_SERVER, expect, journeySkipReason, test } from "../../fixtures/first-hour";
 import { APP_PORT, packKit, runTutorial, type TutorialRun } from "../../helpers/embed-tutorial";
+import { expectTextPlaced } from "../../helpers/text-placement";
 import {
+  appUserClient,
   askForTheTool,
+  conversationIds,
   drainModel,
+  expectConversationsOfAgent,
   expectToolResultInTimeline,
+  journeyAgent,
   nonce,
   prepareEmbedding,
   scriptToolCall,
@@ -85,6 +96,7 @@ test.describe("a developer's app, on its own address, signs its user in to the t
         );
         expect(alignments.length, "the chat renders kit elements under #root").toBeGreaterThan(0);
         expect(new Set(alignments), "the chat's text starts at the start edge, not the app's center").toEqual(new Set(["start"]));
+        await expectTextPlaced(app, "#root");
       });
 
       await test.step("the app's user signs in to the tool server from the chat, through the opener-policy login page", async () => {
@@ -101,11 +113,15 @@ test.describe("a developer's app, on its own address, signs its user in to the t
         if (!popup.isClosed()) {
           await expect(popup.getByRole("heading", { name: /^You're signed in at / })).toBeVisible();
           await expect(popup.getByText("Connected")).toHaveCount(0);
+          await expectTextPlaced(popup);
         }
       });
 
       await test.step("the user's next message calls the tool with the user's own sign-in", async () => {
         const value = nonce("embedded");
+        const agent = await journeyAgent(journey);
+        const user = await appUserClient(target.apiUrl);
+        const before = await conversationIds(user, org);
         await scriptToolCall(target.model, value, "call_first_hour_embedded");
         const composer = app.getByRole("textbox").first();
         await composer.fill(askForTheTool(value));
@@ -120,6 +136,7 @@ test.describe("a developer's app, on its own address, signs its user in to the t
           expect(attempt, "the agent finishes loading within a minute").toBeLessThan(20);
           await app.waitForTimeout(3_000);
         }
+        await expectConversationsOfAgent(user, org, agent, before);
 
         // The run reads the login the user's own sign-in saved: the tool's
         // result carries the nonce, and the refusal naming the key never shows.
@@ -129,6 +146,7 @@ test.describe("a developer's app, on its own address, signs its user in to the t
           "the message is never refused for the login the user signed in with",
         ).toHaveCount(0);
         await drainModel(target.model);
+        await expectTextPlaced(app, "#root");
       });
     } finally {
       await appContext.close();

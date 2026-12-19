@@ -1,0 +1,24 @@
+⚠ Plugin 'hookify' is valid with 4 warnings
+
+Plugin:
+  Name         hookify
+  Version      0.1.1
+  Format       Claude Code plugin
+  Manifests    .claude-plugin/plugin.json
+  Files        9 read, 0 excluded by ignore rules
+
+Installs:
+  Skills         1: writing-hookify-rules
+  MCP servers    none
+  Subagents      1: conversation-analyzer
+  Hooks          Claude Code format: PreToolUse 1, PostToolUse 1
+  Variables      none
+
+Warnings:
+  - skill 'writing-hookify-rules' in 'skills/writing-rules/SKILL.md' is named differently from its directory 'writing-rules'
+  - hooks in 'hooks/hooks.json' on 'Stop' are not run on Stigmer, which reads hooks on tool calls only
+  - hooks in 'hooks/hooks.json' on 'UserPromptSubmit' are not run on Stigmer, which reads hooks on tool calls only
+  - subagent 'conversation-analyzer' in 'agents/conversation-analyzer.md' has a field 'color' Stigmer does not read, ignored
+
+Not installed:
+  - commands (commands/)

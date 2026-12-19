@@ -42,7 +42,7 @@ import { offeredCustomTools } from "../../shared/custom-tools.js";
 import { createCustomTools } from "./custom-tools.js";
 import type { DynamicStructuredTool } from "@langchain/core/tools";
 import type { Command } from "@langchain/langgraph";
-import { createDeepAgent, type AnyBackendProtocol } from "deepagents";
+import { createDeepAgent, isSandboxBackend, type AnyBackendProtocol } from "deepagents";
 import { InteractionMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { hasComputer } from "../../shared/computer.js";
 import { credentialForTurn, turnCredentialRef } from "../../shared/run-credential-store.js";
@@ -69,7 +69,7 @@ import { getDefaultModel, getRequestProfile } from "../../shared/model-registry.
 import { buildChatModel } from "../../shared/model-client.js";
 import { recordModelWindow, windowLogLines } from "../../shared/model-window.js";
 import { createCompactionMiddleware } from "../../middleware/compaction.js";
-import { thinkingRefusesForcedTool } from "../../shared/thinking-mode.js";
+import { graphThinks } from "../../shared/thinking-mode.js";
 import { buildMcpApprovalDefault, isUnattendedApprovalMode, type McpApprovalDefault } from "../../shared/approval-policy.js";
 import { definitionOf, type McpToolListing, type OfferedTool } from "../../shared/mcp-tool-listing.js";
 import { McpToolIndex } from "../../shared/mcp-tool-names.js";
@@ -618,15 +618,10 @@ export async function buildEngine(
   const buildModelFor = async (name: string) => (await buildFor(name)).model;
   const parent = await buildFor(modelName);
   const model = parent.model;
-  // Whether this graph thinks on a provider that then refuses a forced tool,
-  // derived from the same mapping the request carries: it decides the
-  // structured-output strategy below, so the strategy cannot disagree with
-  // the wire.
-  const parentRefusesForcedTool = thinkingRefusesForcedTool(
-    parent.provider,
-    input.model.thinkingMode,
-    (await getRequestProfile(modelName, "stigmer"))?.thinking,
-  );
+  // Whether this graph thinks, derived from the same mapping the request
+  // carries: with the provider it decides the structured-output strategy
+  // below, so the strategy cannot disagree with the wire.
+  const parentThinks = graphThinks(input.model.thinkingMode, (await getRequestProfile(modelName, "stigmer"))?.thinking);
   sink.setupTiming.mark("build_model");
 
   await ensurePricingLoaded();
@@ -794,6 +789,9 @@ export async function buildEngine(
   const { middleware, costAdvisory } = buildMiddlewareStack({
     turnBoundary,
     shell,
+    // deepagents' own test on the backend it is handed, so the hidden
+    // `execute` is refused exactly where deepagents hides it (`unbound-tool.ts`).
+    runsCommands: isSandboxBackend(fileBackend),
     turnInput: { channel: sink.input, barriers: inputBarriers },
     loopDetection: { historySize: 20, consecutiveThreshold: 7, totalThreshold: 20 },
     executionBudget: { maxToolRounds: toolRoundLimit, warningPct: 80 },
@@ -872,7 +870,7 @@ export async function buildEngine(
   );
 
   // The strategy and its reasons: `structured-output-format.ts`.
-  const responseFormat = structuredOutputFormat(input.structuredOutputSchema, parentRefusesForcedTool);
+  const responseFormat = structuredOutputFormat(input.structuredOutputSchema, { provider: parent.provider, thinks: parentThinks });
 
   const graph = await createDeepAgent({
     model,

@@ -16,6 +16,7 @@
  */
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { SCROLL_REGION } from "@/lib/scroll-region";
 import { RECORDED_LINE, recording } from "@/lib/recordings";
 import { usePlayback } from "./playback";
 import { TerminalScreen } from "./TerminalScreen";
@@ -38,8 +39,8 @@ export function TerminalRecording({ name, alt, className }: TerminalRecordingPro
   const { index, playing, done, reduced, box, toggle } = usePlayback(times);
   return (
     <figure ref={box} className={cn("not-prose my-6", className)}>
-      {/* A phone scrolls the terminal sideways, so the box takes focus for a keyboard to scroll it. */}
-      <div tabIndex={0} role="region" aria-label="Terminal recording" className="overflow-x-auto rounded-lg border border-fd-border bg-black">
+      {/* A phone scrolls the terminal sideways: a scroll area, a Tab stop with the site's scrollbar. */}
+      <div {...SCROLL_REGION} role="region" aria-label="Terminal recording" className={cn("overflow-x-auto rounded-lg border border-fd-border bg-black", SCROLL_REGION.className)}>
         <TerminalScreen recording={held} index={index} alt={alt} />
       </div>
       <figcaption className="mt-2 flex items-center gap-3 text-xs text-fd-muted-foreground">

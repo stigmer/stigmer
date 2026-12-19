@@ -24,7 +24,10 @@
  *                     authorized above: each ends CANCELLED
  *                     with stop cause `user`, its workflow cancelled at its
  *                     wait, and the session goes idle with end_turn. A run
- *                     that finished meanwhile is left as it is.
+ *                     that finished meanwhile is left as it is, and is not
+ *                     among the runs the answer says it stopped, whether
+ *                     it ended before its cancel chain loaded it or between
+ *                     that load and the chain's write (stigmer#3726).
  *
  * A turn stopped while it waited puts back its undone files at once
  * (../filereview/stopped-turn.ts).
@@ -60,7 +63,7 @@ import {
   notFoundError,
 } from "../../../pipeline/errors.js";
 import { newPipeline } from "../../../pipeline/pipeline.js";
-import { RequestContext } from "../../../pipeline/request-context.js";
+import { LOADED_EXECUTION_KEY, RequestContext } from "../../../pipeline/request-context.js";
 import { newAuthorizeStep } from "../../../pipeline/steps/authorize.js";
 import { generateId } from "../../../pipeline/steps/defaults.js";
 import { newValidateProtoStep } from "../../../pipeline/steps/validation.js";
@@ -242,6 +245,15 @@ async function stopUnfinishedRuns(
         continue;
       }
       throw error;
+    }
+    // The chain leaves a run that ended between its load and its write as
+    // it ended (run/lifecycle.ts): only a CANCELLED run was stopped, the
+    // workflow's own CANCELLED at its wait included, since this cancel
+    // caused it.
+    const left = cancelCtx.get(LOADED_EXECUTION_KEY) as Run | undefined;
+    if (left?.status?.phase !== RunPhase.RUN_CANCELLED) {
+      deps.logger.info("a run finished before the interrupt reached it", { runId, sessionId });
+      continue;
     }
     stopped.push(runId);
   }

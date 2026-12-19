@@ -117,6 +117,16 @@ describe("web EnvironmentNewPage", () => {
     expect(page.pushed).toEqual(["/library/environments/acme/data-science"]);
   });
 
+  it("links a taken name to the Environment that has it, under the org slug", () => {
+    render(<EnvironmentNewPage />);
+    const { environmentHref, renderLink } = propsOf("EnvironmentForm") as {
+      environmentHref: (ref: { org: string; slug: string }) => string;
+      renderLink: (link: { href: string; className: string; children: ReactNode }) => ReactNode;
+    };
+    render(<>{renderLink({ href: environmentHref({ org: "org_acme", slug: "data-science" }), className: "", children: "Open it" })}</>);
+    expect(screen.getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/library/environments/acme/data-science");
+  });
+
   it("goes back to the list on cancel", () => {
     render(<EnvironmentNewPage />);
     call("EnvironmentForm", "onCancel");

@@ -173,7 +173,7 @@ function AddMcpServerForm({
       />
       <DialogBody>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-name`} className={FIELD_LABEL_CLASSES}>
           Name
         </label>
@@ -194,7 +194,7 @@ function AddMcpServerForm({
         </p>
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-url`} className={FIELD_LABEL_CLASSES}>
           URL
         </label>
@@ -210,7 +210,7 @@ function AddMcpServerForm({
         />
       </div>
 
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-description`} className={FIELD_LABEL_CLASSES}>
           Description <span className="stg:text-muted-foreground">(optional)</span>
         </label>

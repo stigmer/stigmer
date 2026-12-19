@@ -53,8 +53,8 @@ export function headerRowsOf(headers: Readonly<Record<string, string>>): HeaderR
 export function HeaderRowsEditor({ rows, onChange, disabled = false, className }: HeaderRowsEditorProps) {
   const nextId = rows.reduce((max, row) => Math.max(max, row.id), 0) + 1;
   return (
-    <fieldset className={cn(UNSTYLED_FIELDSET, "stg:space-y-1.5", className)}>
-      <legend className="stg:text-xs stg:font-medium stg:text-muted-foreground">
+    <fieldset className={cn(UNSTYLED_FIELDSET, "stg:flex stg:flex-col stg:gap-1.5", className)}>
+      <legend className="stg:mb-1.5 stg:text-xs stg:font-medium stg:text-muted-foreground">
         Headers <span className="stg:text-muted-foreground">(optional)</span>
       </legend>
       {rows.map((row) => (
@@ -93,6 +93,7 @@ export function HeaderRowsEditor({ rows, onChange, disabled = false, className }
         type="button"
         variant="outline"
         size="xs"
+        className="stg:self-start"
         disabled={disabled}
         onClick={() => onChange([...rows, { id: nextId, key: "", value: "" }])}
       >

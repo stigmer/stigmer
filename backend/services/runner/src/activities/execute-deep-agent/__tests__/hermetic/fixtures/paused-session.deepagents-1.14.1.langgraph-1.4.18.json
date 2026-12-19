@@ -1,0 +1,154 @@
+{
+  "recordedWith": {
+    "deepagents": "1.14.1",
+    "@langchain/langgraph": "1.4.18",
+    "@langchain/langgraph-checkpoint": "1.1.5",
+    "@langchain/core": "1.2.20"
+  },
+  "threadId": "thread-ses_hermetic_0001",
+  "checkpoints": [
+    {
+      "thread_id": "thread-ses_hermetic_0001",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f0e6a4d-1f4e-6d04-8011-7659d2af7240",
+      "parent_checkpoint_id": "1f0e6a4d-1f4e-6d02-8010-22c6ed442c01",
+      "type": "json",
+      "checkpoint": {
+        "encoding": "utf8",
+        "data": "{\"v\":4,\"id\":\"1f0e6a4d-1f4e-6d04-8011-7659d2af7240\",\"ts\":\"2026-01-01T00:00:02.000Z\",\"channel_values\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"Plan it, then run the command for me.\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"cc75ec4d-4a04-4dba-a514-9163768673fe\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-a800-7239-b492-d9ea77cdaca5\",\"content\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"usage_metadata\":{\"input_tokens\":1200,\"output_tokens\":40,\"total_tokens\":1240},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"additional_kwargs\":{},\"name\":\"model\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"ToolMessage\"],\"kwargs\":{\"content\":\"Updated todo list to [{\\\"content\\\":\\\"Run the command\\\",\\\"status\\\":\\\"in_progress\\\"},{\\\"content\\\":\\\"Report the result\\\",\\\"status\\\":\\\"pending\\\"}]\",\"tool_call_id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"ac0f6602-23a9-4a77-a80a-76ac5fe1025a\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-abe8-76ad-bfac-dca24eddbcc9\",\"content\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"usage_metadata\":{\"input_tokens\":1400,\"output_tokens\":50,\"total_tokens\":1450},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"additional_kwargs\":{},\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}],\"stigmerRunId\":\"run_hermetic_0001\",\"stigmerDeliveredInputs\":{\"lc\":2,\"type\":\"undefined\"},\"structuredResponse\":{\"lc\":2,\"type\":\"undefined\"},\"__pregel_tasks\":[],\"branch:to:todoListMiddleware.after_model\":\"StigmerTurnInput.after_model\"},\"channel_versions\":{\"__start__\":2,\"stigmerRunId\":2,\"messages\":17,\"todos\":14,\"branch:to:FilesystemMiddleware.before_agent\":3,\"jumpTo\":19,\"branch:to:patchToolCallsMiddleware.before_agent\":4,\"branch:to:LoopDetectionMiddleware.before_agent\":5,\"branch:to:ExecutionBudgetMiddleware.before_agent\":6,\"branch:to:ToolTruncationMiddleware.before_agent\":7,\"branch:to:StigmerTurnInput.before_model\":15,\"branch:to:StigmerBackgroundCommands.before_model\":16,\"branch:to:model_request\":17,\"branch:to:StigmerBackgroundCommands.after_model\":18,\"branch:to:StigmerTurnInput.after_model\":19,\"branch:to:todoListMiddleware.after_model\":19,\"__pregel_tasks\":14},\"versions_seen\":{\"__input__\":{},\"__start__\":{\"__start__\":1},\"FilesystemMiddleware.before_agent\":{\"branch:to:FilesystemMiddleware.before_agent\":2},\"patchToolCallsMiddleware.before_agent\":{\"branch:to:patchToolCallsMiddleware.before_agent\":3},\"LoopDetectionMiddleware.before_agent\":{\"branch:to:LoopDetectionMiddleware.before_agent\":4},\"ExecutionBudgetMiddleware.before_agent\":{\"branch:to:ExecutionBudgetMiddleware.before_agent\":5},\"ToolTruncationMiddleware.before_agent\":{\"branch:to:ToolTruncationMiddleware.before_agent\":6},\"StigmerTurnInput.before_model\":{\"branch:to:StigmerTurnInput.before_model\":14},\"StigmerBackgroundCommands.before_model\":{\"branch:to:StigmerBackgroundCommands.before_model\":15},\"model_request\":{\"branch:to:model_request\":16},\"StigmerBackgroundCommands.after_model\":{\"branch:to:StigmerBackgroundCommands.after_model\":17},\"StigmerTurnInput.after_model\":{\"branch:to:StigmerTurnInput.after_model\":18},\"todoListMiddleware.after_model\":{\"branch:to:todoListMiddleware.after_model\":12},\"tools\":{}}}"
+      },
+      "metadata": {
+        "encoding": "utf8",
+        "data": "{\"source\":\"loop\",\"step\":17,\"parents\":{}}"
+      }
+    },
+    {
+      "thread_id": "thread-ses_hermetic_0001",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f0e6a4d-1f4e-6d06-8012-4dd0b26b3530",
+      "parent_checkpoint_id": "1f0e6a4d-1f4e-6d04-8011-7659d2af7240",
+      "type": "json",
+      "checkpoint": {
+        "encoding": "utf8",
+        "data": "{\"v\":4,\"id\":\"1f0e6a4d-1f4e-6d06-8012-4dd0b26b3530\",\"ts\":\"2026-01-01T00:00:02.000Z\",\"channel_values\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"Plan it, then run the command for me.\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"cc75ec4d-4a04-4dba-a514-9163768673fe\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-a800-7239-b492-d9ea77cdaca5\",\"content\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"usage_metadata\":{\"input_tokens\":1200,\"output_tokens\":40,\"total_tokens\":1240},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"additional_kwargs\":{},\"name\":\"model\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"ToolMessage\"],\"kwargs\":{\"content\":\"Updated todo list to [{\\\"content\\\":\\\"Run the command\\\",\\\"status\\\":\\\"in_progress\\\"},{\\\"content\\\":\\\"Report the result\\\",\\\"status\\\":\\\"pending\\\"}]\",\"tool_call_id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"ac0f6602-23a9-4a77-a80a-76ac5fe1025a\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-abe8-76ad-bfac-dca24eddbcc9\",\"content\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"usage_metadata\":{\"input_tokens\":1400,\"output_tokens\":50,\"total_tokens\":1450},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"additional_kwargs\":{},\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}],\"stigmerRunId\":\"run_hermetic_0001\",\"stigmerDeliveredInputs\":{\"lc\":2,\"type\":\"undefined\"},\"structuredResponse\":{\"lc\":2,\"type\":\"undefined\"},\"__pregel_tasks\":[{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"Plan it, then run the command for me.\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"cc75ec4d-4a04-4dba-a514-9163768673fe\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-a800-7239-b492-d9ea77cdaca5\",\"content\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"usage_metadata\":{\"input_tokens\":1200,\"output_tokens\":40,\"total_tokens\":1240},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"additional_kwargs\":{},\"name\":\"model\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"ToolMessage\"],\"kwargs\":{\"content\":\"Updated todo list to [{\\\"content\\\":\\\"Run the command\\\",\\\"status\\\":\\\"in_progress\\\"},{\\\"content\\\":\\\"Report the result\\\",\\\"status\\\":\\\"pending\\\"}]\",\"tool_call_id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"ac0f6602-23a9-4a77-a80a-76ac5fe1025a\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-abe8-76ad-bfac-dca24eddbcc9\",\"content\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"usage_metadata\":{\"input_tokens\":1400,\"output_tokens\":50,\"total_tokens\":1450},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"additional_kwargs\":{},\"name\":\"model\"}}],\"jumpTo\":{\"lc\":2,\"type\":\"undefined\"},\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}],\"stigmerRunId\":\"run_hermetic_0001\",\"stigmerDeliveredInputs\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}}}]},\"channel_versions\":{\"__start__\":2,\"stigmerRunId\":2,\"messages\":17,\"todos\":14,\"branch:to:FilesystemMiddleware.before_agent\":3,\"jumpTo\":20,\"branch:to:patchToolCallsMiddleware.before_agent\":4,\"branch:to:LoopDetectionMiddleware.before_agent\":5,\"branch:to:ExecutionBudgetMiddleware.before_agent\":6,\"branch:to:ToolTruncationMiddleware.before_agent\":7,\"branch:to:StigmerTurnInput.before_model\":15,\"branch:to:StigmerBackgroundCommands.before_model\":16,\"branch:to:model_request\":17,\"branch:to:StigmerBackgroundCommands.after_model\":18,\"branch:to:StigmerTurnInput.after_model\":19,\"branch:to:todoListMiddleware.after_model\":20,\"__pregel_tasks\":20},\"versions_seen\":{\"__input__\":{},\"__start__\":{\"__start__\":1},\"FilesystemMiddleware.before_agent\":{\"branch:to:FilesystemMiddleware.before_agent\":2},\"patchToolCallsMiddleware.before_agent\":{\"branch:to:patchToolCallsMiddleware.before_agent\":3},\"LoopDetectionMiddleware.before_agent\":{\"branch:to:LoopDetectionMiddleware.before_agent\":4},\"ExecutionBudgetMiddleware.before_agent\":{\"branch:to:ExecutionBudgetMiddleware.before_agent\":5},\"ToolTruncationMiddleware.before_agent\":{\"branch:to:ToolTruncationMiddleware.before_agent\":6},\"StigmerTurnInput.before_model\":{\"branch:to:StigmerTurnInput.before_model\":14},\"StigmerBackgroundCommands.before_model\":{\"branch:to:StigmerBackgroundCommands.before_model\":15},\"model_request\":{\"branch:to:model_request\":16},\"StigmerBackgroundCommands.after_model\":{\"branch:to:StigmerBackgroundCommands.after_model\":17},\"StigmerTurnInput.after_model\":{\"branch:to:StigmerTurnInput.after_model\":18},\"todoListMiddleware.after_model\":{\"branch:to:todoListMiddleware.after_model\":19},\"tools\":{}}}"
+      },
+      "metadata": {
+        "encoding": "utf8",
+        "data": "{\"source\":\"loop\",\"step\":18,\"parents\":{}}"
+      }
+    }
+  ],
+  "writes": [
+    {
+      "thread_id": "thread-ses_hermetic_0001",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f0e6a4d-1f4e-6d04-8011-7659d2af7240",
+      "task_id": "3ef9fcb4-f16a-5aee-a55c-f932da036f19",
+      "idx": 0,
+      "channel": "__pregel_tasks",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"node\":\"tools\",\"args\":{\"messages\":[{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"HumanMessage\"],\"kwargs\":{\"content\":\"Plan it, then run the command for me.\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"cc75ec4d-4a04-4dba-a514-9163768673fe\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-a800-7239-b492-d9ea77cdaca5\",\"content\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"usage_metadata\":{\"input_tokens\":1200,\"output_tokens\":40,\"total_tokens\":1240},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"Planning the two steps.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"args\":{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}}],\"additional_kwargs\":{},\"name\":\"model\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"ToolMessage\"],\"kwargs\":{\"content\":\"Updated todo list to [{\\\"content\\\":\\\"Run the command\\\",\\\"status\\\":\\\"in_progress\\\"},{\\\"content\\\":\\\"Report the result\\\",\\\"status\\\":\\\"pending\\\"}]\",\"tool_call_id\":\"call-hermetic-todo-0001\",\"name\":\"write_todos\",\"additional_kwargs\":{},\"response_metadata\":{},\"id\":\"ac0f6602-23a9-4a77-a80a-76ac5fe1025a\"}},{\"lc\":1,\"type\":\"constructor\",\"id\":[\"langchain_core\",\"messages\",\"AIMessage\"],\"kwargs\":{\"id\":\"run-019b76da-abe8-76ad-bfac-dca24eddbcc9\",\"content\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"usage_metadata\":{\"input_tokens\":1400,\"output_tokens\":50,\"total_tokens\":1450},\"response_metadata\":{\"output_version\":\"v1\",\"finish_reason\":\"stop\"},\"tool_calls\":[{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"invalid_tool_calls\":[],\"content_blocks\":[{\"type\":\"text\",\"text\":\"I will run the command.\"},{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}],\"additional_kwargs\":{},\"name\":\"model\"}}],\"files\":{},\"_summarizationSessionId\":{\"lc\":2,\"type\":\"undefined\"},\"_summarizationEvent\":{\"lc\":2,\"type\":\"undefined\"},\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}],\"stigmerRunId\":\"run_hermetic_0001\",\"stigmerDeliveredInputs\":{\"lc\":2,\"type\":\"undefined\"},\"lg_tool_call\":{\"type\":\"tool_call\",\"id\":\"call-hermetic-exec-0001\",\"name\":\"execute\",\"args\":{\"command\":\"echo hermetic-a\"}}}}"
+      }
+    },
+    {
+      "thread_id": "thread-ses_hermetic_0001",
+      "checkpoint_ns": "",
+      "checkpoint_id": "1f0e6a4d-1f4e-6d06-8012-4dd0b26b3530",
+      "task_id": "32a07661-6ed6-590c-9efa-82f163eadeab",
+      "idx": -3,
+      "channel": "__interrupt__",
+      "type": "json",
+      "value": {
+        "encoding": "utf8",
+        "data": "{\"id\":\"3e68df673e7336a0144c3d81cc0585f6\",\"value\":{\"tool_call_id\":\"call-hermetic-exec-0001\",\"tool_name\":\"execute\",\"mcp_server_slug\":\"\",\"message\":\"Run command: echo hermetic-a\",\"policy_source\":\"builtin_category\"}}"
+      }
+    }
+  ],
+  "status": {
+    "phase": "RUN_WAITING_FOR_APPROVAL",
+    "startedAt": "2026-01-01T00:00:00.000Z",
+    "streamingUsage": {
+      "inputTokens": "2600",
+      "outputTokens": "90",
+      "totalTokens": "2690",
+      "turnCount": 2,
+      "estimatedCostUsd": 0.0030499999999999998,
+      "model": "claude-haiku-4.5",
+      "observedAt": "2026-01-01T00:00:02.000Z",
+      "requestedServiceTier": "SERVICE_TIER_STANDARD",
+      "requestedThinkingMode": "THINKING_MODE_DISABLED"
+    },
+    "messages": [
+      {
+        "type": "MESSAGE_AI",
+        "content": "Planning the two steps.",
+        "timestamp": "2026-01-01T00:00:01.000Z",
+        "toolCalls": [
+          {
+            "id": "call-hermetic-todo-0001",
+            "name": "write_todos",
+            "args": {
+              "todos": [
+                {
+                  "content": "Run the command",
+                  "status": "in_progress"
+                },
+                {
+                  "content": "Report the result",
+                  "status": "pending"
+                }
+              ]
+            },
+            "result": "Updated todo list to [{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]",
+            "status": "TOOL_CALL_COMPLETED",
+            "startedAt": "2026-01-01T00:00:01.000Z",
+            "completedAt": "2026-01-01T00:00:01.000Z",
+            "argsPreview": "{\"todos\":[{\"content\":\"Run the command\",\"status\":\"in_progress\"},{\"content\":\"Report the result\",\"status\":\"pending\"}]}",
+            "toolKind": "TOOL_KIND_TODO"
+          }
+        ]
+      },
+      {
+        "type": "MESSAGE_AI",
+        "content": "I will run the command.",
+        "timestamp": "2026-01-01T00:00:02.000Z",
+        "toolCalls": [
+          {
+            "id": "call-hermetic-exec-0001",
+            "name": "execute",
+            "args": {
+              "command": "echo hermetic-a"
+            },
+            "status": "TOOL_CALL_WAITING_APPROVAL",
+            "startedAt": "2026-01-01T00:00:02.000Z",
+            "requiresApproval": true,
+            "approvalMessage": "Run command: echo hermetic-a",
+            "approvalRequestedAt": "2026-01-01T00:00:02.000Z",
+            "argsPreview": "{\"command\":\"echo hermetic-a\"}",
+            "toolKind": "TOOL_KIND_SHELL",
+            "approvalPolicySource": "APPROVAL_POLICY_SOURCE_BUILTIN_CATEGORY",
+            "policyEngineVersion": "hooks-3"
+          }
+        ]
+      }
+    ],
+    "todos": {
+      "todo-0": {
+        "id": "todo-0",
+        "content": "Run the command",
+        "status": "TODO_IN_PROGRESS",
+        "createdAt": "2026-01-01T00:00:01.000Z",
+        "updatedAt": "2026-01-01T00:00:01.000Z"
+      },
+      "todo-1": {
+        "id": "todo-1",
+        "content": "Report the result",
+        "status": "TODO_PENDING",
+        "createdAt": "2026-01-01T00:00:01.000Z",
+        "updatedAt": "2026-01-01T00:00:01.000Z"
+      }
+    }
+  }
+}

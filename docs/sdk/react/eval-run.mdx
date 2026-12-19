@@ -8,6 +8,44 @@ Import from `@stigmer/react-sdk`. The hooks and helpers on this page also import
 
 ## Hooks
 
+### useAgentEvals
+
+Data hook that loads an agent's `Eval`s through
+`eval.getByAgent()`, at their current version. An agent with no evals
+yet answers `null`.
+
+Pass an empty `agentId` to skip fetching, while the agent is loading or
+where no agent applies.
+
+**Signature**
+
+```tsx
+function useAgentEvals(agentId: string): UseAgentEvalsReturn
+```
+
+<TypeTable
+  type={{
+    agentId: { type: "string", description: "", required: true },
+  }}
+/>
+
+**Returns** — `UseAgentEvalsReturn`
+
+<TypeTable
+  type={{
+    caseCount: { type: "number", description: "How many cases the agent's evals hold: 0 when it has none." },
+    error: { type: "Error | null", description: "Error from the last failed request, or `null` when healthy." },
+    evals: { type: "Eval | null", description: "The agent's evals at their current version, or `null` when it has none yet, while loading, or when the read failed." },
+    isLoading: { type: "boolean", description: "`true` while the initial fetch is in flight." },
+    refetch: { type: "() => void", description: "Re-fetch the evals (after a case is saved or a folder pushed)." },
+  }}
+/>
+
+```tsx
+const { evals, caseCount } = useAgentEvals("agt_01jabc");
+```
+
+
 ### useCancelEvalRun
 
 Behavior hook that cancels a pending or running `EvalRun` through
@@ -121,46 +159,6 @@ const { evalRuns } = useEvalRuns({ agentId: "agt_01jabc" });
 ```
 
 
-### useEvals
-
-Data hook that lists the `Eval`s of an organization through
-`eval.list()`, newest first, each one the caller may view.
-
-Pass an empty organization to skip fetching, while the agent is loading
-or where no Eval applies.
-
-**Signature**
-
-```tsx
-function useEvals(org: string): UseEvalsReturn
-```
-
-<TypeTable
-  type={{
-    org: { type: "string", description: "", required: true },
-  }}
-/>
-
-**Returns** — `UseEvalsReturn`
-
-<TypeTable
-  type={{
-    error: { type: "Error | null", description: "Error from the last failed request, or `null` when healthy." },
-    evals: { type: "readonly Eval[]", description: "The organization's Evals the caller may view, newest first; empty while loading." },
-    hasMore: { type: "boolean", description: "`true` while the server holds entries beyond those loaded." },
-    isLoading: { type: "boolean", description: "`true` while the initial fetch is in flight." },
-    isLoadingMore: { type: "boolean", description: "`true` while a `loadMore` read is in flight." },
-    loadMore: { type: "() => void", description: "Load the next page. No-op while one is loading or when nothing follows." },
-    loadMoreError: { type: "Error | null", description: "Error from the last failed `loadMore`, or `null`." },
-    refetch: { type: "() => void", description: "Re-fetch the list (after a push)." },
-  }}
-/>
-
-```tsx
-const { evals } = useEvals("acme");
-```
-
-
 ### useStartEvalRun
 
 Behavior hook that starts an `EvalRun` through `evalrun.create()`.
@@ -213,6 +211,7 @@ The results of one eval run, plugin by plugin and case by case.
     canEdit: { type: "boolean", description: "When `true`, a pending or running eval run offers Cancel." },
     className: { type: "string", description: "Additional CSS class names for the root element." },
     evalRunId: { type: "string", description: "The eval run's id.", required: true },
+    nameVersion: { type: "(hash: string) => string", description: "Names the agent version an eval run about an agent ran, as the agent's Quality tab names it (\"v3\", \"applied 2026-12-09\"); the Evals tab passes its agent's namer. Its short hash when omitted." },
     onChanged: { type: "() => void", description: "Called after a cancel, so a list showing the eval run can read it again." },
     onNavigateToRun: { type: "(runId: string) => void", description: "Called with a try's run id when the person opens it; tries carry no link when omitted, nor where the viewer cannot open them (outside Stigmer Cloud, anyone but the eval run's creator)." },
     subjectSlug: { type: "string", description: "The slug of what the eval run is about, for the heading of one about a plugin and for the result document's `subject.slug` and its file name." },
@@ -253,6 +252,17 @@ Why a list of allowed tools would be refused, in a sentence; `null` when it woul
 
 ```tsx
 function allowToolsProblem(tools: readonly string[]): string | null
+```
+
+
+### caseProgressOf
+
+How far an eval run is, by case: the cases it runs (every plugin's and
+the agent's own that ran, less the cases not run), and how many of them every
+try ended on, on every target.
+
+```tsx
+function caseProgressOf(sections: readonly EvalRunPluginSection[]): { finished: number; listed: number }
 ```
 
 
@@ -302,8 +312,8 @@ function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined
 Two eval runs, plugin by plugin and case by case, `before` first: how a
 new version (of the agent, or of the plugin) is judged against the last.
 Plugins follow `after`'s order, then the ones only `before` had; a
-plugin is matched by its slug. Evals follow the plugins the same way,
-matched by their slug.
+plugin is matched by its slug. The agent's own cases follow the plugins,
+one section, since an agent keeps one set of evals.
 
 ```tsx
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
@@ -332,6 +342,8 @@ One case on one target.
 <TypeTable
   type={{
     delta: { type: "number | undefined", description: "", required: true },
+    finishedTries: { type: "number", description: "How many of its tries ended; none means its score and pass^k say nothing yet.", required: true },
+    line: { type: "EvalCaseLine | null", description: "Where it is, when that needs saying: failed, not finished, not run; `null` once it passed.", required: true },
     notRun: { type: "string", description: "Why the case did not run on this target; empty when it ran.", required: true },
     passed: { type: "boolean", description: "", required: true },
     passK: { type: "boolean", description: "", required: true },
@@ -339,6 +351,18 @@ One case on one target.
     tries: { type: "readonly EvalTryView[]", description: "", required: true },
     withoutScore: { type: "number | undefined", description: "", required: true },
     withScore: { type: "number | undefined", description: "", required: true },
+  }}
+/>
+
+
+### EvalCaseLine
+
+Where a case is on one target, in one line: a word or two, then why.
+
+<TypeTable
+  type={{
+    detail: { type: "string", description: "Why, in a sentence: the first try's failure, \"No try finished yet: 3 tries waiting or running.\", \"Waiting for a turn.\"; empty when there is nothing to add.", required: true },
+    status: { type: "string", description: "\"Failed on 3 of 3 tries\", \"Running\", \"Running, 1 of 3 tries finished\", \"Not run yet\", \"Not run\", \"Not graded\".", required: true },
   }}
 />
 
@@ -375,7 +399,7 @@ names and its phase (which says what a try not finished is).
 
 ### evalCaseSourceOf
 
-One plugin's or Eval's cases in an eval run as a case list the results table reads.
+One plugin's or the agent's own cases in an eval run as a case list the results table reads.
 
 ```tsx
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
@@ -392,7 +416,9 @@ One case on one target, in two eval runs.
 <TypeTable
   type={{
     after: { type: "EvalCompareSide | null", description: "", required: true },
+    afterHeld: { type: "boolean", description: "EvalCompareRow.beforeHeld for the `after` eval run.", required: true },
     before: { type: "EvalCompareSide | null", description: "`null` when the case did not run there on that eval run.", required: true },
+    beforeHeld: { type: "boolean", description: "Whether that eval run held the case on this target, run or not: a side that is `null` and held was not run there (not selected, or never reached); one not held was not in that run at all.", required: true },
     changed: { type: "boolean", description: "", required: true },
     name: { type: "string", description: "", required: true },
     target: { type: "string", description: "", required: true },
@@ -423,10 +449,12 @@ function evalFormForAgent(caseSources: readonly string[]): EvalFormSettings
 
 ### evalFormProblem
 
-Why the settings cannot start an eval run, in a sentence; `null` when they can.
+Why the settings cannot start an eval run, in a sentence; `null` when
+they can. `agentHasEvals` says whether the agent holds cases of its own,
+which run when `EvalFormSettings.agentEvals` is on.
 
 ```tsx
-function evalFormProblem(settings: EvalFormSettings, subject: EvalSubjectKind): string | null
+function evalFormProblem(settings: EvalFormSettings, subject: EvalSubjectKind, agentHasEvals?: boolean): string | null
 ```
 
 
@@ -436,6 +464,7 @@ The Run evals form's settings.
 
 <TypeTable
   type={{
+    agentEvals: { type: "boolean", description: "On an agent: whether this agent's own cases (its evals) run beside the plugins'. On by default; it counts only where the agent has evals.", required: true },
     allowTools: { type: "readonly string[]", description: "Tools every try may use beyond each case's own list, in Claude Code's names.", required: true },
     caseGlob: { type: "string", description: "Runs only the cases whose name matches this glob, as in \"review-*\"; empty runs every case.", required: true },
     caseModels: { type: "boolean", description: "Send no targets; `targets` is kept for when this is off. On a plugin each case then runs on its own `model`; on an agent, the agent runs as it runs (its own harness and model).", required: true },
@@ -444,7 +473,6 @@ The Run evals form's settings.
     compare: { type: "boolean", description: "Also run every case without the plugin compared (on a plugin, the plugin itself), for the difference it makes.", required: true },
     comparedPluginId: { type: "string", description: "On an agent: the id of the plugin each case runs with and without; empty compares none.", required: true },
     concurrency: { type: "number", description: "", required: true },
-    evalSources: { type: "readonly string[]", description: "On an agent: the slugs of the organization's Evals whose cases run on it.", required: true },
     maxCostUsd: { type: "number", description: "", required: true },
     runs: { type: "number", description: "Tries per case, arm and target; 0 is each case's own `runs`.", required: true },
     targets: { type: "readonly EvalFormTarget[]", description: "", required: true },
@@ -478,7 +506,7 @@ The parts of an eval run the list's polling reads.
 
 ### EvalRunCompareSection
 
-One plugin, or one Eval, in two eval runs.
+One plugin, or the agent's own cases, in two eval runs.
 
 <TypeTable
   type={{
@@ -487,7 +515,7 @@ One plugin, or one Eval, in two eval runs.
     beforeDigest: { type: "string | null", description: "The plugin version in each eval run; `null` when that eval run did not have the plugin.", required: true },
     beforeNotRun: { type: "string", description: "Why the plugin's cases did not run in each eval run; empty when they ran.", required: true },
     digestChanged: { type: "boolean", description: "Both eval runs ran the plugin, at different versions: its cases may have changed with it.", required: true },
-    kind: { type: "\"eval\" | \"plugin\"", description: "", required: true },
+    kind: { type: "\"plugin\" | \"eval\"", description: "", required: true },
     rows: { type: "readonly EvalCompareRow[]", description: "Its cases, compared by compareCaseSources.", required: true },
     slug: { type: "string", description: "", required: true },
   }}
@@ -499,16 +527,17 @@ One plugin, or one Eval, in two eval runs.
 The create input the form's settings become: unnamed, so the server
 names it by its id; on a plugin, its current version; on an agent, its
 current version, with the plugin compared when one is picked. Whose
-cases run is sent as none when it is `defaultCaseSources` (the compared
-plugin's, else every attached one's) and no Eval is picked, which the
-server reads the same way against the agent version it stamps; else each
-plugin, then each Eval, by its slug in the agent's organization (an
-Eval at its current version).
+cases run is sent as none when it is what none means: the plugins are
+`defaultCaseSources` (the compared plugin's, else every attached one's)
+and this agent's cases run when it has any (`agentHasEvals`), which the
+server reads the same way against the agent version it stamps. Else each
+plugin by its slug in the agent's organization, then this agent's cases
+at their current version when they run.
 
 ```tsx
 import type { EvalRunInput } from "@stigmer/client";
 // ---cut---
-function evalRunInputOf(subject: EvalSubjectRef, settings: EvalFormSettings, defaultCaseSources?: readonly string[]): EvalRunInput
+function evalRunInputOf(subject: EvalSubjectRef, settings: EvalFormSettings, defaultCaseSources?: readonly string[], agentHasEvals?: boolean): EvalRunInput
 ```
 
 
@@ -518,19 +547,23 @@ How an eval run is labelled where it is listed or headed, with when it
 started (its id when it carries no start): on a plugin, by the plugin's
 name, as "thermos · started 10/10/2026, 5:40:12 AM"; on an agent, by the
 version it ran and the plugin it compared, as "Version 1a2b3c4d with and
-without payroll · started …". `formatTime` defaults to the
-reader's locale.
+without payroll · started …". `formatTime` defaults to the reader's
+locale; the Evals tab passes the Quality tab's `utcMinuteOf`.
+`nameVersion` names a stamped version, its short hash by default; the
+tab passes the Quality tab's namer (`useVersionName`), so a version
+reads "Version v3" or "Version applied 2026-12-09" on both tabs. A run
+not yet stamped reads "Version current" whatever the namer.
 
 ```tsx
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 // ---cut---
-function evalRunLabelOf(evalRun: EvalRun, pluginName?: string, formatTime?: (at: Date) => string): string
+function evalRunLabelOf(evalRun: EvalRun, pluginName?: string, formatTime?: (at: Date) => string, nameVersion?: (hash: string) => string): string
 ```
 
 
 ### EvalRunPluginSection
 
-One plugin a try loaded, or one Eval whose cases ran on the agent, as an eval run ran it.
+One plugin a try loaded, or the agent's own cases, as an eval run ran it.
 
 <TypeTable
   type={{
@@ -539,7 +572,7 @@ One plugin a try loaded, or one Eval whose cases ran on the agent, as an eval ru
     casesTotal: { type: "number", description: "", required: true },
     compared: { type: "boolean", description: "Whether each case ran with and without it.", required: true },
     digest: { type: "string", description: "The plugin version every try ran.", required: true },
-    kind: { type: "\"eval\" | \"plugin\"", description: "Where the cases come from: a plugin, or an Eval (whose id, slug and version fill the plugin's fields).", required: true },
+    kind: { type: "\"plugin\" | \"eval\"", description: "Where the cases come from: a plugin, or the agent's own evals (whose id and version fill the plugin's fields, and whose `slug` is AGENT_CASES_LABEL).", required: true },
     labels: { type: "readonly string[]", description: "The target columns of this plugin's table.", required: true },
     meanDelta: { type: "number | undefined", description: "", required: true },
     notRun: { type: "string", description: "Why none of the plugin's cases ran; empty when they ran.", required: true },
@@ -553,7 +586,7 @@ One plugin a try loaded, or one Eval whose cases ran on the agent, as an eval ru
 
 ### evalRunSectionsOf
 
-An eval run's results, one section per plugin a try loaded in the eval run's order, then one per Eval.
+An eval run's results, one section per plugin a try loaded in the eval run's order, then the agent's own cases.
 
 ```tsx
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
@@ -624,14 +657,15 @@ function evalTargetsOf(settings: EvalRunSettings): EvalRunTargetInput[]
 
 ### EvalTryView
 
-One try, as a cell's link lists it.
+One try, as a cell's try list shows it.
 
 <TypeTable
   type={{
     arm: { type: "\"with\" | \"without\"", description: "", required: true },
+    finished: { type: "boolean", description: "Whether it ended: graded, or not graded with a reason.", required: true },
     index: { type: "number", description: "", required: true },
     runId: { type: "string", description: "", required: true },
-    summary: { type: "string", description: "\"1.00\", \"0.00 · aborted by tracker.create_issue: …\", \"not graded: platform busy\", \"waiting or running\", \"waiting\", \"not run\".", required: true },
+    summary: { type: "string", description: "\"passed\", \"failed · no report file\", \"failed · 0.50 · tone: too curt\", \"failed · aborted by tracker.create_issue: …\", \"not graded: platform busy\", \"waiting or running\", \"waiting\", \"not run\".", required: true },
   }}
 />
 
@@ -706,4 +740,9 @@ Case tags a person typed, comma-separated; blank entries dropped.
 ```tsx
 function parseCaseTags(text: string): string[]
 ```
+
+
+### PICK_A_CASE_SOURCE
+
+What [`evalFormProblem`](#evalformproblem) says when an eval run on an agent picks neither this agent's cases nor a plugin.
 

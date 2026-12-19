@@ -247,4 +247,58 @@ public interface EvalStatusOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMockServersBytes(int index);
+
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  java.util.List<ai.stigmer.agentic.eval.v1.EvalCaseSource> 
+      getCaseSourcesList();
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  ai.stigmer.agentic.eval.v1.EvalCaseSource getCaseSources(int index);
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  int getCaseSourcesCount();
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  java.util.List<? extends ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder> 
+      getCaseSourcesOrBuilderList();
+  /**
+   * <pre>
+   * Which of the eval's cases were made from an answer in a conversation,
+   * and from which: one entry per case addCaseFromRun added, newest last,
+   * at most 200.
+   * </pre>
+   *
+   * <code>repeated .ai.stigmer.agentic.eval.v1.EvalCaseSource case_sources = 7 [json_name = "caseSources"];</code>
+   */
+  ai.stigmer.agentic.eval.v1.EvalCaseSourceOrBuilder getCaseSourcesOrBuilder(
+      int index);
 }

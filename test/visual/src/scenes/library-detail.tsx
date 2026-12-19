@@ -1,9 +1,10 @@
 // The Library's detail pages in the states their drawings name and no other
 // scene draws: an agent page while it loads, when its read fails and when
 // the agent isn't there; a plugin's page (a plugin of one server, signed in,
-// one key saved and one not; a plugin pushed from a folder), its Change
-// address form, a key's Save to My vault form, its Remove asked first and
-// its Evals; an environment's page, its network being changed and a member's
+// one key saved and one not, its tools checked; a plugin pushed from a
+// folder; the docs' Linear server signed in, and hookify's hooks, before and
+// after it is added to an Agent), its Change address form, a key's Save to
+// My vault form, its Remove asked first and its Evals; an environment's page, its network being changed and a member's
 // read-only view; and the skill upload page after a package is chosen
 // or refused.
 //
@@ -12,7 +13,15 @@
 // drop would, once the page is drawn.
 import { useEffect, type ReactElement } from "react";
 import { clone, create } from "@bufbuild/protobuf";
-import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
+import { PluginSchema, type Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import { PluginCommandController } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/command_pb";
+import { PluginToolSchema, type PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { SearchResultSchema, type SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
+import { SearchService } from "@stigmer/apis/ai/stigmer/search/v1/query_pb";
 import { McpServerEntrySchema, PluginSkillSchema, PluginAgentSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { EnvVarDeclarationSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import { VaultSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
@@ -29,7 +38,8 @@ import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/se
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import { AgentDetailView, ConfirmDialog, EnvironmentDetailView, PluginDetailView } from "@stigmer/react-sdk";
 import { samples } from "@stigmer/react-sdk/test";
-import { DATA_SCIENCE } from "../docs-fixtures.ts";
+import { MCP_SERVER_EXAMPLE } from "../docs-examples.ts";
+import { DATA_SCIENCE, HOOKIFY, LINEAR, LINEAR_FILES, VARIANCE_REPORTER } from "../docs-fixtures.ts";
 import { ACCOUNT, LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
 import { MENU, START_SESSION } from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -129,25 +139,104 @@ const LEDGER_PACKAGE = (() => {
   return plugin;
 })();
 
-/** Which plugin the page shows: the one-server plugin, or the plugin pushed from a folder. */
-export type PluginShape = "one-server" | "package";
+/**
+ * What a plugin's page reads: the plugin, the files of its installed
+ * version, the addresses My vault holds a sign-in for, what Check tools
+ * lists, and the Agents Add to an agent offers.
+ */
+export interface PluginPage {
+  readonly plugin: Plugin;
+  readonly files: ReadonlyMap<string, string>;
+  /** The server addresses the person signed in to; every other key is not saved yet. */
+  readonly signedIn: readonly string[];
+  /** What the server's Check tools lists; unanswered unless a scene presses it. */
+  readonly tools?: readonly PluginTool[];
+  /** The organization's Agents, which Add to an agent searches, reads and saves; none unless a scene adds. */
+  readonly agents?: readonly Agent[];
+}
 
-function pluginRoutes(router: ConnectRouter, may: boolean, shape: PluginShape = "one-server"): void {
+/** acme's ledger tools, a plugin of one server: signed in, its company id not saved yet. */
+export const LEDGER_ONE_SERVER: PluginPage = { plugin: LEDGER_TOOLS, files: LEDGER_FILES, signedIn: [LEDGER_URL] };
+
+/** The same plugin pushed from a folder. */
+export const LEDGER_FROM_FOLDER: PluginPage = { plugin: LEDGER_PACKAGE, files: LEDGER_FILES, signedIn: [LEDGER_URL] };
+
+/**
+ * The ledger server's tools, as Check tools lists them: one that reads, and
+ * the one the agents page's Agent proposes adjustments with, which the
+ * server marks destructive, so it asks first.
+ */
+export const LEDGER_TOOL_LIST: readonly PluginTool[] = [
+  create(PluginToolSchema, { name: "read_postings", description: "Reads an account's postings for a period." }),
+  create(PluginToolSchema, { name: "post_adjustment", description: "Posts a correcting entry to an account.", destructive: true }),
+];
+
+/** The MCP server pages' Linear plugin, signed in at its address. */
+export const LINEAR_SIGNED_IN: PluginPage = { plugin: LINEAR, files: LINEAR_FILES, signedIn: [MCP_SERVER_EXAMPLE.url] };
+
+/** The hooks page's hookify, which reads no key and serves no server. */
+export const HOOKIFY_INSTALLED: PluginPage = { plugin: HOOKIFY, files: new Map(), signedIn: [] };
+
+/**
+ * hookify's page with the agents page's Agent to add it to. The Agent is
+ * saved with a computer: the server refuses a plugin with hooks on an
+ * Agent saved without one, and the dialog does not ask.
+ */
+export const HOOKIFY_TO_ADD: PluginPage = (() => {
+  const agent = clone(AgentSchema, VARIANCE_REPORTER);
+  agent.spec!.computer = Computer.REQUIRED;
+  return { ...HOOKIFY_INSTALLED, agents: [agent] };
+})();
+
+/** The Agent as the agent picker's search finds it. */
+function searchResultOf(agent: Agent): SearchResult {
+  return create(SearchResultSchema, {
+    kind: ApiResourceKind.agent,
+    id: agent.metadata?.id ?? "",
+    name: agent.metadata?.name ?? "",
+    slug: agent.metadata?.slug ?? "",
+    org: agent.metadata?.org ?? "",
+    description: agent.spec?.description ?? "",
+  });
+}
+
+function pluginRoutes(router: ConnectRouter, may: boolean, page: PluginPage): void {
   baseRoutes(router, may);
-  const plugin = shape === "one-server" ? LEDGER_TOOLS : LEDGER_PACKAGE;
+  const { plugin, files, signedIn, tools, agents = [] } = page;
   const encoder = new TextEncoder();
   router.service(PluginQueryController, {
     getByReference: () => plugin,
     get: () => plugin,
     listVersions: () => ({ entries: [] }),
-    listFiles: () => ({ files: [...LEDGER_FILES.keys()].map((path) => ({ path })) }),
-    readFile: (input) => ({ content: encoder.encode(LEDGER_FILES.get(input.path) ?? "") }),
+    listFiles: () => ({ files: [...files.keys()].map((path) => ({ path })) }),
+    readFile: (input) => ({ content: encoder.encode(files.get(input.path) ?? "") }),
   });
-  router.service(AgentQueryController, { list: () => ({ entries: [] }) });
-  // The person signed in to the ledger; the company id isn't saved yet.
+  if (tools !== undefined) router.service(PluginCommandController, { listTools: () => ({ tools: [...tools] }) });
+  const agentOf = (slug: string): Agent => {
+    const agent = agents.find((candidate) => candidate.metadata?.slug === slug);
+    if (agent === undefined) throw new ConnectError(`no agent ${slug}`, Code.NotFound);
+    return agent;
+  };
+  router.service(AgentQueryController, {
+    list: () => ({ entries: [...agents] }),
+    getByReference: (input) => agentOf(input.slug),
+  });
+  if (agents.length > 0) {
+    router.service(SearchService, { search: () => ({ entries: agents.map(searchResultOf), countsByKind: {} }) });
+    // The save as the server answers it: the Agent as sent.
+    router.service(AgentCommandController, {
+      update: (input) => {
+        if (input.resource === undefined) throw new ConnectError("no agent to save", Code.InvalidArgument);
+        return input.resource;
+      },
+    });
+  }
   const myVault = create(VaultSchema, {
     metadata: { org: ORG_ID, slug: "mine" },
-    spec: { owner: { case: "person", value: ACCOUNT.metadata?.id ?? "" }, connections: { [LEDGER_URL]: { source: VaultConnectionSource.sign_in } } },
+    spec: {
+      owner: { case: "person", value: ACCOUNT.metadata?.id ?? "" },
+      connections: Object.fromEntries(signedIn.map((url) => [url, { source: VaultConnectionSource.sign_in }])),
+    },
   });
   router.service(VaultQueryController, {
     list: () => ({ entries: [] }),
@@ -155,24 +244,21 @@ function pluginRoutes(router: ConnectRouter, may: boolean, shape: PluginShape = 
   });
 }
 
-/**
- * The plugin's page as an admin sees it: the plugin of one server, or the
- * one pushed from a folder; with `removing`, its Remove asked first in the
- * destructive confirm.
- */
-export function pluginDetailScene(removing = false, shape: PluginShape = "one-server"): Drawing {
+/** The plugin's page as an admin sees it; with `removing`, its Remove asked first in the destructive confirm. */
+export function pluginDetailScene(page: PluginPage, removing = false): Drawing {
+  const name = page.plugin.metadata?.name ?? "";
   return {
     inOrganization: true,
-    routes: (router) => pluginRoutes(router, true, shape),
+    routes: (router) => pluginRoutes(router, true, page),
     render: () =>
       column(
         <>
-          <PluginDetailView headingLevel={1} org={ORG_SLUG} slug={LEDGER_TOOLS.metadata?.slug ?? ""} onUploadNewVersion={() => {}} />
+          <PluginDetailView headingLevel={1} org={ORG_SLUG} slug={page.plugin.metadata?.slug ?? ""} onUploadNewVersion={() => {}} />
           <ConfirmDialog
             state={
               removing
                 ? {
-                    title: "Remove ledger-tools?",
+                    title: `Remove ${name}?`,
                     description:
                       "Removes the plugin and its versions. The server refuses while an agent of the organization uses it; a conversation that uses it fails its next message.",
                     confirmLabel: "Remove",

@@ -34,7 +34,7 @@ export function CopyBlock({
   const { copied, copy } = useCopy(value);
 
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       <div className="stg:flex stg:items-center stg:justify-between">
         <p className="stg:text-2xs stg:font-medium stg:text-muted-foreground">
           {label}

@@ -27,7 +27,9 @@
  *     its memory → reverted, left asleep, unpushed and thrown as
  *     SandboxOutOfMemoryError (stigmer#3347), and the next ensure wakes it;
  *   - ABORTED → re-read, whether contention or a crash; no free worker →
- *     thrown at once;
+ *     thrown at once; a sandbox larger than every worker → thrown at once
+ *     as itself, never as no room, so nothing waits for room or puts
+ *     another sandbox to sleep for it;
  *   - a running runner refusing rotated secrets keeps running;
  *   - a runner this process started that refuses a push as already
  *     attached elsewhere is suspended, and the ensure fails: at a wake, and
@@ -94,6 +96,7 @@ import {
 import type { EgressRule } from "../gen/api/ateapi/v1/ateapi_pb.js";
 import {
   SubstrateAbortedError,
+  SubstrateDoesNotFitError,
   SubstrateNoWorkerError,
   SubstratePermissionError,
   type SubstrateSandboxState,
@@ -482,6 +485,27 @@ describe("failures", () => {
       .then(() => undefined, (error: unknown) => error);
     expect(thrown).toBeInstanceOf(SandboxNoRoomError);
     expect((thrown as Error).message).toMatch(/no free Substrate worker/);
+    expect(
+      h.substrate.calls.filter((c) => c === `resumeActor ${ACTOR}`),
+    ).toHaveLength(1);
+  });
+
+  it("a sandbox larger than every worker: thrown at once as itself, never as no room", async () => {
+    const h = harness();
+    h.substrate.put({
+      name: ACTOR,
+      state: "suspended",
+      template: "stigmer-runner-old",
+    });
+    const tooLarge = new SubstrateDoesNotFitError(
+      `Substrate cannot place sandbox ${ACTOR}: it is larger than every worker Substrate has`,
+    );
+    h.substrate.fail("resumeActor", tooLarge);
+    const thrown = await h.driver.provisioner
+      .ensureSessionSandbox(SESSION, facts)
+      .then(() => undefined, (error: unknown) => error);
+    expect(thrown).toBe(tooLarge);
+    expect(thrown).not.toBeInstanceOf(SandboxNoRoomError);
     expect(
       h.substrate.calls.filter((c) => c === `resumeActor ${ACTOR}`),
     ).toHaveLength(1);

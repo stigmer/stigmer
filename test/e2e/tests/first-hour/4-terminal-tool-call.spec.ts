@@ -15,9 +15,13 @@
 // a person runs it in their own terminal: it signs in wherever a browser can
 // open, and the step answers the browser itself.
 //
+// The plugin's page signed out, and the console's page the login returns
+// to, are each measured for text placement (helpers/text-placement.ts).
+//
 // Stack shape: as the first step (tests/first-hour/1-sign-up-to-an-agent.spec.ts).
 import { AGENT, TOOL, TOOL_AS_CALLED, TOOL_SERVER, expect, journeySkipReason, test } from "../../fixtures/first-hour";
 import { askForTheTool, drainModel, expectCliSucceeded, nonce, resetModel, scriptToolCall, toolResults } from "../../helpers/first-hour/steps";
+import { expectTextPlaced } from "../../helpers/text-placement";
 
 test.describe("a developer signs in to their tool server from the terminal, and the agent calls it there", () => {
   test.skip(journeySkipReason() !== null, journeySkipReason() ?? "");
@@ -32,6 +36,7 @@ test.describe("a developer signs in to their tool server from the terminal, and 
       await page.getByRole("button", { name: `Sign out of ${TOOL_SERVER}` }).click({ timeout: 30_000 });
       await page.getByRole("button", { name: "Sign out", exact: true }).click();
       await expect(page.getByRole("button", { name: `Sign in to ${TOOL_SERVER}`, exact: true })).toBeVisible({ timeout: 30_000 });
+      await expectTextPlaced(page);
     });
 
     await test.step("`stigmer connect plugin` signs in through the person's browser and lists the tools", async () => {
@@ -45,6 +50,7 @@ test.describe("a developer signs in to their tool server from the terminal, and 
             await login.getByRole("link", { name: "Allow" }).click({ timeout: 30_000 });
             await expect(login.getByRole("heading", { name: /^You're signed in at / })).toBeVisible({ timeout: 30_000 });
             await expect(login.getByText("Connected")).toHaveCount(0);
+            await expectTextPlaced(login);
           } finally {
             await login.close();
           }

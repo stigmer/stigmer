@@ -24,6 +24,11 @@ const symlinkAttrs = (0o120777 << 16) >>> 0;
 const charDeviceAttrs = (0o020644 << 16) >>> 0;
 const fifoAttrs = (0o010644 << 16) >>> 0;
 const regularAttrs = (0o100644 << 16) >>> 0;
+const blockDeviceAttrs = (0o060644 << 16) >>> 0;
+const socketAttrs = (0o140644 << 16) >>> 0;
+const dirAttrs = (0o040755 << 16) >>> 0;
+// versionMadeBy high byte 19 = macOS creator, which Go decodes like Unix.
+const MACOS_CREATOR = 0x1314;
 
 describe("sanitizePath (safearchive sanitizer.SanitizePath)", () => {
   // Table from sanitizer_nix_test.go plus the arms the gate leans on.
@@ -64,6 +69,12 @@ describe("hasWindowsShortFilenames", () => {
     expect(hasWindowsShortFilenames("references/schema.md")).toBe(false);
     expect(hasWindowsShortFilenames("notes~draft.md")).toBe(false);
   });
+
+  it("ends a component at a backslash, so `dir~\\1.txt` holds no short name", () => {
+    // The separator falls between `~` and its digit: the components are
+    // `dir~` and `1.txt`, as Go's ReplaceAll-then-Split reads them.
+    expect(hasWindowsShortFilenames("dir~\\1.txt")).toBe(false);
+  });
 });
 
 describe("entryTypeBits (archive/zip FileHeader.Mode decode)", () => {
@@ -87,8 +98,23 @@ describe("entryTypeBits (archive/zip FileHeader.Mode decode)", () => {
       isSymlink: false,
       isSpecial: true,
     });
+    expect(entryTypeBits(entryWith(UNIX_CREATOR, blockDeviceAttrs))).toEqual({
+      isSymlink: false,
+      isSpecial: true,
+    });
+    expect(entryTypeBits(entryWith(UNIX_CREATOR, socketAttrs))).toEqual({
+      isSymlink: false,
+      isSpecial: true,
+    });
     expect(entryTypeBits(entryWith(UNIX_CREATOR, regularAttrs))).toEqual({
       isSymlink: false,
+      isSpecial: false,
+    });
+  });
+
+  it("decodes a macOS creator the same as Unix — a Mac-made symlink is a symlink", () => {
+    expect(entryTypeBits(entryWith(MACOS_CREATOR, symlinkAttrs))).toEqual({
+      isSymlink: true,
       isSpecial: false,
     });
   });
@@ -132,6 +158,86 @@ describe("applyEntryPrefilter (safearchive applyMagic)", () => {
     ]);
     const filtered = applyEntryPrefilter(parseZipStructure(zip));
     expect(filtered.map((f) => f.name)).toEqual(["Link", "safe/file.txt"]);
+  });
+
+  it("folds names to lower case, as Go's strings.ToLower: a symlink `k` shadows `\\u212A/inside.txt` (KELVIN SIGN)", () => {
+    // U+212A lower-cases to `k` but upper-cases to itself, so only the
+    // lower-case fold sees the two names as one path.
+    const zip = buildZip([
+      {
+        name: "k",
+        content: "target",
+        versionMadeBy: UNIX_CREATOR,
+        externalAttributes: symlinkAttrs,
+      },
+      { name: "K/inside.txt", content: "smuggled" },
+      { name: "safe.txt", content: "ok" },
+    ]);
+    const filtered = applyEntryPrefilter(parseZipStructure(zip));
+    expect(filtered.map((f) => f.name)).toEqual(["k", "safe.txt"]);
+  });
+
+  it("drops a later entry whose whole name is an earlier symlink's, file or directory", () => {
+    const zip = buildZip([
+      {
+        name: "Link",
+        content: "target",
+        versionMadeBy: UNIX_CREATOR,
+        externalAttributes: symlinkAttrs,
+      },
+      { name: "link", content: "replaces the link" },
+      { name: "LINK/", content: "" },
+      { name: "safe.txt", content: "ok" },
+    ]);
+    const filtered = applyEntryPrefilter(parseZipStructure(zip));
+    expect(filtered.map((f) => f.name)).toEqual(["Link", "safe.txt"]);
+  });
+
+  it("only a symlink shadows: a directory entry keeps the files under it", () => {
+    const zip = buildZip([
+      {
+        name: "references/",
+        content: "",
+        versionMadeBy: UNIX_CREATOR,
+        externalAttributes: dirAttrs,
+      },
+      { name: "references/schema.md", content: "# schema" },
+    ]);
+    const filtered = applyEntryPrefilter(parseZipStructure(zip));
+    expect(filtered.map((f) => f.name)).toEqual([
+      "references/",
+      "references/schema.md",
+    ]);
+  });
+
+  it("a symlink named with a trailing separator still shadows, and stays under its own name", () => {
+    const zip = buildZip([
+      {
+        name: "Link/",
+        content: "target",
+        versionMadeBy: UNIX_CREATOR,
+        externalAttributes: symlinkAttrs,
+      },
+      { name: "link/inside.txt", content: "smuggled" },
+      { name: "safe.txt", content: "ok" },
+    ]);
+    const filtered = applyEntryPrefilter(parseZipStructure(zip));
+    expect(filtered.map((f) => f.name)).toEqual(["Link/", "safe.txt"]);
+  });
+
+  it("a nested symlink shadows its own subtree and nothing beside it", () => {
+    const zip = buildZip([
+      {
+        name: "dir/Link",
+        content: "target",
+        versionMadeBy: UNIX_CREATOR,
+        externalAttributes: symlinkAttrs,
+      },
+      { name: "dir/link/x", content: "smuggled" },
+      { name: "dir/other.txt", content: "ok" },
+    ]);
+    const filtered = applyEntryPrefilter(parseZipStructure(zip));
+    expect(filtered.map((f) => f.name)).toEqual(["dir/Link", "dir/other.txt"]);
   });
 
   it("drops special-file entries (devices, pipes)", () => {

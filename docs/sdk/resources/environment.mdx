@@ -360,7 +360,8 @@ resource.metadata.id names the Environment; apply finds one by slug. The slug ch
 
 An update is refused with ABORTED carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
-- ETAG_MISMATCH — resource.metadata.etag is set and the Environment changed since that etag was read: read it again and make the change again. No metadata. - WRITE_CONFLICT — the Environment kept changing while the update was being saved: try again. No metadata.
+- ETAG_MISMATCH — resource.metadata.etag is set and the Environment changed since that etag was read: read it again and make the change again. No metadata.
+- WRITE_CONFLICT — the Environment kept changing while the update was being saved: try again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">

@@ -421,6 +421,7 @@ export function launcherOwnFileScene(): Drawing {
           launch={launch}
           firstQuestion
           journeyLinks={JOURNEY_LINKS}
+          nameAgent
         />
       </div>
     ),

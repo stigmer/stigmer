@@ -43,21 +43,22 @@ export function isTerminalExecutionPhase(phase: RunPhase): boolean {
 }
 
 /**
- * Pending, in progress, waiting for approval, or paused. WAITING_FOR_APPROVAL
- * and PAUSED are deliberately included: the execution is logically alive
- * and expected to resume. Not the idle sweeps' busy check
- * (keepsSandboxAwake), which leaves the last two out.
+ * The unfinished phases (isActiveExecutionPhase): pending, in progress,
+ * waiting for approval, or paused. WAITING_FOR_APPROVAL and PAUSED are
+ * deliberately included: the execution is logically alive and expected to
+ * resume. Not the idle sweeps' busy check (keepsSandboxAwake), which leaves
+ * the last two out. A cancel or terminate writes its ending only over one
+ * of these (run/lifecycle.ts, stigmer#3726).
  */
+export const ACTIVE_PHASES: ReadonlyArray<RunPhase> = [
+  RunPhase.RUN_PENDING,
+  RunPhase.RUN_IN_PROGRESS,
+  RunPhase.RUN_WAITING_FOR_APPROVAL,
+  RunPhase.RUN_PAUSED,
+];
+
 export function isActiveExecutionPhase(phase: RunPhase): boolean {
-  switch (phase) {
-    case RunPhase.RUN_PENDING:
-    case RunPhase.RUN_IN_PROGRESS:
-    case RunPhase.RUN_WAITING_FOR_APPROVAL:
-    case RunPhase.RUN_PAUSED:
-      return true;
-    default:
-      return false;
-  }
+  return ACTIVE_PHASES.includes(phase);
 }
 
 /**

@@ -95,11 +95,13 @@ type EvalRunSpec struct {
 	// without, on the agent: whether the agent does better with it. The
 	// agent may attach it or not. Only with agent_id.
 	ComparedPluginId string `protobuf:"bytes,5,opt,name=compared_plugin_id,json=comparedPluginId,proto3" json:"compared_plugin_id,omitempty"`
-	// Whose cases run, on an agent: Evals of the agent's organization, and
-	// plugins the agent attaches or the compared plugin. Empty runs the
-	// compared plugin's cases when one is named, else the cases of every
-	// plugin the agent attaches. Only with agent_id; an eval run of a plugin
-	// runs that plugin's own cases.
+	// Whose cases run, on an agent: the agent's own evals, and plugins the
+	// agent attaches or the compared plugin. Empty runs the agent's own
+	// evals when it has any, at their current version, and the compared
+	// plugin's cases when one is named, else the cases of every plugin the
+	// agent attaches. Naming sources runs only those: plugins alone leave the
+	// agent's evals out. Only with agent_id; an eval run of a plugin runs
+	// that plugin's own cases.
 	Cases []*EvalRunCaseSource `protobuf:"bytes,6,rep,name=cases,proto3" json:"cases,omitempty"`
 	// The harnesses and models each case runs on, at most six. Empty runs each
 	// case on the agent as it runs (its own harness, model and settings), or,
@@ -379,7 +381,7 @@ type EvalRunCaseSource struct {
 	// Types that are valid to be assigned to Source:
 	//
 	//	*EvalRunCaseSource_Plugin
-	//	*EvalRunCaseSource_Eval
+	//	*EvalRunCaseSource_AgentEvals
 	Source        isEvalRunCaseSource_Source `protobuf_oneof:"source"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -431,10 +433,10 @@ func (x *EvalRunCaseSource) GetPlugin() *apiresource.ApiResourceReference {
 	return nil
 }
 
-func (x *EvalRunCaseSource) GetEval() *apiresource.ApiResourceReference {
+func (x *EvalRunCaseSource) GetAgentEvals() *AgentEvalsCaseSource {
 	if x != nil {
-		if x, ok := x.Source.(*EvalRunCaseSource_Eval); ok {
-			return x.Eval
+		if x, ok := x.Source.(*EvalRunCaseSource_AgentEvals); ok {
+			return x.AgentEvals
 		}
 	}
 	return nil
@@ -450,16 +452,63 @@ type EvalRunCaseSource_Plugin struct {
 	Plugin *apiresource.ApiResourceReference `protobuf:"bytes,1,opt,name=plugin,proto3,oneof"`
 }
 
-type EvalRunCaseSource_Eval struct {
-	// An Eval of the agent's organization whose cases run on the agent: its
-	// current version, or the tag or digest the reference's version names.
-	// The caller must be able to view it.
-	Eval *apiresource.ApiResourceReference `protobuf:"bytes,2,opt,name=eval,proto3,oneof"`
+type EvalRunCaseSource_AgentEvals struct {
+	// The agent's own evals: their current version, or the tag or digest
+	// the source's version names. The agent must have evals.
+	AgentEvals *AgentEvalsCaseSource `protobuf:"bytes,3,opt,name=agent_evals,json=agentEvals,proto3,oneof"`
 }
 
 func (*EvalRunCaseSource_Plugin) isEvalRunCaseSource_Source() {}
 
-func (*EvalRunCaseSource_Eval) isEvalRunCaseSource_Source() {}
+func (*EvalRunCaseSource_AgentEvals) isEvalRunCaseSource_Source() {}
+
+// AgentEvalsCaseSource names the version of the agent's own evals an eval
+// run runs.
+type AgentEvalsCaseSource struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A tag such as "stable", a digest (64 hex characters), or empty or
+	// "latest" for the current version.
+	Version       string `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentEvalsCaseSource) Reset() {
+	*x = AgentEvalsCaseSource{}
+	mi := &file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentEvalsCaseSource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentEvalsCaseSource) ProtoMessage() {}
+
+func (x *AgentEvalsCaseSource) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentEvalsCaseSource.ProtoReflect.Descriptor instead.
+func (*AgentEvalsCaseSource) Descriptor() ([]byte, []int) {
+	return file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AgentEvalsCaseSource) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
 
 // EvalRunTarget is one harness and model a case runs on.
 type EvalRunTarget struct {
@@ -475,7 +524,7 @@ type EvalRunTarget struct {
 
 func (x *EvalRunTarget) Reset() {
 	*x = EvalRunTarget{}
-	mi := &file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[2]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +536,7 @@ func (x *EvalRunTarget) String() string {
 func (*EvalRunTarget) ProtoMessage() {}
 
 func (x *EvalRunTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[2]
+	mi := &file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +549,7 @@ func (x *EvalRunTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvalRunTarget.ProtoReflect.Descriptor instead.
 func (*EvalRunTarget) Descriptor() ([]byte, []int) {
-	return file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDescGZIP(), []int{2}
+	return file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *EvalRunTarget) GetHarness() v1.Harness {
@@ -554,11 +603,14 @@ const file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDesc = "" +
 	"\x19eval_run.cases_need_agent\x12_cases chooses whose cases run on an agent: an eval run of a plugin runs that plugin's own cases\x1a,size(this.cases) == 0 || this.agent_id != ''B\x10\n" +
 	"\asubject\x12\x05\xbaH\x02\b\x01B\f\n" +
 	"\n" +
-	"_threshold\"\xcc\x01\n" +
+	"_threshold\"\xde\x01\n" +
 	"\x11EvalRunCaseSource\x12T\n" +
-	"\x06plugin\x18\x01 \x01(\v24.ai.stigmer.commons.apiresource.ApiResourceReferenceB\x04\xe0\x85,:H\x00R\x06plugin\x12P\n" +
-	"\x04eval\x18\x02 \x01(\v24.ai.stigmer.commons.apiresource.ApiResourceReferenceB\x04\xe0\x85,BH\x00R\x04evalB\x0f\n" +
-	"\x06source\x12\x05\xbaH\x02\b\x01\"\x84\x01\n" +
+	"\x06plugin\x18\x01 \x01(\v24.ai.stigmer.commons.apiresource.ApiResourceReferenceB\x04\xe0\x85,:H\x00R\x06plugin\x12V\n" +
+	"\vagent_evals\x18\x03 \x01(\v23.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceH\x00R\n" +
+	"agentEvalsB\x0f\n" +
+	"\x06source\x12\x05\xbaH\x02\b\x01J\x04\b\x02\x10\x03R\x04eval\":\n" +
+	"\x14AgentEvalsCaseSource\x12\"\n" +
+	"\aversion\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\aversion\"\x84\x01\n" +
 	"\rEvalRunTarget\x12J\n" +
 	"\aharness\x18\x01 \x01(\x0e2&.ai.stigmer.agentic.session.v1.HarnessB\b\xbaH\x05\x82\x01\x02\x10\x01R\aharness\x12'\n" +
 	"\n" +
@@ -582,23 +634,24 @@ func file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDescGZIP() []byte {
 }
 
 var file_ai_stigmer_agentic_evalrun_v1_spec_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_ai_stigmer_agentic_evalrun_v1_spec_proto_goTypes = []any{
 	(EvalRunAblation)(0),                     // 0: ai.stigmer.agentic.evalrun.v1.EvalRunAblation
 	(*EvalRunSpec)(nil),                      // 1: ai.stigmer.agentic.evalrun.v1.EvalRunSpec
 	(*EvalRunCaseSource)(nil),                // 2: ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource
-	(*EvalRunTarget)(nil),                    // 3: ai.stigmer.agentic.evalrun.v1.EvalRunTarget
-	(*apiresource.ApiResourceReference)(nil), // 4: ai.stigmer.commons.apiresource.ApiResourceReference
-	(v1.Harness)(0),                          // 5: ai.stigmer.agentic.session.v1.Harness
+	(*AgentEvalsCaseSource)(nil),             // 3: ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource
+	(*EvalRunTarget)(nil),                    // 4: ai.stigmer.agentic.evalrun.v1.EvalRunTarget
+	(*apiresource.ApiResourceReference)(nil), // 5: ai.stigmer.commons.apiresource.ApiResourceReference
+	(v1.Harness)(0),                          // 6: ai.stigmer.agentic.session.v1.Harness
 }
 var file_ai_stigmer_agentic_evalrun_v1_spec_proto_depIdxs = []int32{
 	2, // 0: ai.stigmer.agentic.evalrun.v1.EvalRunSpec.cases:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource
-	3, // 1: ai.stigmer.agentic.evalrun.v1.EvalRunSpec.targets:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTarget
+	4, // 1: ai.stigmer.agentic.evalrun.v1.EvalRunSpec.targets:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunTarget
 	0, // 2: ai.stigmer.agentic.evalrun.v1.EvalRunSpec.ablation:type_name -> ai.stigmer.agentic.evalrun.v1.EvalRunAblation
-	4, // 3: ai.stigmer.agentic.evalrun.v1.EvalRunSpec.vaults:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
-	4, // 4: ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.plugin:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
-	4, // 5: ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.eval:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
-	5, // 6: ai.stigmer.agentic.evalrun.v1.EvalRunTarget.harness:type_name -> ai.stigmer.agentic.session.v1.Harness
+	5, // 3: ai.stigmer.agentic.evalrun.v1.EvalRunSpec.vaults:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
+	5, // 4: ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.plugin:type_name -> ai.stigmer.commons.apiresource.ApiResourceReference
+	3, // 5: ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.agent_evals:type_name -> ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource
+	6, // 6: ai.stigmer.agentic.evalrun.v1.EvalRunTarget.harness:type_name -> ai.stigmer.agentic.session.v1.Harness
 	7, // [7:7] is the sub-list for method output_type
 	7, // [7:7] is the sub-list for method input_type
 	7, // [7:7] is the sub-list for extension type_name
@@ -617,7 +670,7 @@ func file_ai_stigmer_agentic_evalrun_v1_spec_proto_init() {
 	}
 	file_ai_stigmer_agentic_evalrun_v1_spec_proto_msgTypes[1].OneofWrappers = []any{
 		(*EvalRunCaseSource_Plugin)(nil),
-		(*EvalRunCaseSource_Eval)(nil),
+		(*EvalRunCaseSource_AgentEvals)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -625,7 +678,7 @@ func file_ai_stigmer_agentic_evalrun_v1_spec_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDesc), len(file_ai_stigmer_agentic_evalrun_v1_spec_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

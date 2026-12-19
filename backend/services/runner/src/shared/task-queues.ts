@@ -25,3 +25,14 @@ export const CONNECT_QUEUE_PREFIX = "mcpconnect:";
  * by wording.
  */
 export const LISTING_ON_SESSION_QUEUE_FAILURE_TYPE = "ListingOnSessionQueue";
+
+/**
+ * The failure type of a tools listing whose login was refused: the
+ * server's endpoint refused the login or key it was sent (an OAuth
+ * challenge or a plain 401), or the person's sign-in expired and could not
+ * be renewed. The server answers it with the refusal reason LOGIN_REFUSED,
+ * so a client offers to sign in again without reading a sentence
+ * (stigmer/stigmer#3571). Pinned by value on the server
+ * (`stigmer-server/src/temporal/plugintools/names.ts`).
+ */
+export const LISTING_LOGIN_REFUSED_FAILURE_TYPE = "ListingLoginRefused";

@@ -1,7 +1,7 @@
 // Scores — how good a finished run was: a person's thumbs on the final
 // answer and the platform's free run-health checks, read by anyone who can
 // see the run; and an agent's quality over days, counted per day and per
-// agent version, with the flagged runs its viewer can open.
+// agent version, with the flagged conversations its viewer can open.
 
 export { RunScores, type RunScoresProps } from "./RunScores.js";
 export {

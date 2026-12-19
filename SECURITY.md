@@ -18,6 +18,21 @@ maintainers can read it. Please include:
 This applies to everything in this repository, the open-source code and the
 Stigmer Enterprise code in `ee/` alike.
 
+## Testing Stigmer Cloud
+
+You are welcome to try to break Stigmer Cloud on purpose, for example to make
+one Organization reach another's work. To keep that safe for everyone using it:
+
+- use only accounts and Organizations you made yourself;
+- never read, change or keep another person's data, and stop at the first sign
+  that you could;
+- no load or denial-of-service testing, no automated scanning at volume, and no
+  social engineering of people or of support;
+- report what you find privately, as above, and keep it private until the fix is
+  released.
+
+We won't pursue anyone who tests in good faith within these lines.
+
 ## What happens next
 
 1. We acknowledge your report within 3 business days and tell you what

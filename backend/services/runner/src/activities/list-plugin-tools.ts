@@ -14,6 +14,14 @@
  * makes, answered only for the attempt's credential), and lists the
  * server's tools (shared/mcp-tool-listing.ts).
  *
+ * A refused login fails the activity with one failure type,
+ * `ListingLoginRefused` (shared/task-queues.ts), whatever refused it: the
+ * server's endpoint (an OAuth challenge, or a plain 401 to the key it was
+ * sent), or the vault, for a sign-in that expired and could not be renewed.
+ * The server answers that type with the refusal reason LOGIN_REFUSED, which
+ * is how a client tells a refused login from an unreachable server
+ * (stigmer/stigmer#3571). Every other failure keeps its own type.
+ *
  * Security: the workflow input carries only ids (the plugin, the server's
  * name, and the attempt) and the attempt's credential — no value ever
  * appears in workflow history. A listing has no conversation, so every
@@ -59,9 +67,20 @@ import {
 import { toolServerSegment } from "../shared/plugin-servers.js";
 import { startHeartbeat } from "../shared/heartbeat.js";
 import { listServerTools } from "../shared/mcp-tool-listing.js";
+import { LoginRefusedError, OAuthRequiredError } from "../shared/mcp-oauth-detect.js";
 import { filterEnvToDeclaredKeys } from "../shared/placeholder-resolver.js";
-import { fetchRunValues, RunValuesRefusedError, toolValuesKey, type ToolValueGroup } from "../shared/run-values.js";
-import { LISTING_ON_SESSION_QUEUE_FAILURE_TYPE, SESSION_QUEUE_PREFIX } from "../shared/task-queues.js";
+import {
+  fetchRunValues,
+  RunValuesRefusedError,
+  SIGN_IN_NOT_RENEWED_REASON,
+  toolValuesKey,
+  type ToolValueGroup,
+} from "../shared/run-values.js";
+import {
+  LISTING_LOGIN_REFUSED_FAILURE_TYPE,
+  LISTING_ON_SESSION_QUEUE_FAILURE_TYPE,
+  SESSION_QUEUE_PREFIX,
+} from "../shared/task-queues.js";
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { EnvVarDeclarationSchema, type EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import type { Config } from "../config.js";
@@ -249,8 +268,11 @@ export async function listPluginTools(
 /**
  * The listing's values, failing CLOSED when a server's required keys cannot
  * be delivered:
- * - the server refuses the fetch for a reason the person fixes (a required
- *   key in no vault the listing reads, a sign-in that cannot be renewed) →
+ * - the server refuses the fetch because a sign-in cannot be renewed →
+ *   {@link LoginRefusedError} carrying the server's sentence: a refused
+ *   login, which signing in again fixes;
+ * - the server refuses the fetch for another reason the person fixes (a
+ *   required key in no vault the listing reads) →
  *   {@link CredentialResolutionError} carrying the server's sentence;
  * - a required key is expected and the fetch fails otherwise, or answers
  *   nothing for this server → {@link CredentialResolutionError};
@@ -279,6 +301,9 @@ async function valuesForListing(
     group = values.tools.get(valuesKey);
   } catch (err) {
     if (err instanceof RunValuesRefusedError) {
+      if (err.reason === SIGN_IN_NOT_RENEWED_REASON) {
+        throw new LoginRefusedError(`MCP server '${slug}': ${err.message}`);
+      }
       throw new CredentialResolutionError(`MCP server '${slug}': ${err.message}`);
     }
     const cause = err instanceof Error ? err.message : String(err);
@@ -311,6 +336,18 @@ async function valuesForListing(
     return {};
   }
   return { ...group.values };
+}
+
+/**
+ * A listing's failure as the activity throws it: a refused login becomes a
+ * non-retryable failure of type `ListingLoginRefused` with its own sentence;
+ * any other error passes through as it is.
+ */
+export function listingFailureOf(err: unknown): unknown {
+  if (err instanceof OAuthRequiredError || err instanceof LoginRefusedError) {
+    return ApplicationFailure.nonRetryable(err.message, LISTING_LOGIN_REFUSED_FAILURE_TYPE);
+  }
+  return err;
 }
 
 export function createListPluginToolsActivities(config: Config) {
@@ -349,6 +386,8 @@ export function createListPluginToolsActivities(config: Config) {
           transportPosture: resolveMcpTransportPosture(config.mode, true),
           platformEndpoints: config,
         });
+      } catch (err) {
+        throw listingFailureOf(err);
       } finally {
         hb.stop();
         activityFinished();

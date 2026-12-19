@@ -4,14 +4,23 @@ name: catalogue-refresh
 # vendors from. Weekly: the audit reads the vendor marketplaces named in
 # plugins/vendor.json at their current commits and probes their servers
 # against the inclusion rubric (plugins/README.md); the sync rewrites the
-# pins from the verdicts (strikes honoured), copies what passes byte for
-# byte, and rewrites NOTICE and marketplace.json; the static suite proves the
-# result installs and that npm would publish all of it. When the tree moved,
-# the run pushes ONE fixed branch and opens or updates ONE pull request whose
-# body is the report's decision sections (plugins/scripts/sync/refresh-body.ts),
-# with the full report as run artifacts. Curation is that merge: the human
-# acts left are a rule-5 flag moved, an unrecognised licence read, a strike
-# added, and the merge itself.
+# pins from the verdicts, every passing plugin new or not (strikes honoured), copies
+# each byte for byte, and rewrites NOTICE and marketplace.json; the CLI's
+# goldens that print the catalogue are minted again; the static suite proves
+# the result installs and that npm would publish all of it. When the tree
+# moved, the run pushes ONE fixed branch and opens or updates ONE pull request
+# whose body says what was removed, updated and added, lists the added
+# plugins that run code, and carries the report's decision sections
+# (plugins/scripts/sync/refresh-body.ts), with the full report as run
+# artifacts.
+#
+# The human acts left: each removal checked (a server that was briefly down
+# is not a reason to drop its plugin), the updated folders' diffs read, the
+# hooks and scripts of each added plugin the body lists as running code
+# read, a rule-5 flag moved, an unrecognised licence read, a strike
+# added, the page docs/plugins/install-from-a-marketplace.mdx when the count
+# or a line it shows moved (the site's docs-output test is red until then),
+# and the merge itself.
 #
 # The branch is pushed and the pull request opened with CATALOGUE_REFRESH_TOKEN,
 # a repository secret, not the workflow's own token: a pull request opened
@@ -19,8 +28,8 @@ name: catalogue-refresh
 # the merge would be blind. Without the secret, a scheduled run fails at the
 # push step naming it.
 #
-# A pull request that changes this file runs every step short of pushing:
-# the lane's own test, and what registers the workflow so it can be
+# A pull request that changes this file runs every step short of pushing,
+# the commit included: the lane's own test, and what registers the workflow so it can be
 # dispatched from a branch before it merges (GitHub dispatches only a
 # workflow it has seen on the default branch or in a prior run).
 
@@ -70,6 +79,16 @@ jobs:
       - name: Sync the tree from the audit's verdicts
         run: make sync-plugins ARGS="--from-audit $RUNNER_TEMP/audit/audit.json"
 
+      # `stigmer marketplace show stigmer` prints every plugin's version and
+      # description, and the CLI's suite freezes it whole, so any vendor's new
+      # version moves that golden. The docs page shows a few of its lines, and
+      # the site's docs-output test still fails when one of those moves.
+      - name: Mint the goldens that print the catalogue
+        run: |
+          node scripts/turbo-set.mjs libs build --only=@stigmer/cli
+          cd client-apps/cli
+          npx vitest run -u src/commands/__tests__/docs.goldens.test.ts
+
       - name: Prove the result installs and publishes whole
         run: make test-plugins-static
 
@@ -96,28 +115,54 @@ jobs:
             echo "The pins and the tree already agree; nothing to propose."
           fi
 
+      # A vendored folder is committed whole: the root .gitignore is about
+      # this repository's own build output, and a vendor's file it happens to
+      # match (a `.out` fixture, a `dist/` a plugin ships) is part of the bytes
+      # the pin's digest covers. Everything else under plugins/ still goes
+      # through the ignore rules, which keep our own dist/ and node_modules/ out.
+      - name: Commit the refresh
+        if: steps.tree.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git show HEAD:plugins/vendor.json > "$RUNNER_TEMP/vendor-before.json"
+          DATE=$(date -u +%Y-%m-%d)
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$REFRESH_BRANCH"
+          jq -r '.plugins[] | "plugins/" + .name' plugins/vendor.json > "$RUNNER_TEMP/vendored.txt"
+          git add -- plugins client-apps/cli/src/commands/__tests__/__goldens__
+          git --literal-pathspecs add --force --pathspec-from-file="$RUNNER_TEMP/vendored.txt"
+          git commit -m "chore(plugins): catalogue refresh $DATE" -m "The weekly audit at the vendors' current commits and the sync of every plugin that passes the rubric, new ones included; the report is the pull request's body and the run's artifacts."
+          LEFT_OUT=$(tr '\n' '\0' < "$RUNNER_TEMP/vendored.txt" | xargs -0 git --literal-pathspecs ls-files --others --)
+          if [ -n "$LEFT_OUT" ]; then
+            echo "These vendored files were not committed, so their folders no longer digest to their pins:" >&2
+            echo "$LEFT_OUT" >&2
+            exit 1
+          fi
+
+      - name: Write the pull request's body
+        if: steps.tree.outputs.changed == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          npm run refresh-body -w @stigmer/plugins --silent -- \
+            --audit "$RUNNER_TEMP/audit" \
+            --before "$RUNNER_TEMP/vendor-before.json" \
+            --run-url "$RUN_URL" > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Push the refresh branch and open or update the pull request
         if: steps.tree.outputs.changed == 'true' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.CATALOGUE_REFRESH_TOKEN }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
             echo "CATALOGUE_REFRESH_TOKEN is not set; the refresh cannot push a branch or open a pull request." >&2
             exit 1
           fi
-          npm run refresh-body -w @stigmer/plugins --silent -- \
-            --audit "$RUNNER_TEMP/audit/audit.md" \
-            --changes "$RUNNER_TEMP/changes.txt" \
-            --run-url "$RUN_URL" > "$RUNNER_TEMP/body.md"
-
           DATE=$(date -u +%Y-%m-%d)
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$REFRESH_BRANCH"
-          git add -- plugins
-          git commit -m "chore(plugins): catalogue refresh $DATE" -m "The weekly audit at the vendors' current commits and the sync of what passes the rubric; the report is the pull request's body and the run's artifacts."
           git push --force origin "$REFRESH_BRANCH"
 
           EXISTING=$(gh pr list --head "$REFRESH_BRANCH" --state open --json number --jq '.[0].number // empty')
@@ -148,6 +193,7 @@ jobs:
         This lane audits the vendor catalogues named in plugins/vendor.json,
         syncs what passes the rubric and opens a pull request; while it is
         red, the official catalogue drifts from its vendors. Usual suspects: a
-        vendor repository moved or changed its marketplace file, a hosted
+        vendor repository moved or no longer carries the marketplace file
+        vendor.json names, a hosted
         server's answer changed shape, an expired CATALOGUE_REFRESH_TOKEN, or
         a vendored file npm would not publish (the static suite names it).

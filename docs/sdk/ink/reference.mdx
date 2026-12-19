@@ -114,6 +114,7 @@ then returns its outcome and exit code (module header).
   type={{
     approveDefault: { type: "\"approve\" | \"deny\"", description: "How an ask is settled off a terminal, where no one can answer: denied unless `\"approve\"`." },
     approveSetting: { type: "string", description: "The setting that approves asks, as the view names it when it settles one (`SessionView`'s `approveSetting`)." },
+    bell: { type: "boolean", description: "Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default." },
     composer: { type: "ComposerExtensions", description: "The host's slash commands, completions and prompt history for the composer." },
     env: { type: "Readonly<Record<string, string | undefined>>", description: "The environment the terminal mode reads (CI, TERM); `process.env` by default." },
     leaveHint: { type: "(sessionId: string) => string", description: "How to come back to the session, in the host's words, said when the person presses Ctrl+C to leave: given the session's id, such as `(id) => \"Come back with: mycli resume \" + id`." },
@@ -180,8 +181,9 @@ Approve / Approve all / Deny, navigable via arrow keys or shortcut keys
 (y/a/n). Enter confirms the highlighted option. Approve all (a) grants the
 call's CLASS for the rest of the turn (its MCP server, or its file edit /
 delete / shell category) — other classes keep asking; the label names that
-class. Deny (n) opens a one-line reason the agent reads: Enter sends it
-(empty sends none), Esc goes back.
+class, in the words `approveAllSubject` gives every surface. Deny (n)
+opens a one-line reason the agent reads: Enter sends it (empty sends none),
+Esc goes back.
 
 **Props** — `ApprovalPromptProps`
 
@@ -299,6 +301,7 @@ per-file mode ↑/↓ move, `k` keep, `d` discard, `esc` back. Input is gated by
     capture: { type: "FileChangeSet | null", description: "The set's captured bytes (its run's change set), when the caller holds them (`useSessionConversation().fileChangeCaptures`): the per-file mode renders the selected file's diff from them." },
     decisionErrors: { type: "ReadonlyMap<string, Error>", description: "Per-decision failures, keyed via `fileDecisionKey`." },
     fileReviewSet: { type: "FileReviewSet", description: "The set with files still undecided this prompt decides (`Turn.fileReview`).", required: true },
+    finalizing: { type: "boolean", description: "Show the pending filenames and errors without controls in the final transcript." },
     isActive: { type: "boolean", description: "Whether this prompt owns the keyboard. False renders a read-only view (no `useInput`) so exactly one decision surface is interactive at a time. Defaults to `true`." },
     onSubmit: { type: "(changeSetId: string, action: FileReviewAction, options: ReviewFileChangesOptions) => void", description: "Submit a decision for this set (or one file within it), bound to the session by the caller (`useSessionConversation().reviewFileChanges`).", required: true },
     submittingDecisionKeys: { type: "ReadonlySet<string>", description: "Keys (via `fileDecisionKey`) currently being submitted — drives busy state." },
@@ -346,7 +349,7 @@ Up and Down recall earlier messages; Ctrl+C clears a draft.
     hint: { type: "string", description: "The hint line under the composer, in place of the default." },
     isSubmitting: { type: "boolean", description: "Shows a \"sending\" indicator; the draft stays." },
     mode: { type: "\"agent\" | \"plan\"", description: "Current interaction mode. Shown in the default hint line." },
-    onDraftChange: { type: "(hasDraft: boolean) => void", description: "Told whether the composer holds a draft, so Ctrl+C on an empty one can mean leave." },
+    onDraftChange: { type: "(hasDraft: boolean) => void", description: "Reports whether the composer has a draft or an open history search that consumes Ctrl+C." },
     onSubmit: { type: "(message: string, attach?: CompletionAttachment) => void", description: "Called with the message the person sends, and what its completions attach.", required: true },
     placeholder: { type: "string", description: "Placeholder text. Default: \"Reply...\"" },
   }}
@@ -428,6 +431,7 @@ record and the docked prompt.
     answeringToolUseIds: { type: "ReadonlySet<string>", description: "Tool-use ids whose answer is in flight." },
     canAnswer: { type: "boolean", description: "Whether a person can answer with the keyboard. When `false` (off a terminal) every approval prompt renders inert: nothing reads keys, and the host settles each ask another way (`SessionView`'s `approveDefault`). Defaults to `true`." },
     expandToolCalls: { type: "boolean", description: "Whether tool call groups should be rendered in expanded mode. Toggled via Ctrl+O." },
+    finalContent: { type: "ReactNode", description: "On a live screen, write the remaining thread and this content once before the host clears the frame." },
     live: { type: "boolean", description: "Whether the screen redraws in place. When `false` (a pipe, a CI log, where Ink writes one final frame at exit) the whole thread renders in that frame, in order, with no `<Static>` history: written beside the frame, history would appear twice and above the view's header. Defaults to `true`." },
     notes: { type: "readonly ThreadNote[]", description: "Lines the view writes into the thread that are not sent to the agent (a host command's output), each written once, where the history stands when it is added." },
     onAnswerToolUse: { type: "(toolUseId: string, answer: ToolUseAnswer, denyMessage?: string) => void", description: "Answers a tool use that waits for a person. The last turn's waiting tool uses render as approval prompts when provided." },
@@ -745,11 +749,14 @@ drop into their Ink apps for a complete agent conversation UI.
   type={{
     approveDefault: { type: "\"approve\" | \"deny\" | \"leave\"", description: "How an ask is settled when no one can answer it (`canAnswer` false): `\"approve\"` allows it, `\"deny\"` (the default) denies it, and the view says which. `\"leave\"` settles nothing, for a view that only watches a session someone else answers. Ignored on a terminal, where a person answers." },
     approveSetting: { type: "string", description: "The setting that approves asks off a terminal, in the host's own words, which the view names when it settles one: `approveDefault: \"approve\"` by default; a host CLI passes its flag (the bin passes `--approve-default approve`)." },
+    bell: { type: "boolean", description: "Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default." },
     canAnswer: { type: "boolean", description: "Whether a person can answer prompts with the keyboard. Off a terminal it is `false` and the view is read-only. When omitted, Ink's own reading is used (stdin supports raw mode); `runInTerminal` passes the fuller rule, which also asks whether the screen is live (`terminalMode`)." },
     composer: { type: "ComposerExtensions", description: "The host's slash commands, completions and prompt history for the composer." },
+    finalizing: { type: "boolean", description: "Finish the live transcript and suspend input before the host clears the frame." },
     leaveHint: { type: "string", description: "How to come back to the session, in the host's words, said when the person presses Ctrl+C to leave: the CLI's \"Come back with `stigmer resume ses_…`\". Omitted, the leave line says only that the agent keeps working." },
     live: { type: "boolean", description: "Whether the screen redraws in place (`terminalMode`'s `live`). Off, Ink writes one final frame, and the thread renders whole inside it, once and in order. Defaults to `true`; `runInTerminal` and the bin pass it." },
     mode: { type: "InteractionMode", description: "Initial interaction mode for follow-up runs.  - `\"agent\"` (default): full tool access. - `\"plan\"`: read-only analysis, no file mutations.  The user can toggle between modes with Ctrl+T during the session. This prop sets the initial value; subsequent toggles are managed as local state." },
+    onLeave: { type: "() => void", description: "Invoked when the person leaves. Defaults to exiting Ink." },
     onTurnEnd: { type: "(turn: Turn, context: TurnEndContext) => void", description: "Called once for each turn the view sees end (its status says it ended), including turns already ended when it loads the session, which `context.atLoad` marks; a host that waits for one run filters by `turn.runId`. `context.note` writes a line in the thread, as a slash command's `note` does, so a host says what it did without writing under the view's frame." },
     org: { type: "string", description: "Organization slug for creating follow-up runs.", required: true },
     sessionId: { type: "string", description: "Session ID to display and converse in.", required: true },

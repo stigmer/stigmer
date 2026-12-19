@@ -203,15 +203,16 @@ export function LicenseIssueForm({
 
   return (
     <form
-      className={cn("stg:max-w-xl stg:space-y-5", className)}
+      className={cn("stg:max-w-xl stg:flex stg:flex-col stg:gap-5", className)}
       onSubmit={handleSubmit}
       noValidate
       aria-labelledby={`${ids}-title`}
     >
-      <div className="stg:space-y-2">
+      <div className="stg:flex stg:flex-col stg:gap-2">
         <Button
           variant="ghost"
           size="xs"
+          className="stg:self-start"
           icon={<ArrowLeft className="stg:size-3.5" aria-hidden="true" />}
           onClick={onCancel}
           disabled={isSubmitting}
@@ -312,7 +313,7 @@ export function LicenseIssueForm({
             {matches.length > 0 && (
               <div
                 role="status"
-                className="stg:space-y-1.5 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2"
+                className="stg:flex stg:flex-col stg:gap-1.5 stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-2"
               >
                 <p className="stg:text-xs stg:text-foreground">
                   {matches.length === 1
@@ -465,7 +466,7 @@ export function LicenseIssueForm({
       {/* The last check before an irreversible act: the whole license, restated. */}
       <section
         aria-label="What will be issued"
-        className="stg:space-y-1 stg:rounded-lg stg:border stg:border-border stg:bg-muted-subtle stg:p-4"
+        className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:bg-muted-subtle stg:p-4"
       >
         {previewName ? (
           <>
@@ -495,7 +496,7 @@ export function LicenseIssueForm({
       </section>
 
       {attempted && unmappedViolations.length > 0 && (
-        <ul className={cn(UNSTYLED_LIST, "stg:space-y-1")} role="alert">
+        <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1")} role="alert">
           {unmappedViolations.map((v) => (
             <li key={`${pathToString(v.field)}:${v.ruleId}`} className="stg:text-xs stg:text-destructive">
               {v.message}
@@ -524,7 +525,7 @@ export function LicenseIssueForm({
 function FormSection({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section
-      className={cn(cardClasses(), "stg:space-y-3")}
+      className={cn(cardClasses(), "stg:flex stg:flex-col stg:gap-3")}
       aria-label={title}
     >
       <h4 className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">{title}</h4>

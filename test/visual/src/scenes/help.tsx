@@ -14,10 +14,11 @@ import {
 } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { ErrorMessage } from "@stigmer/react-sdk";
 import { HelpLink, UserMenu, WorkspaceSidebar } from "@stigmer/react-sdk/console";
+import { HELP_EXAMPLE } from "../docs-examples.ts";
 import type { Drawing } from "./drawing.ts";
 
-/** A self-hosting company's help: its own words and its own desk. */
-const COMPANY_HELP = { url: "https://support.example.com/stigmer", label: "Ask IT on Slack" };
+/** A self-hosting company's help: its own words and its own desk, as the operations page's `.env` sets them. */
+const COMPANY_HELP = { url: HELP_EXAMPLE.url, label: HELP_EXAMPLE.label };
 
 const UNAVAILABLE = new ConnectError("the agent store did not answer", Code.Unavailable);
 
@@ -37,7 +38,16 @@ function serverAnnouncing(help: typeof COMPANY_HELP | undefined) {
   };
 }
 
-function HelpScene() {
+/** Three conversations the sidebar's Recents list, one each from minutes, hours and days ago. */
+const RECENTS = {
+  entries: [
+    { id: "ses_1", subject: "Why were fourteen invoices a cent off?", updatedAt: new Date("2026-11-14T09:52:00Z") },
+    { id: "ses_2", subject: "Check last month's credit notes", updatedAt: new Date("2026-11-14T07:10:00Z") },
+    { id: "ses_3", subject: "Draft the reply to the supplier about the late shipment", updatedAt: new Date("2026-11-11T16:30:00Z") },
+  ],
+};
+
+function HelpScene({ recents = { entries: [] } }: { readonly recents?: typeof RECENTS | { readonly entries: readonly [] } }) {
   return (
     <div style={{ display: "flex", gap: "var(--stgm-space-6, 24px)", alignItems: "stretch", minHeight: 480 }}>
       <div style={{ width: 240, flex: "none", display: "flex" }}>
@@ -49,7 +59,7 @@ function HelpScene() {
               {children}
             </a>
           )}
-          recentActivity={{ entries: [] }}
+          recentActivity={recents}
           footer={
             <>
               <HelpLink variant="row" />
@@ -69,6 +79,14 @@ function HelpScene() {
 /** The sidebar's foot and a failure note, on a server that names where to ask. */
 export function helpScene(): Drawing {
   return { render: () => <HelpScene />, routes: serverAnnouncing(COMPANY_HELP), showHelpLink: true };
+}
+
+/**
+ * The sidebar with conversations under Recents: each row's subject and, on
+ * its right, when it last moved ("8m", "3h", "3d"), on the type scale.
+ */
+export function sidebarRecentsScene(): Drawing {
+  return { render: () => <HelpScene recents={RECENTS} />, routes: serverAnnouncing(COMPANY_HELP), showHelpLink: true };
 }
 
 /** The same, on a server that names nowhere: no row, no line. */

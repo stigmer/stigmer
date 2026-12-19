@@ -18,7 +18,10 @@
 // version of its own. The build's
 // own pack check (npm keeps every staged file, dot-folders included) runs in
 // beforeAll, so a file npm would drop fails this suite. The guide's last
-// step names a console address, so the page it names must exist.
+// step names a console address, so the page it names must exist. Its step 0
+// brings an older installed plugin up to the release as it does the command
+// line (the update lines themselves are held across the guide, the README
+// and the docs by test/install/coding-agent-plugin-install.test.mjs).
 
 import { cpSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -233,6 +236,44 @@ describe("the guide", () => {
     expect(guide).toContain("Once the env\n  file holds a key, never open, read or print it");
   });
 
+  it("updates an older command line before anything else, in the front door's words, naming the Node.js versions it runs on", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const frontDoor = files.get("skills/stigmer/SKILL.md") ?? "";
+    const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
+    expect(step0).toContain("compare it with `npm view @stigmer/cli version`");
+    for (const line of ["`brew upgrade stigmer/tap/stigmer`", "`npm install -g @stigmer/cli@latest`"]) {
+      expect(step0).toContain(line);
+      expect(frontDoor).toContain(line);
+    }
+    // The words name the versions the CLI's package accepts.
+    const cli = JSON.parse(readFileSync(join(root, "..", "client-apps", "cli", "package.json"), "utf8")) as { engines: { node: string } };
+    expect(cli.engines.node).toBe(">=22.19.0 <23 || >=24");
+    expect(step0).toContain("Node.js 22 (22.19 or newer) or Node.js 24 or\nnewer");
+  });
+
+  it("brings an older installed plugin up to the release, after reading each tool's own version, and tells rather than asks (stigmer#3682)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
+    const plugin = step0.slice(step0.indexOf("Then the plugin"));
+    // Each tool's installed version, read where that tool keeps it.
+    expect(plugin).toContain("`claude plugin list --json`, the `version` of the entry whose\n  `id` is `stigmer@stigmer`");
+    expect(plugin).toContain("`codex plugin list --json`, the `version` of the `installed` entry\n  whose `pluginId` is `stigmer@stigmer`");
+    expect(plugin).toContain("`~/.cursor/plugins/local/stigmer/.cursor-plugin/plugin.json`");
+    // The same newest release as the command line's: the plugin carries its version.
+    expect(plugin).toContain("compare it with the same\n`npm view @stigmer/cli version`");
+    // Older: said in one line, then updated as this step's own act, with no question.
+    expect(plugin).toContain("When it is older, say so in one line");
+    expect(plugin).toContain("This update is this step's own, like the command line's");
+    expect(plugin).toContain("so don't ask first");
+    // The repository can lag a release by hours: the update that changes nothing is met in words.
+    expect(plugin).toContain("When it is still older, say in one line that the\nplugin's update follows a release within a few hours");
+    // A read that finds nothing, or fails (the eval bank runs the plugin from a folder), is today's install question.
+    const install = plugin.indexOf("When there is no plugin, or the read fails, it isn't here.");
+    expect(install).toBeGreaterThan(plugin.indexOf("When it is older"));
+    expect(plugin.indexOf("Install it?")).toBeGreaterThan(install);
+    expect(plugin).toContain("a plugin installed or updated now serves your tool\nfrom its next session");
+  });
+
   it("passes on the help line the command line prints, in the words it prints it", () => {
     const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
     expect(guide).toContain("a `Stuck? …` line");
@@ -284,6 +325,48 @@ describe("the guide", () => {
     expect(path).toBe("/settings/bring-others-in");
     const page = join(root, "..", "client-apps", "web", "src", "app", ...(path ?? "").split("/").filter(Boolean), "page.tsx");
     expect(statSync(page).isFile()).toBe(true);
+  });
+
+  it("says where the model key goes once, in step 1, and stays quiet when no key will be asked for (stigmer#3633)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step1 = guide.slice(guide.indexOf("## 1."), guide.indexOf("## 2."));
+    expect(step1).toContain("You'll paste your model key once, at the end,\nin a page I open, never here.");
+    // Silent where step 6 will ask nothing: a ready provider, runners with their own keys, a piped key.
+    expect(step1).toContain("Say nothing about the key when\na provider is ready, when it reads \"not known\"");
+    expect(step1).toContain("`ANTHROPIC_API_KEY`");
+  });
+
+  it("asks for the model key last, once, and on \"skip\" leaves out the run and says what is left (stigmer#3633)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step6 = guide.slice(guide.indexOf("## 6."), guide.indexOf("## 7."));
+    expect(step6).toContain("this is the only\nstep that asks for it");
+    expect(step6).toContain('Say "done" and I\'ll test it, or\n"skip" to finish now.');
+    const skip = step6.slice(step6.indexOf('- **"skip"**'), step6.indexOf("The key is checked"));
+    expect(skip).toContain("leave out step 7");
+    expect(skip).toContain("Then go to step 8.");
+    // What is left is named for the person, not run: no ndjson run line, which is step 7's.
+    expect(skip).not.toContain("-o ndjson");
+    expect(skip).toContain("`stigmer run <slug> -m");
+    // Every earlier step leaves the key alone: no key is set before step 6.
+    expect(guide.slice(0, guide.indexOf("## 6.")).match(/stigmer provider-key set|stigmer setup --api-key/g)).toBeNull();
+  });
+
+  it("tells the person before Claude Code asks to turn the plugin on, and that either answer is fine (stigmer#3632)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step0 = guide.slice(guide.indexOf("## 0."), guide.indexOf("## 1."));
+    // The install's bullet: step 0's first Claude Code bullets read and update an installed plugin.
+    const install = step0.indexOf("- Claude Code: `claude plugin install");
+    const claudeCode = step0.slice(install, step0.indexOf("- Codex:", install));
+    expect(install).toBeGreaterThan(-1);
+    expect(claudeCode).toContain("ask whether to turn the plugin on");
+    expect(claudeCode).toContain("Either answer is fine: this setup doesn't need it in this session.");
+  });
+
+  it("has the app's own look set where the app is dark, since the handover writes light (stigmer#3627)", () => {
+    const guide = files.get("skills/stigmer-setup/SKILL.md") ?? "";
+    const step4 = guide.slice(guide.indexOf("## 4."), guide.indexOf("## 5."));
+    expect(step4).toContain('The handover writes `colorMode="light"`');
+    expect(step4).toContain("when the app has a dark\n   theme");
   });
 });
 

@@ -153,7 +153,7 @@ const SELF_HOSTED_PLANS: readonly Plan[] = [
     ],
     cta: {
       label: "Self-host",
-      href: "/docs/guides/self-hosting/overview",
+      href: "/docs/guides/self-hosting",
       internal: true,
     },
   },

@@ -20,9 +20,13 @@
  * is a heuristic over the entry's JSON documents (any `mcpServers` map whose
  * members carry `auth`), stated as such: the dialect keeps the map either
  * inline in the manifest or in a file the manifest names.
+ *
+ * Which marketplace file is read is the pin file's word, not the reader's
+ * precedence: the reader is shown the tree without the other dialects'
+ * files, and a tree without the named one is refused.
  */
 
-import { readMarketplace, type MarketplaceFinding, type PluginFinding, type PluginVariable } from "@stigmer/plugin-package";
+import { MARKETPLACE_LOCATIONS, readMarketplace, type MarketplaceFinding, type PluginFinding, type PluginVariable } from "@stigmer/plugin-package";
 import { preparePluginFromTree } from "@stigmer/plugin-package/client";
 
 import { asPluginFiles, type DirectoryListing, subtree } from "../lib/candidates.js";
@@ -128,7 +132,7 @@ export class MarketplaceRefusedError extends Error {
 
 /** Read every entry of a checked-out vendor tree. */
 export async function readCatalogue(source: AuditSource, tree: CheckedOutTree, listing: DirectoryListing): Promise<CatalogueFacts> {
-  const outcome = readMarketplace(asPluginFiles(listing));
+  const outcome = readMarketplace(asPluginFiles(withOnlyMarketplace(source, listing)));
   if (!outcome.ok) throw new MarketplaceRefusedError(source, outcome.errors.map(render));
 
   const rootLicence = findLicence(listing, "");
@@ -161,6 +165,20 @@ export async function readCatalogue(source: AuditSource, tree: CheckedOutTree, l
     })),
     rootLicence,
   };
+}
+
+/**
+ * The listing with the source's named marketplace file as its only one, so
+ * the reader's precedence over several has nothing to choose between.
+ * Refuses when the named file is not there: another list is other plugins.
+ */
+function withOnlyMarketplace(source: AuditSource, listing: DirectoryListing): DirectoryListing {
+  if (!listing.candidates.some((candidate) => candidate.path === source.marketplace)) {
+    const message = `vendor.json names '${source.marketplace}' as its marketplace file, and the repository no longer carries it`;
+    throw new MarketplaceRefusedError(source, [{ kind: "marketplace-not-found", message }]);
+  }
+  const others = new Set<string>(Object.values(MARKETPLACE_LOCATIONS).filter((path) => path !== source.marketplace));
+  return { candidates: listing.candidates.filter((candidate) => !others.has(candidate.path)), read: listing.read };
 }
 
 async function readEntry(listing: DirectoryListing): Promise<EntryRead> {

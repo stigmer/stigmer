@@ -38,6 +38,7 @@ export interface WireCheckpointRow {
 
 export interface WireWriteRow {
   readonly taskId: string;
+  readonly idx: number;
   readonly channel: string;
   readonly type: string | null;
   readonly value: string;
@@ -103,14 +104,14 @@ function fromWireRow(row: WireCheckpointRow): CheckpointRow {
 function toWireStored(stored: StoredCheckpoint): WireStoredCheckpoint {
   return {
     row: toWireRow(stored.row),
-    writes: stored.writes.map((w) => ({ taskId: w.task_id, channel: w.channel, type: w.type, value: b64(w.value) })),
+    writes: stored.writes.map((w) => ({ taskId: w.task_id, idx: w.idx, channel: w.channel, type: w.type, value: b64(w.value) })),
   };
 }
 
 function fromWireStored(stored: WireStoredCheckpoint): StoredCheckpoint {
   return {
     row: fromWireRow(stored.row),
-    writes: stored.writes.map((w) => ({ task_id: w.taskId, channel: w.channel, type: w.type, value: bytes(w.value) })),
+    writes: stored.writes.map((w) => ({ task_id: w.taskId, idx: w.idx, channel: w.channel, type: w.type, value: bytes(w.value) })),
   };
 }
 

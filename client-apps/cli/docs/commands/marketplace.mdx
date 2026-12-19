@@ -27,6 +27,9 @@ stigmer marketplace add ./my-plugins
 # Record it under a name of your own
 stigmer marketplace add acme/agent-plugins --name acme
 
+# Read one of several plugin lists a repository carries
+stigmer marketplace add cursor/plugins --file .cursor-plugin/marketplace.json
+
 # See what is configured, and what one offers
 stigmer marketplace list
 stigmer marketplace show acme-plugins
@@ -60,6 +63,16 @@ the first install.
 
 A GitHub source is read at the repository root, where the marketplace file
 lives in every dialect. Private repositories are not supported.
+
+### Several plugin lists
+
+A repository can carry one marketplace file per client. When they offer
+different plugins, `add` lists each with the number of plugins it offers and
+asks which one to read; without a terminal, or with `--json`, it stops and
+names them, and `--file` picks one. The choice is recorded as `file` beside the
+source, and every later `show` and `install` reads that file. When the lists
+offer the same plugins there is nothing to choose. `show` names any list a
+source recorded without a choice is not reading.
 
 ### Names
 

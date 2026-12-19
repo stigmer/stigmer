@@ -53,6 +53,7 @@ import type { SessionAudience } from "../session/audience.js";
 import type { SessionInspectorProps } from "../session/inspector/SessionInspector.js";
 import { NewSessionViewer } from "../session/NewSessionViewer.js";
 import { AgentChatSetupError } from "./setup-error.js";
+import { agentHoursUsedUp, providerKeyRequired } from "../billing/refusals.js";
 import type { SessionRunConfig } from "../session/run-config.js";
 import type { OnCustomToolUse } from "../session/useCustomToolUseCallback.js";
 import {
@@ -209,6 +210,53 @@ export interface AgentChatProps {
    */
   readonly showInteractionModePicker?: boolean;
   /**
+   * Whether the composer offers the agent's folders and repositories, on the
+   * first message and on every reply, when the agent has a computer. Your
+   * users have them by default; `false` hides them, for a host that wants a
+   * bare chat. A chat-link guest never has them.
+   * @default true
+   */
+  readonly enableWorkspace?: boolean;
+  /**
+   * Whether your users can give the agent files: attach, paste and drop, on
+   * the first message and on every reply. Your users can by default; `false`
+   * hides the attach button and ignores a pasted or dropped file, for a host
+   * that wants a bare chat. A chat-link guest never can.
+   * @default true
+   */
+  readonly enableFiles?: boolean;
+  /**
+   * Whether the composer's settings menu offers Run settings (how each turn
+   * runs), on the first message and on every reply. Your users have it by default; `false` hides it, for a host that
+   * wants a bare chat. The menu still opens while the agent needs your
+   * user's answers to its setup, so hiding run settings never blocks it.
+   * A chat-link guest never has it.
+   * @default true
+   */
+  readonly showRunSettings?: boolean;
+  /**
+   * Whether the conversation's summary shows above it: its title, the
+   * status pill ("Done · 7s") and the facts after it. Your users have it by
+   * default; `false` hides it, for an app whose users should see a
+   * conversation rather than a run. The thread still says when the agent is
+   * thinking or waiting for them.
+   * @default true
+   */
+  readonly showSessionSummary?: boolean;
+  /**
+   * Whether the chat offers a download of the whole conversation. Your users
+   * have it by default; `false` hides it.
+   * @default true
+   */
+  readonly transcriptExport?: boolean;
+  /**
+   * Whether a finished answer is followed by "How it got there", the line
+   * that opens to the steps it took (the tools it called). Your users have
+   * it by default; `false` hides the line. Your own tool cards still show.
+   * @default true
+   */
+  readonly showWorkingSteps?: boolean;
+  /**
    * Called when the chat could not do what the person asked, with words for
    * you (the developer) and the error:
    *
@@ -267,6 +315,12 @@ export function AgentChat({
   toolTokens,
   showModelSelector,
   showInteractionModePicker,
+  enableWorkspace,
+  enableFiles,
+  showRunSettings,
+  showSessionSummary,
+  transcriptExport,
+  showWorkingSteps,
   onError,
   className,
 }: AgentChatProps) {
@@ -326,8 +380,10 @@ export function AgentChat({
   const handleError = useCallback(
     (message: string, error: Error) => {
       // A chat that could not start already says why in its end user's
-      // words; the developer's words go to the host alone.
-      if (!(error instanceof AgentChatSetupError)) setSubmitError(message);
+      // words, and the launcher draws a refusal it explains (a missing
+      // model key, the month's agent hours) in place: the developer's
+      // words go to the host alone, so neither reads twice.
+      if (!(error instanceof AgentChatSetupError) && !shownInPlace(error)) setSubmitError(message);
       onError?.(message, error);
     },
     [onError],
@@ -350,6 +406,12 @@ export function AgentChat({
           enableGitHub={enableGitHub}
           showModelSelector={showModelSelector}
           showInteractionModePicker={showInteractionModePicker}
+          enableWorkspace={enableWorkspace}
+          enableFiles={enableFiles}
+          showRunSettings={showRunSettings}
+          showSessionSummary={showSessionSummary}
+          transcriptExport={transcriptExport}
+          showWorkingSteps={showWorkingSteps}
         />
       </ChatActivityReporterContext.Provider>
     ) : (
@@ -367,6 +429,9 @@ export function AgentChat({
         customTools={customTools}
         showModelSelector={showModelSelector}
         showInteractionModePicker={showInteractionModePicker}
+        enableWorkspace={enableWorkspace}
+        enableFiles={enableFiles}
+        showRunSettings={showRunSettings}
         // A panel or popup never takes focus from the host's page by itself.
         autoFocus={variant === "page"}
         onSessionCreated={handleCreated}
@@ -693,4 +758,9 @@ function LauncherIcon({ icon }: { readonly icon: LauncherView["icon"] }) {
     case "chat":
       return <MessageCircle className="stg:size-4.5 stg:shrink-0" aria-hidden="true" />;
   }
+}
+
+/** Whether the launcher draws this refusal in place, with its own notice, so the line under the box would repeat it. */
+function shownInPlace(error: Error): boolean {
+  return providerKeyRequired(error) !== null || agentHoursUsedUp(error) !== null;
 }

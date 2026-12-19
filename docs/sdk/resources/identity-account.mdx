@@ -456,7 +456,8 @@ resource.metadata.id names the identity account; apply finds one by slug. The sl
 
 An update is refused with ABORTED carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
-- ETAG_MISMATCH — resource.metadata.etag is set and the identity account changed since that etag was read: read it again and make the change again. No metadata. - WRITE_CONFLICT — the identity account kept changing while the update was being saved: try again. No metadata.
+- ETAG_MISMATCH — resource.metadata.etag is set and the identity account changed since that etag was read: read it again and make the change again. No metadata.
+- WRITE_CONFLICT — the identity account kept changing while the update was being saved: try again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">

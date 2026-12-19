@@ -8,8 +8,8 @@
  * failure, never prose, because the skill's copy is byte-pinned wire
  * contract and a plugin's names a different document.
  *
- * Proven by __tests__/inflate.test.ts and, through composition, by the
- * skill gate's zip-gate.test.ts.
+ * Proven by __tests__/archive.test.ts (`inflateEntry`) and, through
+ * composition, by the skill gate's zip-gate.test.ts.
  */
 import { inflateRawSync } from "node:zlib";
 

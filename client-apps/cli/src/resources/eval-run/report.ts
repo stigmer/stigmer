@@ -10,8 +10,13 @@
 // did), then the summary table (`CASE WITH W/OUT Δ PASS^k RUNS COST NOTES`
 // when the eval run compares a plugin, else `SCORE PASS%`), then the line
 // `N case(s) · mean Δ +0.67 · 74s · $0.41`. Stigmer adds the `PASS^k`
-// column (every try passed) and lists the cases it did not run with the
-// feature named.
+// column (every try passed; "—" while no try of the case has finished, so
+// a case not run yet never reads as failed) and lists the cases it did not
+// run with the feature named. NOTES says why a case failed first, the
+// server's reading of its first failing check (EvalRunTry.failure), then an
+// error, an abort or a not-graded reason, else the case's own notes, and
+// "no try finished yet" for a case still waiting ("not run: no try
+// finished" once the eval run has ended without one).
 //
 // An eval run's cases are grouped by the plugin they come from, so the
 // table is one block per plugin and target, headed by what ran: the
@@ -20,11 +25,12 @@
 // each case ran with and without), and the target, so two versions'
 // outputs read side by side. A plugin none of whose cases ran (not
 // selected, or no cases at the version a try loads) is a block of its own
-// heading and its reason. An Eval whose cases ran on the agent follows the
-// plugins, one block of its own per target, headed `eval <slug>@<digest>`.
-// On an eval run about an agent a progress line names its case as
-// `<plugin>/<case>` or `<eval>/<case>`, since two sources may each have a
-// case of one name; about a plugin, by its name alone, as the format does.
+// heading and its reason. The agent's own cases (its evals), when they
+// ran, follow the plugins, one block of their own per target, headed
+// `this agent's cases@<digest>`. On an eval run about an agent a progress
+// line names its case as `<plugin>/<case>`, or `evals/<case>` for one of
+// the agent's own, since two sources may each have a case of one name;
+// about a plugin, by its name alone, as the format does.
 //
 // The exit code is the format's: 0 when every case that ran reached the
 // threshold and every case file loaded; 1 for a case below it, a load
@@ -144,7 +150,7 @@ export function renderEvalTables(evalRun: EvalRun, subjectSlug: string, stream: 
       continue;
     }
     blocks.push(
-      ...renderCaseBlocks(group.cases, evalRun.spec?.targets ?? [], oneArm, (target) => `${head} · ${target}`, width),
+      ...renderCaseBlocks(group.cases, evalRun.spec?.targets ?? [], oneArm, (target) => `${head} · ${target}`, width, isSettled(evalRun)),
     );
   }
   return blocks.join("\n");
@@ -161,6 +167,7 @@ function renderCaseBlocks(
   oneArm: boolean,
   heading: (target: string) => string,
   width: number | undefined,
+  settled: boolean,
 ): string[] {
   const cases = allCases.filter((evalCase) => evalCase.notRunReason === "");
   const blocks: string[] = [];
@@ -168,7 +175,7 @@ function renderCaseBlocks(
     const rows = cases.flatMap((evalCase) => {
       const result = evalCase.targets.find((candidate) => targetLabel(candidate.target) === label);
       if (result === undefined || result.notRunReason !== "") return [];
-      return [oneArm ? oneArmRow(evalCase, result) : twoArmRow(evalCase, result)];
+      return [oneArm ? oneArmRow(evalCase, result, settled) : twoArmRow(evalCase, result, settled)];
     });
     if (rows.length === 0) continue;
     const headers = oneArm
@@ -347,7 +354,7 @@ export function isSettled(evaluation: { readonly status?: Pick<EvalProgress, "ph
   }
 }
 
-/** One source of an eval run's cases as the report shows it: a plugin, or an Eval. */
+/** One source of an eval run's cases as the report shows it: a plugin, or the agent's own evals. */
 interface CaseGroup {
   readonly heading: string;
   readonly notRunReason: string;
@@ -356,10 +363,11 @@ interface CaseGroup {
 }
 
 /**
- * The plugins of the eval run, in its order, then its Evals: each headed
- * by its slug and short version (a plugin marked `compared` on an eval run
- * about an agent, an Eval as `eval <slug>`), its cases named
- * `<source>/<case>` on an eval run about an agent and keyed by its id.
+ * The plugins of the eval run, in its order, then the agent's own cases:
+ * each headed by its name and short version (a plugin by its slug, marked
+ * `compared` on an eval run about an agent; the agent's own as `this
+ * agent's cases`), its cases named `<plugin>/<case>` or `evals/<case>` on
+ * an eval run about an agent and keyed by its id.
  */
 function groupsOf(evalRun: EvalRun): CaseGroup[] {
   const onAgent = isAboutAgent(evalRun);
@@ -370,13 +378,16 @@ function groupsOf(evalRun: EvalRun): CaseGroup[] {
     scope: { key: `${plugin.pluginId}|`, name: onAgent ? `${oneLine(plugin.pluginSlug)}/` : "" },
   }));
   const evals = (evalRun.status?.evals ?? []).map((evalBlock) => ({
-    heading: `eval ${headingOf(oneLine(evalBlock.evalSlug), evalBlock.evalDigest)}`,
+    heading: headingOf(AGENT_CASES, evalBlock.evalDigest),
     notRunReason: evalBlock.notRunReason,
     cases: evalBlock.cases,
-    scope: { key: `${evalBlock.evalId}|`, name: `${oneLine(evalBlock.evalSlug)}/` },
+    scope: { key: `${evalBlock.evalId}|`, name: "evals/" },
   }));
   return [...plugins, ...evals];
 }
+
+/** What the report calls the agent's own cases, its evals. */
+const AGENT_CASES = "this agent's cases";
 
 /** Whether the eval run is about an agent. */
 function isAboutAgent(evalRun: EvalRun): boolean {
@@ -419,30 +430,30 @@ function targetLabels(specTargets: readonly EvalRunTarget[], cases: readonly Eva
   return labels;
 }
 
-function twoArmRow(evalCase: EvalRunCase, result: EvalRunCaseTarget): string[] {
+function twoArmRow(evalCase: EvalRunCase, result: EvalRunCaseTarget, settled: boolean): string[] {
   return [
     oneLine(evalCase.caseName),
     scoreCell(result.withPlugin),
     scoreCell(result.withoutPlugin),
     result.delta === undefined ? "—" : signed(result.delta),
-    result.passK ? "yes" : "no",
+    passKCell(result),
     String(triesOf(result).length),
     usd(costOf(result)),
-    notesOf(evalCase, result),
+    notesOf(evalCase, result, settled),
   ];
 }
 
-function oneArmRow(evalCase: EvalRunCase, result: EvalRunCaseTarget): string[] {
+function oneArmRow(evalCase: EvalRunCase, result: EvalRunCaseTarget, settled: boolean): string[] {
   const arm = result.withPlugin;
   const graded = arm?.gradedTries ?? 0;
   return [
     oneLine(evalCase.caseName),
     scoreCell(arm),
     graded === 0 ? "—" : `${Math.round(((arm?.perfectRuns ?? 0) / graded) * 100)}%`,
-    result.passK ? "yes" : "no",
+    passKCell(result),
     String(triesOf(result).length),
     usd(costOf(result)),
-    notesOf(evalCase, result),
+    notesOf(evalCase, result, settled),
   ];
 }
 
@@ -461,10 +472,23 @@ function abortedText(aborted: NonNullable<EvalRunTry["aborted"]>): string {
   return `aborted by ${aborted.server}.${aborted.tool}: ${aborted.reason}`;
 }
 
-/** The with-arm's first error, abort or not-graded reason, else the case's own notes. */
-function notesOf(evalCase: EvalRunCase, result: EvalRunCaseTarget): string {
+/** Whether every try passed: "—" until one of the case's tries has finished, which no score says yet. */
+function passKCell(result: EvalRunCaseTarget): string {
+  if (!triesOf(result).some(isFinished)) return "—";
+  return result.passK ? "yes" : "no";
+}
+
+/**
+ * The with-arm's first failure, error, abort or not-graded reason, else the
+ * case's own notes. A case no try finished says so, as still to come while
+ * the eval run goes on and as never run once it has ended (a cancel or the
+ * spending limit leaves tries waiting).
+ */
+function notesOf(evalCase: EvalRunCase, result: EvalRunCaseTarget, settled: boolean): string {
   const tries = result.withPlugin?.tries ?? [];
-  const error = tries.find((attempt) => attempt.error !== "")?.error;
+  if (!triesOf(result).some(isFinished)) return settled ? NO_TRY_FINISHED_ENDED : NO_TRY_FINISHED;
+  const failure = tries.find((attempt) => attempt.failure !== "")?.failure;
+  const error = failure ?? tries.find((attempt) => attempt.error !== "")?.error;
   const aborted = tries.find((attempt) => attempt.aborted !== undefined)?.aborted;
   const notGraded = tries.find((attempt) => attempt.notGradedReason !== "")?.notGradedReason;
   const note =
@@ -477,6 +501,12 @@ function notesOf(evalCase: EvalRunCase, result: EvalRunCaseTarget): string {
   const line = oneLine(note);
   return line.length > MAX_NOTE ? `${line.slice(0, MAX_NOTE - 1)}…` : line;
 }
+
+/** NOTES for a case whose tries are all still waiting or running. */
+const NO_TRY_FINISHED = "no try finished yet";
+
+/** NOTES for a case none of whose tries finished before the eval run ended. */
+const NO_TRY_FINISHED_ENDED = "not run: no try finished";
 
 function armsOf(result: EvalRunCaseTarget): [string, readonly EvalRunTry[]][] {
   const arms: [string, readonly EvalRunTry[]][] = [["with", result.withPlugin?.tries ?? []]];

@@ -11,6 +11,7 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -49,8 +50,8 @@ import {
 } from "@stigmer/react-sdk/console";
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { DATA_ANALYST, DATA_SCIENCE, VARIANCE_REPORT_SKILL, VARIANCE_REPORTER, varianceRoutine } from "../docs-fixtures.ts";
-import { ACCOUNT, LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
+import { DATA_ANALYST, DATA_SCIENCE, MY_FIRST_AGENT, VARIANCE_REPORT_SKILL, VARIANCE_REPORTER, varianceRoutine } from "../docs-fixtures.ts";
+import { ACCOUNT, LEDGER_AGENT, nameTakenRefusal, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
 
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
@@ -173,14 +174,17 @@ interface LibraryData {
   readonly loading?: boolean;
   /** A plugin of the uploaded one's name the organization already holds (another version); none when absent. */
   readonly installedPlugin?: Plugin;
+  /** The organization's agents, in place of the gallery's five; the list and the Library's count both read them. */
+  readonly agents?: readonly Agent[];
 }
 
 /** The calls the Library's pages make, answered from `data`. */
 function libraryRoutes(data: LibraryData) {
   const list = <T,>(entries: readonly T[]) => (data.failed ? down : data.loading ? NEVER : () => ({ entries: data.empty ? [] : [...entries], nextPageToken: "" }));
+  const agents = data.agents ?? AGENTS;
   const counts: Record<string, number> = data.empty
     ? {}
-    : { [ApiResourceKind[ApiResourceKind.agent]]: AGENTS.length, [ApiResourceKind[ApiResourceKind.skill]]: SKILLS.length, [ApiResourceKind[ApiResourceKind.plugin]]: PLUGINS.length };
+    : { [ApiResourceKind[ApiResourceKind.agent]]: agents.length, [ApiResourceKind[ApiResourceKind.skill]]: SKILLS.length, [ApiResourceKind[ApiResourceKind.plugin]]: PLUGINS.length };
   return (router: ConnectRouter) => {
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -188,7 +192,7 @@ function libraryRoutes(data: LibraryData) {
       checkMyPermission: (input) => ({ isAuthorized: !data.member || input.relation === "can_create_file" || input.relation === "can_view" }),
     });
     router.service(PlatformQueryController, { getServerInfo: () => ({}) });
-    router.service(AgentQueryController, { list: list(AGENTS) });
+    router.service(AgentQueryController, { list: list(agents) });
     router.service(SkillQueryController, { list: list(SKILLS) });
     router.service(PluginQueryController, {
       list: list(PLUGINS),
@@ -245,6 +249,19 @@ export function libraryListScene(kind: LibraryKind, state: LibraryListState): Dr
   };
 }
 
+/**
+ * The Agents list as a self-hosting reader finds it after the page's first
+ * run: their one Agent, `my-first-agent`, in an organization that holds
+ * nothing else yet.
+ */
+export function libraryFirstAgentScene(): Drawing {
+  return {
+    inOrganization: true,
+    routes: libraryRoutes({ agents: [MY_FIRST_AGENT] }),
+    render: () => <ListPage kind="agents" />,
+  };
+}
+
 /** The Library's landing: for an owner, for a member, or with its counts failed. */
 export function libraryLandingScene(state: "owner" | "member" | "failed"): Drawing {
   return {
@@ -263,27 +280,34 @@ function AgentNewPage({ member }: { readonly member: boolean }): ReactElement {
   const [wizard, setWizard] = useState(false);
   if (member) return <AgentCreationDenied />;
   return wizard ? (
-    <AgentCreationWizard org={ORG_SLUG} onComplete={stay} onCancel={() => setWizard(false)} />
+    <AgentCreationWizard
+      org={ORG_SLUG}
+      agentHref={({ org, slug }) => `/library/agents/${org}/${slug}`}
+      onComplete={stay}
+      onCancel={() => setWizard(false)}
+    />
   ) : (
     <CreationPicker resourceLabel="agent" templates={AGENT_TEMPLATES} onSelect={() => setWizard(true)} showHeading={false} />
   );
 }
 
-/** How the wizard's create is answered: not at all (still creating), or refused. */
-export type AgentCreate = "creating" | "refused";
+/** How the wizard's create is answered: not at all (still creating), refused, or refused because the name is taken. */
+export type AgentCreate = "creating" | "refused" | "taken";
 
 /** The console's New agent page, as the Library frames it; with `create`, the wizard's Create agent answered so. */
 export function agentNewScene(member = false, create?: AgentCreate): Drawing {
   const library = libraryRoutes({ member });
   return {
     inOrganization: true,
-    uncounted: create === "creating" ? ["apply"] : undefined,
+    uncounted: create === "creating" ? ["create"] : undefined,
     routes: (router) => {
       library(router);
       router.service(AgentCommandController, {
-        apply: () => {
+        create: () => {
           if (create === "creating") return new Promise<never>(() => {});
-          throw new ConnectError(`an agent with the slug variance-reporter already exists in ${ORG_SLUG}`, Code.AlreadyExists);
+          if (create === "taken") throw nameTakenRefusal("Agent", "variance-reporter", "agt_00000000000000000000000001");
+          // The organization stopped letting this person create agents while they filled the wizard in.
+          throw new ConnectError("unauthorized to create agent in this organization", Code.PermissionDenied);
         },
       });
     },

@@ -1,0 +1,18 @@
+⚠ Plugin 'thermos' is valid with 1 warning
+
+Plugin:
+  Name         thermos
+  Version      1.2.0
+  Format       Cursor plugin
+  Manifests    .cursor-plugin/plugin.json
+  Files        7 read, 1 excluded by ignore rules
+
+Installs:
+  Skills         2: code-review, triage
+  MCP servers    1: github (http)
+  Subagents      1: reviewer
+  Hooks          none
+  Variables      1: GITHUB_TOKEN
+
+Warnings:
+  - subagent 'reviewer' in 'agents/reviewer.md' names model 'grok-4.6', which is not a model alias Stigmer knows; the subagent runs on it only where the conversation's harness lists it as a model, else on the conversation's model

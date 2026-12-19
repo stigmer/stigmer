@@ -51,8 +51,7 @@ function helpOf(cmd: Command): string {
 }
 
 // Each test builds the program and walks it itself, rather than once at
-// import, so a broken walker fails the test that reads it (and a mutation
-// sweep can tell which test that is).
+// import, so a broken walker fails the test that reads it.
 
 describe("CLI-10 help groups commands and gives an example for each", () => {
   it("puts every visible top-level command in one of the six groups", () => {

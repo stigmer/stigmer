@@ -18,24 +18,28 @@
  *    reads a refusal by the agent's lists.
  *  - Inside a sub-agent, the worker's call to an unbound name is one failed
  *    row in its own transcript.
- *  - In plan mode `execute` is still bound (deepagents only hides it from
- *    the model), so a call to it runs deepagents' tool and its row settles
- *    with deepagents' own answer; it is not this case. Pinned under
- *    auto-approve-all: with the gate installed the call is held for
- *    approval like any shell call, before the tool would answer
- *    (stigmer#3541).
- *
- * `delete` is pinned on a real graph instead
- * (`middleware/__tests__/unbound-tool.test.ts`): the scripted model here is
- * not one of the provider classes Stigmer's deepagents profile is registered
- * for (`deepagents-profiles.ts`), so this driver's graph still binds the
- * `delete` that production's never builds (stigmer#3540).
+ *  - A call to `execute` on a graph whose backend runs no commands (plan
+ *    mode, a conversation without a computer) is refused as unbound, though
+ *    deepagents builds the tool there and only hides it from the model: one
+ *    failed row with the unbound message, no card, and the turn completes.
+ *    It holds with the gate installed, where the call was held for approval
+ *    of a command that could only answer "execution not available", and
+ *    under auto-approve-all (stigmer#3541).
+ *  - `delete`, which Stigmer's deepagents profile leaves unbuilt, is never
+ *    offered to this driver's model and a call to it is refused as unbound,
+ *    as on production's graph: the scripted model states the build's
+ *    `provider:model` name, so the profile resolves here too
+ *    (`scripted-model-module.ts`, stigmer#3540).
+ *  - A saved sub-agent's graph, whose model comes through the same seam
+ *    (`modelFactory`), resolves the profile too: its worker is offered no
+ *    `delete` either.
  */
 
 import { mkdirSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ToolMessage, type BaseMessage } from "@langchain/core/messages";
 import { InteractionMode, RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { foldSession, turnOf, type ToolUse } from "@stigmer/session-log";
 
 vi.mock("../../../../shared/model-client.js", async () =>
@@ -196,20 +200,108 @@ describe("ExecuteDeepAgent hermetic — a call to a tool the graph does not have
     expect(subRows[0]!.approvalPolicySource).toBe(ApprovalPolicySource.UNSPECIFIED);
   });
 
-  it("in plan mode, execute is still bound: deepagents' own tool answers it and its row settles", async () => {
-    const call: ScriptedToolCall = { id: "call-hermetic-plan-exec-0001", name: "execute", args: { command: "echo hi" } };
-    const record = deepAgentExecutionRecord({ message: "Run it.", autoApproveAll: true });
-    record.execution.spec!.interactionMode = InteractionMode.PLAN;
+  /** Plays one `execute` call and the reply after it, on a graph whose backend runs no commands. */
+  async function playExecute(record: ExecutionRecord): Promise<{ read: string | undefined; boundNames: readonly string[] }> {
+    const call: ScriptedToolCall = { id: "call-hermetic-hidden-exec-0001", name: "execute", args: { command: "echo hi" } };
     const read: Array<Map<string, string>> = [];
+    let boundNames: readonly string[] = [];
     const scenario = beginDeepAgentScenario({
       env,
       clock,
       record,
-      script: () => (transcript) => {
+      script: (names) => (transcript) => {
+        boundNames = names;
         const results = resultsById(transcript);
         if (results.size === 0) return { toolCalls: [call] };
         read.push(results);
-        return { text: "I cannot run commands while planning." };
+        return { text: "I cannot run commands here." };
+      },
+    });
+    mkdirSync(sessionWorkspaceDir(env), { recursive: true });
+
+    const invocation = await runDeepAgentTurn(scenario);
+
+    expect(invocation.outcome.kind).toBe("returned");
+    expect(record.persistedPhases.at(-1), "the turn completes; nobody is asked").toBe(RunPhase.RUN_COMPLETED);
+    const [row] = record.toolCalls();
+    expect(row!.id).toBe(call.id);
+    expect(row!.status).toBe(ToolCallStatus.TOOL_CALL_FAILED);
+    expect(row!.result || row!.error).toBe(unboundToolMessage("execute"));
+    expect(row!.requiresApproval, "no card").toBe(false);
+    expect(row!.approvalPolicySource, "no provenance").toBe(ApprovalPolicySource.UNSPECIFIED);
+    return { read: read.at(-1)?.get(call.id), boundNames };
+  }
+
+  for (const autoApproveAll of [false, true]) {
+    it(`in plan mode, a call to the hidden execute is refused as unbound: one failed row, no card (auto-approve-all ${autoApproveAll})`, async () => {
+      const record = deepAgentExecutionRecord({ message: "Run it.", autoApproveAll });
+      record.execution.spec!.interactionMode = InteractionMode.PLAN;
+
+      const { read, boundNames } = await playExecute(record);
+
+      expect(boundNames, "deepagents hides execute in plan mode").not.toContain("execute");
+      expect(read, "the model reads the unbound message").toBe(unboundToolMessage("execute"));
+    });
+  }
+
+  it("without a computer, a call to the hidden execute is refused as unbound: one failed row, no card", async () => {
+    const record = deepAgentExecutionRecord({ message: "Run it.", computer: Computer.NONE });
+
+    const { read, boundNames } = await playExecute(record);
+
+    expect(boundNames, "deepagents hides execute without a computer").not.toContain("execute");
+    expect(read).toBe(unboundToolMessage("execute"));
+  });
+
+  it("never offers delete, and refuses a call to it as unbound, as production's graph does", async () => {
+    const call: ScriptedToolCall = { id: "call-hermetic-delete-0001", name: "delete", args: { file_path: "/notes.txt" } };
+    const record = deepAgentExecutionRecord({ message: "Delete the notes." });
+    const read: Array<Map<string, string>> = [];
+    let boundNames: readonly string[] = [];
+    const scenario = beginDeepAgentScenario({
+      env,
+      clock,
+      record,
+      script: (names) => (transcript) => {
+        boundNames = names;
+        const results = resultsById(transcript);
+        if (results.size === 0) return { toolCalls: [call] };
+        read.push(results);
+        return { text: "I cannot delete files." };
+      },
+    });
+    mkdirSync(sessionWorkspaceDir(env), { recursive: true });
+
+    await runDeepAgentTurn(scenario);
+
+    expect(boundNames, "Stigmer's profile resolved: no delete").not.toContain("delete");
+    expect(boundNames).toContain("write_file");
+    expect(record.persistedPhases.at(-1)).toBe(RunPhase.RUN_COMPLETED);
+    expect(read.at(-1)?.get(call.id)).toBe(unboundToolMessage("delete"));
+    const [row] = record.toolCalls();
+    expect([row!.id, row!.status, row!.requiresApproval]).toEqual([call.id, ToolCallStatus.TOOL_CALL_FAILED, false]);
+  });
+
+  it("offers a sub-agent's graph no delete either: its model comes through the same seam", async () => {
+    const WORKER = "You are the hermetic worker.";
+    const worker = savedAgentFixture("worker", { description: "Works.", instructions: WORKER });
+    const record = deepAgentExecutionRecord({ message: "Delegate.", subagents: [worker] });
+    let workerNames: readonly string[] | undefined;
+    const scenario = beginDeepAgentScenario({
+      env,
+      clock,
+      record,
+      script: (names, context) => {
+        if (!context.systemPrompt.includes(WORKER)) {
+          return {
+            turns: [
+              { toolCalls: [{ id: "call-task-worker", name: "task", args: { description: "Do it.", subagent_type: "worker" } }] },
+              { text: "Done." },
+            ],
+          };
+        }
+        workerNames ??= names;
+        return { turns: [{ text: "Worked." }] };
       },
     });
     mkdirSync(sessionWorkspaceDir(env), { recursive: true });
@@ -217,11 +309,8 @@ describe("ExecuteDeepAgent hermetic — a call to a tool the graph does not have
     await runDeepAgentTurn(scenario);
 
     expect(record.persistedPhases.at(-1)).toBe(RunPhase.RUN_COMPLETED);
-    const answer = read.at(-1)?.get(call.id) ?? "";
-    expect(answer, "deepagents' tool answered, not the unbound check").toContain("Execution not available");
-    const [row] = record.toolCalls();
-    expect(row!.id).toBe(call.id);
-    expect(row!.status, "the tool ran and returned its own answer").toBe(ToolCallStatus.TOOL_CALL_COMPLETED);
-    expect(row!.result).toContain("Execution not available");
+    expect(workerNames, "the worker was asked").toBeDefined();
+    expect(workerNames).toContain("write_file");
+    expect(workerNames, "Stigmer's profile resolved in the worker's graph").not.toContain("delete");
   });
 });

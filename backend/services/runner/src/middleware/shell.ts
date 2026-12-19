@@ -42,13 +42,14 @@
  * reaches this tool. It sits outside the unbound-tool check too
  * (`unbound-tool.ts`), which refuses a call that reaches it with no tool:
  * the tool this middleware supplies is on the request by then. It is
- * installed only on a graph whose backend can run a shell. A plan-mode
- * graph gets no shell middleware, but deepagents still builds its own
- * `execute` there and only hides it from the model, so a call to `execute`
- * runs deepagents' tool, which answers that execution is not available (the
- * hermetic `unbound-tool.test.ts` pins it). On the parent and on every
- * sub-agent stack, each over its own backend (a saved subagent's shell
- * holds its own values).
+ * installed only on a graph whose backend can run a shell. A graph whose
+ * backend runs no commands (plan mode, no computer) gets no shell
+ * middleware, but deepagents still builds its own `execute` there and only
+ * hides it from the model, so the unbound-tool check refuses a call to it
+ * as a tool the model was not given, before the gate ever holds it
+ * (stigmer#3541; the hermetic `unbound-tool.test.ts` pins it). On the
+ * parent and on every sub-agent stack, each over its own backend (a saved
+ * subagent's shell holds its own values).
  *
  * Pinned on a real graph by `execute-deep-agent/__tests__/shell-binding.test.ts`
  * (the one `execute` the model sees, the call that runs this tool, the gate

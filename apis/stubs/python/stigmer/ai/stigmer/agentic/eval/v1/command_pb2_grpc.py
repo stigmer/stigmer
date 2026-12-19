@@ -4,11 +4,12 @@ import grpc
 
 from ai.stigmer.agentic.eval.v1 import api_pb2 as ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2
 from ai.stigmer.agentic.eval.v1 import io_pb2 as ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2
-from ai.stigmer.commons.apiresource import io_pb2 as ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2
 
 
 class EvalCommandControllerStub(object):
-    """EvalCommandController handles write operations for evals.
+    """EvalCommandController handles write operations for an agent's evals:
+    every agent keeps one set, made by its first push or case and deleted
+    with the agent.
     """
 
     def __init__(self, channel):
@@ -27,64 +28,75 @@ class EvalCommandControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseFromRunRequest.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
                 _registered_method=True)
+        self.removeCase = channel.unary_unary(
+                '/ai.stigmer.agentic.eval.v1.EvalCommandController/removeCase',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.RemoveEvalCaseRequest.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
+                _registered_method=True)
         self.createArtifactUploadUrl = channel.unary_unary(
                 '/ai.stigmer.agentic.eval.v1.EvalCommandController/createArtifactUploadUrl',
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.CreateEvalArtifactUploadUrlRequest.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArtifactUploadUrl.FromString,
                 _registered_method=True)
-        self.updateVisibility = channel.unary_unary(
-                '/ai.stigmer.agentic.eval.v1.EvalCommandController/updateVisibility',
-                request_serializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.UpdateVisibilityInput.SerializeToString,
-                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-                _registered_method=True)
-        self.rename = channel.unary_unary(
-                '/ai.stigmer.agentic.eval.v1.EvalCommandController/rename',
-                request_serializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.RenameInput.SerializeToString,
-                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-                _registered_method=True)
-        self.delete = channel.unary_unary(
-                '/ai.stigmer.agentic.eval.v1.EvalCommandController/delete',
-                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalId.SerializeToString,
-                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-                _registered_method=True)
 
 
 class EvalCommandControllerServicer(object):
-    """EvalCommandController handles write operations for evals.
+    """EvalCommandController handles write operations for an agent's evals:
+    every agent keeps one set, made by its first push or case and deleted
+    with the agent.
     """
 
     def push(self, request, context):
-        """Push an evals/ folder as an eval's new version.
-        Creates the eval if the organization has none with the slug, or adds a
-        version to the one it has; pushing the folder the eval already holds
-        changes nothing, and with a new tag only moves the tag. The response's
-        status lists the cases and what could not be read.
+        """Push an evals/ folder as an agent's evals, replacing every case they
+        held: a new version. Makes the agent's evals when it has none; pushing
+        the folder they already hold changes nothing, and with a new tag only
+        moves the tag. The response's status lists the cases and what could
+        not be read.
 
         Error Cases:
 
         - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
         case in it loads; the error lists the problems
-        - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-        - PERMISSION_DENIED: the caller may not create evals in the
-        organization, or may not edit the eval with this slug
+        - NOT_FOUND: no such agent
+        - FAILED_PRECONDITION: replaces is not the current version, with the
+        reason EVALS_CHANGED and metadata `current`, the current digest
+        (empty when the agent has none); push again from it, or with force
+        - PERMISSION_DENIED: the caller may not edit the agent
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def addCaseFromRun(self, request, context):
-        """Add a case built from a run (as buildCaseFromRun builds it) to an
-        eval, as a new version holding the current version's files and the
-        case.
+        """Add a case built from a run (as buildCaseFromRun builds it) to the
+        evals of the agent the run's conversation ran, as a new version
+        holding the current version's files and the case. Makes the agent's
+        evals when this is their first case.
 
         Error Cases:
 
-        - NOT_FOUND: no such run, or no such eval
+        - NOT_FOUND: no such run, or its agent is gone
         - PERMISSION_DENIED: the caller may not view the run, or may not edit
-        the eval
-        - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-        run's organization
-        - ALREADY_EXISTS: the eval already holds a case of that name
+        its agent
+        - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+        agent, or ran in another organization than the agent's
+        - ALREADY_EXISTS: the evals already hold a case of that name
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def removeCase(self, request, context):
+        """Remove one case from an agent's evals, as a new version holding every
+        other case and file. Removing the last case leaves a version with no
+        cases; the history is kept.
+
+        Error Cases:
+
+        - NOT_FOUND: no such agent, the agent has no evals (the reason
+        AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+        of that name
+        - PERMISSION_DENIED: the caller may not edit the agent
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -94,39 +106,9 @@ class EvalCommandControllerServicer(object):
         """Mint a short-lived, single-use upload URL for staging an eval archive
         that exceeds the gRPC message-size cap (10MB). Flow:
 
-        1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+        1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
         2. HTTP PUT the ZIP bytes to url
-        3. push(PushEvalRequest{ slug, artifact_upload_ref })
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def updateVisibility(self, request, context):
-        """Update the visibility of an eval: the whole organization, or its owner
-        alone. Only modifies metadata.visibility.
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def rename(self, request, context):
-        """Rename an eval: change its slug.
-
-        The eval keeps its id, its versions and its grants, and every answer
-        names it by the new slug. The old slug keeps leading to the eval for
-        reading for 30 days, during which no other eval of the organization can
-        take it and this one can take it back; then it is released. A push that
-        names the old slug is refused with SLUG_RENAMED. A slug another eval
-        holds is refused with ALREADY_EXISTS, and one another eval was recently
-        renamed away from with SLUG_RESERVED.
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def delete(self, request, context):
-        """Delete an eval and every version of it.
+        3. push(PushEvalRequest{ agent, artifact_upload_ref })
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -145,25 +127,15 @@ def add_EvalCommandControllerServicer_to_server(servicer, server):
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseFromRunRequest.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
             ),
+            'removeCase': grpc.unary_unary_rpc_method_handler(
+                    servicer.removeCase,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.RemoveEvalCaseRequest.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
+            ),
             'createArtifactUploadUrl': grpc.unary_unary_rpc_method_handler(
                     servicer.createArtifactUploadUrl,
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.CreateEvalArtifactUploadUrlRequest.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArtifactUploadUrl.SerializeToString,
-            ),
-            'updateVisibility': grpc.unary_unary_rpc_method_handler(
-                    servicer.updateVisibility,
-                    request_deserializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.UpdateVisibilityInput.FromString,
-                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
-            ),
-            'rename': grpc.unary_unary_rpc_method_handler(
-                    servicer.rename,
-                    request_deserializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.RenameInput.FromString,
-                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
-            ),
-            'delete': grpc.unary_unary_rpc_method_handler(
-                    servicer.delete,
-                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalId.FromString,
-                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -174,7 +146,9 @@ def add_EvalCommandControllerServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class EvalCommandController(object):
-    """EvalCommandController handles write operations for evals.
+    """EvalCommandController handles write operations for an agent's evals:
+    every agent keeps one set, made by its first push or case and deleted
+    with the agent.
     """
 
     @staticmethod
@@ -232,6 +206,33 @@ class EvalCommandController(object):
             _registered_method=True)
 
     @staticmethod
+    def removeCase(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.eval.v1.EvalCommandController/removeCase',
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.RemoveEvalCaseRequest.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
     def createArtifactUploadUrl(request,
             target,
             options=(),
@@ -248,87 +249,6 @@ class EvalCommandController(object):
             '/ai.stigmer.agentic.eval.v1.EvalCommandController/createArtifactUploadUrl',
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.CreateEvalArtifactUploadUrlRequest.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArtifactUploadUrl.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def updateVisibility(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/ai.stigmer.agentic.eval.v1.EvalCommandController/updateVisibility',
-            ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.UpdateVisibilityInput.SerializeToString,
-            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def rename(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/ai.stigmer.agentic.eval.v1.EvalCommandController/rename',
-            ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.RenameInput.SerializeToString,
-            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def delete(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/ai.stigmer.agentic.eval.v1.EvalCommandController/delete',
-            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalId.SerializeToString,
-            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
             options,
             channel_credentials,
             insecure,

@@ -159,7 +159,7 @@ describe("stigmer download session and file", () => {
     const { out, err } = await runDownload("session", "ses_1", "--path", "reports/q3.md", "--output-dir", "/tmp/out");
     expect(download.session).toHaveBeenCalledWith(
       stigmer,
-      { ref: "ses_1", org: "", outputPath: "reports/q3.md", outputDir: "/tmp/out" },
+      { ref: "ses_1", agent: "", version: "", org: "", outputPath: "reports/q3.md", outputDir: "/tmp/out" },
       expect.any(Function),
     );
     expect(err).toContain("  Downloaded report.txt (23 B)\n");
@@ -177,7 +177,7 @@ describe("stigmer download session and file", () => {
     const { out } = await runDownload("file", "file_1");
     expect(download.file).toHaveBeenCalledWith(
       stigmer,
-      { ref: "file_1", org: "", outputPath: "", outputDir: undefined },
+      { ref: "file_1", agent: "", version: "", org: "", outputPath: "", outputDir: undefined },
       expect.any(Function),
     );
     expect(out).toBe("\nDownloaded 1 file(s) successfully\n");

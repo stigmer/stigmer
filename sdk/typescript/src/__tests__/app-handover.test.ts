@@ -8,7 +8,9 @@
 // by its path in the builder's project, with a page to try the chat and the
 // settings file the backend reads, and Next.js, one app, installs once. Only a
 // line whose files run `@stigmer/client/node` installs the Node transport, a
-// rule derived from the code rather than listed. That the text
+// rule derived from the code rather than listed. The chat is bare: its
+// users get a message box and Send, and each of the developer's own controls
+// is one line they delete to offer it. That the text
 // compiles in its language is the docs snippet gate's
 // (scripts/lib/docs-snippets/handover-snippets.mjs); that each route answers
 // a real token is the SDK quickstart smoke's.
@@ -28,6 +30,20 @@ import {
 
 const CLOUD = { mode: "sign-in", baseUrl: "https://api.stigmer.ai", org: "acme", agent: "variance-reporter" } as const;
 const STACKS: readonly AppHandoverStack[] = APP_HANDOVER_STACKS.map((s) => s.id);
+
+/** The chat as the handover writes it: the agent, then the conversation, a message box and Send for the app's users. */
+const BARE_CHAT = `      <AgentChat
+        agent={"acme/variance-reporter"}
+        // Your users get the conversation, a message box and Send. Each line below
+        // hides one part of the chat from them; delete a line to offer it.
+        showInteractionModePicker={false}
+        showModelSelector={false}
+        enableWorkspace={false}
+        enableFiles={false}
+        showRunSettings={false}
+        showSessionSummary={false}
+        transcriptExport={false}
+      />`;
 
 function backend(stack: AppHandoverStack, overrides: Partial<Parameters<typeof buildAppHandover>[0]> = {}) {
   const { backend } = buildAppHandover({ ...CLOUD, stack, ...overrides });
@@ -128,14 +144,41 @@ describe("buildAppHandover, sign-in", () => {
     expect(chat.code.startsWith('"use client";\n')).toBe(true);
     expect(chat.code).toContain(`const TOKEN_ROUTE = "${APP_TOKEN_ROUTE}";`);
     expect(chat.code).toContain("createTokenCache");
-    expect(chat.code).toContain('<AgentChat agent={"acme/variance-reporter"} />');
+    expect(chat.code).toContain(BARE_CHAT);
     expect(chat.code).toContain(`export function ${APP_CHAT_COMPONENT}()`);
   });
 
-  it("the chat follows the person's system light or dark, in both kinds of server", () => {
+  it.each(STACKS)("%s: the chat is bare, one line per part a developer deletes to offer it", (stack) => {
+    for (const mode of ["sign-in", "local"] as const) {
+      const { chat } = buildAppHandover({ ...CLOUD, mode, stack, baseUrl: mode === "local" ? "http://localhost:7234" : CLOUD.baseUrl });
+      const lines = chat.code.split("\n").map((line) => line.trim());
+      for (const prop of [
+        "showInteractionModePicker={false}",
+        "showModelSelector={false}",
+        "enableWorkspace={false}",
+        "enableFiles={false}",
+        "showRunSettings={false}",
+        "showSessionSummary={false}",
+        "transcriptExport={false}",
+      ]) {
+        expect(lines.filter((line) => line === prop)).toHaveLength(1);
+      }
+      // "How it got there" stays: it shows the app's own tools at work (stigmer/stigmer#3628).
+      expect(chat.code).not.toContain("showWorkingSteps");
+      expect(chat.code).toContain("// Your users get the conversation, a message box and Send. Each line below\n");
+      expect(chat.code).toContain("// hides one part of the chat from them; delete a line to offer it.\n");
+    }
+  });
+
+  it("the chat is light, the kit's default, with the line that says how to change it, in both kinds of server", () => {
     const signedIn = buildAppHandover({ ...CLOUD, stack: "nextjs" }).chat.code;
     const local = buildAppHandover({ ...CLOUD, mode: "local", stack: "nextjs", baseUrl: "http://localhost:7234" }).chat.code;
-    for (const code of [signedIn, local]) expect(code).toContain('<StigmerProvider client={stigmer} colorMode="system">');
+    for (const code of [signedIn, local]) {
+      expect(code).toContain(
+        `    // "light" fits most apps. Use "dark", "system" to follow the person's\n    // computer, or your app's own theme value if it switches.\n    <StigmerProvider client={stigmer} colorMode="light">`,
+      );
+      expect(code).not.toContain('colorMode="system"');
+    }
   });
 
   it("the chat is the same for every stack", () => {
@@ -282,7 +325,7 @@ describe("buildAppHandover, local", () => {
     expect(local.chat.code).toContain('baseUrl: "http://localhost:7234"');
     expect(local.chat.code).toContain("Development only.");
     expect(local.chat.code).not.toContain("createTokenCache");
-    expect(local.chat.code).toContain('<AgentChat agent={"acme/variance-reporter"} />');
+    expect(local.chat.code).toContain(BARE_CHAT);
   });
 });
 

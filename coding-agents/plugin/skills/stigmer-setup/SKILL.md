@@ -62,45 +62,88 @@ commands that version has.
 ## 0. The command line and the plugin
 
 Run `stigmer version`. If it is missing, ask the person, then install it with
-`npm install -g @stigmer/cli` (or `brew install stigmer/tap/stigmer` on a Mac
-with Homebrew).
+`npm install -g @stigmer/cli@latest` (or `brew install stigmer/tap/stigmer` on
+a Mac with Homebrew).
 
-Then the plugin, whether or not the command line was already there. This is
-your first question to the person: ask it now, before step 1, and wait for
-their answer. Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
+If it is there, compare it with `npm view @stigmer/cli version`, the newest
+release. When the installed one is older, say so in one line and update it
+before anything else, for however it was installed:
+`brew upgrade stigmer/tap/stigmer` or `npm install -g @stigmer/cli@latest`. An
+older command line prints an older version of this guide.
+
+When npm warns that the Node.js version is unsupported (`EBADENGINE`), tell the
+person the command line needs Node.js 22 (22.19 or newer) or Node.js 24 or
+newer, and go on: the update still installs.
+
+Then the plugin, whether or not the command line was already there. Read the
+version installed in the tool you are in:
+
+- Claude Code: `claude plugin list --json`, the `version` of the entry whose
+  `id` is `stigmer@stigmer`.
+- Codex: `codex plugin list --json`, the `version` of the `installed` entry
+  whose `pluginId` is `stigmer@stigmer`.
+- Cursor: the `version` in
+  `~/.cursor/plugins/local/stigmer/.cursor-plugin/plugin.json`.
+
+The plugin carries the command line's version, so compare it with the same
+`npm view @stigmer/cli version`.
+
+When it is older, say so in one line ("Stigmer's plugin here is 0.4.2; the
+newest is 0.4.3. Updating it.") and update it with the lines for the tool you
+are in. This update is this step's own, like the command line's: the person
+chose the plugin when they installed it, so don't ask first.
+
+- Claude Code: `claude plugin marketplace update stigmer`, then
+  `claude plugin update stigmer@stigmer`
+- Codex: `codex plugin marketplace upgrade stigmer`
+- Cursor: `git -C ~/.cursor/plugins/local/stigmer pull --ff-only`, then tell
+  the person to run Reload Window
+
+Then read its version again. When it is still older, say in one line that the
+plugin's update follows a release within a few hours, and that the same lines
+bring it then, and go on. When the plugin is as new as the release, or newer,
+say nothing about it and go on.
+
+When there is no plugin, or the read fails, it isn't here. This is your first
+question to the person: ask it now, before step 1, and wait for their answer.
+Ask once, in one line: "Stigmer has a plugin for your coding agent, so it
 can help with Stigmer next time too. It goes in your own settings for this
 tool, not this repository. Install it?" On a yes, run the line for the tool you
 are in:
 
-- Claude Code: `claude plugin install stigmer --marketplace stigmer/coding-agent-plugin`
+- Claude Code: `claude plugin install stigmer --marketplace stigmer/coding-agent-plugin`.
+  Claude Code may then ask whether to turn the plugin on. Tell the person
+  first, in one line: "Claude Code may now ask whether to turn the plugin on.
+  Either answer is fine: this setup doesn't need it in this session."
 - Codex: `codex plugin marketplace add stigmer/coding-agent-plugin`, then
   `codex plugin add stigmer@stigmer`
 - Cursor: `git clone https://github.com/stigmer/coding-agent-plugin ~/.cursor/plugins/local/stigmer`,
   then Reload Window
 
-If the install fails (no network here, or the tool refuses), say so in one line
-and go on: nothing below needs it. Keep following this guide in this session
-either way; a plugin installed now serves your tool from its next session.
+If the install or the update fails (no network here, or the tool refuses), say
+so in one line and go on: nothing below needs it. Keep following this guide in
+this session either way; a plugin installed or updated now serves your tool
+from its next session.
 
 ## 1. Where it runs, and signing in
 
 If the prompt named a Stigmer address, use it: `https://api.stigmer.ai` is
-Stigmer Cloud; `localhost:7234` is this computer; any other is a server at its
-own address. Otherwise ask: Stigmer Cloud, their own Stigmer server (its
-address), or this computer.
+Stigmer Cloud; `localhost:7234` is `stigmer up`; any other, another `localhost`
+port included, is a server at its own address. Otherwise ask: Stigmer Cloud,
+their own Stigmer server (its address), or `stigmer up` on this computer.
 
 Later steps send the person to pages of Stigmer's console, written here as
 `<console>`. Its address is the console the prompt named ("its console is
 …"); otherwise `https://app.stigmer.ai` on Stigmer Cloud,
-`http://localhost:7234` on this computer, and the server's own address for a
+`http://localhost:7234` on `stigmer up`, and the server's own address for a
 server at its own address.
 
 - **Stigmer Cloud**: `stigmer config backend set cloud`.
 - **A server at its own address**: `stigmer config backend add <name> --endpoint <host:port>`
   (port 443 for https), then `stigmer config backend use <name>`.
-- **This computer**: `stigmer up` (it starts Stigmer locally, with a console at
-  http://localhost:7234). Nothing to sign in to: skip to choosing the
-  organization below.
+- **`stigmer up` on this computer**: run `stigmer up` (it starts Stigmer
+  locally, with a console at http://localhost:7234). Nothing to sign in to:
+  skip to choosing the organization below.
 
 Then sign in: `stigmer auth login`. It prints an address and opens the browser;
 the person signs in there. Where no browser can open (an SSH session, a remote
@@ -110,6 +153,15 @@ and which organization the CLI uses, and ends with a `Stuck? …` line when the
 server names a place to ask for help: keep it for when something fails. If it
 says none is set and they belong to several, ask which and run
 `stigmer config context set --org <slug>`.
+
+Then tell the person once where their model key will go, so nothing later
+surprises them. Run `stigmer provider-key list`. Say nothing about the key when
+a provider is ready, when it reads "not known" (the runners bring their own
+keys), or when `ANTHROPIC_API_KEY` is set in your environment (step 6 pipes
+it). Otherwise say, in one line: "You'll paste your model key once, at the end,
+in a page I open, never here." On `stigmer up` the key goes in a terminal
+window of their own instead: "You'll enter your model key once, at the end, in
+a terminal window of your own, never here."
 
 ## 2. Read their app
 
@@ -167,8 +219,9 @@ with that slug already exists, ask before applying over it.
 
 ## 4. Into their app
 
-1. **On Stigmer Cloud or their own server**, the app's backend signs its users
-   in to Stigmer with an admin service account's key:
+1. **When step 1 signed the person in** (Stigmer Cloud, or their own server at
+   any address, `localhost` included), the app's backend signs its users in to
+   Stigmer with an admin service account's key:
    - `stigmer service-account list`. If an admin account for the app exists
      (`app-backend`), use it; never make a second without asking. Otherwise
      `stigmer service-account create app-backend --role admin`.
@@ -182,12 +235,17 @@ with that slug already exists, ask before applying over it.
      so a user's Stigmer account is made the first time the app signs them in.
 2. `stigmer app-handover --stack <nextjs|node|python|go|java> --agent <slug> --write .`
    writes the token route and the chat component, and says what to install.
+   The handover asks the server which chat it needs. When it wrote a token
+   route, the server signs people in: keep the route, and make the key as in
+   item 1 if you have not. Never rewrite the chat to send no token.
 3. Fit them into the app: in the route, replace `currentUser` with the app's own
    session read (step 2 found where it is); put `<StigmerAgentChat />` on the
    page where their users would use the agent, and install what the handover
-   said.
-4. **On this computer** (`stigmer up`), the handover is the development chat
-   alone, with no token: there is nobody to sign in. Say that going live means
+   said. The handover writes `colorMode="light"`: when the app has a dark
+   theme (step 2 read it), set it to the app's own mode, or to `"system"` when
+   the app itself follows the computer's setting.
+4. **On `stigmer up`**, which has nothing to sign in to, the handover is the
+   development chat alone, with no token. Say that going live means
    running the agent on Stigmer Cloud or a server that signs people in, and
    running this step again there.
 
@@ -219,21 +277,23 @@ reached from anywhere. A server on this computer or a private network
 (`localhost`, `127.0.0.1`, a `10.x` or `192.168.x` address) is reached only by
 an agent with a computer, and only by runners on that same network: set
 `computer: COMPUTER_REQUIRED` under `spec:` in the manifest, and say in one line
-that the agent now has a computer to run in, which is free on this computer and
-counts as agent time on Stigmer Cloud. Stigmer Cloud's runners never reach the
-person's own computer: on Cloud such a server needs a public address (its
-deployment, or a quick tunnel started only with their yes), or the page's own
-actions go through `customTools`. Say this before wiring a local address.
+that the agent now has a computer to run in, which counts as agent time on
+Stigmer Cloud, and costs nothing extra on `stigmer up` or their own server.
+Stigmer Cloud's runners never reach the person's own computer: on Cloud such a
+server needs a public address (its deployment, or a quick tunnel started only
+with their yes), or the page's own actions go through `customTools`. Say this
+before wiring a local address.
 
 ## 6. The model key
 
-The agent needs a model key just before its first run. Step 7 checks it with
-`stigmer provider-key list` in the same command line as that run; what it says
-then decides this step. If a provider is ready, this step is done.
+The agent needs a model key just before its first run, and this is the only
+step that asks for it. Run `stigmer provider-key list`. When a provider is
+ready, or it reads "not known" (the runners, below), say nothing about the key
+and go on to step 7.
 
 If `ANTHROPIC_API_KEY` is set in your environment, pipe it to the CLI:
 `printenv ANTHROPIC_API_KEY | stigmer provider-key set anthropic --key-stdin`
-(on this computer, `printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin`,
+(on `stigmer up`, `printenv ANTHROPIC_API_KEY | stigmer setup --api-key-stdin`,
 then `stigmer down` and `stigmer up`, so the runner takes the key).
 
 Otherwise the person enters the key themselves, where you never see it. Never
@@ -248,17 +308,29 @@ With nothing to read it asks for nothing and sends nothing, and says where:
   a terminal window of their own, outside this coding agent, where it asks for
   the key at a hidden prompt; or paste it on that page, which you can open for
   them with the system's opener (`open` on a Mac, `xdg-open` on Linux, `start`
-  on Windows). Wait for them to say it is saved, then run
-  `stigmer provider-key list` and go on when it reads "connected".
-- **This computer**: it names `stigmer setup`. Ask the person to run
+  on Windows).
+- **`stigmer up`**: it names `stigmer setup`. Ask the person to run
   `stigmer setup` in a terminal window of their own, outside this coding agent:
-  it asks for the key at a hidden prompt. When they say it is done, run
-  `stigmer down` and `stigmer up`, so the runner takes the key.
+  it asks for the key at a hidden prompt.
 - **The runners**: it says "This server's runners use the keys whoever runs them gives them".
   The server keeps no keys. Say so, and who runs them. When
   `stigmer provider-key list` reads "not known", the server cannot see its
   runners' keys: that is not a missing key. Go on to step 7 without asking the
   person for one; its run shows whether a runner has one.
+
+For the console and `stigmer up`, ask once, in one line, after opening the
+page or naming the terminal: "Everything's in place. One step left so it can
+answer: add your model key (page opened). Say "done" and I'll test it, or
+"skip" to finish now." On `stigmer up`, name `stigmer setup` in place of the
+page.
+
+- **"done"**: run `stigmer provider-key list`, and go on to step 7 when it
+  reads "connected". On `stigmer up`, first run `stigmer down` and
+  `stigmer up`, so the runner takes the key.
+- **"skip"**: leave out step 7: nothing in it can answer without a key.
+  Say in one line what is left: "Done for now. Left: add the key, then run
+  `stigmer run <slug> -m "<the request step 7 would send>"`. Until then your
+  app's chat says it isn't set up yet." Then go to step 8.
 
 The key is checked with the provider. A key it rejects: quote the words the
 person saw, and send them back to the same place.
@@ -326,9 +398,9 @@ The last step is the person's, in the console: send them to
 `<console>/settings/bring-others-in` (`<console>` is from step 1). There
 they name their organization (Stigmer Cloud named it from their email), then
 copy an invite link for their team and send it in their own chat or email. The
-team sees the same agent, its runs and the files it made. On this computer
-(`stigmer up`) nobody else can reach Stigmer, so say that bringing others in
-needs Stigmer Cloud or a server that signs people in.
+team sees the same agent, its runs and the files it made. On `stigmer up`,
+nobody else can reach Stigmer, so say that bringing others in needs Stigmer
+Cloud or a server that signs people in.
 
 ## After setup
 

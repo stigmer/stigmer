@@ -691,6 +691,7 @@ box, and Open Models & providers, in place of a bare refusal.
 
 <TypeTable
   type={{
+    audience: { type: "SessionAudience", description: "Who reads the notice. The Console's people (`\"integrator\"`, the default) are asked to add the key, with Open Models & providers. Anyone else (an app's user, a chat link's guest, a reviewer) reads that the assistant can't answer yet, with no link, and the developer reads the cause once in the browser console (stigmer/stigmer#3633).", typeDescriptionLink: "/docs/sdk/react/session#sessionaudience" },
     className: { type: "string", description: "Additional CSS class names." },
     error: { type: "Error", description: "The refusal: its message is the server's own copy, naming the provider, and the model when the run names one.", required: true },
     modelsHubHref: { type: "string", description: "Where Models & providers is, in the host's routing. Defaults to DEFAULT_MODELS_HUB_HREF." },

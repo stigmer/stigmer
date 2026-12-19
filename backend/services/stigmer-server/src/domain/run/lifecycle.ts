@@ -24,6 +24,23 @@
  * with its phase. A tool call the turn never finished is read as stopped
  * from the turn's end in the session's log; no transition writes it.
  *
+ * Cancel, terminate, pause and resume act on the workflow first and
+ * write the phase after, so the turn may end on its own in between (a
+ * turn that finishes as it is stopped, a resumed turn whose history is
+ * full: stigmer#3703, stigmer#3726). One rule holds for the four: the
+ * write applies only while the stored run is still in a phase it may
+ * move from, and a run that ended meanwhile is left as it ended, written
+ * nothing and announced to no observer, and the chain answers it as
+ * stored. Pause and resume move only from the phases they validated
+ * (`PAUSABLE_PHASES`, `RESUMABLE_PHASES`). Cancel and terminate move from
+ * every unfinished phase (`CANCELLABLE_PHASES`), wider than terminate's
+ * validation: the workflow may have parked the run at its gate or its
+ * pause in between, and once it is cancelled or terminated nothing else
+ * will move the run. A cancel at the workflow's wait meets the
+ * CANCELLED the workflow wrote itself, and adds nothing to it. Recover
+ * starts its fresh workflow before its write, an order with its own
+ * issue (stigmer#3743).
+ *
  * One turn of a session at a time (stigmer#2429): resume refuses while
  * another turn of the run's session is unfinished, and recover also while
  * messages wait in the session's queue for the turn they start
@@ -89,6 +106,7 @@ import type { RunValuePlannerDeps } from "./plan-run-values-step.js";
 import { planRunValues } from "./plan-run-values-step.js";
 import type { ExecutionEngineStateProvider } from "./engine.js";
 import { EngineDispatchError, EngineWorkflowNotFoundError } from "./engine.js";
+import { ACTIVE_PHASES } from "./phases.js";
 import {
   newAuthorizeRecoveredRunAgentStep,
   newResolveRecoveredRunAgentStep,
@@ -335,6 +353,19 @@ export function applyLifecyclePhaseTransition(
 }
 
 /**
+ * The stored run is no longer in a phase the lifecycle write applies from
+ * (newUpdateExecutionPhaseAndPersistStep's `onlyFrom`): thrown inside the
+ * locked change so nothing is written, and caught by the step, which
+ * returns the run as stored. Never leaves this module.
+ */
+class RunMovedOn extends Error {
+  constructor(readonly stored: Run) {
+    super("the run moved on before the lifecycle write");
+    this.name = "RunMovedOn";
+  }
+}
+
+/**
  * The atomic phase-transition persist: one read-modify-write under the
  * per-resource write lock, so an answer a concurrent write records
  * between the earlier load and this persist can never be lost. UpdateResource requires existence (no upsert): a
@@ -347,8 +378,18 @@ function newUpdateExecutionPhaseAndPersistStep<Desc extends DescMessage>(
   targetPhase: RunPhase,
   setError: boolean,
   clearError: boolean,
-  reasonOf?: (ctx: RequestContext<Desc>) => string,
+  options: {
+    /** The request's reason for the error text; "" when absent. */
+    readonly reasonOf?: (ctx: RequestContext<Desc>) => string;
+    /**
+     * The phases the write applies from (module header): a run stored in
+     * any other phase under the lock is left as it is. Absent, the write
+     * applies whatever the stored phase.
+     */
+    readonly onlyFrom?: ReadonlyArray<RunPhase>;
+  } = {},
 ): PipelineStep<Desc> {
+  const { reasonOf, onlyFrom } = options;
   return {
     name: "UpdateExecutionPhaseAndPersist",
     async execute(ctx) {
@@ -368,6 +409,11 @@ function newUpdateExecutionPhaseAndPersistStep<Desc extends DescMessage>(
           deps,
           executionId,
           (loaded) => {
+            const storedPhase = loaded.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED;
+            if (onlyFrom !== undefined && !onlyFrom.includes(storedPhase)) {
+              // Throwing from the locked change writes nothing.
+              throw new RunMovedOn(loaded);
+            }
             applyLifecyclePhaseTransition(
               loaded,
               targetPhase,
@@ -378,6 +424,15 @@ function newUpdateExecutionPhaseAndPersistStep<Desc extends DescMessage>(
           },
         ));
       } catch (error) {
+        if (error instanceof RunMovedOn) {
+          deps.logger.info("The run ended before the lifecycle write; left as it ended", {
+            executionId,
+            targetPhase: phaseName(targetPhase),
+            storedPhase: phaseName(error.stored.status?.phase ?? RunPhase.RUN_PHASE_UNSPECIFIED),
+          });
+          ctx.set(LOADED_EXECUTION_KEY, error.stored);
+          return;
+        }
         if (error instanceof ResourceNotFoundError) {
           throw notFoundError("Run", executionId);
         }
@@ -502,21 +557,31 @@ async function runLifecyclePipeline<Desc extends DescMessage>(
   return execution as Run;
 }
 
-/** The phases a cancel stops: every unfinished one. */
-export const CANCELLABLE_PHASES: ReadonlyArray<RunPhase> = [
+/**
+ * The phases a cancel stops: every unfinished one (phases.ts
+ * `ACTIVE_PHASES`), and the only ones a cancel's or a terminate's write
+ * applies from (module header).
+ */
+export const CANCELLABLE_PHASES: ReadonlyArray<RunPhase> = ACTIVE_PHASES;
+
+/** The phases a pause stops, and the only ones its write applies from (module header). */
+const PAUSABLE_PHASES: ReadonlyArray<RunPhase> = [
   RunPhase.RUN_PENDING,
   RunPhase.RUN_IN_PROGRESS,
-  RunPhase.RUN_WAITING_FOR_APPROVAL,
-  RunPhase.RUN_PAUSED,
 ];
+
+/** The phase a resume carries on from, and the only one its write applies from (module header). */
+const RESUMABLE_PHASES: ReadonlyArray<RunPhase> = [RunPhase.RUN_PAUSED];
 
 /**
  * The cancel steps the session's interrupt runs for each run it stops:
  * the run (`runIdOf`) is loaded, an already cancelled run is success, a
  * finished one is refused, the workflow is cancelled (at its gate's or its
  * pause's wait, where it writes CANCELLED itself), and the transition is
- * persisted with its session's events and observers. A run at the
- * approval gate or paused is cancelled at its workflow's wait.
+ * persisted with its session's events and observers, unless the run ended
+ * meanwhile (module header): then it is left as it ended, and the chain
+ * leaves that run under the loaded-execution key. A run at the approval
+ * gate or paused is cancelled at its workflow's wait.
  */
 export function cancelSteps<Desc extends DescMessage>(
   deps: CancelDeps,
@@ -544,6 +609,7 @@ export function cancelSteps<Desc extends DescMessage>(
       RunPhase.RUN_CANCELLED,
       false,
       false,
+      { onlyFrom: CANCELLABLE_PHASES },
     ),
   ];
 }
@@ -591,12 +657,15 @@ export async function terminateExecution(
         },
         failureMessage: "failed to terminate Temporal workflow",
       }),
+      // Every unfinished phase, not only the two validated: the workflow
+      // may have parked the run at its gate or its pause before the
+      // terminate landed, and no workflow will move it again.
       newUpdateExecutionPhaseAndPersistStep(
         deps,
         RunPhase.RUN_TERMINATED,
         true,
         false,
-        inputReason,
+        { reasonOf: inputReason, onlyFrom: CANCELLABLE_PHASES },
       ),
     ],
   );
@@ -625,10 +694,7 @@ export async function pauseExecution(
       newValidatePhaseStep({
         name: "ValidatePausable",
         targetPhase: RunPhase.RUN_PAUSED,
-        allowed: [
-          RunPhase.RUN_PENDING,
-          RunPhase.RUN_IN_PROGRESS,
-        ],
+        allowed: [...PAUSABLE_PHASES],
         refusal: (phase) =>
           `cannot pause execution in phase ${phaseName(phase)}; only PENDING or IN_PROGRESS can be paused`,
         logger: deps.logger,
@@ -649,6 +715,7 @@ export async function pauseExecution(
         RunPhase.RUN_PAUSED,
         false,
         false,
+        { onlyFrom: PAUSABLE_PHASES },
       ),
     ],
   );
@@ -676,7 +743,7 @@ export async function resumeExecution(
       newValidatePhaseStep({
         name: "ValidateResumable",
         targetPhase: RunPhase.RUN_IN_PROGRESS,
-        allowed: [RunPhase.RUN_PAUSED],
+        allowed: [...RESUMABLE_PHASES],
         refusal: (phase) =>
           `cannot resume execution in phase ${phaseName(phase)}; only PAUSED executions can be resumed`,
         logger: deps.logger,
@@ -694,6 +761,7 @@ export async function resumeExecution(
         RunPhase.RUN_IN_PROGRESS,
         false,
         false,
+        { onlyFrom: RESUMABLE_PHASES },
       ),
     ],
   );

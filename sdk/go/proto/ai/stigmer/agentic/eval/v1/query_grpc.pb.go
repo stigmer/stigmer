@@ -8,7 +8,6 @@ package evalv1
 
 import (
 	context "context"
-	apiresource "go.stigmer.ai/sdk/proto/ai/stigmer/commons/apiresource"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -20,13 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	EvalQueryController_Get_FullMethodName              = "/ai.stigmer.agentic.eval.v1.EvalQueryController/get"
-	EvalQueryController_GetByReference_FullMethodName   = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getByReference"
-	EvalQueryController_List_FullMethodName             = "/ai.stigmer.agentic.eval.v1.EvalQueryController/list"
-	EvalQueryController_ListVersions_FullMethodName     = "/ai.stigmer.agentic.eval.v1.EvalQueryController/listVersions"
-	EvalQueryController_Download_FullMethodName         = "/ai.stigmer.agentic.eval.v1.EvalQueryController/download"
-	EvalQueryController_GetDownloadUrl_FullMethodName   = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getDownloadUrl"
-	EvalQueryController_BuildCaseFromRun_FullMethodName = "/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun"
+	EvalQueryController_Get_FullMethodName                = "/ai.stigmer.agentic.eval.v1.EvalQueryController/get"
+	EvalQueryController_GetByAgent_FullMethodName         = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getByAgent"
+	EvalQueryController_ListVersions_FullMethodName       = "/ai.stigmer.agentic.eval.v1.EvalQueryController/listVersions"
+	EvalQueryController_Download_FullMethodName           = "/ai.stigmer.agentic.eval.v1.EvalQueryController/download"
+	EvalQueryController_GetDownloadUrl_FullMethodName     = "/ai.stigmer.agentic.eval.v1.EvalQueryController/getDownloadUrl"
+	EvalQueryController_BuildCaseFromRun_FullMethodName   = "/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun"
+	EvalQueryController_ListCasesBySession_FullMethodName = "/ai.stigmer.agentic.eval.v1.EvalQueryController/listCasesBySession"
 )
 
 // EvalQueryControllerClient is the client API for EvalQueryController service.
@@ -35,33 +34,34 @@ const (
 //
 // EvalQueryController handles read operations for evals.
 type EvalQueryControllerClient interface {
-	// Get a single eval by ID.
+	// Get an agent's evals by their ID, as eval runs, runs and conversation
+	// cases name them.
 	Get(ctx context.Context, in *EvalId, opts ...grpc.CallOption) (*Eval, error)
-	// Get an eval by API resource reference, at a version.
+	// Get an agent's evals at a version.
 	//
-	// Version resolution (via ApiResourceReference.version field):
-	// - Empty/"latest" → Returns the current version
-	// - Tag name (e.g. "stable") → Resolves to the version holding this tag
-	// - SHA-256 digest (64 hex chars) → Returns the exact immutable version
-	GetByReference(ctx context.Context, in *apiresource.ApiResourceReference, opts ...grpc.CallOption) (*Eval, error)
-	// List an organization's evals, newest first.
+	// Version resolution (AgentEvalsRef.version):
+	// - Empty/"latest" → the current version
+	// - Tag name (e.g. "stable") → the version holding this tag
+	// - SHA-256 digest (64 hex chars) → that exact immutable version
 	//
-	// Returns the evals of the input org that the caller may view, one page at
-	// a time.
-	List(ctx context.Context, in *ListEvalsRequest, opts ...grpc.CallOption) (*EvalList, error)
-	// List an eval's versions, newest first, each with its digest, tag,
-	// message and who pushed it.
+	// NOT_FOUND when the agent has no evals yet, with the reason
+	// AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+	// agent answers it so. A NOT_FOUND without that reason is an agent that
+	// is not there.
+	GetByAgent(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*Eval, error)
+	// List the versions of an agent's evals, newest first, each with its
+	// digest, tag, message and who pushed it.
 	ListVersions(ctx context.Context, in *ListEvalVersionsInput, opts ...grpc.CallOption) (*ListEvalVersionsResponse, error)
-	// Download one version of an eval as the ZIP archive it was pushed as.
-	// The reference's version picks it as getByReference does; none is the
-	// current version. Larger archives ride getDownloadUrl.
-	Download(ctx context.Context, in *apiresource.ApiResourceReference, opts ...grpc.CallOption) (*EvalArchive, error)
-	// Mint a URL for downloading one version of an eval over HTTP.
+	// Download one version of an agent's evals as the ZIP archive it was
+	// pushed as: the reference's version picks it as getByAgent does. Larger
+	// archives ride getDownloadUrl.
+	Download(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*EvalArchive, error)
+	// Mint a URL for downloading one version of an agent's evals over HTTP.
 	//
 	// Preferred over download for anything that might exceed the gRPC
 	// message-size cap (10MB). The reference's version picks the version as
-	// getByReference does.
-	GetDownloadUrl(ctx context.Context, in *apiresource.ApiResourceReference, opts ...grpc.CallOption) (*EvalArchiveDownloadUrl, error)
+	// getByAgent does.
+	GetDownloadUrl(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*EvalArchiveDownloadUrl, error)
 	// Build an eval case from a run, to keep on disk or push in an eval.
 	//
 	// The case is the turn the run answered: its request as the prompt, the
@@ -79,6 +79,14 @@ type EvalQueryControllerClient interface {
 	//   - RESOURCE_EXHAUSTED: the case is too large to answer inline; add it
 	//     to an eval with addCaseFromRun, which writes it on the server
 	BuildCaseFromRun(ctx context.Context, in *BuildEvalCaseFromRunRequest, opts ...grpc.CallOption) (*EvalCaseArchive, error)
+	// List the eval cases made from the answers in one conversation, newest
+	// first, each with the newest eval run of it, so a conversation shows
+	// the test made from each answer. The cases are those the conversation's
+	// agent's evals hold.
+	//
+	// Lists at most 100 cases, and none when the caller may not view the
+	// agent's evals. Requires can_view on the session.
+	ListCasesBySession(ctx context.Context, in *ListEvalCasesBySessionRequest, opts ...grpc.CallOption) (*EvalCaseSourceList, error)
 }
 
 type evalQueryControllerClient struct {
@@ -99,20 +107,10 @@ func (c *evalQueryControllerClient) Get(ctx context.Context, in *EvalId, opts ..
 	return out, nil
 }
 
-func (c *evalQueryControllerClient) GetByReference(ctx context.Context, in *apiresource.ApiResourceReference, opts ...grpc.CallOption) (*Eval, error) {
+func (c *evalQueryControllerClient) GetByAgent(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*Eval, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Eval)
-	err := c.cc.Invoke(ctx, EvalQueryController_GetByReference_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *evalQueryControllerClient) List(ctx context.Context, in *ListEvalsRequest, opts ...grpc.CallOption) (*EvalList, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EvalList)
-	err := c.cc.Invoke(ctx, EvalQueryController_List_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, EvalQueryController_GetByAgent_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +127,7 @@ func (c *evalQueryControllerClient) ListVersions(ctx context.Context, in *ListEv
 	return out, nil
 }
 
-func (c *evalQueryControllerClient) Download(ctx context.Context, in *apiresource.ApiResourceReference, opts ...grpc.CallOption) (*EvalArchive, error) {
+func (c *evalQueryControllerClient) Download(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*EvalArchive, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EvalArchive)
 	err := c.cc.Invoke(ctx, EvalQueryController_Download_FullMethodName, in, out, cOpts...)
@@ -139,7 +137,7 @@ func (c *evalQueryControllerClient) Download(ctx context.Context, in *apiresourc
 	return out, nil
 }
 
-func (c *evalQueryControllerClient) GetDownloadUrl(ctx context.Context, in *apiresource.ApiResourceReference, opts ...grpc.CallOption) (*EvalArchiveDownloadUrl, error) {
+func (c *evalQueryControllerClient) GetDownloadUrl(ctx context.Context, in *AgentEvalsRef, opts ...grpc.CallOption) (*EvalArchiveDownloadUrl, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EvalArchiveDownloadUrl)
 	err := c.cc.Invoke(ctx, EvalQueryController_GetDownloadUrl_FullMethodName, in, out, cOpts...)
@@ -159,39 +157,50 @@ func (c *evalQueryControllerClient) BuildCaseFromRun(ctx context.Context, in *Bu
 	return out, nil
 }
 
+func (c *evalQueryControllerClient) ListCasesBySession(ctx context.Context, in *ListEvalCasesBySessionRequest, opts ...grpc.CallOption) (*EvalCaseSourceList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EvalCaseSourceList)
+	err := c.cc.Invoke(ctx, EvalQueryController_ListCasesBySession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EvalQueryControllerServer is the server API for EvalQueryController service.
 // All implementations should embed UnimplementedEvalQueryControllerServer
 // for forward compatibility.
 //
 // EvalQueryController handles read operations for evals.
 type EvalQueryControllerServer interface {
-	// Get a single eval by ID.
+	// Get an agent's evals by their ID, as eval runs, runs and conversation
+	// cases name them.
 	Get(context.Context, *EvalId) (*Eval, error)
-	// Get an eval by API resource reference, at a version.
+	// Get an agent's evals at a version.
 	//
-	// Version resolution (via ApiResourceReference.version field):
-	// - Empty/"latest" → Returns the current version
-	// - Tag name (e.g. "stable") → Resolves to the version holding this tag
-	// - SHA-256 digest (64 hex chars) → Returns the exact immutable version
-	GetByReference(context.Context, *apiresource.ApiResourceReference) (*Eval, error)
-	// List an organization's evals, newest first.
+	// Version resolution (AgentEvalsRef.version):
+	// - Empty/"latest" → the current version
+	// - Tag name (e.g. "stable") → the version holding this tag
+	// - SHA-256 digest (64 hex chars) → that exact immutable version
 	//
-	// Returns the evals of the input org that the caller may view, one page at
-	// a time.
-	List(context.Context, *ListEvalsRequest) (*EvalList, error)
-	// List an eval's versions, newest first, each with its digest, tag,
-	// message and who pushed it.
+	// NOT_FOUND when the agent has no evals yet, with the reason
+	// AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+	// agent answers it so. A NOT_FOUND without that reason is an agent that
+	// is not there.
+	GetByAgent(context.Context, *AgentEvalsRef) (*Eval, error)
+	// List the versions of an agent's evals, newest first, each with its
+	// digest, tag, message and who pushed it.
 	ListVersions(context.Context, *ListEvalVersionsInput) (*ListEvalVersionsResponse, error)
-	// Download one version of an eval as the ZIP archive it was pushed as.
-	// The reference's version picks it as getByReference does; none is the
-	// current version. Larger archives ride getDownloadUrl.
-	Download(context.Context, *apiresource.ApiResourceReference) (*EvalArchive, error)
-	// Mint a URL for downloading one version of an eval over HTTP.
+	// Download one version of an agent's evals as the ZIP archive it was
+	// pushed as: the reference's version picks it as getByAgent does. Larger
+	// archives ride getDownloadUrl.
+	Download(context.Context, *AgentEvalsRef) (*EvalArchive, error)
+	// Mint a URL for downloading one version of an agent's evals over HTTP.
 	//
 	// Preferred over download for anything that might exceed the gRPC
 	// message-size cap (10MB). The reference's version picks the version as
-	// getByReference does.
-	GetDownloadUrl(context.Context, *apiresource.ApiResourceReference) (*EvalArchiveDownloadUrl, error)
+	// getByAgent does.
+	GetDownloadUrl(context.Context, *AgentEvalsRef) (*EvalArchiveDownloadUrl, error)
 	// Build an eval case from a run, to keep on disk or push in an eval.
 	//
 	// The case is the turn the run answered: its request as the prompt, the
@@ -209,6 +218,14 @@ type EvalQueryControllerServer interface {
 	//   - RESOURCE_EXHAUSTED: the case is too large to answer inline; add it
 	//     to an eval with addCaseFromRun, which writes it on the server
 	BuildCaseFromRun(context.Context, *BuildEvalCaseFromRunRequest) (*EvalCaseArchive, error)
+	// List the eval cases made from the answers in one conversation, newest
+	// first, each with the newest eval run of it, so a conversation shows
+	// the test made from each answer. The cases are those the conversation's
+	// agent's evals hold.
+	//
+	// Lists at most 100 cases, and none when the caller may not view the
+	// agent's evals. Requires can_view on the session.
+	ListCasesBySession(context.Context, *ListEvalCasesBySessionRequest) (*EvalCaseSourceList, error)
 }
 
 // UnimplementedEvalQueryControllerServer should be embedded to have
@@ -221,23 +238,23 @@ type UnimplementedEvalQueryControllerServer struct{}
 func (UnimplementedEvalQueryControllerServer) Get(context.Context, *EvalId) (*Eval, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Get not implemented")
 }
-func (UnimplementedEvalQueryControllerServer) GetByReference(context.Context, *apiresource.ApiResourceReference) (*Eval, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetByReference not implemented")
-}
-func (UnimplementedEvalQueryControllerServer) List(context.Context, *ListEvalsRequest) (*EvalList, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+func (UnimplementedEvalQueryControllerServer) GetByAgent(context.Context, *AgentEvalsRef) (*Eval, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetByAgent not implemented")
 }
 func (UnimplementedEvalQueryControllerServer) ListVersions(context.Context, *ListEvalVersionsInput) (*ListEvalVersionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListVersions not implemented")
 }
-func (UnimplementedEvalQueryControllerServer) Download(context.Context, *apiresource.ApiResourceReference) (*EvalArchive, error) {
+func (UnimplementedEvalQueryControllerServer) Download(context.Context, *AgentEvalsRef) (*EvalArchive, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Download not implemented")
 }
-func (UnimplementedEvalQueryControllerServer) GetDownloadUrl(context.Context, *apiresource.ApiResourceReference) (*EvalArchiveDownloadUrl, error) {
+func (UnimplementedEvalQueryControllerServer) GetDownloadUrl(context.Context, *AgentEvalsRef) (*EvalArchiveDownloadUrl, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetDownloadUrl not implemented")
 }
 func (UnimplementedEvalQueryControllerServer) BuildCaseFromRun(context.Context, *BuildEvalCaseFromRunRequest) (*EvalCaseArchive, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BuildCaseFromRun not implemented")
+}
+func (UnimplementedEvalQueryControllerServer) ListCasesBySession(context.Context, *ListEvalCasesBySessionRequest) (*EvalCaseSourceList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCasesBySession not implemented")
 }
 func (UnimplementedEvalQueryControllerServer) testEmbeddedByValue() {}
 
@@ -277,38 +294,20 @@ func _EvalQueryController_Get_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
-func _EvalQueryController_GetByReference_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(apiresource.ApiResourceReference)
+func _EvalQueryController_GetByAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AgentEvalsRef)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(EvalQueryControllerServer).GetByReference(ctx, in)
+		return srv.(EvalQueryControllerServer).GetByAgent(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: EvalQueryController_GetByReference_FullMethodName,
+		FullMethod: EvalQueryController_GetByAgent_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalQueryControllerServer).GetByReference(ctx, req.(*apiresource.ApiResourceReference))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _EvalQueryController_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListEvalsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(EvalQueryControllerServer).List(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: EvalQueryController_List_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalQueryControllerServer).List(ctx, req.(*ListEvalsRequest))
+		return srv.(EvalQueryControllerServer).GetByAgent(ctx, req.(*AgentEvalsRef))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -332,7 +331,7 @@ func _EvalQueryController_ListVersions_Handler(srv interface{}, ctx context.Cont
 }
 
 func _EvalQueryController_Download_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(apiresource.ApiResourceReference)
+	in := new(AgentEvalsRef)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -344,13 +343,13 @@ func _EvalQueryController_Download_Handler(srv interface{}, ctx context.Context,
 		FullMethod: EvalQueryController_Download_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalQueryControllerServer).Download(ctx, req.(*apiresource.ApiResourceReference))
+		return srv.(EvalQueryControllerServer).Download(ctx, req.(*AgentEvalsRef))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
 func _EvalQueryController_GetDownloadUrl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(apiresource.ApiResourceReference)
+	in := new(AgentEvalsRef)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -362,7 +361,7 @@ func _EvalQueryController_GetDownloadUrl_Handler(srv interface{}, ctx context.Co
 		FullMethod: EvalQueryController_GetDownloadUrl_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(EvalQueryControllerServer).GetDownloadUrl(ctx, req.(*apiresource.ApiResourceReference))
+		return srv.(EvalQueryControllerServer).GetDownloadUrl(ctx, req.(*AgentEvalsRef))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -385,6 +384,24 @@ func _EvalQueryController_BuildCaseFromRun_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EvalQueryController_ListCasesBySession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEvalCasesBySessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EvalQueryControllerServer).ListCasesBySession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EvalQueryController_ListCasesBySession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EvalQueryControllerServer).ListCasesBySession(ctx, req.(*ListEvalCasesBySessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EvalQueryController_ServiceDesc is the grpc.ServiceDesc for EvalQueryController service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -397,12 +414,8 @@ var EvalQueryController_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _EvalQueryController_Get_Handler,
 		},
 		{
-			MethodName: "getByReference",
-			Handler:    _EvalQueryController_GetByReference_Handler,
-		},
-		{
-			MethodName: "list",
-			Handler:    _EvalQueryController_List_Handler,
+			MethodName: "getByAgent",
+			Handler:    _EvalQueryController_GetByAgent_Handler,
 		},
 		{
 			MethodName: "listVersions",
@@ -419,6 +432,10 @@ var EvalQueryController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "buildCaseFromRun",
 			Handler:    _EvalQueryController_BuildCaseFromRun_Handler,
+		},
+		{
+			MethodName: "listCasesBySession",
+			Handler:    _EvalQueryController_ListCasesBySession_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

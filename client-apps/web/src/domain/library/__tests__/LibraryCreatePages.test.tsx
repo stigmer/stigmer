@@ -3,6 +3,7 @@
  * organization by its id, the way the server names every org, and on
  * completion opens the new resource at a URL whose org segment is the
  * org's slug, resolved from the id the created resource names its org by.
+ * A name that is taken links to the resource that has it at the same URL.
  * The wizards, uploaders and forms themselves are pinned in @stigmer/react-sdk,
  * the uploader's own gate included: the upload route, reached directly,
  * draws no upload control of its own (CON-01), so a person the server
@@ -55,6 +56,14 @@ vi.mock("@stigmer/react-sdk", () => {
   };
 });
 
+vi.mock("next/link", () => ({
+  default: ({ children, href, className }: { children?: ReactNode; href: string; className?: string }) => (
+    <a href={href} className={className} data-next-link>
+      {children}
+    </a>
+  ),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (url: string) => page.pushed.push(url) }),
   useSearchParams: () => new URLSearchParams(),
@@ -74,6 +83,15 @@ function propsOf(name: string): Props {
 function call(name: string, prop: string, arg: unknown): void {
   const fn = propsOf(name)[prop] as (value: unknown) => void;
   act(() => fn(arg));
+}
+
+/** Where the page sends "Open it" when the name is taken, and the link it draws it with. */
+function openIt(name: string, prop: string): HTMLElement {
+  const props = propsOf(name);
+  const href = (props[prop] as (ref: { org: string; slug: string }) => string)({ org: "org_acme", slug: "made" });
+  const renderLink = props.renderLink as (link: { href: string; className: string; children: ReactNode }) => ReactNode;
+  render(<>{renderLink({ href, className: "", children: "Open it" })}</>);
+  return screen.getByRole("link", { name: "Open it" });
 }
 
 const CREATED = { metadata: { org: "org_acme", slug: "made" } };
@@ -98,6 +116,15 @@ describe("web library create pages", () => {
     expect(page.pushed).toEqual(["/library/agents/acme/made"]);
   });
 
+  it("AgentNewPage links a taken name to the agent that has it, under the org slug", () => {
+    render(<AgentNewPage />);
+    call("CreationPicker", "onSelect", { kind: "scratch" });
+
+    const link = openIt("AgentCreationWizard", "agentHref");
+    expect(link.getAttribute("href")).toBe("/library/agents/acme/made");
+    expect(link.hasAttribute("data-next-link")).toBe(true);
+  });
+
   it("PluginUploadPage uploads into the active org id, names the org by slug, and opens the plugin under it", () => {
     render(<PluginUploadPage />);
 
@@ -120,6 +147,14 @@ describe("web library create pages", () => {
     expect(propsOf("RoutineForm").org).toBe("org_acme");
     call("RoutineForm", "onComplete", CREATED);
     expect(page.pushed).toEqual(["/library/routines/acme/made"]);
+  });
+
+  it("RoutineNewPage links a taken name to the routine that has it, under the org slug", () => {
+    render(<RoutineNewPage />);
+
+    const link = openIt("RoutineForm", "routineHref");
+    expect(link.getAttribute("href")).toBe("/library/routines/acme/made");
+    expect(link.hasAttribute("data-next-link")).toBe(true);
   });
 
   it("RoutineNewPage returns to the routine list on cancel", () => {

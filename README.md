@@ -203,7 +203,8 @@ make test      # Run tests
 
 ## Contributing
 
-We welcome contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+We welcome contributions. New here? [Start here](CONTRIBUTING.md#start-here): pick a `good first issue`, claim it, and set up only what it needs. The rest of [CONTRIBUTING.md](CONTRIBUTING.md) has the full setup and the house rules.
+Everyone who has helped, and how: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 - [GitHub Issues](https://github.com/stigmer/stigmer/issues) — Bug reports and feature requests
 - [Discord](https://discord.com/invite/EtANnfsJ8B) — Community chat

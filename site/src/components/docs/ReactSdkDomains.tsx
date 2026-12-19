@@ -1,4 +1,6 @@
 import summary from "@/data/react-sdk-summary.json";
+import { cn } from "@/lib/utils";
+import { SCROLL_REGION } from "@/lib/scroll-region";
 
 interface DomainEntry {
   slug: string;
@@ -16,7 +18,9 @@ function formatCount(n: number): string {
 
 export function ReactSdkDomains() {
   return (
-    <div className="overflow-x-auto">
+    // A phone scrolls the table sideways: a Tab stop reaches its right-hand
+    // columns, and it draws the site's scrollbar.
+    <div {...SCROLL_REGION} className={cn("overflow-x-auto", SCROLL_REGION.className)}>
       <table>
         <thead>
           <tr>

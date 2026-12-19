@@ -56,7 +56,7 @@ The SDK supports three authentication methods:
 - **Identity federation** (`getAccessToken`) — Your users authenticate through
   their existing OIDC provider (Auth0, Okta, Cognito, Entra ID). The SDK sends
   their JWT directly.
-  [Set up identity federation](/docs/guides/authentication/federation/overview)
+  [Set up identity federation](/docs/guides/authentication/federation)
   to enable this.
 - **Minted user tokens** (`getAccessToken`) — Your backend mints Stigmer tokens
   per user with an admin service account's API key. Use this to embed Stigmer in
@@ -71,7 +71,7 @@ The SDK supports three authentication methods:
 
 Both `getAccessToken` paths produce the same result: a JWT that the SDK sends as
 `Authorization: Bearer`. The difference is where the token comes from. See the
-[Authentication guide](/docs/guides/authentication/overview) for help choosing.
+[Authentication guide](/docs/guides/authentication) for help choosing.
 
 ### Automation
 
@@ -100,7 +100,7 @@ keeps working after the admin who created it leaves.
   **Never expose API keys in client-side code.** An API key is a secret
   credential that acts with every permission its account holds. In browser apps,
   use `getAccessToken` with
-  [identity federation](/docs/guides/authentication/federation/overview) or
+  [identity federation](/docs/guides/authentication/federation) or
   [minted user tokens](/docs/guides/authentication/product-users) instead.
 </Callout>
 

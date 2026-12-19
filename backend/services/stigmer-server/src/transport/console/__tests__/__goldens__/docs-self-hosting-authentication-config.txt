@@ -1,0 +1,1 @@
+{"apiUrl":"","appUrl":"","authMode":"oidc","oidcIssuer":"https://auth.example.com/realms/main","oidcClientId":"stigmer-console","oidcAudience":"https://stigmer.example.com"}

@@ -8,7 +8,6 @@ import (
 
 	evalv1 "go.stigmer.ai/sdk/proto/ai/stigmer/agentic/eval/v1"
 	apiresource "go.stigmer.ai/sdk/proto/ai/stigmer/commons/apiresource"
-	apiresourcekind "go.stigmer.ai/sdk/proto/ai/stigmer/commons/apiresource/apiresourcekind"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
 )
@@ -36,23 +35,13 @@ func (e *EvalClient) AddCaseFromRun(ctx context.Context, input *evalv1.AddEvalCa
 	return resp, wrapErr(err)
 }
 
+func (e *EvalClient) RemoveCase(ctx context.Context, input *evalv1.RemoveEvalCaseRequest) (*evalv1.Eval, error) {
+	resp, err := e.command.RemoveCase(ctx, input)
+	return resp, wrapErr(err)
+}
+
 func (e *EvalClient) CreateArtifactUploadUrl(ctx context.Context, input *evalv1.CreateEvalArtifactUploadUrlRequest) (*evalv1.EvalArtifactUploadUrl, error) {
 	resp, err := e.command.CreateArtifactUploadUrl(ctx, input)
-	return resp, wrapErr(err)
-}
-
-func (e *EvalClient) UpdateVisibility(ctx context.Context, input *apiresource.UpdateVisibilityInput) (*evalv1.Eval, error) {
-	resp, err := e.command.UpdateVisibility(ctx, input)
-	return resp, wrapErr(err)
-}
-
-func (e *EvalClient) Rename(ctx context.Context, input *apiresource.RenameInput) (*evalv1.Eval, error) {
-	resp, err := e.command.Rename(ctx, input)
-	return resp, wrapErr(err)
-}
-
-func (e *EvalClient) Delete(ctx context.Context, id string) (*evalv1.Eval, error) {
-	resp, err := e.command.Delete(ctx, &evalv1.EvalId{Value: id})
 	return resp, wrapErr(err)
 }
 
@@ -61,44 +50,9 @@ func (e *EvalClient) Get(ctx context.Context, id string) (*evalv1.Eval, error) {
 	return resp, wrapErr(err)
 }
 
-func (e *EvalClient) GetByReference(ctx context.Context, ref ResourceRef) (*evalv1.Eval, error) {
-	ref.Kind = apiresourcekind.ApiResourceKind_eval
-	resp, err := e.query.GetByReference(ctx, ref.toProto())
+func (e *EvalClient) GetByAgent(ctx context.Context, input *evalv1.AgentEvalsRef) (*evalv1.Eval, error) {
+	resp, err := e.query.GetByAgent(ctx, input)
 	return resp, wrapErr(err)
-}
-
-func (e *EvalClient) List(ctx context.Context, input *evalv1.ListEvalsRequest) (*evalv1.EvalList, error) {
-	resp, err := e.query.List(ctx, input)
-	return resp, wrapErr(err)
-}
-
-// ListAll returns every entry of List, page after page: it follows
-// NextPageToken from the token input names until the list ends. The
-// sequence yields the first error and stops; breaking out of the loop
-// stops the reads.
-func (e *EvalClient) ListAll(ctx context.Context, input *evalv1.ListEvalsRequest) iter.Seq2[*evalv1.Eval, error] {
-	return func(yield func(*evalv1.Eval, error) bool) {
-		req := &evalv1.ListEvalsRequest{}
-		if input != nil {
-			req = proto.Clone(input).(*evalv1.ListEvalsRequest)
-		}
-		for {
-			page, err := e.List(ctx, req)
-			if err != nil {
-				yield(nil, err)
-				return
-			}
-			for _, entry := range page.GetEntries() {
-				if !yield(entry, nil) {
-					return
-				}
-			}
-			if page.GetNextPageToken() == "" {
-				return
-			}
-			req.PageToken = page.GetNextPageToken()
-		}
-	}
 }
 
 func (e *EvalClient) ListVersions(ctx context.Context, input *evalv1.ListEvalVersionsInput) (*evalv1.ListEvalVersionsResponse, error) {
@@ -135,20 +89,23 @@ func (e *EvalClient) ListVersionsAll(ctx context.Context, input *evalv1.ListEval
 	}
 }
 
-func (e *EvalClient) Download(ctx context.Context, ref ResourceRef) (*evalv1.EvalArchive, error) {
-	ref.Kind = apiresourcekind.ApiResourceKind_eval
-	resp, err := e.query.Download(ctx, ref.toProto())
+func (e *EvalClient) Download(ctx context.Context, input *evalv1.AgentEvalsRef) (*evalv1.EvalArchive, error) {
+	resp, err := e.query.Download(ctx, input)
 	return resp, wrapErr(err)
 }
 
-func (e *EvalClient) GetDownloadUrl(ctx context.Context, ref ResourceRef) (*evalv1.EvalArchiveDownloadUrl, error) {
-	ref.Kind = apiresourcekind.ApiResourceKind_eval
-	resp, err := e.query.GetDownloadUrl(ctx, ref.toProto())
+func (e *EvalClient) GetDownloadUrl(ctx context.Context, input *evalv1.AgentEvalsRef) (*evalv1.EvalArchiveDownloadUrl, error) {
+	resp, err := e.query.GetDownloadUrl(ctx, input)
 	return resp, wrapErr(err)
 }
 
 func (e *EvalClient) BuildCaseFromRun(ctx context.Context, input *evalv1.BuildEvalCaseFromRunRequest) (*evalv1.EvalCaseArchive, error) {
 	resp, err := e.query.BuildCaseFromRun(ctx, input)
+	return resp, wrapErr(err)
+}
+
+func (e *EvalClient) ListCasesBySession(ctx context.Context, input *evalv1.ListEvalCasesBySessionRequest) (*evalv1.EvalCaseSourceList, error) {
+	resp, err := e.query.ListCasesBySession(ctx, input)
 	return resp, wrapErr(err)
 }
 
@@ -166,6 +123,7 @@ type EvalInput struct {
 	Visibility     apiresource.ApiResourceVisibility
 	VersionMessage string
 	Tag            string
+	AgentId        string
 }
 
 func (i *EvalInput) toProto() (*evalv1.Eval, error) {
@@ -188,6 +146,7 @@ func (i *EvalInput) toProto() (*evalv1.Eval, error) {
 		}
 	}
 	resource.Spec.Tag = i.Tag
+	resource.Spec.AgentId = i.AgentId
 	return resource, nil
 }
 
@@ -207,6 +166,7 @@ func EvalInputFromProto(p *evalv1.Eval) *EvalInput {
 	}
 	if s := p.GetSpec(); s != nil {
 		input.Tag = s.GetTag()
+		input.AgentId = s.GetAgentId()
 	}
 	return input
 }

@@ -7,7 +7,7 @@ package ai.stigmer.agentic.evalrun.v1;
 
 /**
  * <pre>
- * EvalRunEval is one Eval whose cases an eval run runs, as it ran them.
+ * EvalRunEval is the agent's own evals as an eval run ran them.
  * </pre>
  *
  * Protobuf type {@code ai.stigmer.agentic.evalrun.v1.EvalRunEval}
@@ -33,7 +33,6 @@ private static final long serialVersionUID = 0L;
   }
   private EvalRunEval() {
     evalId_ = "";
-    evalSlug_ = "";
     evalDigest_ = "";
     notRunReason_ = "";
     cases_ = java.util.Collections.emptyList();
@@ -63,7 +62,7 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object evalId_ = "";
   /**
    * <pre>
-   * The Eval's ID and slug.
+   * ID of the agent's evals.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -84,7 +83,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The Eval's ID and slug.
+   * ID of the agent's evals.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -105,52 +104,13 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int EVAL_SLUG_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object evalSlug_ = "";
-  /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The evalSlug.
-   */
-  @java.lang.Override
-  public java.lang.String getEvalSlug() {
-    java.lang.Object ref = evalSlug_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      evalSlug_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The bytes for evalSlug.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getEvalSlugBytes() {
-    java.lang.Object ref = evalSlug_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      evalSlug_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int EVAL_DIGEST_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private volatile java.lang.Object evalDigest_ = "";
   /**
    * <pre>
-   * The Eval version (archive digest) every try runs: the one the case
-   * source named, or the current one when the eval run was created.
+   * The version (archive digest) every try runs: the one the case source
+   * named, or the current one when the eval run was created.
    * </pre>
    *
    * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -171,8 +131,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The Eval version (archive digest) every try runs: the one the case
-   * source named, or the current one when the eval run was created.
+   * The version (archive digest) every try runs: the one the case source
+   * named, or the current one when the eval run was created.
    * </pre>
    *
    * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -198,8 +158,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object notRunReason_ = "";
   /**
    * <pre>
-   * Why none of the Eval's cases run, as in "no eval cases at this
-   * version"; empty when its cases run.
+   * Why none of the cases run, as in "no eval cases at this version";
+   * empty when they run.
    * </pre>
    *
    * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -220,8 +180,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Why none of the Eval's cases run, as in "no eval cases at this
-   * version"; empty when its cases run.
+   * Why none of the cases run, as in "no eval cases at this version";
+   * empty when they run.
    * </pre>
    *
    * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -247,7 +207,7 @@ private static final long serialVersionUID = 0L;
   private java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunCase> cases_;
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -258,7 +218,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -270,7 +230,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -281,7 +241,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -292,7 +252,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -307,7 +267,7 @@ private static final long serialVersionUID = 0L;
   private ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates_;
   /**
    * <pre>
-   * This Eval's totals.
+   * The totals of the agent's own cases.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -319,7 +279,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * This Eval's totals.
+   * The totals of the agent's own cases.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -331,7 +291,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * This Eval's totals.
+   * The totals of the agent's own cases.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -339,6 +299,26 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesOrBuilder getAggregatesOrBuilder() {
     return aggregates_ == null ? ai.stigmer.agentic.evalrun.v1.EvalRunAggregates.getDefaultInstance() : aggregates_;
+  }
+
+  public static final int CASE_TOOLS_GRANTED_FIELD_NUMBER = 7;
+  private boolean caseToolsGranted_ = false;
+  /**
+   * <pre>
+   * Whether the cases are granted every built-in tool their own
+   * allowed_tools lists: true when the eval run's creator may edit the
+   * agent, so a case's tools reach only the tries of a person who could
+   * have changed them. False, a case is granted only its read-only tools,
+   * as a plugin's case is, and the rest come from allow_tools; each case's
+   * notes say which.
+   * </pre>
+   *
+   * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+   * @return The caseToolsGranted.
+   */
+  @java.lang.Override
+  public boolean getCaseToolsGranted() {
+    return caseToolsGranted_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -358,9 +338,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, evalId_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalSlug_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 2, evalSlug_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalDigest_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, evalDigest_);
     }
@@ -373,6 +350,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(6, getAggregates());
     }
+    if (caseToolsGranted_ != false) {
+      output.writeBool(7, caseToolsGranted_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -384,9 +364,6 @@ private static final long serialVersionUID = 0L;
     size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, evalId_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalSlug_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, evalSlug_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalDigest_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, evalDigest_);
@@ -407,6 +384,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(6, getAggregates());
     }
+    if (caseToolsGranted_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, caseToolsGranted_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -424,8 +405,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getEvalId()
         .equals(other.getEvalId())) return false;
-    if (!getEvalSlug()
-        .equals(other.getEvalSlug())) return false;
     if (!getEvalDigest()
         .equals(other.getEvalDigest())) return false;
     if (!getNotRunReason()
@@ -437,6 +416,8 @@ private static final long serialVersionUID = 0L;
       if (!getAggregates()
           .equals(other.getAggregates())) return false;
     }
+    if (getCaseToolsGranted()
+        != other.getCaseToolsGranted()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -450,8 +431,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + EVAL_ID_FIELD_NUMBER;
     hash = (53 * hash) + getEvalId().hashCode();
-    hash = (37 * hash) + EVAL_SLUG_FIELD_NUMBER;
-    hash = (53 * hash) + getEvalSlug().hashCode();
     hash = (37 * hash) + EVAL_DIGEST_FIELD_NUMBER;
     hash = (53 * hash) + getEvalDigest().hashCode();
     hash = (37 * hash) + NOT_RUN_REASON_FIELD_NUMBER;
@@ -464,6 +443,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + AGGREGATES_FIELD_NUMBER;
       hash = (53 * hash) + getAggregates().hashCode();
     }
+    hash = (37 * hash) + CASE_TOOLS_GRANTED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getCaseToolsGranted());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -563,7 +545,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * EvalRunEval is one Eval whose cases an eval run runs, as it ran them.
+   * EvalRunEval is the agent's own evals as an eval run ran them.
    * </pre>
    *
    * Protobuf type {@code ai.stigmer.agentic.evalrun.v1.EvalRunEval}
@@ -607,7 +589,6 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       evalId_ = "";
-      evalSlug_ = "";
       evalDigest_ = "";
       notRunReason_ = "";
       if (casesBuilder_ == null) {
@@ -616,12 +597,13 @@ private static final long serialVersionUID = 0L;
         cases_ = null;
         casesBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       aggregates_ = null;
       if (aggregatesBuilder_ != null) {
         aggregatesBuilder_.dispose();
         aggregatesBuilder_ = null;
       }
+      caseToolsGranted_ = false;
       return this;
     }
 
@@ -656,9 +638,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(ai.stigmer.agentic.evalrun.v1.EvalRunEval result) {
       if (casesBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0)) {
+        if (((bitField0_ & 0x00000008) != 0)) {
           cases_ = java.util.Collections.unmodifiableList(cases_);
-          bitField0_ = (bitField0_ & ~0x00000010);
+          bitField0_ = (bitField0_ & ~0x00000008);
         }
         result.cases_ = cases_;
       } else {
@@ -672,20 +654,20 @@ private static final long serialVersionUID = 0L;
         result.evalId_ = evalId_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.evalSlug_ = evalSlug_;
-      }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.evalDigest_ = evalDigest_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.notRunReason_ = notRunReason_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.aggregates_ = aggregatesBuilder_ == null
             ? aggregates_
             : aggregatesBuilder_.build();
         to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.caseToolsGranted_ = caseToolsGranted_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -707,26 +689,21 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getEvalSlug().isEmpty()) {
-        evalSlug_ = other.evalSlug_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
       if (!other.getEvalDigest().isEmpty()) {
         evalDigest_ = other.evalDigest_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getNotRunReason().isEmpty()) {
         notRunReason_ = other.notRunReason_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       if (casesBuilder_ == null) {
         if (!other.cases_.isEmpty()) {
           if (cases_.isEmpty()) {
             cases_ = other.cases_;
-            bitField0_ = (bitField0_ & ~0x00000010);
+            bitField0_ = (bitField0_ & ~0x00000008);
           } else {
             ensureCasesIsMutable();
             cases_.addAll(other.cases_);
@@ -739,7 +716,7 @@ private static final long serialVersionUID = 0L;
             casesBuilder_.dispose();
             casesBuilder_ = null;
             cases_ = other.cases_;
-            bitField0_ = (bitField0_ & ~0x00000010);
+            bitField0_ = (bitField0_ & ~0x00000008);
             casesBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetCasesFieldBuilder() : null;
@@ -750,6 +727,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasAggregates()) {
         mergeAggregates(other.getAggregates());
+      }
+      if (other.getCaseToolsGranted() != false) {
+        setCaseToolsGranted(other.getCaseToolsGranted());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -782,19 +762,14 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 18: {
-              evalSlug_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 18
             case 26: {
               evalDigest_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 26
             case 34: {
               notRunReason_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
             case 42: {
@@ -814,9 +789,14 @@ private static final long serialVersionUID = 0L;
               input.readMessage(
                   internalGetAggregatesFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
+            case 56: {
+              caseToolsGranted_ = input.readBool();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -837,7 +817,7 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object evalId_ = "";
     /**
      * <pre>
-     * The Eval's ID and slug.
+     * ID of the agent's evals.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -857,7 +837,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's ID and slug.
+     * ID of the agent's evals.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -878,7 +858,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's ID and slug.
+     * ID of the agent's evals.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -895,7 +875,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's ID and slug.
+     * ID of the agent's evals.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -909,7 +889,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's ID and slug.
+     * ID of the agent's evals.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -926,83 +906,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object evalSlug_ = "";
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @return The evalSlug.
-     */
-    public java.lang.String getEvalSlug() {
-      java.lang.Object ref = evalSlug_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        evalSlug_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @return The bytes for evalSlug.
-     */
-    public com.google.protobuf.ByteString
-        getEvalSlugBytes() {
-      java.lang.Object ref = evalSlug_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        evalSlug_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @param value The evalSlug to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEvalSlug(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      evalSlug_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEvalSlug() {
-      evalSlug_ = getDefaultInstance().getEvalSlug();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @param value The bytes for evalSlug to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEvalSlugBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      evalSlug_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object evalDigest_ = "";
     /**
      * <pre>
-     * The Eval version (archive digest) every try runs: the one the case
-     * source named, or the current one when the eval run was created.
+     * The version (archive digest) every try runs: the one the case source
+     * named, or the current one when the eval run was created.
      * </pre>
      *
      * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -1022,8 +930,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval version (archive digest) every try runs: the one the case
-     * source named, or the current one when the eval run was created.
+     * The version (archive digest) every try runs: the one the case source
+     * named, or the current one when the eval run was created.
      * </pre>
      *
      * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -1044,8 +952,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval version (archive digest) every try runs: the one the case
-     * source named, or the current one when the eval run was created.
+     * The version (archive digest) every try runs: the one the case source
+     * named, or the current one when the eval run was created.
      * </pre>
      *
      * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -1056,14 +964,14 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       evalDigest_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * The Eval version (archive digest) every try runs: the one the case
-     * source named, or the current one when the eval run was created.
+     * The version (archive digest) every try runs: the one the case source
+     * named, or the current one when the eval run was created.
      * </pre>
      *
      * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -1071,14 +979,14 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearEvalDigest() {
       evalDigest_ = getDefaultInstance().getEvalDigest();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * The Eval version (archive digest) every try runs: the one the case
-     * source named, or the current one when the eval run was created.
+     * The version (archive digest) every try runs: the one the case source
+     * named, or the current one when the eval run was created.
      * </pre>
      *
      * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -1090,7 +998,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       evalDigest_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -1098,8 +1006,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object notRunReason_ = "";
     /**
      * <pre>
-     * Why none of the Eval's cases run, as in "no eval cases at this
-     * version"; empty when its cases run.
+     * Why none of the cases run, as in "no eval cases at this version";
+     * empty when they run.
      * </pre>
      *
      * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -1119,8 +1027,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Why none of the Eval's cases run, as in "no eval cases at this
-     * version"; empty when its cases run.
+     * Why none of the cases run, as in "no eval cases at this version";
+     * empty when they run.
      * </pre>
      *
      * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -1141,8 +1049,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Why none of the Eval's cases run, as in "no eval cases at this
-     * version"; empty when its cases run.
+     * Why none of the cases run, as in "no eval cases at this version";
+     * empty when they run.
      * </pre>
      *
      * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -1153,14 +1061,14 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       notRunReason_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Why none of the Eval's cases run, as in "no eval cases at this
-     * version"; empty when its cases run.
+     * Why none of the cases run, as in "no eval cases at this version";
+     * empty when they run.
      * </pre>
      *
      * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -1168,14 +1076,14 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearNotRunReason() {
       notRunReason_ = getDefaultInstance().getNotRunReason();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Why none of the Eval's cases run, as in "no eval cases at this
-     * version"; empty when its cases run.
+     * Why none of the cases run, as in "no eval cases at this version";
+     * empty when they run.
      * </pre>
      *
      * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -1187,7 +1095,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       notRunReason_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1195,9 +1103,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<ai.stigmer.agentic.evalrun.v1.EvalRunCase> cases_ =
       java.util.Collections.emptyList();
     private void ensureCasesIsMutable() {
-      if (!((bitField0_ & 0x00000010) != 0)) {
+      if (!((bitField0_ & 0x00000008) != 0)) {
         cases_ = new java.util.ArrayList<ai.stigmer.agentic.evalrun.v1.EvalRunCase>(cases_);
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
        }
     }
 
@@ -1206,7 +1114,7 @@ private static final long serialVersionUID = 0L;
 
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1220,7 +1128,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1234,7 +1142,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1248,7 +1156,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1269,7 +1177,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1287,7 +1195,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1307,7 +1215,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1328,7 +1236,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1346,7 +1254,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1364,7 +1272,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1383,7 +1291,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1391,7 +1299,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearCases() {
       if (casesBuilder_ == null) {
         cases_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000010);
+        bitField0_ = (bitField0_ & ~0x00000008);
         onChanged();
       } else {
         casesBuilder_.clear();
@@ -1400,7 +1308,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1417,7 +1325,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1428,7 +1336,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1442,7 +1350,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1457,7 +1365,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1468,7 +1376,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1480,7 +1388,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The Eval's cases, in directory order, each with its results.
+     * The cases, in directory order, each with its results.
      * </pre>
      *
      * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -1496,7 +1404,7 @@ private static final long serialVersionUID = 0L;
         casesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             ai.stigmer.agentic.evalrun.v1.EvalRunCase, ai.stigmer.agentic.evalrun.v1.EvalRunCase.Builder, ai.stigmer.agentic.evalrun.v1.EvalRunCaseOrBuilder>(
                 cases_,
-                ((bitField0_ & 0x00000010) != 0),
+                ((bitField0_ & 0x00000008) != 0),
                 getParentForChildren(),
                 isClean());
         cases_ = null;
@@ -1509,18 +1417,18 @@ private static final long serialVersionUID = 0L;
         ai.stigmer.agentic.evalrun.v1.EvalRunAggregates, ai.stigmer.agentic.evalrun.v1.EvalRunAggregates.Builder, ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesOrBuilder> aggregatesBuilder_;
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
      * @return Whether the aggregates field is set.
      */
     public boolean hasAggregates() {
-      return ((bitField0_ & 0x00000020) != 0);
+      return ((bitField0_ & 0x00000010) != 0);
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -1535,7 +1443,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -1549,13 +1457,13 @@ private static final long serialVersionUID = 0L;
       } else {
         aggregatesBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -1567,20 +1475,20 @@ private static final long serialVersionUID = 0L;
       } else {
         aggregatesBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
      */
     public Builder mergeAggregates(ai.stigmer.agentic.evalrun.v1.EvalRunAggregates value) {
       if (aggregatesBuilder_ == null) {
-        if (((bitField0_ & 0x00000020) != 0) &&
+        if (((bitField0_ & 0x00000010) != 0) &&
           aggregates_ != null &&
           aggregates_ != ai.stigmer.agentic.evalrun.v1.EvalRunAggregates.getDefaultInstance()) {
           getAggregatesBuilder().mergeFrom(value);
@@ -1591,20 +1499,20 @@ private static final long serialVersionUID = 0L;
         aggregatesBuilder_.mergeFrom(value);
       }
       if (aggregates_ != null) {
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       return this;
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
      */
     public Builder clearAggregates() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       aggregates_ = null;
       if (aggregatesBuilder_ != null) {
         aggregatesBuilder_.dispose();
@@ -1615,19 +1523,19 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
      */
     public ai.stigmer.agentic.evalrun.v1.EvalRunAggregates.Builder getAggregatesBuilder() {
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return internalGetAggregatesFieldBuilder().getBuilder();
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -1642,7 +1550,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * This Eval's totals.
+     * The totals of the agent's own cases.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -1659,6 +1567,65 @@ private static final long serialVersionUID = 0L;
         aggregates_ = null;
       }
       return aggregatesBuilder_;
+    }
+
+    private boolean caseToolsGranted_ ;
+    /**
+     * <pre>
+     * Whether the cases are granted every built-in tool their own
+     * allowed_tools lists: true when the eval run's creator may edit the
+     * agent, so a case's tools reach only the tries of a person who could
+     * have changed them. False, a case is granted only its read-only tools,
+     * as a plugin's case is, and the rest come from allow_tools; each case's
+     * notes say which.
+     * </pre>
+     *
+     * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+     * @return The caseToolsGranted.
+     */
+    @java.lang.Override
+    public boolean getCaseToolsGranted() {
+      return caseToolsGranted_;
+    }
+    /**
+     * <pre>
+     * Whether the cases are granted every built-in tool their own
+     * allowed_tools lists: true when the eval run's creator may edit the
+     * agent, so a case's tools reach only the tries of a person who could
+     * have changed them. False, a case is granted only its read-only tools,
+     * as a plugin's case is, and the rest come from allow_tools; each case's
+     * notes say which.
+     * </pre>
+     *
+     * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+     * @param value The caseToolsGranted to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCaseToolsGranted(boolean value) {
+
+      caseToolsGranted_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Whether the cases are granted every built-in tool their own
+     * allowed_tools lists: true when the eval run's creator may edit the
+     * agent, so a case's tools reach only the tries of a person who could
+     * have changed them. False, a case is granted only its read-only tools,
+     * as a plugin's case is, and the rest come from allow_tools; each case's
+     * notes say which.
+     * </pre>
+     *
+     * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCaseToolsGranted() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      caseToolsGranted_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:ai.stigmer.agentic.evalrun.v1.EvalRunEval)

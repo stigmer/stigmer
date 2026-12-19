@@ -6,8 +6,8 @@
  * paused before the upgrade resumes after it" is a property the runner owes on
  * both savers, not an accident of the serializer.
  *
- * The fixtures in `./fixtures/paused-session.deepagents-<version>.json` are
- * the checkpoint rows an OLDER engine wrote, never regenerated after the fact:
+ * The fixtures in `./fixtures/paused-session.deepagents-<version>[.langgraph-<version>].json`
+ * are the checkpoint rows an OLDER engine wrote, never regenerated after the fact:
  * each is recorded on the engine it names, before the upgrade that leaves it
  * behind, and committed with that upgrade. The scenario it froze:
  *
@@ -33,8 +33,11 @@
  * Recording a fixture (only on the engine that is about to be left behind,
  * before its upgrade lands):
  *   RECORD_ENGINE_UPGRADE_FIXTURE=1 npx vitest run src/activities/execute-deep-agent/__tests__/hermetic/resume-across-engine-upgrade.test.ts
- * The recording arm names the file after the installed deepagents version and
- * refuses to overwrite one that exists.
+ * The recording arm names the file after the installed deepagents and
+ * `@langchain/langgraph` versions, so either line can move alone without one
+ * upgrade taking the name the other's left-behind engine needs, and it refuses
+ * to overwrite one that exists. The oldest fixture predates the LangGraph part
+ * and is named after deepagents alone.
  *
  * Resume is one-way: `@langchain/langgraph` 1.4.9 and later write Topic
  * channels (`__pregel_tasks` among them) as a flat list that 1.3.x reads as
@@ -174,8 +177,7 @@ describe("ExecuteDeepAgent hermetic — a paused session resumes across an engin
   });
 
   it.runIf(RECORDING)("records the paused session on the installed engine", async () => {
-    const version = installedVersion("deepagents");
-    const target = join(FIXTURE_DIR, `${FIXTURE_PREFIX}${version}.json`);
+    const target = join(FIXTURE_DIR, `${FIXTURE_PREFIX}${installedVersion("deepagents")}.langgraph-${installedVersion("@langchain/langgraph")}.json`);
     expect(existsSync(target), `${target} is frozen; a fixture is recorded once, on the engine it names`).toBe(false);
 
     clock.reset();

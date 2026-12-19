@@ -10,6 +10,7 @@ import {
   useCanCreateEnvironment,
   useOrgSlugForId,
 } from "@stigmer/react-sdk";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 /**
  * Console page for creating an Environment, at `/library/environments/new`.
@@ -35,6 +36,8 @@ export function EnvironmentNewPage() {
   return (
     <EnvironmentForm
       org={org}
+      environmentHref={({ org: owner, slug }) => `/library/environments/${slugForOrg(owner)}/${slug}`}
+      renderLink={renderJourneyLink}
       onCreated={(environment) =>
         router.push(
           `/library/environments/${slugForOrg(environment.metadata?.org ?? "")}/${environment.metadata?.slug}`,

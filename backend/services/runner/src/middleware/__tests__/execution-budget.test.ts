@@ -218,6 +218,17 @@ describe("ExecutionBudgetMiddleware", () => {
       expect(advisedCalls(handler)).toHaveLength(2);
     });
 
+    it("repeats the last message when it may warn more often than there are messages", async () => {
+      const mw = createExecutionBudgetMiddleware({ warningInterval: 1, maxWarnings: 6 });
+      const handler = handlerOf((call) => toolResponse(call));
+      for (let i = 0; i < 7; i++) await callModel(mw, handler);
+      const advisories = handler.mock.calls.slice(1).map((call) => String((call[0].messages[0] as HumanMessage).content));
+      expect(advisories).toHaveLength(6);
+      for (const [index, round] of [4, 5, 6].entries()) {
+        expect(advisories[index + 3]).toContain(`Critical: ${round} model rounds reached.`);
+      }
+    });
+
     it("never stops a turn when no limit is configured (the sub-agent stacks)", async () => {
       const mw = createExecutionBudgetMiddleware({ warningInterval: 30, maxWarnings: 4 });
       const handler = handlerOf((call) => toolResponse(call));
@@ -231,6 +242,14 @@ describe("ExecutionBudgetMiddleware", () => {
   it("rejects invalid warningPct", () => {
     expect(() => createExecutionBudgetMiddleware({ warningPct: 49 })).toThrow("warningPct");
     expect(() => createExecutionBudgetMiddleware({ warningPct: 96 })).toThrow("warningPct");
+  });
+
+  it("rejects a non-positive maxWarnings", () => {
+    for (const maxWarnings of [0, -1]) {
+      expect(() => createExecutionBudgetMiddleware({ warningInterval: 5, maxWarnings })).toThrow(
+        `maxWarnings must be positive, got ${maxWarnings}`,
+      );
+    }
   });
 
   it("rejects non-positive warningInterval", () => {

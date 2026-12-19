@@ -70,7 +70,9 @@ for db in stigmer temporal temporal_visibility; do
 done > backup/stigmer-db.sql
 ```
 
-Then copy the two file stores and `.env`, and start the services again:
+Then copy the two file stores and `.env`, record the checked-out release tag and
+start the services again. Keep `RELEASE` with the backup so you can restore the
+same version even when `.env` leaves `STIGMER_VERSION` unset.
 
 ```bash
 for v in artifacts server-data; do
@@ -81,8 +83,14 @@ for v in artifacts server-data; do
 done
 
 cp .env backup/
+git describe --tags --exact-match > backup/RELEASE
 docker compose start stigmer-server stigmer-runner
 ```
+
+Check that `backup/RELEASE` names the release you run. If the checkout has no
+exact tag or you override the image version, write the tag that matches the
+server to that file before upgrading. The `Server` line of `stigmer auth whoami`
+shows the running version.
 
 Docker Compose prefixes the volume names—`stigmer_` when you run from the cloned
 `stigmer` directory. Check yours with `docker volume ls`.
@@ -157,17 +165,19 @@ server can't read it and doesn't need it.
 <Tabs items={["Docker Compose", "Kubernetes"]} groupId="self-hosting-shape" persist>
 <Tab value="Docker Compose">
 
-On a fresh machine, [clone the release tag](./docker-compose#get-the-stack) that
-your backup came from. Put your `backup` directory in the cloned `stigmer`
-folder. Restore the original `.env` with its keys, then start Postgres alone and
-load the dump before anything else runs:
+On a fresh machine, start in the directory that contains `backup`. Clone the
+release recorded in the backup, then restore the original `.env` with its keys.
+Start Postgres alone and load the dump before anything else runs.
 
 ```bash
-cp backup/.env .env
+BACKUP="$PWD/backup"
+git clone --depth 1 --branch "$(cat "$BACKUP/RELEASE")" https://github.com/stigmer/stigmer.git
+cd stigmer
+cp "$BACKUP/.env" .env
 
 docker compose up -d --wait postgres
 docker compose exec -T postgres \
-  psql -U postgres -v ON_ERROR_STOP=1 -f - < backup/stigmer-db.sql
+  psql -U postgres -v ON_ERROR_STOP=1 -f - < "$BACKUP/stigmer-db.sql"
 ```
 
 Postgres creates an empty `stigmer` database on its first start; the dump drops
@@ -182,7 +192,7 @@ for v in artifacts server-data; do
   docker volume create "stigmer_${v}"
   docker run --rm \
     -v "stigmer_${v}:/target" \
-    -v "$PWD/backup:/backup:ro" \
+    -v "$BACKUP:/backup:ro" \
     alpine tar xzf "/backup/${v}.tgz" -C /target
 done
 
@@ -300,7 +310,7 @@ From the folder containing your stack, fetch and check out the release you want
 to run. Its compose file pins both Stigmer images to that version.
 
 ```bash
-STIGMER_VERSION=v0.4.1
+STIGMER_VERSION=v0.4.4
 git fetch --depth 1 origin tag "$STIGMER_VERSION"
 git switch --detach "refs/tags/$STIGMER_VERSION"
 ```
@@ -322,7 +332,7 @@ Upgrade the operator to the version you're moving to:
 
 ```bash
 helm upgrade stigmer-operator oci://ghcr.io/stigmer/charts/stigmer-operator \
-  --version 0.4.1 \
+  --version 0.4.4 \
   --namespace stigmer-system
 ```
 
@@ -337,9 +347,23 @@ Temporal checkpoints. Start your port-forward again afterwards.
 </Tabs>
 
 Going back is a restore, not a downgrade: the server refuses to start against a
-database a newer release migrated, and its error names both schema versions.
-Restore the pre-upgrade backup instead. [Releases](https://stigmer.ai/releases)
-lists every release with what to know before you upgrade to it.
+database a newer release migrated, and its error names both schema versions. On
+Docker Compose, to reuse the existing checkout, stop the stack and switch back
+to the tag in your pre-upgrade backup:
+
+```bash
+docker compose down
+BACKUP="$PWD/backup"
+unset STIGMER_VERSION
+git switch --detach "refs/tags/$(cat "$BACKUP/RELEASE")"
+```
+
+`docker compose down` keeps the upgraded volumes. Set them aside before you
+[restore](#restore) the pre-upgrade backup into empty volumes. In the existing
+checkout, start at the step that copies `.env` and stay in the same shell.
+
+[Releases](https://stigmer.ai/releases) lists every release with what to know
+before you upgrade to it.
 
 ## Change a setting or a secret
 
@@ -395,11 +419,18 @@ STIGMER_HELP_URL=https://support.example.com/stigmer
 STIGMER_HELP_LABEL=Ask IT on Slack
 ```
 
-A console shows it as "Stuck? Ask IT on Slack". The server never announces an
-address with another scheme: it drops one at start and says so in its log, and
-does the same for words over 40 characters, which become `Get help`. Apps your
-builders make with the React SDK don't show it to their own users: help there is
-the builder's to give.
+A console shows it as "Stuck? Ask IT on Slack" under a failure, and as its words
+at the foot of the sidebar:
+
+<Screen
+  name="help-link"
+  alt="The console with the help link set: Ask IT on Slack at the foot of the sidebar, above the user menu, and Stuck? Ask IT on Slack under a failure note"
+/>
+
+The server never announces an address with another scheme: it drops one at start
+and says so in its log, and does the same for words over 40 characters, which
+become `Get help`. Apps your builders make with the React SDK don't show it to
+their own users: help there is the builder's to give.
 
 ### Where newcomers stop
 
@@ -588,8 +619,20 @@ kubectl -n stigmer delete stigmer stigmer
 The keys Secret `stigmer-keys`, your bucket with the database's archive, and a
 certificate cert-manager issued outlive the delete, so a restore stays possible.
 Delete the keys Secret and empty the bucket yourself when you mean the data to
-be gone for good. To remove the operator as well, delete every `Stigmer` first,
-then `helm uninstall stigmer-operator --namespace stigmer-system`.
+be gone for good.
+
+To remove the operator as well, delete every `Stigmer` first, wait until the
+operator says it has cleaned up, then uninstall it:
+
+```bash
+kubectl -n stigmer-system wait deployment/stigmer-operator \
+  --for=condition=stigmer.ai/SafeToUninstall --timeout=10m
+helm uninstall stigmer-operator --namespace stigmer-system
+```
+
+The wait covers everything the operator installed; what another team still uses
+stays, and the wait doesn't hold for it. [Delete](./kubernetes#delete) shows how
+to see what a long wait is waiting for, and which operators are too old to say.
 
 </Tab>
 </Tabs>

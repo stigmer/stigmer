@@ -81,7 +81,7 @@ export function ConnectProviderPanel({
         ? `Once this server's runners have ${keyPhrase(provider)}, you can send your first task.`
         : `Once ${hub.orgName} has ${keyPhrase(provider)}, you can send your first task.`;
   return (
-    <div className="stg:space-y-4">
+    <div className="stg:flex stg:flex-col stg:gap-4">
       <div className="stg:text-center">
         {showHeading && <h1 className="stg:text-lg stg:font-medium stg:text-foreground">Connect a model provider to start</h1>}
         {!hub.isLoading && hub.manageError && (

@@ -276,7 +276,7 @@ function RenderedPlan({ body }: { readonly body: string }) {
 
 function PlanEditorSkeleton() {
   return (
-    <div className="stg:space-y-2 stg:py-2" aria-hidden="true">
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:py-2" aria-hidden="true">
       <div className="stg:h-8 stg:w-full stg:animate-pulse stg:rounded-md stg:bg-muted" />
       <div className="stg:h-4 stg:w-2/3 stg:animate-pulse stg:rounded stg:bg-muted" />
       <div className="stg:h-4 stg:w-full stg:animate-pulse stg:rounded stg:bg-muted" />

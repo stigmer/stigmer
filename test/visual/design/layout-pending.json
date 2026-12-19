@@ -25,6 +25,7 @@
     "type-off-scale dd \"The risky clauses, each with a safer wording\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale dt \"They get\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale dt \"They give\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
+    "type-off-scale p \"Paste this into your coding agent, in your app's folder. It \": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale p \"Rather hand it to Claude Code, Cursor or Codex? Let your cod\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale p \"Stigmer uses your words as the agent's instructions, and add\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt"
   },
@@ -51,12 +52,14 @@
     "type-off-scale dd \"The risky clauses, each with a safer wording\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale dt \"They get\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale dt \"They give\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
+    "type-off-scale p \"Paste this into your coding agent, in your app's folder. It \": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale p \"Rather hand it to Claude Code, Cursor or Codex? Let your cod\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale p \"Say what it should do for your users, in a sentence or two.\": 12px on 20px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt"
   },
   "library-agents-apply-yaml": {
     "spacing-off-scale div \"1\": paddingRight 3px": "The Apply YAML editor's gutter, stigmer#3196",
-    "spacing-off-scale div \"1\": paddingLeft 5px": "The Apply YAML editor's gutter, stigmer#3196"
+    "spacing-off-scale div \"1\": paddingLeft 5px": "The Apply YAML editor's gutter, stigmer#3196",
+    "edge-inset div \"1\": left 10px from its border": "The Apply YAML editor's gutter, stigmer#3196"
   },
   "story-embed": {
     "type-off-scale div \"Help with your books\": 24px on 36px lines, its step pairs 32px": "On the scale where its screen is designed and rebuilt",
@@ -246,6 +249,7 @@
     "type-off-scale th \"Memo\": 14px on 21px lines, its step pairs 20px": "On the scale where its screen is designed and rebuilt"
   },
   "story-in-product": {
+    "edge-inset div \"Read ledger.csv 1s\": bottom 5px from its border": "A run's step cards, stigmer#3564",
     "spacing-off-scale td \"(10,106.30)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(10,106.30)\": paddingTop 9px": "On the scale where its screen is designed and rebuilt",
     "spacing-off-scale td \"(8,920.40)\": paddingBottom 9px": "On the scale where its screen is designed and rebuilt",
@@ -773,5 +777,33 @@
     "type-off-scale td \"Printer paper and toner\": 12px on 18px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale td \"September rent\": 12px on 18px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt",
     "type-off-scale td \"Shopify Basic\": 12px on 18px lines, its step pairs 16px": "On the scale where its screen is designed and rebuilt"
+  },
+  "session-how-opened": {
+    "edge-inset div \"src/billing/invoice.ts Change Content - return lines.reduce(\": bottom 1px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/invoice.ts Change Content - return lines.reduce(\": left 4px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/invoice.ts Change Content - return lines.reduce(\": top 2px from its border": "A run's step cards, stigmer#3564",
+    "touching button \"Edited invoice.ts src/billing, +1 −1\": 0px from the top border of div \"src/billing/invoice.ts Change Content - return lines.reduce(\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
+  },
+  "session-file-steps": {
+    "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": bottom 1px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": left 4px from its border": "A run's step cards, stigmer#3564",
+    "edge-inset div \"src/billing/credit-note.ts Change Content - return note.line\": top 2px from its border": "A run's step cards, stigmer#3564",
+    "touching button \"Edited credit-note.ts src/billing, +2 −2\": 0px from the top border of div \"src/billing/credit-note.ts Change Content - return note.line\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look",
+    "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 0px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
+  },
+  "session-plan-writing": {
+    "touching button \"Back to chat\": 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592",
+    "touching div \"Plan\": 0px from the right border of button \"Back to chat\"": "Back to chat on the files rail's border: stigmer/stigmer#3592"
+  },
+  "session-plan-attach-failed": {
+    "touching button \"Back to chat\": 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592",
+    "touching div \"Plan\": 0px from the right border of button \"Back to chat\"": "Back to chat on the files rail's border: stigmer/stigmer#3592"
+  },
+  "session-inspector": {
+    "touching button \"Back to chat\": 0px from the right border of div": "Back to chat on the files rail's border: stigmer/stigmer#3592",
+    "touching div \"invoice-audit.md\": 0px from the right border of button \"Back to chat\"": "Back to chat on the files rail's border: stigmer/stigmer#3592"
+  },
+  "session-steps-opened": {
+    "touching button \"Searched for round( in src/billing, 2 matches in 2 files\": 2px from the top border of div \"invoice.ts:41 sum + roundCents(lineTotal(line)) credit-note.\"": "A run step's detail box on its own row, 0-2px under it (a <div> with no margin where a <pre> takes its browser margin): stigmer/stigmer#3564, the step cards' look"
   }
 }

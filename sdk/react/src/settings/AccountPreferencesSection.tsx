@@ -36,7 +36,7 @@ export function AccountPreferencesSection({ modelsHubHref, requestPermission, un
         <AccountPreferencesPanel modelsHubHref={modelsHubHref} />
         {requestPermission && (
           <Section title="Notifications on this device">
-            <div className="stg:flex stg:flex-col stg:gap-3 stg:p-4">
+            <div className="stg:flex stg:flex-col stg:gap-3">
               <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">Saves as you switch it.</p>
               <NotificationsSwitch requestPermission={requestPermission} unsupported={unsupported} />
             </div>

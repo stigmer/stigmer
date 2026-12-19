@@ -477,7 +477,7 @@ function AlreadyServedNote({
   readonly channels: readonly Channel[];
 }) {
   return (
-    <div role="status" className="stg:space-y-0.5 stg:text-xs stg:text-status-degraded">
+    <div role="status" className="stg:flex stg:flex-col stg:gap-0.5 stg:text-xs stg:text-status-degraded">
       {channels.map((c) => {
         const slack =
           c.status?.typeStatus?.case === "slack"
@@ -518,8 +518,8 @@ function FlowProgress({
   const activeIndex = FLOW_STEPS.findIndex((s) => s.phase === phase);
 
   return (
-    <div className="stg:space-y-3" aria-live="polite">
-      <ul className={cn(UNSTYLED_LIST, "stg:space-y-2")}>
+    <div className="stg:flex stg:flex-col stg:gap-3" aria-live="polite">
+      <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2")}>
         {FLOW_STEPS.map((step, i) => {
           const isActive = i === activeIndex;
           const isDone = activeIndex > i;
@@ -547,7 +547,7 @@ function FlowProgress({
           );
         })}
       </ul>
-      <Button variant="ghost" size="xs" onClick={onCancel}>
+      <Button variant="ghost" size="xs" className="stg:self-start" onClick={onCancel}>
         Cancel
       </Button>
     </div>
@@ -572,7 +572,7 @@ function InstalledSummary({
     : null;
 
   return (
-    <div className="stg:space-y-2" role="status">
+    <div className="stg:flex stg:flex-col stg:gap-2" role="status">
       <div className="stg:flex stg:items-center stg:gap-2 stg:text-sm stg:font-medium stg:text-foreground">
         <CheckIcon className="stg:size-4 stg:text-status-ready" />
         Connected{slack?.teamName ? ` to ${slack.teamName}` : ""}

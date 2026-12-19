@@ -486,24 +486,30 @@ func (x *EvalRunPlugin) GetAggregates() *EvalRunAggregates {
 	return nil
 }
 
-// EvalRunEval is one Eval whose cases an eval run runs, as it ran them.
+// EvalRunEval is the agent's own evals as an eval run ran them.
 type EvalRunEval struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The Eval's ID and slug.
-	EvalId   string `protobuf:"bytes,1,opt,name=eval_id,json=evalId,proto3" json:"eval_id,omitempty"`
-	EvalSlug string `protobuf:"bytes,2,opt,name=eval_slug,json=evalSlug,proto3" json:"eval_slug,omitempty"`
-	// The Eval version (archive digest) every try runs: the one the case
-	// source named, or the current one when the eval run was created.
+	// ID of the agent's evals.
+	EvalId string `protobuf:"bytes,1,opt,name=eval_id,json=evalId,proto3" json:"eval_id,omitempty"`
+	// The version (archive digest) every try runs: the one the case source
+	// named, or the current one when the eval run was created.
 	EvalDigest string `protobuf:"bytes,3,opt,name=eval_digest,json=evalDigest,proto3" json:"eval_digest,omitempty"`
-	// Why none of the Eval's cases run, as in "no eval cases at this
-	// version"; empty when its cases run.
+	// Why none of the cases run, as in "no eval cases at this version";
+	// empty when they run.
 	NotRunReason string `protobuf:"bytes,4,opt,name=not_run_reason,json=notRunReason,proto3" json:"not_run_reason,omitempty"`
-	// The Eval's cases, in directory order, each with its results.
+	// The cases, in directory order, each with its results.
 	Cases []*EvalRunCase `protobuf:"bytes,5,rep,name=cases,proto3" json:"cases,omitempty"`
-	// This Eval's totals.
-	Aggregates    *EvalRunAggregates `protobuf:"bytes,6,opt,name=aggregates,proto3" json:"aggregates,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The totals of the agent's own cases.
+	Aggregates *EvalRunAggregates `protobuf:"bytes,6,opt,name=aggregates,proto3" json:"aggregates,omitempty"`
+	// Whether the cases are granted every built-in tool their own
+	// allowed_tools lists: true when the eval run's creator may edit the
+	// agent, so a case's tools reach only the tries of a person who could
+	// have changed them. False, a case is granted only its read-only tools,
+	// as a plugin's case is, and the rest come from allow_tools; each case's
+	// notes say which.
+	CaseToolsGranted bool `protobuf:"varint,7,opt,name=case_tools_granted,json=caseToolsGranted,proto3" json:"case_tools_granted,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *EvalRunEval) Reset() {
@@ -543,13 +549,6 @@ func (x *EvalRunEval) GetEvalId() string {
 	return ""
 }
 
-func (x *EvalRunEval) GetEvalSlug() string {
-	if x != nil {
-		return x.EvalSlug
-	}
-	return ""
-}
-
 func (x *EvalRunEval) GetEvalDigest() string {
 	if x != nil {
 		return x.EvalDigest
@@ -576,6 +575,13 @@ func (x *EvalRunEval) GetAggregates() *EvalRunAggregates {
 		return x.Aggregates
 	}
 	return nil
+}
+
+func (x *EvalRunEval) GetCaseToolsGranted() bool {
+	if x != nil {
+		return x.CaseToolsGranted
+	}
+	return false
 }
 
 // EvalRunCase is one case of the suite and its results.
@@ -955,7 +961,12 @@ type EvalRunTry struct {
 	// Set when a mock stopped the try: its input guard was violated, its
 	// agent ended the run, or the agent mocks' call budget ran out. The try
 	// scores 0 and error stays empty, as Claude Code reports it.
-	Aborted       *EvalRunAbort `protobuf:"bytes,10,opt,name=aborted,proto3" json:"aborted,omitempty"`
+	Aborted *EvalRunAbort `protobuf:"bytes,10,opt,name=aborted,proto3" json:"aborted,omitempty"`
+	// Why the try failed, as its first failing scored check's name and
+	// reason, as in "criteria: the report never names the variance", at
+	// most 500 characters; empty when every scored check passed or the try
+	// was not graded.
+	Failure       string `protobuf:"bytes,11,opt,name=failure,proto3" json:"failure,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1058,6 +1069,13 @@ func (x *EvalRunTry) GetAborted() *EvalRunAbort {
 		return x.Aborted
 	}
 	return nil
+}
+
+func (x *EvalRunTry) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
 }
 
 // EvalRunAbort says which mock stopped a try, and why.
@@ -1247,17 +1265,17 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\x05cases\x18\a \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunCaseR\x05cases\x12P\n" +
 	"\n" +
 	"aggregates\x18\b \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
-	"aggregates\"\x9e\x02\n" +
+	"aggregates\"\xc0\x02\n" +
 	"\vEvalRunEval\x12\x17\n" +
-	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1b\n" +
-	"\teval_slug\x18\x02 \x01(\tR\bevalSlug\x12\x1f\n" +
+	"\aeval_id\x18\x01 \x01(\tR\x06evalId\x12\x1f\n" +
 	"\veval_digest\x18\x03 \x01(\tR\n" +
 	"evalDigest\x12$\n" +
 	"\x0enot_run_reason\x18\x04 \x01(\tR\fnotRunReason\x12@\n" +
 	"\x05cases\x18\x05 \x03(\v2*.ai.stigmer.agentic.evalrun.v1.EvalRunCaseR\x05cases\x12P\n" +
 	"\n" +
 	"aggregates\x18\x06 \x01(\v20.ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesR\n" +
-	"aggregates\"\xbe\x02\n" +
+	"aggregates\x12,\n" +
+	"\x12case_tools_granted\x18\a \x01(\bR\x10caseToolsGrantedJ\x04\b\x02\x10\x03R\teval_slug\"\xbe\x02\n" +
 	"\vEvalRunCase\x12\x1b\n" +
 	"\tcase_name\x18\x01 \x01(\tR\bcaseName\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x1b\n" +
@@ -1286,7 +1304,7 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\fperfect_runs\x18\x02 \x01(\x05R\vperfectRuns\x12!\n" +
 	"\fgraded_tries\x18\x03 \x01(\x05R\vgradedTries\x12?\n" +
 	"\x05tries\x18\x04 \x03(\v2).ai.stigmer.agentic.evalrun.v1.EvalRunTryR\x05triesB\b\n" +
-	"\x06_score\"\x83\x03\n" +
+	"\x06_score\"\x9d\x03\n" +
 	"\n" +
 	"EvalRunTry\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x05R\x05index\x12\x1d\n" +
@@ -1300,7 +1318,8 @@ const file_ai_stigmer_agentic_evalrun_v1_status_proto_rawDesc = "" +
 	"\bcost_usd\x18\b \x01(\x01R\acostUsd\x12)\n" +
 	"\x10duration_seconds\x18\t \x01(\x01R\x0fdurationSeconds\x12E\n" +
 	"\aaborted\x18\n" +
-	" \x01(\v2+.ai.stigmer.agentic.evalrun.v1.EvalRunAbortR\aaborted\"R\n" +
+	" \x01(\v2+.ai.stigmer.agentic.evalrun.v1.EvalRunAbortR\aaborted\x12\x18\n" +
+	"\afailure\x18\v \x01(\tR\afailure\"R\n" +
 	"\fEvalRunAbort\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\x12\x16\n" +

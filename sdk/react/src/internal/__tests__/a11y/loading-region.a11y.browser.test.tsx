@@ -26,7 +26,7 @@ afterEach(resetAudit);
 describe("LoadingRegion a11y", () => {
   it.each(COLOR_MODES)("a labelled region of placeholders (%s)", async (mode) => {
     const container = renderAudited(
-      <LoadingRegion className="stg:space-y-2 stg:px-2" label="Loading sessions">
+      <LoadingRegion className="stg:flex stg:flex-col stg:gap-2 stg:px-2" label="Loading sessions">
         {placeholders()}
       </LoadingRegion>,
       mode,
@@ -45,7 +45,7 @@ describe("LoadingRegion a11y", () => {
   it("refuses a role-less, aria-labelled busy container", async () => {
     const container = renderAudited(
       // eslint-disable-next-line stigmer/require-loading-region -- the markup this suite proves the audit refuses
-      <div className="stg:space-y-2 stg:px-2" aria-busy="true" aria-label="Loading sessions">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:px-2" aria-busy="true" aria-label="Loading sessions">
         {placeholders()}
       </div>,
       "light",

@@ -323,14 +323,16 @@ export const LANES = {
       // the build-from-source path runs bundle-slim.mjs, which imports
       // source-map-pragma.mjs (#1087).
       "scripts/lib/**",
-      // The install layer's drivers and probes, and the two test/support
-      // modules it loads (the fake model and its wire); the rest of
-      // test/support is the contract and e2e suites' machinery.
+      // The install layer's drivers and probes, and the three test/support
+      // modules it loads (the fake model, its wire, and the trace receiver
+      // its runner-traces probe reads); the rest of test/support is the
+      // contract and e2e suites' machinery.
       "test/install/lib/**",
       // The hidden-setup split doc-steps.mjs writes a page's files through.
       "site/src/lib/snippet-setup.mjs",
       "test/support/src/fake-llm-upstream.ts",
       "test/support/src/llm-wire.ts",
+      "test/support/src/fake-otlp-collector.ts",
       // The compose-runner image installs the CLI tarballs these two stage
       // (the stage script packs through publish-libs.mjs --only); a change
       // to either is a change to what the runner image contains.
@@ -504,6 +506,21 @@ export const LANES = {
       "test/visual/vite.config.ts",
       "test/visual/package.json",
       "client-apps/web/src/app/fonts/**",
+      // The goldens the docs' output fences name outside the paths above:
+      // the Claude runner's lines and the server's refusals and
+      // /config.json, written by those packages' own tests. The site's
+      // docs-output test holds each page's fence to its golden, and fails
+      // naming any golden this lane would not rerun for.
+      "backend/services/runner/src/activities/execute-claude/__tests__/__goldens__/**",
+      "backend/services/stigmer-server/src/domain/run/__tests__/__goldens__/**",
+      "backend/services/stigmer-server/src/transport/console/__tests__/__goldens__/**",
+      // The rest of what that test reads: the smokes its held-by fences name,
+      // which it holds to name their page, and this lane map, which it asks
+      // whether each of those files reruns this lane.
+      "test/install/smoke-compose.mjs",
+      "test/install/smoke-operator.mjs",
+      "test/install/smoke-getting-started.mjs",
+      "scripts/ci-lanes.mjs",
       // The terminal recordings the site plays: the kit's list and its frames
       // (sdk/ink/** above already holds them; named here as the site's reads).
       "sdk/ink/src/recordings.ts",
@@ -729,7 +746,11 @@ export const LANES = {
     ],
   },
   "ci.install-script.yaml": {
-    paths: ["site/public/install.sh", ".github/workflows/ci.install-script.yaml"],
+    paths: [
+      "site/public/install.sh",
+      "test/install/smoke-install-script.mjs",
+      ".github/workflows/ci.install-script.yaml",
+    ],
   },
   "ci.java-sdk.yaml": {
     paths: [
@@ -833,6 +854,10 @@ export const LANES = {
       // run it, or the drift it exists to catch merges green.
       "docker-compose.yml",
       "test/install/smoke-operator.mjs",
+      // The page whose Ready row the bundled profile holds to what
+      // `kubectl get stigmer` prints: a page edit that changes the row must
+      // run the lane that would show it.
+      "docs/guides/self-hosting/kubernetes.mdx",
       "scripts/lib/**",
       // The install layer's drivers and probes, and the two test/support
       // modules it loads (the fake model and its wire); the rest of

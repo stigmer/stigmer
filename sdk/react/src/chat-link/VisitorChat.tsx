@@ -258,7 +258,7 @@ function channelAgentRef(profile: ChannelAgentProfile): ResourceRef | null {
 
 function LoadingSkeleton() {
   return (
-    <div className="stg:w-full stg:max-w-sm stg:space-y-3 stg:px-6">
+    <div className="stg:w-full stg:max-w-sm stg:flex stg:flex-col stg:gap-3 stg:px-6">
       <div className="stg:mx-auto stg:h-8 stg:w-8 stg:animate-pulse stg:rounded-md stg:bg-muted" />
       <div className="stg:mx-auto stg:h-4 stg:w-2/3 stg:animate-pulse stg:rounded stg:bg-muted" />
       <div className="stg:mx-auto stg:h-3 stg:w-1/2 stg:animate-pulse stg:rounded stg:bg-muted" />

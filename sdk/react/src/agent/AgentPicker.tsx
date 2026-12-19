@@ -173,10 +173,10 @@ export function AgentPicker({
   );
 
   return (
-    <div className={["stg:space-y-2 stg:w-72", className].filter(Boolean).join(" ")}>
+    <div className={["stg:flex stg:flex-col stg:gap-2 stg:w-72", className].filter(Boolean).join(" ")}>
       {/* Selected agent */}
       {value && (
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <div className="stg:text-2xs stg:font-medium stg:text-muted-foreground">
             Selected
           </div>
@@ -312,7 +312,7 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
 
 function LoadingSkeleton() {
   return (
-    <div className="stg:space-y-1 stg:py-1">
+    <div className="stg:flex stg:flex-col stg:gap-1 stg:py-1">
       {[50, 65, 40, 58].map((w, i) => (
         <div key={i} className="stg:flex stg:flex-col stg:gap-1 stg:px-2 stg:py-1.5">
           <div

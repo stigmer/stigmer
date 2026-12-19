@@ -159,17 +159,17 @@ export function PluginPicker({
   );
 
   return (
-    <div className={["stg:space-y-2 stg:w-72", className].filter(Boolean).join(" ")}>
+    <div className={["stg:flex stg:flex-col stg:gap-2 stg:w-72", className].filter(Boolean).join(" ")}>
       {/* Selected items */}
       {value.length > 0 && (
-        <div className="stg:space-y-1">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <div className="stg:text-2xs stg:font-medium stg:text-muted-foreground">
             Selected
           </div>
           <div className="stg:relative">
             {selected_.canScrollUp && <ScrollFade position="top" />}
 
-            <div ref={selected_.scrollRef} className="stg:max-h-28 stg:space-y-1 stg:overflow-y-auto">
+            <div ref={selected_.scrollRef} className="stg:max-h-28 stg:flex stg:flex-col stg:gap-1 stg:overflow-y-auto">
               {value.map((ref, index) => {
                 // A reference whose target was deleted holds no slug: it is
                 // shown, and removed, as the deleted item it is.
@@ -309,7 +309,7 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
 
 function LoadingSkeleton() {
   return (
-    <div className="stg:space-y-1 stg:py-1">
+    <div className="stg:flex stg:flex-col stg:gap-1 stg:py-1">
       {[55, 70, 45, 62].map((w, i) => (
         <div key={i} className="stg:flex stg:flex-col stg:gap-1 stg:px-2 stg:py-1.5">
           <div

@@ -82,7 +82,7 @@ export function RoutineFiresTable({
   }
   if (isLoading && fires.length === 0) {
     return (
-      <div className={cn("stg:space-y-2", className)} aria-busy="true">
+      <div className={cn("stg:flex stg:flex-col stg:gap-2", className)} aria-busy="true">
         {Array.from({ length: 5 }, (_, i) => (
           <div key={i} className="stg:h-9 stg:animate-pulse stg:rounded-lg stg:bg-muted-subtle" />
         ))}
@@ -248,7 +248,7 @@ export function RoutineFiresCompactList({
 }) {
   if (isLoading && fires.length === 0) {
     return (
-      <div className="stg:space-y-2 stg:px-4 stg:py-3" aria-busy="true">
+      <div className="stg:flex stg:flex-col stg:gap-2 stg:px-4 stg:py-3" aria-busy="true">
         <div className="stg:h-4 stg:w-full stg:animate-pulse stg:rounded stg:bg-muted" />
         <div className="stg:h-4 stg:w-3/4 stg:animate-pulse stg:rounded stg:bg-muted" />
       </div>

@@ -115,7 +115,7 @@ export function PeopleWithAccess({
   return (
     <div className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
       {/* Access list */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <p className="stg:text-xs stg:text-muted-foreground">
           {isLoading ? "Loading access list..." : `${accessList.length} with access`}
         </p>
@@ -127,7 +127,7 @@ export function PeopleWithAccess({
         )}
 
         {!isLoading && accessList.length > 0 && (
-          <ul className={cn(UNSTYLED_LIST, "stg:space-y-1 stg:mt-2")} aria-label="Who has access">
+          <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-1 stg:mt-1")} aria-label="Who has access">
             {accessList.map((entry) => (
               <AccessRow
                 key={accessEntryKey(entry)}

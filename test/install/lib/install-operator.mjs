@@ -11,7 +11,8 @@
  *     architecture and loaded into kind (the upgrade test moves it between
  *     two builds stamped as consecutive versions) or, for a published
  *     release, pulled at the tag the chart's appVersion names; its log, read
- *     for ERROR lines (a healthy install logs none);
+ *     for ERROR lines (a healthy install logs none); whether it says it can
+ *     be uninstalled, read and waited for with the docs' own commands;
  *   - a Stigmer in a namespace ({@link createStigmer}): `kubectl apply` of
  *     the resource, waits on its Ready condition or on one component's
  *     standing, a port-forward to the server's Service, diagnostics.
@@ -42,6 +43,16 @@ export const OPERATOR_IMAGE = `${IMAGE_REGISTRY}/stigmer-operator:${SOURCE_TAG}`
 /** The namespace and release the operator is installed under. */
 export const OPERATOR_NAMESPACE = "stigmer-system";
 const OPERATOR_RELEASE = "stigmer-operator";
+/**
+ * Where the operator runs CloudNativePG and the Barman Cloud backup plugin,
+ * and their Deployments (deploy/operator/internal/manifests/cloudnative-pg
+ * and barman-cloud).
+ */
+const CNPG_NAMESPACE = "cnpg-system";
+const CNPG_CONTROLLER = "cnpg-controller-manager";
+const BACKUP_PLUGIN = "barman-cloud";
+/** The condition on the operator's Deployment that says it can be uninstalled (deploy/operator/api/v1/safe_to_uninstall.go). */
+const SAFE_TO_UNINSTALL = "stigmer.ai/SafeToUninstall";
 /** The product's ports, forwarded to the same numbers on this host. */
 export const SERVER_PORT = 7234;
 export const ARTIFACT_PORT = 7235;
@@ -105,6 +116,33 @@ export function createOperator(cluster, { log, chart = OPERATOR_CHART, published
         cluster.kubectl(["-n", OPERATOR_NAMESPACE, "rollout", "restart", `deployment/${OPERATOR_RELEASE}`]);
         cluster.kubectl(["-n", OPERATOR_NAMESPACE, "rollout", "status", `deployment/${OPERATOR_RELEASE}`, "--timeout=3m"]);
       }
+    },
+    /** What the operator says about being uninstalled now, or undefined when it says nothing. */
+    safeToUninstall() {
+      const deployment = cluster.kubectlJson(["-n", OPERATOR_NAMESPACE, "get", "deployment", OPERATOR_RELEASE]);
+      return deployment.status?.conditions?.find((c) => c.type === SAFE_TO_UNINSTALL);
+    },
+    /**
+     * Wait for the operator to say it can be uninstalled, with the command
+     * the docs give between deleting the Stigmer and `helm uninstall`. A
+     * child process that is awaited: the fake model answers from this
+     * process, and a blocking wait would silence it for minutes.
+     */
+    async waitSafeToUninstall(timeout) {
+      const child = cluster.spawnKubectl(
+        ["-n", OPERATOR_NAMESPACE, "wait", `deployment/${OPERATOR_RELEASE}`, `--for=condition=${SAFE_TO_UNINSTALL}`, `--timeout=${timeout}`],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
+      let stderr = "";
+      child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
+      const status = await new Promise((resolve, reject) => {
+        child.once("error", reject);
+        child.once("close", resolve);
+      });
+      const said = this.safeToUninstall();
+      const standing = said === undefined ? "nothing" : `${said.status} ${said.reason}: ${said.message}`;
+      if (status !== 0) throw new Error(`the operator never said it can be uninstalled (${stderr.trim()}); it says ${standing}`);
+      log(`the operator says it can be uninstalled: ${standing}`);
     },
     /** The operator's whole log. */
     logs() {
@@ -228,6 +266,25 @@ export function createStigmer(cluster, { namespace, name = "stigmer", log }) {
         "--- the operator's log ---",
         cluster.kubectlQuiet(["-n", OPERATOR_NAMESPACE, "logs", `deployment/${OPERATOR_RELEASE}`, "--tail=200"]).stdout ?? "",
       ];
+      // What the database's backups need. A backup that could never be
+      // created says why only here: its own object (or that the cluster no
+      // longer serves its kind), CloudNativePG's definitions (a half-removed
+      // install), and the two controllers' logs. Their read failing is itself
+      // the finding, so it is printed.
+      const backups = cluster.kubectlQuiet(["-n", namespace, "get", "backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io"]);
+      out.push("--- the namespace's database backups ---", backups.stdout ?? "", backups.stderr ?? "");
+      const definitions = cluster.kubectlQuiet(["get", "crd", "-o", "name"]);
+      const cnpgDefinitions = (definitions.stdout ?? "").split("\n").filter((line) => /\.cnpg\.io$/.test(line));
+      out.push("--- CloudNativePG's definitions ---", cnpgDefinitions.join("\n"), definitions.stderr ?? "");
+      // A byo database is the person's own, with no cnpg-system: skipped
+      // when there is no such Deployment, as the previous containers below.
+      for (const [title, deployment] of [
+        ["CloudNativePG's log", CNPG_CONTROLLER],
+        ["the Barman Cloud plugin's log", BACKUP_PLUGIN],
+      ]) {
+        const logs = cluster.kubectlQuiet(["-n", CNPG_NAMESPACE, "logs", `deployment/${deployment}`, "--tail=200"]);
+        if (logs.status === 0) out.push(`--- ${title} ---`, logs.stdout ?? "");
+      }
       // Any container that restarted, with the log of the run before: a
       // restart elsewhere (Temporal's services) says why only there.
       const pods = cluster.kubectlQuiet(["-n", namespace, "get", "pods", "-o", "json"]);

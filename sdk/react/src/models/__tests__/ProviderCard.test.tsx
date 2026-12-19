@@ -5,7 +5,8 @@
  * unlocks no model (no models row); a provider served while the key list
  * cannot be read (it says whose key serves, the parent's unnamed one
  * included); a key on an endpoint that is not a full address (shown as
- * saved); the check's words for a value newer than this build (none);
+ * saved); who saved a key, by name, else email, else nobody, never the
+ * account id; the check's words for a value newer than this build (none);
  * where to get a key, on every face where the reader adds one and no other;
  * and the card that stands before a run (`prominent`): the key form open,
  * where to get a key beside the closed endpoint link, and no models it
@@ -73,6 +74,36 @@ describe("ProviderCard", () => {
     });
 
     expect(within(card).getByText(/^Key ending in Rt9e · on gateway\.acme\.example\/v1 · saved /)).toBeTruthy();
+  });
+
+  it("names who saved the key by name, never by their account id", () => {
+    const card = renderCard({
+      report: { provider: "openai", availability: { state: "served", source: "organization", parentOrg: "" } },
+      storedKey: storedKey("openai", { keyHint: "Rt9e" }),
+    });
+
+    expect(within(card).getByText(/· saved .+ by Ada Lovelace ·/)).toBeTruthy();
+    expect(card.textContent).not.toContain("ia-ada");
+  });
+
+  it("names a saver with no name by their email", () => {
+    const card = renderCard({
+      report: { provider: "openai", availability: { state: "served", source: "organization", parentOrg: "" } },
+      storedKey: storedKey("openai", { keyHint: "Rt9e", savedBy: { displayName: "", email: "ada@acme.example" } }),
+    });
+
+    expect(within(card).getByText(/· saved .+ by ada@acme\.example ·/)).toBeTruthy();
+  });
+
+  it("says only when a key was saved when the server cannot name who saved it", () => {
+    const card = renderCard({
+      report: { provider: "openai", availability: { state: "served", source: "organization", parentOrg: "" } },
+      storedKey: storedKey("openai", { keyHint: "Rt9e", savedBy: { displayName: "", email: "" } }),
+    });
+
+    const line = within(card).getByText(/^Key ending in Rt9e · saved /);
+    expect(line.textContent).not.toContain(" by ");
+    expect(line.textContent).not.toContain("ia-ada");
   });
 
   it("has no words for a check value newer than this build", () => {

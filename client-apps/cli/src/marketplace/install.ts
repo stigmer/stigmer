@@ -7,6 +7,7 @@
 // of the same checked-out folder yield one digest for one tree.
 
 import { type MarketplaceEntry } from "@stigmer/plugin-package";
+import { describeMarketplaceFile } from "@stigmer/plugin-package/client";
 import { UsageError } from "../errors/index.js";
 import {
   type PreparedPluginPush,
@@ -28,7 +29,7 @@ import {
   entryDirectory,
   findEntry,
   marketplaceRefusal,
-  readMarketplaceTree,
+  readSourceTree,
 } from "./read.js";
 import { type InstallRef, formatInstallRef } from "./ref.js";
 
@@ -71,10 +72,7 @@ export async function locateEntry(
     }
     const open = await openMarketplace(marketplace.source, options);
     try {
-      const tree = readMarketplaceTree(
-        open.root,
-        describeSource(marketplace.source),
-      );
+      const tree = readSourceTree(open.root, marketplace.source);
       if (findEntry(tree.marketplace, ref.name) === undefined)
         throw entryNotOffered(tree, ref.name);
       return { marketplace, open, tree };
@@ -140,7 +138,9 @@ async function locateIn(
           return undefined;
         case "refused":
           throw marketplaceRefusal(
-            `${describeSource(marketplace.source)} (${peek.location})`,
+            marketplace.source.file === undefined
+              ? `${describeSource(marketplace.source)} (${peek.location})`
+              : describeSource(marketplace.source),
             peek.errors,
             peek.warnings,
           );
@@ -155,7 +155,7 @@ async function locateIn(
 
   const open = await openMarketplace(marketplace.source, options);
   try {
-    const tree = readMarketplaceTree(open.root, describeSource(marketplace.source));
+    const tree = readSourceTree(open.root, marketplace.source);
     if (findEntry(tree.marketplace, name) === undefined) {
       // Declared by a file but not held by the tree, or simply absent: not a
       // holder. The not-found sentence names every source searched.
@@ -213,5 +213,12 @@ function entryNotOffered(tree: ReadMarketplaceTree, name: string): UsageError {
       ? "It offers no plugins this CLI can install."
       : `Run 'stigmer marketplace show ${tree.marketplace.name}' to see the ${offered.length} it offers.`,
   );
+  if (tree.otherFiles.length > 0) {
+    lines.push(
+      "",
+      "This source also carries plugin lists that were not read:",
+      ...tree.otherFiles.map((file) => `  - ${describeMarketplaceFile(file)}`),
+    );
+  }
   return new UsageError(lines.join("\n"));
 }

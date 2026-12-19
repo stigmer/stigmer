@@ -880,7 +880,11 @@ async function writeAnswer(
 /**
  * Tells the turn's workflow to resume once the run has no open ask left
  * (`openAsks`, counted under the answer's lock); with the engine
- * disconnected the answer stands and nothing is signalled.
+ * disconnected the answer stands and nothing is signalled. One signal per
+ * resolved gate, never one per answer: the workflow's HITL wait relies on
+ * it, taking a signal that arrived before its read as an earlier gate's
+ * (temporal/agentexecution/workflows/invoke-agent-execution.ts,
+ * `executeWithHitlLoop`).
  */
 async function signalWhenResolved(deps: AnswerDeps, run: Run, openAsks: number): Promise<void> {
   const runId = run.metadata?.id ?? "";

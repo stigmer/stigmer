@@ -439,6 +439,7 @@ export {
   type ToolContentBlock,
 } from "./run/tool-view.js";
 export {
+  approveAllSubject,
   describeApprovalPolicySource,
   hookApproveAllLabel,
   isInformativePolicySource,
@@ -600,6 +601,7 @@ export { EvalClient, type EvalInput } from "./gen/eval.js";
 export {
   RoutedEvalClient,
   downloadEvalArchive,
+  type AgentEvalsReference,
   type DownloadedEvalArchive,
   type EvalArchiveReader,
 } from "./eval.js";

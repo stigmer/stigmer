@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useCallback, useId, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import {
   getUserMessage,
@@ -32,7 +32,10 @@ import { cadenceToCron, validateCron, type CadencePreset } from "./cadence.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { Button } from "../button/Button.js";
-import { FIELD_HINT_CLASSES, FIELD_LABEL_CLASSES, FieldError, TextArea, TextInput, fieldControlClasses } from "../internal/form/index.js";
+import type { RenderLink } from "../button/LinkButton.js";
+import { isNameTaken } from "../internal/name-taken.js";
+import { generateSlug } from "../internal/slug.js";
+import { FIELD_HINT_CLASSES, FIELD_LABEL_CLASSES, FieldError, NameTaken, TextArea, TextInput, fieldControlClasses } from "../internal/form/index.js";
 import { useAgent } from "../agent/useAgent.js";
 import { useCheckPermissions } from "../grant/useCheckPermissions.js";
 import { ErrorMessage } from "../error/ErrorMessage.js";
@@ -54,6 +57,14 @@ export interface RoutineFormProps {
   readonly onComplete?: (routine: Routine) => void;
   /** Fired when the user cancels. */
   readonly onCancel?: () => void;
+  /**
+   * The address of a routine of this organization, in the host's routing: when
+   * the name is already taken, "Open it" links there. `ref.org` is `org` as
+   * given. No link when omitted.
+   */
+  readonly routineHref?: (ref: ResourceRef) => string;
+  /** Draws that link; a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   /** Additional CSS class names for the root form element. */
   readonly className?: string;
 }
@@ -84,6 +95,10 @@ const MESSAGE_COUNTER_THRESHOLD = 500;
  * recommended practice — create staged-disabled, validate with
  * "Run now" on the detail page, then enable.
  *
+ * A name the organization already has is refused, nothing existing changes,
+ * and the form says so under Name with a link to the routine that has it
+ * (`routineHref`).
+ *
  * Creation only. Editing an existing routine must not flow through
  * this form's curated input — see the note on {@link useCreateRoutine}.
  *
@@ -97,6 +112,7 @@ const MESSAGE_COUNTER_THRESHOLD = 500;
  *   return (
  *     <RoutineForm
  *       org="acme"
+ *       routineHref={({ org, slug }) => `/library/routines/${slugForOrg(org)}/${slug}`}
  *       onComplete={(r) => onOpen(`/library/routines/${slugForOrg(r.metadata?.org ?? "")}/${r.metadata?.slug}`)}
  *       onCancel={() => onOpen("/library/routines")}
  *     />
@@ -108,11 +124,17 @@ export function RoutineForm({
   org,
   onComplete,
   onCancel,
+  routineHref,
+  renderLink,
   className,
 }: RoutineFormProps) {
   const slugForOrg = useOrgSlugForId();
   const baseId = useId();
   const { create, isCreating, error, clearError } = useCreateRoutine();
+  // A name the organization already has is the Name field's to fix, said
+  // under it; any other refusal is the form's, said above its acts.
+  const nameTaken = !isCreating && isNameTaken(error) ? error : null;
+  const nameRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
   const [agentRef, setAgentRef] = useState<ResourceRef | null>(null);
@@ -286,28 +308,47 @@ export function RoutineForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className={cn("stg:max-w-2xl stg:space-y-5", className)}
+      className={cn("stg:max-w-2xl stg:flex stg:flex-col stg:gap-5", className)}
       aria-label="New routine"
     >
       {/* Name */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-name`} className={labelClasses}>
           Name
         </label>
         <TextInput
+          ref={nameRef}
           id={`${baseId}-name`}
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            // The sentence names the name that was sent.
+            if (nameTaken) clearError();
+          }}
           placeholder="e.g. daily-fee-reminders"
           disabled={isCreating}
           autoFocus
           required
+          invalid={nameTaken !== null}
+          aria-describedby={nameTaken ? `${baseId}-name-error` : undefined}
         />
+        {nameTaken && (
+          <NameTaken
+            id={`${baseId}-name-error`}
+            kind="routine"
+            org={slugForOrg(org)}
+            slug={generateSlug(trimmedName)}
+            error={nameTaken}
+            field={nameRef}
+            href={routineHref?.({ org, slug: generateSlug(trimmedName) })}
+            renderLink={renderLink}
+          />
+        )}
       </div>
 
       {/* Target agent */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span id={`${baseId}-agent-label`} className={labelClasses}>
           Agent to run
         </span>
@@ -365,7 +406,7 @@ export function RoutineForm({
       </div>
 
       {/* Message */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-message`} className={labelClasses}>
           Message
         </label>
@@ -386,7 +427,7 @@ export function RoutineForm({
       </div>
 
       {/* Cadence */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span className={labelClasses}>Runs</span>
         <CadenceField
           value={cadence}
@@ -409,7 +450,7 @@ export function RoutineForm({
           folders at write time because no client is connected when a
           schedule fires. */}
       {pickedHasComputer && (
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span className={labelClasses}>
           Workspace{" "}
           <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
@@ -431,7 +472,7 @@ export function RoutineForm({
 
       {/* Files — Library Files each run is handed, found under
           .stigmer/uploads/ by name. */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span className={labelClasses}>
           Files{" "}
           <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
@@ -446,7 +487,7 @@ export function RoutineForm({
       {/* Vaults — how a tool-using agent becomes schedulable. A fire has
           no person, so these are all it uses; the creator's own My vault
           is the one surface-attachable personal vault. */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span id={`${baseId}-env-label`} className={labelClasses}>
           Vaults <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
         </span>
@@ -466,7 +507,7 @@ export function RoutineForm({
       {/* Environment — the packages and network every fire's sandbox
           gets. Empty takes the agent's default, else the organization's. */}
       {pickedHasComputer && (
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span className={labelClasses}>
           Environment <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
         </span>
@@ -486,7 +527,7 @@ export function RoutineForm({
       {/* Engine & model — the composer's own picker,
           replacing the free-text model box whose typos surfaced as
           fire-time failures. Nothing is pinned until a model is picked. */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <span className={labelClasses}>
           Harness and model{" "}
           <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
@@ -529,7 +570,7 @@ export function RoutineForm({
       {/* Budget — the one run bound that matters for an unattended
           surface: nobody is watching a 3 AM fire. Clamped
           by the platform profile; tool-round bounds stay API-only. */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-budget`} className={labelClasses}>
           Budget per run (USD){" "}
           <span className="stg:font-normal stg:text-muted-foreground">(optional)</span>
@@ -552,7 +593,7 @@ export function RoutineForm({
       </div>
 
       {/* Time zone */}
-      <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-1">
         <label htmlFor={`${baseId}-tz`} className={labelClasses}>
           Time zone
         </label>
@@ -573,7 +614,7 @@ export function RoutineForm({
           disabled={isCreating}
           aria-labelledby={`${baseId}-enabled-label`}
         />
-        <div className="stg:space-y-0.5">
+        <div className="stg:flex stg:flex-col stg:gap-0.5">
           <label
             id={`${baseId}-enabled-label`}
             htmlFor={`${baseId}-enabled`}
@@ -590,7 +631,7 @@ export function RoutineForm({
 
       </div>
 
-      {error && <ErrorMessage error={error} title="Couldn't create the routine." />}
+      {error && !nameTaken && <ErrorMessage error={error} title="Couldn't create the routine." />}
 
       <div className="stg:flex stg:items-center stg:gap-2">
         <Button type="submit" disabled={!canSubmit} icon={isCreating ? <SpinnerIcon size={14} /> : undefined}>

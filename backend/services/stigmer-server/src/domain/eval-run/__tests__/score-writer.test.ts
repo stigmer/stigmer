@@ -6,7 +6,8 @@
  * 63-character limit and unique, reasons within 500; an indicator
  * `not_applicable` with "indicator only" and what it found, or why it
  * was not graded, the try still passing on its scored graders; a not-graded
- * score with its reason and no value.
+ * score with its reason and no value; why a try failed as its first
+ * failing scored criterion's name and reason, never an indicator's.
  */
 import { create } from "@bufbuild/protobuf";
 import { createHash } from "node:crypto";
@@ -27,6 +28,7 @@ import {
   evalEvaluatorVersion,
   gradedEvalScore,
   notGradedEvalScore,
+  tryFailureOf,
 } from "../score-writer.js";
 import { scoringOf } from "../scoring.js";
 
@@ -117,6 +119,54 @@ describe("the eval score", () => {
     expect(score.spec?.value).toEqual({ case: "passed", value: false });
     expect(score.spec?.criteria[0]?.result).toBe(CriterionResult.failed);
     expect(score.spec?.criteria[0]?.reason.length).toBeLessThanOrEqual(500);
+  });
+
+  it("says why a try failed by its first failing scored grader, never an indicator, and nothing when it passed", () => {
+    const graders = [
+      grader("skill-fired", skill),
+      grader("mentions-rename", regex),
+      grader("criteria", regex),
+      grader("criteria", regex),
+    ];
+    const scoring = scoringOf(graders, true);
+    expect(
+      tryFailureOf({
+        graders,
+        scoring,
+        verdicts: [
+          { passed: false, reason: "0 call(s) to 'Skill'" },
+          { passed: true, reason: "found" },
+          { passed: false, reason: " it never wrote the report " },
+          { passed: false, reason: "second" },
+        ],
+      }),
+    ).toBe("criteria: it never wrote the report");
+    expect(
+      tryFailureOf({
+        graders,
+        scoring,
+        verdicts: [
+          { notGraded: "x" },
+          { passed: true, reason: "" },
+          { passed: true, reason: "" },
+          { passed: false, reason: "" },
+        ],
+      }),
+    ).toBe("criteria-2");
+    expect(
+      tryFailureOf({
+        graders: [grader("a", regex)],
+        scoring: scoringOf([grader("a", regex)], true),
+        verdicts: [{ passed: false, reason: "r".repeat(900) }],
+      }).length,
+    ).toBeLessThanOrEqual(500);
+    expect(
+      tryFailureOf({
+        graders,
+        scoring,
+        verdicts: graders.map(() => ({ passed: true, reason: "" })),
+      }),
+    ).toBe("");
   });
 
   it("names criteria within the limit and uniquely", () => {

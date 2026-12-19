@@ -12,9 +12,7 @@ how to add a marketplace and install from it, see
 
 ## Locations
 
-Stigmer looks for the marketplace file in these locations, in this precedence,
-and reads only the first it finds (a tree carrying two dialects' files describes
-one catalogue twice):
+Stigmer looks for the marketplace file in these locations:
 
 | Location                           | Dialect     |
 | ---------------------------------- | ----------- |
@@ -24,6 +22,27 @@ one catalogue twice):
 | `.agents/plugins/marketplace.json` | Codex       |
 
 The file is JSON, at most 1 MiB.
+
+### Several files in one tree
+
+A repository can carry one file per client. Stigmer reads one of them, and which
+one depends on whether they differ:
+
+- **They offer the same plugins.** Stigmer reads the first in the table's order.
+  There is nothing to choose.
+- **They offer different plugins.** You choose when you add the source. Stigmer
+  names each list with the number of plugins it offers, and remembers your
+  choice with the source. `cursor/plugins` is one such repository: a long list
+  for Cursor beside a list of two for Claude Code.
+
+A file that cannot be read counts as different: it is named with the others, and
+you cannot choose it. If the file you chose is later removed from the
+repository, the source is refused with the names of the files that are there;
+Stigmer never reads another list in its place.
+
+A source you added before Stigmer asked keeps reading the first in the table's
+order. `stigmer marketplace show` and the console's **Manage sources** name the
+lists it does not read. To read another one, remove the source and add it again.
 
 ## The shape every dialect reduces to
 

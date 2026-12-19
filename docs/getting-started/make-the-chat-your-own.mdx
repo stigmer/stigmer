@@ -78,7 +78,7 @@ import "./brand.css";
 it is dark. Your own parts inside the provider can read the same tokens: this
 page's card, bubble and page frame do, so they turn dark with the chat. If your
 app has its own light and dark switch, pass its value instead.
-[Theming](/docs/sdk/theme/theming) has every token and six ready-made presets.
+[Theming](/docs/sdk/theme) has every token and six ready-made presets.
 
 </Step>
 <Step>
@@ -394,8 +394,8 @@ threadSlots={THREAD_SLOTS}
 ```
 
 Approvals, to-do lists, plans and the other parts swap the same way;
-[Theming](/docs/sdk/theme/theming) lists them. Define the swaps at the top level
-of a module, as here.
+[Theming](/docs/sdk/theme) lists them. Define the swaps at the top level of a
+module, as here.
 
 </Step>
 <Step>
@@ -448,7 +448,7 @@ onSessionChange={setSessionId}
 ```
 
 To draw the whole conversation yourself, from the same hook, see
-[Build a chat from the hooks](/docs/sdk/react-core/build-a-chat).
+[Build a chat from the hooks](/docs/sdk/react-core).
 
 </Step>
 <Step>
@@ -611,6 +611,6 @@ can trust them:
 ## Everything your own
 
 When none of this goes far enough, draw the whole screen from the hooks
-([Build a chat from the hooks](/docs/sdk/react-core/build-a-chat)), or skip
-React altogether with the [TypeScript SDK](/docs/sdk/typescript), the same SDK
-your backend already uses to sign your users in.
+([Build a chat from the hooks](/docs/sdk/react-core)), or skip React altogether
+with the [TypeScript SDK](/docs/sdk/typescript), the same SDK your backend
+already uses to sign your users in.

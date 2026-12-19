@@ -33,6 +33,9 @@ export type AskAnswer =
 /** The reason `--approve-default` denies a call with: the agent reads it and goes on. */
 export const DENY_REASON = "Denied by --approve-default: carry on without this call.";
 
+/** The reason a person's plain no (or an unclear answer) at the terminal denies with. */
+export const PERSON_DENY_REASON = "Denied at the terminal: carry on without this call.";
+
 /** The slice of the session client an answer goes through. */
 export interface AnswerClient {
   readonly session: {

@@ -3,15 +3,16 @@
  * organizations: the SDK creator (wizard, form, uploader, catalogue) is
  * handed the active organization's id, the page's own prose shows the active
  * organization's slug, and on completion the page opens the new resource at
- * a URL carrying the slug of the organization the server put it in. The
+ * a URL carrying the slug of the organization the server put it in; a name
+ * that is taken links to the resource that has it at the same URL. The
  * creators are pinned in @stigmer/react-sdk, the uploader's own gate
  * included: the upload route, reached directly, draws no upload control of
  * its own (CON-01), so a person the server would refuse sees the kit's
  * notice that an admin installs plugins.
  */
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 const page = vi.hoisted(() => ({
@@ -94,6 +95,28 @@ interface Creator<R> {
   onComplete: (result: R) => void;
 }
 
+/** What a form is given to send "Open it" somewhere when the name is taken. */
+type TakenLink = { renderLink: (link: { href: string; className: string; children: ReactNode }) => ReactNode } & Record<
+  string,
+  (ref: { org: string; slug: string }) => string
+>;
+
+/** Follows "Open it" as the page draws it, and answers where the router lands. */
+function follow(link: Pick<TakenLink, "renderLink">, href: string): string | null {
+  const { unmount } = render(
+    <MemoryRouter>
+      {link.renderLink({ href, className: "", children: "Open it" })}
+      <span data-testid="landed">
+        <LocationProbe />
+      </span>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Open it" }));
+  const landed = screen.getByTestId("landed").textContent;
+  unmount();
+  return landed;
+}
+
 type MetadataResult = { metadata?: { org?: string; slug?: string } };
 
 const SHARED = { org: "org_shared", slug: "made" };
@@ -116,6 +139,14 @@ describe("desktop AgentNewPage — organizations", () => {
 
     expect(location()).toBe("/library/agents/shared-team/made");
   });
+
+  it("links a taken name to the agent that has it, at its org's slug", () => {
+    renderPage(AgentNewPage, "/library/agents/new");
+    act(() => last<{ onSelect: (path: { kind: string }) => void }>("CreationPicker").onSelect({ kind: "scratch" }));
+
+    const wizard = last<TakenLink>("AgentCreationWizard");
+    expect(follow(wizard, wizard.agentHref!(SHARED))).toBe("/library/agents/shared-team/made");
+  });
 });
 
 describe("desktop RoutineNewPage — organizations", () => {
@@ -128,6 +159,13 @@ describe("desktop RoutineNewPage — organizations", () => {
     act(() => form.onComplete({ metadata: SHARED }));
 
     expect(location()).toBe("/library/routines/shared-team/made");
+  });
+
+  it("links a taken name to the routine that has it, at its org's slug", () => {
+    renderPage(RoutineNewPage);
+
+    const form = last<TakenLink>("RoutineForm");
+    expect(follow(form, form.routineHref!(SHARED))).toBe("/library/routines/shared-team/made");
   });
 
   it("returns to the routine list on cancel", () => {

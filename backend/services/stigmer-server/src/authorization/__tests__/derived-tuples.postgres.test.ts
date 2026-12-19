@@ -14,10 +14,15 @@
  * source, an absent object answering nothing, a store fault propagating
  * as the fault it is — the store-fault mapping, which is what
  * lets the driver above fold it to `unavailable` and never to a denial.
+ * An object principal (the grant check's `organization:o`) holds only the
+ * rows naming it directly, never a userset row granting its members.
  * Its grants-to-teams arm evaluates the built-in model's Enterprise team
  * type: a grant to a team reaches its members and nobody
  * who left the organization, and a person in no team — every open-source
- * caller — still costs the source exactly one read.
+ * caller — still costs the source exactly one read. Only a `member` row
+ * with a team id opens a team, so a stored row the grant pipeline would
+ * refuse widens nothing; and two rows on one object and relation are both
+ * served.
  */
 import { create } from "@bufbuild/protobuf";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -543,6 +548,35 @@ describe.each(driverFixtures(SEEDED_KINDS))(
         ).toEqual([]);
       });
 
+      it("an object principal's source holds only the rows naming it directly — the userset row granting `organization:partner`'s members is not the organization's own", async () => {
+        // The store answers a principal's kind and id whatever the row's
+        // relation, so `organization:partner` meets the seeded userset row
+        // `organization:acme#viewer@organization:partner#member` as well as
+        // its structural link below. The model gives an organization no
+        // `member` on an organization, so no decision changes today; what is
+        // pinned is the source's contract, the principal's own rows, which
+        // keeps the evaluator's walk bounded and a future model safe.
+        await grant(
+          counted.grants,
+          triple({ kind: "organization", id: "partner" }, "organization", {
+            kind: "agent",
+            id: "agt_partner",
+          }),
+        );
+        const source = newDerivedTupleSource(
+          { store: opened.store, grants: counted.grants, accounts },
+          { object: { type: "organization", id: "partner" } },
+        );
+        expect((await source.personTuples()).map(formatTuple)).toEqual([
+          "agent:agt_partner#organization@organization:partner",
+        ]);
+        // The organization derives no `viewer` of its own, so this is the
+        // rows' answer alone.
+        expect(
+          await source.tuplesOf(parseObjectRef("organization:acme"), "viewer"),
+        ).toEqual([]);
+      });
+
       it("an absent object, a declared kind this edition stores no row of, a rowless kind, or a kind the model does not declare answers no tuples", async () => {
         const source = sourceFor(ROOT);
         expect(
@@ -844,6 +878,80 @@ describe.each(driverFixtures(SEEDED_KINDS))(
         await dave.tuplesOf(parseObjectRef("agent:agt_other"), "viewer");
         await dave.tuplesOf(parseObjectRef("organization:acme"), "member");
         expect(counted.reads()).toBe(1 + 2);
+      });
+
+      it("only a `member` row with a team id opens a team: a stored row that is not membership, or names no team, reads and serves nothing more", async () => {
+        // The grant pipeline refuses both rows (a person's only grantable
+        // role on a team is `member`, and both refs are required), but the
+        // store port validates nothing: a row written beside the pipeline (a
+        // migration, a restore) reaches the source, and the walk's own guard
+        // is what keeps it from widening Dave's access.
+        const planted = [
+          triple({ kind: "identity_account", id: DAVE.accountId }, "viewer", {
+            kind: "team",
+            id: "tm_other",
+          }),
+          triple({ kind: "identity_account", id: DAVE.accountId }, "member", {
+            kind: "team",
+            id: "",
+          }),
+        ].map((spec) =>
+          create(GrantSchema, {
+            apiVersion: GRANT_API_VERSION,
+            kind: GRANT_KIND,
+            metadata: { id: grantIdFor(spec) },
+            spec,
+          }),
+        );
+        const source = newDerivedTupleSource(
+          {
+            store: opened.store,
+            grants: {
+              ...counted.grants,
+              async findByPrincipal(principalKind, principalId) {
+                const found = await counted.grants.findByPrincipal(
+                  principalKind,
+                  principalId,
+                );
+                return principalId === DAVE.accountId
+                  ? [...found, ...planted]
+                  : found;
+              },
+            },
+            accounts: newResourceIdentityAccountStore(opened.store),
+            model: builtInModel,
+          },
+          DAVE,
+        );
+        expect(
+          await source.tuplesOf(parseObjectRef("agent:agt_other"), "viewer"),
+        ).toEqual([]);
+        expect(counted.reads(), "Dave's rows, then tm_core's alone").toBe(
+          1 + 1,
+        );
+      });
+
+      it("two rows on one object and relation are both served: Dave's own viewer row beside his team's", async () => {
+        await grant(
+          counted.grants,
+          triple({ kind: "identity_account", id: DAVE.accountId }, "viewer", {
+            kind: "agent",
+            id: "agt_core",
+          }),
+        );
+        expect(
+          (
+            await sourceFor(DAVE).tuplesOf(
+              parseObjectRef("agent:agt_core"),
+              "viewer",
+            )
+          )
+            .map(formatTuple)
+            .sort(),
+        ).toEqual([
+          "agent:agt_core#viewer@identity_account:ida_dave",
+          "agent:agt_core#viewer@team:tm_core#member",
+        ]);
       });
 
       it("personTuples stays the person's own rows — the organization directory's candidates do not grow with team grants", async () => {

@@ -18,9 +18,13 @@
  * unprovisioned subject is their raw subject (the stamp a write made
  * before the account existed carries); a
  * fault throws and is never an empty answer; an undeclared kind is a
- * consumer bug, loud; the enumeration verb equals the restrict verb over
- * the whole kind; and the reads are counted — distinct parents, never
- * candidates.
+ * consumer bug, loud, and so, as its own case, is a rowless kind; the
+ * enumeration verb equals the restrict verb over the whole kind; and the
+ * reads are counted — distinct parents, never candidates.
+ *
+ * What an operator reads is pinned too: one debug line per call carrying
+ * the kind, the counts and the real elapsed time, never the caller's
+ * token; and a warning for a stored row that does not decode.
  */
 import { create } from "@bufbuild/protobuf";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -38,6 +42,7 @@ import {
 } from "../../domain/grant/constants.js";
 import { newResourceGrantStore } from "../../domain/grant/resource-store.js";
 import type { GrantStore } from "../../domain/grant/store.js";
+import type { LogFields, Logger, LogLevel } from "../../boot/logger.js";
 import { orgRole } from "../../domain/grant/__tests__/support.js";
 import { accountIdFor } from "../../domain/identityaccount/constants.js";
 import { newResourceIdentityAccountStore } from "../../domain/identityaccount/resource-store.js";
@@ -123,6 +128,29 @@ function entryOf(kind: ApiResourceKind, row: object): ListEntryMeta {
   return {
     ...rowAuthorizationFactsOf(kind, row),
     labels: {},
+  };
+}
+
+interface LoggedLine {
+  readonly level: LogLevel;
+  readonly message: string;
+  readonly fields: LogFields | undefined;
+}
+
+/** A logger that keeps every line, for the tests that read what an operator reads. */
+function recordingLogger(): { logger: Logger; lines: LoggedLine[] } {
+  const lines: LoggedLine[] = [];
+  const at = (level: LogLevel) => (message: string, fields?: LogFields) => {
+    lines.push({ level, message, fields });
+  };
+  return {
+    lines,
+    logger: {
+      debug: at("debug"),
+      info: at("info"),
+      warn: at("warn"),
+      error: at("error"),
+    },
   };
 }
 
@@ -586,13 +614,15 @@ describe.each(driverFixtures(SEEDED_KINDS))(
           });
 
           it("a kind the model does not declare is a consumer bug — loud, never a silent empty answer", async () => {
-            await expect(
-              scope().restrictListEntries(
-                resolved(MEMBER),
-                ApiResourceKind.platform,
-                [
+            // The model never declares the unknown kind: bindModel refuses
+            // a type that names it (model/index.ts).
+            const kind = ApiResourceKind.api_resource_kind_unknown;
+            expect(builtInModel.byKind(kind)).toBeUndefined();
+            for (const ask of [
+              () =>
+                scope().restrictListEntries(resolved(MEMBER), kind, [
                   {
-                    id: "stigmer",
+                    id: "x",
                     org: "",
                     labels: {},
                     createdBy: "",
@@ -600,15 +630,82 @@ describe.each(driverFixtures(SEEDED_KINDS))(
                       ApiResourceVisibility.api_resource_visibility_unspecified,
                     parentLinks: [],
                   },
-                ],
-              ),
-            ).rejects.toBeInstanceOf(AuthorizationEvaluationError);
-            await expect(
-              scope().authorizedResourceIds(
-                resolved(MEMBER),
-                ApiResourceKind.platform,
-              ),
-            ).rejects.toBeInstanceOf(AuthorizationEvaluationError);
+                ]),
+              () => scope().authorizedResourceIds(resolved(MEMBER), kind),
+            ]) {
+              const asked = ask();
+              await expect(asked).rejects.toBeInstanceOf(
+                AuthorizationEvaluationError,
+              );
+              await expect(asked).rejects.toThrow("no declaration for kind 'api_resource_kind_unknown'");
+            }
+          });
+
+          it("a rowless kind is a consumer bug, loud — platform has no stored rows to list", async () => {
+            for (const ask of [
+              () =>
+                scope().restrictListEntries(
+                  resolved(MEMBER),
+                  ApiResourceKind.platform,
+                  [
+                    {
+                      id: "stigmer",
+                      org: "",
+                      labels: {},
+                      createdBy: "",
+                      visibility:
+                        ApiResourceVisibility.api_resource_visibility_unspecified,
+                      parentLinks: [],
+                    },
+                  ],
+                ),
+              () =>
+                scope().authorizedResourceIds(
+                  resolved(MEMBER),
+                  ApiResourceKind.platform,
+                ),
+            ]) {
+              const asked = ask();
+              await expect(asked).rejects.toBeInstanceOf(
+                AuthorizationEvaluationError,
+              );
+              await expect(asked).rejects.toThrow("kind 'platform' has no stored rows");
+            }
+          });
+
+          it("logs one debug line an operator can read: the kind, what was offered and kept, the real elapsed time, never the token", async () => {
+            const { logger, lines } = recordingLogger();
+            const caller = resolved(MEMBER);
+            const offered = rowsOf(ApiResourceKind.agent).map((row) =>
+              entryOf(ApiResourceKind.agent, row),
+            );
+            expect(offered.length).toBeGreaterThan(0);
+            const t0 = performance.now();
+            const kept = await scope({ logger }).restrictListEntries(
+              caller,
+              ApiResourceKind.agent,
+              offered,
+            );
+            const t1 = performance.now();
+            expect(lines.map((line) => [line.level, line.message])).toEqual([
+              ["debug", "list scope evaluated candidates"],
+            ]);
+            const fields = lines[0]?.fields ?? {};
+            expect(fields).toMatchObject({
+              account: MEMBER,
+              kind: "agent",
+              offered: offered.length,
+              kept: kept.size,
+            });
+            // Measured inside [t0, t1] on the same clock, so the rounded
+            // elapsed time can be no more than the call's whole duration.
+            const elapsedMs = fields["elapsedMs"];
+            expect(typeof elapsedMs).toBe("number");
+            expect(elapsedMs).toBeGreaterThanOrEqual(0);
+            expect(elapsedMs).toBeLessThanOrEqual(Math.ceil(t1 - t0));
+            for (const value of Object.values(fields)) {
+              expect(String(value)).not.toContain(caller.rawToken);
+            }
           });
 
           it("a caller who names no person is a fault the pipeline sanitizes, never a list", async () => {
@@ -656,9 +753,11 @@ describe.each(driverFixtures(SEEDED_KINDS))(
             }
           });
 
-          it("a stored row that does not decode is skipped, never a fault — no lane can show it either", async () => {
+          it("a stored row that does not decode is skipped with a warning, never a fault — no lane can show it either", async () => {
             const truncated = new Uint8Array([0x0a, 0xff]);
+            const { logger, lines } = recordingLogger();
             const enumerated = await scope({
+              logger,
               store: {
                 ...opened.store,
                 getResource: (kind, id, schema) => opened.store.getResource(kind, id, schema),
@@ -672,6 +771,15 @@ describe.each(driverFixtures(SEEDED_KINDS))(
               ApiResourceKind.session,
             );
             expect([...enumerated]).toEqual(["ses_founder"]);
+            // One scan, so one bad row and one warning naming it.
+            const warnings = lines.filter((line) => line.level === "warn");
+            expect(warnings.map((line) => line.message)).toEqual([
+              "list scope skipped a row that does not decode",
+            ]);
+            expect(warnings[0]?.fields?.["kind"]).toBe("session");
+            expect(warnings[0]?.fields?.["error"]).toEqual(
+              expect.stringMatching(/./),
+            );
           });
         });
 

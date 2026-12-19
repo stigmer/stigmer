@@ -4,6 +4,7 @@ package ai.stigmer.agentic.eval.v1;
 
 import "ai/stigmer/commons/apiresource/status.proto";
 import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
 
 // EvalStatus is what an eval's current version holds: its digest and its
 // test cases, read when it was pushed.
@@ -52,6 +53,36 @@ message EvalStatus {
   // server at push: running the eval on an agent resolves each against the
   // agent's own servers.
   repeated string mock_servers = 6;
+
+  // Which of the eval's cases were made from an answer in a conversation,
+  // and from which: one entry per case addCaseFromRun added, newest last,
+  // at most 200.
+  //
+  // @internal
+  // Provenance only, written by the server and never by a client: the
+  // case's words live in its own files, which a person may edit and push,
+  // so nothing of them is copied here. A push keeps the entries whose
+  // case the new folder still holds (checked against every case the
+  // folder reads, not the 200 listed in cases) and drops the rest; when
+  // more than 200 remain, the newest are kept. Read per conversation by
+  // EvalQueryController.listCasesBySession. An entry whose conversation
+  // was deleted is never asked for again, so it needs no cascade.
+  repeated EvalCaseSource case_sources = 7;
+}
+
+// EvalCaseSource says which answer one of an eval's cases was made from.
+message EvalCaseSource {
+  // The case's name, as cases lists it.
+  string case_name = 1;
+
+  // The run whose turn became the case.
+  string run_id = 2;
+
+  // The conversation that run belongs to.
+  string session_id = 3;
+
+  // When the case was added.
+  google.protobuf.Timestamp added_at = 4;
 }
 
 // EvalCaseSummary is one test case of an eval.

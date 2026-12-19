@@ -9,9 +9,12 @@
  * - `"endUser"` — a curated, product-embedded chat. The agent (and its
  *   MCP servers, skills, and identity) is configured upstream by the
  *   embedding platform; the end user chats, picks a model, toggles
- *   Agent/Plan mode, and attaches workspaces, but never reconfigures
- *   the agent. The organisms lock the agent and hide the integrator
- *   pickers, in the composer and in the panel's configuration view.
+ *   Agent/Plan mode, attaches files and workspaces, and opens the run
+ *   settings, unless the host hides them (`showModelSelector`,
+ *   `showInteractionModePicker`, `enableFiles`, `enableWorkspace`,
+ *   `showRunSettings`), but never reconfigures the agent. The organisms
+ *   lock the agent and hide the integrator pickers, in the composer and in
+ *   the panel's configuration view.
  *   The harness is never offered to an end user: the conversation runs
  *   on the agent's own harness, and no harness name shows beside the
  *   model, since it names Stigmer's machinery to people who use the
@@ -79,6 +82,136 @@ export function includesMyVaultByDefault(audience: SessionAudience): boolean {
 export function fileReviewByDefault(audience: SessionAudience): boolean {
   return audience === "integrator";
 }
+
+/** A control a composer may offer beside its message box and Send. */
+export type ComposerControl =
+  /** The Agent/Plan mode toggle. */
+  | "interactionModePicker"
+  /** The model picker. */
+  | "modelSelector"
+  /** The agent's folders and repositories. */
+  | "workspace"
+  /** Attach, paste and drop. */
+  | "files"
+  /** The configure menu's Run settings row. */
+  | "runSettings";
+
+/** Whether a composer offers each of its controls. */
+export type ComposerControls = Readonly<Record<ComposerControl, boolean>>;
+
+/**
+ * Which controls a composer offers this audience, after the host's switches.
+ * Each control starts from the audience's preset: the Console's people and
+ * an app's signed-in users have all five, a chat link's guest none. A
+ * host's `false` takes a control away, as a host that wants a bare chat
+ * (a message box and Send) does; its `true`, or no word, leaves the preset,
+ * so no switch gives a guest a control. The three places that assemble a
+ * composer read this one answer; each keeps its own further rules (a pinned
+ * model hides the model picker; an agent without a computer takes no
+ * workspace).
+ */
+export function composerControls(audience: SessionAudience, host: Partial<ComposerControls> = {}): ComposerControls {
+  const preset = COMPOSER_PRESETS[audience];
+  return {
+    interactionModePicker: preset.interactionModePicker && host.interactionModePicker !== false,
+    modelSelector: preset.modelSelector && host.modelSelector !== false,
+    workspace: preset.workspace && host.workspace !== false,
+    files: preset.files && host.files !== false,
+    runSettings: preset.runSettings && host.runSettings !== false,
+  };
+}
+
+const EVERY_CONTROL: ComposerControls = {
+  interactionModePicker: true,
+  modelSelector: true,
+  workspace: true,
+  files: true,
+  runSettings: true,
+};
+
+/**
+ * Keyed by every audience, so the compiler holds the answer exhaustive. An
+ * observer is never drawn a composer; its row keeps the table whole.
+ */
+const COMPOSER_PRESETS: Readonly<Record<SessionAudience, ComposerControls>> = {
+  integrator: EVERY_CONTROL,
+  endUser: EVERY_CONTROL,
+  observer: EVERY_CONTROL,
+  guest: {
+    interactionModePicker: false,
+    modelSelector: false,
+    workspace: false,
+    files: false,
+    runSettings: false,
+  },
+};
+
+/**
+ * The parts of a conversation's view around its messages, each of which a
+ * host can take away for its own users (stigmer/stigmer#3628): the summary
+ * at the top (the title, the status pill and its facts), the download of the
+ * whole conversation, and the "How it got there" line under a finished
+ * answer.
+ */
+export type SessionChromePart =
+  /** The title row and status line above the thread (`SessionSummary`). */
+  | "summary"
+  /** The header's download of the whole conversation (`TranscriptExportMenu`). */
+  | "transcriptExport"
+  /** The line under a finished answer that opens to the steps it took. */
+  | "workingSteps";
+
+/** Whether a conversation's view draws each of its parts. */
+export type SessionChrome = Readonly<Record<SessionChromePart, boolean>>;
+
+/**
+ * Which parts a conversation's view draws for this audience, after the
+ * host's switches: the composer's rule ({@link composerControls}) for the
+ * view around the messages. Every audience starts from today's view, all
+ * three parts; a host's `false` takes one away, as an app showing a
+ * conversation to its own customers does, and its `true`, or no word,
+ * leaves the preset. The thread still says when the agent works or waits
+ * ("Thinking…", "Waiting for you"), so no state a person needs lives only
+ * in the summary.
+ */
+export function sessionChrome(audience: SessionAudience, host: Partial<SessionChrome> = {}): SessionChrome {
+  const preset = CHROME_PRESETS[audience];
+  return {
+    summary: preset.summary && host.summary !== false,
+    transcriptExport: preset.transcriptExport && host.transcriptExport !== false,
+    workingSteps: preset.workingSteps && host.workingSteps !== false,
+  };
+}
+
+const EVERY_PART: SessionChrome = { summary: true, transcriptExport: true, workingSteps: true };
+
+/** Keyed by every audience, so the compiler holds the answer exhaustive. */
+const CHROME_PRESETS: Readonly<Record<SessionAudience, SessionChrome>> = {
+  integrator: EVERY_PART,
+  endUser: EVERY_PART,
+  observer: EVERY_PART,
+  guest: EVERY_PART,
+};
+
+/**
+ * Whether a refusal for a missing model key asks this reader to add one
+ * (stigmer/stigmer#3633). The Console's people can: the notice names the
+ * provider and links Models & providers. An app's users, a chat link's
+ * guests and a conversation's reviewers cannot, and the link would open a
+ * page their app does not have, so they read that the assistant cannot
+ * answer yet, and the developer reads the cause in the browser console.
+ */
+export function asksForProviderKey(audience: SessionAudience): boolean {
+  return ASKS_FOR_PROVIDER_KEY[audience];
+}
+
+/** Keyed by every audience, so the compiler holds the answer exhaustive. */
+const ASKS_FOR_PROVIDER_KEY: Readonly<Record<SessionAudience, boolean>> = {
+  integrator: true,
+  endUser: false,
+  observer: false,
+  guest: false,
+};
 
 /**
  * Whether a thread presented to this audience shows run scores: thumbs on

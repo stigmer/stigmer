@@ -191,6 +191,9 @@ function DropZonePhase({
     [onFile],
   );
 
+  // The drop zone sits 16px inside whatever holds it: its dashed line is a
+  // box of its own, never laid on its card's border or on the footer's
+  // hairline under it (stigmer/stigmer#3583).
   return (
     <div className="stg:flex stg:flex-col">
       <div
@@ -203,7 +206,7 @@ function DropZonePhase({
         onClick={handleClick}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick(); }}
         className={cn(
-          "stg:flex stg:flex-col stg:items-center stg:justify-center stg:gap-3 stg:rounded-lg stg:border-2 stg:border-dashed stg:p-12 stg:transition-colors stg:cursor-pointer",
+          "stg:m-4 stg:flex stg:flex-col stg:items-center stg:justify-center stg:gap-3 stg:rounded-lg stg:border-2 stg:border-dashed stg:p-12 stg:transition-colors stg:cursor-pointer",
           "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
           isDragOver
             ? "stg:border-primary stg:bg-muted-subtle"

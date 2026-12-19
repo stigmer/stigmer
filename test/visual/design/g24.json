@@ -915,7 +915,8 @@
       ],
       "sample": {
         "word You review a customer's quarterly ledger\u2026": "the scene's data differs (agent-new-refused)",
-        "word chart-of-accounts, month-end-close": "the scene's data differs (agent-new-refused)"
+        "word chart-of-accounts, month-end-close": "the scene's data differs (agent-new-refused)",
+        "word an agent with the slug variance-reporter already exists in acme": "the scene's data differs (agent-new-refused): a refusal about the name is said at the name, so step 3 shows another"
       },
       "ruled": {
         "word Step 3 of 3 · Review": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",

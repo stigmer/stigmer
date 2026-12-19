@@ -14,6 +14,8 @@ export interface RevealToggleProps {
   readonly lessLabel?: string;
   /** Stable hook for e2e/visual targeting (`data-cursor-target`). */
   readonly cursorTarget?: string;
+  /** The id of the block it opens, so a screen reader can name it (`aria-controls`). */
+  readonly controls?: string;
   /** Additional CSS class names for the control. */
   readonly className?: string;
 }
@@ -43,6 +45,7 @@ export function RevealToggle({
   moreLabel = "Show more",
   lessLabel = "Show less",
   cursorTarget,
+  controls,
   className,
 }: RevealToggleProps) {
   return (
@@ -50,6 +53,7 @@ export function RevealToggle({
       type="button"
       onClick={onToggle}
       aria-expanded={expanded}
+      aria-controls={controls}
       data-cursor-target={cursorTarget}
       className={cn(
         "stg:mt-1 stg:flex stg:w-full stg:items-center stg:justify-center stg:gap-1 stg:rounded stg:py-0.5",

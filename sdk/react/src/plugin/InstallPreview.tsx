@@ -75,7 +75,7 @@ export function InstallPreview({ prepared, relation, className }: InstallPreview
       </Block>
       {prepared.warnings.length > 0 && (
         <Block title="Warnings">
-          <ul className="stg:list-disc stg:space-y-1 stg:pl-5 stg:text-sm stg:text-foreground">
+          <ul className="stg:list-disc stg:flex stg:flex-col stg:gap-1 stg:pl-5 stg:text-sm stg:text-foreground">
             {prepared.warnings.map((warning, index) => (
               <li key={`${warning.kind}:${index}`}>{warning.message}</li>
             ))}
@@ -84,7 +84,7 @@ export function InstallPreview({ prepared, relation, className }: InstallPreview
       )}
       {plugin.ignored.length > 0 && (
         <Block title="Not installed">
-          <ul className={cn(UNSTYLED_LIST, "stg:space-y-0.5 stg:text-sm stg:text-muted-foreground")}>
+          <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-0.5 stg:text-sm stg:text-muted-foreground")}>
             {plugin.ignored.map((component) => (
               <li key={component.path}>
                 {component.kind} <span className="stg:font-mono stg:text-xs">({component.path})</span>
@@ -150,13 +150,13 @@ export function PrepareRefusal({
   if (error instanceof PluginReadRefusal) {
     return (
       <Notice tone="failed" role="alert" headline={`${error.subject}:`}>
-        <ul className="stg:m-0 stg:list-disc stg:space-y-0.5 stg:pl-5">
+        <ul className="stg:m-0 stg:list-disc stg:flex stg:flex-col stg:gap-0.5 stg:pl-5">
           {error.errors.map((finding, index) => (
             <li key={`e${index}`}>{finding.message}</li>
           ))}
         </ul>
         {error.warnings.length > 0 && (
-          <ul className="stg:m-0 stg:mt-1 stg:list-disc stg:space-y-0.5 stg:pl-5 stg:text-muted-foreground">
+          <ul className="stg:m-0 stg:mt-1 stg:list-disc stg:flex stg:flex-col stg:gap-0.5 stg:pl-5 stg:text-muted-foreground">
             {error.warnings.map((finding, index) => (
               <li key={`w${index}`}>{finding.message}</li>
             ))}

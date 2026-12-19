@@ -12,15 +12,24 @@
  *    refused here rather than by deepagents' exclusion middleware, which
  *    writes no event, and the model is never offered it. The profile is
  *    resolved from the model's class, so the scripted model masquerades as
- *    ChatAnthropic (`shell-binding.test.ts` does the same); the hermetic
- *    driver's model does not, which is why `delete` is pinned here.
+ *    ChatAnthropic, production's class path (`shell-binding.test.ts` does
+ *    the same);
+ *  - the `execute` deepagents builds on every graph and hides where the
+ *    backend runs no commands is refused here as unbound when the graph's
+ *    `runsCommands` is false, before the approval gate holds it, so no card
+ *    is raised; over a backend that runs commands the same call reaches the
+ *    gate as before (stigmer#3541).
  * The row, what the model reads and the session log are the hermetic
  * `execute-deep-agent/__tests__/hermetic/unbound-tool.test.ts`'s.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HumanMessage, ToolMessage, isToolMessage } from "@langchain/core/messages";
-import { createDeepAgent } from "deepagents";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { MemorySaver } from "@langchain/langgraph";
+import { createDeepAgent, isSandboxBackend } from "deepagents";
 
 import { buildMiddlewareStack } from "../index.js";
 import { TOOL_REFUSED_EVENT, type ToolRefusedPayload } from "../tool-scope.js";
@@ -32,7 +41,9 @@ import {
   registerStigmerDeepagentsProfiles,
   resetStigmerDeepagentsProfilesForTests,
 } from "../../activities/execute-deep-agent/deepagents-profiles.js";
-import { ScriptedModel } from "../../activities/execute-deep-agent/__test-utils__/scripted-model.js";
+import { ScriptedModel, readPendingInterrupts } from "../../activities/execute-deep-agent/__test-utils__/scripted-model.js";
+import { createCasCaptureBackend } from "../../activities/execute-deep-agent/cas-capture-backend.js";
+import { CasCaptureObserver } from "../../shared/filereview/cas-capture-observer.js";
 
 class ScriptedAnthropicModel extends ScriptedModel {
   static override lc_name(): string {
@@ -47,7 +58,7 @@ function request(tool: unknown, writer = vi.fn()): ToolCallRequest {
 }
 
 describe("the unbound-tool middleware", () => {
-  const wrap = createUnboundToolMiddleware().wrapToolCall!;
+  const wrap = createUnboundToolMiddleware({ runsCommands: true }).wrapToolCall!;
 
   it("passes a call whose tool was resolved to its handler untouched", async () => {
     const writer = vi.fn();
@@ -69,6 +80,27 @@ describe("the unbound-tool middleware", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("refuses the hidden execute, though its tool resolved, when the graph runs no commands", async () => {
+    const writer = vi.fn();
+    const handler = vi.fn();
+    const execute = { id: "call_exec", name: "execute", args: { command: "echo hi" } };
+    const hidden = createUnboundToolMiddleware({ runsCommands: false }).wrapToolCall!;
+    const answer = (await hidden({ toolCall: execute, tool: { name: "execute" }, state: {}, runtime: { writer } }, handler)) as ToolMessage;
+    const message = unboundToolMessage("execute");
+    expect([answer.content, answer.status, answer.tool_call_id, answer.name]).toEqual([message, "error", execute.id, "execute"]);
+    expect(writer.mock.calls).toEqual([[{ name: TOOL_REFUSED_EVENT, tool_call_id: execute.id, tool_name: "execute", input: execute.args, message }]]);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("passes execute where the graph runs commands, and every other resolved tool where it runs none", async () => {
+    const handler = vi.fn(async () => new ToolMessage({ content: "ran", tool_call_id: "x" }));
+    const execute = { id: "call_exec", name: "execute", args: { command: "echo hi" } };
+    await wrap({ toolCall: execute, tool: { name: "execute" }, state: {}, runtime: { writer: vi.fn() } }, handler);
+    const hidden = createUnboundToolMiddleware({ runsCommands: false }).wrapToolCall!;
+    await hidden(request({ name: CALL.name }), handler);
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps LangChain's own first sentence and names no tools", () => {
     expect(unboundToolMessage("search_web")).toBe("Error: search_web is not a valid tool. Call only the tools you were given.");
   });
@@ -77,6 +109,7 @@ describe("the unbound-tool middleware", () => {
 describe("its place on the root stack", () => {
   it("sits right after truncation, ahead of the tool scope, the custom-tool gate and the approval gate", () => {
     const { middleware } = buildMiddlewareStack({
+      runsCommands: false,
       toolScope: {
         scope: ToolScope.of("The agent", { tools: [], disallowedTools: ["Write"] }),
         mcpIndex: McpToolIndex.EMPTY,
@@ -99,7 +132,7 @@ describe("its place on the root stack", () => {
   });
 
   it("is installed with no scope, no custom tools and no gate", () => {
-    expect(buildMiddlewareStack().middleware.map((m) => m.name)).toContain("UnboundToolMiddleware");
+    expect(buildMiddlewareStack({ runsCommands: true }).middleware.map((m) => m.name)).toContain("UnboundToolMiddleware");
   });
 });
 
@@ -119,7 +152,7 @@ describe("delete on a real graph under Stigmer's profile", () => {
     const graph = await createDeepAgent({
       model: new ScriptedAnthropicModel(() => ({ toolCalls: [call], done: "I cannot delete files." }), bound),
       systemPrompt: "work",
-      middleware: [createUnboundToolMiddleware()],
+      middleware: [createUnboundToolMiddleware({ runsCommands: false })],
     } as Parameters<typeof createDeepAgent>[0]);
 
     const custom: unknown[] = [];
@@ -139,5 +172,65 @@ describe("delete on a real graph under Stigmer's profile", () => {
     expect(custom).toEqual([
       { name: TOOL_REFUSED_EVENT, tool_call_id: call.id, tool_name: "delete", input: call.args, message: unboundToolMessage("delete") },
     ]);
+  });
+});
+
+describe("execute on a real graph, by whether its backend runs commands", () => {
+  const GATE = { mcpDefault: { destructive: new Set<string>(), unlisted: new Set<string>(), leasedServers: new Set<string>() }, mcpIndex: McpToolIndex.EMPTY };
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "unbound-execute-"));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  /** One turn whose model calls `execute` over production's workspace backend, with or without a shell, under the approval gate. */
+  async function run(shell: boolean) {
+    const call = { id: "call_exec", name: "execute", args: { command: "echo hi" } };
+    const observer = new CasCaptureObserver({ rootDir: root, isIgnored: async () => false });
+    const backend = await createCasCaptureBackend({ rootDir: root, observer, ...(shell ? { shellEnv: {} } : {}) });
+    const offered: string[][] = [];
+    const { middleware } = buildMiddlewareStack({ runsCommands: isSandboxBackend(backend), approvalGate: GATE });
+    const graph = await createDeepAgent({
+      model: new ScriptedModel((names) => {
+        offered.push([...names]);
+        return { toolCalls: [call], done: "done" };
+      }),
+      checkpointer: new MemorySaver() as never,
+      backend,
+      systemPrompt: "work",
+      middleware,
+    } as unknown as Parameters<typeof createDeepAgent>[0]);
+    const config = { configurable: { thread_id: `unbound-execute-${shell}` }, recursionLimit: 20 };
+    const custom: unknown[] = [];
+    let messages: unknown[] = [];
+    const stream = await graph.stream({ messages: [new HumanMessage({ content: "Run it." })] }, { ...config, streamMode: ["custom", "values"] });
+    for await (const [mode, chunk] of stream as AsyncIterable<[string, unknown]>) {
+      if (mode === "custom") custom.push(chunk);
+      else messages = (chunk as { messages?: unknown[] }).messages ?? messages;
+    }
+    const pending = readPendingInterrupts((await graph.getState(config)) as never);
+    const results = messages.filter((m): m is ToolMessage => isToolMessage(m as ToolMessage));
+    return { call, offered: offered[0] ?? [], custom, pending: pending.length, results };
+  }
+
+  it("a filesystem-only backend: execute is never offered, and a call to it is refused before the gate raises a card", async () => {
+    const { call, offered, custom, pending, results } = await run(false);
+    expect(offered, "deepagents hides execute").not.toContain("execute");
+    expect(pending, "no card").toBe(0);
+    expect(results.map((m) => [m.tool_call_id, m.content, m.status])).toEqual([[call.id, unboundToolMessage("execute"), "error"]]);
+    expect(custom).toEqual([
+      { name: TOOL_REFUSED_EVENT, tool_call_id: call.id, tool_name: "execute", input: call.args, message: unboundToolMessage("execute") },
+    ]);
+  });
+
+  it("a backend that runs commands: execute is offered and the call reaches the gate, which holds it", async () => {
+    const { offered, custom, pending } = await run(true);
+    expect(offered).toContain("execute");
+    expect(pending, "the gate's card").toBe(1);
+    expect(custom).toEqual([]);
   });
 });

@@ -143,8 +143,8 @@ export function WorkspaceEditor({
 
   if (activePanel === "github" && enableGitHub) {
     return (
-      <div className={cn("stg:space-y-2", className)}>
-        <Button variant="ghost" size="xs" onClick={goBack} icon={<ChevronLeftIcon />}>
+      <div className={cn("stg:flex stg:flex-col stg:gap-2", className)}>
+        <Button variant="ghost" size="xs" className="stg:self-start" onClick={goBack} icon={<ChevronLeftIcon />}>
           Back
         </Button>
         {gitHubConnection ? (
@@ -182,13 +182,13 @@ export function WorkspaceEditor({
   // ---------------------------------------------------------------------------
 
   return (
-    <div className={cn("stg:space-y-2", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-2", className)}>
       {/* Entry list */}
       {workspace.entries.length > 0 && (
         <div className="stg:relative">
           {entryList.canScrollUp && <ScrollFade position="top" />}
 
-          <div ref={entryList.scrollRef} className="stg:max-h-28 stg:space-y-1 stg:overflow-y-auto">
+          <div ref={entryList.scrollRef} className="stg:max-h-28 stg:flex stg:flex-col stg:gap-1 stg:overflow-y-auto">
             {workspace.entries.map((entry) => (
               <div
                 key={entry.id}
@@ -238,7 +238,7 @@ export function WorkspaceEditor({
       )}
 
       {/* Action items */}
-      <div className="stg:space-y-0.5">
+      <div className="stg:flex stg:flex-col stg:gap-0.5">
         {canBrowse && onBrowseLocalFolder && (
           <button
             type="button"
@@ -297,8 +297,8 @@ function GitHubPanel({
     }
 
     return (
-      <div className="stg:space-y-3 stg:text-center">
-        <div className="stg:space-y-1">
+      <div className="stg:flex stg:flex-col stg:gap-3 stg:text-center">
+        <div className="stg:flex stg:flex-col stg:gap-1">
           <p className="stg:text-xs stg:font-medium stg:text-foreground">
             Choose a GitHub repo to add to workspace
           </p>
@@ -307,7 +307,7 @@ function GitHubPanel({
           </p>
         </div>
         {connection.popupBlocked ? (
-          <div className="stg:space-y-2">
+          <div className="stg:flex stg:flex-col stg:gap-2">
             <p className="stg:text-2xs stg:text-destructive">
               Popup was blocked by your browser. Allow popups for this site, then try again.
             </p>
@@ -318,7 +318,7 @@ function GitHubPanel({
             </div>
           </div>
         ) : (
-          <Button size="xs" onClick={() => void connection.connect().catch(() => {})} icon={<GitHubIcon />}>
+          <Button size="xs" className="stg:self-center" onClick={() => void connection.connect().catch(() => {})} icon={<GitHubIcon />}>
             <span>Connect GitHub</span>
           </Button>
         )}
@@ -332,7 +332,7 @@ function GitHubPanel({
   }
 
   return (
-    <div className="stg:space-y-2">
+    <div className="stg:flex stg:flex-col stg:gap-2">
       <div className="stg:flex stg:items-center stg:justify-between">
         <div className="stg:flex stg:items-center stg:gap-2 stg:text-xs">
           {connection.user?.avatarUrl && (
@@ -391,7 +391,7 @@ function ManualGitPanel({
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
 }) {
   return (
-    <div className="stg:space-y-2">
+    <div className="stg:flex stg:flex-col stg:gap-2">
       <TextInput
         type="url"
         aria-label="Git repository URL"
@@ -438,14 +438,14 @@ function GitHubConnectingState({ onCancel }: { onCancel: () => void }) {
   }, []);
 
   return (
-    <div className="stg:space-y-3 stg:py-4 stg:text-center">
+    <div className="stg:flex stg:flex-col stg:gap-3 stg:py-4 stg:text-center">
       <div className="stg:mx-auto stg:h-5 stg:w-5 stg:animate-spin stg:rounded-full stg:border-2 stg:border-muted-foreground stg:border-t-foreground" />
       <p className="stg:text-xs stg:text-muted-foreground">
         {timedOut
           ? "Taking longer than expected..."
           : "Connecting to GitHub..."}
       </p>
-      <Button variant="ghost" size="xs" onClick={onCancel}>
+      <Button variant="ghost" size="xs" className="stg:self-center" onClick={onCancel}>
         Cancel
       </Button>
     </div>

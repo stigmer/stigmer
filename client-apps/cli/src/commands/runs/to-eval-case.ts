@@ -1,33 +1,37 @@
 // `stigmer runs to-eval-case <run-id>` — turn a run into an eval case the
-// server builds: its request, the conversation before it, the tool answers
-// it got as mocks, and an AI rubric whose FAIL line names what went wrong.
-// Written under --dir on this machine, or added to an eval with --eval.
-// Thin handler: resolve the client and the organization, delegate to
-// resources/run-to-eval-case.ts, which owns the rules. With `-o json` the
-// case's directory (or the eval and its new digest) is printed as JSON.
+// server builds: its request, the conversation before it, the files it was
+// sent, the tool answers it got as mocks, and an AI rubric whose PASS line is
+// --pass and whose FAIL line names what went wrong. Written under --dir on
+// this machine, or with --add added to the evals of the agent the run's
+// conversation ran (made when it has none). Thin handler: resolve the
+// client, delegate to resources/run-to-eval-case.ts, which owns the rules.
+// With `-o json` the case's directory (or the agent and its evals' new
+// digest) is printed as JSON.
 
 import type { Command } from "commander";
-import { ensureAuthenticated, resolveOrganization } from "../../config/index.js";
+import { ensureAuthenticated } from "../../config/index.js";
 import type { ToEvalCaseFlags } from "../../resources/run-to-eval-case.js";
 import { renderValue } from "../../output/command-result.js";
 import type { OutputFlags } from "../../output/format.js";
-import { addValueFlags, globalOrg, resultFormat } from "../shared.js";
+import { addValueFlags, resultFormat } from "../shared.js";
 
 type Flags = ToEvalCaseFlags & OutputFlags;
 
 export function registerRunsToEvalCase(runs: Command): void {
   const toEvalCase = runs
     .command("to-eval-case <run-id>")
-    .description("turn a run into an eval case: written under evals/, or added to an eval")
+    .description("turn a run into an eval case: written under evals/, or added to its agent's evals")
     .option("--dir <dir>", "the eval directory to write the case into (default: evals)")
     .option("--name <case>", "the case's name and directory (default: from the run's request)")
     .option("--skill <plugin:skill>", "also check that this skill was read")
-    .option("--eval <eval>", "add the case to this eval as a new version instead of writing it here")
-    .action((runId: string, options: Flags, command: Command) => runToEvalCase(runId, options, command));
+    .option("--add", "add the case to the evals of the agent the run's conversation ran, as a new version, instead of writing it here")
+    .option("--pass <sentence>", "what a good answer does, in one sentence: the case's PASS line")
+    .option("--fail <sentence>", "what went wrong, in one sentence: the case's FAIL line (default: from the run's scores)")
+    .action((runId: string, options: Flags) => runToEvalCase(runId, options));
   addValueFlags(toEvalCase);
 }
 
-async function runToEvalCase(runId: string, options: Flags, command: Command): Promise<void> {
+async function runToEvalCase(runId: string, options: Flags): Promise<void> {
   const format = resultFormat(options);
   const [{ connectBackend }, { writeEvalCaseFromRun }, { access }, { extractArchive }] = await Promise.all([
     import("../../backend.js"),
@@ -38,9 +42,8 @@ async function runToEvalCase(runId: string, options: Flags, command: Command): P
 
   const client = connectBackend();
   ensureAuthenticated(client.config);
-  const org = resolveOrganization(client.config, globalOrg(command));
 
-  const written = await writeEvalCaseFromRun(
+  const outcome = await writeEvalCaseFromRun(
     client.stigmer,
     runId,
     options,
@@ -52,11 +55,13 @@ async function runToEvalCase(runId: string, options: Flags, command: Command): P
       extract: extractArchive,
       stderr: process.stderr,
     },
-    org,
   );
   // The lines above went to stderr; `-o json` adds where the case went.
   if (format === "json") {
-    const data = options.eval === undefined ? { runId, caseDir: written } : { runId, eval: options.eval, digest: written };
+    const data =
+      outcome.kind === "written"
+        ? { runId, caseDir: outcome.caseDir }
+        : { runId, agentId: outcome.agentId, digest: outcome.digest };
     renderValue("", data, format);
   }
 }

@@ -20,7 +20,7 @@
  * markers and ~40px of `padding-inline-start` on every SDK list — invisible
  * on first-party surfaces (console, desktop, docs tours all ship global
  * resets), broken in exactly the third-party embeds the SDK exists for.
- * Spacing utilities (`stg:space-y-*`, `stg:p-*`) compose on top.
+ * Spacing utilities (a flex `stg:gap-*`, `stg:p-*`) compose on top.
  */
 export const UNSTYLED_LIST = "stg:m-0 stg:list-none stg:p-0";
 

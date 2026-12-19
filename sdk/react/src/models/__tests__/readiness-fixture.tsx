@@ -155,7 +155,15 @@ const DAY = 86_400_000;
 /** A key row as the key list answers it. */
 export function storedKey(
   provider: string,
-  fields: { readonly keyHint?: string; readonly check?: ProviderKeyCheck; readonly inheritedFromOrg?: string; readonly baseUrl?: string; readonly lastUsedDaysAgo?: number } = {},
+  fields: {
+    readonly keyHint?: string;
+    readonly check?: ProviderKeyCheck;
+    readonly inheritedFromOrg?: string;
+    readonly baseUrl?: string;
+    readonly lastUsedDaysAgo?: number;
+    /** Who saved it as the server names them; Ada Lovelace unless a test says otherwise. */
+    readonly savedBy?: { readonly displayName?: string; readonly email?: string };
+  } = {},
 ): ProviderKey {
   return create(ProviderKeySchema, {
     org: fields.inheritedFromOrg ?? ORG_ID,
@@ -164,7 +172,8 @@ export function storedKey(
     check: fields.check ?? ProviderKeyCheck.provider_key_check_unspecified,
     inheritedFromOrg: fields.inheritedFromOrg ?? "",
     baseUrl: fields.baseUrl ?? "",
-    createdBy: "ada@acme.example",
+    createdBy: "ia-ada",
+    savedBy: { id: "ia-ada", displayName: "Ada Lovelace", email: "ada@acme.example", ...fields.savedBy },
     updatedAt: timestampFromDate(new Date(NOW - 7 * DAY)),
     ...(fields.lastUsedDaysAgo === undefined
       ? {}

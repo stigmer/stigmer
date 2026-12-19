@@ -4,7 +4,10 @@
  * are recorded per entry, and an entry whose hooks Stigmer does not run
  * reads as "nothing (hooks)" in the report, beside what it carries that is
  * not installed, and fails "becomes something" without being told its
- * hooks are not installed.
+ * hooks are not installed. And which marketplace file it reads: the one the
+ * source names, whatever other dialects' files sit beside it, and a refusal
+ * when that file is gone, because another file is another list of plugins
+ * and reading it would look like the vendor dropping everything else.
  */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -14,12 +17,12 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { classifyCatalogues } from "../scripts/audit/classify.js";
-import { readCatalogue } from "../scripts/audit/entries.js";
+import { MarketplaceRefusedError, readCatalogue } from "../scripts/audit/entries.js";
 import type { CatalogueFacts } from "../scripts/audit/entries.js";
 import { renderMarkdown } from "../scripts/audit/report.js";
 import { listDirectory } from "../scripts/lib/candidates.js";
 
-const SOURCE = { name: "cursor-plugins", repo: "cursor/plugins" };
+const SOURCE = { name: "cursor-plugins", repo: "cursor/plugins", marketplace: ".cursor-plugin/marketplace.json" };
 let root: string;
 let catalogue: CatalogueFacts;
 
@@ -70,5 +73,49 @@ describe("a catalogue of hooks-only plugins", () => {
       ["it carries no skill, subagent or MCP server, only hooks Stigmer does not run; and rules, which Stigmer does not install"],
       ["it carries no skill, subagent or MCP server, only hooks"],
     ]);
+  });
+});
+
+describe("a vendor tree with more than one marketplace file", () => {
+  const roots: string[] = [];
+  afterAll(() => {
+    for (const dir of roots) rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** Cursor's repository in miniature: its own list of two plugins, and a Claude list of one the Cursor list does not carry. */
+  function twoLists(files: readonly ("cursor" | "claude")[]): string {
+    const dir = mkdtempSync(join(tmpdir(), "stigmer-audit-two-lists-"));
+    roots.push(dir);
+    const put = (rel: string, content: string): void => {
+      mkdirSync(join(dir, rel, ".."), { recursive: true });
+      writeFileSync(join(dir, rel), content);
+    };
+    const list = (names: readonly string[]): string => JSON.stringify({ name: "cursor-plugins", owner: { name: "Cursor" }, plugins: names.map((name) => ({ name, source: `./${name}` })) });
+    if (files.includes("cursor")) put(".cursor-plugin/marketplace.json", list(["intercom", "attio"]));
+    if (files.includes("claude")) put(".claude-plugin/marketplace.json", list(["pstack"]));
+    for (const name of ["intercom", "attio", "pstack"]) {
+      put(`${name}/.cursor-plugin/plugin.json`, JSON.stringify({ name, version: "1.0.0", description: name, skills: "./skills/" }));
+      put(`${name}/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: ${name}\n---\n\nDo it.\n`);
+    }
+    return dir;
+  }
+  const readAs = (dir: string, marketplace: string): Promise<CatalogueFacts> =>
+    readCatalogue({ ...SOURCE, marketplace }, { source: { repo: SOURCE.repo }, dir, commit: "a".repeat(40) }, listDirectory(dir));
+
+  it("reads the list the source names, not the one the reader would pick first", async () => {
+    const dir = twoLists(["cursor", "claude"]);
+    const cursor = await readAs(dir, ".cursor-plugin/marketplace.json");
+    expect(cursor.marketplacePath).toBe(".cursor-plugin/marketplace.json");
+    expect(cursor.entries.map((entry) => entry.name)).toEqual(["intercom", "attio"]);
+    const claude = await readAs(dir, ".claude-plugin/marketplace.json");
+    expect(claude.entries.map((entry) => entry.name)).toEqual(["pstack"]);
+  });
+
+  it("refuses when the named file is gone, rather than reading another list", async () => {
+    const reading = readAs(twoLists(["claude"]), ".cursor-plugin/marketplace.json");
+    await expect(reading).rejects.toThrow(MarketplaceRefusedError);
+    await expect(reading).rejects.toThrow(
+      "cursor/plugins does not read as a marketplace: vendor.json names '.cursor-plugin/marketplace.json' as its marketplace file, and the repository no longer carries it",
+    );
   });
 });

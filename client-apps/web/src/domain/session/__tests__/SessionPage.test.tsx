@@ -6,8 +6,10 @@
  * active organization the hook aligns; the share button is offered only
  * where a session can be shared with people (not the open-source edition);
  * and the viewer's next step is the journey's line, for the session's agent
- * in the active organization, with the console's routes. The hook's own
- * behaviour is pinned in @stigmer/react-sdk.
+ * in the active organization, with the console's routes. A test made from
+ * an answer opens its eval run on the conversation's agent's Evals tab
+ * (`?tab=evals&evalRun=`), and each try its run. The hook's own behaviour is
+ * pinned in @stigmer/react-sdk.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
@@ -19,9 +21,19 @@ const page = vi.hoisted(() => ({
   access: [] as Array<Record<string, unknown>>,
   github: [] as string[],
   mode: "cloud" as string,
+  pushed: [] as string[],
+  runs: [] as string[],
 }));
 
-const SESSION = { metadata: { id: "ses_1", org: "org_acme" } };
+const SESSION = { metadata: { id: "ses_1", org: "org_acme" }, spec: { agentRef: { org: "org_acme", slug: "variance-reporter" } } };
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: (href: string) => page.pushed.push(href) }),
+}));
+
+vi.mock("@/domain/runs/run-navigation", () => ({
+  useRunNavigation: () => ({ navigateToRun: (id: string) => page.runs.push(id), activeRunId: null, isExecutionZone: false }),
+}));
 
 vi.mock("@stigmer/react-sdk", () => ({
   SessionInspector: () => null,
@@ -67,6 +79,8 @@ beforeEach(() => {
   page.access.length = 0;
   page.github.length = 0;
   page.mode = "cloud";
+  page.pushed.length = 0;
+  page.runs.length = 0;
   cleanup();
 });
 
@@ -113,5 +127,15 @@ describe("web SessionPage", () => {
     expect(routineHref({ metadata: { org: "org_acme", slug: "nightly" } })).toBe("/library/routines/acme/nightly");
     const agentHref = props.agentHref as (agent: { org: string; slug: string }) => string;
     expect(agentHref({ org: "org_acme", slug: "fixer" })).toBe("/library/agents/acme/fixer");
+  });
+
+  it("opens a test's eval run on the conversation's agent's Evals tab, and a try on its run", () => {
+    render(<SessionPageInner id="ses_1" />);
+
+    const props = page.viewer.at(-1)!;
+    (props.onOpenEvalRun as (agentId: string, evalRunId: string) => void)("agt_1", "evr_1");
+    expect(page.pushed).toEqual(["/library/agents/acme/variance-reporter?tab=evals&evalRun=evr_1"]);
+    (props.onNavigateToRun as (runId: string) => void)("run_try_1");
+    expect(page.runs).toEqual(["run_try_1"]);
   });
 });

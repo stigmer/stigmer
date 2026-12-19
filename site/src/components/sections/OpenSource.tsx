@@ -10,7 +10,7 @@ import { FadeInUp } from "@/components/ui/motion";
 export type OpenSourceProps = React.HTMLAttributes<HTMLElement>;
 
 const LINKS = [
-  { label: "Run it on your servers", href: "/docs/guides/self-hosting/overview" },
+  { label: "Run it on your servers", href: "/docs/guides/self-hosting" },
   { label: "Compare editions", href: "/docs/guides/self-hosting/cloud-vs-self-hosted" },
   { label: "Pricing", href: "/pricing" },
 ];

@@ -22,8 +22,11 @@ import {
   SCENARIO_CLOCK,
   SCENARIO_NAMES,
   LEDGER_MESSAGE,
+  FIRST_AGENT_MESSAGE,
   SCRIPTED_MESSAGE,
   conversationOf,
+  firstAgentStory,
+  firstAgentTurn,
   ledgerStory,
   ledgerTurn,
   scenarios,
@@ -361,6 +364,34 @@ describe("the ledger turn the quickstart plays", () => {
   });
 });
 
+describe("the first agent's turn the self-hosting pages play", () => {
+  it("answers the pages' question in plain words, with no tool, ask or File, and completes at 3 s", () => {
+    const story = firstAgentStory();
+    const turn = story.fold.turns[0]!;
+    expect(story.fold.turns).toHaveLength(1);
+    expect(turn.userMessage?.text).toBe(FIRST_AGENT_MESSAGE);
+    expect(turn.items.filter((item) => item.kind === "tool_use")).toEqual([]);
+    expect(turn.asks).toEqual([]);
+    expect(turn.answer).toMatch(/When I don't know something, I'll say so\.$/);
+    expect(turn.status?.phase).toBe("completed");
+    expect(Date.parse(turn.status!.processedAt) - Date.parse(SAMPLE_INSTANT)).toBe(3_000);
+    expect(story.runs.map((run) => run.status?.phase)).toEqual([RunPhase.RUN_COMPLETED]);
+    expect(story.files).toEqual([]);
+  });
+
+  it("leaves the conversation's title unpicked, as the console picks it from what was said", () => {
+    expect(firstAgentStory().session?.spec?.subject).toBe("");
+  });
+
+  it("stamps every event in order from the frozen instant, under the run it names", () => {
+    const events = firstAgentTurn("run_f");
+    expect(events.every((event) => event.runId === "run_f")).toBe(true);
+    const stamps = events.map((e) => Date.parse((e.event.value as { processedAt?: string }).processedAt ?? ""));
+    expect(stamps.every((stamp, i) => i === 0 || stamp >= stamps[i - 1]!)).toBe(true);
+    expect(stamps[0]).toBe(Date.parse(SAMPLE_INSTANT));
+  });
+});
+
 describe("the step turns", () => {
   const toolsOf = (story: (typeof stepStories)[keyof typeof stepStories]): ToolUse[] => {
     expect(story.fold.turns, `${story.name} has one turn`).toHaveLength(1);
@@ -463,6 +494,7 @@ describe("the ending turns", () => {
     });
     expect(status("fail-app-unreachable")).toMatchObject({ stopCause: "failed", stopDetail: { kind: "app_unreachable", model: "", app: "issue-tracker" } });
     expect(status("fail-cost-cap")).toMatchObject({ phase: "terminated", stopCause: "budget_reached", stopDetail: { kind: "cost_cap" } });
+    expect(status("fail-turn-length")).toMatchObject({ phase: "terminated", stopCause: "budget_reached", stopDetail: { kind: "turn_length" } });
     expect(status("fail-no-sandbox-room")).toMatchObject({ phase: "failed", stopCause: "infrastructure", stopDetail: { kind: "no_sandbox_room" } });
     expect(endingStories["fail-no-sandbox-room"].fold.turns[0]!.items, "a turn that never started did nothing").toEqual([]);
     expect(status("fail-sandbox-out-of-memory")).toMatchObject({ phase: "failed", stopCause: "failed", stopDetail: { kind: "sandbox_out_of_memory" } });

@@ -1,0 +1,24 @@
+✓ Marketplace 'acme-plugins' offers 12 plugins
+
+Marketplace:
+  Name           acme-plugins
+  Source         github.com/acme/agent-plugins
+  Description    Acme's agent plugins
+  Owner          Acme
+  Format         .cursor-plugin/marketplace.json
+
+Plugins:
+  - thermos@1.0.0  Keeps long-running agent sessions warm
+  - ledger@1.0.0  Reads a customer's ledger and proposes entries
+  - invoicer@1.0.0  Drafts invoices from a ledger's open entries
+  - standup@1.0.0  Writes the team's standup from yesterday's commits
+  - oncall@1.0.0  Summarises the night's alerts for whoever is on call
+  - changelog@1.0.0  Writes a release's changelog from its merged pull requests
+  - roadmap@1.0.0  Keeps the roadmap page in step with the issues
+  - hiring@1.0.0  Screens applications against a role's must-haves
+  - contracts@1.0.0  Flags the clauses a contract changes from the template
+  - support@1.0.0  Drafts replies to support tickets from the help centre
+  - releases@1.0.0  Checks a release against its checklist
+  - payroll@1.0.0  Reconciles a payroll run against the ledger
+
+  Install one with: stigmer install acme-plugins/<plugin>

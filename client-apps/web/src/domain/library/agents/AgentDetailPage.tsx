@@ -36,6 +36,16 @@ function initialTabFromUrl(): string | undefined {
   return new URLSearchParams(window.location.search).get("tab") ?? undefined;
 }
 
+/**
+ * The `?evalRun=` deep-link target, beside `?tab=`: the eval run the Evals
+ * tab opens on, as a conversation's test links to its run
+ * (`?tab=evals&evalRun=<id>`). Read on every render, as `?tab=` is.
+ */
+function initialEvalRunFromUrl(): string | undefined {
+  // The static-export prerender has no address to read: no run named.
+  return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("evalRun") ?? undefined;
+}
+
 interface AgentDetailPageInnerProps {
   readonly org: string;
   readonly slug: string;
@@ -68,6 +78,17 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
     if (linkedTab !== undefined) setActiveTab(linkedTab);
   }
   const journeyLinks = useJourneyLinks();
+  // The eval run a `?evalRun=` link names, read as `?tab=` is: a
+  // client-side arrival (a conversation's "See the run") first renders
+  // before the address holds it, so each render reads it again, and one not
+  // seen before is the run the Evals tab opens on.
+  const linkedEvalRun = initialEvalRunFromUrl();
+  const [seenEvalRun, setSeenEvalRun] = useState(linkedEvalRun);
+  const [evalRunId, setEvalRunId] = useState(linkedEvalRun);
+  if (linkedEvalRun !== seenEvalRun) {
+    setSeenEvalRun(linkedEvalRun);
+    if (linkedEvalRun !== undefined) setEvalRunId(linkedEvalRun);
+  }
 
   useEffect(() => () => setLabel(null), [setLabel]);
 
@@ -169,6 +190,7 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
         sessionHref={(id) => `/sessions/${id}`}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        initialEvalRunId={evalRunId}
         // The journey's tab, for an agent the journey made.
         makeItYours={journeyLinks}
         inApp={journeyLinks}

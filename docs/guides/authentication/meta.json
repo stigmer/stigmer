@@ -1,7 +1,5 @@
 {
-  "title": "Authentication",
   "pages": [
-    "overview",
     "service-accounts",
     "access-history",
     "federation",

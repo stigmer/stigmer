@@ -13,7 +13,7 @@ import { CollapsiblePre, TRUNCATION_LINE_LIMIT } from "./tool-rendering-primitiv
 import { useSandboxNormalize } from "./SandboxContext.js";
 
 /** The session's lines: monospace meta type, one step apart. */
-const SESSION_LAYOUT = "stg:space-y-1 stg:font-mono stg:text-xs";
+const SESSION_LAYOUT = "stg:flex stg:flex-col stg:gap-1 stg:font-mono stg:text-xs";
 
 /** Its own frame, for a session drawn outside a step's card. */
 const STANDALONE_FRAME = "stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:p-2.5";
@@ -78,27 +78,31 @@ export function TerminalSession({
 }: TerminalSessionProps) {
   const normalize = useSandboxNormalize();
   const failed = exitCode !== undefined && exitCode !== 0;
+  // A command with nothing after it keeps the browser's 1em <pre> room
+  // around it: inside the frame, or else on the root, where a block parent
+  // collapses it with its neighbours as it always has.
+  const commandOnly = Boolean(command) && !stdout && !stderr && !failed;
 
   return (
     <div
       data-cursor-target="terminal-session"
-      className={cn(SESSION_LAYOUT, framed && STANDALONE_FRAME, className)}
+      className={cn(SESSION_LAYOUT, framed && STANDALONE_FRAME, commandOnly && !framed && "stg:my-3", className)}
     >
       {command && (
         // A plain <pre> (not CollapsiblePre): the command is the user's intent
         // and renders in full — even a multi-line heredoc — without a second
         // truncation toggle competing with stdout's.
-        <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-foreground">
+        <pre className={cn("stg:m-0 stg:whitespace-pre-wrap stg:break-words stg:text-foreground", commandOnly && framed && "stg:my-3")}>
           <span className="stg:select-none stg:text-muted-foreground">$ </span>
           {normalize(command)}
         </pre>
       )}
       {stdout && live && <LiveOutput content={normalize(stdout)} />}
       {stdout && !live && (
-        <CollapsiblePre content={normalize(stdout)} className="stg:text-foreground" />
+        <CollapsiblePre content={normalize(stdout)} className="stg:text-foreground" toggleClassName="stg:mt-0" />
       )}
       {stderr && (
-        <CollapsiblePre content={normalize(stderr)} className="stg:text-destructive" />
+        <CollapsiblePre content={normalize(stderr)} className="stg:text-destructive" toggleClassName="stg:mt-0" />
       )}
       {failed && <ExitBadge exitCode={exitCode} />}
     </div>

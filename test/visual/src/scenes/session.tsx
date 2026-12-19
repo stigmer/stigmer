@@ -14,8 +14,8 @@
 // returned and, for one opened, its first bytes. Beside them it answers what the console's viewer reads around
 // the conversation, as for its owner: the person and their organization,
 // permission to act in the session (a teammate's framing refuses the
-// owner's `can_edit`), the session's agent, no scores, no My
-// vault yet, and a server that predates the server-info fields (the panel
+// owner's `can_edit`), the session's agent, no scores, the organization's
+// evals (none unless a scene names them), no My vault yet, and a server that predates the server-info fields (the panel
 // asks). A guest skips the organization reads; the router answers only
 // what is asked. A scene that draws more than one conversation (two
 // customers' panels side by side) names the others, and each call is then
@@ -23,7 +23,7 @@
 // organization in the person's list.
 import { Code, ConnectError, type ConnectRouter, type HandlerContext } from "@connectrpc/connect";
 import { clone, create, type MessageInitShape } from "@bufbuild/protobuf";
-import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { File as StigmerFile } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
@@ -37,6 +37,16 @@ import { GetSessionUsageReportOutputSchema } from "@stigmer/apis/ai/stigmer/agen
 import { RecalledMemoriesSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/spec_pb";
 import { WorkspaceWriteBackPhase, WorkspaceWriteBackSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/writeback_pb";
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
+import { ScoreSchema, type Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
+import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
+import { SessionEvalCaseSchema, type SessionEvalCase } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
+import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
+import { EvalRunCommandController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/command_pb";
+import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
+import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { SessionStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/status_pb";
 import { SessionEventSchema, type SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
@@ -99,6 +109,12 @@ export interface Framing {
    * thread races the thread's own pinning to its newest content.
    */
   readonly height?: number;
+  /**
+   * The console's routes for an eval run and a run, so the test made from
+   * an answer offers See the run and each try links to its conversation.
+   * None by default: the words stay words.
+   */
+  readonly links?: boolean;
 }
 
 /**
@@ -188,10 +204,24 @@ export interface Answering {
    * for both (`Drawing.uncounted`).
    */
   readonly stream?: "held" | "drops";
+  /** The conversation's scores, as the answers' ratings read them; none when omitted. */
+  readonly scores?: readonly Score[];
+  /**
+   * "Make a test case" saved and run: a save answers with the agent's evals
+   * it joined, and the one-case eval run it starts reads as `evalRun` every
+   * time.
+   */
+  readonly testCase?: { readonly evalRun: EvalRun };
+  /**
+   * The tests the server lists as made from the conversation's answers
+   * (`listCasesBySession`), as after a reload; without it the call answers
+   * Unimplemented, which the kit reads as no tests, as an older server's.
+   */
+  readonly tests?: readonly SessionEvalCase[];
 }
 
 /** The calls the viewer makes for `scenario`, answered as for the session's owner. */
-export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream }: Answering = {}) {
+export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, testCase, scores = [], tests }: Answering = {}) {
   const replays = [scenario, ...others];
   // With one conversation every call is answered from it, whatever id it
   // names, as the scenes always have; with more, from the one it names.
@@ -265,7 +295,23 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
         },
       });
     }
-    router.service(ScoreQueryController, { listBySession: () => ({ entries: [] }) });
+    router.service(ScoreQueryController, { listBySession: () => ({ entries: [...scores] }) });
+    router.service(EvalQueryController, {
+      ...(tests === undefined ? {} : { listCasesBySession: () => ({ entries: [...tests] }) }),
+    });
+    if (testCase !== undefined) {
+      router.service(EvalCommandController, {
+        addCaseFromRun: () =>
+          create(EvalSchema, {
+            metadata: { id: "evl_00000000000000000000000095", org: agent.metadata?.org ?? "" },
+            spec: { agentId: agent.metadata?.id ?? "" },
+          }),
+      });
+      router.service(EvalRunCommandController, {
+        create: () => create(EvalRunSchema, { metadata: testCase.evalRun.metadata, status: { phase: EvalRunPhase.pending } }),
+      });
+      router.service(EvalRunQueryController, { get: () => testCase.evalRun });
+    }
     router.service(AgentQueryController, { getByReference: () => agent, get: () => agent });
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList(organizations) });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
@@ -285,6 +331,159 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
 /** The session view over the `name` state, framed as given (an embed's by default: the conversation alone). */
 export function sessionScene(name: ScenarioName, framing: Framing = {}): Drawing {
   return sessionDrawing(scenarios[name], framing);
+}
+
+/**
+ * The finished turn with "Make a test case" pressed: the panel open under
+ * the answer's scores, saving to the cases of `agent`, the agent the
+ * conversation ran, answered in the conversation's own organization (a
+ * test joins only the cases of an agent of its conversation's organization).
+ */
+export function sessionTestCaseScene(agent: Agent = samples.agent()): Drawing {
+  const own = clone(AgentSchema, agent);
+  if (own.metadata !== undefined) own.metadata.org = scenarios.finished.runs[0]?.metadata?.org ?? own.metadata.org;
+  return sessionDrawing(scenarios.finished, { inspector: true }, { agent: own });
+}
+
+/** How a scene's one-case eval run of "Make a test case" stands: its three tries running, or ended. */
+export type TestCaseRun = "running" | "passed" | "failed";
+
+/**
+ * "Make a test case" saved to the agent's cases and run at once: the
+ * three tries `run` names, read in place under the answer; `links` gives
+ * the console's routes (See the run, each try).
+ */
+export function sessionTestCaseRunScene(run: TestCaseRun, links = false): Drawing {
+  // The panel saves the case under the conversation's title
+  // (stigmer/stigmer#3741), so the run's case carries that name, or the
+  // panel finds no case of its own in the run and says the test did not run.
+  const caseName = caseNameOf(scenarios.finished.session?.spec?.subject ?? "");
+  return sessionDrawing(
+    scenarios.finished,
+    { inspector: true, links },
+    { testCase: { evalRun: testCaseEvalRun(run, WRAPPING_TRY_FAILURES, caseName, true) } },
+  );
+}
+
+/**
+ * The test made from the finished turn's answer, as the server lists it
+ * after a reload (stigmer/stigmer#3690): saved and never run, its run
+ * running, or its run ended. The line rests under the answer; `links` gives
+ * the console's routes (See the run, each try).
+ */
+export function sessionTestAfterReloadScene(run: TestCaseRun | "saved", links = false): Drawing {
+  const finished = scenarios.finished;
+  const evalRun = testCaseEvalRun(run === "saved" ? "running" : run);
+  const test = create(SessionEvalCaseSchema, {
+    evalId: "evl_00000000000000000000000095",
+    caseName: TEST_CASE_NAME,
+    runId: finished.runs.at(-1)?.metadata?.id ?? "",
+    latestEvalRunId: run === "saved" ? "" : (evalRun.metadata?.id ?? ""),
+  });
+  return sessionDrawing(finished, { inspector: true, links }, { testCase: { evalRun }, tests: [test] });
+}
+
+/**
+ * The case "Make a test case" names from the finished scenario's request,
+ * as the server and the panel name it: its words, lower-case, joined by
+ * dashes while the name stays within 48 characters.
+ */
+export const TEST_CASE_NAME = caseNameOf(scenarios.finished.runs[0]?.spec?.message ?? "");
+
+function caseNameOf(request: string): string {
+  let name = "";
+  for (const word of request.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ")) {
+    const next = name === "" ? word : `${name}-${word}`;
+    if (next.length > 48) break;
+    name = next;
+  }
+  return name;
+}
+
+/** Why each failed try of a test case failed, as the server writes it with the try. */
+const TRY_FAILURES = [
+  "criteria: answered in chat and wrote no audit file.",
+  "criteria: asked which invoices to check; no audit file.",
+  "criteria: wrote a summary in chat and no audit file.",
+];
+
+/**
+ * The same tries with the second reason long enough to wrap over several
+ * lines in the panel, so the failed scene, whose "Try N" are links to each
+ * try's run, shows every cell of a try's row starting at the top beside it
+ * (stigmer/stigmer#3771).
+ */
+const WRAPPING_TRY_FAILURES = [
+  TRY_FAILURES[0] ?? "",
+  "criteria: asked which invoices to check before starting, then listed every variance in chat with its amount and its budget line, and never wrote the audit file the request asked for, so the person has nothing to open, send or keep.",
+  TRY_FAILURES[2] ?? "",
+];
+
+function testCaseEvalRun(
+  run: TestCaseRun,
+  failures: readonly string[] = TRY_FAILURES,
+  caseName: string = TEST_CASE_NAME,
+  tryRuns = false,
+): EvalRun {
+  const states =
+    run === "running"
+      ? [EvalRunTryState.graded, EvalRunTryState.running, EvalRunTryState.pending]
+      : [EvalRunTryState.graded, EvalRunTryState.graded, EvalRunTryState.graded];
+  return create(EvalRunSchema, {
+    metadata: { id: "evr_00000000000000000000000096", org: SESSION_ORG.metadata!.id },
+    status: {
+      phase: run === "running" ? EvalRunPhase.running : EvalRunPhase.completed,
+      triesTotal: 3,
+      triesFinished: run === "running" ? 1 : 3,
+      evals: [
+        {
+          cases: [
+            {
+              caseName,
+              targets: [
+                {
+                  passed: run === "passed",
+                  withPlugin: {
+                    // A try's index counts from 1, as the server's does.
+                    tries: states.map((state, index) => ({
+                      index: index + 1,
+                      state,
+                      failure: run === "failed" ? (failures[index] ?? "") : "",
+                      // Each started try's own run, which "Try N" links to when the scene has links.
+                      runId: tryRuns && state !== EvalRunTryState.pending ? `run_0000000000000000000000009${index + 1}` : "",
+                    })),
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+}
+
+/**
+ * The finished turn's answer rated at rest: Ada's thumbs down with her
+ * note, the pointer elsewhere, so its row stays shown with the thumb
+ * filled and the note under it with Edit (stigmer/stigmer#3668).
+ */
+export function sessionRatedScene(): Drawing {
+  const finished = scenarios.finished;
+  const runId = finished.runs.at(-1)?.metadata?.id ?? "";
+  const rating = create(ScoreSchema, {
+    metadata: { id: "scr_00000000000000000000000201", org: SESSION_ORG.metadata!.id },
+    spec: {
+      runId,
+      sessionId: finished.session?.metadata?.id ?? "",
+      metric: "feedback",
+      source: ScoreSource.human,
+      value: { case: "passed", value: false },
+      comment: "It never wrote the variance report; it only asked which option I prefer.",
+    },
+    status: { state: ScoreState.graded, audit: { specAudit: { createdBy: { id: ACCOUNT.metadata?.id ?? "" } } } },
+  });
+  return sessionDrawing(finished, { inspector: true }, { scores: [rating] });
 }
 
 /** A finished session whose next message never reached the server: the scene types it and sends it. */
@@ -415,6 +614,8 @@ export function sessionDrawing(source: SessionReplay, framing: Framing = {}, ans
           audience={framing.audience}
           inspector={framing.inspector ? <SessionInspector /> : undefined}
           agentHref={(agent) => `/library/agents/${agent.org}/${agent.slug}`}
+          onOpenEvalRun={framing.links ? () => undefined : undefined}
+          onNavigateToRun={framing.links ? () => undefined : undefined}
         />
       </div>
     ),

@@ -7,7 +7,7 @@
 // so the suites stay implementation-agnostic.
 import type { ServerEdition } from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import type { ConformanceClients, PresentingOptions } from "../harness/clients";
-import type { FakeOtlpCollector } from "../harness/fake-otlp-collector";
+import type { FakeOtlpCollector } from "@stigmer/test-support/fake-otlp-collector";
 import type { McpToolFixture } from "../harness/mcp-server";
 import type { LocalOidcIssuer } from "@stigmer/test-support/local-oidc-issuer";
 import type { MockLlmProxy } from "@stigmer/test-support/mock-llm";
@@ -848,9 +848,9 @@ export interface TargetProfile {
   mcpFixture?(): McpToolFixture;
 
   // The fake OpenTelemetry collector the target's runner sends every run's
-  // trace to (harness/fake-otlp-collector.ts). Present only on the local
-  // execution targets, whose runner the harness boots with the standard
-  // OTLP settings; the run-traces suite skips without it.
+  // trace to (test/support/src/fake-otlp-collector.ts). Present only on the
+  // local execution targets, whose runner the harness boots with the
+  // standard OTLP settings; the run-traces suite skips without it.
   traceCollector?(): FakeOtlpCollector;
 
   // The model registry document THE RUNNER RESOLVES AGAINST, fetched from the

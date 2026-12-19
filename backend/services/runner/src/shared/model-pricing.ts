@@ -12,6 +12,22 @@
  * A model is priced by its row's `id`, and a prefixed name
  * (`google:gemini-4-hydrogen`) by the row it names (`catalog-name.ts`): it
  * pays its row's rates, never {@link DEFAULT_PRICING}'s.
+ *
+ * A model the catalog does not price (a model on the team's own endpoint,
+ * stigmer#2548) is counted at {@link DEFAULT_PRICING}, so a cost cap still
+ * stops a runaway turn; the runner says so once per model in its log, and the
+ * billing docs name the rate (`docs/billing.mdx`, held to the constant by
+ * `scripts/default-pricing-docs.test.mjs`). The line is not written while the
+ * table is the registry-unreachable fallback, which `model-pricing-data.ts`
+ * has already reported: it would blame the model for the registry.
+ *
+ * The table follows its own cache: {@link ensureLoaded} asks
+ * `getPricingTable` on every turn (an hour's cache, a minute's after a failed
+ * fetch) and rebuilds the lookup when it answers a new table, so a runner
+ * whose first fetch failed prices at catalog rates once the registry answers,
+ * and a long-lived runner takes the catalog's price changes within the hour.
+ * A turn reads its pricing once, at setup, so a refresh never changes a
+ * running turn's rates.
  */
 
 import { catalogName } from "./catalog-name.js";
@@ -20,21 +36,21 @@ import type { ModelPricing } from "./model-pricing-data.js";
 
 export type { ModelPricing };
 
+let loadedTable: readonly ModelPricing[] | null = null;
 let pricingByModel: Map<string, ModelPricing> | null = null;
-let initPromise: Promise<void> | null = null;
+/** Models already named in the log as counted at the default rate. */
+const reportedUnpriced = new Set<string>();
 
 /**
- * Ensure the pricing map has been populated from the API cache.
- * Call once at startup or before the first pricing lookup.
+ * Bring the pricing lookup up to the pricing table's current answer. Every
+ * turn awaits it before pricing; the table module caches and coalesces the
+ * fetch, so a call between refreshes is a cache read.
  */
 export async function ensureLoaded(): Promise<void> {
-  if (initPromise) return initPromise;
-
-  initPromise = getPricingTable().then((table) => {
-    pricingByModel = new Map(table.map((entry) => [entry.model, entry]));
-  });
-
-  return initPromise;
+  const table = await getPricingTable();
+  if (table === loadedTable) return;
+  loadedTable = table;
+  pricingByModel = new Map(table.map((entry) => [entry.model, entry]));
 }
 
 function getMap(): Map<string, ModelPricing> {
@@ -53,19 +69,22 @@ function pricedName(map: Map<string, ModelPricing>, model: string): string {
   });
 }
 
-export function resolveModelId(requestedModel: string): string {
-  if (!requestedModel || requestedModel === "default") return "default";
-  const listed = pricedName(getMap(), requestedModel);
-  if (getMap().has(listed)) return listed;
-  console.warn(
-    `Model "${requestedModel}" not in pricing registry (${getMap().size} models), falling back to "default"`,
-  );
-  return "default";
-}
-
 export function getModelPricing(model: string): ModelPricing {
   const map = getMap();
-  return map.get(pricedName(map, model)) ?? { ...DEFAULT_PRICING, model };
+  const listed = map.get(pricedName(map, model));
+  if (listed !== undefined) return listed;
+  reportUnpriced(model);
+  return { ...DEFAULT_PRICING, model };
+}
+
+/** Name, once per model, the default rate an unpriced model is counted at. */
+function reportUnpriced(model: string): void {
+  if (loadedTable === null || loadedTable.includes(DEFAULT_PRICING) || reportedUnpriced.has(model)) return;
+  reportedUnpriced.add(model);
+  console.warn(
+    `[PRICING] model "${model}" has no catalog price; the cost cap and eval cost count it at the default rate ` +
+    `($${DEFAULT_PRICING.inputPricePerMillion.toFixed(2)} input, $${DEFAULT_PRICING.outputPricePerMillion.toFixed(2)} output per million tokens)`,
+  );
 }
 
 type Rates = Pick<

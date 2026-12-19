@@ -4,19 +4,32 @@
 import { agentInAppScene } from "./in-app.tsx";
 import { bringOthersInScene } from "./bring-others-in.tsx";
 import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } from "../catalog.ts";
-import { inheritedOpenAiKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
-import { agentChatScene, agentChatSetupFailedScene } from "./agent-chat.tsx";
-import { agentComputerScene, agentProfileScene } from "./agent.tsx";
+import { VARIANCE_REPORTER } from "../docs-fixtures.ts";
+import { inheritedOpenAiKey, newAnthropicKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
+import {
+  agentChatCustomerScene,
+  agentChatHandoverScene,
+  agentChatScene,
+  agentChatSetupFailedScene,
+  providerKeyNoticeAudiencesScene,
+} from "./agent-chat.tsx";
+import { agentComputerScene, agentLongInstructionsScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
 import {
   agentPageReadScene,
   environmentDetailScene,
+  HOOKIFY_INSTALLED,
+  HOOKIFY_TO_ADD,
+  LEDGER_FROM_FOLDER,
+  LEDGER_ONE_SERVER,
+  LEDGER_TOOL_LIST,
+  LINEAR_SIGNED_IN,
   pluginDetailScene,
   pluginUploadDropScene,
   skillUploadDragScene,
   skillUploadDropScene,
 } from "./library-detail.tsx";
 import { fromHooksBusyScene, fromHooksFileReviewScene, fromHooksScene, fromHooksWaitingOnAppScene } from "./from-hooks.tsx";
-import { varianceReporterScene } from "./agent-pages.tsx";
+import { varianceReporterEvalsScene, varianceReporterScene } from "./agent-pages.tsx";
 import { skillDetailScene, skillFilesScene } from "./skill.tsx";
 import { dashboardPageScene, dashboardScene } from "./dashboard.tsx";
 import { marketplaceScene } from "./marketplace.tsx";
@@ -32,11 +45,13 @@ import {
   settingsServiceAccountsDeniedScene,
   settingsVaultsFailedScene,
   settingsVaultsOpenScene,
+  settingsMyVaultSecretScene,
   settingsVaultsScene,
 } from "./settings-pages.tsx";
 import { SETTINGS_ROUTE_DRAWINGS } from "./settings-routes.tsx";
 import { partsScene } from "./parts.tsx";
-import { helpNoneScene, helpScene } from "./help.tsx";
+import { helpNoneScene, helpScene, sidebarRecentsScene } from "./help.tsx";
+import { sidebarAccountEmailOnlyScene, sidebarOrgLongScene } from "./sidebar-identity.tsx";
 import { AROUND_CONSOLE_DRAWINGS } from "./around-console.tsx";
 import { DESKTOP_SCREEN_DRAWINGS } from "./desktop-screens.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -47,6 +62,7 @@ import {
   launcherFirstQuestionScene,
   launcherRefusedScene,
   launcherScene,
+  launcherForAgentScene,
   runRefusal,
   modelSelectorNotReadyScene,
   modelsHubKeyRejectedScene,
@@ -62,8 +78,8 @@ import { channelAppsScene } from "./channel-app.tsx";
 import { oauthAppsScene, serviceAccountsScene } from "./access.tsx";
 import { conversationsScene, conversationsStateScene } from "./conversations.tsx";
 import { agentEnvironmentScene, environmentNewScene, runSettingsScene } from "./environment.tsx";
-import { routineDetailScene, routineNewFailedScene, routineNewScene } from "./routine.tsx";
-import { agentNewScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
+import { routineDetailScene, routineNewRefusedScene, routineNewScene, triageRoutineScene } from "./routine.tsx";
+import { agentNewScene, libraryFirstAgentScene, libraryLandingScene, libraryListScene, pluginUploadScene, skillUploadScene } from "./library.tsx";
 import { modelSelectorScene } from "./settings.tsx";
 import {
   endingStoryScene,
@@ -84,6 +100,10 @@ import {
   sessionScene,
   sessionSendFailedScene,
   sessionStartingScene,
+  sessionTestCaseRunScene,
+  sessionTestAfterReloadScene,
+  sessionTestCaseScene,
+  sessionRatedScene,
   stepStoryScene,
 } from "./session.tsx";
 import { asksFirstScene, hoursScene, inProductScene, keysScene, ownComputerScene, wallsScene } from "./story.tsx";
@@ -121,12 +141,14 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "models-hub-key-rejected": modelsHubKeyRejectedScene,
   "models-hub-remove": () => modelsHubScene(CONNECTED, [ownAnthropicKey(), inheritedOpenAiKey()], "admin"),
   "models-hub-connect": () => modelsHubScene(NOTHING_CONNECTED, [], "admin"),
+  "models-hub-key-saved": () => modelsHubScene(ANTHROPIC_ONLY, [newAnthropicKey()], "admin"),
   "models-hub-remove-refused": () => modelsHubRemoveRefusedScene([ownAnthropicKey(), inheritedOpenAiKey()]),
   "models-hub-google-connect": () => modelsHubScene(CONNECTED, [ownAnthropicKey(), inheritedOpenAiKey()], "admin"),
   "models-hub-local-google": modelsHubLocalGoogleScene,
   "models-hub-runners": () => modelsHubRunnersScene(ProviderAvailability.served_by_runners),
   "models-hub-runners-no-google": () => modelsHubRunnersScene(ProviderAvailability.missing_from_runners),
   "launcher-ready": () => launcherScene(ANTHROPIC_ONLY, "admin"),
+  "launcher-for-agent": () => launcherForAgentScene(),
   "launcher-key-missing": () =>
     launcherRefusedScene(
       runRefusal("This organization has no Anthropic key for model 'claude-sonnet-4-6', so the run was not started.", "PROVIDER_KEY_REQUIRED", {
@@ -169,6 +191,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "settings-members": settingsMembersScene,
   "settings-api-keys": settingsApiKeysScene,
   "settings-vaults": settingsVaultsScene,
+  "settings-vaults-my-secret": settingsMyVaultSecretScene,
   "settings-vaults-open": settingsVaultsOpenScene,
   "settings-vaults-failed": settingsVaultsFailedScene,
   "settings-service-accounts-denied": settingsServiceAccountsDeniedScene,
@@ -180,27 +203,45 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   ...SETTINGS_ROUTE_DRAWINGS,
   "agent-profile-owner": () => agentProfileScene("owner"),
   "agent-profile-viewer": () => agentProfileScene("reader"),
+  "agent-profile-owner-long-instructions": () => agentLongInstructionsScene("owner"),
+  "agent-profile-viewer-long-instructions": () => agentLongInstructionsScene("reader"),
   "agent-profile-no-computer": () => agentComputerScene("off"),
   "agent-profile-computer-refused": () => agentComputerScene("refused"),
   "agent-profile-channels": () => agentProfileScene("owner"),
   "agent-profile-evals-failed": () => agentProfileScene("owner"),
   "agent-profile-versions": () => agentProfileScene("owner"),
+  "agent-profile-quality-empty": () => agentQualityScene("empty"),
+  "agent-profile-quality": () => agentQualityScene("graded"),
+  "agent-profile-quality-one-change": () => agentQualityScene("graded"),
+  "agent-profile-quality-no-key": () => agentQualityScene("no-key"),
+  "agent-profile-quality-no-key-picker": () => agentQualityScene("no-key"),
   "agent-page-loading": () => agentPageReadScene("loading"),
   "agent-page-failed": () => agentPageReadScene("failed"),
   "agent-page-not-found": () => agentPageReadScene("not-found"),
-  "plugin-detail": () => pluginDetailScene(),
-  "plugin-detail-remove": () => pluginDetailScene(true),
-  "plugin-detail-evals": () => pluginDetailScene(),
-  "plugin-detail-package": () => pluginDetailScene(false, "package"),
-  "plugin-detail-change-address": () => pluginDetailScene(),
-  "plugin-detail-save-key": () => pluginDetailScene(),
+  "plugin-detail": () => pluginDetailScene(LEDGER_ONE_SERVER),
+  "plugin-detail-tools": () => pluginDetailScene({ ...LEDGER_ONE_SERVER, tools: LEDGER_TOOL_LIST }),
+  "plugin-detail-remove": () => pluginDetailScene(LEDGER_ONE_SERVER, true),
+  "plugin-detail-evals": () => pluginDetailScene(LEDGER_ONE_SERVER),
+  "plugin-detail-package": () => pluginDetailScene(LEDGER_FROM_FOLDER),
+  "plugin-detail-change-address": () => pluginDetailScene(LEDGER_ONE_SERVER),
+  "plugin-detail-save-key": () => pluginDetailScene(LEDGER_ONE_SERVER),
+  "plugin-detail-linear": () => pluginDetailScene(LINEAR_SIGNED_IN),
+  "plugin-detail-hooks": () => pluginDetailScene(HOOKIFY_INSTALLED),
+  "plugin-detail-hooks-added": () => pluginDetailScene(HOOKIFY_TO_ADD),
   "environment-detail": () => environmentDetailScene(),
   "environment-detail-editing": () => environmentDetailScene(),
   "environment-detail-member": () => environmentDetailScene(true),
   "skill-upload-chosen": () => skillUploadDropScene("package"),
   "skill-upload-refused": () => skillUploadDropScene("not-a-skill"),
   "agent-profile-manage-access": () => agentProfileScene("owner"),
-  "agent-profile-variance-reporter": varianceReporterScene,
+  "agent-profile-variance-reporter": () => varianceReporterScene(),
+  "agent-profile-variance-reporter-share-children": () => varianceReporterScene("shares"),
+  "agent-profile-variance-reporter-evals": () => varianceReporterScene("evals"),
+  "agent-profile-variance-reporter-evals-first": () => varianceReporterEvalsScene("first"),
+  "agent-profile-variance-reporter-evals-pick-one": () => varianceReporterEvalsScene("pick"),
+  "agent-profile-variance-reporter-evals-failing": () => varianceReporterEvalsScene("failing"),
+  "agent-profile-variance-reporter-evals-failing-tries": () => varianceReporterEvalsScene("failing"),
+  "agent-profile-variance-reporter-evals-run-evals": () => varianceReporterEvalsScene("failing"),
   "agent-make-it-yours": () => agentMakeItYoursScene(true),
   "agent-make-it-yours-member": () => agentMakeItYoursScene(false),
   "agent-in-app": () => agentInAppScene("todo"),
@@ -221,6 +262,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "library-landing-member": () => libraryLandingScene("member"),
   "library-landing-failed": () => libraryLandingScene("failed"),
   "library-agents": () => libraryListScene("agents", "full"),
+  "library-agents-first": () => libraryFirstAgentScene(),
   "library-agents-empty": () => libraryListScene("agents", "empty"),
   "library-agents-empty-member": () => libraryListScene("agents", "empty-member"),
   "library-agents-no-match": () => libraryListScene("agents", "no-match"),
@@ -234,6 +276,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "library-skills-empty-member": () => libraryListScene("skills", "empty-member"),
   "library-skills-failed": () => libraryListScene("skills", "failed"),
   "library-plugins": () => libraryListScene("plugins", "full"),
+  "library-plugins-add-mcp": () => libraryListScene("plugins", "full"),
   "library-plugins-empty": () => libraryListScene("plugins", "empty"),
   "library-plugins-empty-member": () => libraryListScene("plugins", "empty-member"),
   "library-plugins-failed": () => libraryListScene("plugins", "failed"),
@@ -254,6 +297,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-new-step-two": () => agentNewScene(),
   "agent-new-creating": () => agentNewScene(false, "creating"),
   "agent-new-refused": () => agentNewScene(false, "refused"),
+  "agent-new-taken": () => agentNewScene(false, "taken"),
   "skill-upload-first": () => skillUploadScene(),
   "skill-upload-dragover": skillUploadDragScene,
   "skill-upload-member": () => skillUploadScene(true),
@@ -273,6 +317,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "marketplace-install": () => marketplaceScene("admin"),
   "marketplace-upload": () => marketplaceScene("admin"),
   "marketplace-source-unreadable": () => marketplaceScene("admin", "read", { unreadableSource: true }),
+  "marketplace-choose-list": () => marketplaceScene("admin", "read", { twoListRepository: true }),
   "marketplace-install-refused": () => marketplaceScene("admin", "read", { installRefused: true }),
   "session-waiting-for-sandbox": () => sessionScene("waiting-for-sandbox", { inspector: true }),
   "session-thinking": () => sessionScene("thinking", { inspector: true }),
@@ -298,6 +343,22 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-participant": () => sessionScene("approval", { inspector: true, role: "participant" }),
   "session-approval": () => sessionScene("approval", { inspector: true }),
   "session-finished": () => sessionScene("finished", { inspector: true }),
+  "session-finished-rated": () => sessionRatedScene(),
+  "session-finished-rated-editing": () => sessionRatedScene(),
+  "session-finished-make-test-case": () => sessionTestCaseScene(),
+  "session-finished-make-test-case-evals": () => sessionTestCaseScene(),
+  "session-finished-make-test-case-variance-reporter-evals": () => sessionTestCaseScene(VARIANCE_REPORTER),
+  "session-finished-make-test-case-saved": () => sessionTestCaseRunScene("running"),
+  "session-finished-make-test-case-running": () => sessionTestCaseRunScene("running"),
+  "session-finished-make-test-case-passed": () => sessionTestCaseRunScene("passed"),
+  "session-finished-make-test-case-failed": () => sessionTestCaseRunScene("failed", true),
+  "session-finished-rated-make-test-case": () => sessionRatedScene(),
+  "session-finished-test-saved": () => sessionTestAfterReloadScene("saved"),
+  "session-finished-test-after-reload-running": () => sessionTestAfterReloadScene("running"),
+  "session-finished-test-after-reload-failed": () => sessionTestAfterReloadScene("failed", true),
+  "session-finished-test-after-reload-passed": () => sessionTestAfterReloadScene("passed", true),
+  "session-finished-test-reopened": () => sessionTestAfterReloadScene("failed", true),
+  "session-answer-table-row": () => sessionScene("markdown", { inspector: true }),
   "session-inspector": () => sessionScene("finished", { inspector: true }),
   "session-failed": () => sessionScene("failed", { inspector: true }),
   "session-end-user": () => sessionScene("busy", { audience: "endUser" }),
@@ -329,6 +390,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "session-fail-request-rejected": () => endingStoryScene("fail-request-rejected", { inspector: true }),
   "session-fail-cost-cap": () => endingStoryScene("fail-cost-cap", { inspector: true, height: 1200 }),
   "session-fail-tool-call-limit": () => endingStoryScene("fail-tool-call-limit", { inspector: true, height: 1200 }),
+  "session-fail-turn-length": () => endingStoryScene("fail-turn-length", { inspector: true, height: 1200 }),
   "session-fail-stalled": () => endingStoryScene("fail-stalled", { inspector: true, height: 1200 }),
   "session-fail-operation-limit": () => endingStoryScene("fail-operation-limit", { inspector: true, height: 1200 }),
   "session-fail-workspace-busy": () => endingStoryScene("fail-workspace-busy", { inspector: true }),
@@ -358,8 +420,13 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "routine-history-none": () => routineDetailScene("history-none"),
   "routine-history-failed": () => routineDetailScene("history-failed"),
   "routine-api": () => routineDetailScene("api"),
+  "routine-api-triage": () => triageRoutineScene("api"),
+  "routine-api-service-account-created": () => triageRoutineScene("api"),
+  "routine-api-participant": () => triageRoutineScene("api"),
+  "routine-history-alerting": () => triageRoutineScene("history"),
   "routine-new-message-empty": () => routineNewScene(),
-  "routine-new-failed": routineNewFailedScene,
+  "routine-new-failed": () => routineNewRefusedScene("agent-gone"),
+  "routine-new-taken": () => routineNewRefusedScene("taken"),
   "routine-edit-cadence": () => routineDetailScene("disabled"),
   "routine-run-dialog": () => routineDetailScene("history"),
   "environment-new": () => environmentNewScene(),
@@ -373,8 +440,11 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "channel-chat-link-embed": () => agentChannelsScene("all"),
   "channel-connect-slack": () => agentChannelsScene("chat-link"),
   "channel-connect-whatsapp": () => agentChannelsScene("chat-link"),
-  "channel-app-new": () => channelAppsScene(false),
-  "channel-app-setup": () => channelAppsScene(true),
+  "channel-app-new": () => channelAppsScene("none"),
+  "channel-app-setup": () => channelAppsScene("slack-registered"),
+  "channel-app-new-whatsapp": () => channelAppsScene("whatsapp-registers"),
+  "channel-app-whatsapp-registered": () => channelAppsScene("whatsapp-registers"),
+  "channel-templates": () => agentChannelsScene("proactive"),
   "channel-conversations-needs-human": () => conversationsScene("agent"),
   "channel-conversation-taken-over": () => conversationsScene("ada"),
   "access-service-account-new": () => serviceAccountsScene("not-yet"),
@@ -387,13 +457,21 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-chat-popup": () => agentChatScene("finished", "popup", true),
   "agent-chat-agent-not-found": () => agentChatSetupFailedScene("agent-not-found"),
   "agent-chat-no-access": () => agentChatSetupFailedScene("no-access"),
+  "agent-chat-handover": () => agentChatHandoverScene(),
+  "agent-chat-customer": () => agentChatCustomerScene("finished"),
+  "agent-chat-customer-busy": () => agentChatCustomerScene("busy"),
+  "provider-key-notice-audiences": () => providerKeyNoticeAudiencesScene(),
   "from-hooks": fromHooksScene,
   "from-hooks-busy": fromHooksBusyScene,
   "from-hooks-file-review": fromHooksFileReviewScene,
   "from-hooks-waiting-on-app": fromHooksWaitingOnAppScene,
   parts: partsScene,
   help: helpScene,
+  "sidebar-recents": sidebarRecentsScene,
   "help-none": helpNoneScene,
+  "sidebar-org-long": sidebarOrgLongScene,
+  "sidebar-org-long-open": sidebarOrgLongScene,
+  "sidebar-account-email-only": sidebarAccountEmailOnlyScene,
   ...AROUND_CONSOLE_DRAWINGS,
   ...DESKTOP_SCREEN_DRAWINGS,
   ...HOST_CUSTOMIZATION_DRAWINGS,

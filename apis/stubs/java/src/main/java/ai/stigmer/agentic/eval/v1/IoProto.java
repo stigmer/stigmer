@@ -47,6 +47,11 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_eval_v1_EvalArtifactUploadUrl_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_eval_v1_AgentEvalsRef_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_eval_v1_AgentEvalsRef_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchive_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -66,6 +71,11 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_eval_v1_AddEvalCaseFromRunRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_ai_stigmer_agentic_eval_v1_RemoveEvalCaseRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_ai_stigmer_agentic_eval_v1_RemoveEvalCaseRequest_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchiveDownloadUrl_descriptor;
   static final 
@@ -87,20 +97,20 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_descriptor;
+    internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_fieldAccessorTable;
+      internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_LabelsEntry_descriptor;
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_LabelsEntry_fieldAccessorTable;
+      internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_ai_stigmer_agentic_eval_v1_EvalList_descriptor;
+    internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_ai_stigmer_agentic_eval_v1_EvalList_fieldAccessorTable;
+      internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -111,89 +121,103 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
   static {
     java.lang.String[] descriptorData = {
       "\n#ai/stigmer/agentic/eval/v1/io.proto\022\032a" +
-      "i.stigmer.agentic.eval.v1\032$ai/stigmer/ag" +
-      "entic/eval/v1/api.proto\032)ai/stigmer/comm" +
-      "ons/apiresource/enum.proto\032\'ai/stigmer/c" +
-      "ommons/apiresource/io.proto\032+ai/stigmer/" +
-      "commons/apiresource/status.proto\032\033buf/va" +
-      "lidate/validate.proto\032\037google/protobuf/t" +
-      "imestamp.proto\"&\n\006EvalId\022\034\n\005value\030\001 \001(\tB" +
-      "\006\272H\003\310\001\001R\005value\"\277\004\n\017PushEvalRequest\022\030\n\003or" +
-      "g\030\001 \001(\tB\006\272H\003\310\001\001R\003org\022;\n\004slug\030\002 \001(\tB\'\272H$r" +
-      "\037\020\002\030?2\031^[a-z][a-z0-9-]*[a-z0-9]$\310\001\001R\004slu" +
-      "g\022\034\n\004name\030\003 \001(\tB\010\272H\005r\003\030\310\001R\004name\022\032\n\010artif" +
-      "act\030\004 \001(\014R\010artifact\022.\n\023artifact_upload_r" +
-      "ef\030\005 \001(\tR\021artifactUploadRef\022_\n\nvisibilit" +
-      "y\030\006 \001(\01625.ai.stigmer.commons.apiresource" +
-      ".ApiResourceVisibilityB\010\272H\005\202\001\002\020\001R\nvisibi" +
-      "lity\022\030\n\007message\030\007 \001(\tR\007message\0228\n\003tag\030\010 " +
-      "\001(\tB&\272H#r!\030\200\0012\024^$|^[a-zA-Z0-9._-]+$Z\006lat" +
-      "estR\003tag:\265\001\272H\261\001\032\256\001\n!push_eval_request.ar" +
-      "tifact_source\022Iexactly one of artifact (" +
-      "inline bytes) or artifact_upload_ref mus" +
-      "t be set\032>(this.artifact.size() > 0) != " +
-      "(this.artifact_upload_ref != \'\')\"\243\001\n\"Cre" +
-      "ateEvalArtifactUploadUrlRequest\022\030\n\003org\030\001" +
-      " \001(\tB\006\272H\003\310\001\001R\003org\022;\n\004slug\030\002 \001(\tB\'\272H$r\037\020\002" +
-      "\030?2\031^[a-z][a-z0-9-]*[a-z0-9]$\310\001\001R\004slug\022&" +
-      "\n\nsize_bytes\030\003 \001(\003B\007\272H\004\"\002 \000R\tsizeBytes\"z" +
-      "\n\025EvalArtifactUploadUrl\022\020\n\003url\030\001 \001(\tR\003ur" +
-      "l\022.\n\023artifact_upload_ref\030\002 \001(\tR\021artifact" +
-      "UploadRef\022\037\n\013ttl_seconds\030\003 \001(\005R\nttlSecon" +
-      "ds\"A\n\013EvalArchive\022\032\n\010artifact\030\001 \001(\014R\010art" +
-      "ifact\022\026\n\006digest\030\002 \001(\tR\006digest\"\235\001\n\033BuildE" +
-      "valCaseFromRunRequest\022\035\n\006run_id\030\001 \001(\tB\006\272" +
-      "H\003\310\001\001R\005runId\022?\n\tcase_name\030\002 \001(\tB\"\272H\037r\035\030?" +
-      "2\031^$|^[a-z0-9][a-z0-9._-]*$R\010caseName\022\036\n" +
-      "\005skill\030\003 \001(\tB\010\272H\005r\003\030\310\001R\005skill\"x\n\017EvalCas" +
-      "eArchive\022\033\n\tcase_name\030\001 \001(\tR\010caseName\022\032\n" +
-      "\010artifact\030\002 \001(\014R\010artifact\022\026\n\006digest\030\003 \001(" +
-      "\tR\006digest\022\024\n\005notes\030\004 \003(\tR\005notes\"\301\002\n\031AddE" +
-      "valCaseFromRunRequest\022\035\n\006run_id\030\001 \001(\tB\006\272" +
-      "H\003\310\001\001R\005runId\022P\n\004eval\030\002 \001(\01324.ai.stigmer." +
+      "i.stigmer.agentic.eval.v1\0322ai/stigmer/co" +
+      "mmons/apiresource/field_options.proto\032\'a" +
+      "i/stigmer/commons/apiresource/io.proto\032+" +
+      "ai/stigmer/commons/apiresource/status.pr" +
+      "oto\032\033buf/validate/validate.proto\032\037google" +
+      "/protobuf/timestamp.proto\"&\n\006EvalId\022\034\n\005v" +
+      "alue\030\001 \001(\tB\006\272H\003\310\001\001R\005value\"\302\004\n\017PushEvalRe" +
+      "quest\022V\n\005agent\030\t \001(\01324.ai.stigmer.common" +
+      "s.apiresource.ApiResourceReferenceB\n\272H\003\310" +
+      "\001\001\340\205,(R\005agent\022\032\n\010artifact\030\004 \001(\014R\010artifac" +
+      "t\022.\n\023artifact_upload_ref\030\005 \001(\tR\021artifact" +
+      "UploadRef\022\030\n\007message\030\007 \001(\tR\007message\0228\n\003t" +
+      "ag\030\010 \001(\tB&\272H#r!\030\200\0012\024^$|^[a-zA-Z0-9._-]+$" +
+      "Z\006latestR\003tag\0224\n\010replaces\030\n \001(\tB\030\272H\025r\0232\021" +
+      "^$|^[a-f0-9]{64}$R\010replaces\022\024\n\005force\030\013 \001" +
+      "(\010R\005force:\265\001\272H\261\001\032\256\001\n!push_eval_request.a" +
+      "rtifact_source\022Iexactly one of artifact " +
+      "(inline bytes) or artifact_upload_ref mu" +
+      "st be set\032>(this.artifact.size() > 0) !=" +
+      " (this.artifact_upload_ref != \'\')J\004\010\001\020\002J" +
+      "\004\010\002\020\003J\004\010\003\020\004J\004\010\006\020\007R\003orgR\004slugR\004nameR\nvisi" +
+      "bility\"\273\001\n\"CreateEvalArtifactUploadUrlRe" +
+      "quest\022V\n\005agent\030\004 \001(\01324.ai.stigmer.common" +
+      "s.apiresource.ApiResourceReferenceB\n\272H\003\310" +
+      "\001\001\340\205,(R\005agent\022&\n\nsize_bytes\030\003 \001(\003B\007\272H\004\"\002" +
+      " \000R\tsizeBytesJ\004\010\001\020\002J\004\010\002\020\003R\003orgR\004slug\"z\n\025" +
+      "EvalArtifactUploadUrl\022\020\n\003url\030\001 \001(\tR\003url\022" +
+      ".\n\023artifact_upload_ref\030\002 \001(\tR\021artifactUp" +
+      "loadRef\022\037\n\013ttl_seconds\030\003 \001(\005R\nttlSeconds" +
+      "\"\213\001\n\rAgentEvalsRef\022V\n\005agent\030\001 \001(\01324.ai.s" +
+      "tigmer.commons.apiresource.ApiResourceRe" +
+      "ferenceB\n\272H\003\310\001\001\340\205,(R\005agent\022\"\n\007version\030\002 " +
+      "\001(\tB\010\272H\005r\003\030\200\001R\007version\"A\n\013EvalArchive\022\032\n" +
+      "\010artifact\030\001 \001(\014R\010artifact\022\026\n\006digest\030\002 \001(" +
+      "\tR\006digest\"\225\002\n\033BuildEvalCaseFromRunReques" +
+      "t\022\035\n\006run_id\030\001 \001(\tB\006\272H\003\310\001\001R\005runId\022?\n\tcase" +
+      "_name\030\002 \001(\tB\"\272H\037r\035\030?2\031^$|^[a-z0-9][a-z0-" +
+      "9._-]*$R\010caseName\022\036\n\005skill\030\003 \001(\tB\010\272H\005r\003\030" +
+      "\310\001R\005skill\022:\n\tpass_when\030\004 \001(\tB\035\272H\032r\030\030\364\0032\023" +
+      "^[^\\x00-\\x1f\\x7f]*$R\010passWhen\022:\n\tfail_wh" +
+      "en\030\005 \001(\tB\035\272H\032r\030\030\364\0032\023^[^\\x00-\\x1f\\x7f]*$R" +
+      "\010failWhen\"x\n\017EvalCaseArchive\022\033\n\tcase_nam" +
+      "e\030\001 \001(\tR\010caseName\022\032\n\010artifact\030\002 \001(\014R\010art" +
+      "ifact\022\026\n\006digest\030\003 \001(\tR\006digest\022\024\n\005notes\030\004" +
+      " \003(\tR\005notes\"\363\002\n\031AddEvalCaseFromRunReques" +
+      "t\022\035\n\006run_id\030\001 \001(\tB\006\272H\003\310\001\001R\005runId\022?\n\tcase" +
+      "_name\030\003 \001(\tB\"\272H\037r\035\030?2\031^$|^[a-z0-9][a-z0-" +
+      "9._-]*$R\010caseName\022\036\n\005skill\030\004 \001(\tB\010\272H\005r\003\030" +
+      "\310\001R\005skill\022\030\n\007message\030\005 \001(\tR\007message\0228\n\003t" +
+      "ag\030\006 \001(\tB&\272H#r!\030\200\0012\024^$|^[a-zA-Z0-9._-]+$" +
+      "Z\006latestR\003tag\022:\n\tpass_when\030\007 \001(\tB\035\272H\032r\030\030" +
+      "\364\0032\023^[^\\x00-\\x1f\\x7f]*$R\010passWhen\022:\n\tfai" +
+      "l_when\030\010 \001(\tB\035\272H\032r\030\030\364\0032\023^[^\\x00-\\x1f\\x7f" +
+      "]*$R\010failWhenJ\004\010\002\020\003R\004eval\"\312\001\n\025RemoveEval" +
+      "CaseRequest\022V\n\005agent\030\001 \001(\01324.ai.stigmer." +
       "commons.apiresource.ApiResourceReference" +
-      "B\006\272H\003\310\001\001R\004eval\022?\n\tcase_name\030\003 \001(\tB\"\272H\037r\035" +
-      "\030?2\031^$|^[a-z0-9][a-z0-9._-]*$R\010caseName\022" +
-      "\036\n\005skill\030\004 \001(\tB\010\272H\005r\003\030\310\001R\005skill\022\030\n\007messa" +
-      "ge\030\005 \001(\tR\007message\0228\n\003tag\030\006 \001(\tB&\272H#r!\030\200\001" +
-      "2\024^$|^[a-zA-Z0-9._-]+$Z\006latestR\003tag\"\202\001\n\026" +
-      "EvalArchiveDownloadUrl\022\020\n\003url\030\001 \001(\tR\003url" +
-      "\022\037\n\013ttl_seconds\030\002 \001(\005R\nttlSeconds\022\035\n\nsiz" +
-      "e_bytes\030\003 \001(\003R\tsizeBytes\022\026\n\006digest\030\004 \001(\t" +
-      "R\006digest\"\234\001\n\025ListEvalVersionsInput\022\030\n\003or" +
-      "g\030\001 \001(\tB\006\272H\003\310\001\001R\003org\022\032\n\004slug\030\002 \001(\tB\006\272H\003\310" +
-      "\001\001R\004slug\022\'\n\npage_token\030\003 \001(\tB\010\272H\005r\003\030\200\010R\t" +
-      "pageToken\022$\n\tpage_size\030\004 \001(\005B\007\272H\004\032\002(\000R\010p" +
-      "ageSize\"\202\002\n\020EvalVersionEntry\022\026\n\006digest\030\001" +
-      " \001(\tR\006digest\0227\n\tpushed_at\030\002 \001(\0132\032.google" +
-      ".protobuf.TimestampR\010pushedAt\022R\n\tpushed_" +
-      "by\030\003 \001(\01325.ai.stigmer.commons.apiresourc" +
-      "e.ApiResourceAuditActorR\010pushedBy\022\020\n\003tag" +
-      "\030\004 \001(\tR\003tag\022\035\n\nis_current\030\005 \001(\010R\tisCurre" +
-      "nt\022\030\n\007message\030\006 \001(\tR\007message\"\212\001\n\030ListEva" +
-      "lVersionsResponse\022F\n\007entries\030\001 \003(\0132,.ai." +
-      "stigmer.agentic.eval.v1.EvalVersionEntry" +
-      "R\007entries\022&\n\017next_page_token\030\002 \001(\tR\rnext" +
-      "PageToken\"\211\002\n\020ListEvalsRequest\022\031\n\003org\030\001 " +
-      "\001(\tB\007\272H\004r\002\020\001R\003org\022$\n\tpage_size\030\002 \001(\005B\007\272H" +
-      "\004\032\002(\000R\010pageSize\022\'\n\npage_token\030\003 \001(\tB\010\272H\005" +
-      "r\003\030\200\010R\tpageToken\022P\n\006labels\030\004 \003(\01328.ai.st" +
-      "igmer.agentic.eval.v1.ListEvalsRequest.L" +
-      "abelsEntryR\006labels\0329\n\013LabelsEntry\022\020\n\003key" +
-      "\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\"n\n" +
-      "\010EvalList\022:\n\007entries\030\001 \003(\0132 .ai.stigmer." +
-      "agentic.eval.v1.EvalR\007entries\022&\n\017next_pa" +
-      "ge_token\030\002 \001(\tR\rnextPageTokenB\230\001B\007IoProt" +
-      "oP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312" +
-      "\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigm" +
-      "er\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::St" +
-      "igmer::Agentic::Eval::V1b\006proto3"
+      "B\n\272H\003\310\001\001\340\205,(R\005agent\022?\n\tcase_name\030\002 \001(\tB\"" +
+      "\272H\037r\032\030?2\026^[a-z0-9][a-z0-9._-]*$\310\001\001R\010case" +
+      "Name\022\030\n\007message\030\003 \001(\tR\007message\"\202\001\n\026EvalA" +
+      "rchiveDownloadUrl\022\020\n\003url\030\001 \001(\tR\003url\022\037\n\013t" +
+      "tl_seconds\030\002 \001(\005R\nttlSeconds\022\035\n\nsize_byt" +
+      "es\030\003 \001(\003R\tsizeBytes\022\026\n\006digest\030\004 \001(\tR\006dig" +
+      "est\"\325\001\n\025ListEvalVersionsInput\022V\n\005agent\030\005" +
+      " \001(\01324.ai.stigmer.commons.apiresource.Ap" +
+      "iResourceReferenceB\n\272H\003\310\001\001\340\205,(R\005agent\022\'\n" +
+      "\npage_token\030\003 \001(\tB\010\272H\005r\003\030\200\010R\tpageToken\022$" +
+      "\n\tpage_size\030\004 \001(\005B\007\272H\004\032\002(\000R\010pageSizeJ\004\010\001" +
+      "\020\002J\004\010\002\020\003R\003orgR\004slug\"\202\002\n\020EvalVersionEntry" +
+      "\022\026\n\006digest\030\001 \001(\tR\006digest\0227\n\tpushed_at\030\002 " +
+      "\001(\0132\032.google.protobuf.TimestampR\010pushedA" +
+      "t\022R\n\tpushed_by\030\003 \001(\01325.ai.stigmer.common" +
+      "s.apiresource.ApiResourceAuditActorR\010pus" +
+      "hedBy\022\020\n\003tag\030\004 \001(\tR\003tag\022\035\n\nis_current\030\005 " +
+      "\001(\010R\tisCurrent\022\030\n\007message\030\006 \001(\tR\007message" +
+      "\"\212\001\n\030ListEvalVersionsResponse\022F\n\007entries" +
+      "\030\001 \003(\0132,.ai.stigmer.agentic.eval.v1.Eval" +
+      "VersionEntryR\007entries\022&\n\017next_page_token" +
+      "\030\002 \001(\tR\rnextPageToken\"G\n\035ListEvalCasesBy" +
+      "SessionRequest\022&\n\nsession_id\030\001 \001(\tB\007\272H\004r" +
+      "\002\020\001R\tsessionId\"[\n\022EvalCaseSourceList\022E\n\007" +
+      "entries\030\001 \003(\0132+.ai.stigmer.agentic.eval." +
+      "v1.SessionEvalCaseR\007entries\"\323\001\n\017SessionE" +
+      "valCase\022\027\n\007eval_id\030\001 \001(\tR\006evalId\022\033\n\tcase" +
+      "_name\030\003 \001(\tR\010caseName\022\025\n\006run_id\030\004 \001(\tR\005r" +
+      "unId\0225\n\010added_at\030\005 \001(\0132\032.google.protobuf" +
+      ".TimestampR\007addedAt\022+\n\022latest_eval_run_i" +
+      "d\030\006 \001(\tR\017latestEvalRunIdJ\004\010\002\020\003R\teval_slu" +
+      "gB\230\001B\007IoProtoP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agen" +
+      "tic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\Eval_\\V" +
+      "1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetad" +
+      "ata\352\002\036Ai::Stigmer::Agentic::Eval::V1b\006pr" +
+      "oto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
-          ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor(),
-          ai.stigmer.commons.apiresource.EnumProto.getDescriptor(),
+          ai.stigmer.commons.apiresource.FieldOptionsProto.getDescriptor(),
           ai.stigmer.commons.apiresource.IoProto.getDescriptor(),
           ai.stigmer.commons.apiresource.StatusProto.getDescriptor(),
           build.buf.validate.ValidateProto.getDescriptor(),
@@ -210,94 +234,106 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_eval_v1_PushEvalRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_PushEvalRequest_descriptor,
-        new java.lang.String[] { "Org", "Slug", "Name", "Artifact", "ArtifactUploadRef", "Visibility", "Message", "Tag", });
+        new java.lang.String[] { "Agent", "Artifact", "ArtifactUploadRef", "Message", "Tag", "Replaces", "Force", });
     internal_static_ai_stigmer_agentic_eval_v1_CreateEvalArtifactUploadUrlRequest_descriptor =
       getDescriptor().getMessageType(2);
     internal_static_ai_stigmer_agentic_eval_v1_CreateEvalArtifactUploadUrlRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_CreateEvalArtifactUploadUrlRequest_descriptor,
-        new java.lang.String[] { "Org", "Slug", "SizeBytes", });
+        new java.lang.String[] { "Agent", "SizeBytes", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalArtifactUploadUrl_descriptor =
       getDescriptor().getMessageType(3);
     internal_static_ai_stigmer_agentic_eval_v1_EvalArtifactUploadUrl_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalArtifactUploadUrl_descriptor,
         new java.lang.String[] { "Url", "ArtifactUploadRef", "TtlSeconds", });
-    internal_static_ai_stigmer_agentic_eval_v1_EvalArchive_descriptor =
+    internal_static_ai_stigmer_agentic_eval_v1_AgentEvalsRef_descriptor =
       getDescriptor().getMessageType(4);
+    internal_static_ai_stigmer_agentic_eval_v1_AgentEvalsRef_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_eval_v1_AgentEvalsRef_descriptor,
+        new java.lang.String[] { "Agent", "Version", });
+    internal_static_ai_stigmer_agentic_eval_v1_EvalArchive_descriptor =
+      getDescriptor().getMessageType(5);
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchive_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalArchive_descriptor,
         new java.lang.String[] { "Artifact", "Digest", });
     internal_static_ai_stigmer_agentic_eval_v1_BuildEvalCaseFromRunRequest_descriptor =
-      getDescriptor().getMessageType(5);
+      getDescriptor().getMessageType(6);
     internal_static_ai_stigmer_agentic_eval_v1_BuildEvalCaseFromRunRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_BuildEvalCaseFromRunRequest_descriptor,
-        new java.lang.String[] { "RunId", "CaseName", "Skill", });
+        new java.lang.String[] { "RunId", "CaseName", "Skill", "PassWhen", "FailWhen", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseArchive_descriptor =
-      getDescriptor().getMessageType(6);
+      getDescriptor().getMessageType(7);
     internal_static_ai_stigmer_agentic_eval_v1_EvalCaseArchive_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalCaseArchive_descriptor,
         new java.lang.String[] { "CaseName", "Artifact", "Digest", "Notes", });
     internal_static_ai_stigmer_agentic_eval_v1_AddEvalCaseFromRunRequest_descriptor =
-      getDescriptor().getMessageType(7);
+      getDescriptor().getMessageType(8);
     internal_static_ai_stigmer_agentic_eval_v1_AddEvalCaseFromRunRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_AddEvalCaseFromRunRequest_descriptor,
-        new java.lang.String[] { "RunId", "Eval", "CaseName", "Skill", "Message", "Tag", });
+        new java.lang.String[] { "RunId", "CaseName", "Skill", "Message", "Tag", "PassWhen", "FailWhen", });
+    internal_static_ai_stigmer_agentic_eval_v1_RemoveEvalCaseRequest_descriptor =
+      getDescriptor().getMessageType(9);
+    internal_static_ai_stigmer_agentic_eval_v1_RemoveEvalCaseRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_ai_stigmer_agentic_eval_v1_RemoveEvalCaseRequest_descriptor,
+        new java.lang.String[] { "Agent", "CaseName", "Message", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchiveDownloadUrl_descriptor =
-      getDescriptor().getMessageType(8);
+      getDescriptor().getMessageType(10);
     internal_static_ai_stigmer_agentic_eval_v1_EvalArchiveDownloadUrl_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalArchiveDownloadUrl_descriptor,
         new java.lang.String[] { "Url", "TtlSeconds", "SizeBytes", "Digest", });
     internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsInput_descriptor =
-      getDescriptor().getMessageType(9);
+      getDescriptor().getMessageType(11);
     internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsInput_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsInput_descriptor,
-        new java.lang.String[] { "Org", "Slug", "PageToken", "PageSize", });
+        new java.lang.String[] { "Agent", "PageToken", "PageSize", });
     internal_static_ai_stigmer_agentic_eval_v1_EvalVersionEntry_descriptor =
-      getDescriptor().getMessageType(10);
+      getDescriptor().getMessageType(12);
     internal_static_ai_stigmer_agentic_eval_v1_EvalVersionEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalVersionEntry_descriptor,
         new java.lang.String[] { "Digest", "PushedAt", "PushedBy", "Tag", "IsCurrent", "Message", });
     internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsResponse_descriptor =
-      getDescriptor().getMessageType(11);
+      getDescriptor().getMessageType(13);
     internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_ListEvalVersionsResponse_descriptor,
         new java.lang.String[] { "Entries", "NextPageToken", });
-    internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_descriptor =
-      getDescriptor().getMessageType(12);
-    internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_fieldAccessorTable = new
+    internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_descriptor =
+      getDescriptor().getMessageType(14);
+    internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_descriptor,
-        new java.lang.String[] { "Org", "PageSize", "PageToken", "Labels", });
-    internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_LabelsEntry_descriptor =
-      internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_descriptor.getNestedType(0);
-    internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_LabelsEntry_fieldAccessorTable = new
+        internal_static_ai_stigmer_agentic_eval_v1_ListEvalCasesBySessionRequest_descriptor,
+        new java.lang.String[] { "SessionId", });
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_descriptor =
+      getDescriptor().getMessageType(15);
+    internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_ai_stigmer_agentic_eval_v1_ListEvalsRequest_LabelsEntry_descriptor,
-        new java.lang.String[] { "Key", "Value", });
-    internal_static_ai_stigmer_agentic_eval_v1_EvalList_descriptor =
-      getDescriptor().getMessageType(13);
-    internal_static_ai_stigmer_agentic_eval_v1_EvalList_fieldAccessorTable = new
+        internal_static_ai_stigmer_agentic_eval_v1_EvalCaseSourceList_descriptor,
+        new java.lang.String[] { "Entries", });
+    internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_descriptor =
+      getDescriptor().getMessageType(16);
+    internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_ai_stigmer_agentic_eval_v1_EvalList_descriptor,
-        new java.lang.String[] { "Entries", "NextPageToken", });
+        internal_static_ai_stigmer_agentic_eval_v1_SessionEvalCase_descriptor,
+        new java.lang.String[] { "EvalId", "CaseName", "RunId", "AddedAt", "LatestEvalRunId", });
     descriptor.resolveAllFeaturesImmutable();
-    ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor();
-    ai.stigmer.commons.apiresource.EnumProto.getDescriptor();
+    ai.stigmer.commons.apiresource.FieldOptionsProto.getDescriptor();
     ai.stigmer.commons.apiresource.IoProto.getDescriptor();
     ai.stigmer.commons.apiresource.StatusProto.getDescriptor();
     build.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
+    registry.add(ai.stigmer.commons.apiresource.FieldOptionsProto.referenceKind);
     registry.add(build.buf.validate.ValidateProto.field);
     registry.add(build.buf.validate.ValidateProto.message);
     com.google.protobuf.Descriptors.FileDescriptor

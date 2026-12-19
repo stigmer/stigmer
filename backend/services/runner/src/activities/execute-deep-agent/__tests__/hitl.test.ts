@@ -37,6 +37,29 @@ function makeGraphState(
 }
 
 describe("resolveResumeInput", () => {
+  it("names on each answer the tool call it was given for, so the gate can hold it to that call", () => {
+    const state: GraphStateSnapshot = {
+      values: {},
+      next: [],
+      tasks: [
+        { id: "task-a", interrupts: [{ id: "intr-a", value: { tool_call_id: "call-a", message: "m" } }] },
+        { id: "task-b", interrupts: [{ id: "intr-b", value: { tool_call_id: "call-b", message: "m" } }] },
+      ],
+    };
+    const decisions = makeDecisions([
+      { id: "call-a", status: ToolCallStatus.TOOL_CALL_WAITING_APPROVAL, approvalAction: ApprovalAction.APPROVE },
+      { id: "call-b", status: ToolCallStatus.TOOL_CALL_WAITING_APPROVAL, approvalAction: ApprovalAction.SKIP },
+    ]);
+
+    const result = resolveResumeInput(decisions, state);
+
+    if (!result.isResumeFromApproval) throw new Error("expected an approval resume");
+    expect(result.graphInput.resume).toEqual({
+      "intr-a": { action: "approve", tool_call_id: "call-a" },
+      "intr-b": { action: "skip", tool_call_id: "call-b" },
+    });
+  });
+
   it("resumes a call of the host app's own tools on the host's answer alone, with no verdict", () => {
     const state: GraphStateSnapshot = {
       values: {},
@@ -135,8 +158,8 @@ describe("resolveResumeInput", () => {
 
     if (!result.isResumeFromApproval) throw new Error("expected an approval resume");
     expect(result.graphInput.resume).toEqual({
-      "task-1": { action: "reject", comment: "use make clean instead" },
-      "task-2": { action: "reject" },
+      "task-1": { action: "reject", tool_call_id: "call-1", comment: "use make clean instead" },
+      "task-2": { action: "reject", tool_call_id: "call-2" },
     });
   });
 
@@ -164,10 +187,10 @@ describe("resolveResumeInput", () => {
 
     if (!result.isResumeFromApproval) throw new Error("expected an approval resume");
     expect(result.graphInput.resume).toEqual({
-      "task-1": { action: "approve", args: rewritten },
-      "intr-nested": { action: "approve", args: rewritten },
-      "task-3": { action: "approve" },
-      "task-4": { action: "approve" },
+      "task-1": { action: "approve", tool_call_id: "call-1", args: rewritten },
+      "intr-nested": { action: "approve", tool_call_id: "call-2", args: rewritten },
+      "task-3": { action: "approve", tool_call_id: "call-3" },
+      "task-4": { action: "approve", tool_call_id: "call-4" },
     });
   });
 

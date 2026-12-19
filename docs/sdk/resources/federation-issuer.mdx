@@ -409,7 +409,8 @@ resource.metadata.id names the federation issuer; apply finds one by slug. The s
 
 An update is refused with ABORTED carrying a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
 
-- ETAG_MISMATCH — resource.metadata.etag is set and the federation issuer changed since that etag was read: read it again and make the change again. No metadata. - WRITE_CONFLICT — the federation issuer kept changing while the update was being saved: try again. No metadata.
+- ETAG_MISMATCH — resource.metadata.etag is set and the federation issuer changed since that etag was read: read it again and make the change again. No metadata.
+- WRITE_CONFLICT — the federation issuer kept changing while the update was being saved: try again. No metadata.
 
 <SDKTabs>
 <Tab value="TypeScript">

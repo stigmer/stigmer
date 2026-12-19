@@ -71,8 +71,12 @@ Add Stigmer to your MCP client's configuration. For Cursor, add to `mcp.json`:
 
 ```json
 {
-  "command": "stigmer",
-  "args": ["mcp-server"]
+  "mcpServers": {
+    "stigmer": {
+      "command": "stigmer",
+      "args": ["mcp-server"]
+    }
+  }
 }
 ```
 

@@ -265,7 +265,7 @@ function ModelCatalogBody({
   }
 
   return (
-    <div className="stg:space-y-3">
+    <div className="stg:flex stg:flex-col stg:gap-3">
       <TextInput
         type="search"
         className="stg:max-w-xs"

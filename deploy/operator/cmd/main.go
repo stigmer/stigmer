@@ -121,6 +121,10 @@ func main() {
 		log.Error(err, "could not build a discovery client")
 		os.Exit(1)
 	}
+	// Once no Stigmer remains, the janitor removes the cluster-level pieces
+	// this operator installed, and says on the operator's own Deployment when
+	// the operator can be uninstalled (internal/janitor).
+	sweeper := janitor.New(janitor.Direct{Reader: mgr.GetAPIReader(), Writer: mgr.GetClient(), StatusClient: mgr.GetClient()}, ownNamespace, janitorEvery)
 	reconciler := &controller.StigmerReconciler{
 		Client:       mgr.GetClient(),
 		Reader:       mgr.GetAPIReader(),
@@ -128,14 +132,13 @@ func main() {
 		Discovery:    component.ClusterDiscovery{Client: disc},
 		Operator:     component.OperatorSettings{LocalRegistry: localRegistry},
 		ServerHealth: serverhealth.New(),
+		Janitor:      sweeper,
 	}
 	if err := reconciler.SetupWithManager(mgr); err != nil {
 		log.Error(err, "could not set up the controller")
 		os.Exit(1)
 	}
-	// Once no Stigmer remains, the janitor removes the cluster-level pieces
-	// this operator installed (internal/janitor).
-	if err := mgr.Add(janitor.Runnable(janitor.Direct{Reader: mgr.GetAPIReader(), Writer: mgr.GetClient()}, janitorEvery)); err != nil {
+	if err := mgr.Add(sweeper.Runnable()); err != nil {
 		log.Error(err, "could not add the janitor")
 		os.Exit(1)
 	}

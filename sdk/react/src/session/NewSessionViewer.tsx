@@ -15,7 +15,7 @@ import { useOrgIdForRef } from "../organization/useOrgRefs.js";
 import { useSessionPanel } from "./useSessionPanel.js";
 import { SessionPanelChip } from "./SessionPanelChip.js";
 import { AutoApproveIndicator } from "./AutoApproveIndicator.js";
-import { includesMyVaultByDefault, type SessionAudience } from "./audience.js";
+import { composerControls, includesMyVaultByDefault, type SessionAudience } from "./audience.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { agentHoursUsedUp, DEFAULT_MODELS_HUB_HREF, providerKeyRequired } from "../billing/refusals.js";
 import {
@@ -130,10 +130,11 @@ export interface NewSessionViewerProps {
    * pinned agent (when `initialAgentRef` is set) and hides the
    * plugin, skill, and vault pickers — for product-embedded
    * chat where the agent is configured upstream by the platform. The
-   * model selector, interaction mode, file uploads, and workspace
-   * picker remain; the harness selector is the `"integrator"`
-   * audience's only, so an end user's conversation runs the agent's
-   * own harness and no harness name shows beside the model.
+   * model selector, interaction mode, file uploads, workspace picker
+   * and run settings remain unless the host hides them; the harness
+   * selector is the `"integrator"` audience's only, so an end user's
+   * conversation runs the agent's own harness and no harness name
+   * shows beside the model.
    *
    * `"guest"` (anonymous visitor with a guest token) is pure chat: it
    * additionally hides the model/harness/mode pickers, file uploads,
@@ -179,6 +180,31 @@ export interface NewSessionViewerProps {
   readonly showInteractionModePicker?: boolean;
 
   /**
+   * Whether the composer offers the agent's folders and repositories. Same
+   * contract as {@link SessionViewerProps.enableWorkspace}: `false` hides
+   * the workspace picker, and a guest never has it.
+   * @default true
+   */
+  readonly enableWorkspace?: boolean;
+
+  /**
+   * Whether the composer takes files: attach, paste and drop. Same contract
+   * as {@link SessionViewerProps.enableFiles}: `false` hides the attach
+   * button and ignores a pasted or dropped file, and a guest never has them.
+   * @default true
+   */
+  readonly enableFiles?: boolean;
+
+  /**
+   * Whether the composer's configure menu offers the Run settings row. Same
+   * contract as {@link SessionViewerProps.showRunSettings}: `false` hides
+   * the row, the menu still opens while the agent needs the person's
+   * answers to its setup, and a guest never has the row.
+   * @default true
+   */
+  readonly showRunSettings?: boolean;
+
+  /**
    * Harness pre-selected for new sessions when the user has not made
    * an explicit choice yet. The user can still switch before starting
    * the session, and their explicit choice wins on subsequent visits.
@@ -200,6 +226,9 @@ export interface NewSessionViewerProps {
    * Agent to auto-select on mount (used for draft flows and the agent
    * detail page's "Start session"). The conversation starts on this
    * reference; a version it names is the version the session pins.
+   * Send waits for it, for every audience, and the line under the box says
+   * why (see {@link SessionComposerProps.initialAgentRef}): a first message
+   * never starts a conversation with the default assistant in its place.
    */
   readonly initialAgentRef?: ResourceRef;
   /**
@@ -219,6 +248,14 @@ export interface NewSessionViewerProps {
   readonly rememberPluginPicks?: boolean;
   /** Files to auto-attach on mount (used for edit flows). */
   readonly initialFiles?: File[];
+  /**
+   * Name the agent the message goes to beside Configure: its slug while it
+   * is read, its name once read. The console's launcher sets it, so Start
+   * session from an agent's page says which agent it keeps. Off for a
+   * curated chat and a guest's, whatever is passed.
+   * @default false
+   */
+  readonly nameAgent?: boolean;
   /**
    * The message the composer starts with, read once on mount like
    * `initialFiles`: written for the person, who may send it as it is or
@@ -357,6 +394,9 @@ export function NewSessionViewer({
   runConfig,
   showModelSelector = true,
   showInteractionModePicker,
+  enableWorkspace,
+  enableFiles,
+  showRunSettings,
   inspector,
   defaultHarness,
   accountDefaults,
@@ -364,6 +404,7 @@ export function NewSessionViewer({
   initialPluginRefs,
   rememberPluginPicks,
   initialFiles,
+  nameAgent = false,
   initialMessage,
   launch,
   firstQuestion = false,
@@ -467,15 +508,15 @@ export function NewSessionViewer({
   const keyUncheckedNote = noteKeyUnchecked ? <KeySavedUncheckedNote provider={keySaved.provider} /> : null;
   const onKeySaved =
     connectProvider === undefined ? undefined : () => setKeySaved({ org: hub.org, provider: connectProvider });
-  // An end user's launcher pinned to an agent never sends without it
-  // (stigmer#2748): Send waits while the pin resolves, and a pin that cannot
-  // resolve says so here, where the locked composer's own agent panel is
-  // never opened.
+  // A launcher opened for an agent never sends without it, for every
+  // audience: the composer holds Send until the flow has the agent, and says
+  // why (stigmer#2748, stigmer#3550). What is an end user's own is said
+  // here: a pinned agent that cannot be set up, in their words under the
+  // box (the locked composer's agent panel is never opened), and the
+  // developer's words to the host's onError and once to the console.
   const pinsAgent = audience === "endUser" && initialAgentRef != null;
-  const pinWaits = pinsAgent && flow.agentRef == null;
-  // Why the pin cannot resolve, by its cause: the end user's words under
-  // the box, the developer's to the host's onError and once to the console.
-  const setupFailure = useAgentSetupFailure(pinWaits ? pinError : null, org, initialAgentRef?.slug ?? "");
+  const pinUnresolved = pinsAgent && flow.agentRef == null;
+  const setupFailure = useAgentSetupFailure(pinUnresolved ? pinError : null, org, initialAgentRef?.slug ?? "");
   // The host's onError, read when a failure arrives: a new callback never
   // reports the same failure again.
   const onErrorRef = useRef(onError);
@@ -490,21 +531,26 @@ export function NewSessionViewer({
   // (stigmer#3481): a held Send says why, a refusal after the click only
   // tells the person to try again.
   const agentLoads = !isGuest && flow.agentRef != null && flow.isAgentLoading === true;
-  const sendBlockedReason = pinWaits
-    ? setupFailure !== null
-      ? setupFailure.endUserMessage
-      : AGENT_LOADING
+  const sendBlockedReason = setupFailure !== null
+    ? setupFailure.endUserMessage
     : agentLoads
       ? AGENT_LOADING
       : !showConnectPanel && shownMissing
       ? connectReason(shownReadiness.provider, shownModelName)
       : undefined;
+  // What the composer offers beside its box and Send: the audience's
+  // preset, from which the host's switches can only take away (the same
+  // rule as SessionViewer).
+  const controls = composerControls(audience, {
+    interactionModePicker: showInteractionModePicker,
+    modelSelector: showModelSelector,
+    workspace: enableWorkspace,
+    files: enableFiles,
+    runSettings: showRunSettings,
+  });
   // A pinned model makes the picker a dead control (the pin wins over any
-  // choice it could offer), so the pin forces it hidden; the guest strip
-  // and the host's explicit opt-out compose with it (the same rule as
-  // SessionViewer).
-  const modelSelectorVisible =
-    showModelSelector && !isGuest && runConfig?.modelName === undefined;
+  // choice it could offer), so the pin forces it hidden.
+  const modelSelectorVisible = controls.modelSelector && runConfig?.modelName === undefined;
   // Both curated audiences (endUser, guest) lock the agent and hide the
   // integrator pickers; guest adds its own restrictions below.
   const isCurated = audience !== "integrator";
@@ -586,10 +632,12 @@ export function NewSessionViewer({
   });
 
   // How the first turn runs, in the composer's configure menu. Never a
-  // guest's: the share policy owns a guest's run.
+  // guest's (the share policy owns a guest's run), nor offered where the
+  // host hides it.
+  const offersRunSettings = controls.runSettings;
   const runSettings = useMemo(
     () =>
-      isGuest
+      !offersRunSettings
         ? undefined
         : [
             runSettingsRow({
@@ -601,7 +649,7 @@ export function NewSessionViewer({
               curated: isCurated,
             }),
           ],
-    [isGuest, isCurated, flow.harness, flow.modelId, flow.autoApproveAll, flow.setAutoApproveAll],
+    [offersRunSettings, isCurated, flow.harness, flow.modelId, flow.autoApproveAll, flow.setAutoApproveAll],
   );
 
   // A refused first message stays in the launcher (his ruling of
@@ -632,7 +680,7 @@ export function NewSessionViewer({
       isSubmitting: flow.isSubmitting,
       org,
       // An agent without a computer takes no repositories or folders.
-      workspace: isGuest || !flow.agentHasComputer ? undefined : flow.workspace,
+      workspace: controls.workspace && flow.agentHasComputer ? flow.workspace : undefined,
       gitHubConnection: enableGitHub && !isGuest ? gitHubConnection : undefined,
       enableGitHub: enableGitHub && !isGuest,
       enableLocal: enableLocal && !isGuest,
@@ -657,6 +705,10 @@ export function NewSessionViewer({
       environmentDefaults: flow.environmentDefaults,
       initialFiles: isGuest ? undefined : initialFiles,
       lockAgent: isCurated && initialAgentRef != null,
+      // A launcher that asks names the agent the message goes to beside
+      // Configure (stigmer/stigmer#3666); an app's own chat, curated to its
+      // agent, and a guest's never do.
+      nameAgent: nameAgent && !isGuest && !isCurated,
       pluginRefs: isCurated ? undefined : flow.pluginRefs,
       onPluginRefsChange: isCurated ? undefined : flow.setPluginRefs,
       skillRefs: isCurated ? undefined : flow.skillRefs,
@@ -669,9 +721,9 @@ export function NewSessionViewer({
       onHarnessChange: flow.setHarness,
       interactionMode,
       onInteractionModeChange: setInteractionMode,
-      showInteractionModePicker: !isGuest && (showInteractionModePicker ?? true),
+      showInteractionModePicker: controls.interactionModePicker,
       showModelSelector: modelSelectorVisible,
-      enableFiles: !isGuest,
+      enableFiles: controls.files,
       defaultModelId: flow.modelId,
       agentRunDefaults: flow.agentRunDefaults,
       onModelChange: flow.setModelId,
@@ -699,8 +751,8 @@ export function NewSessionViewer({
         className={
           firstOpen
             ? // The first state is a reading-width column whose parts sit closer.
-              "stg:my-auto stg:w-full stg:max-w-[760px] stg:space-y-4"
-            : "stg:my-auto stg:w-full stg:max-w-2xl stg:space-y-6"
+              "stg:my-auto stg:w-full stg:max-w-[760px] stg:flex stg:flex-col stg:gap-4"
+            : "stg:my-auto stg:w-full stg:max-w-2xl stg:flex stg:flex-col stg:gap-6"
         }
       >
         {!isGuest && (hub.readinessLoading || firstWaits) ? (
@@ -844,7 +896,7 @@ export function NewSessionViewer({
             refusal reaches the host's onError. */}
         {flow.submitFailure !== null && providerKeyRequired(flow.submitFailure) !== null && (
           <Suspense fallback={null}>
-            <ProviderKeyNotice error={flow.submitFailure} modelsHubHref={modelsHubHref} />
+            <ProviderKeyNotice error={flow.submitFailure} modelsHubHref={modelsHubHref} audience={audience} />
           </Suspense>
         )}
         {flow.submitFailure !== null && agentHoursUsedUp(flow.submitFailure) !== null && (

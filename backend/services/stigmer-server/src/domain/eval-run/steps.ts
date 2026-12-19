@@ -24,9 +24,12 @@
  *   - on a plugin, its current version only (the with arm runs the plugin
  *     as installed now), stamped as the status's one plugin, compared;
  *   - whose cases run: the case sources the spec names (each a plugin a
- *     try loads, or an Eval of the agent's organization the caller may
- *     view, read at the version the reference names or its current one and
- *     stamped by digest), else the compared plugin's, else every attached
+ *     try loads, or the agent's own evals, which the caller must be able to
+ *     view, read at the version the source names or their current one and
+ *     stamped by digest, with whether the caller may also edit them, which
+ *     decides whether their cases' own tools are granted); with none named,
+ *     the agent's own evals at their current version when it has any the
+ *     caller may view, plus the compared plugin's, else every attached
  *     plugin's; the matrix plans two arms exactly when a plugin is compared
  *     and the ablation is not none.
  *
@@ -70,6 +73,7 @@ import type { EvalRunStatus } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
 
@@ -103,6 +107,7 @@ import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
 import { agentVersionBinding } from "../agent/versions.js";
 import { refuseClaudeWithoutComputer } from "../run/computer.js";
+import { evalOfAgent } from "../eval/agent-evals.js";
 import { evalVersionBinding } from "../eval/versions.js";
 import { loadPluginByReference } from "../plugin/versions.js";
 import { checkAllowTools } from "./allow-tools.js";
@@ -124,8 +129,9 @@ import {
   PLUGIN_NOT_SELECTED_REASON,
   evalRunActiveDeleteMessage,
   evalRunCaseGlobMessage,
-  evalRunEvalTwoVersionsMessage,
-  evalRunEvalVersionMessage,
+  EVAL_RUN_AGENT_EVALS_TWO_VERSIONS_MESSAGE,
+  EVAL_RUN_NO_AGENT_EVALS_MESSAGE,
+  evalRunAgentEvalsVersionMessage,
   evalRunNoCasesMessage,
   evalRunNotCurrentVersionMessage,
   evalRunOrgMismatchMessage,
@@ -133,7 +139,6 @@ import {
   evalRunTooLargeMessage,
   evalRunUnknownServerToolMessage,
   evalRunUnloadedCaseSourceMessage,
-  evalRunUnreadableEvalMessage,
 } from "./constants.js";
 import { evalRunListIndex } from "./list-index.js";
 import { caseGlobError, evalModelCatalogOf, matrixSpecOf, sizeOfMatrix } from "./matrix.js";
@@ -170,10 +175,12 @@ export interface LoadedPlugin {
   readonly compared: boolean;
 }
 
-/** One Eval whose cases run, at the version create stamps. */
+/** The agent's evals whose cases run, at the version create stamps. */
 export interface SelectedEval {
   readonly eval: Eval;
   readonly digest: string;
+  /** Whether the caller may edit the agent's evals, so their cases' own tools are granted (readAgentEvals). */
+  readonly caseToolsGranted: boolean;
 }
 
 /** What a create's tries load, and whose cases run (the module header). */
@@ -184,7 +191,7 @@ export interface EvaluatedLoad {
   readonly plugins: ReadonlyArray<LoadedPlugin>;
   /** The ids of the plugins whose cases run. */
   readonly selected: ReadonlySet<string>;
-  /** The Evals whose cases run, in the order the spec names them. */
+  /** The agent's evals when their cases run; at most one. */
   readonly evals: ReadonlyArray<SelectedEval>;
 }
 
@@ -365,6 +372,7 @@ function stashed<T>(ctx: RequestContext<typeof EvalRunSchema>, key: string, what
 export function newResolveEvalRunDefaultsStep(
   store: Store,
   authorizer: Authorizer,
+  logger: Logger,
 ): PipelineStep<typeof EvalRunSchema> {
   return {
     name: "ResolveEvalRunDefaults",
@@ -387,7 +395,7 @@ export function newResolveEvalRunDefaultsStep(
       const load =
         subject.kind === "plugin"
           ? await resolvePluginSubject(store, subject.row, spec)
-          : await resolveAgentSubject(store, authorizer, ctx, subject.row, spec);
+          : await resolveAgentSubject(store, authorizer, logger, ctx, subject.row, spec);
       const written = load.agentSpec === undefined ? undefined : await writtenServerNames(store, load.agentSpec, subject.org);
       const allowed = checkAllowTools(
         spec.allowTools,
@@ -440,11 +448,12 @@ async function resolvePluginSubject(store: Store, plugin: Plugin, spec: EvalRunS
  * version a turn would run (NOT_FOUND for one gone); the compared plugin,
  * when the agent does not attach it, read at its current version after
  * can_view on it; then whose cases run. An agent with nothing whose cases
- * could run (no plugin a try loads and no Eval named) is refused.
+ * could run (no plugin a try loads and no evals of its own) is refused.
  */
 async function resolveAgentSubject(
   store: Store,
   authorizer: Authorizer,
+  logger: Logger,
   ctx: RequestContext<typeof EvalRunSchema>,
   agent: Agent,
   spec: EvalRunSpec,
@@ -471,7 +480,7 @@ async function resolveAgentSubject(
     const compared = await readComparedPlugin(store, authorizer, ctx, spec.comparedPluginId);
     plugins.push({ plugin: compared, digest: compared.status?.digest ?? "", attached: false, compared: true });
   }
-  const { selected, evals } = await selectedSources(store, authorizer, ctx, spec, plugins, agentOrg);
+  const { selected, evals } = await selectedSources(store, authorizer, logger, ctx, spec, plugins, agent);
   if (plugins.length === 0 && evals.length === 0) {
     throw failedPreconditionError(EVAL_RUN_NO_CASE_SOURCES_MESSAGE);
   }
@@ -520,46 +529,53 @@ async function readComparedPlugin(
  * load: by the slug the caller sent; for one sent by id, by the slug its
  * row holds when the caller may view it, else by that id, so the refusal
  * tells nobody the slug, the id or the existence of a plugin they cannot
- * view). An Eval source is read and stamped (readEvalSource), once per
- * Eval; one Eval named at two versions is refused, since a run stamps one. With none named, the compared plugin, else every attached plugin.
+ * view). The agent's own evals are read and stamped once (readAgentEvals);
+ * named at two versions they are refused, since a run stamps one, and
+ * named on an agent with none the caller may view they are refused in one
+ * sentence that tells which of the two it was to nobody. With none named,
+ * the compared plugin's, else every attached plugin's, and the agent's own
+ * evals at their current version when it has any the caller may view.
  */
 async function selectedSources(
   store: Store,
   authorizer: Authorizer,
+  logger: Logger,
   ctx: RequestContext<typeof EvalRunSchema>,
   spec: EvalRunSpec,
   plugins: ReadonlyArray<LoadedPlugin>,
-  agentOrg: string,
+  agent: Agent,
 ): Promise<{ readonly selected: Set<string>; readonly evals: SelectedEval[] }> {
+  const agentOrg = agent.metadata?.org ?? "";
   if (spec.cases.length === 0) {
     const compared = plugins.find((entry) => entry.compared);
+    const own = await readAgentEvals(store, authorizer, logger, ctx, agent, "");
     return {
       selected: new Set((compared === undefined ? plugins : [compared]).map((entry) => entry.plugin.metadata?.id ?? "")),
-      evals: [],
+      evals: own === undefined ? [] : [own],
     };
   }
   const selected = new Set<string>();
-  const evals: SelectedEval[] = [];
+  let own: SelectedEval | undefined;
   for (const [index, source] of spec.cases.entries()) {
-    // NormalizeReferences has replaced a slug the caller sent with the id
-    // it resolves to; a refusal names the source as it was sent, so it
-    // tells nobody the id of a source they cannot view.
-    const sent = ctx.input.spec?.cases[index]?.source;
-    const sentSlug = sent !== undefined && sent.case === source.source.case ? (sent.value?.slug ?? "") : "";
-    if (source.source.case === "eval") {
-      const read = await readEvalSource(store, authorizer, ctx, source.source.value, agentOrg, sentSlug);
-      const earlier = evals.find((entry) => entry.eval.metadata?.id === read.eval.metadata?.id);
-      if (earlier === undefined) {
-        evals.push(read);
-      } else if (earlier.digest !== read.digest) {
-        // The caller may view this Eval (readEvalSource asked), so its slug may be named.
-        throw invalidArgumentError(evalRunEvalTwoVersionsMessage(read.eval.metadata?.slug || sentSlug));
+    if (source.source.case === "agentEvals") {
+      const read = await readAgentEvals(store, authorizer, logger, ctx, agent, source.source.value.version);
+      if (read === undefined) {
+        throw invalidArgumentError(EVAL_RUN_NO_AGENT_EVALS_MESSAGE);
       }
+      if (own !== undefined && own.digest !== read.digest) {
+        throw invalidArgumentError(EVAL_RUN_AGENT_EVALS_TWO_VERSIONS_MESSAGE);
+      }
+      own = read;
       continue;
     }
     if (source.source.case !== "plugin") {
       continue;
     }
+    // NormalizeReferences has replaced a slug the caller sent with the id
+    // it resolves to; a refusal names the source as it was sent, so it
+    // tells nobody the id of a source they cannot view.
+    const sent = ctx.input.spec?.cases[index]?.source;
+    const sentSlug = sent?.case === "plugin" ? sent.value.slug : "";
     const ref = source.source.value;
     const match = plugins.find((entry) => namesPlugin(ref, entry.plugin, agentOrg));
     if (match === undefined) {
@@ -567,61 +583,73 @@ async function selectedSources(
     }
     selected.add(match.plugin.metadata?.id ?? "");
   }
-  return { selected, evals };
+  return { selected, evals: own === undefined ? [] : [own] };
 }
 
 /**
- * An Eval case source: its current row first, which must be the agent's
- * organization's and one the caller may view (one refusal for an Eval
- * that is not there, is another organization's or is hidden from the
- * caller, so it reveals none of them); then the version the reference
- * names, a tag or a digest, or the current one, whose digest create
- * stamps; a version it does not hold is named with the Eval's slug, which
- * the caller may now see. The refusal names the Eval as the caller sent it
- * (`sentSlug`, else the id it sent), never the id its slug resolved to. A
- * server-composed request asks no question.
+ * The agent's own evals as a case source, or undefined when it has none
+ * the caller may view: its evals' current row first, then can_view on
+ * them; then whether the caller may edit them, which decides whether their
+ * cases' own tools are granted (a try runs with `auto_approve_all`, so the
+ * evals' write and shell tools reach only the tries of a person who could
+ * have changed them, never the tries of one who may only view them;
+ * try-run.ts caseGrants); then the version named, a tag or a digest, or
+ * the current one, whose digest create stamps; a version they do not hold
+ * is refused, naming it. A server-composed request asks no question and is
+ * granted the tools, as its entry-point request already passed.
  */
-async function readEvalSource(
+async function readAgentEvals(
   store: Store,
   authorizer: Authorizer,
+  logger: Logger,
   ctx: RequestContext<typeof EvalRunSchema>,
-  ref: ApiResourceReference,
-  agentOrg: string,
-  sentSlug: string,
-): Promise<SelectedEval> {
-  const name = sentSlug !== "" ? sentSlug : ref.slug !== "" ? ref.slug : ref.id;
-  const unreadable = (): ConnectError => invalidArgumentError(evalRunUnreadableEvalMessage(name));
-  const at = { ...ref, org: ref.org === "" ? agentOrg : ref.org };
-  const head = await evalOrUndefined(() => loadByReferenceWithVersion(store, evalVersionBinding, { ...at, version: "" }));
-  if (head === undefined || (head.metadata?.org ?? "") !== agentOrg) {
-    throw unreadable();
+  agent: Agent,
+  version: string,
+): Promise<SelectedEval | undefined> {
+  const head = await evalOfAgent(store, logger, agent.metadata?.id ?? "");
+  if (head === undefined) {
+    return undefined;
   }
+  let caseToolsGranted = true;
   if (!isServerComposedRequest(ctx.callerIdentity)) {
-    const decision = await evaluateAuthorizer(authorizer, ctx.callerIdentity, {
-      permission: IamPermission.can_view,
-      resourceKind: ApiResourceKind.eval,
-      resourceId: head.metadata?.id ?? "",
-    });
-    if (decision.kind === "unavailable") {
-      throw internalError(decision.cause, "failed to authorize an eval case source");
+    const ask = async (permission: IamPermission): Promise<boolean> => {
+      const decision = await evaluateAuthorizer(authorizer, ctx.callerIdentity, {
+        permission,
+        resourceKind: ApiResourceKind.eval,
+        resourceId: head.metadata?.id ?? "",
+      });
+      if (decision.kind === "unavailable") {
+        throw internalError(decision.cause, "failed to authorize the agent's evals");
+      }
+      return decision.kind === "allow";
+    };
+    if (!(await ask(IamPermission.can_view))) {
+      return undefined;
     }
-    if (decision.kind !== "allow") {
-      throw unreadable();
-    }
+    caseToolsGranted = await ask(IamPermission.can_edit);
   }
-  if (ref.version === "" || ref.version === "latest") {
-    return { eval: head, digest: head.status?.digest ?? "" };
+  if (version === "" || version === "latest") {
+    return { eval: head, digest: head.status?.digest ?? "", caseToolsGranted };
   }
-  const version = await evalOrUndefined(() =>
-    loadByReferenceWithVersion(store, evalVersionBinding, { ...at, id: head.metadata?.id ?? "", version: ref.version }),
+  const at = await evalOrUndefined(() =>
+    loadByReferenceWithVersion(
+      store,
+      evalVersionBinding,
+      create(ApiResourceReferenceSchema, {
+        kind: ApiResourceKind.eval,
+        org: head.metadata?.org ?? "",
+        id: head.metadata?.id ?? "",
+        version,
+      }),
+    ),
   );
-  if (version === undefined) {
-    throw invalidArgumentError(evalRunEvalVersionMessage(head.metadata?.slug || name, ref.version));
+  if (at === undefined) {
+    throw invalidArgumentError(evalRunAgentEvalsVersionMessage(version));
   }
-  return { eval: version, digest: version.status?.digest ?? "" };
+  return { eval: at, digest: at.status?.digest ?? "", caseToolsGranted };
 }
 
-/** An Eval read, or undefined when it or its version is not found. */
+/** An eval read, or undefined when it or its version is not found. */
 async function evalOrUndefined(read: () => Promise<Eval>): Promise<Eval | undefined> {
   try {
     return await read();
@@ -812,8 +840,8 @@ export function newPlanEvalRunStep(
         const evalId = entry.eval.metadata?.id ?? "";
         const stamp = create(EvalRunEvalSchema, {
           evalId,
-          evalSlug: entry.eval.metadata?.slug ?? "",
           evalDigest: entry.digest,
+          caseToolsGranted: entry.caseToolsGranted,
         });
         stampedEvals.push(stamp);
         let loaded;

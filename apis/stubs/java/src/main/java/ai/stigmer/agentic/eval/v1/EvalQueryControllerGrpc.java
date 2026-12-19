@@ -46,66 +46,35 @@ public final class EvalQueryControllerGrpc {
     return getGetMethod;
   }
 
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference,
-      ai.stigmer.agentic.eval.v1.Eval> getGetByReferenceMethod;
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef,
+      ai.stigmer.agentic.eval.v1.Eval> getGetByAgentMethod;
 
   @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "getByReference",
-      requestType = ai.stigmer.commons.apiresource.ApiResourceReference.class,
+      fullMethodName = SERVICE_NAME + '/' + "getByAgent",
+      requestType = ai.stigmer.agentic.eval.v1.AgentEvalsRef.class,
       responseType = ai.stigmer.agentic.eval.v1.Eval.class,
       methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference,
-      ai.stigmer.agentic.eval.v1.Eval> getGetByReferenceMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.agentic.eval.v1.Eval> getGetByReferenceMethod;
-    if ((getGetByReferenceMethod = EvalQueryControllerGrpc.getGetByReferenceMethod) == null) {
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef,
+      ai.stigmer.agentic.eval.v1.Eval> getGetByAgentMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef, ai.stigmer.agentic.eval.v1.Eval> getGetByAgentMethod;
+    if ((getGetByAgentMethod = EvalQueryControllerGrpc.getGetByAgentMethod) == null) {
       synchronized (EvalQueryControllerGrpc.class) {
-        if ((getGetByReferenceMethod = EvalQueryControllerGrpc.getGetByReferenceMethod) == null) {
-          EvalQueryControllerGrpc.getGetByReferenceMethod = getGetByReferenceMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
+        if ((getGetByAgentMethod = EvalQueryControllerGrpc.getGetByAgentMethod) == null) {
+          EvalQueryControllerGrpc.getGetByAgentMethod = getGetByAgentMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.AgentEvalsRef, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
               .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "getByReference"))
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "getByAgent"))
               .setSampledToLocalTracing(true)
               .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance()))
+                  ai.stigmer.agentic.eval.v1.AgentEvalsRef.getDefaultInstance()))
               .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
                   ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
-              .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("getByReference"))
+              .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("getByAgent"))
               .build();
         }
       }
     }
-    return getGetByReferenceMethod;
-  }
-
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalsRequest,
-      ai.stigmer.agentic.eval.v1.EvalList> getListMethod;
-
-  @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "list",
-      requestType = ai.stigmer.agentic.eval.v1.ListEvalsRequest.class,
-      responseType = ai.stigmer.agentic.eval.v1.EvalList.class,
-      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalsRequest,
-      ai.stigmer.agentic.eval.v1.EvalList> getListMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalsRequest, ai.stigmer.agentic.eval.v1.EvalList> getListMethod;
-    if ((getListMethod = EvalQueryControllerGrpc.getListMethod) == null) {
-      synchronized (EvalQueryControllerGrpc.class) {
-        if ((getListMethod = EvalQueryControllerGrpc.getListMethod) == null) {
-          EvalQueryControllerGrpc.getListMethod = getListMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.ListEvalsRequest, ai.stigmer.agentic.eval.v1.EvalList>newBuilder()
-              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "list"))
-              .setSampledToLocalTracing(true)
-              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.agentic.eval.v1.ListEvalsRequest.getDefaultInstance()))
-              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.agentic.eval.v1.EvalList.getDefaultInstance()))
-              .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("list"))
-              .build();
-        }
-      }
-    }
-    return getListMethod;
+    return getGetByAgentMethod;
   }
 
   private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalVersionsInput,
@@ -139,27 +108,27 @@ public final class EvalQueryControllerGrpc {
     return getListVersionsMethod;
   }
 
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference,
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef,
       ai.stigmer.agentic.eval.v1.EvalArchive> getDownloadMethod;
 
   @io.grpc.stub.annotations.RpcMethod(
       fullMethodName = SERVICE_NAME + '/' + "download",
-      requestType = ai.stigmer.commons.apiresource.ApiResourceReference.class,
+      requestType = ai.stigmer.agentic.eval.v1.AgentEvalsRef.class,
       responseType = ai.stigmer.agentic.eval.v1.EvalArchive.class,
       methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference,
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef,
       ai.stigmer.agentic.eval.v1.EvalArchive> getDownloadMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.agentic.eval.v1.EvalArchive> getDownloadMethod;
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef, ai.stigmer.agentic.eval.v1.EvalArchive> getDownloadMethod;
     if ((getDownloadMethod = EvalQueryControllerGrpc.getDownloadMethod) == null) {
       synchronized (EvalQueryControllerGrpc.class) {
         if ((getDownloadMethod = EvalQueryControllerGrpc.getDownloadMethod) == null) {
           EvalQueryControllerGrpc.getDownloadMethod = getDownloadMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.agentic.eval.v1.EvalArchive>newBuilder()
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.AgentEvalsRef, ai.stigmer.agentic.eval.v1.EvalArchive>newBuilder()
               .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
               .setFullMethodName(generateFullMethodName(SERVICE_NAME, "download"))
               .setSampledToLocalTracing(true)
               .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance()))
+                  ai.stigmer.agentic.eval.v1.AgentEvalsRef.getDefaultInstance()))
               .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
                   ai.stigmer.agentic.eval.v1.EvalArchive.getDefaultInstance()))
               .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("download"))
@@ -170,27 +139,27 @@ public final class EvalQueryControllerGrpc {
     return getDownloadMethod;
   }
 
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference,
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef,
       ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> getGetDownloadUrlMethod;
 
   @io.grpc.stub.annotations.RpcMethod(
       fullMethodName = SERVICE_NAME + '/' + "getDownloadUrl",
-      requestType = ai.stigmer.commons.apiresource.ApiResourceReference.class,
+      requestType = ai.stigmer.agentic.eval.v1.AgentEvalsRef.class,
       responseType = ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl.class,
       methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference,
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef,
       ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> getGetDownloadUrlMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> getGetDownloadUrlMethod;
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AgentEvalsRef, ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> getGetDownloadUrlMethod;
     if ((getGetDownloadUrlMethod = EvalQueryControllerGrpc.getGetDownloadUrlMethod) == null) {
       synchronized (EvalQueryControllerGrpc.class) {
         if ((getGetDownloadUrlMethod = EvalQueryControllerGrpc.getGetDownloadUrlMethod) == null) {
           EvalQueryControllerGrpc.getGetDownloadUrlMethod = getGetDownloadUrlMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl>newBuilder()
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.AgentEvalsRef, ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl>newBuilder()
               .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
               .setFullMethodName(generateFullMethodName(SERVICE_NAME, "getDownloadUrl"))
               .setSampledToLocalTracing(true)
               .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance()))
+                  ai.stigmer.agentic.eval.v1.AgentEvalsRef.getDefaultInstance()))
               .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
                   ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl.getDefaultInstance()))
               .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("getDownloadUrl"))
@@ -230,6 +199,37 @@ public final class EvalQueryControllerGrpc {
       }
     }
     return getBuildCaseFromRunMethod;
+  }
+
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest,
+      ai.stigmer.agentic.eval.v1.EvalCaseSourceList> getListCasesBySessionMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "listCasesBySession",
+      requestType = ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.class,
+      responseType = ai.stigmer.agentic.eval.v1.EvalCaseSourceList.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest,
+      ai.stigmer.agentic.eval.v1.EvalCaseSourceList> getListCasesBySessionMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest, ai.stigmer.agentic.eval.v1.EvalCaseSourceList> getListCasesBySessionMethod;
+    if ((getListCasesBySessionMethod = EvalQueryControllerGrpc.getListCasesBySessionMethod) == null) {
+      synchronized (EvalQueryControllerGrpc.class) {
+        if ((getListCasesBySessionMethod = EvalQueryControllerGrpc.getListCasesBySessionMethod) == null) {
+          EvalQueryControllerGrpc.getListCasesBySessionMethod = getListCasesBySessionMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest, ai.stigmer.agentic.eval.v1.EvalCaseSourceList>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "listCasesBySession"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.EvalCaseSourceList.getDefaultInstance()))
+              .setSchemaDescriptor(new EvalQueryControllerMethodDescriptorSupplier("listCasesBySession"))
+              .build();
+        }
+      }
+    }
+    return getListCasesBySessionMethod;
   }
 
   /**
@@ -300,7 +300,8 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get a single eval by ID.
+     * Get an agent's evals by their ID, as eval runs, runs and conversation
+     * cases name them.
      * </pre>
      */
     default void get(ai.stigmer.agentic.eval.v1.EvalId request,
@@ -310,34 +311,26 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get an eval by API resource reference, at a version.
-     * Version resolution (via ApiResourceReference.version field):
-     * - Empty/"latest" → Returns the current version
-     * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-     * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+     * Get an agent's evals at a version.
+     * Version resolution (AgentEvalsRef.version):
+     * - Empty/"latest" → the current version
+     * - Tag name (e.g. "stable") → the version holding this tag
+     * - SHA-256 digest (64 hex chars) → that exact immutable version
+     * NOT_FOUND when the agent has no evals yet, with the reason
+     * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+     * agent answers it so. A NOT_FOUND without that reason is an agent that
+     * is not there.
      * </pre>
      */
-    default void getByReference(ai.stigmer.commons.apiresource.ApiResourceReference request,
+    default void getByAgent(ai.stigmer.agentic.eval.v1.AgentEvalsRef request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetByReferenceMethod(), responseObserver);
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetByAgentMethod(), responseObserver);
     }
 
     /**
      * <pre>
-     * List an organization's evals, newest first.
-     * Returns the evals of the input org that the caller may view, one page at
-     * a time.
-     * </pre>
-     */
-    default void list(ai.stigmer.agentic.eval.v1.ListEvalsRequest request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalList> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getListMethod(), responseObserver);
-    }
-
-    /**
-     * <pre>
-     * List an eval's versions, newest first, each with its digest, tag,
-     * message and who pushed it.
+     * List the versions of an agent's evals, newest first, each with its
+     * digest, tag, message and who pushed it.
      * </pre>
      */
     default void listVersions(ai.stigmer.agentic.eval.v1.ListEvalVersionsInput request,
@@ -347,25 +340,25 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Download one version of an eval as the ZIP archive it was pushed as.
-     * The reference's version picks it as getByReference does; none is the
-     * current version. Larger archives ride getDownloadUrl.
+     * Download one version of an agent's evals as the ZIP archive it was
+     * pushed as: the reference's version picks it as getByAgent does. Larger
+     * archives ride getDownloadUrl.
      * </pre>
      */
-    default void download(ai.stigmer.commons.apiresource.ApiResourceReference request,
+    default void download(ai.stigmer.agentic.eval.v1.AgentEvalsRef request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchive> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getDownloadMethod(), responseObserver);
     }
 
     /**
      * <pre>
-     * Mint a URL for downloading one version of an eval over HTTP.
+     * Mint a URL for downloading one version of an agent's evals over HTTP.
      * Preferred over download for anything that might exceed the gRPC
      * message-size cap (10MB). The reference's version picks the version as
-     * getByReference does.
+     * getByAgent does.
      * </pre>
      */
-    default void getDownloadUrl(ai.stigmer.commons.apiresource.ApiResourceReference request,
+    default void getDownloadUrl(ai.stigmer.agentic.eval.v1.AgentEvalsRef request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetDownloadUrlMethod(), responseObserver);
     }
@@ -390,6 +383,21 @@ public final class EvalQueryControllerGrpc {
     default void buildCaseFromRun(ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseArchive> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getBuildCaseFromRunMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the newest eval run of it, so a conversation shows
+     * the test made from each answer. The cases are those the conversation's
+     * agent's evals hold.
+     * Lists at most 100 cases, and none when the caller may not view the
+     * agent's evals. Requires can_view on the session.
+     * </pre>
+     */
+    default void listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseSourceList> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getListCasesBySessionMethod(), responseObserver);
     }
   }
 
@@ -428,7 +436,8 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get a single eval by ID.
+     * Get an agent's evals by their ID, as eval runs, runs and conversation
+     * cases name them.
      * </pre>
      */
     public void get(ai.stigmer.agentic.eval.v1.EvalId request,
@@ -439,36 +448,27 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get an eval by API resource reference, at a version.
-     * Version resolution (via ApiResourceReference.version field):
-     * - Empty/"latest" → Returns the current version
-     * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-     * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+     * Get an agent's evals at a version.
+     * Version resolution (AgentEvalsRef.version):
+     * - Empty/"latest" → the current version
+     * - Tag name (e.g. "stable") → the version holding this tag
+     * - SHA-256 digest (64 hex chars) → that exact immutable version
+     * NOT_FOUND when the agent has no evals yet, with the reason
+     * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+     * agent answers it so. A NOT_FOUND without that reason is an agent that
+     * is not there.
      * </pre>
      */
-    public void getByReference(ai.stigmer.commons.apiresource.ApiResourceReference request,
+    public void getByAgent(ai.stigmer.agentic.eval.v1.AgentEvalsRef request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getGetByReferenceMethod(), getCallOptions()), request, responseObserver);
+          getChannel().newCall(getGetByAgentMethod(), getCallOptions()), request, responseObserver);
     }
 
     /**
      * <pre>
-     * List an organization's evals, newest first.
-     * Returns the evals of the input org that the caller may view, one page at
-     * a time.
-     * </pre>
-     */
-    public void list(ai.stigmer.agentic.eval.v1.ListEvalsRequest request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalList> responseObserver) {
-      io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getListMethod(), getCallOptions()), request, responseObserver);
-    }
-
-    /**
-     * <pre>
-     * List an eval's versions, newest first, each with its digest, tag,
-     * message and who pushed it.
+     * List the versions of an agent's evals, newest first, each with its
+     * digest, tag, message and who pushed it.
      * </pre>
      */
     public void listVersions(ai.stigmer.agentic.eval.v1.ListEvalVersionsInput request,
@@ -479,12 +479,12 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Download one version of an eval as the ZIP archive it was pushed as.
-     * The reference's version picks it as getByReference does; none is the
-     * current version. Larger archives ride getDownloadUrl.
+     * Download one version of an agent's evals as the ZIP archive it was
+     * pushed as: the reference's version picks it as getByAgent does. Larger
+     * archives ride getDownloadUrl.
      * </pre>
      */
-    public void download(ai.stigmer.commons.apiresource.ApiResourceReference request,
+    public void download(ai.stigmer.agentic.eval.v1.AgentEvalsRef request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchive> responseObserver) {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getDownloadMethod(), getCallOptions()), request, responseObserver);
@@ -492,13 +492,13 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Mint a URL for downloading one version of an eval over HTTP.
+     * Mint a URL for downloading one version of an agent's evals over HTTP.
      * Preferred over download for anything that might exceed the gRPC
      * message-size cap (10MB). The reference's version picks the version as
-     * getByReference does.
+     * getByAgent does.
      * </pre>
      */
-    public void getDownloadUrl(ai.stigmer.commons.apiresource.ApiResourceReference request,
+    public void getDownloadUrl(ai.stigmer.agentic.eval.v1.AgentEvalsRef request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> responseObserver) {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getGetDownloadUrlMethod(), getCallOptions()), request, responseObserver);
@@ -526,6 +526,22 @@ public final class EvalQueryControllerGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getBuildCaseFromRunMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the newest eval run of it, so a conversation shows
+     * the test made from each answer. The cases are those the conversation's
+     * agent's evals hold.
+     * Lists at most 100 cases, and none when the caller may not view the
+     * agent's evals. Requires can_view on the session.
+     * </pre>
+     */
+    public void listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseSourceList> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getListCasesBySessionMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -549,7 +565,8 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get a single eval by ID.
+     * Get an agent's evals by their ID, as eval runs, runs and conversation
+     * cases name them.
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.Eval get(ai.stigmer.agentic.eval.v1.EvalId request) throws io.grpc.StatusException {
@@ -559,34 +576,26 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get an eval by API resource reference, at a version.
-     * Version resolution (via ApiResourceReference.version field):
-     * - Empty/"latest" → Returns the current version
-     * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-     * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+     * Get an agent's evals at a version.
+     * Version resolution (AgentEvalsRef.version):
+     * - Empty/"latest" → the current version
+     * - Tag name (e.g. "stable") → the version holding this tag
+     * - SHA-256 digest (64 hex chars) → that exact immutable version
+     * NOT_FOUND when the agent has no evals yet, with the reason
+     * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+     * agent answers it so. A NOT_FOUND without that reason is an agent that
+     * is not there.
      * </pre>
      */
-    public ai.stigmer.agentic.eval.v1.Eval getByReference(ai.stigmer.commons.apiresource.ApiResourceReference request) throws io.grpc.StatusException {
+    public ai.stigmer.agentic.eval.v1.Eval getByAgent(ai.stigmer.agentic.eval.v1.AgentEvalsRef request) throws io.grpc.StatusException {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
-          getChannel(), getGetByReferenceMethod(), getCallOptions(), request);
+          getChannel(), getGetByAgentMethod(), getCallOptions(), request);
     }
 
     /**
      * <pre>
-     * List an organization's evals, newest first.
-     * Returns the evals of the input org that the caller may view, one page at
-     * a time.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.EvalList list(ai.stigmer.agentic.eval.v1.ListEvalsRequest request) throws io.grpc.StatusException {
-      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
-          getChannel(), getListMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * List an eval's versions, newest first, each with its digest, tag,
-     * message and who pushed it.
+     * List the versions of an agent's evals, newest first, each with its
+     * digest, tag, message and who pushed it.
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse listVersions(ai.stigmer.agentic.eval.v1.ListEvalVersionsInput request) throws io.grpc.StatusException {
@@ -596,25 +605,25 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Download one version of an eval as the ZIP archive it was pushed as.
-     * The reference's version picks it as getByReference does; none is the
-     * current version. Larger archives ride getDownloadUrl.
+     * Download one version of an agent's evals as the ZIP archive it was
+     * pushed as: the reference's version picks it as getByAgent does. Larger
+     * archives ride getDownloadUrl.
      * </pre>
      */
-    public ai.stigmer.agentic.eval.v1.EvalArchive download(ai.stigmer.commons.apiresource.ApiResourceReference request) throws io.grpc.StatusException {
+    public ai.stigmer.agentic.eval.v1.EvalArchive download(ai.stigmer.agentic.eval.v1.AgentEvalsRef request) throws io.grpc.StatusException {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getDownloadMethod(), getCallOptions(), request);
     }
 
     /**
      * <pre>
-     * Mint a URL for downloading one version of an eval over HTTP.
+     * Mint a URL for downloading one version of an agent's evals over HTTP.
      * Preferred over download for anything that might exceed the gRPC
      * message-size cap (10MB). The reference's version picks the version as
-     * getByReference does.
+     * getByAgent does.
      * </pre>
      */
-    public ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl getDownloadUrl(ai.stigmer.commons.apiresource.ApiResourceReference request) throws io.grpc.StatusException {
+    public ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl getDownloadUrl(ai.stigmer.agentic.eval.v1.AgentEvalsRef request) throws io.grpc.StatusException {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getGetDownloadUrlMethod(), getCallOptions(), request);
     }
@@ -640,6 +649,21 @@ public final class EvalQueryControllerGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getBuildCaseFromRunMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the newest eval run of it, so a conversation shows
+     * the test made from each answer. The cases are those the conversation's
+     * agent's evals hold.
+     * Lists at most 100 cases, and none when the caller may not view the
+     * agent's evals. Requires can_view on the session.
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSourceList listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getListCasesBySessionMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -663,7 +687,8 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get a single eval by ID.
+     * Get an agent's evals by their ID, as eval runs, runs and conversation
+     * cases name them.
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.Eval get(ai.stigmer.agentic.eval.v1.EvalId request) {
@@ -673,34 +698,26 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get an eval by API resource reference, at a version.
-     * Version resolution (via ApiResourceReference.version field):
-     * - Empty/"latest" → Returns the current version
-     * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-     * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+     * Get an agent's evals at a version.
+     * Version resolution (AgentEvalsRef.version):
+     * - Empty/"latest" → the current version
+     * - Tag name (e.g. "stable") → the version holding this tag
+     * - SHA-256 digest (64 hex chars) → that exact immutable version
+     * NOT_FOUND when the agent has no evals yet, with the reason
+     * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+     * agent answers it so. A NOT_FOUND without that reason is an agent that
+     * is not there.
      * </pre>
      */
-    public ai.stigmer.agentic.eval.v1.Eval getByReference(ai.stigmer.commons.apiresource.ApiResourceReference request) {
+    public ai.stigmer.agentic.eval.v1.Eval getByAgent(ai.stigmer.agentic.eval.v1.AgentEvalsRef request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getGetByReferenceMethod(), getCallOptions(), request);
+          getChannel(), getGetByAgentMethod(), getCallOptions(), request);
     }
 
     /**
      * <pre>
-     * List an organization's evals, newest first.
-     * Returns the evals of the input org that the caller may view, one page at
-     * a time.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.EvalList list(ai.stigmer.agentic.eval.v1.ListEvalsRequest request) {
-      return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getListMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * List an eval's versions, newest first, each with its digest, tag,
-     * message and who pushed it.
+     * List the versions of an agent's evals, newest first, each with its
+     * digest, tag, message and who pushed it.
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse listVersions(ai.stigmer.agentic.eval.v1.ListEvalVersionsInput request) {
@@ -710,25 +727,25 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Download one version of an eval as the ZIP archive it was pushed as.
-     * The reference's version picks it as getByReference does; none is the
-     * current version. Larger archives ride getDownloadUrl.
+     * Download one version of an agent's evals as the ZIP archive it was
+     * pushed as: the reference's version picks it as getByAgent does. Larger
+     * archives ride getDownloadUrl.
      * </pre>
      */
-    public ai.stigmer.agentic.eval.v1.EvalArchive download(ai.stigmer.commons.apiresource.ApiResourceReference request) {
+    public ai.stigmer.agentic.eval.v1.EvalArchive download(ai.stigmer.agentic.eval.v1.AgentEvalsRef request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getDownloadMethod(), getCallOptions(), request);
     }
 
     /**
      * <pre>
-     * Mint a URL for downloading one version of an eval over HTTP.
+     * Mint a URL for downloading one version of an agent's evals over HTTP.
      * Preferred over download for anything that might exceed the gRPC
      * message-size cap (10MB). The reference's version picks the version as
-     * getByReference does.
+     * getByAgent does.
      * </pre>
      */
-    public ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl getDownloadUrl(ai.stigmer.commons.apiresource.ApiResourceReference request) {
+    public ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl getDownloadUrl(ai.stigmer.agentic.eval.v1.AgentEvalsRef request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getGetDownloadUrlMethod(), getCallOptions(), request);
     }
@@ -754,6 +771,21 @@ public final class EvalQueryControllerGrpc {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getBuildCaseFromRunMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the newest eval run of it, so a conversation shows
+     * the test made from each answer. The cases are those the conversation's
+     * agent's evals hold.
+     * Lists at most 100 cases, and none when the caller may not view the
+     * agent's evals. Requires can_view on the session.
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.EvalCaseSourceList listCasesBySession(ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getListCasesBySessionMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -777,7 +809,8 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get a single eval by ID.
+     * Get an agent's evals by their ID, as eval runs, runs and conversation
+     * cases name them.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> get(
@@ -788,36 +821,27 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Get an eval by API resource reference, at a version.
-     * Version resolution (via ApiResourceReference.version field):
-     * - Empty/"latest" → Returns the current version
-     * - Tag name (e.g. "stable") → Resolves to the version holding this tag
-     * - SHA-256 digest (64 hex chars) → Returns the exact immutable version
+     * Get an agent's evals at a version.
+     * Version resolution (AgentEvalsRef.version):
+     * - Empty/"latest" → the current version
+     * - Tag name (e.g. "stable") → the version holding this tag
+     * - SHA-256 digest (64 hex chars) → that exact immutable version
+     * NOT_FOUND when the agent has no evals yet, with the reason
+     * AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+     * agent answers it so. A NOT_FOUND without that reason is an agent that
+     * is not there.
      * </pre>
      */
-    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> getByReference(
-        ai.stigmer.commons.apiresource.ApiResourceReference request) {
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> getByAgent(
+        ai.stigmer.agentic.eval.v1.AgentEvalsRef request) {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getGetByReferenceMethod(), getCallOptions()), request);
+          getChannel().newCall(getGetByAgentMethod(), getCallOptions()), request);
     }
 
     /**
      * <pre>
-     * List an organization's evals, newest first.
-     * Returns the evals of the input org that the caller may view, one page at
-     * a time.
-     * </pre>
-     */
-    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalList> list(
-        ai.stigmer.agentic.eval.v1.ListEvalsRequest request) {
-      return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getListMethod(), getCallOptions()), request);
-    }
-
-    /**
-     * <pre>
-     * List an eval's versions, newest first, each with its digest, tag,
-     * message and who pushed it.
+     * List the versions of an agent's evals, newest first, each with its
+     * digest, tag, message and who pushed it.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse> listVersions(
@@ -828,27 +852,27 @@ public final class EvalQueryControllerGrpc {
 
     /**
      * <pre>
-     * Download one version of an eval as the ZIP archive it was pushed as.
-     * The reference's version picks it as getByReference does; none is the
-     * current version. Larger archives ride getDownloadUrl.
+     * Download one version of an agent's evals as the ZIP archive it was
+     * pushed as: the reference's version picks it as getByAgent does. Larger
+     * archives ride getDownloadUrl.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalArchive> download(
-        ai.stigmer.commons.apiresource.ApiResourceReference request) {
+        ai.stigmer.agentic.eval.v1.AgentEvalsRef request) {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getDownloadMethod(), getCallOptions()), request);
     }
 
     /**
      * <pre>
-     * Mint a URL for downloading one version of an eval over HTTP.
+     * Mint a URL for downloading one version of an agent's evals over HTTP.
      * Preferred over download for anything that might exceed the gRPC
      * message-size cap (10MB). The reference's version picks the version as
-     * getByReference does.
+     * getByAgent does.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl> getDownloadUrl(
-        ai.stigmer.commons.apiresource.ApiResourceReference request) {
+        ai.stigmer.agentic.eval.v1.AgentEvalsRef request) {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getGetDownloadUrlMethod(), getCallOptions()), request);
     }
@@ -875,15 +899,31 @@ public final class EvalQueryControllerGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getBuildCaseFromRunMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * List the eval cases made from the answers in one conversation, newest
+     * first, each with the newest eval run of it, so a conversation shows
+     * the test made from each answer. The cases are those the conversation's
+     * agent's evals hold.
+     * Lists at most 100 cases, and none when the caller may not view the
+     * agent's evals. Requires can_view on the session.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalCaseSourceList> listCasesBySession(
+        ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getListCasesBySessionMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_GET = 0;
-  private static final int METHODID_GET_BY_REFERENCE = 1;
-  private static final int METHODID_LIST = 2;
-  private static final int METHODID_LIST_VERSIONS = 3;
-  private static final int METHODID_DOWNLOAD = 4;
-  private static final int METHODID_GET_DOWNLOAD_URL = 5;
-  private static final int METHODID_BUILD_CASE_FROM_RUN = 6;
+  private static final int METHODID_GET_BY_AGENT = 1;
+  private static final int METHODID_LIST_VERSIONS = 2;
+  private static final int METHODID_DOWNLOAD = 3;
+  private static final int METHODID_GET_DOWNLOAD_URL = 4;
+  private static final int METHODID_BUILD_CASE_FROM_RUN = 5;
+  private static final int METHODID_LIST_CASES_BY_SESSION = 6;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -906,29 +946,29 @@ public final class EvalQueryControllerGrpc {
           serviceImpl.get((ai.stigmer.agentic.eval.v1.EvalId) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
           break;
-        case METHODID_GET_BY_REFERENCE:
-          serviceImpl.getByReference((ai.stigmer.commons.apiresource.ApiResourceReference) request,
+        case METHODID_GET_BY_AGENT:
+          serviceImpl.getByAgent((ai.stigmer.agentic.eval.v1.AgentEvalsRef) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
-          break;
-        case METHODID_LIST:
-          serviceImpl.list((ai.stigmer.agentic.eval.v1.ListEvalsRequest) request,
-              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalList>) responseObserver);
           break;
         case METHODID_LIST_VERSIONS:
           serviceImpl.listVersions((ai.stigmer.agentic.eval.v1.ListEvalVersionsInput) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse>) responseObserver);
           break;
         case METHODID_DOWNLOAD:
-          serviceImpl.download((ai.stigmer.commons.apiresource.ApiResourceReference) request,
+          serviceImpl.download((ai.stigmer.agentic.eval.v1.AgentEvalsRef) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchive>) responseObserver);
           break;
         case METHODID_GET_DOWNLOAD_URL:
-          serviceImpl.getDownloadUrl((ai.stigmer.commons.apiresource.ApiResourceReference) request,
+          serviceImpl.getDownloadUrl((ai.stigmer.agentic.eval.v1.AgentEvalsRef) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl>) responseObserver);
           break;
         case METHODID_BUILD_CASE_FROM_RUN:
           serviceImpl.buildCaseFromRun((ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseArchive>) responseObserver);
+          break;
+        case METHODID_LIST_CASES_BY_SESSION:
+          serviceImpl.listCasesBySession((ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalCaseSourceList>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -956,19 +996,12 @@ public final class EvalQueryControllerGrpc {
               ai.stigmer.agentic.eval.v1.Eval>(
                 service, METHODID_GET)))
         .addMethod(
-          getGetByReferenceMethod(),
+          getGetByAgentMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
             new MethodHandlers<
-              ai.stigmer.commons.apiresource.ApiResourceReference,
+              ai.stigmer.agentic.eval.v1.AgentEvalsRef,
               ai.stigmer.agentic.eval.v1.Eval>(
-                service, METHODID_GET_BY_REFERENCE)))
-        .addMethod(
-          getListMethod(),
-          io.grpc.stub.ServerCalls.asyncUnaryCall(
-            new MethodHandlers<
-              ai.stigmer.agentic.eval.v1.ListEvalsRequest,
-              ai.stigmer.agentic.eval.v1.EvalList>(
-                service, METHODID_LIST)))
+                service, METHODID_GET_BY_AGENT)))
         .addMethod(
           getListVersionsMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
@@ -980,14 +1013,14 @@ public final class EvalQueryControllerGrpc {
           getDownloadMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
             new MethodHandlers<
-              ai.stigmer.commons.apiresource.ApiResourceReference,
+              ai.stigmer.agentic.eval.v1.AgentEvalsRef,
               ai.stigmer.agentic.eval.v1.EvalArchive>(
                 service, METHODID_DOWNLOAD)))
         .addMethod(
           getGetDownloadUrlMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
             new MethodHandlers<
-              ai.stigmer.commons.apiresource.ApiResourceReference,
+              ai.stigmer.agentic.eval.v1.AgentEvalsRef,
               ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl>(
                 service, METHODID_GET_DOWNLOAD_URL)))
         .addMethod(
@@ -997,6 +1030,13 @@ public final class EvalQueryControllerGrpc {
               ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest,
               ai.stigmer.agentic.eval.v1.EvalCaseArchive>(
                 service, METHODID_BUILD_CASE_FROM_RUN)))
+        .addMethod(
+          getListCasesBySessionMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest,
+              ai.stigmer.agentic.eval.v1.EvalCaseSourceList>(
+                service, METHODID_LIST_CASES_BY_SESSION)))
         .build();
   }
 
@@ -1046,12 +1086,12 @@ public final class EvalQueryControllerGrpc {
           serviceDescriptor = result = io.grpc.ServiceDescriptor.newBuilder(SERVICE_NAME)
               .setSchemaDescriptor(new EvalQueryControllerFileDescriptorSupplier())
               .addMethod(getGetMethod())
-              .addMethod(getGetByReferenceMethod())
-              .addMethod(getListMethod())
+              .addMethod(getGetByAgentMethod())
               .addMethod(getListVersionsMethod())
               .addMethod(getDownloadMethod())
               .addMethod(getGetDownloadUrlMethod())
               .addMethod(getBuildCaseFromRunMethod())
+              .addMethod(getListCasesBySessionMethod())
               .build();
         }
       }

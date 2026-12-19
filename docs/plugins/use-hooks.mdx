@@ -29,13 +29,15 @@ stigmer install claude-plugins-official/hookify
 The install output, and `stigmer validate -f` on a plugin folder, has a `Hooks`
 line that counts the plugin's hooks per event:
 
-```text
-Installs
-  Skills       1: writing-hookify-rules
-  MCP servers  none
-  Subagents    1: conversation-analyzer
-  Hooks        Claude Code format: PreToolUse 1, PostToolUse 1
-  Variables    none
+```text output="client-apps/cli/src/commands/__tests__/__goldens__/docs-use-hooks-validate.txt"
+…
+Installs:
+  Skills         1: writing-hookify-rules
+  MCP servers    none
+  Subagents      1: conversation-analyzer
+  Hooks          Claude Code format: PreToolUse 1, PostToolUse 1
+  Variables      none
+…
 ```
 
 The console's install preview shows the same line, whether you install from the
@@ -50,11 +52,13 @@ call** for `PreToolUse`), which tools it matches (**every tool** when it names
 none), and the exact command it runs, with its timeout and condition when it has
 them. For hookify that is two commands:
 
-```text
+```text held-by="test/visual/src/docs-examples.ts"
 Before a tool call  PreToolUse  on every tool
   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse.py"
+  timeout 10s
 After a tool call  PostToolUse  on every tool
   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/posttooluse.py"
+  timeout 10s
 ```
 
 A hook runs as code on every call it matches, in the workspace of whoever runs
@@ -67,6 +71,11 @@ hooks on tool calls only. So is any hook that is not a command (an HTTP or
 prompt hook), and a `hooks/` folder in a plugin that has only the open Agent
 Plugins manifest, which defines no hooks.
 
+<Screen
+  name="plugin-hooks"
+  alt="hookify's page, Hooks: Before a tool call (PreToolUse) and After a tool call (PostToolUse), each on every tool, each running its python3 script under ${CLAUDE_PLUGIN_ROOT}/hooks/ with a 10-second timeout; under Not run on Stigmer, its hooks on Stop and on UserPromptSubmit"
+/>
+
 ## Switch the hooks on
 
 A plugin's hooks guard nothing until an Agent or a conversation lists the
@@ -74,12 +83,19 @@ plugin. Listing it switches on the whole plugin: its hooks, with its Skills,
 agents and MCP servers.
 
 In the console, choose **Add to an agent** on the plugin's page, pick the Agent
-and choose **Add**. The plugin is added to the Agent's `plugins`, and the
-variables its hooks read come with it, declared by the plugin; a conversation on
-the Agent finds them in its vaults, and asks for a missing one before the first
-message. To try the hooks in one conversation first, choose **Start a chat** on
-the plugin's page, or run `stigmer run --plugin hookify`: a chat with the
-built-in assistant runs a listed plugin's hooks too.
+and choose **Add**. The dialog says the plugin was added:
+
+<Screen
+  name="plugin-added-to-agent"
+  alt="The Add hookify to an agent dialog after Add: Added hookify to variance-reporter, and Close"
+/>
+
+The plugin is added to the Agent's `plugins`, and the variables its hooks read
+come with it, declared by the plugin; a conversation on the Agent finds them in
+its vaults, and asks for a missing one before the first message. To try the
+hooks in one conversation first, choose **Start a chat** on the plugin's page,
+or run `stigmer run --plugin hookify`: a chat with the built-in assistant runs a
+listed plugin's hooks too.
 
 The Agent's page then lists the plugin in its **Plugins** section, which links
 to the plugin's page and every command its hooks run. To switch them off, edit
@@ -167,7 +183,7 @@ has the whole table.
 When the formatter changed the file, the Agent reads one line after the tool's
 result, so its next edit quotes the formatted text:
 
-```text
+```text output="plugins/__tests__/__goldens__/docs-use-hooks-format-note.txt"
 Prettier reformatted src/app.ts after this change (lines 12-18 now differ from what you wrote). Read those lines again before quoting them in another edit.
 ```
 

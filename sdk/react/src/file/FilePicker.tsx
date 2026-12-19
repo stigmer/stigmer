@@ -105,9 +105,9 @@ export function FilePicker({ org, value, onChange, disabled = false, className }
   );
 
   return (
-    <div className={cn("stg:space-y-3", className)} role="group" aria-label="Files">
+    <div className={cn("stg:flex stg:flex-col stg:gap-3", className)} role="group" aria-label="Files">
       {value.length > 0 && (
-        <ul role="list" aria-label="Chosen files" className={`${UNSTYLED_LIST} stg:space-y-1`}>
+        <ul role="list" aria-label="Chosen files" className={`${UNSTYLED_LIST} stg:flex stg:flex-col stg:gap-1`}>
           {value.map((id) => (
             <li
               key={id}

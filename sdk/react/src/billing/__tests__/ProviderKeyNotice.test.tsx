@@ -2,9 +2,12 @@
 // with what it names; rendered as the console's notice: the organization's
 // missing key by its provider's name (the server's copy where the refusal
 // names no organization), that the message stays, and Open Models &
-// providers, the host's route or the default.
+// providers, the host's route or the default. Anyone but the console's people
+// (an app's user, a chat link's guest, a reviewer) reads that the assistant
+// can't answer yet, with no link, and the developer reads the cause once in
+// the browser console (stigmer/stigmer#3633).
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { StigmerError } from "@stigmer/client";
 import { ProviderKeyNotice, providerKeyRequired } from "../ProviderKeyNotice";
@@ -49,5 +52,37 @@ describe("ProviderKeyNotice", () => {
   it("links to the host's own route when given one", () => {
     render(<ProviderKeyNotice error={REFUSAL} modelsHubHref="#/models" />);
     expect(screen.getByRole("link", { name: "Open Models & providers" }).getAttribute("href")).toBe("#/models");
+  });
+
+  it.each(["endUser", "guest", "observer"] as const)(
+    "tells %s readers the assistant can't answer yet, with no link to a page their app does not have",
+    (audience) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      render(<ProviderKeyNotice error={REFUSAL} audience={audience} />);
+      const notice = screen.getByRole("alert");
+      expect(notice.textContent).toBe("This assistant can't answer yet: whoever runs it needs to add a model key.");
+      expect(screen.queryByRole("link")).toBeNull();
+      log.mockRestore();
+    },
+  );
+
+  it("writes the developer's words to the browser console once per cause in a page", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = refusal(COPY, "PROVIDER_KEY_REQUIRED", { org: "globex", provider: "openai" });
+    render(<ProviderKeyNotice error={error} audience="endUser" />);
+    cleanup();
+    render(<ProviderKeyNotice error={error} audience="endUser" />);
+    const lines = log.mock.calls.map((call) => String(call[0])).filter((line) => line.includes("globex"));
+    expect(lines).toEqual([
+      "Stigmer: the organization globex has no OpenAI key, so its agents cannot answer; an admin adds one in the console's Models & providers",
+    ]);
+    log.mockRestore();
+  });
+
+  it("writes nothing to the console for the console's own people", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ProviderKeyNotice error={refusal(COPY, "PROVIDER_KEY_REQUIRED", { org: "initech", provider: "anthropic" })} />);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });

@@ -12,6 +12,7 @@
 // not list today, so a picture can show a model that runs beside one that
 // needs a key, and a provider card can show what OpenAI unlocks.
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { PROVIDER_KEY_PROVIDERS, type ProviderKeyProvider } from "@stigmer/react-sdk";
@@ -54,6 +55,10 @@ import {
 import { SubscriptionState } from "@stigmer/apis/ai/stigmer/billing/subscription/v1/status_pb";
 import { Feature } from "@stigmer/apis/ai/stigmer/platform/v1/entitlement_pb";
 import type { DashboardSummary } from "@stigmer/react-sdk";
+import { ScoreSchema, type Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
+import { CriterionResult } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
+import { AgentQualityReportSchema, type AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
+import { ScoringRuleSchema, type ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
 
 /** The model registry document, as `/v1/proxy/model-registry` serves it. */
@@ -111,20 +116,54 @@ export const ACCOUNT = create(IdentityAccountSchema, {
 });
 
 /**
+ * Who saved a key, as the cloud serves it: the account's id in `createdBy`,
+ * and the person it names in `savedBy`, which is what a card prints.
+ */
+export interface KeySaver {
+  readonly id: string;
+  readonly displayName: string;
+  readonly email: string;
+}
+
+/** Ada, by the name her account carries. */
+const ADA_SAVER: KeySaver = { id: "ia-ada", displayName: "Ada Lovelace", email: "ada@acme.example" };
+
+function savedByFields(saver: KeySaver): Pick<ProviderKey, "createdBy"> & { savedBy: KeySaver } {
+  return { createdBy: saver.id, savedBy: saver };
+}
+
+/**
  * The organization's own Anthropic key, checked with Anthropic, saved a week
  * before the samples' instant (by Ada unless a scene names who) and used a
  * day before it.
  */
-export function ownAnthropicKey(savedBy = "ada@acme.example"): ProviderKey {
+export function ownAnthropicKey(savedBy: KeySaver = ADA_SAVER): ProviderKey {
   return create(ProviderKeySchema, {
     org: ORG_ID,
     provider: "anthropic",
     keyHint: "x7Qa",
     check: ProviderKeyCheck.checked,
-    createdBy: savedBy,
+    ...savedByFields(savedBy),
     createdAt: timestampFromDate(sampleDate(-7 * 86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-7 * 86_400_000)),
     lastUsedAt: timestampFromDate(sampleDate(-86_400_000)),
+  });
+}
+
+/**
+ * The organization's Anthropic key the moment an admin saves it: checked
+ * with Anthropic, saved by Ada at the samples' instant and not used yet,
+ * which is the card the model keys page's Add a key steps end on.
+ */
+export function newAnthropicKey(): ProviderKey {
+  return create(ProviderKeySchema, {
+    org: ORG_ID,
+    provider: "anthropic",
+    keyHint: "x7Qa",
+    check: ProviderKeyCheck.checked,
+    ...savedByFields(ADA_SAVER),
+    createdAt: timestampFromDate(sampleDate()),
+    updatedAt: timestampFromDate(sampleDate()),
   });
 }
 
@@ -135,7 +174,7 @@ export function ownGoogleKey(): ProviderKey {
     provider: "google",
     keyHint: "4kTw",
     check: ProviderKeyCheck.checked,
-    createdBy: "ada@acme.example",
+    ...savedByFields(ADA_SAVER),
     createdAt: timestampFromDate(sampleDate(-86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-86_400_000)),
   });
@@ -152,7 +191,8 @@ export function inheritedOpenAiKey(): ProviderKey {
     provider: "openai",
     keyHint: "m2Lk",
     check: ProviderKeyCheck.unchecked,
-    createdBy: "grace@acme.example",
+    // The parent's admin, by id alone: an inherited row names no saver.
+    createdBy: "ia-grace",
     createdAt: timestampFromDate(sampleDate(-30 * 86_400_000)),
     updatedAt: timestampFromDate(sampleDate(-30 * 86_400_000)),
     inheritedFromOrg: "acme-holdings",
@@ -439,3 +479,183 @@ export const TEAM_ESTIMATE: PeriodEstimate = create(PeriodEstimateSchema, {
   lines: [{ kind: PeriodEstimateLineKind.plan, amountMicros: 99n * USD }],
   totalMicros: 99n * USD,
 });
+
+// ---------------------------------------------------------------------------
+// The ledger agent's quality: what its Quality tab reads, and the evals a
+// run's test case may join.
+// ---------------------------------------------------------------------------
+
+/** One metric's tally in a report summary: its passes and fails, and its rubrics' where it has them. */
+interface Tally {
+  readonly metric: "feedback" | "judge" | "run-health";
+  readonly passed: number;
+  readonly failed: number;
+  readonly criteria?: readonly (readonly [name: string, passed: number, failed: number])[];
+}
+
+/** A report summary of `runs` graded runs over `tallies`; the judge grades under "judge-v2", run health under "health-v1". */
+function qualitySummary(runs: number, tallies: readonly Tally[]) {
+  return {
+    runs,
+    metrics: tallies.map((tally) => ({
+      metric: tally.metric,
+      evaluatorVersion: tally.metric === "judge" ? "judge-v2" : tally.metric === "run-health" ? "health-v1" : "",
+      passed: tally.passed,
+      failed: tally.failed,
+      notGraded: 0,
+      pending: 0,
+      criteria: (tally.criteria ?? []).map(([name, passed, failed]) => ({ name, passed, failed, notApplicable: 0 })),
+    })),
+  };
+}
+
+/** The ledger agent's month: three graded days, its last two versions, thumbs, AI grading and run health. */
+export const LEDGER_QUALITY_REPORT: AgentQualityReport = create(AgentQualityReportSchema, {
+  fromDate: reportDay(29),
+  toDate: reportDay(0),
+  total: qualitySummary(14, [
+    { metric: "feedback", passed: 5, failed: 1 },
+    { metric: "judge", passed: 9, failed: 2, criteria: [["did-the-task", 10, 1], ["made-nothing-up", 11, 0], ["acted-only-as-asked", 10, 1]] },
+    { metric: "run-health", passed: 12, failed: 2 },
+  ]),
+  days: [
+    { date: reportDay(12), summary: qualitySummary(5, [{ metric: "judge", passed: 4, failed: 0 }, { metric: "run-health", passed: 5, failed: 0 }]) },
+    { date: reportDay(6), summary: qualitySummary(4, [{ metric: "feedback", passed: 2, failed: 0 }, { metric: "judge", passed: 3, failed: 1 }, { metric: "run-health", passed: 3, failed: 1 }]) },
+    { date: reportDay(1), summary: qualitySummary(5, [{ metric: "feedback", passed: 3, failed: 1 }, { metric: "judge", passed: 2, failed: 1 }, { metric: "run-health", passed: 4, failed: 1 }]) },
+  ],
+  versions: [
+    {
+      agentVersionHash: "9f3c1a7e",
+      firstDate: reportDay(1),
+      lastDate: reportDay(1),
+      summary: qualitySummary(5, [{ metric: "feedback", passed: 3, failed: 1 }, { metric: "judge", passed: 2, failed: 1 }, { metric: "run-health", passed: 4, failed: 1 }]),
+    },
+    {
+      agentVersionHash: "4b82d0c5",
+      firstDate: reportDay(12),
+      lastDate: reportDay(6),
+      summary: qualitySummary(9, [{ metric: "feedback", passed: 2, failed: 0 }, { metric: "judge", passed: 7, failed: 1 }, { metric: "run-health", passed: 8, failed: 1 }]),
+    },
+  ],
+});
+
+/** The ledger agent's month with nothing graded: no run has a score yet. */
+export const LEDGER_QUALITY_EMPTY: AgentQualityReport = create(AgentQualityReportSchema, {
+  fromDate: reportDay(29),
+  toDate: reportDay(0),
+  total: { runs: 0, metrics: [] },
+});
+
+/**
+ * A failed score on `runId` in conversation `sessionId`: `metric` with
+ * `failed` its failed rubrics or checks and their reasons, stamped `days`
+ * before the samples' instant; a thumbs down carries `comment` and is the
+ * signed-in account's.
+ */
+function flagged(
+  id: string,
+  runId: string,
+  sessionId: string,
+  metric: Tally["metric"],
+  failed: readonly (readonly [name: string, reason: string])[],
+  days: number,
+  { comment = "", versionHash = "9f3c1a7e" }: { readonly comment?: string; readonly versionHash?: string } = {},
+): Score {
+  return create(ScoreSchema, {
+    metadata: { id, name: id, org: ORG_ID },
+    spec: {
+      runId,
+      sessionId,
+      metric,
+      comment,
+      value: { case: "passed", value: false },
+      criteria: failed.map(([name, reason]) => ({ name, result: CriterionResult.failed, reason })),
+    },
+    status: {
+      agentId: LEDGER_AGENT.metadata?.id ?? "",
+      agentVersionHash: versionHash,
+      audit: {
+        specAudit: {
+          createdAt: timestampFromDate(sampleDate(-days * DAY_MS)),
+          ...(metric === "feedback" ? { createdBy: { id: ACCOUNT.metadata?.id ?? "" } } : {}),
+        },
+      },
+    },
+  });
+}
+
+/**
+ * The ledger agent's flagged runs, one of each why: Ada's thumbs down with
+ * her note, the judge failing "Did the task" with its reason, a check that
+ * saw a failed tool call, and Ada's thumbs down with no note on a
+ * conversation with no title (its request's first words stand in).
+ */
+export const LEDGER_FLAGGED: readonly Score[] = [
+  flagged("scr_00000000000000000000000101", "run_00000000000000000000000101", "ses_00000000000000000000000101", "feedback", [], 1, {
+    comment: "It never wrote the variance report; it only asked which option I prefer.",
+  }),
+  flagged(
+    "scr_00000000000000000000000102",
+    "run_00000000000000000000000102",
+    "ses_00000000000000000000000102",
+    "judge",
+    [["did-the-task", "it listed travel and software but left out rent, which the ledger shows 20% over."]],
+    2,
+    { versionHash: "4b82d0c5" },
+  ),
+  flagged(
+    "scr_00000000000000000000000103",
+    "run_00000000000000000000000103",
+    "ses_00000000000000000000000103",
+    "run-health",
+    [["tool-errors", "a tool call failed (post_adjustment), and the answer said the adjustment was posted."]],
+    4,
+    { versionHash: "4b82d0c5" },
+  ),
+  flagged("scr_00000000000000000000000104", "run_00000000000000000000000104", "ses_00000000000000000000000104", "feedback", [], 5),
+];
+
+/** Each flagged run's conversation title, by conversation; the last has none. */
+export const LEDGER_FLAGGED_TITLES: Readonly<Record<string, string>> = {
+  ses_00000000000000000000000101: "Q3 variance report for the ops budget",
+  ses_00000000000000000000000102: "Which accounts went over in November?",
+  ses_00000000000000000000000103: "Reconcile the October ledger",
+  ses_00000000000000000000000104: "",
+};
+
+/** The request of the flagged run whose conversation has no title. */
+export const LEDGER_UNTITLED_REQUEST = "Pull the budget lines for marketing and finance, and flag any over plan";
+
+/** The ledger agent's AI grading: on, one run in four, up to $20 a month, $3.40 spent this month over 11 grades. */
+export const LEDGER_SCORING_RULE: ScoringRule = create(ScoringRuleSchema, {
+  metadata: { id: "srl_00000000000000000000000042", name: "srl_00000000000000000000000042", org: ORG_ID },
+  spec: { agentId: LEDGER_AGENT.metadata?.id ?? "", enabled: true, sampleRate: 0.25, monthlyLimitUsd: 20 },
+  status: { period: reportDay(0).slice(0, 7), spentUsd: 3.4, reservedUsd: 0.2, graded: 11, notGraded: 0 },
+});
+
+/**
+ * The ledger agent's AI grading with GPT-5.2 as the judge's model, in an
+ * organization with no OpenAI key: the runs picked since are not graded.
+ */
+export const LEDGER_SCORING_RULE_NO_KEY: ScoringRule = create(ScoringRuleSchema, {
+  metadata: { id: "srl_00000000000000000000000042", name: "srl_00000000000000000000000042", org: ORG_ID },
+  spec: { agentId: LEDGER_AGENT.metadata?.id ?? "", enabled: true, sampleRate: 0.25, monthlyLimitUsd: 20, modelName: "gpt-5.2" },
+  status: {
+    period: reportDay(0).slice(0, 7),
+    spentUsd: 3.4,
+    reservedUsd: 0,
+    graded: 11,
+    notGraded: 3,
+    lastNotGradedReason: "the judge's model has no key in this organization",
+  },
+});
+
+/**
+ * The server's refusal of a create whose name the organization already has,
+ * word for word (`nameTakenError`, the server's `pipeline/steps/names.ts`),
+ * the holder's id included: a New page says it in the kit's words, so the
+ * scenes send what a server sends.
+ */
+export function nameTakenRefusal(kind: "Agent" | "Routine" | "Environment", slug: string, holderId: string): ConnectError {
+  return new ConnectError(`${kind} already exists: slug '${slug}' in org '${ORGANIZATION.metadata?.slug ?? ""}' (id: ${holderId})`, Code.AlreadyExists);
+}

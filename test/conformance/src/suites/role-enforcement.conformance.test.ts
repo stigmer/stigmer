@@ -14,8 +14,7 @@
 // model; a red on any lane is a divergence between editions, never a cell
 // to re-stage.
 //
-//   - Blueprints (agent, skill, plugin, eval — the visibility-axis
-//     kinds): owner and admin edit and delete both a private and an
+//   - Blueprints (agent, skill, plugin — the visibility-axis kinds): owner and admin edit and delete both a private and an
 //     org-visible row (`can_edit`/`can_delete` are the creator OR
 //     `admin from organization`); a member reads org-visible and is refused
 //     private (`can_view: viewer`, where org-visible derives
@@ -29,15 +28,15 @@
 //     existing row and NOT_FOUND on a missing id (the Authorizer's
 //     existence probe: a missing target is never dressed as a denial).
 //     A plugin is installed by push at its level, and its `can_edit` guards
-//     `updateVisibility` (a plugin has no update), as a skill's does. An
-//     eval is pushed under its slug at its level, and its edit is a push of
-//     a new version (`can_edit`, asked in the push's handler); a member
-//     creates one exactly as an agent (`can_create_eval` is
-//     `can_create_agent`).
-//   - An eval's download is a read: a member downloads an org-visible
-//     eval at its head and at an older digest, and is refused both, and
-//     its versions, once the eval is private; a viewer downloads an
-//     org-visible one; an outsider is refused.
+//     `updateVisibility` (a plugin has no update), as a skill's does.
+//   - An agent's evals follow the agent: whoever edits the agent (its
+//     owner, an admin) pushes them, and a member who only views it is
+//     refused the push; a member and a viewer of an org-visible agent read
+//     and download them at the head and at an older digest, and are
+//     refused both, and their versions, once the agent is private; an
+//     outsider is refused; and a child organization's viewer of an agent
+//     its parent shares is refused them, though they view the agent (a
+//     case copies the parent organization's conversations).
 //   - Agent creation by policy: a new organization lets its members create
 //     agents; a member owns the agent they create (edits and deletes it),
 //     may keep it private or share it with the organization, and may not
@@ -123,8 +122,8 @@ import { makeSlackChannelApp } from "../support/channelapps";
 import { makeOAuthApp } from "../support/oauthapps";
 import { makeSession } from "../support/sessions";
 import { makeSkillArtifact } from "../support/skills";
-import { digestOf, oneCaseEvalArchive } from "../support/evals";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import { agentEvalsAt, agentRefOfAgent, digestOf, oneCaseEvalArchive, pushAgentEvals } from "../support/evals";
+import { uniqueOrg } from "../support/naming";
 import {
   createTarget,
   enforcingLaneOf,
@@ -189,7 +188,7 @@ const ORG_VISIBLE = ApiResourceVisibility.visibility_org;
 // visibility, read, edited and deleted. `edit` is whatever mutation the
 // kind's `can_edit` guards — `update` where the kind has one,
 // `updateVisibility` for skills and plugins, which are pushed, never
-// updated, and a new version's push for an eval.
+// updated.
 interface BlueprintKind {
   readonly name: string;
   // Whether a member creates one while the organization's defaults stand:
@@ -272,37 +271,7 @@ const BLUEPRINT_KINDS: ReadonlyArray<BlueprintKind> = [
       }),
     delete: (using, id) => using.pluginCommand.delete({ value: id }),
   },
-  {
-    name: "eval",
-    membersCreate: true,
-    async create(using, org, visibility) {
-      const slug = uniqueName("role-eval");
-      const pushed = await using.evalCommand.push({
-        org,
-        slug,
-        artifact: oneCaseEvalArchive(`What does ${slug} cover?`),
-        visibility,
-      });
-      const id = pushed.metadata!.id;
-      EVAL_NAMES.set(id, { org, slug });
-      return id;
-    },
-    get: (using, id) => using.evalQuery.get({ value: id }),
-    edit: (using, id) => {
-      const named = EVAL_NAMES.get(id);
-      if (named === undefined) throw new Error(`no eval pushed with id ${id}`);
-      return using.evalCommand.push({
-        ...named,
-        artifact: oneCaseEvalArchive(`A new version, ${uniqueName("v")}.`),
-      });
-    },
-    delete: (using, id) => using.evalCommand.delete({ value: id }),
-  },
 ];
-
-// Where each eval a cell pushed lives: an eval's edit is a push, which
-// names the eval by its organization and slug, not its id.
-const EVAL_NAMES = new Map<string, { readonly org: string; readonly slug: string }>();
 
 // A row the founder creates and the arm's end deletes as the founder.
 async function seed(
@@ -430,49 +399,95 @@ describe("role enforcement — blueprints: who may read, edit, delete and create
   });
 });
 
-describe("role enforcement — evals: a download is a read", () => {
-  it("[rpc:EvalQueryController.download] [rpc:EvalQueryController.getDownloadUrl] [rpc:EvalQueryController.listVersions] [rpc:EvalCommandController.updateVisibility] a member downloads an org-visible eval at any version, and none once it is private; a viewer downloads it; an outsider never", async (ctx) => {
+describe("role enforcement — an agent's evals follow the agent", () => {
+  // An agent the founder creates at `visibility`, deleted (with its evals) at the arm's end.
+  async function foundersAgent(c: Cast, visibility: ApiResourceVisibility, org = c.org) {
+    const input = makeAgent({ org, name: uniqueName("role-evals-agent") });
+    input.metadata = { ...input.metadata, visibility };
+    const agent = await c.owner.agentCommand.create(input);
+    fixtures.defer(() => c.owner.agentCommand.delete({ value: agent.metadata!.id }).catch(() => undefined));
+    return agent;
+  }
+
+  it("[rpc:EvalCommandController.push] [rpc:EvalQueryController.getByAgent] [rpc:EvalQueryController.download] [rpc:EvalQueryController.getDownloadUrl] [rpc:EvalQueryController.listVersions] the agent's editors push its evals; a member and a viewer read and download them at any version while they see the agent, and none once it is private; an outsider never", async (ctx) => {
     const lane = laneOrSkip(ctx);
     const c = await castOf(lane);
-    const slug = uniqueName("role-eval-download");
+    const agent = await foundersAgent(c, ORG_VISIBLE);
     const v1 = oneCaseEvalArchive("First version.");
-    const pushed = await c.owner.evalCommand.push({ org: c.org, slug, artifact: v1, visibility: ORG_VISIBLE });
-    fixtures.defer(() => c.owner.evalCommand.delete({ value: pushed.metadata!.id }).catch(() => undefined));
-    await c.owner.evalCommand.push({ org: c.org, slug, artifact: oneCaseEvalArchive("Second version.") });
-    const head = { org: c.org, kind: ApiResourceKind.eval, slug };
-    const old = { ...head, version: digestOf(v1) };
+    await pushAgentEvals(c.owner, agent, v1);
+    const v2 = oneCaseEvalArchive("Second version.");
+    await pushAgentEvals(c.admin, agent, v2, { replaces: digestOf(v1) });
+    await expectGrpcCode(
+      () => pushAgentEvals(c.member, agent, oneCaseEvalArchive("A member's version."), { replaces: digestOf(v2) }),
+      Code.PermissionDenied,
+      "a member who only views the agent pushing its evals",
+    );
+    const head = agentEvalsAt(agent);
+    const old = agentEvalsAt(agent, digestOf(v1));
 
     const read = await c.member.evalQuery.download(old);
     expect(Buffer.from(read.artifact).equals(Buffer.from(v1)), "the member's copy of the older version").toBe(true);
-    await c.member.evalQuery.download(head);
+    expect((await c.member.evalQuery.getByAgent(head)).status?.digest).toBe(digestOf(v2));
     await c.viewer.evalQuery.download(head);
-    await expectGrpcCode(() => c.outsider.evalQuery.download(head), Code.PermissionDenied, "outsider download of an eval");
+    await expectGrpcCode(() => c.outsider.evalQuery.download(head), Code.PermissionDenied, "outsider download of an agent's evals");
 
-    await c.owner.evalCommand.updateVisibility({ resourceId: pushed.metadata!.id, visibility: PRIVATE });
+    await c.owner.agentCommand.updateVisibility({ resourceId: agent.metadata!.id, visibility: PRIVATE });
     await expectGrpcCodeWithin(
       () => c.member.evalQuery.download(head),
       Code.PermissionDenied,
-      "member download of a private eval's head",
+      "member download of a private agent's evals",
     );
     await expectGrpcCode(
       () => c.member.evalQuery.download(old),
       Code.PermissionDenied,
-      "member download of a private eval at a digest he once read",
+      "member download of a private agent's evals at a digest he once read",
     );
     if (target.capabilities.skillArtifactTransferLane) {
       await expectGrpcCode(
         () => c.member.evalQuery.getDownloadUrl(old),
         Code.PermissionDenied,
-        "member download URL of a private eval",
+        "member download URL of a private agent's evals",
       );
     }
     await expectGrpcCode(
-      () => c.member.evalQuery.listVersions({ org: c.org, slug }),
+      () => c.member.evalQuery.listVersions({ agent: agentRefOfAgent(agent) }),
       Code.PermissionDenied,
-      "member version history of a private eval",
+      "member version history of a private agent's evals",
     );
     const owners = await c.owner.evalQuery.download(old);
-    expect(Buffer.from(owners.artifact).equals(Buffer.from(v1)), "the owner still downloads it").toBe(true);
+    expect(Buffer.from(owners.artifact).equals(Buffer.from(v1)), "the owner still downloads them").toBe(true);
+  });
+
+  it("[rpc:EvalQueryController.getByAgent] [rpc:EvalQueryController.download] a child organization's viewer of an agent its parent shares views the agent and is refused its evals", async (ctx) => {
+    const lane = laneOrSkip(ctx);
+    const c = await castOf(lane);
+    const child = await c.owner.organizationCommand.create({
+      apiVersion: "tenancy.stigmer.ai/v1",
+      kind: "Organization",
+      metadata: { name: uniqueOrg() },
+      spec: { parentOrg: c.org, externalId: uniqueName("cust") },
+    });
+    const childOrg = child.metadata!.id;
+    fixtures.defer(() => c.owner.organizationCommand.delete({ value: childOrg }).then(() => undefined));
+    const agent = await foundersAgent(c, ApiResourceVisibility.visibility_child_orgs);
+    await pushAgentEvals(c.owner, agent, oneCaseEvalArchive("A parent's case."));
+    const childViewer = await lane.provisionIdentity();
+    await c.owner.grantCommand.create(organizationRole(await lane.accountIdOf(childViewer), "viewer", childOrg));
+
+    expect(
+      (await childViewer.agentQuery.get({ value: agent.metadata!.id })).metadata?.id,
+      "the child's viewer views the agent its parent shares",
+    ).toBe(agent.metadata!.id);
+    await expectGrpcCode(
+      () => childViewer.evalQuery.getByAgent(agentEvalsAt(agent)),
+      Code.PermissionDenied,
+      "a child organization's viewer reading the parent agent's evals",
+    );
+    await expectGrpcCode(
+      () => childViewer.evalQuery.download(agentEvalsAt(agent)),
+      Code.PermissionDenied,
+      "a child organization's viewer downloading the parent agent's evals",
+    );
   });
 });
 

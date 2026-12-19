@@ -237,6 +237,10 @@
       "promise": "A turn's changed and made files appear once in the conversation, and only someone who may decide sees Undo."
     },
     {
+      "id": "KIT-15",
+      "promise": "No text or control sits on its box's border, and nothing is drawn over other text."
+    },
+    {
       "id": "CON-01",
       "promise": "The console never offers an act the server refuses.",
       "pending": [

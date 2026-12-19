@@ -12,7 +12,7 @@ public interface EvalRunEvalOrBuilder extends
 
   /**
    * <pre>
-   * The Eval's ID and slug.
+   * ID of the agent's evals.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -21,7 +21,7 @@ public interface EvalRunEvalOrBuilder extends
   java.lang.String getEvalId();
   /**
    * <pre>
-   * The Eval's ID and slug.
+   * ID of the agent's evals.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -31,21 +31,9 @@ public interface EvalRunEvalOrBuilder extends
       getEvalIdBytes();
 
   /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The evalSlug.
-   */
-  java.lang.String getEvalSlug();
-  /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The bytes for evalSlug.
-   */
-  com.google.protobuf.ByteString
-      getEvalSlugBytes();
-
-  /**
    * <pre>
-   * The Eval version (archive digest) every try runs: the one the case
-   * source named, or the current one when the eval run was created.
+   * The version (archive digest) every try runs: the one the case source
+   * named, or the current one when the eval run was created.
    * </pre>
    *
    * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -54,8 +42,8 @@ public interface EvalRunEvalOrBuilder extends
   java.lang.String getEvalDigest();
   /**
    * <pre>
-   * The Eval version (archive digest) every try runs: the one the case
-   * source named, or the current one when the eval run was created.
+   * The version (archive digest) every try runs: the one the case source
+   * named, or the current one when the eval run was created.
    * </pre>
    *
    * <code>string eval_digest = 3 [json_name = "evalDigest"];</code>
@@ -66,8 +54,8 @@ public interface EvalRunEvalOrBuilder extends
 
   /**
    * <pre>
-   * Why none of the Eval's cases run, as in "no eval cases at this
-   * version"; empty when its cases run.
+   * Why none of the cases run, as in "no eval cases at this version";
+   * empty when they run.
    * </pre>
    *
    * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -76,8 +64,8 @@ public interface EvalRunEvalOrBuilder extends
   java.lang.String getNotRunReason();
   /**
    * <pre>
-   * Why none of the Eval's cases run, as in "no eval cases at this
-   * version"; empty when its cases run.
+   * Why none of the cases run, as in "no eval cases at this version";
+   * empty when they run.
    * </pre>
    *
    * <code>string not_run_reason = 4 [json_name = "notRunReason"];</code>
@@ -88,7 +76,7 @@ public interface EvalRunEvalOrBuilder extends
 
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -97,7 +85,7 @@ public interface EvalRunEvalOrBuilder extends
       getCasesList();
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -105,7 +93,7 @@ public interface EvalRunEvalOrBuilder extends
   ai.stigmer.agentic.evalrun.v1.EvalRunCase getCases(int index);
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -113,7 +101,7 @@ public interface EvalRunEvalOrBuilder extends
   int getCasesCount();
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -122,7 +110,7 @@ public interface EvalRunEvalOrBuilder extends
       getCasesOrBuilderList();
   /**
    * <pre>
-   * The Eval's cases, in directory order, each with its results.
+   * The cases, in directory order, each with its results.
    * </pre>
    *
    * <code>repeated .ai.stigmer.agentic.evalrun.v1.EvalRunCase cases = 5 [json_name = "cases"];</code>
@@ -132,7 +120,7 @@ public interface EvalRunEvalOrBuilder extends
 
   /**
    * <pre>
-   * This Eval's totals.
+   * The totals of the agent's own cases.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -141,7 +129,7 @@ public interface EvalRunEvalOrBuilder extends
   boolean hasAggregates();
   /**
    * <pre>
-   * This Eval's totals.
+   * The totals of the agent's own cases.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
@@ -150,10 +138,25 @@ public interface EvalRunEvalOrBuilder extends
   ai.stigmer.agentic.evalrun.v1.EvalRunAggregates getAggregates();
   /**
    * <pre>
-   * This Eval's totals.
+   * The totals of the agent's own cases.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.evalrun.v1.EvalRunAggregates aggregates = 6 [json_name = "aggregates"];</code>
    */
   ai.stigmer.agentic.evalrun.v1.EvalRunAggregatesOrBuilder getAggregatesOrBuilder();
+
+  /**
+   * <pre>
+   * Whether the cases are granted every built-in tool their own
+   * allowed_tools lists: true when the eval run's creator may edit the
+   * agent, so a case's tools reach only the tries of a person who could
+   * have changed them. False, a case is granted only its read-only tools,
+   * as a plugin's case is, and the rest come from allow_tools; each case's
+   * notes say which.
+   * </pre>
+   *
+   * <code>bool case_tools_granted = 7 [json_name = "caseToolsGranted"];</code>
+   * @return The caseToolsGranted.
+   */
+  boolean getCaseToolsGranted();
 }

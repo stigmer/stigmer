@@ -138,7 +138,9 @@
  * tool moved elsewhere, a value that cannot be opened or a renewal the
  * provider refuses (SignInRenewalError) refuses with FAILED_PRECONDITION
  * naming the key, its declarer and the vault, and saying to fix it and
- * recover; any other fault during renewal is INTERNAL. The values are
+ * recover; the refused renewal also carries the reason
+ * SIGN_IN_NOT_RENEWED, which a tools listing's runner answers as a refused
+ * login (stigmer/stigmer#3571). Any other fault during renewal is INTERNAL. The values are
  * answered grouped by declarer: the agent's, each subagent's by its name,
  * each tool's with the URL the fetch read (a plugin's tool read at the
  * archive the run planned, an agent's at the agent version the run
@@ -284,6 +286,15 @@ export class SignInRenewalError extends Error {
     this.name = "SignInRenewalError";
   }
 }
+
+/**
+ * The reason a fetch refused for a sign-in that could not be renewed
+ * carries, documented on VaultValueController.fetchValues: every
+ * SignInRenewalError (no refresh token, the provider's refusal, a login
+ * removed while it was renewed), each fixed by signing in again. No
+ * metadata.
+ */
+export const SIGN_IN_NOT_RENEWED_REASON = "SIGN_IN_NOT_RENEWED";
 
 /** Renews a sign-in's token when it has expired; implemented by the sign-in slice. */
 export interface SignInFreshener {
@@ -1825,6 +1836,7 @@ export function newVaultResolver(deps: VaultResolverDeps): VaultResolver {
       if (error instanceof SignInRenewalError) {
         throw failedPreconditionError(
           `the sign-in for ${entry.entry} in ${label} could not be renewed: ${error.message}. Sign in again, then ${retry}`,
+          { reason: SIGN_IN_NOT_RENEWED_REASON },
         );
       }
       throw internalError(error, `failed to renew the sign-in for ${entry.entry} in ${label}`);

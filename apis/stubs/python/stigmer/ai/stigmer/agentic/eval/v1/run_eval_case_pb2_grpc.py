@@ -8,8 +8,8 @@ from ai.stigmer.agentic.eval.v1 import run_eval_case_pb2 as ai_dot_stigmer_dot_a
 
 class RunEvalCaseControllerStub(object):
     """RunEvalCaseController is a runner's door to the eval case its run tries:
-    it hands the turn a link to the archive of the Eval version the run's
-    case names, signed for the runner's address.
+    it hands the turn the archive of the evals version the run's case names,
+    as a link signed for the runner's address or inline.
     """
 
     def __init__(self, channel):
@@ -23,17 +23,31 @@ class RunEvalCaseControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_run__eval__case__pb2.GetRunEvalCaseArchiveInput.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchiveDownloadUrl.FromString,
                 _registered_method=True)
+        self.getArchive = channel.unary_unary(
+                '/ai.stigmer.agentic.eval.v1.RunEvalCaseController/getArchive',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_run__eval__case__pb2.GetRunEvalCaseArchiveInput.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchive.FromString,
+                _registered_method=True)
 
 
 class RunEvalCaseControllerServicer(object):
     """RunEvalCaseController is a runner's door to the eval case its run tries:
-    it hands the turn a link to the archive of the Eval version the run's
-    case names, signed for the runner's address.
+    it hands the turn the archive of the evals version the run's case names,
+    as a link signed for the runner's address or inline.
     """
 
     def getArchiveDownloadUrl(self, request, context):
         """A link to the archive of the Eval version a run's case names, valid
         for an hour.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def getArchive(self, request, context):
+        """The archive of the Eval version a run's case names, inline: for a
+        server with no transfer lane, where getArchiveDownloadUrl answers
+        FAILED_PRECONDITION.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -47,6 +61,11 @@ def add_RunEvalCaseControllerServicer_to_server(servicer, server):
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_run__eval__case__pb2.GetRunEvalCaseArchiveInput.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchiveDownloadUrl.SerializeToString,
             ),
+            'getArchive': grpc.unary_unary_rpc_method_handler(
+                    servicer.getArchive,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_run__eval__case__pb2.GetRunEvalCaseArchiveInput.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchive.SerializeToString,
+            ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
             'ai.stigmer.agentic.eval.v1.RunEvalCaseController', rpc_method_handlers)
@@ -57,8 +76,8 @@ def add_RunEvalCaseControllerServicer_to_server(servicer, server):
  # This class is part of an EXPERIMENTAL API.
 class RunEvalCaseController(object):
     """RunEvalCaseController is a runner's door to the eval case its run tries:
-    it hands the turn a link to the archive of the Eval version the run's
-    case names, signed for the runner's address.
+    it hands the turn the archive of the evals version the run's case names,
+    as a link signed for the runner's address or inline.
     """
 
     @staticmethod
@@ -78,6 +97,33 @@ class RunEvalCaseController(object):
             '/ai.stigmer.agentic.eval.v1.RunEvalCaseController/getArchiveDownloadUrl',
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_run__eval__case__pb2.GetRunEvalCaseArchiveInput.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchiveDownloadUrl.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def getArchive(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.eval.v1.RunEvalCaseController/getArchive',
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_run__eval__case__pb2.GetRunEvalCaseArchiveInput.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchive.FromString,
             options,
             channel_credentials,
             insecure,

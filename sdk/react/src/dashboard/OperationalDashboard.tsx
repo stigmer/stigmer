@@ -116,7 +116,7 @@ export const OperationalDashboard = memo(function OperationalDashboard({
     <SectionHeadingLevelContext.Provider value={2}>
     <section
       aria-label="Platform dashboard"
-      className={cn("stg:space-y-6", className)}
+      className={cn("stg:flex stg:flex-col stg:gap-6", className)}
     >
       {summaryError && <ErrorMessage error={summaryError} title="Couldn't load this week's figures." retry={refetch} />}
       {showsJourney && firstStepLinks && (

@@ -9,6 +9,8 @@ import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EnvironmentSchema, type Environment } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
+import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalVersionEntrySchema, type EvalVersionEntry } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/spec_pb";
 import { RoutineSchema, type Routine } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
 import { RunSchema, type Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -310,3 +312,43 @@ export const pluginVault: Vault = create(VaultSchema, {
     secrets: { RUNBOOKS_KEY: {} },
   },
 });
+
+/** The variance reporter's evals at their current version: three cases, one not run yet, and a case the push could not read. */
+export const agentEvals: Eval = create(EvalSchema, {
+  metadata: {
+    id: "evs_01jkkkkkkkkkkkkkkkkkkkkkkk",
+    org: ACME_ID,
+    slug: "agt-01jbbbbbbbbbbbbbbbbbbbbbbb-evals",
+    version: { id: "5e4c".padEnd(64, "0"), message: "Cover the quarter-end close" },
+  },
+  spec: { tag: "stable", agentId: agent.metadata!.id },
+  status: {
+    digest: "5e4c".padEnd(64, "0"),
+    caseCount: 3,
+    cases: [
+      { caseName: "over-budget", path: "over-budget", caseTags: ["smoke"] },
+      { caseName: "quarter-close", path: "close/quarter-close", caseTags: ["smoke", "close"] },
+      { caseName: "currency-mix", path: "currency-mix", unsupported: "a grader of type python" },
+    ],
+    findings: [{ kind: "eval-case-invalid", path: "broken", message: "broken: the case has no graders" }],
+    mockServers: ["ledger"],
+  },
+});
+
+/** The evals' history, newest first: the current version, then the first push. */
+export const agentEvalVersions: EvalVersionEntry[] = [
+  create(EvalVersionEntrySchema, {
+    digest: "5e4c".padEnd(64, "0"),
+    pushedAt: timestampFromDate(new Date(at(-60))),
+    pushedBy: { displayName: "Priya Raman" },
+    tag: "stable",
+    isCurrent: true,
+    message: "Cover the quarter-end close",
+  }),
+  create(EvalVersionEntrySchema, {
+    digest: "91ab".padEnd(64, "0"),
+    pushedAt: timestampFromDate(new Date(at(-1440))),
+    pushedBy: { email: "ops@acme.example" },
+    message: "First cases",
+  }),
+];

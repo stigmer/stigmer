@@ -4,7 +4,7 @@
 // in the client's words, the agent's plan with each step under its item, a
 // helper's work, the files a turn changed and made, the agent's asks,
 // calls of the app's own tools, and the agent version each turn ran. The guide "Build a chat from the hooks"
-// (docs/sdk/react-core/build-a-chat.mdx) quotes it in runs, the visual
+// (docs/sdk/react-core/index.mdx) quotes it in runs, the visual
 // suite draws it (its `from-hooks` scenes), and its own tests render it
 // (`__tests__/Chat.test.tsx`), so the guide's code is the code that draws on the page.
 // The package's typecheck compiles it.

@@ -18,7 +18,7 @@ import { useArtifactDownloadUrl } from "@stigmer/react-core";
 import { useArtifactDownload } from "./useArtifactDownload.js";
 import { useToolOutputContent } from "./useToolOutputContent.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
-import { STEP_INSET } from "../internal/thread-card/index.js";
+import { STEP_INSET, boxRoomOf } from "../internal/thread-card/index.js";
 
 /** Props for {@link McpToolDetail}. */
 export interface McpToolDetailProps {
@@ -62,28 +62,46 @@ export function McpToolDetail({ toolUse, className }: McpToolDetailProps) {
       ? parsedResult
       : null;
 
+  const fields = Object.keys(toolUse.input).length > 0 || shortResult !== null;
+  const fieldsBox = fields && mcpArgsAreOneBox(toolUse.input, shortResult ?? undefined);
+  const offloaded = toolUse.fullOutput !== undefined && toolUse.fullOutput.storageKey !== "";
+  const failed = !offloaded && toolUse.result?.isError === true && result !== "";
+  const answer = !offloaded && !failed && result !== "" && shortResult === null;
+  // A box first or last keeps the browser's 12px margin as the root's own,
+  // where a block parent collapses it as before; between parts the 12px gap
+  // is that room, so a part's own goes.
+  const roomTop = fieldsBox || (!fields && failed);
+  const roomBottom = failed || (fieldsBox && !offloaded && !answer);
+
   return (
-    <div className={cn("stg:space-y-3 stg:text-xs", className)}>
+    <div
+      {...boxRoomOf(roomTop, roomBottom)}
+      className={cn(
+        "stg:flex stg:flex-col stg:gap-3 stg:text-xs stg:[&>[data-box-room]]:my-0",
+        roomTop && "stg:mt-3",
+        roomBottom && "stg:mb-3",
+        className,
+      )}
+    >
       {/* The app, the tool and the time are on the step's own line; the body
           is the call's fields, and a short answer as the last of them. */}
-      {(Object.keys(toolUse.input).length > 0 || shortResult !== null) && (
-        <McpArgsView args={toolUse.input} result={shortResult ?? undefined} />
-      )}
+      {fields && <McpArgsView args={toolUse.input} result={shortResult ?? undefined} />}
 
-      {toolUse.fullOutput !== undefined && toolUse.fullOutput.storageKey !== "" ? (
+      {offloaded ? (
         <McpOffloadedOutputView
           fullOutput={toolUse.fullOutput}
           preview={view.type === "outputRef" ? view.preview : ""}
         />
-      ) : toolUse.result?.isError === true && result !== "" ? (
+      ) : failed ? (
         // A failed call's answer is an error, said as one, never laid out as
         // the tool's fields.
-        // The step's line already says it couldn't; the box says why.
-        <pre role="alert" className={cn(STEP_INSET, "stg:whitespace-pre-wrap stg:break-words")}>
+        // The step's line already says it couldn't; the box says why. Its
+        // room is the root's.
+        <pre role="alert" className={cn(STEP_INSET, "stg:m-0 stg:whitespace-pre-wrap stg:break-words")}>
           {result}
         </pre>
       ) : (
-        result && shortResult === null && <McpResultView result={result} />
+        answer && <McpResultView result={result} />
       )}
     </div>
   );
@@ -115,10 +133,13 @@ function McpOffloadedOutputView({
   readonly preview: string;
 }) {
   return (
-    <div className="stg:space-y-1">
-      <span className="stg:font-medium stg:text-muted-foreground">Result</span>
+    <div className="stg:flex stg:flex-col stg:gap-1">
+      <span className="stg:self-start stg:font-medium stg:text-muted-foreground">Result</span>
       {fullOutput.isImage ? (
-        <McpOffloadedImage storageKey={fullOutput.storageKey} />
+        // A block around the link keeps the image on its line, as before.
+        <div>
+          <McpOffloadedImage storageKey={fullOutput.storageKey} />
+        </div>
       ) : (
         <McpOffloadedText fullOutput={fullOutput} preview={preview} />
       )}
@@ -179,14 +200,14 @@ function McpOffloadedText({
   const size = Number(fullOutput.sizeBytes);
   const sizeSuffix = size ? ` (${formatBytes(size)})` : "";
   const previewClass = "stg:max-h-80 stg:overflow-auto stg:rounded-md stg:border stg:border-border stg:bg-muted-subtle stg:p-2 stg:text-foreground";
-  const linkClass = "stg:inline-block stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring";
+  const linkClass = "stg:inline-block stg:self-start stg:text-xs stg:font-medium stg:text-primary stg:underline-offset-2 stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring";
 
   return (
-    <div className="stg:space-y-1">
+    <div className="stg:flex stg:flex-col stg:gap-1">
       {!expanded ? (
         <>
           {preview && (
-            <CollapsiblePre content={preview} className={previewClass} />
+            <CollapsiblePre content={preview} className={previewClass} toggleClassName="stg:mt-0" />
           )}
           {/* eslint-disable-next-line stigmer/no-handrolled-button -- the session viewer's own output controls, which passed as built; their redraw is #3251 */}
           <button type="button" onClick={() => setExpanded(true)} className={linkClass}>
@@ -198,8 +219,8 @@ function McpOffloadedText({
       ) : error ? (
         <p className="stg:text-xs stg:text-destructive">Couldn&apos;t load full output. Try again.</p>
       ) : content !== null ? (
-        <div className="stg:space-y-1">
-          <CollapsiblePre content={content} className={previewClass} />
+        <div className="stg:flex stg:flex-col stg:gap-1">
+          <CollapsiblePre content={content} className={previewClass} toggleClassName="stg:mt-0" />
           {isTruncated && (
             <button
               type="button"
@@ -282,27 +303,17 @@ export interface McpArgsViewProps {
 export function McpArgsView({ args, result }: McpArgsViewProps) {
   const entries = Object.entries(redactSecretArgs(args));
   if (entries.length === 0 && result === undefined) return null;
-
-  const scalars: [string, string][] = [];
-  const complex: [string, unknown][] = [];
-
-  for (const [key, value] of entries) {
-    if (isScalar(value)) {
-      scalars.push([key, String(value)]);
-    } else if (Array.isArray(value) && value.every(isScalar)) {
-      // A list of words reads as one line ("bug, rounding").
-      scalars.push([key, value.map(String).join(", ")]);
-    } else {
-      complex.push([key, value]);
-    }
-  }
+  const { scalars, complex } = splitArgs(entries);
 
   return (
-    <div className="stg:space-y-2">
+    // The box alone keeps the browser's 12px <dl> margin as the root's: a
+    // block parent collapses it as before, the kit's stacks read it from
+    // `data-box-room`.
+    <div {...boxRoomOf(complex.length === 0, complex.length === 0)} className={cn("stg:flex stg:flex-col stg:gap-2", complex.length === 0 && "stg:my-3")}>
       {(scalars.length > 0 || result !== undefined) && (
         // The step's one box, in the sans: the app's keys muted, their
         // values at the foreground (the drawing's `.kv`).
-        <dl className="stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-lg stg:border stg:border-border-muted stg:bg-muted-faint stg:px-3 stg:py-2 stg:text-xs">
+        <dl className="stg:m-0 stg:grid stg:grid-cols-[auto_minmax(0,1fr)] stg:gap-x-3 stg:gap-y-1 stg:rounded-lg stg:border stg:border-border-muted stg:bg-muted-faint stg:px-3 stg:py-2 stg:text-xs">
           {scalars.map(([key, value]) => (
             <ScalarRow key={key} label={key} value={value} />
           ))}
@@ -319,6 +330,35 @@ export function McpArgsView({ args, result }: McpArgsViewProps) {
       ))}
     </div>
   );
+}
+
+/** The fields that read as one line (scalars, lists of words) and those that keep a JSON block. */
+function splitArgs(entries: readonly [string, unknown][]): { scalars: [string, string][]; complex: [string, unknown][] } {
+  const scalars: [string, string][] = [];
+  const complex: [string, unknown][] = [];
+  for (const [key, value] of entries) {
+    if (isScalar(value)) {
+      scalars.push([key, String(value)]);
+    } else if (Array.isArray(value) && value.every(isScalar)) {
+      // A list of words reads as one line ("bug, rounding").
+      scalars.push([key, value.map(String).join(", ")]);
+    } else {
+      complex.push([key, value]);
+    }
+  }
+  return { scalars, complex };
+}
+
+/**
+ * Whether {@link McpArgsView} draws `args` (and `result`) as its one fields
+ * box and nothing else, the box whose room its root keeps.
+ *
+ * @internal Not part of the public API.
+ */
+export function mcpArgsAreOneBox(args: Record<string, unknown>, result?: string): boolean {
+  const entries = Object.entries(redactSecretArgs(args));
+  if (entries.length === 0 && result === undefined) return false;
+  return splitArgs(entries).complex.length === 0;
 }
 
 function ScalarRow({ label, value }: { label: string; value: string }) {
@@ -349,9 +389,9 @@ function McpResultView({ result }: { result: string }) {
   const parsed = parseMcpResult(result);
 
   return (
-    <div className="stg:space-y-1">
-      <span className="stg:text-muted-foreground">result</span>
-      <CollapsiblePre content={parsed} className={cn(STEP_INSET, "stg:max-h-80 stg:overflow-auto stg:whitespace-pre-wrap stg:break-words")} />
+    <div className="stg:flex stg:flex-col stg:gap-1">
+      <span className="stg:self-start stg:text-muted-foreground">result</span>
+      <CollapsiblePre content={parsed} className={cn(STEP_INSET, "stg:max-h-80 stg:overflow-auto stg:whitespace-pre-wrap stg:break-words")} toggleClassName="stg:mt-0" />
     </div>
   );
 }

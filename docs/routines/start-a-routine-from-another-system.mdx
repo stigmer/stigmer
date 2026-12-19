@@ -29,13 +29,26 @@ find in #on-call."
 Every routine's **API** tab shows the call below with the routine's own address
 and ID, and the setup steps your role allows.
 
+<Screen
+  name="routine-api-call"
+  alt="The API tab of triage-new-alerts: Start a run with the curl call to https://api.stigmer.ai naming the routine's ID rtn_01j9z3k8f2q4m6n7p8r9s0t1v2 and the note Sentry alert SEN-4521 fired, then Who may call it with Create a service account and Give it Participant"
+/>
+
 ## Create a service account for the caller
 
 An Organization admin does this. A service account gives the tool an account of
 its own, so the setup keeps working when the person who made it leaves.
 
 From the routine's **API** tab, click **Create a service account**, name it
-`alerting`, keep **Viewer**, and copy the key it shows once. Or, from the CLI:
+`alerting`, keep **Viewer**, name its first key `alerting-tool`, and copy the
+key it shows once.
+
+<Screen
+  name="routine-service-account-key"
+  alt="The Create a service account dialog after its key step: API key created: alerting-tool, the warning to copy it now because it will not be shown again, the key, and Copy"
+/>
+
+Or, from the CLI:
 
 ```bash
 stigmer service-account create alerting --role viewer
@@ -53,6 +66,11 @@ Only the person who created the routine can do this, because a Participant's
 starts act as them. On the routine, open **Manage access** (or **Give it
 Participant** on the **API** tab), choose the `alerting` service account, and
 give it **Participant**.
+
+<Screen
+  name="routine-participant"
+  alt="Manage access on triage-new-alerts: two with access, Ada Lovelace as Owner and alerting as Participant"
+/>
 
 A Participant starts the routine and reads its conversations, and changes
 nothing about it.
@@ -79,8 +97,14 @@ or the reason no run started.
 
 ## Check what it did
 
-The routine's **History** tab lists the call as **Manual**, started by
-`alerting`. From the CLI:
+The routine's **History** tab lists the call, started by `alerting`:
+
+<Screen
+  name="routine-history-call"
+  alt="The History tab of triage-new-alerts: one start, its outcome Started, started by alerting"
+/>
+
+From the CLI:
 
 ```bash
 stigmer routine fires triage-new-alerts

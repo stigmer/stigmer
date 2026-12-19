@@ -538,6 +538,7 @@ export function newCredentialBinding(
       // organization the person belongs to.
       const kept = new Set<string>();
       const ordered = [...ids];
+      // Stryker disable next-line EqualityOperator: at start === length the batch is empty and keeps nothing, so one more pass changes no answer and no read
       for (let start = 0; start < ordered.length; start += NARROW_BATCH) {
         const batch = ordered.slice(start, start + NARROW_BATCH);
         const verdicts = await Promise.all(
@@ -658,6 +659,7 @@ export function bindListReadScope(
     }
     const ordered = [...ids];
     const live = new Set<string>();
+    // Stryker disable next-line EqualityOperator: at start === length the batch is empty and keeps nothing, so one more pass changes no answer and no read
     for (let start = 0; start < ordered.length; start += NARROW_BATCH) {
       const batch = ordered.slice(start, start + NARROW_BATCH);
       const answers = await Promise.all(

@@ -6,7 +6,9 @@
 // instructions cut, schedules in words), each view's branches, `hideOrg`
 // on every view, the generic view's Created and Updated, `renderGet`'s
 // dispatch (a plugin's view reading My vault in the plugin's organization,
-// and saying nothing it could not read), and that `get` loads the views
+// an agent's evals' view reading their agent and versions by the agent id
+// they carry, each saying nothing it could not read), the evals' view
+// naming the current version beside an older one, and that `get` loads the views
 // lazily. Inputs are the fixed
 // protos in views/__fixtures__; nothing reads the clock.
 
@@ -15,6 +17,8 @@ import { create, type DescMessage, type Message } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EnvironmentSchema } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/spec_pb";
 import { RoutineSchema } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -62,6 +66,7 @@ const ALL: ReadonlyArray<[name: string, kind: ApiResourceKind, schema: DescMessa
   ["routine", ApiResourceKind.routine, RoutineSchema, fixtures.routine],
   ["environment", ApiResourceKind.environment, EnvironmentSchema, fixtures.environment],
   ["plugin", ApiResourceKind.plugin, PluginSchema, fixtures.plugin],
+  ["eval", ApiResourceKind.eval, EvalSchema, fixtures.agentEvals],
 ];
 
 describe("CLI-09 the registry sweep: every kind get serves has a view or is named generic", () => {
@@ -656,6 +661,47 @@ describe("CLI-09 renderGet: json and yaml whole, a designed view for its kinds, 
     expect(out).not.toContain("Signed in");
   });
 
+  it("draws an agent's evals with their agent and newest versions, read by the agent id they carry", async () => {
+    const asked: string[] = [];
+    const evalClient = {
+      agent: {
+        get: async (id: string) => {
+          asked.push(`agent ${id}`);
+          return fixtures.agent;
+        },
+      },
+      eval: {
+        listVersions: async (input: { agent: { id: string }; pageSize: number }) => {
+          asked.push(`versions ${input.agent.id} ${input.pageSize}`);
+          return { entries: fixtures.agentEvalVersions, nextPageToken: "" };
+        },
+      },
+    } as unknown as Stigmer;
+    const out = await renderGet(evalClient, ApiResourceKind.eval, EvalSchema, fixtures.agentEvals, "table", { hideOrg: true });
+    const agentId = fixtures.agent.metadata!.id;
+    expect(asked.sort()).toEqual([`agent ${agentId}`, `versions ${agentId} 20`]);
+    expect(out.split("\n")[1]).toBe("Variance Reporter's evals  variance-reporter");
+    expect(out).toContain("5e4c00000000 (current)");
+    expect(out).not.toContain("The newest 20 versions are shown.");
+  });
+
+  it("names an agent's evals by the agent id they carry, with no versions, when neither can be read", async () => {
+    const failing = {
+      agent: { get: async () => Promise.reject(new Error("denied")) },
+      eval: { listVersions: async () => Promise.reject(new Error("denied")) },
+    } as unknown as Stigmer;
+    const out = await renderGet(failing, ApiResourceKind.eval, EvalSchema, fixtures.agentEvals, "table");
+    expect(out.split("\n")[1]).toBe(`${fixtures.agent.metadata!.id}'s evals`);
+    expect(out).not.toContain("Versions");
+  });
+
+  it("reads nothing beside evals that carry no agent", async () => {
+    const untouched = {} as unknown as Stigmer;
+    const orphan = create(EvalSchema, { metadata: fixtures.agentEvals.metadata, status: fixtures.agentEvals.status });
+    const out = await renderGet(untouched, ApiResourceKind.eval, EvalSchema, orphan, "table");
+    expect(out).not.toContain("Versions");
+  });
+
   it("reads the terminal's width on a terminal and none piped", () => {
     expect(terminalWidth({ isTTY: true, columns: 80 })).toBe(80);
     expect(terminalWidth({ isTTY: true, columns: 0 })).toBeUndefined();
@@ -677,5 +723,22 @@ describe("the plugin view's name sentence", () => {
   it("names the tool prefix as tool names write it, a dotted name's dot as an underscore", () => {
     expect(renameSentence("acme.tools")).toContain("(mcp__plugin_acme_tools_…)");
     expect(renameSentence("linear")).toContain("(mcp__plugin_linear_…)");
+  });
+});
+
+describe("the evals view's current version", () => {
+  const versions = {
+    entries: fixtures.agentEvalVersions.map((entry) => json(EvalVersionEntrySchema, entry)),
+    more: false,
+  };
+
+  it("names the current version beside an older one shown, and not beside the current one", () => {
+    const older = create(EvalSchema, {
+      metadata: { id: "evs_1", version: { id: "91ab".padEnd(64, "0"), message: "First cases" } },
+      spec: { agentId: fixtures.agent.metadata!.id },
+      status: { digest: "91ab".padEnd(64, "0"), caseCount: 1 },
+    });
+    expect(draw(ApiResourceKind.eval, EvalSchema, older, { evalVersions: versions })).toMatch(/^ {2}Current: {2}5e4c00000000$/m);
+    expect(draw(ApiResourceKind.eval, EvalSchema, fixtures.agentEvals, { evalVersions: versions })).not.toContain("Current:");
   });
 });

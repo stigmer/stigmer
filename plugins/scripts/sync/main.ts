@@ -5,7 +5,7 @@
  * One verb: make the tree agree with `vendor.json`. With `--from-audit`,
  * first rewrite `vendor.json` from an audit's verdicts (the audit's sources
  * at the commits it read, one row per `vendor` verdict that is not struck,
- * the strikes carried forward plus any `--strike`). Then, for each source,
+ * new or not, the strikes carried forward plus any `--strike`). Then, for each source,
  * check the repository out at its pinned commit (one shallow fetch; `git`
  * is the only network), copy every row's folder over ours byte for byte
  * after proving the source digests to what the row pins,
@@ -21,13 +21,13 @@
  * malformed pin file) throws before anything is copied.
  */
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import type { AuditRun } from "../audit/report.js";
-import { CATALOGUE_ROOT, digestOfFolder, pluginFolders } from "../lib/catalogue-tree.js";
+import { CATALOGUE_ROOT, digestOfFolder, NOT_PLUGIN_DIRS, pluginFolders } from "../lib/catalogue-tree.js";
 import { checkoutTree } from "../lib/git-tree.js";
 import { EMPTY_VENDOR_PINS, readVendorPins, renderVendorPins, VENDOR_PINS_FILE, type VendorPins, type VendorStrike } from "../lib/vendor-pins.js";
 import { readMarketplaceHead, renderMarketplace } from "./marketplace.js";
@@ -50,18 +50,23 @@ async function main(): Promise<void> {
   const pinsPath = join(CATALOGUE_ROOT, VENDOR_PINS_FILE);
   const previous = existsSync(pinsPath) ? readVendorPins(pinsPath) : EMPTY_VENDOR_PINS;
 
+  const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
+  const ours = new Set(previous.plugins.map((row) => row.name));
+  const authored = new Set([...onDisk].filter((name) => !ours.has(name)));
+  // Lower-cased: a plugin `notice` beside the file `NOTICE` is one path on a case-insensitive disk.
+  const reserved = new Set([...NOT_PLUGIN_DIRS, ...readdirSync(CATALOGUE_ROOT)].filter((name) => !ours.has(name) && !authored.has(name)).map((name) => name.toLowerCase()));
+
   let next: VendorPins = previous;
   if (values["from-audit"] !== undefined) {
     const audit = JSON.parse(readFileSync(values["from-audit"], "utf8")) as AuditRun;
     if (!Array.isArray(audit.catalogues) || !Array.isArray(audit.verdicts?.entries)) throw new Error(`${values["from-audit"]} is not an audit.json (no catalogues or verdicts)`);
-    const proposed = pinsFromAudit(audit, previous, values.strike.map(parseStrike));
+    const proposed = pinsFromAudit(audit, previous, { strikes: values.strike.map(parseStrike), authored, reserved });
     next = proposed.pins;
     for (const skipped of proposed.skipped) progress(`  left out ${skipped.source}/${skipped.name}: ${skipped.reason}`);
   } else if (values.strike.length > 0) {
     throw new Error("--strike is applied when the pins are rewritten from an audit; pass --from-audit, or edit vendor.json's 'struck' list by hand");
   }
 
-  const onDisk = new Set(pluginFolders(CATALOGUE_ROOT));
   const plan = planTree(previous, next, onDisk);
 
   const scratch = mkdtempSync(join(tmpdir(), "stigmer-catalogue-sync-"));
@@ -136,7 +141,7 @@ function progress(message: string): void {
   process.stderr.write(`${message}\n`);
 }
 
-main().catch((error: unknown) => {
+await main().catch((error: unknown) => {
   process.stderr.write(`sync: ${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);
 });

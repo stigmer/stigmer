@@ -145,7 +145,10 @@ Get all roles a specific principal has on a specific resource.
 
 This RPC answers: "What roles does [principal] have on [resource]?" Returns role metadata (code, display name, description) for each assigned role.
 
-Use Cases: - Displaying a user's current role in a resource detail view - Pre-populating role selectors when editing access - Permission summary for a specific user-resource pair
+Use Cases:
+- Displaying a user's current role in a resource detail view
+- Pre-populating role selectors when editing access
+- Permission summary for a specific user-resource pair
 
 Input: PrincipalResourceInput with principal and resource refs Output: PrincipalResourceRoles with list of RoleInfo entries
 
@@ -194,7 +197,9 @@ Count distinct principals that have access to a resource.
 
 This RPC answers: "How many [principal-kind] have access to this organization?" Used for member count badges and summary statistics.
 
-Use Cases: - Organization members count badge in navigation - Settings page member summary
+Use Cases:
+- Organization members count badge in navigation
+- Settings page member summary
 
 Input: GetPrincipalsCountInput with org and principal_kind Output: PrincipalsCount with integer count
 
@@ -298,7 +303,10 @@ List all principal IDs of a specific kind that are authorized to access a resour
 
 This RPC answers: "What are all the [principal-kind] that have [relation] access on [resource]?" Inverse of listAuthorizedResourceIds.
 
-Use Cases: - Resource access audit (who can access this?) - Team discovery for resources - Compliance and security audits
+Use Cases:
+- Resource access audit (who can access this?)
+- Team discovery for resources
+- Compliance and security audits
 
 Input: ListAuthorizedPrincipalIdsInput with resource, principal_kind, and relation Output: AuthorizedPrincipalIdsList containing all authorized principal IDs
 
@@ -355,7 +363,10 @@ List all resource IDs of a specific kind that a principal is authorized to acces
 
 This RPC answers: "What are all the [resource-kind] that [principal] can [relation] on?" Essential for building permission-aware UIs and filtering resource lists.
 
-Use Cases: - Resource list filtering in dropdowns - Permission-based navigation - Bulk authorization checks
+Use Cases:
+- Resource list filtering in dropdowns
+- Permission-based navigation
+- Bulk authorization checks
 
 Input: ListAuthorizedResourceIdsInput with principal, resource_kind, and relation Output: AuthorizedResourceIdsList containing all accessible resource IDs
 
@@ -412,7 +423,10 @@ List all principals and their roles on a resource, grouped by principal.
 
 This RPC answers: "Who has access to this resource, and what roles do they have?" Returns each principal with full display information and all their role grants, optionally including roles inherited from parent resources.
 
-Use Cases: - Organization members page (show all users and their roles) - Resource "Share" dialog (show who already has access) - Access audit views
+Use Cases:
+- Organization members page (show all users and their roles)
+- Resource "Share" dialog (show who already has access)
+- Access audit views
 
 Input: ListResourceAccessInput with resource ref and include_inherited flag Output: ResourceAccessByPrincipalList with PrincipalAccess entries
 
@@ -657,7 +671,10 @@ It provides a simple boolean answer based on the complete authorization state, i
 
 This RPC is an INTERNAL-FACING contract for the platform's own authorization pipeline (service-to-service and in-process checks). Client-facing self checks must use checkMyPermission instead.
 
-Use Cases: - API request authorization before processing operations - Service-to-service authorization - Team-based access checks
+Use Cases:
+- API request authorization before processing operations
+- Service-to-service authorization
+- Team-based access checks
 
 Input: CheckAuthorizationInput with grant spec and optional contextual grants Output: CheckAuthorizationResult with is_authorized boolean
 
@@ -708,7 +725,9 @@ This is the self-check RPC for clients (web console, desktop, SDKs): "Do I have 
 
 The principal is always derived server-side from the authenticated token. The input has no principal field by design — clients cannot name a principal, so cross-principal permission probing is structurally impossible (the Kubernetes SelfSubjectAccessReview pattern).
 
-Use Cases: - Pre-flight UI checks before showing buttons/actions - Permission-gated rendering (PermissionGate components)
+Use Cases:
+- Pre-flight UI checks before showing buttons/actions
+- Permission-gated rendering (PermissionGate components)
 
 Input: CheckMyPermissionInput with resource, relation, and optional contextual grants Output: CheckAuthorizationResult with is_authorized boolean
 

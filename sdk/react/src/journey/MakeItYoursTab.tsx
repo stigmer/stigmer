@@ -122,16 +122,15 @@ export function MakeItYoursTab({ agent, links, saveField, isSaving, saveError, o
           <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
             Its instructions are plain words. Change a threshold, the shape of what it hands back, or what it should never do.
           </p>
-          <div className="stg:max-h-80 stg:overflow-y-auto stg:rounded-md stg:border stg:border-border stg:p-3">
-            <InlineEditTextarea
-              value={agent.spec?.instructions ?? ""}
-              onSave={saveInstructions}
-              isSaving={isSaving}
-              error={saveError?.field === "instructions" ? saveError.message : undefined}
-              placeholder="Add instructions for the agent"
-              minRows={6}
-            />
-          </div>
+          <InlineEditTextarea
+            value={agent.spec?.instructions ?? ""}
+            onSave={saveInstructions}
+            isSaving={isSaving}
+            error={saveError?.field === "instructions" ? saveError.message : undefined}
+            placeholder="Add instructions for the agent"
+            minRows={6}
+            collapsedHeight="stg:max-h-80"
+          />
           <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-3">
             <span className="stg:text-xs stg:text-muted-foreground">
               Every save is kept under{" "}

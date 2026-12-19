@@ -172,8 +172,9 @@ terminal, where `stigmer runs logs <run-id>` shows the waiting call and its
 `stigmer resume <session-id>` re-attaches to the waiting run, shows the ask and
 takes the answer, even for a run started in the console. A run started from a
 script answers its own asks with `stigmer run --approve-default allow` (or
-`deny`, or `allow-all`); without it, a run with no one at a terminal denies each
-ask and carries on ([`stigmer run`](/docs/cli/commands/run)).
+`deny`, or `allow-all`); without it, a run the CLI follows with no one at a
+terminal denies each ask and carries on. A detached run (`--detach`) is followed
+by nobody, so its asks wait for you ([`stigmer run`](/docs/cli/commands/run)).
 
 ## Your app's own tools wait the same way
 

@@ -2,16 +2,20 @@
 
 /**
  * One eval run's results: headed by its label (on a plugin, the plugin and
- * when it started; on an agent, the version it ran, the plugin it
- * compared, and when it started), its totals, then one section per plugin
- * a try loaded, each named by its slug and its version (digest, short),
+ * when it started; on an agent, the version it ran, named as the Quality
+ * tab names it when the host passes `nameVersion`, the plugin it compared,
+ * and when it started, in the Quality tab's `YYYY-MM-DD HH:MM UTC`), its
+ * totals, then one section per plugin
+ * a try loaded, each named by its slug (its version's hash is the store's
+ * word, left to Compare's "a newer version" and the result document),
  * marked when it is the plugin compared, with its cases in the table's
  * two-arm form when the eval run compares a plugin (`WITH`, `W/OUT`, `Δ`,
- * pass^k per target) and its one-arm form when it compares none (the score
- * and pass^k), each try a link to its run where the viewer can open it; a
- * plugin whose cases did not run shows why. On an agent, a section per
- * Eval whose cases ran follows the plugins, named by its slug and version
- * and marked as an Eval, its cases shown the same way.
+ * "Passed every try" per target) and its one-arm form when it compares
+ * none (the score and "Passed every try"), each try a link to its run
+ * where the viewer can open it; a
+ * plugin whose cases did not run shows why. On an agent, the agent's own
+ * cases (its evals) follow the plugins as one section, "This agent's
+ * cases", shown the same way.
  *
  * The view reads the eval run again while it is pending or running
  * ({@link useEvalRun}), so tries fill in as they finish; the editors of
@@ -47,6 +51,7 @@ import { Section } from "../resource-detail/Section.js";
 import { Button } from "../button/Button.js";
 import { EvalCaseTable, type EvalCaseTableArms } from "./EvalCaseTable.js";
 import {
+  caseProgressOf,
   evalRunLabelOf,
   evalRunSectionsOf,
   formatDelta,
@@ -57,9 +62,9 @@ import {
   isEvalActive,
   partialLabel,
   phaseLabel,
-  shortDigest,
   type EvalRunPluginSection,
 } from "./eval-view.js";
+import { utcMinuteOf } from "../score/quality-view.js";
 import { useCancelEvalRun } from "./useCancelEvalRun.js";
 import { useEvalRun } from "./useEvalRun.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
@@ -83,6 +88,12 @@ export interface EvalRunResultsProps {
   readonly onNavigateToRun?: (runId: string) => void;
   /** Called after a cancel, so a list showing the eval run can read it again. */
   readonly onChanged?: () => void;
+  /**
+   * Names the agent version an eval run about an agent ran, as the
+   * agent's Quality tab names it ("v3", "applied 2026-12-09"); the
+   * Evals tab passes its agent's namer. Its short hash when omitted.
+   */
+  readonly nameVersion?: (hash: string) => string;
   /** Additional CSS class names for the root element. */
   readonly className?: string;
 }
@@ -103,6 +114,7 @@ export function EvalRunResults({
   canEdit = false,
   onNavigateToRun,
   onChanged,
+  nameVersion,
   className,
 }: EvalRunResultsProps) {
   const { evalRun, isLoading, error, refetch } = useEvalRun(evalRunId);
@@ -137,6 +149,10 @@ export function EvalRunResults({
   const aggregates = status?.aggregates;
   const comparing = isComparing(evalRun);
   const sections = evalRunSectionsOf(evalRun);
+  // While tries may still finish, the line says how far it is, not a
+  // pass count no case has earned yet.
+  const active = isEvalActive(evalRun);
+  const progress = caseProgressOf(sections);
   const partial = partialLabel(
     status?.partialReason ?? EvalRunPartialReason.unspecified,
   );
@@ -162,7 +178,7 @@ export function EvalRunResults({
 
   return (
     <Section
-      title={evalRunLabelOf(evalRun, subjectSlug)}
+      title={evalRunLabelOf(evalRun, subjectSlug, utcMinuteOf, nameVersion)}
       className={className}
       headerActions={
         <>
@@ -183,15 +199,34 @@ export function EvalRunResults({
         </>
       }
     >
-      <div className="stg:flex stg:flex-col stg:gap-4 stg:px-3 stg:py-2.5">
+      <div className="stg:flex stg:flex-col stg:gap-4">
         <p role="status" className="stg:text-xs stg:text-muted-foreground">
-          {phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}
-          {partial !== "" ? ` (${partial})` : ""}{" "}
-          · {status?.triesFinished ?? 0} of {status?.triesTotal ?? 0} tries ·{" "}
-          {aggregates?.casesPassed ?? 0} of {aggregates?.casesTotal ?? 0} cases
-          passed · score {formatScore(aggregates?.overallScore)}
-          {comparing ? ` · mean Δ ${formatDelta(aggregates?.meanDelta)}` : ""}{" "}
-          · {formatUsd(status?.costUsd ?? 0)}
+          {active && progress.listed === 0 ? (
+            <>{phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}: no case has started yet</>
+          ) : active ? (
+            <>
+              {phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}:{" "}
+              {progress.finished} of {progress.listed}{" "}
+              {progress.listed === 1 ? "case" : "cases"} finished ·{" "}
+              {formatUsd(status?.costUsd ?? 0)} so far
+            </>
+          ) : (
+            <>
+              {phaseLabel(status?.phase ?? EvalRunPhase.unspecified)}
+              {partial !== "" ? ` (${partial})` : ""}{" "}
+              · {status?.triesFinished ?? 0} of {status?.triesTotal ?? 0} tries ·{" "}
+              {(aggregates?.casesTotal ?? 0) === 0 ? (
+                "no case finished"
+              ) : (
+                <>
+                  {aggregates?.casesPassed ?? 0} of {aggregates?.casesTotal ?? 0}{" "}
+                  cases passed · score {formatScore(aggregates?.overallScore)}
+                  {comparing ? ` · mean Δ ${formatDelta(aggregates?.meanDelta)}` : ""}
+                </>
+              )}{" "}
+              · {formatUsd(status?.costUsd ?? 0)}
+            </>
+          )}
         </p>
         {error !== null && (
           <p className="stg:text-xs stg:text-status-degraded">
@@ -211,6 +246,7 @@ export function EvalRunResults({
             section={section}
             arms={comparing ? "both" : "with"}
             aboutAgent={isAboutAgent(evalRun)}
+            active={active}
             onNavigateToRun={openRun}
           />
         ))}
@@ -228,29 +264,26 @@ function PluginSectionView({
   section,
   arms,
   aboutAgent,
+  active,
   onNavigateToRun,
 }: {
   readonly section: EvalRunPluginSection;
   readonly arms: EvalCaseTableArms;
   /** Whether the eval run is about an agent, where the compared plugin is marked. */
   readonly aboutAgent: boolean;
+  /** Whether tries may still finish: a section no case of which has yet says so, not "0 of 0". */
+  readonly active: boolean;
   readonly onNavigateToRun?: (runId: string) => void;
 }) {
   return (
     <section
-      aria-label={`${section.kind === "eval" ? "Eval" : "Plugin"} ${section.slug}`}
+      aria-label={section.kind === "eval" ? section.slug : `Plugin ${section.slug}`}
       className="stg:flex stg:flex-col stg:gap-2"
     >
       <SubHeading className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-2 stg:text-xs">
         <span className="stg:font-medium stg:text-foreground">
           {section.slug}
         </span>
-        <span className="stg:font-mono stg:text-muted-foreground">
-          {shortDigest(section.digest)}
-        </span>
-        {section.kind === "eval" && (
-          <span className="stg:text-muted-foreground">eval</span>
-        )}
         {aboutAgent && section.compared && (
           <span className="stg:text-muted-foreground">
             {section.attached ? "compared" : "compared, not attached"}
@@ -258,9 +291,15 @@ function PluginSectionView({
         )}
         {section.notRun === "" && (
           <span className="stg:font-normal stg:text-muted-foreground">
-            {section.casesPassed} of {section.casesTotal} cases passed · score{" "}
-            {formatScore(section.score)}
-            {arms === "both" ? ` · mean Δ ${formatDelta(section.meanDelta)}` : ""}
+            {section.casesTotal === 0 ? (
+              active ? "no case finished yet" : "no case finished"
+            ) : (
+              <>
+                {section.casesPassed} of {section.casesTotal} cases passed · score{" "}
+                {formatScore(section.score)}
+                {arms === "both" ? ` · mean Δ ${formatDelta(section.meanDelta)}` : ""}
+              </>
+            )}
           </span>
         )}
       </SubHeading>

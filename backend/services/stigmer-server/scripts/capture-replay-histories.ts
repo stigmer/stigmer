@@ -458,6 +458,44 @@ async function main(): Promise<void> {
     },
   );
 
+  // 17. A quick answer, then a slow one (stigmer#3637): the first ask is
+  //     answered while the runner returns, so its signal is in the history
+  //     before the read, which finds the gate empty; the second ask's read
+  //     finds it open, and its answer comes a moment later. Recorded on
+  //     the workflow before a wait took only an answer that arrived after
+  //     its read began, where the quick answer's leftover signal let the
+  //     second ask skip its wait and the late answer found the turn ended.
+  const answerQuickly = async (name: string): Promise<void> => {
+    await env.client.workflow.getHandle(`replay-${name}`).signal("approvalGateResolved");
+  };
+  const quickThenSlow = (name: string): void => {
+    executeBehaviors = [
+      async () => {
+        await answerQuickly(name);
+        return slim("RUN_WAITING_FOR_APPROVAL");
+      },
+      async () => slim("RUN_WAITING_FOR_APPROVAL"),
+      async () => slim("RUN_COMPLETED"),
+    ];
+    gateCounts = [0, 1];
+    sandboxAnswers = [];
+  };
+  const answerSlowly = async (handle: import("@temporalio/client").WorkflowHandle): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // A turn that skipped its wait has ended: the answer finds no run.
+    await handle.signal("approvalGateResolved").catch(() => undefined);
+    await handle.result();
+  };
+  quickThenSlow("hitl-quick-then-slow");
+  await capture("hitl-quick-then-slow", RUN_INPUT, answerSlowly);
+
+  // 18. The same drive past the fifth patch marker: the quick ask's empty
+  //     read is the fast path, the slow ask waits for an answer past its
+  //     read, and the late answer re-invokes the run (TurnSeq 2), which
+  //     completes.
+  quickThenSlow("hitl-quick-then-slow-fresh");
+  await capture("hitl-quick-then-slow-fresh", RUN_INPUT, answerSlowly);
+
   worker.shutdown();
   await runPromise.catch(() => {});
   await env.teardown();

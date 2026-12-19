@@ -16,10 +16,19 @@ import type { Page } from "@playwright/test";
 import type { ScenarioName } from "@stigmer/react-sdk/test";
 import type { ThemePresetId } from "@stigmer/design-tokens";
 import {
+  API_KEY_EXAMPLE,
   CHAT_LINK_EXAMPLE,
+  CHILD_ORGS_SHARE_EXAMPLE,
   EMBED_EXAMPLE,
   ENVIRONMENT_EXAMPLE,
+  EVALS_EXAMPLE,
+  HOOKS_EXAMPLE,
+  MCP_SERVER_EXAMPLE,
+  META_APP_SETUP_EXAMPLE,
+  MODEL_KEYS_EXAMPLE,
   OAUTH_APP_EXAMPLE,
+  PROACTIVE_EXAMPLE,
+  ROUTINE_API_EXAMPLE,
   ROUTINE_EXAMPLE,
   SERVICE_ACCOUNT_EXAMPLE,
   SLACK_APP_EXAMPLE,
@@ -57,12 +66,14 @@ export type SceneId =
   | "models-hub-key-rejected"
   | "models-hub-remove"
   | "models-hub-connect"
+  | "models-hub-key-saved"
   | "models-hub-remove-refused"
   | "models-hub-google-connect"
   | "models-hub-local-google"
   | "models-hub-runners"
   | "models-hub-runners-no-google"
   | "launcher-ready"
+  | "launcher-for-agent"
   | "launcher-key-missing"
   | "launcher-hours-used"
   | "launcher-connect-admin"
@@ -91,10 +102,19 @@ export type SceneId =
   | "agent-profile-channels"
   | "agent-profile-evals-failed"
   | "agent-profile-versions"
+  | "agent-profile-quality-empty"
+  | "agent-profile-quality"
+  | "agent-profile-quality-one-change"
+  | "agent-profile-quality-no-key"
+  | "agent-profile-quality-no-key-picker"
   | "agent-page-loading"
   | "agent-page-failed"
   | "agent-page-not-found"
   | "plugin-detail"
+  | "plugin-detail-tools"
+  | "plugin-detail-linear"
+  | "plugin-detail-hooks"
+  | "plugin-detail-hooks-added"
   | "plugin-detail-remove"
   | "plugin-detail-evals"
   | "plugin-detail-package"
@@ -107,9 +127,18 @@ export type SceneId =
   | "skill-upload-refused"
   | "agent-profile-manage-access"
   | "agent-profile-viewer"
+  | "agent-profile-owner-long-instructions"
+  | "agent-profile-viewer-long-instructions"
   | "agent-profile-no-computer"
   | "agent-profile-computer-refused"
   | "agent-profile-variance-reporter"
+  | "agent-profile-variance-reporter-evals"
+  | "agent-profile-variance-reporter-evals-first"
+  | "agent-profile-variance-reporter-evals-pick-one"
+  | "agent-profile-variance-reporter-evals-failing"
+  | "agent-profile-variance-reporter-evals-failing-tries"
+  | "agent-profile-variance-reporter-evals-run-evals"
+  | "agent-profile-variance-reporter-share-children"
   | "agent-make-it-yours"
   | "agent-make-it-yours-member"
   | "agent-in-app"
@@ -132,6 +161,7 @@ export type SceneId =
   | "marketplace-install"
   | "marketplace-upload"
   | "marketplace-source-unreadable"
+  | "marketplace-choose-list"
   | "marketplace-install-refused"
   | `session-${SessionSceneName}`
   | `story-${StorySceneName}`
@@ -148,6 +178,7 @@ export type SceneId =
   | "agent-new-step-two"
   | "agent-new-creating"
   | "agent-new-refused"
+  | "agent-new-taken"
   | "skill-upload-first"
   | "skill-upload-dragover"
   | "skill-upload-member"
@@ -163,13 +194,21 @@ export type SceneId =
   | "agent-chat-popup"
   | "agent-chat-agent-not-found"
   | "agent-chat-no-access"
+  | "agent-chat-handover"
+  | "agent-chat-customer"
+  | "agent-chat-customer-busy"
+  | "provider-key-notice-audiences"
   | "from-hooks"
   | "from-hooks-busy"
   | "from-hooks-file-review"
   | "from-hooks-waiting-on-app"
   | "parts"
   | "help"
+  | "sidebar-recents"
   | "help-none"
+  | "sidebar-org-long"
+  | "sidebar-org-long-open"
+  | "sidebar-account-email-only"
   | "gate-account-checking"
   | "gate-account-provisioning"
   | "gate-account-failed"
@@ -262,6 +301,10 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
  * - `{ see }` waits until these words show: a state the page reaches after
  *   a wait of its own (a search the list reads once typing pauses), which
  *   the settle's quiet window may close before.
+ * - `{ hover, role }` rests the pointer on the element of that role and
+ *   name, and leaves it there for the picture and the audit: a part shown
+ *   only while it is hovered (the row of actions under an answer). Only a
+ *   scene's last act hovers, since any act after it moves the pointer.
  *
  * A name matches as a part of the control's or label's, as Playwright's
  * locators do (a label that wraps its hint names the field with both),
@@ -275,7 +318,8 @@ export type Act =
   | string
   | { readonly press: string; readonly role: AriaRole; readonly exact?: boolean; readonly first?: boolean }
   | { readonly fill: string; readonly with: string; readonly exact?: boolean }
-  | { readonly see: string };
+  | { readonly see: string }
+  | { readonly hover: string; readonly role: AriaRole };
 
 /** One scene and how it is pictured. */
 export interface Scene {
@@ -370,6 +414,120 @@ const SESSION_SCENES = [
     id: "session-finished",
     title: "Session: a finished turn a routine started, with an edit and two Files returned, in the console",
     widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-rated",
+    title: "Session: the finished turn's answer rated thumbs down with a note, at rest: the row shown, the thumb filled, the note with Edit",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-rated-editing",
+    title: "Session: the rated answer's note opened with Edit, its question, Save and Cancel",
+    widths: ["desktop"],
+    opens: [{ press: "Edit", role: "button", exact: true }],
+  },
+  {
+    id: "session-finished-make-test-case",
+    title: "Session: the finished turn with Make a test case pressed, the agent's own eval made on Save in an organization with no evals",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Make a test case", role: "button" }],
+  },
+  {
+    id: "session-answer-table-row",
+    title: "Session: an answer that ends in a table, hovered, its row of actions shown clear of the table's border",
+    widths: ["desktop", "narrow"],
+    opens: [{ hover: "AI response", role: "article" }],
+  },
+  {
+    id: "session-finished-make-test-case-evals",
+    title: "Session: the finished turn with Make a test case pressed, offering the agent's own eval first, then the organization's two evals",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Make a test case", role: "button" }],
+  },
+  // The evals page's Turn a conversation into a case shows this scene, so the eval offered is the page's.
+  {
+    id: "session-finished-make-test-case-variance-reporter-evals",
+    title: "Session: the finished turn with Make a test case pressed and what a good answer does written, saving to the variance reporter's own eval",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.makeLabel, role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-saved",
+    title: "Session: Make a test case saved to the agent's own eval, its PASS line shown and no FAIL row, since none was written, with Run it now",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-running",
+    title: "Session: Make a test case run at once, one of its three tries done",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+      { press: EVALS_EXAMPLE.runNowLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-passed",
+    title: "Session: Make a test case run at once, passed on 3 of 3 tries, in place under the answer",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+      { press: EVALS_EXAMPLE.runNowLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-make-test-case-failed",
+    title: "Session: Make a test case run at once, failed on 3 of 3 tries, each try's reason in place under the answer, a long one wrapping beside its Try link, every cell starting at the top",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Make a test case", role: "button" },
+      { fill: EVALS_EXAMPLE.passLabel, with: EVALS_EXAMPLE.pass },
+      { press: EVALS_EXAMPLE.saveLabel, role: "button" },
+      { press: EVALS_EXAMPLE.runNowLabel, role: "button" },
+    ],
+  },
+  {
+    id: "session-finished-rated-make-test-case",
+    title: "Session: the answer rated down with a note, Make a test case pressed: the note line, then the panel, both from the answer's left edge",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Make a test case", role: "button" }],
+  },
+  {
+    id: "session-finished-test-saved",
+    title: "Session: after a reload, the test made from the answer saved and never run: its line under the answer with Run it now",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-running",
+    title: "Session: after a reload mid-run, the test made from the answer reads Test running, one of three tries done, one mark per try",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-failed",
+    title: "Session: after a reload, the test made from the answer failed on 3 of 3 tries, the first failing check's reason, See the run and Run it again",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-after-reload-passed",
+    title: "Session: after a reload, the test made from the answer passed on 3 of 3 tries, See the run and Run it again",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "session-finished-test-reopened",
+    title: "Session: Open the test pressed after a reload: the saved test reopened on its result, each try linked, never a blank form",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Open the test", role: "button" }],
   },
   {
     id: "session-file-review",
@@ -591,6 +749,7 @@ const SESSION_SCENES = [
   { id: "session-fail-request-rejected", title: "Session: the provider refused the request itself", widths: ["desktop"] },
   { id: "session-fail-cost-cap", title: "Session: the turn reached its spending cap part-way through its plan", widths: ["desktop"] },
   { id: "session-fail-tool-call-limit", title: "Session: the turn reached its step limit part-way through its plan", widths: ["desktop"] },
+  { id: "session-fail-turn-length", title: "Session: the turn waited for approvals or pauses too many times to go on as one turn, part-way through its plan", widths: ["desktop"] },
   { id: "session-fail-stalled", title: "Session: the turn stopped making progress part-way through its plan", widths: ["desktop"] },
   { id: "session-fail-operation-limit", title: "Session: a step ran past its time limit part-way through the plan", widths: ["desktop"] },
   { id: "session-fail-workspace-busy", title: "Session: another turn held the workspace", widths: ["desktop"] },
@@ -672,6 +831,7 @@ const SETTINGS_SCENES = [
   { id: "settings-members", title: "Settings, Members: the owner and the people the organization holds", widths: ["desktop", "narrow"] },
   { id: "settings-api-keys", title: "Settings, API keys: Stigmer Cloud, before the first key", widths: ["desktop"] },
   { id: "settings-vaults", title: "Settings, Vaults: the organization's vaults", widths: ["desktop", "narrow"] },
+  { id: "settings-vaults-my-secret", title: "Settings, Vaults: My vault holding one secret a person saved, no shared vault yet", widths: ["desktop"] },
   {
     id: "settings-vaults-open",
     title: "Settings, Vaults: eight shared vaults, the first opened to its secrets",
@@ -687,6 +847,12 @@ const SETTINGS_SCENES = [
   { id: "settings-loading", title: "Settings, any page while its rows are read", widths: ["desktop"] },
   { id: "settings-sidebar", title: "Settings sidebar: every group an owner sees, Members the page open", widths: ["desktop"] },
   { id: "settings-access-history", title: "Settings, Access history: an organization's access changes, newest first", widths: ["desktop", "narrow"] },
+  // The access history page shows this scene, so its one change is the one the page's export prints.
+  {
+    id: "settings-access-history-docs",
+    title: "Settings, Access history: Ana Silva removed Raj Patel's Member role on acme, kept 365 days, with Load more",
+    widths: ["desktop"],
+  },
   { id: "settings-access-history-empty", title: "Settings, Access history: no change recorded yet", widths: ["desktop"] },
   { id: "settings-access-history-failed", title: "Settings, Access history: the history could not be read", widths: ["desktop"] },
   { id: "settings-access-history-denied", title: "Settings, Access history: a person who may not read it", widths: ["desktop"] },
@@ -791,6 +957,17 @@ const SETTINGS_SCENES = [
     widths: ["desktop"],
     opens: [{ press: "New API key", role: "button", first: true }, { fill: "Name", with: "Release pipeline", exact: true }, "Create API key"],
   },
+  // The editor page's Get your API key shows this scene, so the key is the one it names.
+  {
+    id: "settings-api-keys-created",
+    title: "Settings, API keys: the new my-editor key shown once, with Copy",
+    widths: ["desktop"],
+    opens: [
+      { press: API_KEY_EXAMPLE.newLabel, role: "button", exact: true, first: true },
+      { fill: "Name", with: API_KEY_EXAMPLE.name, exact: true },
+      { press: "Create API key", role: "button", exact: true },
+    ],
+  },
   { id: "settings-members-remove", title: "Settings, Members: Remove asked first, in Katherine Johnson's row", widths: ["desktop"], opens: "Remove Katherine Johnson" },
   { id: "settings-members-failed", title: "Settings, Members: the people could not be read", widths: ["desktop"] },
   { id: "settings-members-member", title: "Settings, Members: as a member, who may not change roles", widths: ["desktop"] },
@@ -889,6 +1066,42 @@ const ROUTINE_SCENES = [
   { id: "routine-history-none", title: "Routine page, History: the daily variance report before its first run", widths: ["desktop"] },
   { id: "routine-history-failed", title: "Routine page, History: the runs could not be read", widths: ["desktop"] },
   { id: "routine-api", title: "Routine page, API: the call that starts the daily variance report from another system", widths: ["desktop"] },
+  // The start-from-another-system page shows these four, so they draw its triage routine, its address and its alerting account.
+  {
+    id: "routine-api-triage",
+    title: "Routine page, API: the call that starts triage-new-alerts at api.stigmer.ai with its ID and a note, and Who may call it",
+    widths: ["desktop"],
+  },
+  {
+    id: "routine-api-service-account-created",
+    title: "Routine page, API: Create a service account done, alerting as Viewer and its first key alerting-tool shown once",
+    widths: ["desktop"],
+    opens: [
+      { press: ROUTINE_API_EXAMPLE.createLabel, role: "button", exact: true },
+      { fill: "Name", with: ROUTINE_API_EXAMPLE.account, exact: true },
+      { press: "Create service account", role: "button", exact: true },
+      { fill: "Key name", with: ROUTINE_API_EXAMPLE.key, exact: true },
+      { press: "Create key", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "routine-api-participant",
+    title: "Routine page, API: Give it Participant done, the alerting service account listed as Participant on triage-new-alerts",
+    widths: ["desktop"],
+    opens: [
+      { press: ROUTINE_API_EXAMPLE.participantLabel, role: "button", exact: true },
+      { press: "Add people", role: "button" },
+      { fill: "Person", with: ROUTINE_API_EXAMPLE.account },
+      { press: ROUTINE_API_EXAMPLE.account, role: "option" },
+      { press: ROUTINE_API_EXAMPLE.grant, role: "radio" },
+      { press: "Grant access", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "routine-history-alerting",
+    title: "Routine page, History: triage-new-alerts started by hand once, by the alerting service account",
+    widths: ["desktop"],
+  },
   {
     id: "routine-new-message-empty",
     title: "New routine: named and its agent picked, the message left empty, so Create waits",
@@ -901,7 +1114,7 @@ const ROUTINE_SCENES = [
   },
   {
     id: "routine-new-failed",
-    title: "New routine: the daily variance report filled in and Create routine pressed, refused by the server under the form",
+    title: "New routine: the daily variance report filled in and Create routine pressed, its agent deleted meanwhile, refused under the form",
     widths: ["desktop"],
     opens: [
       { fill: ROUTINE_EXAMPLE.nameLabel, with: ROUTINE_EXAMPLE.name, exact: true },
@@ -909,6 +1122,19 @@ const ROUTINE_SCENES = [
       { press: ROUTINE_EXAMPLE.agent, role: "option" },
       { fill: ROUTINE_EXAMPLE.messageLabel, with: ROUTINE_EXAMPLE.message, exact: true },
       { press: "Create routine", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "routine-new-taken",
+    title: "New routine: the daily variance report sent under a name acme already has, refused at the name",
+    widths: ["desktop"],
+    opens: [
+      { fill: ROUTINE_EXAMPLE.nameLabel, with: ROUTINE_EXAMPLE.name, exact: true },
+      { press: "Agent to run", role: "button" },
+      { press: ROUTINE_EXAMPLE.agent, role: "option" },
+      { fill: ROUTINE_EXAMPLE.messageLabel, with: ROUTINE_EXAMPLE.message, exact: true },
+      { press: "Create routine", role: "button", exact: true },
+      { see: "acme already has a routine named daily-variance-report." },
     ],
   },
   {
@@ -950,6 +1176,7 @@ const LIBRARY_SCENES = [
   },
   { id: "library-landing-failed", title: "Library: the landing when no count could be read", widths: ["desktop"] },
   { id: "library-agents", title: "Library, Agents: the organization's five agents", widths: ["desktop", "narrow"] },
+  { id: "library-agents-first", title: "Library, Agents: a self-hosting reader's first Agent, my-first-agent, alone", widths: ["desktop"] },
   { id: "library-agents-empty", title: "Library, Agents: none yet, for someone who may create one", widths: ["desktop"] },
   { id: "library-agents-empty-member", title: "Library, Agents: none yet, for a member who may not create one", widths: ["desktop"] },
   {
@@ -986,6 +1213,17 @@ const LIBRARY_SCENES = [
   { id: "library-skills-empty-member", title: "Library, Skills: none yet, for a member, told an admin uploads", widths: ["desktop"] },
   { id: "library-skills-failed", title: "Library, Skills: the list could not be read", widths: ["desktop"] },
   { id: "library-plugins", title: "Library, Plugins: the organization's two installed plugins", widths: ["desktop", "narrow"] },
+  // The MCP server page's step 2 shows this scene, so the form holds the page's server.
+  {
+    id: "library-plugins-add-mcp",
+    title: "Library, Plugins: Add MCP server filled with linear at https://mcp.linear.app/mcp, before Add",
+    widths: ["desktop"],
+    opens: [
+      { press: MCP_SERVER_EXAMPLE.addLabel, role: "button", exact: true },
+      { fill: "Name", with: MCP_SERVER_EXAMPLE.name, exact: true },
+      { fill: "URL", with: MCP_SERVER_EXAMPLE.url, exact: true },
+    ],
+  },
   { id: "library-plugins-empty", title: "Library, Plugins: none installed, for an admin", widths: ["desktop"] },
   { id: "library-plugins-empty-member", title: "Library, Plugins: none installed, for a member, told an admin installs", widths: ["desktop"] },
   { id: "library-plugins-failed", title: "Library, Plugins: the list could not be read", widths: ["desktop"] },
@@ -1037,7 +1275,7 @@ const LIBRARY_NEW_SCENES = [
   },
   {
     id: "agent-new-refused",
-    title: "New agent: the review step, Create agent refused by the server",
+    title: "New agent: the review step, Create agent refused: this person may no longer create agents here",
     widths: ["desktop"],
     opens: [
       { press: "Start from scratch", role: "button" },
@@ -1046,6 +1284,20 @@ const LIBRARY_NEW_SCENES = [
       { press: "Next", role: "button", exact: true },
       { press: "Create agent", role: "button", exact: true },
       { see: "Couldn't create the agent." },
+    ],
+  },
+  {
+    id: "agent-new-taken",
+    title: "New agent: the name acme already has, Create refused, back at the name with what was typed kept",
+    widths: ["desktop", "narrow"],
+    opens: [
+      { press: "Start from scratch", role: "button" },
+      { fill: "Name", with: "Variance reporter", exact: true },
+      { fill: "Instructions", with: "Review the month's ledger and flag every account that moved more than its threshold." },
+      { press: "Next", role: "button", exact: true },
+      { press: "Next", role: "button", exact: true },
+      { press: "Create agent", role: "button", exact: true },
+      { see: "acme already has an agent named variance-reporter." },
     ],
   },
   { id: "skill-upload-first", title: "Upload skill: the drop zone before a package is chosen", widths: ["desktop", "narrow"] },
@@ -1129,7 +1381,7 @@ const ENVIRONMENT_SCENES = [
     opens: [
       { fill: ENVIRONMENT_EXAMPLE.nameLabel, with: ENVIRONMENT_EXAMPLE.slug, exact: true },
       { press: "Create environment", role: "button", exact: true },
-      { see: "already exists" },
+      { see: "acme already has an environment named data-science." },
     ],
   },
   { id: "environment-new-member", title: "New environment: a member the server would refuse, told who can", widths: ["desktop"] },
@@ -1151,6 +1403,13 @@ const ENVIRONMENT_SCENES = [
  * Channels tab and the dialogs the pages open from it.
  */
 export type ChannelSceneName = (typeof CHANNEL_SCENES)[number]["id"] extends `channel-${infer Name}` ? Name : never;
+
+/** The register form on WhatsApp with the Meta page's app name: the page's Step 5 before its credentials. */
+const META_APP_NEW: readonly Act[] = [
+  { press: META_APP_SETUP_EXAMPLE.newLabel, role: "button", exact: true, first: true },
+  { press: META_APP_SETUP_EXAMPLE.whatsappLabel, role: "radio", exact: true },
+  { fill: META_APP_SETUP_EXAMPLE.nameLabel, with: META_APP_SETUP_EXAMPLE.name, exact: true },
+];
 
 const CHANNEL_SCENES = [
   { id: "channel-list", title: "Agent page, Channels: the variance reporter's chat link, Slack workspace and WhatsApp number", widths: ["desktop"] },
@@ -1215,6 +1474,36 @@ const CHANNEL_SCENES = [
     title: "Settings, Channel Apps: the registered Acme Books app's panel, Finish setup in Slack with its events request URL",
     widths: ["desktop"],
     opens: [SLACK_APP_EXAMPLE.name],
+  },
+  // The Meta app page shows these two, so the form is on WhatsApp and names the page's app.
+  {
+    id: "channel-app-new-whatsapp",
+    title: "Settings, Channel Apps: Register channel app on WhatsApp, named Acme WhatsApp, its credentials empty and its verify token generated",
+    widths: ["desktop"],
+    opens: META_APP_NEW,
+  },
+  {
+    id: "channel-app-whatsapp-registered",
+    title: "Settings, Channel Apps: Acme WhatsApp registered, its Finish setup in Meta with the callback URL and the verify token the form generated",
+    widths: ["desktop"],
+    opens: [
+      ...META_APP_NEW,
+      // The page prints no credentials: these are typed only so the form registers, and the picture leaves them out.
+      { fill: "App ID", with: "1234567890123456", exact: true },
+      { fill: "App secret", with: "8f2c41d09a", exact: true },
+      { fill: "Access token", with: "4be1c07f22", exact: true },
+      { press: META_APP_SETUP_EXAMPLE.registerLabel, role: "button", exact: true },
+    ],
+  },
+  // The proactive messaging page shows this one: its channel's templates, opened from the card's menu.
+  {
+    id: "channel-templates",
+    title: "Channels tab, Templates: isc-whatsapp's two approved templates, the fee reminder ready to send and a video-header one not sendable yet",
+    widths: ["desktop"],
+    opens: [
+      { press: `Actions for ${PROACTIVE_EXAMPLE.channel}`, role: "button", exact: true },
+      { press: PROACTIVE_EXAMPLE.templatesLabel, role: "menuitem", exact: true },
+    ],
   },
   {
     id: "channel-conversations-needs-human",
@@ -1374,7 +1663,18 @@ const LISTED: readonly Scene[] = [
     opens: ["Connect Anthropic", { fill: "Anthropic API key", with: "sk-ant-api03-gallery", exact: true }, { press: "Connect Anthropic", role: "button", first: true }],
   },
   { id: "models-hub-remove", title: "Models & providers: Remove asked first, on the organization's Anthropic key", widths: ["desktop"], opens: "Remove" },
-  { id: "models-hub-connect", title: "Models & providers: Connect Anthropic open, its endpoint folded", widths: ["desktop", "narrow"], opens: "Connect Anthropic" },
+  // The model keys page's step 2 shows this scene, so the button is the page's.
+  {
+    id: "models-hub-connect",
+    title: "Models & providers: Connect Anthropic open, its endpoint folded",
+    widths: ["desktop", "narrow"],
+    opens: MODEL_KEYS_EXAMPLE.connectLabel,
+  },
+  {
+    id: "models-hub-key-saved",
+    title: "Models & providers: the organization's Anthropic key just saved, OpenAI and Google still to connect",
+    widths: ["desktop"],
+  },
   {
     id: "models-hub-remove-refused",
     title: "Models & providers: the removal of the Anthropic key refused, said in its dialog",
@@ -1400,6 +1700,11 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
   },
   { id: "launcher-ready", title: "Launcher: a model provider connected, ready to send", widths: ["desktop", "narrow"] },
+  {
+    id: "launcher-for-agent",
+    title: "Launcher: opened from variance-reporter's page, the composer naming the agent beside Configure",
+    widths: ["desktop", "narrow"],
+  },
   {
     id: "launcher-key-missing",
     title: "Launcher: the first message refused because the organization has no key for the model's provider",
@@ -1427,15 +1732,16 @@ const LISTED: readonly Scene[] = [
   { id: "launcher-connect-local", title: "Launcher: nothing can run on a laptop, with the command", widths: ["desktop"] },
   {
     id: "launcher-first-question",
-    title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat",
+    title: "Launcher: a newcomer's first question, four example jobs, describe your own or just chat, and the coding agent's prompt open under them",
     widths: ["desktop", "narrow"],
   },
-  {
+  // Pictured whole: the prompt open on load sits under the cards, below the
+  // fold at both widths, and the page does not scroll to it by itself.
+  whole({
     id: "launcher-coding-agent",
-    title: "Launcher: the coding-agent door under the first question, its prompt open with this console's address",
+    title: "Launcher: the coding-agent door under the first question, its prompt open on load with this console's address, the launcher pictured whole",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Let your coding agent set it up", role: "button", exact: true }],
-  },
+  }),
   {
     id: "launcher-example-connect",
     title: "Launcher: an example picked before any key, its agent made and the key step under it",
@@ -1530,6 +1836,16 @@ const LISTED: readonly Scene[] = [
   { id: "agent-profile-owner", title: "Agent page: the ledger agent, as its owner sees it", widths: ["desktop", "narrow"] },
   { id: "agent-profile-viewer", title: "Agent page: the ledger agent, as a person who may only read it sees it", widths: ["desktop"] },
   {
+    id: "agent-profile-owner-long-instructions",
+    title: "Agent page: instructions longer than the Overview shows, as the owner sees them (a fade and Show more)",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-profile-viewer-long-instructions",
+    title: "Agent page: instructions longer than the Overview shows, as a reader sees them (a fade and Show more)",
+    widths: ["desktop"],
+  },
+  {
     id: "agent-profile-no-computer",
     title: "Agent page: an agent without a computer, its Environment not applying",
     widths: ["desktop", "narrow"],
@@ -1558,6 +1874,36 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
     opens: [{ press: "Versions", role: "tab" }],
   },
+  {
+    id: "agent-profile-quality-empty",
+    title: "Agent page, Quality: the ledger agent with no graded run yet and AI grading off, said in one sentence with the settings' values",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality",
+    title: "Agent page, Quality: the ledger agent's month graded, four flagged conversations as rows with why, when and the version, AI grading on in one grid with this month's spend",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality-one-change",
+    title: "Agent page, Quality: AI grading on with How often changed to every run, the change said beside Discard and Save",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }, { fill: "How often", with: "1" }],
+  },
+  {
+    id: "agent-profile-quality-no-key",
+    title: "Agent page, Quality: the judge's model is GPT-5.2 and the organization has no OpenAI key, said above AI grading with Models & providers",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Quality", role: "tab" }],
+  },
+  {
+    id: "agent-profile-quality-no-key-picker",
+    title: "Agent page, Quality: the judge's model picker open, the models with no key marked with what they need",
+    widths: ["desktop"],
+    opens: [{ press: "Quality", role: "tab" }, { press: "GPT-5.2", role: "button" }],
+  },
   { id: "agent-page-loading", title: "Agent page: while the agent is read", widths: ["desktop"] },
   { id: "agent-page-failed", title: "Agent page: the agent could not be read", widths: ["desktop"] },
   { id: "agent-page-not-found", title: "Agent page: no agent at this address", widths: ["desktop"] },
@@ -1565,6 +1911,34 @@ const LISTED: readonly Scene[] = [
     id: "plugin-detail",
     title: "Plugin page: acme's ledger tools, a plugin of one server, signed in, one key saved and one not",
     widths: ["desktop", "narrow"],
+  },
+  {
+    id: "plugin-detail-tools",
+    title: "Plugin page: the ledger server's Check tools pressed, listing read_postings and post_adjustment, marked destructive",
+    widths: ["desktop"],
+    opens: [{ press: "Check tools", role: "button" }],
+  },
+  // The MCP server and OAuth pages show this scene: the server they add, signed in.
+  {
+    id: "plugin-detail-linear",
+    title: "Plugin page: linear, added by its address, signed in, its login key LINEAR_ACCESS_TOKEN filled by the sign-in",
+    widths: ["desktop"],
+  },
+  // The hooks page shows these two scenes: its plugin's hooks, and the plugin added to an Agent.
+  {
+    id: "plugin-detail-hooks",
+    title: "Plugin page: hookify's two tool hooks with their commands, and its Stop and UserPromptSubmit hooks under Not run on Stigmer",
+    widths: ["desktop"],
+  },
+  {
+    id: "plugin-detail-hooks-added",
+    title: "Plugin page: hookify added to the variance reporter from Add to an agent",
+    widths: ["desktop"],
+    opens: [
+      { press: HOOKS_EXAMPLE.addToAgentLabel, role: "button", exact: true },
+      { press: "variance-reporter", role: "option" },
+      { press: HOOKS_EXAMPLE.addLabel, role: "button", exact: true },
+    ],
   },
   {
     id: "plugin-detail-package",
@@ -1611,6 +1985,65 @@ const LISTED: readonly Scene[] = [
     id: "agent-profile-variance-reporter",
     title: "Agent page: the agents page's variance reporter, each section one of the YAML fields the page prints",
     widths: ["desktop"],
+  },
+  // The evals page's Run an eval on an Agent shows this scene, so the tab offers the page's eval and plugin.
+  {
+    id: "agent-profile-variance-reporter-evals",
+    title: "Agent page, Evals: the variance reporter's Run evals, its ledger plugin and variance-reporter-evals under Whose cases run",
+    widths: ["desktop"],
+    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-first",
+    title: "Agent page, Evals: nothing to run yet, the ways to a first test (Make a test case, a plugin's cases, stigmer push eval) and no form",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-pick-one",
+    title: "Agent page, Evals: Run evals pressed with no plugin or eval picked, the form then asking for one",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "This agent's cases (3)", role: "checkbox" },
+      { press: EVALS_EXAMPLE.runLabel, role: "button", exact: true },
+    ],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-failing",
+    title: "Agent page, Evals: a running eval run first, its version named as on the Quality tab, a case failed on 3 of 3 tries with why and two cases with no try finished yet, Run evals folded below",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-failing-tries",
+    title: "Agent page, Evals: the failing case opened, each try with its own reason and Open",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "never-wrote-the-report", role: "button", exact: true },
+    ],
+  },
+  {
+    id: "agent-profile-variance-reporter-evals-run-evals",
+    title: "Agent page, Evals: with an eval run to show, Run evals under the results opened by Show, what an eval run is above the form",
+    widths: ["desktop"],
+    opens: [
+      { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "Show Run evals", role: "button", exact: true },
+    ],
+  },
+  // The one-organization-per-customer page shows this scene: the chip opens Manage access, Child organizations asks first, and the confirm (the kit's "Make <level>") shares it.
+  {
+    id: "agent-profile-variance-reporter-share-children",
+    title: "Agent page: the variance reporter's Manage access after sharing it with child organizations, General access reading Child organizations",
+    widths: ["desktop"],
+    opens: [
+      { press: `${CHILD_ORGS_SHARE_EXAMPLE.currentLabel} visibility`, role: "button" },
+      { press: `Resource visibility: ${CHILD_ORGS_SHARE_EXAMPLE.currentLabel}`, role: "button", exact: true },
+      { press: CHILD_ORGS_SHARE_EXAMPLE.levelLabel, role: "option" },
+      { press: `Make ${CHILD_ORGS_SHARE_EXAMPLE.levelLabel}`, role: "button" },
+    ],
   },
   {
     id: "agent-make-it-yours",
@@ -1673,6 +2106,18 @@ const LISTED: readonly Scene[] = [
   { id: "marketplace-upload", title: "Marketplace: the Upload a plugin dialog", widths: ["desktop"], opens: "Upload a plugin" },
   { id: "marketplace-source-unreadable", title: "Marketplace: a team source that can't be read, beside the official catalogue", widths: ["desktop"] },
   {
+    id: "marketplace-choose-list",
+    title: "Marketplace: Add source asks which of a repository's two plugin lists to read",
+    widths: ["desktop", "narrow"],
+    opens: [
+      "Manage sources",
+      { press: "Add your own catalogue", role: "group" },
+      { fill: "GitHub repository", with: "acme/plugins" },
+      "Add source",
+      { press: "Cursor's list, 12 plugins", role: "radio" },
+    ],
+  },
+  {
     id: "marketplace-install-refused",
     title: "Marketplace: Install Notion refused by the server, said in its dialog",
     widths: ["desktop"],
@@ -1730,6 +2175,26 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop", "narrow"],
   },
   {
+    id: "agent-chat-handover",
+    title: "AgentChat as the handover writes it: an app's users get a message box and Send, every developer control switched off",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-chat-customer",
+    title: "AgentChat as the handover writes it, on a finished conversation beside the app's page: the conversation alone, no summary or download, How it got there kept",
+    widths: ["desktop"],
+  },
+  {
+    id: "agent-chat-customer-busy",
+    title: "AgentChat as the handover writes it, on a turn at work beside the app's page: the thread itself says the agent is working",
+    widths: ["desktop"],
+  },
+  {
+    id: "provider-key-notice-audiences",
+    title: "A missing model key: the Console's people are asked to add one; an app's customer reads that the assistant can't answer yet",
+    widths: ["desktop", "narrow"],
+  },
+  {
     id: "from-hooks",
     title: "The hooks guide's chat: a finished turn with an edit and two files it made, drawn by the program built from the hooks alone",
     widths: ["desktop", "narrow"],
@@ -1747,7 +2212,16 @@ const LISTED: readonly Scene[] = [
   },
   { id: "parts", title: "The console's shared parts, each in every variant and state it has", widths: ["desktop", "narrow"] },
   { id: "help", title: "The deployment's help link at the sidebar's foot and under a failure note", widths: ["desktop"] },
+  { id: "sidebar-recents", title: "The sidebar with conversations under Recents, each with when it last moved", widths: ["desktop"] },
   { id: "help-none", title: "A server that names no help link: no row at the sidebar's foot, no line under the failure", widths: ["desktop"] },
+  { id: "sidebar-org-long", title: "The organization switcher with a long name and slug, each kept to one line in the sidebar", widths: ["desktop"] },
+  {
+    id: "sidebar-org-long-open",
+    title: "The organization menu open: a long name and slug wrapped in full, and a name from an address drawn once",
+    widths: ["desktop"],
+    opens: [{ press: "Organization menu", role: "button" }],
+  },
+  { id: "sidebar-account-email-only", title: "The account chip of a person whose name is their email: the email once", widths: ["desktop"] },
   { id: "gate-account-checking", title: "Gate, your account: checked after signing in", widths: ["desktop"] },
   { id: "gate-account-provisioning", title: "Gate, your account: set up on a first sign-in", widths: ["desktop"] },
   { id: "gate-account-failed", title: "Gate, your account: it could not be set up", widths: ["desktop", "narrow"] },

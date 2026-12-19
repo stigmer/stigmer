@@ -879,8 +879,8 @@ enum ApiResourceKind {
     }
   }];
 
-  // A set of test cases for an agent: an evals/ folder in Claude Code's
-  // plugin-eval format, pushed whole.
+  // An agent's test cases: an evals/ folder in Claude Code's plugin-eval
+  // format, pushed whole. Every agent keeps one set, reached through it.
   eval = 66 [(kind_meta) = {
     group: agentic
     version: v1
@@ -890,34 +890,27 @@ enum ApiResourceKind {
     // The archive digest is the version identity; every push archives the
     // previous head exactly as a plugin push does.
     is_versioned: true
-    // Not searchable by design: an eval is reached by its name, from the
-    // CLI, the API or its agent, not browsed as a library artifact.
+    // Not searchable by design: an agent's evals are reached through the
+    // agent, not browsed as a library artifact.
     not_search_indexed: true
     tier: open_source
     authorization: {
+      // The agent's editors change its evals; its viewers in its own
+      // organization read them (the model's eval type), as for its eval
+      // runs: a case copies that organization's conversations.
       scope_type: AUTHORIZATION_SCOPE_TYPE_ORGANIZATION
-      owner_type: OWNER_ATTRIBUTION_TYPE_DIRECT
-      // Private or the whole organization: no child-organization level,
-      // since an eval is an organization's own tests.
-      visibility: {
-        supports_org: true
-        defaults_to_org_visibility: true
-      }
-      grantable_roles: [
-        owner,
-        viewer
-      ]
-      team_grantable_roles: [viewer]
-      role_descriptions: [
+      // No owner of its own: the agent's owner is the evals'.
+      owner_type: OWNER_ATTRIBUTION_TYPE_NONE
+      // The agent the evals belong to, written when they are made.
+      additional_parents: [
         {
-          role: owner
-          description: "Everything, including pushing versions, deleting it and deciding who has access"
-        },
-        {
-          role: viewer
-          description: "See its cases and download any version; cannot change it"
+          kind: "agent"
+          relation: "agent"
+          spec_field: "agent_id"
         }
       ]
+      // No visibility config and no grantable roles: an agent's evals are
+      // reached through the agent, never shared on their own.
     }
   }];
 

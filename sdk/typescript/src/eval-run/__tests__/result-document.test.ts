@@ -3,7 +3,8 @@
 // its names (schemaVersion 1, partial and partialReason, aggregates,
 // cases[].name, cases[].aggregates.score and delta,
 // cases[].arms.with[].error and aborted, costUsd, durationSeconds), and
-// Stigmer's additions beside them (the plugin, targets, passK, notRun); the
+// Stigmer's additions beside them (the plugin, targets, passK, notRun, and a
+// failed try's failure); the
 // document names its subject and totals. Also pins the departures: a try
 // that was not graded scores null, never 0; a cancel reads as interrupted;
 // with several targets a block's top-level cases are the first target's.
@@ -150,6 +151,21 @@ describe("toResultDocument", () => {
       runId: "run_w1",
       aborted: { server: "tracker", tool: "create_issue", reason: "input.title must be a string" },
     });
+  });
+
+  it("writes why a graded try failed beside its score, and nothing for a try that passed", () => {
+    const evalRun = evalOf();
+    const withArm = evalRun.status!.plugins[0]!.cases[0]!.targets[0]!.withPlugin!;
+    withArm.tries[0] = create(EvalRunTrySchema, {
+      index: 1,
+      state: EvalRunTryState.graded,
+      score: 0,
+      runId: "run_w1",
+      failure: "criteria: it never wrote the report",
+    });
+    const arms = block(evalRun).cases[0]!.arms.with;
+    expect(arms[0]).toEqual({ error: null, score: 0, notGradedReason: null, runId: "run_w1", failure: "criteria: it never wrote the report" });
+    expect(arms.slice(1).some((run) => "failure" in run)).toBe(false);
   });
 
   it("adds Stigmer's fields beside the format's: targets, passK, notRun", () => {

@@ -19,10 +19,9 @@ import type { ReactNode } from "react";
  *
  * `label` names a wordless skeleton ("Loading sessions"). Leave it out, or
  * empty, when the children already say what is loading in visible text, so a
- * screen reader does not read it twice. The hidden text comes first: the
- * containers space their children with `space-y-*` and `gap-*`, and an
- * absolutely positioned first child changes neither, where a trailing one
- * would give the last placeholder a margin it never had. The
+ * screen reader does not read it twice. The hidden text comes first, and it
+ * is positioned absolutely, so it takes no part in the flex gap the
+ * containers space their placeholders with. The
  * `stigmer/require-loading-region` lint rule sends a busy element here when
  * axe would refuse its name, or when it takes role="status".
  *

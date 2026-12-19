@@ -66,8 +66,8 @@ it names are the truth.
 - The sandbox pool is the declared size; the operator never sizes it from
   demand, which is the sandbox runtime's own autoscaler's job. A sandbox image
   is pinned by digest.
-- The janitor deletes only what carries the operator's label, once no `Stigmer`
-  remains.
+- The janitor deletes only what the operator labelled, namespaces whole, once no
+  `Stigmer` remains.
 - Nothing private in this public repository: no internal tracker ids, no private
   paths, no names of other products.
 

@@ -25,10 +25,24 @@
  *
  * No server writes a try's `running` state, so a try not finished reads by
  * the eval run's phase: "waiting" while it starts, "waiting or running"
- * while it runs, "not run" once it stopped. A graded try a mock stopped
- * reads "0.00 · aborted by <server>.<tool>: <reason>", one with an error
- * "<score> · <error>" (a failed scaffold reads "0.00 · scaffold failed:
- * …"). A case lists its plugin's MCP servers as its tries saw them: mocked
+ * while it runs, "not run" once it stopped. A graded try reads "passed",
+ * or "failed" with why: the server's reading of its first failing check
+ * (`EvalRunTry.failure`, "criteria: no report file"), else the mock that
+ * stopped it ("aborted by <server>.<tool>: <reason>"), else its run's
+ * error ("scaffold failed: …"), its score first when it is neither 0 nor
+ * 1. The AI judge's vote tally the server writes between the grader's name
+ * and its reason ("criteria: 0 of 3 votes passed: …") is lifted out for
+ * display; the grader's name is kept, so two graders stay apart, except
+ * `criteria`, the one rubric a test made from an answer writes, whose name
+ * tells its reader nothing ({@link failureReasonOf}); the wire keeps both. A
+ * case on a target says where it is in one line beside its score
+ * (`EvalCaseCell.line`), in the words the panel that ran it uses, every
+ * try counted as it counts them: "Failed on 3 of 3 tries" (the tries that
+ * did not pass, a try not graded among them, of all its tries) with the
+ * first try's reason;
+ * "Running" or "Not run yet" while no try has finished, never failed;
+ * "Not run" when the eval run ended before one did; nothing once it
+ * passed. A case lists its plugin's MCP servers as its tries saw them: mocked
  * with their tools, or not started. A comparison is "changed" when a
  * case's score or difference reads differently to two decimals, as its
  * cells show them, or the case ran on one side only; it marks a plugin
@@ -60,6 +74,7 @@ import {
   type EvalRunTargetInput,
 } from "@stigmer/client";
 import { toProtoHarness, type HarnessOption } from "@stigmer/react-core";
+import { HARNESS_META, isNamedHarness } from "@stigmer/react-core/internal";
 
 /** The most targets an eval run runs on. */
 export const MAX_EVAL_TARGETS = 6;
@@ -102,8 +117,11 @@ export interface EvalFormSettings extends EvalRunSettings {
   readonly comparedPluginId: string;
   /** On an agent: the slugs of the plugins whose cases run. */
   readonly caseSources: readonly string[];
-  /** On an agent: the slugs of the organization's Evals whose cases run on it. */
-  readonly evalSources: readonly string[];
+  /**
+   * On an agent: whether this agent's own cases (its evals) run beside the
+   * plugins'. On by default; it counts only where the agent has evals.
+   */
+  readonly agentEvals: boolean;
   /** Runs only the cases whose name matches this glob, as in "review-*"; empty runs every case. */
   readonly caseGlob: string;
   /** Runs only the cases carrying one of these tags; empty runs every case. */
@@ -127,7 +145,7 @@ export const DEFAULT_EVAL_FORM: EvalFormSettings = {
   concurrency: 1,
   comparedPluginId: "",
   caseSources: [],
-  evalSources: [],
+  agentEvals: true,
   caseGlob: "",
   caseTags: [],
   allowTools: [],
@@ -141,10 +159,18 @@ export function evalFormForAgent(caseSources: readonly string[]): EvalFormSettin
 /** The most tags a case filter names. */
 export const MAX_CASE_TAGS = 32;
 
-/** Why the settings cannot start an eval run, in a sentence; `null` when they can. */
+/** What {@link evalFormProblem} says when an eval run on an agent picks neither this agent's cases nor a plugin. */
+export const PICK_A_CASE_SOURCE = "Pick this agent's cases or at least one plugin whose cases run.";
+
+/**
+ * Why the settings cannot start an eval run, in a sentence; `null` when
+ * they can. `agentHasEvals` says whether the agent holds cases of its own,
+ * which run when {@link EvalFormSettings.agentEvals} is on.
+ */
 export function evalFormProblem(
   settings: EvalFormSettings,
   subject: EvalSubjectKind,
+  agentHasEvals = false,
 ): string | null {
   if (
     !settings.caseModels &&
@@ -166,8 +192,8 @@ export function evalFormProblem(
   if (!isWhole(settings.concurrency, 1, MAX_EVAL_CONCURRENCY)) {
     return `Tries at once must be a whole number from 1 to ${MAX_EVAL_CONCURRENCY}.`;
   }
-  if (subject === "agent" && settings.caseSources.length === 0 && settings.evalSources.length === 0) {
-    return "Pick at least one plugin or eval whose cases run.";
+  if (subject === "agent" && settings.caseSources.length === 0 && !(settings.agentEvals && agentHasEvals)) {
+    return PICK_A_CASE_SOURCE;
   }
   if (settings.caseGlob.length > 256) {
     return "The case name pattern is longer than 256 characters.";
@@ -195,16 +221,18 @@ export interface EvalSubjectRef {
  * The create input the form's settings become: unnamed, so the server
  * names it by its id; on a plugin, its current version; on an agent, its
  * current version, with the plugin compared when one is picked. Whose
- * cases run is sent as none when it is `defaultCaseSources` (the compared
- * plugin's, else every attached one's) and no Eval is picked, which the
- * server reads the same way against the agent version it stamps; else each
- * plugin, then each Eval, by its slug in the agent's organization (an
- * Eval at its current version).
+ * cases run is sent as none when it is what none means: the plugins are
+ * `defaultCaseSources` (the compared plugin's, else every attached one's)
+ * and this agent's cases run when it has any (`agentHasEvals`), which the
+ * server reads the same way against the agent version it stamps. Else each
+ * plugin by its slug in the agent's organization, then this agent's cases
+ * at their current version when they run.
  */
 export function evalRunInputOf(
   subject: EvalSubjectRef,
   settings: EvalFormSettings,
   defaultCaseSources: readonly string[] = [],
+  agentHasEvals = false,
 ): EvalRunInput {
   const ablation = settings.compare
     ? EvalRunAblation.with_without
@@ -223,8 +251,9 @@ export function evalRunInputOf(
   if (subject.kind === "plugin") {
     return { ...shared, pluginId: subject.id, ablation };
   }
+  const ownCases = settings.agentEvals && agentHasEvals;
   const sameSources =
-    settings.evalSources.length === 0 &&
+    ownCases === agentHasEvals &&
     settings.caseSources.length === defaultCaseSources.length &&
     defaultCaseSources.every((slug) => settings.caseSources.includes(slug));
   return {
@@ -234,7 +263,7 @@ export function evalRunInputOf(
       ? []
       : [
           ...settings.caseSources.map((slug) => ({ plugin: { org: subject.org, slug } })),
-          ...settings.evalSources.map((slug) => ({ eval: { org: subject.org, slug } })),
+          ...(ownCases ? [{ agentEvals: {} }] : []),
         ],
     ...(settings.comparedPluginId !== "" && {
       comparedPluginId: settings.comparedPluginId,
@@ -337,11 +366,6 @@ export function shortVersion(hash: string): string {
   return hash === "" ? "current" : hash.slice(0, 8);
 }
 
-/** A plugin digest as the tab shows it: its first 12 characters, or a dash. */
-export function shortDigest(digest: string): string {
-  return digest === "" ? "—" : digest.slice(0, 12);
-}
-
 /** The plugin an eval run about an agent compares, as its status lists it; undefined when it compares none. */
 export function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined {
   if (!isAboutAgent(evalRun)) return undefined;
@@ -353,13 +377,18 @@ export function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined {
  * started (its id when it carries no start): on a plugin, by the plugin's
  * name, as "thermos · started 10/10/2026, 5:40:12 AM"; on an agent, by the
  * version it ran and the plugin it compared, as "Version 1a2b3c4d with and
- * without payroll · started …". `formatTime` defaults to the
- * reader's locale.
+ * without payroll · started …". `formatTime` defaults to the reader's
+ * locale; the Evals tab passes the Quality tab's `utcMinuteOf`.
+ * `nameVersion` names a stamped version, its short hash by default; the
+ * tab passes the Quality tab's namer (`useVersionName`), so a version
+ * reads "Version v3" or "Version applied 2026-12-09" on both tabs. A run
+ * not yet stamped reads "Version current" whatever the namer.
  */
 export function evalRunLabelOf(
   evalRun: EvalRun,
   pluginName = "",
   formatTime: (at: Date) => string = (at) => at.toLocaleString(),
+  nameVersion: (hash: string) => string = shortVersion,
 ): string {
   const createdAt = evalRun.status?.audit?.specAudit?.createdAt;
   const when =
@@ -370,7 +399,8 @@ export function evalRunLabelOf(
     return `${pluginName.trim() || "Eval run"} · ${when}`;
   }
   const compared = comparedPluginOf(evalRun);
-  const version = `Version ${shortVersion(evalRunVersionOf(evalRun))}`;
+  const hash = evalRunVersionOf(evalRun);
+  const version = `Version ${hash === "" ? shortVersion(hash) : nameVersion(hash)}`;
   const comparing =
     compared === undefined
       ? ""
@@ -419,13 +449,23 @@ export function partialLabel(reason: EvalRunPartialReason): string {
   }
 }
 
-/** One try, as a cell's link lists it. */
+/** One try, as a cell's try list shows it. */
 export interface EvalTryView {
   readonly arm: "with" | "without";
   readonly index: number;
   readonly runId: string;
-  /** "1.00", "0.00 · aborted by tracker.create_issue: …", "not graded: platform busy", "waiting or running", "waiting", "not run". */
+  /** Whether it ended: graded, or not graded with a reason. */
+  readonly finished: boolean;
+  /** "passed", "failed · no report file", "failed · 0.50 · tone: too curt", "failed · aborted by tracker.create_issue: …", "not graded: platform busy", "waiting or running", "waiting", "not run". */
   readonly summary: string;
+}
+
+/** Where a case is on one target, in one line: a word or two, then why. */
+export interface EvalCaseLine {
+  /** "Failed on 3 of 3 tries", "Running", "Running, 1 of 3 tries finished", "Not run yet", "Not run", "Not graded". */
+  readonly status: string;
+  /** Why, in a sentence: the first try's failure, "No try finished yet: 3 tries waiting or running.", "Waiting for a turn."; empty when there is nothing to add. */
+  readonly detail: string;
 }
 
 /** One case on one target. */
@@ -438,6 +478,10 @@ export interface EvalCaseCell {
   readonly delta: number | undefined;
   readonly passed: boolean;
   readonly passK: boolean;
+  /** How many of its tries ended; none means its score and pass^k say nothing yet. */
+  readonly finishedTries: number;
+  /** Where it is, when that needs saying: failed, not finished, not run; `null` once it passed. */
+  readonly line: EvalCaseLine | null;
   readonly tries: readonly EvalTryView[];
 }
 
@@ -464,7 +508,7 @@ export interface EvalCaseSource {
   readonly phase: EvalRunPhase;
 }
 
-/** One plugin's or Eval's cases in an eval run as a case list the results table reads. */
+/** One plugin's or the agent's own cases in an eval run as a case list the results table reads. */
 export function evalCaseSourceOf(
   evalRun: EvalRun,
   source: Pick<EvalRunPlugin, "cases">,
@@ -492,9 +536,16 @@ export function caseSourceTargetLabelsOf(
   return labels;
 }
 
-/** One plugin a try loaded, or one Eval whose cases ran on the agent, as an eval run ran it. */
+/** What an agent's own cases (its evals) are called where an eval run shows them. */
+export const AGENT_CASES_LABEL = "This agent's cases";
+
+/** One plugin a try loaded, or the agent's own cases, as an eval run ran it. */
 export interface EvalRunPluginSection {
-  /** Where the cases come from: a plugin, or an Eval (whose id, slug and version fill the plugin's fields). */
+  /**
+   * Where the cases come from: a plugin, or the agent's own evals (whose
+   * id and version fill the plugin's fields, and whose `slug` is
+   * {@link AGENT_CASES_LABEL}).
+   */
   readonly kind: "plugin" | "eval";
   readonly pluginId: string;
   readonly slug: string;
@@ -515,7 +566,7 @@ export interface EvalRunPluginSection {
   readonly meanDelta: number | undefined;
 }
 
-/** An eval run's results, one section per plugin a try loaded in the eval run's order, then one per Eval. */
+/** An eval run's results, one section per plugin a try loaded in the eval run's order, then the agent's own cases. */
 export function evalRunSectionsOf(
   evalRun: EvalRun,
 ): readonly EvalRunPluginSection[] {
@@ -542,7 +593,7 @@ export function evalRunSectionsOf(
     return {
       kind: "eval",
       pluginId: evalBlock.evalId,
-      slug: evalBlock.evalSlug,
+      slug: AGENT_CASES_LABEL,
       digest: evalBlock.evalDigest,
       attached: false,
       compared: false,
@@ -556,6 +607,28 @@ export function evalRunSectionsOf(
     };
   });
   return [...plugins, ...evals];
+}
+
+/**
+ * How far an eval run is, by case: the cases it runs (every plugin's and
+ * the agent's own that ran, less the cases not run), and how many of them every
+ * try ended on, on every target.
+ */
+export function caseProgressOf(
+  sections: readonly EvalRunPluginSection[],
+): { readonly finished: number; readonly listed: number } {
+  let finished = 0;
+  let listed = 0;
+  for (const section of sections) {
+    if (section.notRun !== "") continue;
+    for (const row of section.rows) {
+      if (row.notRun !== "") continue;
+      listed += 1;
+      const cells = row.cells.filter((cell) => cell.notRun === "");
+      if (cells.every((cell) => cell.finishedTries === cell.tries.length)) finished += 1;
+    }
+  }
+  return { finished, listed };
 }
 
 /** Whether each case of an eval run ran with and without a plugin. */
@@ -590,6 +663,10 @@ export function caseSourceRowsOf(
                 evalRunTargetLabel(caseTarget.target) === label,
             );
             if (result === undefined) return [];
+            const tries = [
+              ...triesOf("with", result.withPlugin, unfinished),
+              ...triesOf("without", result.withoutPlugin, unfinished),
+            ];
             return [
               {
                 target: label,
@@ -599,10 +676,12 @@ export function caseSourceRowsOf(
                 delta: result.delta,
                 passed: result.passed,
                 passK: result.passK,
-                tries: [
-                  ...triesOf("with", result.withPlugin, unfinished),
-                  ...triesOf("without", result.withoutPlugin, unfinished),
-                ],
+                finishedTries: tries.filter((attempt) => attempt.finished).length,
+                line:
+                  result.notRunReason === ""
+                    ? caseLineOf(result.passed, result.withPlugin, result.withoutPlugin, source.phase)
+                    : null,
+                tries,
               },
             ];
           }),
@@ -618,8 +697,147 @@ function triesOf(
     arm,
     index: attempt.index,
     runId: attempt.runId,
+    finished: isTryFinished(attempt),
     summary: trySummary(attempt, unfinished),
   }));
+}
+
+function isTryFinished(attempt: EvalRunTry): boolean {
+  return (
+    attempt.state === EvalRunTryState.graded ||
+    attempt.state === EvalRunTryState.not_graded
+  );
+}
+
+/** Whether an eval run in this phase may still finish tries. */
+function isPhaseActive(phase: EvalRunPhase): boolean {
+  return (
+    phase === EvalRunPhase.pending ||
+    phase === EvalRunPhase.running ||
+    phase === EvalRunPhase.unspecified
+  );
+}
+
+/**
+ * Why a graded try failed, as the CLI's NOTES says it: the server's
+ * reading of its first failing check, else the mock that stopped it, else,
+ * for a try that scored below 1, its run's error; empty for a try that
+ * passed or when none is known.
+ */
+function tryFailureOf(attempt: EvalRunTry): string {
+  if (attempt.failure !== "") return failureReasonOf(attempt.failure);
+  if (attempt.aborted !== undefined) {
+    const { server, tool, reason } = attempt.aborted;
+    return `aborted by ${server}.${tool}: ${reason}`;
+  }
+  return tryPassed(attempt) ? "" : attempt.error;
+}
+
+/**
+ * A graded try passed when every scored check did: a score of 1, no failure
+ * named and no mock that stopped it. A run error alone does not fail it: an
+ * agent that timed out is graded on what it produced, and the server counts
+ * such a try as passed when it scored 1.
+ */
+function tryPassed(attempt: EvalRunTry): boolean {
+  return (
+    attempt.failure === "" &&
+    attempt.aborted === undefined &&
+    attempt.score >= 1 - 1e-9
+  );
+}
+
+/**
+ * An AI judge's failure as the server writes it (`graders/llm.ts`,
+ * `tallyVotes`): the grader's name (any text but a colon), then "<n> of
+ * <m> votes passed: ", then the reason.
+ */
+const JUDGE_FAILURE = /^([^:]{1,64}): \d+ of \d+ votes? passed: /;
+
+/**
+ * The grader a case built from an answer always carries,
+ * `graders/criteria.md`: the rubric of its PASS and FAIL lines. The
+ * server's case builder names this grader `criteria` (stigmer-server
+ * `domain/eval/case-from-run.ts`); the two are kept equal by hand, as
+ * `score/test-case-view.ts` mirrors the builder's case names.
+ */
+export const CASE_RUBRIC_GRADER = "criteria";
+
+/**
+ * A try's failure as a person reads it: an AI judge's reason with the vote
+ * tally lifted out and the grader's name kept, so two judges stay apart
+ * ("tone: 1 of 3 votes passed: too curt" reads "tone: too curt"); every
+ * other failure as the server wrote it ("skill-fired: Skill was never
+ * used"). The one name dropped is {@link CASE_RUBRIC_GRADER}'s: a test made
+ * from an answer grades with that rubric, and "criteria:" before its reason
+ * reads as an internal word ("criteria: 0 of 3 votes passed: no figure for
+ * March" reads "no figure for March"). Any other grader on the case keeps
+ * its name, so the two still read apart. The wire keeps the name and the
+ * tally, and the downloaded result document carries them whole. Exported
+ * for the kit's other views of a try's result.
+ */
+export function failureReasonOf(failure: string): string {
+  const reason = failure.replace(JUDGE_FAILURE, "$1: ");
+  const rubric = `${CASE_RUBRIC_GRADER}: `;
+  return reason.startsWith(rubric) ? reason.slice(rubric.length) : reason;
+}
+
+/** "1 try", "3 tries". */
+function triesCount(count: number): string {
+  return `${count} ${count === 1 ? "try" : "tries"}`;
+}
+
+/** Where a case is on one target, as {@link EvalCaseCell.line} says it. */
+function caseLineOf(
+  passed: boolean,
+  withArm: EvalRunArm | undefined,
+  withoutArm: EvalRunArm | undefined,
+  phase: EvalRunPhase,
+): EvalCaseLine | null {
+  const withTries = withArm?.tries ?? [];
+  const all = [...withTries, ...(withoutArm?.tries ?? [])];
+  const finished = all.filter(isTryFinished).length;
+  const active = isPhaseActive(phase);
+  const reason =
+    withTries
+      .filter((attempt) => attempt.state === EvalRunTryState.graded)
+      .map(tryFailureOf)
+      .find((text) => text !== "") ?? "";
+  if (finished === 0) {
+    if (!active) {
+      return { status: "Not run", detail: "No try finished before the eval run ended." };
+    }
+    if (phase !== EvalRunPhase.running) {
+      return { status: "Not run yet", detail: "Waiting for a turn." };
+    }
+    const running = all.filter((attempt) => attempt.state === EvalRunTryState.running).length;
+    return {
+      status: "Running",
+      detail:
+        running > 0
+          ? `No try finished yet: ${running} running, ${all.length - running} waiting.`
+          : `No try finished yet: ${triesCount(all.length)} waiting or running.`,
+    };
+  }
+  if (active && finished < all.length) {
+    return { status: `Running, ${finished} of ${triesCount(all.length)} finished`, detail: reason };
+  }
+  const graded = withArm?.gradedTries ?? 0;
+  if (graded === 0) {
+    const notGraded =
+      withTries.map((attempt) => attempt.notGradedReason).find((text) => text !== "") ?? "";
+    return { status: "Not graded", detail: notGraded };
+  }
+  if (passed) return null;
+  // Every try counts, as the panel that ran the case counts them: a try not
+  // graded did not pass either.
+  const passedTries = withTries.filter(
+    (attempt) => attempt.state === EvalRunTryState.graded && tryPassed(attempt),
+  ).length;
+  return {
+    status: `Failed on ${withTries.length - passedTries} of ${triesCount(withTries.length)}`,
+    detail: reason,
+  };
 }
 
 /**
@@ -649,12 +867,12 @@ function unfinishedTryLabel(phase: EvalRunPhase): string {
 function trySummary(attempt: EvalRunTry, unfinished: string): string {
   switch (attempt.state) {
     case EvalRunTryState.graded: {
-      const score = formatScore(attempt.score);
-      if (attempt.aborted !== undefined) {
-        const { server, tool, reason } = attempt.aborted;
-        return `${score} · aborted by ${server}.${tool}: ${reason}`;
+      if (tryPassed(attempt)) {
+        return attempt.error === "" ? "passed" : `passed · ${attempt.error}`;
       }
-      return attempt.error === "" ? score : `${score} · ${attempt.error}`;
+      const partial = attempt.score > 0 && attempt.score < 1 ? [formatScore(attempt.score)] : [];
+      const why = tryFailureOf(attempt);
+      return ["failed", ...partial, ...(why === "" ? [] : [why])].join(" · ");
     }
     case EvalRunTryState.not_graded:
       return attempt.notGradedReason === ""
@@ -672,6 +890,122 @@ function trySummary(attempt: EvalRunTry, unfinished: string): string {
   }
 }
 
+/** A Stigmer-harness target that names no model, as a person reads it: the platform's default. */
+export const DEFAULT_MODEL_WORDS = "the platform\u2019s default model";
+
+/** A target key's harness word (`evalRunTargetLabel`: "stigmer" or "claude") as the kit names it, `HARNESS_META`'s label. */
+function harnessWordOf(harness: string): string {
+  return isNamedHarness(harness) ? HARNESS_META[harness].label : harness;
+}
+
+/**
+ * A target's model as a person reads it, from its key ({@link
+ * evalRunTargetLabel}, "stigmer/claude-opus-4.8"): the model registry's
+ * display name for the key, else the model's id. A target that names no
+ * model runs its harness's default (`EvalRunTarget.model_name`): on the
+ * Stigmer harness that is {@link DEFAULT_MODEL_WORDS}, on another its own
+ * ("Claude Agent's default model"). With `withHarness`, a named model
+ * also says its harness, as the model hub says it ("Claude Opus 4.8 on
+ * Claude Agent"), so two targets on one model read apart. `displayNameOf`
+ * looks a `harness/model` key up in the registry (`useModelRegistry`'s
+ * `getByKey`). Display only: the key stays the downloaded result
+ * document's key and the one a case's cells are matched by.
+ */
+export function targetModelNameOf(
+  label: string,
+  displayNameOf: (key: string) => string | undefined,
+  withHarness = false,
+): string {
+  const slash = label.indexOf("/");
+  const harness = slash < 0 ? "stigmer" : label.slice(0, slash);
+  const model = label.slice(slash + 1);
+  if (model === "default") {
+    return harness === "stigmer" ? DEFAULT_MODEL_WORDS : `${harnessWordOf(harness)}\u2019s default model`;
+  }
+  const name = displayNameOf(label) ?? model;
+  return withHarness ? `${name} on ${harnessWordOf(harness)}` : name;
+}
+
+/**
+ * Every target key of one table in words, each unique: {@link
+ * targetModelNameOf}'s, with each named model's harness when the keys span
+ * harnesses, and the key itself for any two that would still read alike.
+ */
+export function targetModelNamesOf(
+  labels: readonly string[],
+  displayNameOf: (key: string) => string | undefined,
+): ReadonlyMap<string, string> {
+  const harnesses = new Set(labels.map((label) => label.slice(0, Math.max(label.indexOf("/"), 0)) || "stigmer"));
+  const named = labels.map((label) => [label, targetModelNameOf(label, displayNameOf, harnesses.size > 1)] as const);
+  const counts = new Map<string, number>();
+  for (const [, name] of named) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return new Map(named.map(([label, name]) => [label, (counts.get(name) ?? 0) > 1 ? label : name]));
+}
+
+/** When an eval run started, read from its audit; `null` when it carries no start. */
+function startOf(evalRun: EvalRun | null): Date | null {
+  const createdAt = evalRun?.status?.audit?.specAudit?.createdAt;
+  return createdAt === undefined ? null : timestampDate(createdAt);
+}
+
+/** A start to the second in UTC, for two runs started in one minute: "2026-12-09 05:38:12 UTC". */
+function utcSecondOf(at: Date): string {
+  return `${at.toISOString().slice(0, 19).replace("T", " ")} UTC`;
+}
+
+/**
+ * Compare's two score columns' headings, "Before" and "After" with what
+ * tells the two runs apart. Two runs about an agent at different versions
+ * read by version ("Before (version applied 2026-12-09)"), as the tab names
+ * a version through `nameVersion`; two at one version read by when each
+ * started ("Before (run of 2026-12-09 05:38 UTC)"), through `formatTime`,
+ * to the second in UTC when both started in one minute, and by their ids
+ * when both started in one second. A run about a
+ * plugin, or one with no start, reads by its version or bare.
+ */
+export function compareHeadingsOf(
+  before: EvalRun | null,
+  after: EvalRun | null,
+  nameVersion: (hash: string) => string,
+  formatTime: (at: Date) => string,
+): { readonly before: string; readonly after: string } {
+  const versionOf = (evalRun: EvalRun | null): string | null =>
+    evalRun !== null && isAboutAgent(evalRun) ? evalRunVersionOf(evalRun) : null;
+  const was = versionOf(before);
+  const now = versionOf(after);
+  const wasStart = startOf(before);
+  const nowStart = startOf(after);
+  if (was !== null && was === now && wasStart !== null && nowStart !== null) {
+    const sameMinute = formatTime(wasStart) === formatTime(nowStart);
+    if (sameMinute && utcSecondOf(wasStart) === utcSecondOf(nowStart)) {
+      // Started in one second, so no time tells them apart: their ids do.
+      return { before: `Before (run ${before?.metadata?.id ?? ""})`, after: `After (run ${after?.metadata?.id ?? ""})` };
+    }
+    const when = (at: Date): string => (sameMinute ? utcSecondOf(at) : formatTime(at));
+    return { before: `Before (run of ${when(wasStart)})`, after: `After (run of ${when(nowStart)})` };
+  }
+  const byVersion = (label: string, hash: string | null): string =>
+    hash === null ? label : `${label} (version ${hash === "" ? shortVersion(hash) : nameVersion(hash)})`;
+  return { before: byVersion("Before", was), after: byVersion("After", now) };
+}
+
+/**
+ * Whether a compared plugin's or the agent's own cases' version differs
+ * between the two runs, in words and never as a hash: "After ran another
+ * version of this agent's cases" when the two runs read it at different
+ * versions; "not in Before"
+ * or "not in After" when one run lacked it; empty when both read the same
+ * version. Which of two versions is newer is not said: the wire orders no
+ * versions, and a run may read an older one on purpose (a pinned plugin,
+ * an eval run's `plugin_digest`), so the later run need not hold the newer.
+ */
+export function compareVersionNoteOf(section: EvalRunCompareSection): string {
+  if (section.beforeDigest === null) return "not in Before";
+  if (section.afterDigest === null) return "not in After";
+  if (!section.digestChanged) return "";
+  return `After ran another version of ${section.kind === "eval" ? "this agent's cases" : "the plugin"}`;
+}
+
 /** One side of a comparison: a case's score and difference on one target. */
 export interface EvalCompareSide {
   readonly score: number | undefined;
@@ -685,10 +1019,18 @@ export interface EvalCompareRow {
   /** `null` when the case did not run there on that eval run. */
   readonly before: EvalCompareSide | null;
   readonly after: EvalCompareSide | null;
+  /**
+   * Whether that eval run held the case on this target, run or not: a side
+   * that is `null` and held was not run there (not selected, or never
+   * reached); one not held was not in that run at all.
+   */
+  readonly beforeHeld: boolean;
+  /** {@link EvalCompareRow.beforeHeld} for the `after` eval run. */
+  readonly afterHeld: boolean;
   readonly changed: boolean;
 }
 
-/** One plugin, or one Eval, in two eval runs. */
+/** One plugin, or the agent's own cases, in two eval runs. */
 export interface EvalRunCompareSection {
   readonly kind: "plugin" | "eval";
   readonly slug: string;
@@ -708,8 +1050,8 @@ export interface EvalRunCompareSection {
  * Two eval runs, plugin by plugin and case by case, `before` first: how a
  * new version (of the agent, or of the plugin) is judged against the last.
  * Plugins follow `after`'s order, then the ones only `before` had; a
- * plugin is matched by its slug. Evals follow the plugins the same way,
- * matched by their slug.
+ * plugin is matched by its slug. The agent's own cases follow the plugins,
+ * one section, since an agent keeps one set of evals.
  */
 export function compareEvalRuns(
   before: EvalRun,
@@ -725,8 +1067,8 @@ export function compareEvalRuns(
       ),
       ...(evalRun.status?.evals ?? []).map(
         (evalBlock): [string, CompareSource] => [
-          `eval:${evalBlock.evalSlug}`,
-          { kind: "eval", slug: evalBlock.evalSlug, digest: evalBlock.evalDigest, notRun: evalBlock.notRunReason, cases: evalBlock.cases },
+          "eval:own",
+          { kind: "eval", slug: AGENT_CASES_LABEL, digest: evalBlock.evalDigest, notRun: evalBlock.notRunReason, cases: evalBlock.cases },
         ],
       ),
     ]);
@@ -763,7 +1105,7 @@ export function compareEvalRuns(
   ]);
 }
 
-/** One plugin's or Eval's cases in an eval run, as a comparison reads them. */
+/** One plugin's or the agent's own cases in an eval run, as a comparison reads them. */
 interface CompareSource {
   readonly kind: "plugin" | "eval";
   readonly slug: string;
@@ -796,6 +1138,13 @@ export function compareCaseSources(
     }
     return map;
   };
+  const held = (source: EvalCaseSource): ((name: string, target: string) => boolean) => {
+    const names = new Set(source.cases.map((evalCase) => evalCase.caseName));
+    const labels = caseSourceTargetLabelsOf(source);
+    return (name, target) => names.has(name) && labels.includes(target);
+  };
+  const heldBefore = held(before);
+  const heldAfter = held(after);
   const was = sides(before);
   const now = sides(after);
   const row = (
@@ -807,6 +1156,8 @@ export function compareCaseSources(
     target: ref.target,
     before: a?.side ?? null,
     after: b?.side ?? null,
+    beforeHeld: heldBefore(ref.name, ref.target),
+    afterHeld: heldAfter(ref.name, ref.target),
     changed:
       a === undefined ||
       b === undefined ||

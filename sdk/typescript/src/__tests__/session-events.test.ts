@@ -462,6 +462,8 @@ interface TurnCase {
         readonly decided: true;
         readonly phase: string;
         readonly answer: string;
+        /** Only in a case whose turn has one: absent means none. */
+        readonly structuredOutput?: JsonValue;
         readonly stopCause: string;
         readonly error: string;
         readonly asks: ReadonlyArray<{ readonly id: string; readonly name: string }>;
@@ -514,6 +516,7 @@ describe("the shared turn cases (test/fixtures/turns)", () => {
     expect({
       phase: outcome.phase,
       answer: outcome.answer,
+      structuredOutput: outcome.structuredOutput,
       stopCause: outcome.stopCause,
       error: outcome.error,
       asks: outcome.asks.map((ask) => ({ id: ask.id, name: ask.name })),
@@ -522,6 +525,7 @@ describe("the shared turn cases (test/fixtures/turns)", () => {
     }).toEqual({
       phase: value.expect.phase,
       answer: value.expect.answer,
+      structuredOutput: value.expect.structuredOutput,
       stopCause: value.expect.stopCause,
       error: value.expect.error,
       asks: value.expect.asks,

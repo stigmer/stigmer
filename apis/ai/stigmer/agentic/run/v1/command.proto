@@ -155,6 +155,9 @@ service RunCommandController {
   // 4. No cleanup callbacks or checkpoint saves occur
   // 5. Returns updated Run with TERMINATED phase
   //
+  // A run that ends on its own before the change is recorded is returned as
+  // it ended, unchanged.
+  //
   // ## Preconditions
   //
   // - Run must be in RUN_PENDING or RUN_IN_PROGRESS phase
@@ -266,6 +269,9 @@ service RunCommandController {
   // 5. Run transitions to RUN_PAUSED phase
   // 6. Workflow waits for resume signal (no resources consumed)
   //
+  // A run that ends on its own before the change is recorded is returned as
+  // it ended, unchanged.
+  //
   // ## Preconditions
   //
   // - Run must be in RUN_PENDING or RUN_IN_PROGRESS phase
@@ -318,6 +324,9 @@ service RunCommandController {
   // 4. Activity loads from LangGraph checkpoint using thread_id
   // 5. Run transitions back to RUN_IN_PROGRESS phase
   // 6. Agent continues from exact pause point
+  //
+  // A run that ends on its own before the change is recorded is returned as
+  // it ended, unchanged.
   //
   // ## Preconditions
   //

@@ -109,20 +109,20 @@ class EvalRunPlugin(_message.Message):
     def __init__(self, plugin_id: _Optional[str] = ..., plugin_slug: _Optional[str] = ..., plugin_digest: _Optional[str] = ..., attached: bool = ..., compared: bool = ..., not_run_reason: _Optional[str] = ..., cases: _Optional[_Iterable[_Union[EvalRunCase, _Mapping]]] = ..., aggregates: _Optional[_Union[EvalRunAggregates, _Mapping]] = ...) -> None: ...
 
 class EvalRunEval(_message.Message):
-    __slots__ = ("eval_id", "eval_slug", "eval_digest", "not_run_reason", "cases", "aggregates")
+    __slots__ = ("eval_id", "eval_digest", "not_run_reason", "cases", "aggregates", "case_tools_granted")
     EVAL_ID_FIELD_NUMBER: _ClassVar[int]
-    EVAL_SLUG_FIELD_NUMBER: _ClassVar[int]
     EVAL_DIGEST_FIELD_NUMBER: _ClassVar[int]
     NOT_RUN_REASON_FIELD_NUMBER: _ClassVar[int]
     CASES_FIELD_NUMBER: _ClassVar[int]
     AGGREGATES_FIELD_NUMBER: _ClassVar[int]
+    CASE_TOOLS_GRANTED_FIELD_NUMBER: _ClassVar[int]
     eval_id: str
-    eval_slug: str
     eval_digest: str
     not_run_reason: str
     cases: _containers.RepeatedCompositeFieldContainer[EvalRunCase]
     aggregates: EvalRunAggregates
-    def __init__(self, eval_id: _Optional[str] = ..., eval_slug: _Optional[str] = ..., eval_digest: _Optional[str] = ..., not_run_reason: _Optional[str] = ..., cases: _Optional[_Iterable[_Union[EvalRunCase, _Mapping]]] = ..., aggregates: _Optional[_Union[EvalRunAggregates, _Mapping]] = ...) -> None: ...
+    case_tools_granted: bool
+    def __init__(self, eval_id: _Optional[str] = ..., eval_digest: _Optional[str] = ..., not_run_reason: _Optional[str] = ..., cases: _Optional[_Iterable[_Union[EvalRunCase, _Mapping]]] = ..., aggregates: _Optional[_Union[EvalRunAggregates, _Mapping]] = ..., case_tools_granted: bool = ...) -> None: ...
 
 class EvalRunCase(_message.Message):
     __slots__ = ("case_name", "path", "case_tags", "not_run_reason", "targets", "notes", "mocked_servers")
@@ -183,7 +183,7 @@ class EvalRunArm(_message.Message):
     def __init__(self, score: _Optional[float] = ..., perfect_runs: _Optional[int] = ..., graded_tries: _Optional[int] = ..., tries: _Optional[_Iterable[_Union[EvalRunTry, _Mapping]]] = ...) -> None: ...
 
 class EvalRunTry(_message.Message):
-    __slots__ = ("index", "session_id", "run_id", "state", "score", "not_graded_reason", "error", "cost_usd", "duration_seconds", "aborted")
+    __slots__ = ("index", "session_id", "run_id", "state", "score", "not_graded_reason", "error", "cost_usd", "duration_seconds", "aborted", "failure")
     INDEX_FIELD_NUMBER: _ClassVar[int]
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
     RUN_ID_FIELD_NUMBER: _ClassVar[int]
@@ -194,6 +194,7 @@ class EvalRunTry(_message.Message):
     COST_USD_FIELD_NUMBER: _ClassVar[int]
     DURATION_SECONDS_FIELD_NUMBER: _ClassVar[int]
     ABORTED_FIELD_NUMBER: _ClassVar[int]
+    FAILURE_FIELD_NUMBER: _ClassVar[int]
     index: int
     session_id: str
     run_id: str
@@ -204,7 +205,8 @@ class EvalRunTry(_message.Message):
     cost_usd: float
     duration_seconds: float
     aborted: EvalRunAbort
-    def __init__(self, index: _Optional[int] = ..., session_id: _Optional[str] = ..., run_id: _Optional[str] = ..., state: _Optional[_Union[EvalRunTryState, str]] = ..., score: _Optional[float] = ..., not_graded_reason: _Optional[str] = ..., error: _Optional[str] = ..., cost_usd: _Optional[float] = ..., duration_seconds: _Optional[float] = ..., aborted: _Optional[_Union[EvalRunAbort, _Mapping]] = ...) -> None: ...
+    failure: str
+    def __init__(self, index: _Optional[int] = ..., session_id: _Optional[str] = ..., run_id: _Optional[str] = ..., state: _Optional[_Union[EvalRunTryState, str]] = ..., score: _Optional[float] = ..., not_graded_reason: _Optional[str] = ..., error: _Optional[str] = ..., cost_usd: _Optional[float] = ..., duration_seconds: _Optional[float] = ..., aborted: _Optional[_Union[EvalRunAbort, _Mapping]] = ..., failure: _Optional[str] = ...) -> None: ...
 
 class EvalRunAbort(_message.Message):
     __slots__ = ("server", "tool", "reason")

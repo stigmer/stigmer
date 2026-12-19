@@ -12,6 +12,10 @@
  * Nothing runs `kubectl config use-context`, which would leave a developer's
  * kubectl with no current context (#1561).
  *
+ * A cluster this module creates pulls Docker Hub's images through Google's
+ * public copy first (DOCKER_HUB_MIRROR_HOSTS); an existing one is left as
+ * found.
+ *
  * Plain node and the kind, kubectl, helm and docker CLIs, no dependencies.
  */
 
@@ -41,6 +45,23 @@ const ENTERPRISE_LOCAL_TAG = "stigmer-server-ee:smoke-local";
 export const LOCAL_REGISTRY = { container: "kind-registry", host: "localhost:5001", inCluster: "kind-registry:5000" };
 
 /**
+ * The containerd hosts file every node of a created cluster gets for
+ * `docker.io`: pull from Google's public copy of Docker Hub (mirror.gcr.io)
+ * first, and from Docker Hub itself only when the copy cannot answer. The
+ * node pulls the object store, the mail catcher, the byo database and the
+ * Temporal images from Docker Hub without signing in, and Docker Hub refuses
+ * an anonymous pull once too many come from one address, which a shared CI
+ * runner's address often has (#3872). The file goes into the node, not the
+ * runner's Docker daemon: reconfiguring that daemon broke host-gateway
+ * (#1742), and what it pulls is #1705.
+ */
+export const DOCKER_HUB_MIRROR_HOSTS = `server = "https://registry-1.docker.io"
+
+[host."https://mirror.gcr.io"]
+  capabilities = ["pull", "resolve"]
+`;
+
+/**
  * What Agent Substrate needs of a kind cluster, as its own kind script sets
  * it: the pod-certificate and trust-bundle APIs, and parallel image pulls.
  * Merged into any other configuration a run needs (a port mapping).
@@ -52,6 +73,41 @@ export function substrateKindConfig(base = { kind: "Cluster", apiVersion: "kind.
     runtimeConfig: { ...(base.runtimeConfig ?? {}), "certificates.k8s.io/v1beta1": "true" },
     kubeadmConfigPatches: [...(base.kubeadmConfigPatches ?? []), "kind: KubeletConfiguration\nserializeImagePulls: false\nmaxParallelImagePulls: 4\n"],
   };
+}
+
+/**
+ * The pods of a `kubectl get pods -o json` list that were told to stop and
+ * have not, one line each: where, on which node, when they were told, how
+ * long they may take, and the finalizers holding them. A namespace that will
+ * not go is usually waiting for one of these, and `kubectl get pods` shows
+ * it only as "Terminating". A pod's deletionTimestamp is the moment its
+ * grace period ends, not the moment it was deleted, so the line works the
+ * second back from the first.
+ */
+export function terminatingPods(list) {
+  return (list?.items ?? [])
+    .filter((pod) => pod?.metadata?.deletionTimestamp !== undefined)
+    .map(({ metadata, spec }) => {
+      const grace = metadata.deletionGracePeriodSeconds ?? 0;
+      const told = new Date(Date.parse(metadata.deletionTimestamp) - grace * 1000).toISOString().replace(".000Z", "Z");
+      const finalizers = (metadata.finalizers ?? []).join(", ") || "none";
+      return `${metadata.namespace}/${metadata.name} on ${spec?.nodeName ?? "no node"}: told to stop at ${told}, may take ${grace} s (until ${metadata.deletionTimestamp}), finalizers: ${finalizers}`;
+    });
+}
+
+/**
+ * The terminating-pods section of a failure's diagnostics, from kubectl's
+ * printed list. Empty when the list cannot be read or nothing is stopping: it
+ * runs inside a failure's handler, so it must never throw and hide the
+ * failure it explains.
+ */
+export function terminatingPodsSection(printed) {
+  try {
+    const lines = terminatingPods(JSON.parse(printed));
+    return lines.length === 0 ? [] : ["--- pods told to stop that have not ---", ...lines];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -67,6 +123,15 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
   const kubeconfigFlag = kubeconfig === undefined ? [] : ["--kubeconfig", kubeconfig];
   const run = (command, args, options = {}) =>
     execFileSync(command, args, { cwd: repoRoot, encoding: "utf8", ...options });
+  /**
+   * Write a node's containerd hosts file for one registry. Containerd reads
+   * /etc/containerd/certs.d on every pull, so no restart is needed.
+   */
+  const writeRegistryHosts = (node, registry, body) => {
+    const certs = `/etc/containerd/certs.d/${registry}`;
+    run("docker", ["exec", node, "mkdir", "-p", certs]);
+    run("docker", ["exec", "-i", node, "cp", "/dev/stdin", `${certs}/hosts.toml`], { input: body });
+  };
 
   const cluster = {
     name,
@@ -85,6 +150,13 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
         configFlag.push("--config", file);
       }
       run("kind", ["create", "cluster", "--name", name, ...kubeconfigFlag, ...configFlag, "--wait", "120s"], { stdio: "inherit" });
+      // Every node, so a configuration that adds a worker gets the mirror
+      // too. Kind's own images are already in the node image, so nothing has
+      // been pulled from Docker Hub before this.
+      const nodes = run("kind", ["get", "nodes", "--name", name]).split(/\s+/).filter((node) => node !== "");
+      if (nodes.length === 0) throw new Error(`kind lists no nodes for the cluster ${name} it just created`);
+      for (const node of nodes) writeRegistryHosts(node, "docker.io", DOCKER_HUB_MIRROR_HOSTS);
+      log(`Docker Hub's images pulled through mirror.gcr.io first, Docker Hub second, on ${nodes.join(", ")}`);
     },
     kubectl: (args, options = {}) => run("kubectl", [...kubeconfigFlag, "--context", context, ...args], options),
     kubectlJson: (args) => JSON.parse(cluster.kubectl([...args, "-o", "json"])),
@@ -94,7 +166,7 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
     kubectlQuiet: (args) => spawnSync("kubectl", [...kubeconfigFlag, "--context", context, ...args], { encoding: "utf8" }),
     /**
      * What a failed step leaves in the cluster: every pod with its node and
-     * state, and the latest events that are not Normal (a pull refused, a
+     * state, what holds each pod that is still stopping, and the latest events that are not Normal (a pull refused, a
      * pod that cannot be scheduled, a probe failing). A step that fails
      * before any Stigmer exists (the front door's controller, say) has no
      * resource of its own to explain it.
@@ -110,6 +182,7 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
         allocated.join("\n") || (nodes.stderr ?? "").trimEnd(),
         "--- pods ---",
         (pods.stdout ?? "").trimEnd() || (pods.stderr ?? "").trimEnd(),
+        ...terminatingPodsSection(cluster.kubectlQuiet(["get", "pods", "--all-namespaces", "-o", "json"]).stdout),
         "--- events that are not Normal, latest 60 ---",
         tail || (events.stderr ?? "").trimEnd(),
       ].join("\n");
@@ -219,9 +292,7 @@ export function createKindCluster({ existing = "", prefix = "stigmer-install-tes
       }
       const networks = run("docker", ["inspect", "-f", "{{json .NetworkSettings.Networks}}", LOCAL_REGISTRY.container]);
       if (!Object.keys(JSON.parse(networks)).includes("kind")) run("docker", ["network", "connect", "kind", LOCAL_REGISTRY.container]);
-      const certs = `/etc/containerd/certs.d/${LOCAL_REGISTRY.host}`;
-      run("docker", ["exec", node, "mkdir", "-p", certs]);
-      run("docker", ["exec", "-i", node, "cp", "/dev/stdin", `${certs}/hosts.toml`], { input: `[host."http://${LOCAL_REGISTRY.inCluster}"]\n` });
+      writeRegistryHosts(node, LOCAL_REGISTRY.host, `[host."http://${LOCAL_REGISTRY.inCluster}"]\n`);
       cluster.kubectl(["apply", "-f", "-"], {
         input: JSON.stringify({
           apiVersion: "v1",

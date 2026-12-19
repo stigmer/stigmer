@@ -83,7 +83,7 @@ describe("OrgSwitcher", () => {
 
     await openMenu(screen.getByRole("button", { name: "Organization menu" }));
     const names = screen.getAllByRole("menuitemradio").map((item) => item.textContent);
-    expect(names).toEqual(["globexglobex", "acmeacme", "initechinitech"]);
+    expect(names).toEqual(["globex", "acme", "initech"]);
   });
 
   it("switches to the organization chosen by its id and remembers the id", async () => {
@@ -178,8 +178,8 @@ describe("OrgSwitcher", () => {
     const items = screen.getAllByRole("menuitemradio");
     expect(items.map((item) => item.textContent)).toEqual([
       "acme-customerChild of acme",
-      "acmeacme",
-      "globexglobex",
+      "acme",
+      "globex",
     ]);
     expect(items[0].getAttribute("aria-checked")).toBe("true");
     expect(items[1].getAttribute("aria-checked")).toBe("false");
@@ -193,15 +193,16 @@ describe("OrgSwitcher", () => {
     // A radio item leaves the menu open: it now lists the caller's own alone.
     await waitFor(() =>
       expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual([
-        "acmeacme",
-        "globexglobex",
+        "acme",
+        "globex",
       ]),
     );
   });
 
   it.each([
     ["a child whose parent the caller's list lacks", "org_01jzzzzzzzzzzzzzzzzzzzzzzz", "Child organization"],
-    ["an organization with no parent", "", "elsewhere"],
+    // Its slug only repeats its name, so the name stands alone.
+    ["an organization with no parent", "", ""],
   ])("labels an opened organization that is %s", async (_label, parentOrg, detail) => {
     const id = "org_01jeeeeeeeeeeeeeeeeeeeeeee";
     localStorage.setItem("stigmer:activeOrg", id);
@@ -212,6 +213,36 @@ describe("OrgSwitcher", () => {
     const first = screen.getAllByRole("menuitemradio")[0];
     expect(first.textContent).toBe(`elsewhere${detail}`);
     expect(first.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("draws a slug that only repeats the name once, and a different slug under its name", async () => {
+    const named = { metadata: { id: INITECH_ID, slug: "initech", name: "Initech Holdings" }, spec: { parentOrg: "" } } as Organization;
+    renderSwitcher(clientFor([[ACME, named]]));
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
+
+    await openMenu(screen.getByRole("button", { name: "Organization menu" }));
+    expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["acme", "Initech Holdingsinitech"]);
+  });
+
+  it("keeps a long name readable: one line with its full text in the trigger, wrapped in full in the menu (stigmer#3630)", async () => {
+    const name = "Acme Trading and Logistics International";
+    const slug = "acme-trading-and-logistics-intl";
+    const long = { metadata: { id: ACME_ID, slug, name }, spec: { parentOrg: "" } } as Organization;
+    renderSwitcher(clientFor([[long]]));
+    await waitFor(() => expect(screen.getByLabelText("active org").textContent).toBe(ACME_ID));
+
+    const trigger = screen.getByRole("button", { name: "Organization menu" });
+    const triggerName = within(trigger).getByText(name);
+    expect(triggerName.className).toContain("stg:truncate");
+    expect(within(trigger).getByText(slug).className).toContain("stg:truncate");
+
+    await openMenu(trigger);
+    const item = screen.getByRole("menuitemradio");
+    for (const text of [name, slug]) {
+      const line = within(item).getByText(text);
+      expect(line.className).toContain("stg:break-words");
+      expect(line.className).not.toContain("stg:truncate");
+    }
   });
 
   it("shows a failed load and loads the list again on Retry", async () => {

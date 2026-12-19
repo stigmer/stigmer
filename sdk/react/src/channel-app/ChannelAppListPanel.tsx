@@ -10,6 +10,7 @@ import { EmptyState } from "../empty-state/EmptyState.js";
 import type { EmptyStateAction } from "../empty-state/types.js";
 import { IconButton } from "../button/IconButton.js";
 import { List, ListRow } from "../internal/surface/List.js";
+import { formatDate } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -157,7 +158,7 @@ function ChannelAppRow({
               <span className="stg:truncate stg:font-mono">{providerAppId}</span>
             )}
             {createdAt && (
-              <span className="stg:shrink-0">{timestampDate(createdAt).toLocaleDateString()}</span>
+              <span className="stg:shrink-0">{formatDate(timestampDate(createdAt))}</span>
             )}
           </span>
         ) : undefined

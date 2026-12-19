@@ -306,7 +306,7 @@ export function ChannelsPanel({
           CHANNEL_PROVIDERS[0];
 
   return (
-    <div className={cn("stg:space-y-3", className)}>
+    <div className={cn("stg:flex stg:flex-col stg:gap-3", className)}>
       {showCloudNotice && (
         <CloudFeatureNotice>
           Channel installs require Stigmer Cloud — connecting an agent to
@@ -329,7 +329,7 @@ export function ChannelsPanel({
             {canAdd && <AddChannelMenu options={addOptions} onAddClick={handleAdd} />}
           </div>
 
-          <div className="stg:space-y-2">
+          <div className="stg:flex stg:flex-col stg:gap-2">
             {channels.map((channel) => {
               if (channel.spec?.type?.case === "web") {
                 return (
@@ -602,7 +602,7 @@ function ChannelEmptyState({
 
 function LoadingSkeleton() {
   return (
-    <div className="stg:space-y-2 stg:py-4">
+    <div className="stg:flex stg:flex-col stg:gap-2 stg:py-4">
       {[1, 2].map((i) => (
         <div key={i} className="stg:h-20 stg:animate-pulse stg:rounded-lg stg:bg-muted-faint" />
       ))}

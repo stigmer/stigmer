@@ -1,12 +1,14 @@
 /**
  * Pins the pricing lookup and cost arithmetic (`model-pricing.ts`): the turn
  * cost over disjoint token buckets, the long-prompt price step (stigmer#3131),
- * model-id resolution, the fallback pricing for an unknown model, a prefixed
- * name priced by the row it names (`catalog-name.ts`), the pricing table's
- * failure caching, and how the table parses a step.
+ * the fallback pricing for an unknown model and the one log line naming its
+ * rate (stigmer#2548), a prefixed name priced by the row it names
+ * (`catalog-name.ts`), the pricing table's failure caching, the lookup
+ * following the table past a failed first fetch, and how the table parses a
+ * step.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { computeTurnCost, getModelPricing, resolveModelId, ensureLoaded } from "../model-pricing.js";
+import { computeTurnCost, getModelPricing } from "../model-pricing.js";
 import {
   getPricingTable,
   _resetPricingCache,
@@ -97,20 +99,6 @@ describe("computeTurnCost with a long-prompt step (#3131)", () => {
   });
 });
 
-describe("resolveModelId", () => {
-  it("returns 'default' for empty string", () => {
-    expect(resolveModelId("")).toBe("default");
-  });
-
-  it("returns 'default' for 'default'", () => {
-    expect(resolveModelId("default")).toBe("default");
-  });
-
-  it("returns 'default' for unknown models (registry not loaded)", () => {
-    expect(resolveModelId("nonexistent-model")).toBe("default");
-  });
-});
-
 describe("getModelPricing", () => {
   it("returns DEFAULT_PRICING for unknown models", () => {
     const pricing = getModelPricing("some-unknown-model");
@@ -145,15 +133,21 @@ describe("getModelPricing over a loaded table", () => {
     },
   };
 
-  /** A fresh copy of the pricer over a table holding only Gemini 4 Hydrogen: the module keeps its table for the process. */
+  const registryHoldingHydrogen = () =>
+    new Response(JSON.stringify({ models: [hydrogen] }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  /** A fresh copy of the pricer over a table holding only Gemini 4 Hydrogen: the module keeps its lookup and its log for the process. */
   async function loadedPricer(): Promise<typeof import("../model-pricing.js")> {
     vi.resetModules();
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(JSON.stringify({ models: [hydrogen] }), { status: 200, headers: { "Content-Type": "application/json" } }),
-    );
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(registryHoldingHydrogen());
     const pricer = await import("../model-pricing.js");
     await pricer.ensureLoaded();
     return pricer;
+  }
+
+  /** Every `console.warn` line that names the default rate. */
+  function defaultRateLines(warn: { mock: { calls: unknown[][] } }): string[] {
+    return warn.mock.calls.map((c) => String(c[0])).filter((line) => line.includes("has no catalog price"));
   }
 
   it("prices a prefixed name at its row's rates, never the default's", async () => {
@@ -161,13 +155,56 @@ describe("getModelPricing over a loaded table", () => {
     const pricing = pricer.getModelPricing("google:gemini-4-hydrogen");
     expect(pricing.model).toBe("gemini-4-hydrogen");
     expect(pricing.outputPricePerMillion).toBe(7.5);
-    expect(pricer.resolveModelId("google:gemini-4-hydrogen")).toBe("gemini-4-hydrogen");
   });
 
   it("prices a prefix of another provider than the row's at the default", async () => {
     const pricer = await loadedPricer();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(pricer.getModelPricing("openai:gemini-4-hydrogen").outputPricePerMillion).toBe(DEFAULT_PRICING.outputPricePerMillion);
+  });
+
+  it("names the default rate once per unpriced model, and never for a priced one (#2548)", async () => {
+    const pricer = await loadedPricer();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    pricer.getModelPricing("openai:llama-3.3-70b");
+    pricer.getModelPricing("openai:llama-3.3-70b");
+    pricer.getModelPricing("gemini-4-hydrogen");
+    pricer.getModelPricing("openai:qwen-3-32b");
+
+    expect(defaultRateLines(warn)).toEqual([
+      '[PRICING] model "openai:llama-3.3-70b" has no catalog price; the cost cap and eval cost count it at the default rate ($1.25 input, $6.00 output per million tokens)',
+      '[PRICING] model "openai:qwen-3-32b" has no catalog price; the cost cap and eval cost count it at the default rate ($1.25 input, $6.00 output per million tokens)',
+    ]);
+  });
+
+  it("blames no model while the registry is unreachable: the table's own warning says so", async () => {
+    vi.resetModules();
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network error"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const pricer = await import("../model-pricing.js");
+    await pricer.ensureLoaded();
+
+    expect(pricer.getModelPricing("gemini-4-hydrogen").outputPricePerMillion).toBe(DEFAULT_PRICING.outputPricePerMillion);
+    expect(defaultRateLines(warn)).toEqual([]);
+  });
+
+  it("prices at the catalog's rates once the registry answers after a failed first fetch, not the default for the runner's life", async () => {
+    vi.resetModules();
+    vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("network error"))
+      .mockResolvedValueOnce(registryHoldingHydrogen());
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const pricer = await import("../model-pricing.js");
+    const data = await import("../model-pricing-data.js");
+
+    await pricer.ensureLoaded();
+    expect(pricer.getModelPricing("gemini-4-hydrogen").outputPricePerMillion).toBe(DEFAULT_PRICING.outputPricePerMillion);
+
+    // The table module's failure cache lapses (a minute in production).
+    data._resetPricingCache();
+    await pricer.ensureLoaded();
+    expect(pricer.getModelPricing("gemini-4-hydrogen").outputPricePerMillion).toBe(7.5);
   });
 });
 

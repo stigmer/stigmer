@@ -4,7 +4,6 @@ import grpc
 
 from ai.stigmer.agentic.eval.v1 import api_pb2 as ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2
 from ai.stigmer.agentic.eval.v1 import io_pb2 as ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2
-from ai.stigmer.commons.apiresource import io_pb2 as ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2
 
 
 class EvalQueryControllerStub(object):
@@ -22,15 +21,10 @@ class EvalQueryControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalId.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
                 _registered_method=True)
-        self.getByReference = channel.unary_unary(
-                '/ai.stigmer.agentic.eval.v1.EvalQueryController/getByReference',
-                request_serializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.SerializeToString,
+        self.getByAgent = channel.unary_unary(
+                '/ai.stigmer.agentic.eval.v1.EvalQueryController/getByAgent',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-                _registered_method=True)
-        self.list = channel.unary_unary(
-                '/ai.stigmer.agentic.eval.v1.EvalQueryController/list',
-                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalsRequest.SerializeToString,
-                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalList.FromString,
                 _registered_method=True)
         self.listVersions = channel.unary_unary(
                 '/ai.stigmer.agentic.eval.v1.EvalQueryController/listVersions',
@@ -39,18 +33,23 @@ class EvalQueryControllerStub(object):
                 _registered_method=True)
         self.download = channel.unary_unary(
                 '/ai.stigmer.agentic.eval.v1.EvalQueryController/download',
-                request_serializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.SerializeToString,
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchive.FromString,
                 _registered_method=True)
         self.getDownloadUrl = channel.unary_unary(
                 '/ai.stigmer.agentic.eval.v1.EvalQueryController/getDownloadUrl',
-                request_serializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.SerializeToString,
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchiveDownloadUrl.FromString,
                 _registered_method=True)
         self.buildCaseFromRun = channel.unary_unary(
                 '/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun',
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.BuildEvalCaseFromRunRequest.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseArchive.FromString,
+                _registered_method=True)
+        self.listCasesBySession = channel.unary_unary(
+                '/ai.stigmer.agentic.eval.v1.EvalQueryController/listCasesBySession',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalCasesBySessionRequest.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseSourceList.FromString,
                 _registered_method=True)
 
 
@@ -59,57 +58,53 @@ class EvalQueryControllerServicer(object):
     """
 
     def get(self, request, context):
-        """Get a single eval by ID.
+        """Get an agent's evals by their ID, as eval runs, runs and conversation
+        cases name them.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def getByReference(self, request, context):
-        """Get an eval by API resource reference, at a version.
+    def getByAgent(self, request, context):
+        """Get an agent's evals at a version.
 
-        Version resolution (via ApiResourceReference.version field):
-        - Empty/"latest" → Returns the current version
-        - Tag name (e.g. "stable") → Resolves to the version holding this tag
-        - SHA-256 digest (64 hex chars) → Returns the exact immutable version
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
+        Version resolution (AgentEvalsRef.version):
+        - Empty/"latest" → the current version
+        - Tag name (e.g. "stable") → the version holding this tag
+        - SHA-256 digest (64 hex chars) → that exact immutable version
 
-    def list(self, request, context):
-        """List an organization's evals, newest first.
-
-        Returns the evals of the input org that the caller may view, one page at
-        a time.
+        NOT_FOUND when the agent has no evals yet, with the reason
+        AGENT_HAS_NO_EVALS and metadata `agent`, its id; every read by the
+        agent answers it so. A NOT_FOUND without that reason is an agent that
+        is not there.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def listVersions(self, request, context):
-        """List an eval's versions, newest first, each with its digest, tag,
-        message and who pushed it.
+        """List the versions of an agent's evals, newest first, each with its
+        digest, tag, message and who pushed it.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def download(self, request, context):
-        """Download one version of an eval as the ZIP archive it was pushed as.
-        The reference's version picks it as getByReference does; none is the
-        current version. Larger archives ride getDownloadUrl.
+        """Download one version of an agent's evals as the ZIP archive it was
+        pushed as: the reference's version picks it as getByAgent does. Larger
+        archives ride getDownloadUrl.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def getDownloadUrl(self, request, context):
-        """Mint a URL for downloading one version of an eval over HTTP.
+        """Mint a URL for downloading one version of an agent's evals over HTTP.
 
         Preferred over download for anything that might exceed the gRPC
         message-size cap (10MB). The reference's version picks the version as
-        getByReference does.
+        getByAgent does.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -137,6 +132,19 @@ class EvalQueryControllerServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def listCasesBySession(self, request, context):
+        """List the eval cases made from the answers in one conversation, newest
+        first, each with the newest eval run of it, so a conversation shows
+        the test made from each answer. The cases are those the conversation's
+        agent's evals hold.
+
+        Lists at most 100 cases, and none when the caller may not view the
+        agent's evals. Requires can_view on the session.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_EvalQueryControllerServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -145,15 +153,10 @@ def add_EvalQueryControllerServicer_to_server(servicer, server):
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalId.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
             ),
-            'getByReference': grpc.unary_unary_rpc_method_handler(
-                    servicer.getByReference,
-                    request_deserializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.FromString,
+            'getByAgent': grpc.unary_unary_rpc_method_handler(
+                    servicer.getByAgent,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
-            ),
-            'list': grpc.unary_unary_rpc_method_handler(
-                    servicer.list,
-                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalsRequest.FromString,
-                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalList.SerializeToString,
             ),
             'listVersions': grpc.unary_unary_rpc_method_handler(
                     servicer.listVersions,
@@ -162,18 +165,23 @@ def add_EvalQueryControllerServicer_to_server(servicer, server):
             ),
             'download': grpc.unary_unary_rpc_method_handler(
                     servicer.download,
-                    request_deserializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.FromString,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchive.SerializeToString,
             ),
             'getDownloadUrl': grpc.unary_unary_rpc_method_handler(
                     servicer.getDownloadUrl,
-                    request_deserializer=ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.FromString,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchiveDownloadUrl.SerializeToString,
             ),
             'buildCaseFromRun': grpc.unary_unary_rpc_method_handler(
                     servicer.buildCaseFromRun,
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.BuildEvalCaseFromRunRequest.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseArchive.SerializeToString,
+            ),
+            'listCasesBySession': grpc.unary_unary_rpc_method_handler(
+                    servicer.listCasesBySession,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalCasesBySessionRequest.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseSourceList.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -215,7 +223,7 @@ class EvalQueryController(object):
             _registered_method=True)
 
     @staticmethod
-    def getByReference(request,
+    def getByAgent(request,
             target,
             options=(),
             channel_credentials=None,
@@ -228,36 +236,9 @@ class EvalQueryController(object):
         return grpc.experimental.unary_unary(
             request,
             target,
-            '/ai.stigmer.agentic.eval.v1.EvalQueryController/getByReference',
-            ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.SerializeToString,
+            '/ai.stigmer.agentic.eval.v1.EvalQueryController/getByAgent',
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
-            options,
-            channel_credentials,
-            insecure,
-            call_credentials,
-            compression,
-            wait_for_ready,
-            timeout,
-            metadata,
-            _registered_method=True)
-
-    @staticmethod
-    def list(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(
-            request,
-            target,
-            '/ai.stigmer.agentic.eval.v1.EvalQueryController/list',
-            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalsRequest.SerializeToString,
-            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalList.FromString,
             options,
             channel_credentials,
             insecure,
@@ -310,7 +291,7 @@ class EvalQueryController(object):
             request,
             target,
             '/ai.stigmer.agentic.eval.v1.EvalQueryController/download',
-            ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchive.FromString,
             options,
             channel_credentials,
@@ -337,7 +318,7 @@ class EvalQueryController(object):
             request,
             target,
             '/ai.stigmer.agentic.eval.v1.EvalQueryController/getDownloadUrl',
-            ai_dot_stigmer_dot_commons_dot_apiresource_dot_io__pb2.ApiResourceReference.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AgentEvalsRef.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalArchiveDownloadUrl.FromString,
             options,
             channel_credentials,
@@ -366,6 +347,33 @@ class EvalQueryController(object):
             '/ai.stigmer.agentic.eval.v1.EvalQueryController/buildCaseFromRun',
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.BuildEvalCaseFromRunRequest.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseArchive.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def listCasesBySession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.eval.v1.EvalQueryController/listCasesBySession',
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.ListEvalCasesBySessionRequest.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.EvalCaseSourceList.FromString,
             options,
             channel_credentials,
             insecure,

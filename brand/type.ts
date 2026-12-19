@@ -78,3 +78,17 @@ export const CARD_TYPE = {
   sentence: { family: TYPE.sans.family, file: TYPE.sans.file, weight: 400 },
   badge: { family: TYPE.mono.family, file: TYPE.mono.file, weight: 400 },
 } as const satisfies Record<string, CardFace>;
+
+/**
+ * The hand the post pictures (post-picture.ts) write in: Virgil, the
+ * handwriting Excalidraw drew its whiteboards in, so a post's picture reads
+ * as a diagram drawn to explain one thing. Only the post pictures use it; the
+ * site, the card and the console never do. It has one weight, 400, and no
+ * arrow glyph: a picture draws its arrows as lines.
+ */
+export const HAND_TYPE = {
+  family: "Virgil",
+  file: "Virgil-Regular.woff2",
+  weight: 400,
+  licence: "OFL-Virgil.txt",
+} as const satisfies CardFace & { readonly licence: string };

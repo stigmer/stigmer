@@ -6,7 +6,8 @@
  * The sample rate is shown as "one in N runs", N from 1 to 100, so a
  * person never types a fraction; a rate set through the API that is not a
  * whole one in N is kept on save unless N is changed. The monthly limit is
- * US dollars of estimated model spend.
+ * US dollars of estimated model spend. What a draft changes is said in
+ * words ({@link changesOf}), for the bar that offers Save.
  */
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import type { ScoringRuleInput } from "@stigmer/client";
@@ -74,9 +75,47 @@ export function gradesNoRun(usd: number): boolean {
   return isValidLimit(usd) && usd < GRADE_MAX_COST_USD;
 }
 
+/**
+ * Whether an N a person typed can be saved as it reads: a whole number from
+ * 1 to {@link MAX_ONE_IN}. Save is held otherwise, so it never stores a
+ * clamped value the field and the change line did not show.
+ */
+export function isValidOneIn(oneIn: number): boolean {
+  return Number.isInteger(oneIn) && oneIn >= 1 && oneIn <= MAX_ONE_IN;
+}
+
 /** Whether a limit a person typed can be saved. */
 export function isValidLimit(usd: number): boolean {
   return Number.isFinite(usd) && usd > 0 && usd <= 100_000;
+}
+
+/** "every run" for one in one, else "1 in N runs": how the settings say the sample. */
+export function sampleWords(oneIn: number): string {
+  return oneIn === 1 ? "every run" : `1 in ${oneIn} runs`;
+}
+
+/** A limit in dollars as the settings say it: "$10", or "$2.50" when it has cents. */
+export function limitWords(usd: number): string {
+  return Number.isInteger(usd) ? `$${usd}` : `$${usd.toFixed(2)}`;
+}
+
+/**
+ * What `draft` changes from `stored`, one phrase each, in the order the
+ * panel shows them: "turn grading on", "grade every run", "limit $20 a
+ * month", "judge with GPT-5.2". `modelNameOf` names a model id as a person
+ * reads it; the empty id is the platform's default.
+ */
+export function changesOf(
+  stored: GradingSettings,
+  draft: GradingSettings,
+  modelNameOf: (modelName: string) => string,
+): readonly string[] {
+  const changes: string[] = [];
+  if (draft.enabled !== stored.enabled) changes.push(draft.enabled ? "turn grading on" : "turn grading off");
+  if (draft.oneIn !== stored.oneIn) changes.push(`grade ${sampleWords(draft.oneIn)}`);
+  if (draft.monthlyLimitUsd !== stored.monthlyLimitUsd) changes.push(`limit ${limitWords(draft.monthlyLimitUsd)} a month`);
+  if (draft.modelName !== stored.modelName) changes.push(`judge with ${modelNameOf(draft.modelName)}`);
+  return changes;
 }
 
 /** The rate to save: the stored one while N is unchanged, else 1/N. */

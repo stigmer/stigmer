@@ -1,507 +1,1464 @@
 {
-  "models" : [ {
-    "id" : "claude-fable-5",
-    "apiModelId" : "claude-fable-5",
-    "displayName" : "Claude Fable 5",
-    "shortDescription" : "Frontier long-running agent model",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "premium",
-    "featured" : false,
-    "pricing" : {
-      "inputPricePerMillion" : 10.0,
-      "outputPricePerMillion" : 50.0,
-      "cacheWritePricePerMillion" : 12.5,
-      "cacheReadPricePerMillion" : 1.0,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Fable 5 $10/$50, cache write $12.50, read $1. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
-      "effectiveAt" : "2026-07-22T14:05:25.960449352Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : true
+  "limits": {
+    "vision": {
+      "maxImageBytes": 3145728,
+      "maxTotalBytes": 4194304,
+      "maxImages": 10
     }
-  }, {
-    "id" : "claude-haiku-4.5",
-    "apiModelId" : "claude-haiku-4-5-20251001",
-    "displayName" : "Claude Haiku 4.5",
-    "shortDescription" : "Quick responses, lower cost",
-    "speedTier" : "fastest",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "economy",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 1.0,
-      "outputPricePerMillion" : 5.0,
-      "cacheWritePricePerMillion" : 1.25,
-      "cacheReadPricePerMillion" : 0.1,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
+  },
+  "models": [
+    {
+      "id": "claude-fable-5",
+      "apiModelId": "claude-fable-5",
+      "displayName": "Claude Fable 5",
+      "shortDescription": "Frontier long-running agent model",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 10,
+        "outputPricePerMillion": 50,
+        "cacheWritePricePerMillion": 12.5,
+        "cacheReadPricePerMillion": 1,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "anthropic.com/pricing 2026-07-22: Fable 5 $10/$50, cache write $12.50, read $1. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
+        "effectiveAt": "2026-07-22T14:05:25.960449352Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
     },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 64000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : true,
-      "adaptiveThinking" : false,
-      "thinkingRequired" : false
+    {
+      "id": "claude-fable-5.1",
+      "apiModelId": "claude-fable-5-1",
+      "displayName": "Claude Fable 5.1",
+      "shortDescription": "Long-running agents, prior gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 10,
+        "outputPricePerMillion": 50,
+        "cacheWritePricePerMillion": 12.5,
+        "cacheReadPricePerMillion": 0.25,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Fable 5.1 $10/$50, cache write $12.50, read $0.25 (0.025x input, footnote 1). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking only, thinking.type.disabled refused, so the row requires thinking.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-fable-5.2",
+      "apiModelId": "claude-fable-5-2",
+      "displayName": "Claude Fable 5.2",
+      "shortDescription": "Most capable, long-running agents",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 8,
+        "outputPricePerMillion": 40,
+        "cacheWritePricePerMillion": 10,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Fable 5.2 $8/$40, cache write $10, read $0.20 (0.025x input, footnote 1). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking only, thinking.type.disabled refused, so the row requires thinking. Anthropic offers a native fast mode at $16/$80 — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-haiku-4.5",
+      "apiModelId": "claude-haiku-4-5-20251001",
+      "displayName": "Claude Haiku 4.5",
+      "shortDescription": "Quick responses, lower cost",
+      "speedTier": "fastest",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "economy",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 1,
+        "outputPricePerMillion": 5,
+        "cacheWritePricePerMillion": 1.25,
+        "cacheReadPricePerMillion": 0.1,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 200000,
+      "maxOutputTokens": 64000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": true,
+        "adaptiveThinking": false,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.5",
+      "apiModelId": "claude-opus-4-5-20251101",
+      "displayName": "Claude Opus 4.5",
+      "shortDescription": "Advanced reasoning, previous gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 200000,
+      "maxOutputTokens": 64000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": true,
+        "adaptiveThinking": false,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.6",
+      "apiModelId": "claude-opus-4-6",
+      "displayName": "Claude Opus 4.6",
+      "shortDescription": "Complex reasoning & analysis",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.7",
+      "apiModelId": "claude-opus-4-7",
+      "displayName": "Claude Opus 4.7",
+      "shortDescription": "Complex agentic work, prior gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "anthropic.com/pricing 2026-07-22: Opus 4.7 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; thinking.type.enabled rejected, thinking.type.adaptive accepted.",
+        "effectiveAt": "2026-07-22T14:05:25.040914622Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.8",
+      "apiModelId": "claude-opus-4-8",
+      "displayName": "Claude Opus 4.8",
+      "shortDescription": "Frontier agentic coding",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "anthropic.com/pricing 2026-07-22: Opus 4.8 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only. Anthropic offers a native fast mode at 2x standard pricing — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-07-22T14:05:25.379184893Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-5",
+      "apiModelId": "claude-opus-5",
+      "displayName": "Claude Opus 5",
+      "shortDescription": "Agentic coding, prior gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Opus 5 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking, thinking.type.enabled rejected, thinking.type.disabled accepted. Anthropic offers a native fast mode at $10/$50 — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-5.5",
+      "apiModelId": "claude-opus-5-5",
+      "displayName": "Claude Opus 5.5",
+      "shortDescription": "Frontier agentic coding",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "premium",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 4,
+        "outputPricePerMillion": 20,
+        "cacheWritePricePerMillion": 5,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Opus 5.5 $4/$20, cache write $5, read $0.20 (0.05x input, footnote 2). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking only, thinking.type.disabled refused, so the row requires thinking. Anthropic offers a native fast mode at $8/$40 — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-sonnet-4.6",
+      "apiModelId": "claude-sonnet-4-6",
+      "displayName": "Claude Sonnet 4.6",
+      "shortDescription": "Best for most tasks",
+      "speedTier": "fast",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 3,
+        "outputPricePerMillion": 15,
+        "cacheWritePricePerMillion": 3.75,
+        "cacheReadPricePerMillion": 0.3,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-sonnet-5",
+      "apiModelId": "claude-sonnet-5",
+      "displayName": "Claude Sonnet 5",
+      "shortDescription": "High-performance coding and agents",
+      "speedTier": "fast",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 2,
+        "outputPricePerMillion": 10,
+        "cacheWritePricePerMillion": 2.5,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "claude.com/pricing 2026-10-28: Sonnet 5 $2/$10, cache write $2.50, read $0.20, shown with no introductory period, so $2/$10 is the list price (the 2026-07-22 read had it as introductory through 2026-08-31). Availability verified via live API call 2026-07-22; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
+        "effectiveAt": "2026-10-28T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-sonnet-5.5",
+      "apiModelId": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5",
+      "shortDescription": "Fast, capable coding and agents",
+      "speedTier": "fast",
+      "provider": "anthropic",
+      "harness": "claude",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 2,
+        "outputPricePerMillion": 10,
+        "cacheWritePricePerMillion": 2.5,
+        "cacheReadPricePerMillion": 0.1,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Sonnet 5.5 $2/$10, cache write $2.50, read $0.10 (0.05x input, footnote 2). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking, thinking.type.disabled refused (the API offers between_tools instead), so the row requires thinking.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-fable-5",
+      "apiModelId": "claude-fable-5",
+      "displayName": "Claude Fable 5",
+      "shortDescription": "Frontier long-running agent model",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 10,
+        "outputPricePerMillion": 50,
+        "cacheWritePricePerMillion": 12.5,
+        "cacheReadPricePerMillion": 1,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "anthropic.com/pricing 2026-07-22: Fable 5 $10/$50, cache write $12.50, read $1. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
+        "effectiveAt": "2026-07-22T14:05:25.960449352Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-fable-5.1",
+      "apiModelId": "claude-fable-5-1",
+      "displayName": "Claude Fable 5.1",
+      "shortDescription": "Long-running agents, prior gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 10,
+        "outputPricePerMillion": 50,
+        "cacheWritePricePerMillion": 12.5,
+        "cacheReadPricePerMillion": 0.25,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Fable 5.1 $10/$50, cache write $12.50, read $0.25 (0.025x input, footnote 1). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking only, thinking.type.disabled refused, so the row requires thinking.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-fable-5.2",
+      "apiModelId": "claude-fable-5-2",
+      "displayName": "Claude Fable 5.2",
+      "shortDescription": "Most capable, long-running agents",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 8,
+        "outputPricePerMillion": 40,
+        "cacheWritePricePerMillion": 10,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Fable 5.2 $8/$40, cache write $10, read $0.20 (0.025x input, footnote 1). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking only, thinking.type.disabled refused, so the row requires thinking. Anthropic offers a native fast mode at $16/$80 — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-haiku-4.5",
+      "apiModelId": "claude-haiku-4-5-20251001",
+      "displayName": "Claude Haiku 4.5",
+      "shortDescription": "Quick responses, lower cost",
+      "speedTier": "fastest",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 1,
+        "outputPricePerMillion": 5,
+        "cacheWritePricePerMillion": 1.25,
+        "cacheReadPricePerMillion": 0.1,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 200000,
+      "maxOutputTokens": 64000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 180000,
+        "targetTokens": 160000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": true,
+        "adaptiveThinking": false,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.5",
+      "apiModelId": "claude-opus-4-5-20251101",
+      "displayName": "Claude Opus 4.5",
+      "shortDescription": "Advanced reasoning, previous gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 200000,
+      "maxOutputTokens": 64000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 180000,
+        "targetTokens": 160000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": true,
+        "adaptiveThinking": false,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.6",
+      "apiModelId": "claude-opus-4-6",
+      "displayName": "Claude Opus 4.6",
+      "shortDescription": "Complex reasoning & analysis",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.7",
+      "apiModelId": "claude-opus-4-7",
+      "displayName": "Claude Opus 4.7",
+      "shortDescription": "Complex agentic work, prior gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "anthropic.com/pricing 2026-07-22: Opus 4.7 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; thinking.type.enabled rejected, thinking.type.adaptive accepted.",
+        "effectiveAt": "2026-07-22T14:05:25.040914622Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-4.8",
+      "apiModelId": "claude-opus-4-8",
+      "displayName": "Claude Opus 4.8",
+      "shortDescription": "Frontier agentic coding",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "anthropic.com/pricing 2026-07-22: Opus 4.8 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only. Anthropic offers a native fast mode at 2x standard pricing — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-07-22T14:05:25.379184893Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-5",
+      "apiModelId": "claude-opus-5",
+      "displayName": "Claude Opus 5",
+      "shortDescription": "Agentic coding, prior gen",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 25,
+        "cacheWritePricePerMillion": 6.25,
+        "cacheReadPricePerMillion": 0.5,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Opus 5 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking, thinking.type.enabled rejected, thinking.type.disabled accepted. Anthropic offers a native fast mode at $10/$50 — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-opus-5.5",
+      "apiModelId": "claude-opus-5-5",
+      "displayName": "Claude Opus 5.5",
+      "shortDescription": "Frontier agentic coding",
+      "speedTier": "slow",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 4,
+        "outputPricePerMillion": 20,
+        "cacheWritePricePerMillion": 5,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Opus 5.5 $4/$20, cache write $5, read $0.20 (0.05x input, footnote 2). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking only, thinking.type.disabled refused, so the row requires thinking. Anthropic offers a native fast mode at $8/$40 — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "claude-sonnet-4.6",
+      "apiModelId": "claude-sonnet-4-6",
+      "displayName": "Claude Sonnet 4.6",
+      "shortDescription": "Best for most tasks",
+      "speedTier": "fast",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 3,
+        "outputPricePerMillion": 15,
+        "cacheWritePricePerMillion": 3.75,
+        "cacheReadPricePerMillion": 0.3,
+        "source": "anthropic_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-sonnet-5",
+      "apiModelId": "claude-sonnet-5",
+      "displayName": "Claude Sonnet 5",
+      "shortDescription": "High-performance coding and agents",
+      "speedTier": "fast",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 2,
+        "outputPricePerMillion": 10,
+        "cacheWritePricePerMillion": 2.5,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "claude.com/pricing 2026-10-28: Sonnet 5 $2/$10, cache write $2.50, read $0.20, shown with no introductory period, so $2/$10 is the list price (the 2026-07-22 read had it as introductory through 2026-08-31). Availability verified via live API call 2026-07-22; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
+        "effectiveAt": "2026-10-28T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": false
+      }
+    },
+    {
+      "id": "claude-sonnet-5.5",
+      "apiModelId": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5",
+      "shortDescription": "Fast, capable coding and agents",
+      "speedTier": "fast",
+      "provider": "anthropic",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 2,
+        "outputPricePerMillion": 10,
+        "cacheWritePricePerMillion": 2.5,
+        "cacheReadPricePerMillion": 0.1,
+        "source": "anthropic_pricing_page",
+        "sourceNote": "platform.claude.com/docs/en/about-claude/pricing 2026-11-14: Sonnet 5.5 $2/$10, cache write $2.50, read $0.10 (0.05x input, footnote 2). Availability verified via live API call 2026-11-14; Models API: context window 1,000,000 tokens, max output 128,000; adaptive thinking, thinking.type.disabled refused (the API offers between_tools instead), so the row requires thinking.",
+        "effectiveAt": "2026-11-14T00:00:00Z"
+      },
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "tokenCounterMethod": "anthropic_native",
+      "summarization": {
+        "triggerThreshold": 900000,
+        "targetTokens": 800000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "displayName": "Gemini 3.5 Flash Lite",
+      "shortDescription": "Subagent tasks and document parsing",
+      "speedTier": "fastest",
+      "provider": "google",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0.3,
+        "outputPricePerMillion": 2.5,
+        "cacheWritePricePerMillion": 0.3,
+        "cacheReadPricePerMillion": 0.03,
+        "source": "google_pricing_page",
+        "sourceNote": "aistudio.google.com/docs/pricing 2026-12-02 (Paid tier, Standard): Gemini 3.5 Flash-Lite $0.30/$2.50, cache read $0.03; output includes thinking tokens; cache read is implicit caching; Google sells no cache write and reports none, so it is priced at the input rate. Models API (generativelanguage v1beta, 2026-12-02): input limit 1,048,576 tokens, output limit 65,536. Thinking: the runner's client sends MINIMAL for both on and off on a Flash-Lite model, and the probe at MINIMAL (2026-12-02) answered with 0 thought tokens: one setting, so the row requires thinking and the picker offers that one.",
+        "effectiveAt": "2026-12-02T00:00:00Z"
+      },
+      "contextWindowTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "displayName": "Gemini 3.8 Flash",
+      "shortDescription": "Most capable Flash model",
+      "speedTier": "fast",
+      "provider": "google",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0.75,
+        "outputPricePerMillion": 3.75,
+        "cacheWritePricePerMillion": 0.75,
+        "cacheReadPricePerMillion": 0.075,
+        "source": "google_pricing_page",
+        "sourceNote": "aistudio.google.com/docs/pricing 2026-12-02 (Paid tier, Standard): Gemini 3.8 Flash $0.75/$3.75, cache read $0.075; output includes thinking tokens; cache read is implicit caching; Google sells no cache write and reports none, so it is priced at the input rate. Google announces $1.50/$7.50 and cache read $0.15 from 2027-01-01, which moves it to the standard cost tier. Models API (generativelanguage v1beta, 2026-12-02): input limit 1,048,576 tokens, output limit 65,536. Thinking: Google's model page lists the levels low, medium and high and says minimal is not supported, with no off, so the row requires thinking (the runner's off is the LOW level, never none); read from the page because the probe's calls answered 503 high demand through every retry on 2026-12-02.",
+        "effectiveAt": "2026-12-02T00:00:00Z"
+      },
+      "contextWindowTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "gemini-4-argon",
+      "displayName": "Gemini 4 Argon",
+      "shortDescription": "Faster, leaner reasoning turns",
+      "speedTier": "balanced",
+      "provider": "google",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 4,
+        "outputPricePerMillion": 20,
+        "cacheWritePricePerMillion": 4,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "google_pricing_page",
+        "sourceNote": "aistudio.google.com/docs/pricing 2026-12-02 (Paid tier, Standard): Gemini 4 Argon $4/$20, cache read $0.20; output includes thinking tokens; cache read is implicit caching; Google sells no cache write and reports none, so it is priced at the input rate. Google's model page prints 65,536 output tokens; the API enforces 32,768, the figure kept here. Models API (generativelanguage v1beta, 2026-12-02): input limit 1,048,576 tokens, output limit 32,768. Thinking: Google's model page lists the levels low, medium and high and no off, so the row requires thinking (the runner's off is a low level, never none); read from the page because this free-tier test key is refused 429 on a billed-only model.",
+        "effectiveAt": "2026-12-02T00:00:00Z"
+      },
+      "contextWindowTokens": 1048576,
+      "maxOutputTokens": 32768,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "gemini-4-carbon",
+      "displayName": "Gemini 4 Carbon",
+      "shortDescription": "Most capable reasoning",
+      "speedTier": "slow",
+      "provider": "google",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 4,
+        "outputPricePerMillion": 20,
+        "cacheWritePricePerMillion": 4,
+        "cacheReadPricePerMillion": 0.2,
+        "source": "google_pricing_page",
+        "sourceNote": "aistudio.google.com/docs/pricing 2026-12-02 (Paid tier, Standard): Gemini 4 Carbon $4/$20, cache read $0.20; output includes thinking tokens; cache read is implicit caching; Google sells no cache write and reports none, so it is priced at the input rate. Google's model page prints 65,536 output tokens; the API enforces 32,768, the figure kept here. Models API (generativelanguage v1beta, 2026-12-02): input limit 1,048,576 tokens, output limit 32,768. Thinking: Google's model page lists the levels low, medium and high and no off, so the row requires thinking (the runner's off is a low level, never none); read from the page because this free-tier test key is refused 429 on a billed-only model.",
+        "effectiveAt": "2026-12-02T00:00:00Z"
+      },
+      "contextWindowTokens": 1048576,
+      "maxOutputTokens": 32768,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "displayName": "Gemini 4 Hydrogen",
+      "shortDescription": "Everyday coding and agentic work",
+      "speedTier": "fast",
+      "provider": "google",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 1.5,
+        "outputPricePerMillion": 7.5,
+        "cacheWritePricePerMillion": 1.5,
+        "cacheReadPricePerMillion": 0.075,
+        "source": "google_pricing_page",
+        "sourceNote": "aistudio.google.com/docs/pricing 2026-12-02 (Paid tier, Standard): Gemini 4 Hydrogen $1.50/$7.50, cache read $0.075; output includes thinking tokens; cache read is implicit caching; Google sells no cache write and reports none, so it is priced at the input rate. Models API (generativelanguage v1beta, 2026-12-02): input limit 1,048,576 tokens, output limit 65,536. Thinking: Google's model page lists the levels low, medium, high and xhigh and no off, so the row requires thinking (the runner's off is a low level, never none); read from the page because the probe's calls (thinkingLevel LOW and HIGH) answered 503 high demand through every retry on 2026-12-02.",
+        "effectiveAt": "2026-12-02T00:00:00Z"
+      },
+      "contextWindowTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "gemini-4-neon",
+      "displayName": "Gemini 4 Neon",
+      "shortDescription": "Frontier intelligence, fast task completion",
+      "speedTier": "balanced",
+      "provider": "google",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 3,
+        "outputPricePerMillion": 15,
+        "cacheWritePricePerMillion": 3,
+        "cacheReadPricePerMillion": 0.15,
+        "source": "google_pricing_page",
+        "sourceNote": "aistudio.google.com/docs/pricing 2026-12-02 (Paid tier, Standard): Gemini 4 Neon $3/$15, cache read $0.15; output includes thinking tokens; cache read is implicit caching; Google sells no cache write and reports none, so it is priced at the input rate. Models API (generativelanguage v1beta, 2026-12-02): input limit 1,048,576 tokens, output limit 65,536. Thinking: Google's model page lists the levels low, medium, high and xhigh and no off, so the row requires thinking (the runner's off is a low level, never none); read from the page because this free-tier test key is refused 429 on a billed-only model.",
+        "effectiveAt": "2026-12-02T00:00:00Z"
+      },
+      "contextWindowTokens": 1048576,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": true,
+        "thinkingRequired": true
+      }
+    },
+    {
+      "id": "codellama:13b",
+      "displayName": "Code Llama 13B",
+      "shortDescription": "Local code, larger model",
+      "speedTier": "balanced",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 16384,
+      "maxOutputTokens": 4096,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 14000,
+        "targetTokens": 12000,
+        "maxSummaryTokens": 1000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "codellama:7b",
+      "displayName": "Code Llama 7B",
+      "shortDescription": "Local code generation",
+      "speedTier": "fast",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 16384,
+      "maxOutputTokens": 4096,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 14000,
+        "targetTokens": 12000,
+        "maxSummaryTokens": 1000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "deepseek-coder-v2:16b",
+      "displayName": "DeepSeek Coder V2 16B",
+      "shortDescription": "Local, large context",
+      "speedTier": "balanced",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 128000,
+      "maxOutputTokens": 8192,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 115000,
+        "targetTokens": 100000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "llama3.2:3b",
+      "displayName": "Llama 3.2 3B",
+      "shortDescription": "Ultra-light local model",
+      "speedTier": "fastest",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 128000,
+      "maxOutputTokens": 8192,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 115000,
+        "targetTokens": 100000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "mistral:7b",
+      "displayName": "Mistral 7B",
+      "shortDescription": "Local general-purpose",
+      "speedTier": "fast",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 32768,
+      "maxOutputTokens": 8192,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 28000,
+        "targetTokens": 24000,
+        "maxSummaryTokens": 1000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "qwen2.5-coder:14b",
+      "displayName": "Qwen 2.5 Coder 14B",
+      "shortDescription": "Local coding, capable",
+      "speedTier": "balanced",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 32768,
+      "maxOutputTokens": 8192,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 28000,
+        "targetTokens": 24000,
+        "maxSummaryTokens": 1000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "qwen2.5-coder:7b",
+      "displayName": "Qwen 2.5 Coder 7B",
+      "shortDescription": "Local coding, lightweight",
+      "speedTier": "fast",
+      "provider": "ollama",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0,
+        "outputPricePerMillion": 0,
+        "cacheWritePricePerMillion": 0,
+        "cacheReadPricePerMillion": 0,
+        "source": "local",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 32768,
+      "maxOutputTokens": 8192,
+      "tokenCounterMethod": "approximate",
+      "summarization": {
+        "triggerThreshold": 28000,
+        "targetTokens": 24000,
+        "maxSummaryTokens": 1000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "gpt-3.5-turbo",
+      "displayName": "GPT-3.5 Turbo",
+      "shortDescription": "Budget-friendly, basic tasks",
+      "speedTier": "fastest",
+      "provider": "openai",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0.5,
+        "outputPricePerMillion": 1.5,
+        "cacheWritePricePerMillion": 0.5,
+        "cacheReadPricePerMillion": 0.25,
+        "source": "openai_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 16385,
+      "maxOutputTokens": 4096,
+      "tokenCounterMethod": "tiktoken_cl100k",
+      "summarization": {
+        "triggerThreshold": 14000,
+        "targetTokens": 12000,
+        "maxSummaryTokens": 1000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "gpt-4",
+      "displayName": "GPT-4",
+      "shortDescription": "Original GPT-4, legacy",
+      "speedTier": "balanced",
+      "provider": "openai",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 30,
+        "outputPricePerMillion": 60,
+        "cacheWritePricePerMillion": 30,
+        "cacheReadPricePerMillion": 15,
+        "source": "openai_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 8192,
+      "maxOutputTokens": 4096,
+      "tokenCounterMethod": "tiktoken_cl100k",
+      "summarization": {
+        "triggerThreshold": 7000,
+        "targetTokens": 6000,
+        "maxSummaryTokens": 500
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "gpt-4-turbo",
+      "displayName": "GPT-4 Turbo",
+      "shortDescription": "Faster GPT-4 variant",
+      "speedTier": "fast",
+      "provider": "openai",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 10,
+        "outputPricePerMillion": 30,
+        "cacheWritePricePerMillion": 10,
+        "cacheReadPricePerMillion": 5,
+        "source": "openai_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 128000,
+      "maxOutputTokens": 4096,
+      "tokenCounterMethod": "tiktoken_cl100k",
+      "summarization": {
+        "triggerThreshold": 115000,
+        "targetTokens": 100000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "gpt-4o",
+      "displayName": "GPT-4o",
+      "shortDescription": "Multimodal, well-rounded",
+      "speedTier": "fast",
+      "provider": "openai",
+      "harness": "stigmer",
+      "costTier": "standard",
+      "featured": true,
+      "pricing": {
+        "inputPricePerMillion": 5,
+        "outputPricePerMillion": 15,
+        "cacheWritePricePerMillion": 5,
+        "cacheReadPricePerMillion": 2.5,
+        "source": "openai_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 128000,
+      "maxOutputTokens": 16384,
+      "tokenCounterMethod": "tiktoken_o200k",
+      "summarization": {
+        "triggerThreshold": 115000,
+        "targetTokens": 100000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "gpt-4o-mini",
+      "displayName": "GPT-4o Mini",
+      "shortDescription": "Lightweight, cost-effective",
+      "speedTier": "fastest",
+      "provider": "openai",
+      "harness": "stigmer",
+      "costTier": "economy",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 0.15,
+        "outputPricePerMillion": 0.6,
+        "cacheWritePricePerMillion": 0.15,
+        "cacheReadPricePerMillion": 0.075,
+        "source": "openai_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 128000,
+      "maxOutputTokens": 16384,
+      "tokenCounterMethod": "tiktoken_o200k",
+      "summarization": {
+        "triggerThreshold": 115000,
+        "targetTokens": 100000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": true,
+        "vision": true,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
+    },
+    {
+      "id": "o1",
+      "displayName": "o1",
+      "shortDescription": "Deep reasoning specialist",
+      "speedTier": "slow",
+      "provider": "openai",
+      "harness": "stigmer",
+      "costTier": "premium",
+      "featured": false,
+      "pricing": {
+        "inputPricePerMillion": 15,
+        "outputPricePerMillion": 60,
+        "cacheWritePricePerMillion": 15,
+        "cacheReadPricePerMillion": 7.5,
+        "source": "openai_api",
+        "effectiveAt": "2026-05-03T00:00:00Z"
+      },
+      "contextWindowTokens": 200000,
+      "maxOutputTokens": 100000,
+      "tokenCounterMethod": "tiktoken_o200k",
+      "summarization": {
+        "triggerThreshold": 180000,
+        "targetTokens": 160000,
+        "maxSummaryTokens": 2000
+      },
+      "capabilities": {
+        "toolUse": false,
+        "vision": false,
+        "streaming": true,
+        "thinking": false,
+        "adaptiveThinking": false
+      }
     }
-  }, {
-    "id" : "claude-opus-4.5",
-    "apiModelId" : "claude-opus-4-5-20251101",
-    "displayName" : "Claude Opus 4.5",
-    "shortDescription" : "Advanced reasoning, previous gen",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "premium",
-    "featured" : false,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 64000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : true,
-      "adaptiveThinking" : false,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.6",
-    "apiModelId" : "claude-opus-4-6",
-    "displayName" : "Claude Opus 4.6",
-    "shortDescription" : "Complex reasoning & analysis",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "premium",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 128000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.7",
-    "apiModelId" : "claude-opus-4-7",
-    "displayName" : "Claude Opus 4.7",
-    "shortDescription" : "Complex agentic work, prior gen",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "premium",
-    "featured" : false,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Opus 4.7 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; thinking.type.enabled rejected, thinking.type.adaptive accepted.",
-      "effectiveAt" : "2026-07-22T14:05:25.040914622Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.8",
-    "apiModelId" : "claude-opus-4-8",
-    "displayName" : "Claude Opus 4.8",
-    "shortDescription" : "Frontier agentic coding",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "premium",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Opus 4.8 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only. Anthropic offers a native fast mode at 2x standard pricing — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
-      "effectiveAt" : "2026-07-22T14:05:25.379184893Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-sonnet-4.6",
-    "apiModelId" : "claude-sonnet-4-6",
-    "displayName" : "Claude Sonnet 4.6",
-    "shortDescription" : "Best for most tasks",
-    "speedTier" : "fast",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "standard",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 3.0,
-      "outputPricePerMillion" : 15.0,
-      "cacheWritePricePerMillion" : 3.75,
-      "cacheReadPricePerMillion" : 0.3,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 65536,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-sonnet-5",
-    "apiModelId" : "claude-sonnet-5",
-    "displayName" : "Claude Sonnet 5",
-    "shortDescription" : "High-performance coding and agents",
-    "speedTier" : "fast",
-    "provider" : "anthropic",
-    "harness" : "claude",
-    "costTier" : "standard",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 2.0,
-      "outputPricePerMillion" : 10.0,
-      "cacheWritePricePerMillion" : 2.5,
-      "cacheReadPricePerMillion" : 0.2,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Sonnet 5 INTRODUCTORY pricing $2/$10 (cache write $2.50, read $0.20) through 2026-08-31; standard $3/$15 thereafter — RE-BASELINE ON 2026-09-01. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
-      "effectiveAt" : "2026-07-22T14:05:25.664875544Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-fable-5",
-    "apiModelId" : "claude-fable-5",
-    "displayName" : "Claude Fable 5",
-    "shortDescription" : "Frontier long-running agent model",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "premium",
-    "featured" : false,
-    "pricing" : {
-      "inputPricePerMillion" : 10.0,
-      "outputPricePerMillion" : 50.0,
-      "cacheWritePricePerMillion" : 12.5,
-      "cacheReadPricePerMillion" : 1.0,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Fable 5 $10/$50, cache write $12.50, read $1. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
-      "effectiveAt" : "2026-07-22T14:05:25.960449352Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 900000,
-      "targetTokens" : 800000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : true
-    }
-  }, {
-    "id" : "claude-haiku-4.5",
-    "apiModelId" : "claude-haiku-4-5-20251001",
-    "displayName" : "Claude Haiku 4.5",
-    "shortDescription" : "Quick responses, lower cost",
-    "speedTier" : "fastest",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "economy",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 1.0,
-      "outputPricePerMillion" : 5.0,
-      "cacheWritePricePerMillion" : 1.25,
-      "cacheReadPricePerMillion" : 0.1,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 64000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 180000,
-      "targetTokens" : 160000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : true,
-      "adaptiveThinking" : false,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.5",
-    "apiModelId" : "claude-opus-4-5-20251101",
-    "displayName" : "Claude Opus 4.5",
-    "shortDescription" : "Advanced reasoning, previous gen",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "premium",
-    "featured" : false,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 64000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 180000,
-      "targetTokens" : 160000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : true,
-      "adaptiveThinking" : false,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.6",
-    "apiModelId" : "claude-opus-4-6",
-    "displayName" : "Claude Opus 4.6",
-    "shortDescription" : "Complex reasoning & analysis",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "premium",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 128000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 180000,
-      "targetTokens" : 160000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.7",
-    "apiModelId" : "claude-opus-4-7",
-    "displayName" : "Claude Opus 4.7",
-    "shortDescription" : "Complex agentic work, prior gen",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "premium",
-    "featured" : false,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Opus 4.7 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; thinking.type.enabled rejected, thinking.type.adaptive accepted.",
-      "effectiveAt" : "2026-07-22T14:05:25.040914622Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 900000,
-      "targetTokens" : 800000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-opus-4.8",
-    "apiModelId" : "claude-opus-4-8",
-    "displayName" : "Claude Opus 4.8",
-    "shortDescription" : "Frontier agentic coding",
-    "speedTier" : "slow",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "premium",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 5.0,
-      "outputPricePerMillion" : 25.0,
-      "cacheWritePricePerMillion" : 6.25,
-      "cacheReadPricePerMillion" : 0.5,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Opus 4.8 $5/$25, cache write $6.25, read $0.50. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only. Anthropic offers a native fast mode at 2x standard pricing — NOT dispatched by the native runner today, so no pricingVariants.fast recorded; add one before ever requesting fast mode.",
-      "effectiveAt" : "2026-07-22T14:05:25.379184893Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 900000,
-      "targetTokens" : 800000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-sonnet-4.6",
-    "apiModelId" : "claude-sonnet-4-6",
-    "displayName" : "Claude Sonnet 4.6",
-    "shortDescription" : "Best for most tasks",
-    "speedTier" : "fast",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "standard",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 3.0,
-      "outputPricePerMillion" : 15.0,
-      "cacheWritePricePerMillion" : 3.75,
-      "cacheReadPricePerMillion" : 0.3,
-      "source" : "anthropic_api",
-      "effectiveAt" : "2026-05-03T00:00:00Z"
-    },
-    "contextWindowTokens" : 200000,
-    "maxOutputTokens" : 65536,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 180000,
-      "targetTokens" : 160000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  }, {
-    "id" : "claude-sonnet-5",
-    "apiModelId" : "claude-sonnet-5",
-    "displayName" : "Claude Sonnet 5",
-    "shortDescription" : "High-performance coding and agents",
-    "speedTier" : "fast",
-    "provider" : "anthropic",
-    "harness" : "stigmer",
-    "costTier" : "standard",
-    "featured" : true,
-    "pricing" : {
-      "inputPricePerMillion" : 2.0,
-      "outputPricePerMillion" : 10.0,
-      "cacheWritePricePerMillion" : 2.5,
-      "cacheReadPricePerMillion" : 0.2,
-      "source" : "anthropic_pricing_page",
-      "sourceNote" : "anthropic.com/pricing 2026-07-22: Sonnet 5 INTRODUCTORY pricing $2/$10 (cache write $2.50, read $0.20) through 2026-08-31; standard $3/$15 thereafter — RE-BASELINE ON 2026-09-01. Availability verified via live API call; context window probed at 1,000,000 tokens, max output 128,000; adaptive thinking only.",
-      "effectiveAt" : "2026-07-22T14:05:25.664875544Z"
-    },
-    "contextWindowTokens" : 1000000,
-    "maxOutputTokens" : 128000,
-    "tokenCounterMethod" : "anthropic_native",
-    "summarization" : {
-      "triggerThreshold" : 900000,
-      "targetTokens" : 800000,
-      "maxSummaryTokens" : 2000
-    },
-    "capabilities" : {
-      "toolUse" : true,
-      "vision" : true,
-      "streaming" : true,
-      "thinking" : false,
-      "adaptiveThinking" : true,
-      "thinkingRequired" : false
-    }
-  } ]
+  ]
 }

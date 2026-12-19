@@ -29,18 +29,20 @@
 // renewed without removing it first. Whether My vault already serves the
 // server is my-vault.ts's rule, the one `get plugin` reports with.
 //
-// A listing refused for its login (the server's sentence asking to check the
-// sign-in or key, or the runner's "requires OAuth" when the address answered
-// with a sign-in challenge) is said in the server's words, ending with the
-// command that signs in again.
+// A listing refused for its login is said in the server's words, ending with
+// the command that signs in again. The server says which refusals those are
+// with the reason LOGIN_REFUSED (the server at the address refused the login
+// or key it was sent, or the sign-in expired and could not be renewed), never
+// with a sentence the CLI would have to match: an unreachable server gets its
+// reachability advice alone (stigmer/stigmer#3571). The reason is read here,
+// not in errors/classify.ts, because the hint names the running command.
 
 import { create } from "@bufbuild/protobuf";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { ListPluginToolsInputSchema, type PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import type { Stigmer } from "@stigmer/client";
-import { Code } from "@connectrpc/connect";
+import { getErrorReason, type Stigmer } from "@stigmer/client";
 import { classify, CliExitError, ExitCode, UsageError } from "../../errors/index.js";
 import { PlaceholderResolutionError } from "../mcp/placeholder-resolver.js";
 import { idPrefixOf, parseReference } from "../reference.js";
@@ -128,12 +130,13 @@ export async function connectPlugin(client: Stigmer, opts: ConnectOptions): Prom
   }
 }
 
-// The listing's own sentences for a login the server refused: the server's
-// ask to check the sign-in or key, and the runner's sign-in challenge.
-export const LOGIN_REFUSALS = ["your sign-in or key is valid", "requires OAuth"];
+// The reason a tools listing refuses a login with (PluginCommandController.
+// listTools, AgentCommandController.listServerTools).
+const REASON_LOGIN_REFUSED = "LOGIN_REFUSED";
 
+/** Whether a listing was refused for its login, by the reason the server attached. */
 export function isLoginRefusal(err: unknown): err is Error {
-  return err instanceof Error && LOGIN_REFUSALS.some((words) => err.message.includes(words));
+  return err instanceof Error && getErrorReason(err)?.reason === REASON_LOGIN_REFUSED;
 }
 
 /** The command's last line when a listing was refused for its login. */
@@ -142,16 +145,13 @@ export function signInAgainHint(command: string): string {
 }
 
 // The refusal as the CLI prints any refusal of its status (its words, its
-// exit code, its hints), with the way to a fresh login after it. A refusal
-// sent as Internal keeps the server's own sentence, which the generic
-// "Internal server error" would hide (stigmer#3511).
+// exit code, its hints), with the way to a fresh login after it.
 export function loginRefusedError(err: Error, command: string): CliExitError {
   const classified = classify(err);
-  const own = classified !== null && classified.code !== Code.Internal ? classified : null;
   return new CliExitError(
-    own?.message ?? err.message,
+    classified?.message ?? err.message,
     classified?.exitCode ?? ExitCode.General,
-    [...(own?.hints ?? []), signInAgainHint(command)],
+    [...(classified?.hints ?? []), signInAgainHint(command)],
     { cause: err },
   );
 }

@@ -264,6 +264,12 @@ estimated cost, at the catalog's list prices, reaches the cap. A channel can
 lower that cap for the conversations it carries, never raise it, and an eval
 takes a spending limit of its own (`max_cost_usd` on the eval).
 
+A model the catalog does not list, such as one your own endpoint serves, has no
+list price, so the cap counts it at a default rate: $1.25 per million input
+tokens, $6.00 per million output tokens, $1.25 per million cache-write tokens
+and $0.25 per million cache-read tokens. The runner's log names each such model
+once. Set the cap with that rate in mind.
+
 ## Self-hosting
 
 Stigmer's core is open source under Apache 2.0; Stigmer Enterprise, in the

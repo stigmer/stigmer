@@ -3,37 +3,48 @@
 // reason, and the run's error or the mock that stopped it), and a case's
 // mocked: line once, before its first finished try; the format's table,
 // one block per target under the plugin's slug and short digest, with
-// Stigmer's PASS^k column (no block for a target nothing ran on), and
+// Stigmer's PASS^k column (no block for a target nothing ran on; "—" and
+// "no try finished yet" for a case none of whose tries has finished, "not
+// run: no try finished" once the eval run has ended), why
+// a case failed first in NOTES, and
 // SCORE PASS% when the eval run made no comparison; the summary line; the
 // not-run cases with the feature named; a target's model name, which a
 // suite writes, kept on one line everywhere it is printed; why a partial
 // eval run stopped; and the exit codes 0, 1, 2 and 130, a case whose
 // with-plugin tries were all not graded never a 0. report-agent.test.ts
-// pins the views of an eval run about an agent.
+// pins the views of an eval run about an agent. The report the evals page
+// shows (docs/guides/evals/test-with-evals.mdx, "Read the table") is a
+// golden, `__goldens__/docs-test-with-evals-report.txt`, which the docs site
+// holds the page's fence to: no command harness runs `eval`, so it is
+// written from the report's outermost printer, `renderEvalReport`.
 
 import { create } from "@bufbuild/protobuf";
 import { EvalRunAblation, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import {
   EvalRunAbortSchema,
+  EvalRunCaseSchema,
   EvalRunCaseTargetSchema,
   EvalRunMockedServerSchema,
   EvalRunPartialReason,
   EvalRunPhase,
   EvalRunTryState,
+  EvalRunTrySchema,
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { describe, expect, it } from "vitest";
+import { expectGolden } from "../../../__test-utils__/golden.js";
 import {
   EvalExit,
   evalExitCode,
   finishedTries,
   isSettled,
   partialLine,
+  renderEvalReport,
   renderEvalTables,
   renderNotRun,
   renderSummaryLine,
 } from "../report.js";
-import { casesOf, finishedEval } from "./fixtures.js";
+import { casesOf, finishedEval, SONNET } from "./fixtures.js";
 
 describe("finishedTries", () => {
   it("prints each finished try once, with its score, its not-graded reason or its error, and skips running tries", () => {
@@ -103,10 +114,72 @@ describe("renderEvalTables", () => {
     expect(lines[3]).toMatch(/^first-case\s+1\.00\s+0\.33\s+\+0\.67\s+yes\s+4\s+\$0\.41\s+not graded: pl…$/);
   });
 
+  it("names why a case failed first in NOTES, ahead of an error or a not-graded try", () => {
+    const evalRun = finishedEval();
+    const tries = casesOf(evalRun)[0]!.targets[0]!.withPlugin!.tries;
+    tries[1]!.error = "timed out after 300s";
+    tries[0]!.failure = "criteria: it never wrote the report";
+    expect(renderEvalTables(evalRun, "")).toContain("criteria: it never wrote the report");
+    expect(renderEvalTables(evalRun, "")).not.toContain("timed out after 300s");
+  });
+
+  it("reads a case none of whose tries has finished as not run yet, never as failed", () => {
+    const evalRun = finishedEval(EvalRunPhase.running);
+    const target = casesOf(evalRun)[0]!.targets[0]!;
+    for (const attempt of [...target.withPlugin!.tries, ...target.withoutPlugin!.tries]) attempt.state = EvalRunTryState.pending;
+    target.passK = false;
+    const lines = renderEvalTables(evalRun, "").split("\n");
+    expect(lines[3]).toMatch(/\s—\s+4\s+\$\d+\.\d+\s+no try finished yet$/);
+  });
+
+  it("reads a case no try finished before the eval run ended as not run, not still to come", () => {
+    const evalRun = finishedEval(EvalRunPhase.partial);
+    const target = casesOf(evalRun)[0]!.targets[0]!;
+    for (const attempt of [...target.withPlugin!.tries, ...target.withoutPlugin!.tries]) attempt.state = EvalRunTryState.pending;
+    target.passK = false;
+    const lines = renderEvalTables(evalRun, "").split("\n");
+    expect(lines[3]).toMatch(/\s—\s+4\s+\$\d+\.\d+\s+not run: no try finished$/);
+  });
+
   it("keeps a run's error on one line in NOTES", () => {
     const evalRun = finishedEval();
     casesOf(evalRun)[0]!.targets[0]!.withPlugin!.tries[0]!.error = "model said\n\u001b[31mno";
     expect(renderEvalTables(evalRun, "")).toContain("model said [31mno");
+  });
+});
+
+describe("the evals page's report", () => {
+  it("prints the page's table and summary: thermos@c0ffee123456, one case, six runs, 74 s, $0.41", async () => {
+    const evalRun = finishedEval();
+    const status = evalRun.status!;
+    status.triesTotal = 6;
+    status.triesFinished = 6;
+    status.aggregates!.casesNotRun = 0;
+    const plugin = status.plugins[0]!;
+    plugin.pluginDigest = "c0ffee123456".padEnd(64, "0");
+    plugin.aggregates!.casesNotRun = 0;
+    const tries = (arm: string, scores: readonly number[], costs: readonly number[]) =>
+      scores.map((score, i) =>
+        create(EvalRunTrySchema, { index: i + 1, state: EvalRunTryState.graded, score, runId: `run_${arm}${i + 1}`, costUsd: costs[i]! }),
+      );
+    plugin.cases = [
+      create(EvalRunCaseSchema, {
+        caseName: "review-fires",
+        path: "evals/review-fires",
+        targets: [
+          create(EvalRunCaseTargetSchema, {
+            target: SONNET,
+            withPlugin: { score: 1, gradedTries: 3, perfectRuns: 3, tries: tries("w", [1, 1, 1], [0.08, 0.07, 0.07]) },
+            withoutPlugin: { score: 0.33, gradedTries: 3, perfectRuns: 1, tries: tries("o", [1, 0, 0], [0.07, 0.06, 0.06]) },
+            delta: 0.67,
+            passed: true,
+            passK: true,
+          }),
+        ],
+      }),
+    ];
+    const report = renderEvalReport(evalRun, { subjectSlug: "", interrupted: false, durationSeconds: 74, stillRunning: "" }, { isTTY: false });
+    await expectGolden(report, "docs-test-with-evals-report");
   });
 });
 

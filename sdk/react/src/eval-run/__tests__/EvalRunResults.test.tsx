@@ -34,6 +34,7 @@ import { StigmerContext } from "@stigmer/react-core";
 import { DeploymentModeContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { EvalRunResults } from "../EvalRunResults";
+import { utcMinuteOf } from "../../score/quality-view";
 import { GPT, SONNET, evalStartOf, evalWith } from "./eval-fixture";
 
 afterEach(() => {
@@ -70,11 +71,11 @@ function wrap(mock: unknown, mode: "cloud" | "local" = "cloud") {
 /** The eval's tries, opened: each try's name, and whether it is a link. */
 async function triesOf(): Promise<{ readonly links: string[]; readonly texts: string[] }> {
   fireEvent.click(await screen.findByRole("button", { name: "a" }));
-  const list = screen.getByRole("list", { name: "Tries on stigmer/claude-sonnet-4-6" });
+  const list = screen.getByRole("list", { name: "Tries on claude-sonnet-4-6" });
   return {
     links: within(list)
       .queryAllByRole("button")
-      .map((button) => button.textContent ?? ""),
+      .map((button) => button.getAttribute("aria-label") ?? ""),
     texts: within(list)
       .getAllByRole("listitem")
       .map((item) => item.textContent ?? ""),
@@ -97,21 +98,23 @@ describe("EvalRunResults", () => {
     });
     expect(
       await screen.findByText(
-        `thermos · started ${evalStartOf("evr_1").toLocaleString()}`,
+        `thermos · started ${utcMinuteOf(evalStartOf("evr_1"))}`,
       ),
     ).toBeDefined();
   });
 
-  it("names each target over its column group when the eval ran on several", async () => {
+  it("names each target over its column group by its model when the eval ran on several, never by its key", async () => {
     const evalRun = evalWith([{ name: "a", score: 1 }], [SONNET, GPT]);
     render(<EvalRunResults evalRunId="evr_1" />, {
       wrapper: wrap(client(evalRun)),
     });
     const table = await screen.findByRole("table");
-    for (const label of ["stigmer/claude-sonnet-4-6", "stigmer/gpt-5"]) {
+    // No registry here, so each model reads by its id.
+    for (const label of ["claude-sonnet-4-6", "gpt-5"]) {
       const header = within(table).getByRole("columnheader", { name: label });
       expect(header.getAttribute("colspan")).toBe("4");
     }
+    expect(within(table).queryByText(/stigmer\//)).toBeNull();
   });
 
   it("shows a case not run on a target with the reason there, and a dash where it has no result", async () => {
@@ -231,14 +234,19 @@ describe("EvalRunResults", () => {
     const onNavigateToRun = vi.fn();
     render(<EvalRunResults evalRunId="evr_1" onNavigateToRun={onNavigateToRun} />, { wrapper: wrap(mock) });
     const tries = await triesOf();
-    expect(tries.links).toEqual(["with #1: 1.00", "without #1: running"]);
-    fireEvent.click(screen.getByRole("button", { name: "with #1: 1.00" }));
+    expect(tries.links).toEqual(["Open try 1 with the plugin", "Open try 1 without the plugin"]);
+    expect(tries.texts).toEqual([
+      "With, try 1 · passedOpen",
+      "With, try 2 · not graded: platform busy",
+      "Without, try 1 · runningOpen",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Open try 1 with the plugin" }));
     expect(onNavigateToRun).toHaveBeenCalledWith("run_a_1");
     expect(mock.identityAccount.whoAmI).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["the eval's creator", "ida_me", ["with #1: 1.00", "without #1: running"]],
+    ["the eval's creator", "ida_me", ["Open try 1 with the plugin", "Open try 1 without the plugin"]],
     ["another viewer", "ida_other", []],
   ])("links the tries elsewhere only for the eval's creator: %s", async (_who, viewer, links) => {
     const evalRun = evalWith([{ name: "a", score: 1 }]);
@@ -250,7 +258,7 @@ describe("EvalRunResults", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     const tries = await triesOf();
     expect(tries.links).toEqual(links);
-    expect(tries.texts).toContain("with #1: 1.00");
+    expect(tries.texts[0]).toMatch(/^With, try 1 · passed/);
   });
 
   it("keeps the last results when a read again fails, with a small stale notice", async () => {

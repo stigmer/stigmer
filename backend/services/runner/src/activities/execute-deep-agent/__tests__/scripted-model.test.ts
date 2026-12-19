@@ -41,9 +41,18 @@
  *     (the script never sees the call, `onSummary` counts it), and the next
  *     scripted turn reads the summary in place of the compacted messages.
  *     Without a window the same graph never compacts (the 170,000 fallback).
+ *  9. A hermetic build names its model by the build's `provider:model`
+ *     (`scripted-model-module.ts`), so deepagents resolves Stigmer's harness
+ *     profile on it (stigmer#3540): `named` clones share the script, the
+ *     bound tools and the hooks and keep the name through `bindTools`; the
+ *     module stamps `anthropic:`, `openai:` and `google:` names from the
+ *     requested model and refuses an id with a colon of its own; and a REAL
+ *     graph on each stamped model offers no `delete` and lists no sub-agent
+ *     of deepagents' own, as `gemini-graph-profile.test.ts` pins for
+ *     production's Google model.
  */
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   AIMessage,
   AIMessageChunk,
@@ -69,6 +78,8 @@ import {
   type ScriptedTurnInfo,
   type TurnPlayer,
 } from "../__test-utils__/scripted-model.js";
+import { bindScriptedModel, profileNameOf, scriptedModelClientModule } from "../__test-utils__/scripted-model-module.js";
+import { registerStigmerDeepagentsProfiles } from "../deepagents-profiles.js";
 
 const CALL = { name: "probe", args: { path: "a.txt" }, id: "call_1" };
 
@@ -253,7 +264,7 @@ describe("ScriptedModel — streaming is the production event path", () => {
     usage: { inputTokens: 1_000, outputTokens: 40 },
   };
 
-  it("emits opener + delta for reasoning, a text delta, a JSON-string tool_call_chunk, and usage on finish", async () => {
+  it("emits opener + delta for reasoning, a text delta, a tool call's block then its JSON-string arguments, and usage on finish", async () => {
     const model = new ScriptedModel(() => ({ turns: [turn] }));
     const events: Array<Record<string, unknown>> = [];
     for await (const ev of model.streamEvents(transcriptWithRounds(0))) {
@@ -264,14 +275,19 @@ describe("ScriptedModel — streaming is the production event path", () => {
     expect(kinds.at(-1)).toBe("message-finish");
 
     const deltas = events.filter((e) => e.event === "content-block-delta").map((e) => e.delta as Record<string, unknown>);
-    expect(deltas.map((d) => d.type)).toEqual(["reasoning-delta", "text-delta", "block-delta"]);
+    // Since @langchain/core 1.3 the bridge every `_streamResponseChunks` model
+    // goes through opens a call's block with its id and name, and streams its
+    // arguments as `tool-call-delta` (langchainjs#11986).
+    expect(deltas.map((d) => d.type)).toEqual(["reasoning-delta", "text-delta", "tool-call-delta"]);
     expect(deltas[0].reasoning).toBe("Let me think.");
     expect(deltas[1].text).toBe("Reading the file.");
-    const fields = deltas[2].fields as Record<string, unknown>;
-    expect(fields.type).toBe("tool_call_chunk");
-    expect(fields.id).toBe("call_1");
-    expect(fields.name).toBe("probe");
-    expect(fields.args, "args ride the stream as a JSON string, as every provider sends them").toBe(
+    const opened = events
+      .filter((e) => e.event === "content-block-start")
+      .map((e) => e.content as Record<string, unknown>)
+      .find((block) => block.type === "tool_call_chunk");
+    expect(opened?.id).toBe("call_1");
+    expect(opened?.name).toBe("probe");
+    expect(deltas[2].args, "args ride the stream as a JSON string, as every provider sends them").toBe(
       JSON.stringify(CALL.args),
     );
 
@@ -487,3 +503,60 @@ async function waitUntil(ready: () => boolean, budgetMs = 5_000): Promise<void> 
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
+
+describe("ScriptedModel — a hermetic build states its provider:model name", () => {
+  const CALL_TOOL = tool(async () => "ok", { name: "probe", description: "probe", schema: z.object({}) });
+
+  beforeAll(() => {
+    registerStigmerDeepagentsProfiles();
+  });
+
+  it("names a clone that shares the script, the bound tools and the hooks, and keeps the name through bindTools", async () => {
+    const turns: ScriptedTurnInfo[] = [];
+    const base = new ScriptedModel(() => ({ turns: [{ text: "hi" }] }), [], { onTurn: (info) => void turns.push(info) });
+    const named = base.named("anthropic:claude-haiku-4.5");
+
+    expect(base.modelName).toBeUndefined();
+    expect(named.modelName).toBe("anthropic:claude-haiku-4.5");
+    const bound = named.bindTools([CALL_TOOL]);
+    expect(bound.modelName, "bindTools keeps the name").toBe("anthropic:claude-haiku-4.5");
+    expect(base.boundTools, "the original sees the clone's bind").toEqual([CALL_TOOL]);
+    await bound.invoke([new HumanMessage("go")]);
+    expect(turns, "the clone runs the original's hooks").toHaveLength(1);
+  });
+
+  it("stamps each build's provider and id, and refuses an id with a colon of its own", async () => {
+    bindScriptedModel(new ScriptedModel(() => ({ turns: [{ text: "hi" }] })));
+    const { buildChatModel } = scriptedModelClientModule();
+    const names = await Promise.all(
+      ["claude-haiku-4.5", "gpt-5-mini", "gemini-3-flash", "google:gemini-3-flash"].map(async (modelName) =>
+        ((await buildChatModel({ modelName })).model as ScriptedModel).modelName,
+      ),
+    );
+    expect(names).toEqual(["anthropic:claude-haiku-4.5", "openai:gpt-5-mini", "google:gemini-3-flash", "google:gemini-3-flash"]);
+    expect(() => profileNameOf("openai", "ft:gpt-5-mini:acme")).toThrow(/holds a colon/);
+  });
+
+  for (const modelName of ["claude-haiku-4.5", "gpt-5-mini", "gemini-3-flash"]) {
+    it(`builds a real graph on the stamped ${modelName} with Stigmer's profile: no delete, no general-purpose of deepagents' own`, async () => {
+      let offered: readonly string[] = [];
+      const scripted = new ScriptedModel((names) => {
+        offered = names;
+        return { turns: [{ text: "hi" }] };
+      });
+      bindScriptedModel(scripted);
+      const { model } = await scriptedModelClientModule().buildChatModel({ modelName });
+
+      await createDeepAgent({ model, backend: new StateBackend() } as unknown as Parameters<typeof createDeepAgent>[0]).invoke({
+        messages: [new HumanMessage("go")],
+      });
+
+      expect(offered).toContain("write_file");
+      expect(offered).not.toContain("delete");
+      const task = scripted.boundTools.find((t) => (t as { name?: unknown }).name === "task") as { description?: unknown } | undefined;
+      // deepagents lists each sub-agent on a line of its own, `- <name>: <description>` (`describeSubagentForTool`).
+      const listed = [...String(task?.description).matchAll(/^\s*- ([\w-]+): /gm)].map((m) => m[1]);
+      expect(listed, "the sub-agents the task tool offers").toEqual([]);
+    });
+  }
+});

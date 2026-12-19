@@ -34,6 +34,7 @@ export type MarketplaceDialect = "stigmer" | "claude" | "cursor" | "codex";
 export type MarketplaceErrorKind =
   // The file
   | "marketplace-not-found"
+  | "marketplace-file-missing"
   | "marketplace-too-large"
   | "marketplace-unreadable"
   | "marketplace-field-type"
@@ -86,6 +87,27 @@ export interface Marketplace {
   readonly plugins: readonly MarketplaceEntry[];
 }
 
+/** One of the marketplace files a tree carries, as a person choosing between them needs it. */
+export interface MarketplaceFileSummary {
+  /** The file, tree-relative: the value a client remembers and hands back to the reader. */
+  readonly path: string;
+  readonly dialect: MarketplaceDialect;
+  /** How many plugins the file offers; absent when the file cannot be read. */
+  readonly plugins?: number;
+  /** Why the file cannot be read, one sentence each; empty when it can. */
+  readonly problems: readonly string[];
+}
+
 export type MarketplaceReadOutcome =
-  | { readonly ok: true; readonly marketplace: Marketplace; readonly warnings: readonly MarketplaceFinding[] }
+  | {
+      readonly ok: true;
+      readonly marketplace: Marketplace;
+      readonly warnings: readonly MarketplaceFinding[];
+      /**
+       * The tree's other marketplace files, when none was named and they
+       * offer other plugins than the one read: what a client says aloud so
+       * a person does not take a short list for the whole catalogue.
+       */
+      readonly otherFiles: readonly MarketplaceFileSummary[];
+    }
   | { readonly ok: false; readonly errors: readonly MarketplaceFinding[]; readonly warnings: readonly MarketplaceFinding[] };

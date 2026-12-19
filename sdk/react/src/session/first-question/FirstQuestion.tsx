@@ -5,9 +5,10 @@
 // why they would make one at all, and offers four example jobs (each naming
 // what a user hands over and what comes back), a way to describe their own,
 // and a way to just chat. Under them, for a person who would rather hand
-// setup to Claude Code, Cursor or Codex, one quiet line opens the prompt to
-// paste into their coding agent, with this console's own address in it, so
-// the coding agent sets up against this server. After a pick, the chosen bar
+// setup to Claude Code, Cursor or Codex, the prompt to paste into their
+// coding agent is open from the start, with this console's own address in
+// it, so the coding agent sets up against this server; one quiet line closes
+// and reopens it. After a pick, the chosen bar
 // says what was made and what is attached, with a way back to the cards.
 //
 // Built to the onboarding design's principles: room before size (14px text on
@@ -40,7 +41,7 @@ export const JUST_CHAT = "Just chat with Stigmer";
 export const CODING_AGENT_LINK = "Let your coding agent set it up";
 /** The prompt's body, the same words stigmer.ai's coding-agent page gives. */
 export const CODING_AGENT_PROMPT =
-  "Set up Stigmer for this project. Install its command line (`npm install -g @stigmer/cli`, or `brew install stigmer/tap/stigmer`), run `stigmer coding-agent`, and follow what it prints.";
+  "Set up Stigmer for this project. Install the latest command line (`npm install -g @stigmer/cli@latest`, or `brew install stigmer/tap/stigmer`), and if `stigmer version` is older than `npm view @stigmer/cli version`, update it first. Then run `stigmer coding-agent` and follow what it prints.";
 
 /**
  * The prompt a person pastes into their coding agent: {@link CODING_AGENT_PROMPT},
@@ -221,13 +222,17 @@ function DescribeOwn({ pending, failure, onDescribe, onJustChat }: Pick<FirstQue
 }
 
 /**
- * The coding-agent door: the line under the cards, and the prompt with Copy
- * once opened, naming this console's public API address (`usePublicBaseUrl`)
+ * The coding-agent door: the line under the cards, and the prompt with Copy,
+ * open until the line closes it, naming this console's public API address (`usePublicBaseUrl`)
  * when it knows one, so the coding agent sets up against this server, and
  * the console's own address when it differs ({@link consoleAddressFor}).
  */
 function CodingAgentDoor({ disabled, onJustChat }: { readonly disabled: boolean; readonly onJustChat: () => void }) {
-  const [open, setOpen] = useState(false);
+  // Open from the start: a developer putting an agent in their app is the
+  // launcher's main reader, and pasting the prompt is their shortest path.
+  const [open, setOpen] = useState(true);
+  // Only an open the person makes scrolls: on load the page stays where it is.
+  const [toggled, setToggled] = useState(false);
   const address = usePublicBaseUrl();
   const prompt = codingAgentPrompt(
     address,
@@ -237,10 +242,10 @@ function CodingAgentDoor({ disabled, onJustChat }: { readonly disabled: boolean;
   const panelId = useId();
   const labelId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  // The prompt opens under the cards, often below the fold: bring it into view.
+  // A reopened prompt is under the cards, often below the fold: bring it into view.
   useEffect(() => {
-    if (open) panel.current?.scrollIntoView?.({ block: "nearest" });
-  }, [open]);
+    if (open && toggled) panel.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open, toggled]);
   return (
     <>
       <div role="separator" className="stg:flex stg:items-center stg:gap-2.5 stg:text-xs stg:text-muted-foreground stg:before:h-px stg:before:flex-1 stg:before:bg-border stg:after:h-px stg:after:flex-1 stg:after:bg-border">
@@ -251,7 +256,10 @@ function CodingAgentDoor({ disabled, onJustChat }: { readonly disabled: boolean;
           Rather hand it to Claude Code, Cursor or Codex?{" "}
           <button
             type="button"
-            onClick={() => setOpen((was) => !was)}
+            onClick={() => {
+              setOpen((was) => !was);
+              setToggled(true);
+            }}
             aria-expanded={open}
             aria-controls={panelId}
             className="stg:cursor-pointer stg:border-0 stg:bg-transparent stg:p-0 stg:text-xs stg:text-foreground stg:underline stg:decoration-border-prominent stg:underline-offset-[3px] stg:hover:decoration-foreground stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring stg:rounded-sm"

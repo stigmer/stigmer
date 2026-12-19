@@ -140,6 +140,7 @@ import {
 import type { Authorizer } from "../../../extensions/authorizer.js";
 import type { CallerIdentity } from "../../../extensions/identity.js";
 import { testCallerIdentity } from "../../../pipeline/__tests__/support.js";
+import { errorReasonOf } from "../../../pipeline/errors.js";
 import { EVAL_RUN_LABEL } from "../../eval-run/constants.js";
 import type { RunSubagent } from "../../run/run-subagents.js";
 import { newSignInFreshener } from "../sign-in/refresh.js";
@@ -148,6 +149,7 @@ import {
   CHANNEL_ID_LABEL_KEY,
   CLONE_TOKEN_KEY,
   ROUTINE_ID_LABEL_KEY,
+  SIGN_IN_NOT_RENEWED_REASON,
   SignInRenewalError,
   appUserOfRun,
   loginKeyOf,
@@ -1977,6 +1979,9 @@ describe("sign-ins", () => {
       "the sign-in for https://mcp.linear.example/mcp in My vault could not be renewed",
     );
     expect(failure.rawMessage).toContain("Sign in again");
+    // The provider's refusal carries the reason a listing answers as a refused login.
+    expect(errorReasonOf(failure)).toBe(SIGN_IN_NOT_RENEWED_REASON);
+    expect(SIGN_IN_NOT_RENEWED_REASON).toBe("SIGN_IN_NOT_RENEWED");
   });
 });
 
@@ -2653,6 +2658,9 @@ describe("edges", () => {
       "the sign-in for https://mcp.linear.example/mcp in My vault could not be renewed: " +
         "it has expired and no refresh token is available. Sign in again, then list the tools again",
     );
+    // No refresh token is a refused renewal too: both carry the reason.
+    expect(errorReasonOf(failure)).toBe(SIGN_IN_NOT_RENEWED_REASON);
+    expect(errorReasonOf(listing)).toBe(SIGN_IN_NOT_RENEWED_REASON);
   });
 
   it("a renewal refused with a status passes that status through", async () => {

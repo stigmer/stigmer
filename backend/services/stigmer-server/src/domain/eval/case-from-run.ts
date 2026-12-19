@@ -8,9 +8,18 @@
  *
  *   - `prompt.md`: the turn's user message as the session recorded it (what
  *     the model was given, a channel's digest included), else the run's
- *     request, behind an empty frontmatter block: the case takes the
- *     format's defaults and the agent's own tools, and a request that opens
- *     with a `---` block of its own is still read whole as the prompt;
+ *     request, behind a frontmatter block of the case's own, so a request
+ *     that opens with a `---` block of its own is still read whole as the
+ *     prompt. The block's `allowed_tools` lists the built-in tools the
+ *     turn used, as the graders name them (../score/eval/trace.ts
+ *     `evalTraceOf`: a read of a mounted skill is `Skill`), in first-use
+ *     order, with `Skill` when the case checks a skill fired and `Read`
+ *     when it brings the conversation's files: a try grants an agent's
+ *     Eval every built-in tool its case lists when the person running it
+ *     may edit the Eval (../eval-run/try-run.ts `caseGrants`), so the
+ *     builder's test may do what the answer did. MCP
+ *     calls stay off the list: their mocks answer them. With nothing to
+ *     list, the block is empty and the try gets the format's default;
  *   - `history.jsonl` and `case.yaml` (`context.history_file`), when the
  *     session holds turns before this one (in the log's order; for a turn
  *     that recorded no events, the runs created before it): every earlier
@@ -41,10 +50,26 @@
  *     the eval's own `mocks/<server>/_tools.json` holds, the turn's
  *     definitions winning per tool, and a tool the suite defines is not
  *     noted as undefined;
- *   - `graders/criteria.md`: an `llm` rubric whose PASS line the author
- *     writes and whose FAIL line names what went wrong: the first failing
- *     reason of the run's AI judge, else of its eval run, else the caller's
- *     own thumbs-down note. It is a stub, never a verdict;
+ *   - `files/<name>`, with `context.add_dirs: [files]` in `case.yaml`:
+ *     the files the conversation was sent, this turn's and the earlier
+ *     turns' the history replays, so a try reads the ledger the run read.
+ *     Each is read as its File's own viewer reads it (CaseFromRunInput
+ *     `files`), smallest first, until {@link MAX_CASE_INPUT_BYTES} are
+ *     kept, then the largest left out while the case's zip would pass
+ *     {@link MAX_CASE_ARCHIVE_BYTES}; a file left out for its size is
+ *     named in a note, and files gone or not the caller's to read are
+ *     counted in one, never named. A second file of one name gains
+ *     " (2)" before its extension. A try sees them as files the case
+ *     brings, under `.stigmer/inputs/files/`, not as files sent with the
+ *     message: an image is a path, not shown inline;
+ *   - `graders/criteria.md` ({@link CASE_RUBRIC_GRADER}): an `llm` rubric
+ *     whose PASS line is the caller's sentence of what a good answer does
+ *     (a line to fill in when they gave none) and whose FAIL line names
+ *     what went wrong: the caller's own sentence, else the first failing
+ *     reason of the run's AI judge, else of its eval run, else the
+ *     caller's own thumbs-down note. When none says, the rubric has no
+ *     FAIL line: the judge is handed the rubric as text, so a PASS line
+ *     alone is a whole rubric. It is never a verdict;
  *   - `graders/skill-fired.md`, when the caller names a skill the run
  *     should have read: a `tool_used: Skill` check, by the skill's bare or
  *     plugin-qualified name.
@@ -54,9 +79,10 @@
  * a platform tool, a name no mock file can hold, a call that never
  * returned, a mocked tool the turn recorded no definition of (a turn
  * recorded before definitions were) or whose input schema was too large
- * to record, a request's attachments, a history the conversation's own
- * engine cannot resume (`@stigmer/plugin-package`
- * `EVAL_ENGINE_UNSUPPORTED_FEATURES`).
+ * to record, a file left out, a history the conversation's own engine
+ * cannot resume (`@stigmer/plugin-package`
+ * `EVAL_ENGINE_UNSUPPORTED_FEATURES`). A note names things as the person
+ * knows them, never by an id.
  *
  * Proven by __tests__/case-from-run.test.ts: each part over a run's stored
  * events, and every case it builds loads through the library's
@@ -70,6 +96,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 
 import { parseToolsList, type SavedTool } from "@stigmer/eval-runtime";
 import { EVAL_ENGINE_UNSUPPORTED_FEATURES, isToolNameSegment, type EvalEngine } from "@stigmer/plugin-package";
+import { isClaudeTool } from "@stigmer/tool-vocabulary";
 import { EvalCaseArchiveSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { EvalCaseArchive } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -87,6 +114,7 @@ import type { ArchiveFile } from "../../archive/write.js";
 import type { Logger } from "../../boot/logger.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
+import { AUTO_CREATED_SESSION_SUBJECT } from "../run/create-steps.js";
 import { sessionIdOf } from "../run/target.js";
 import { EVAL_METRIC, FEEDBACK_METRIC, JUDGE_METRIC } from "../score/constants.js";
 import { EVAL_ENGINES } from "../eval-run/matrix.js";
@@ -94,8 +122,9 @@ import { evalTraceOf } from "../score/eval/trace.js";
 import { listRunScores } from "../score/queries.js";
 import { toolUsesOf, turnOfTranscript } from "../score/turn.js";
 import { readSessionEvents } from "../session/events/run-events.js";
+import type { RunTranscript } from "../session/events/run-events.js";
 import { invalidArgumentError } from "../../pipeline/errors.js";
-import { MAX_CASE_ARCHIVE_BYTES, evalCaseSkillMessage, evalCaseTooLargeMessage } from "./constants.js";
+import { MAX_CASE_ARCHIVE_BYTES, MAX_CASE_INPUT_BYTES, evalCaseSkillMessage, evalCaseTooLargeMessage } from "./constants.js";
 
 /** The harnesses a recorded history resumes on, as a case's note names them. */
 const RESUMING_HARNESSES = [...new Map(Object.values(EVAL_ENGINES).map((engine) => [engine.word, engine.label])).entries()]
@@ -106,12 +135,18 @@ const RESUMING_HARNESSES = [...new Map(Object.values(EVAL_ENGINES).map((engine) 
 /** What a case is built from. */
 export interface CaseFromRunInput {
   readonly run: Run;
-  /** The case's directory name; "" suggests one from the request. */
+  /** The case's directory name; "" suggests one from the conversation's title, else the request. */
   readonly caseName: string;
   /** A skill the run should have read, "<plugin>:<skill>" as {@link caseSkillOf} reads it; "" adds no check. */
   readonly skill: string;
   /** The caller's identity: whose thumbs-down note seeds the rubric. */
   readonly callerId: string;
+  /** What a good answer does, one line: the rubric's PASS line; "" leaves a line to fill in. */
+  readonly passWhen: string;
+  /** What went wrong, one line: the rubric's FAIL line; "" takes it from the run's scores. */
+  readonly failWhen: string;
+  /** Reads a file the conversation was sent, as the caller may (the module header). */
+  readonly files: CaseFileReader;
   /**
    * The eval the case is added to: one of its files' text, by its path from
    * the suite's root, or undefined when it holds none. Absent when the case
@@ -119,6 +154,32 @@ export interface CaseFromRunInput {
    */
   readonly suiteText?: (path: string) => string | undefined;
 }
+
+/**
+ * A file the conversation was sent, as the caller may read it: its name,
+ * its size and a read of its bytes; `undefined` when it is gone or not the
+ * caller's to read, which the case cannot tell apart without saying more
+ * than the caller may know.
+ */
+export interface CaseInputFile {
+  readonly filename: string;
+  readonly sizeBytes: number;
+  read(): Promise<Uint8Array>;
+}
+
+/** Looks up one of the conversation's files by its id (CaseFromRunInput `files`). */
+export type CaseFileReader = (fileId: string) => Promise<CaseInputFile | undefined>;
+
+/** The folder of a case that holds the conversation's files: the name `context.add_dirs` lists. */
+export const CASE_FILES_DIR = "files";
+
+/**
+ * The grader name of the rubric every case from a run carries
+ * (`graders/criteria.md`). The React kit mirrors it (sdk/react
+ * `CASE_RUBRIC_GRADER`, in src/eval-run/eval-view.ts) to leave it off a
+ * try's failing reason, the one grader such a case always has.
+ */
+export const CASE_RUBRIC_GRADER = "criteria";
 
 /** The case folder: its name, its files under `<case>/`, and how it differs from the run. */
 export interface BuiltCase {
@@ -159,32 +220,30 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
   const earlier = await earlierTurnsOf(store, run, turns, own);
   const turn = turnOfTranscript({ run, events: own?.events ?? [] });
   const request = turn?.userMessage?.text || run.spec?.message || "";
-  const caseName = input.caseName !== "" ? input.caseName : suggestCaseName(request);
+  const caseName = input.caseName !== "" ? input.caseName : defaultCaseName(await titleOf(store, sessionId), request);
   const notes: string[] = [];
-  const files: Array<{ readonly path: string; readonly content: string }> = [{ path: "prompt.md", content: promptFile(request) }];
+  const harness = await harnessOf(store, sessionId);
+  const used = await toolsUsedOf({ run, events: own?.events ?? [] }, harness);
+  const listed = input.skill !== "" && !used.includes("Skill") ? [...used, "Skill"] : used;
+  const files: ArchiveFile[] = [];
+  const inputs = await inputFilesOf(
+    [...earlier.flatMap(({ row }) => row.spec?.fileIds ?? []), ...(run.spec?.fileIds ?? [])],
+    input.files,
+    notes,
+  );
+  const context: string[] = [];
 
   if (earlier.length > 0) {
-    const harness = await harnessOf(store, sessionId);
     const lines: string[] = [];
     let unanswered = 0;
     for (const previous of earlier) {
       const transcript = { run: previous.row, events: previous.turn.events };
-      const trace = await evalTraceOf(transcript, {
-        pluginName: "",
-        harness,
-        pluginsByDigest: new Map(),
-        wantedFiles: [],
-        /* v8 ignore next -- @preserve: wantedFiles is empty, so the trace reads no file */
-        readArtifact: () => Promise.reject(new Error("a history reads no file")),
-      });
+      const trace = await evalTraceOf(transcript, traceDeps(harness));
       lines.push(...trace.traceLines);
       unanswered += toolUsesOf(turnOfTranscript(transcript)).filter((use) => use.result === undefined).length;
     }
-    files.push({ path: "history.jsonl", content: `${lines.join("\n")}\n` });
-    files.push({
-      path: "case.yaml",
-      content: `schema_version: "1.1"\nname: ${caseName}\ncontext:\n  history_file: history.jsonl\n`,
-    });
+    files.push({ path: "history.jsonl", bytes: encoder.encode(`${lines.join("\n")}\n`) });
+    context.push("  history_file: history.jsonl");
     if (unanswered > 0) {
       notes.push(`${count(unanswered, "tool call")} in the conversation before this turn never returned; the history records ${unanswered === 1 ? "it" : "them"} with an empty answer`);
     }
@@ -194,20 +253,148 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
     }
   }
 
-  files.push(...mockFilesOf(toolUsesOf(turn), definitionsOf(own?.events ?? []), input.suiteText, notes));
-  files.push({ path: "graders/criteria.md", content: criteriaFile(failureOf(await listRunScores(store, logger, runId), input.callerId)) });
+  const texts = mockFilesOf(toolUsesOf(turn), definitionsOf(own?.events ?? []), input.suiteText, notes);
+  const fail = input.failWhen !== "" ? oneLine(input.failWhen) : failureOf(await listRunScores(store, logger, runId), input.callerId);
+  texts.push({ path: `graders/${CASE_RUBRIC_GRADER}.md`, content: criteriaFile(oneLine(input.passWhen), fail) });
   if (input.skill !== "") {
-    files.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
+    texts.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
   }
-  const fileIds = run.spec?.fileIds ?? [];
-  if (fileIds.length > 0) {
-    notes.push(`the message's files are not part of the case: ${fileIds.join(", ")}`);
-  }
+  files.push(...texts.map((file) => ({ path: file.path, bytes: encoder.encode(file.content) })));
+  return { caseName, files: withinArchiveLimit(caseName, request, listed, files, context, inputs, notes), notes };
+}
+
+/**
+ * What the graders' reader needs to read a turn the case was made from: no
+ * plugin and no file, so it reads only the turn's events.
+ */
+function traceDeps(harness: Harness): Parameters<typeof evalTraceOf>[1] {
   return {
-    caseName,
-    files: files.map((file) => ({ path: `${caseName}/${file.path}`, bytes: encoder.encode(file.content) })),
-    notes,
+    pluginName: "",
+    harness,
+    pluginsByDigest: new Map(),
+    wantedFiles: [],
+    /* v8 ignore next -- @preserve: wantedFiles is empty, so the trace reads no file */
+    readArtifact: () => Promise.reject(new Error("a turn read for its case reads no file")),
   };
+}
+
+/**
+ * The built-in tools `transcript`'s turn called, as the graders name them
+ * (`Skill` for a read of a mounted skill), each once, in first-use order:
+ * the list a case's `allowed_tools` starts from (the module header).
+ */
+async function toolsUsedOf(transcript: RunTranscript, harness: Harness): Promise<string[]> {
+  const trace = await evalTraceOf(transcript, traceDeps(harness));
+  return [...new Set(trace.toolCalls.map((call) => call.name).filter(isClaudeTool))];
+}
+
+/**
+ * The case's files under `<case>/`, with `prompt.md` first (listing `Read`
+ * too while any of the conversation's files is kept), the conversation's
+ * files and `case.yaml`, zipped no larger than {@link MAX_CASE_ARCHIVE_BYTES}: while
+ * the zip is larger (files that do not compress, such as a photo or a PDF,
+ * beside a long history), the largest file kept is left out with the same
+ * note as a file past the budget. The download and the add read this one
+ * case, so both keep the same files. A case too large with none of the
+ * conversation's files is caseArchiveOf's to refuse.
+ */
+function withinArchiveLimit(
+  caseName: string,
+  request: string,
+  tools: ReadonlyArray<string>,
+  files: ReadonlyArray<ArchiveFile>,
+  context: ReadonlyArray<string>,
+  inputs: ReadonlyArray<KeptInput>,
+  notes: string[],
+): ArchiveFile[] {
+  let kept = [...inputs];
+  for (;;) {
+    const lines = kept.length > 0 ? [...context, `  add_dirs:\n    - ${CASE_FILES_DIR}`] : [...context];
+    const allowed = kept.length > 0 && !tools.includes("Read") ? [...tools, "Read"] : tools;
+    const prompt = { path: "prompt.md", bytes: encoder.encode(promptFile(request, allowed)) };
+    const all = [prompt, ...files, ...kept.map(({ path, bytes }) => ({ path, bytes }))];
+    if (lines.length > 0) {
+      all.push({
+        path: "case.yaml",
+        bytes: encoder.encode(`schema_version: "1.1"\nname: ${caseName}\ncontext:\n${lines.join("\n")}\n`),
+      });
+    }
+    const placed = all.map((file) => ({ path: `${caseName}/${file.path}`, bytes: file.bytes }));
+    if (kept.length === 0 || writeArchive(placed).length <= MAX_CASE_ARCHIVE_BYTES) return placed;
+    const largest = kept.reduce((a, b) => (b.sizeBytes > a.sizeBytes ? b : a));
+    kept = kept.filter((entry) => entry !== largest);
+    notes.push(tooLargeNote(largest.filename, largest.sizeBytes));
+  }
+}
+
+/** The note for a conversation's file the case leaves out for its size. */
+function tooLargeNote(filename: string, sizeBytes: number): string {
+  return `${filename} (${megabytes(sizeBytes)}) is too large to keep with the case, so the case runs without it`;
+}
+
+/** One of the conversation's files the case keeps, under `files/`, with what its notes name it by. */
+interface KeptInput extends ArchiveFile {
+  readonly filename: string;
+  readonly sizeBytes: number;
+}
+
+/**
+ * The conversation's files as the case keeps them (the module header):
+ * each id once, read as the caller may, smallest first while the total
+ * stays within {@link MAX_CASE_INPUT_BYTES}, under `files/` by its own
+ * name. Every file left out is a note in words.
+ */
+async function inputFilesOf(fileIds: ReadonlyArray<string>, reader: CaseFileReader, notes: string[]): Promise<KeptInput[]> {
+  const ids = [...new Set(fileIds)];
+  const found = await Promise.all(ids.map(async (id) => ({ id, file: await reader(id) })));
+  const missing = found.filter(({ file }) => file === undefined).length;
+  const readable = found
+    .flatMap(({ id, file }) => (file === undefined ? [] : [{ id, file }]))
+    .map((entry, order) => ({ ...entry, order }))
+    .sort((a, b) => a.file.sizeBytes - b.file.sizeBytes || a.order - b.order);
+  const kept: Array<{ readonly order: number; readonly file: CaseInputFile; readonly bytes: Uint8Array }> = [];
+  let total = 0;
+  for (const { order, file } of readable) {
+    if (total + file.sizeBytes > MAX_CASE_INPUT_BYTES) {
+      notes.push(tooLargeNote(file.filename, file.sizeBytes));
+      continue;
+    }
+    const bytes = await file.read();
+    total += file.sizeBytes;
+    kept.push({ order, file, bytes });
+  }
+  if (missing > 0) {
+    notes.push(
+      `${count(missing, "file")} sent in the conversation ${missing === 1 ? "is" : "are"} no longer there or not yours to read, so the case runs without ${missing === 1 ? "it" : "them"}`,
+    );
+  }
+  const taken = new Set<string>();
+  return kept
+    .sort((a, b) => a.order - b.order)
+    .map(({ file, bytes }) => ({
+      path: `${CASE_FILES_DIR}/${uniqueName(file.filename, taken)}`,
+      bytes,
+      filename: file.filename,
+      sizeBytes: file.sizeBytes,
+    }));
+}
+
+/** `name`, or `name (2)`, `name (3)`, … before its extension, the first `taken` does not hold; taken records it. */
+function uniqueName(name: string, taken: Set<string>): string {
+  const dot = name.lastIndexOf(".");
+  const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+  let candidate = name;
+  for (let n = 2; taken.has(candidate); n++) {
+    candidate = `${stem} (${n})${extension}`;
+  }
+  taken.add(candidate);
+  return candidate;
+}
+
+/** A size as a person reads it: "12 MB", "0.4 MB". */
+function megabytes(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
 }
 
 /**
@@ -246,8 +433,8 @@ export function caseArchiveOf(built: BuiltCase, limit = MAX_CASE_ARCHIVE_BYTES):
 }
 
 /**
- * A case name from a request, as `claude plugin eval init` names a case
- * after its prompt: lower-case words joined by dashes, at most 48
+ * A case name from a conversation's title or a request, as `claude plugin
+ * eval init` names a case after its prompt: lower-case words joined by dashes, at most 48
  * characters, cut at a word (a first word longer than that is cut
  * itself). A request with no letters or digits is "case-from-run", and a
  * name the suite's root keeps for itself gains "-case".
@@ -324,6 +511,33 @@ async function earlierTurnsOf(
 function createdAtMs(run: Run): number | undefined {
   const at = run.status?.audit?.specAudit?.createdAt;
   return at === undefined ? undefined : timestampMs(at);
+}
+
+/**
+ * The conversation's title (its session's subject), "" when it has none, is
+ * gone, or still holds the placeholder a session made without a title
+ * carries until its title is written: a case is named after it, the name
+ * the person knows the conversation by, before the request's own words.
+ */
+async function titleOf(store: Store, sessionId: string): Promise<string> {
+  let subject: string;
+  try {
+    subject = (await store.getResource(ApiResourceKind.session, sessionId, SessionSchema)).spec?.subject ?? "";
+  } catch (error) {
+    if (error instanceof ResourceNotFoundError) return "";
+    throw error;
+  }
+  return subject.trim() === AUTO_CREATED_SESSION_SUBJECT ? "" : subject;
+}
+
+/**
+ * The name a case gets when the caller names none: from the conversation's
+ * title, else (no title, or one with no letters or digits) from the
+ * request, as {@link suggestCaseName} names either.
+ */
+export function defaultCaseName(title: string, request: string): string {
+  const fromTitle = title.trim() === "" ? DEFAULT_CASE_NAME : suggestCaseName(title);
+  return fromTitle !== DEFAULT_CASE_NAME ? fromTitle : suggestCaseName(request);
 }
 
 /** The engine the session runs on; Stigmer when its row is gone. */
@@ -519,22 +733,27 @@ function failureOf(scores: ReadonlyArray<Score>, callerId: string): string {
 }
 
 /**
- * The prompt file: the request verbatim behind an empty frontmatter block.
- * The format reads a leading `---` block as the case's settings, so a
- * request that opens with one of its own (a sender's `allowed_tools`, a
+ * The prompt file: the request verbatim behind the case's own frontmatter
+ * block, which lists `tools` as `allowed_tools` (empty when there are
+ * none). The format reads a leading `---` block as the case's settings, so
+ * a request that opens with one of its own (a sender's `allowed_tools`, a
  * lone rule) would otherwise choose the case's tools or fail it; behind
- * the empty block, the body is read whole as the prompt.
+ * the case's block, the body is read whole as the prompt. Every name is a
+ * built-in tool's, so the YAML list needs no quoting.
  */
-function promptFile(request: string): string {
-  return `---\n---\n${request.trim()}\n`;
+function promptFile(request: string, tools: ReadonlyArray<string>): string {
+  const settings = tools.length === 0 ? "" : `allowed_tools: [${tools.join(", ")}]\n`;
+  return `---\n${settings}---\n${request.trim()}\n`;
 }
 
-function criteriaFile(failure: string): string {
-  const fail =
-    failure === ""
-      ? "FAIL if <what a wrong or missing response looks like>."
-      : `FAIL if the response repeats what went wrong in the run this case was made from: ${withStop(failure)}`;
-  return `---\ntype: llm\n---\n\nPASS if <what a correct response contains>.\n${fail}\n`;
+/**
+ * The rubric: the caller's PASS sentence, else a line to fill in; the FAIL
+ * line from what went wrong, and none when nothing says (the module header).
+ */
+function criteriaFile(passWhen: string, failure: string): string {
+  const pass = passWhen === "" ? "PASS if <what a correct response contains>." : `PASS if the response does this: ${withStop(passWhen)}`;
+  const fail = failure === "" ? "" : `FAIL if the response repeats what went wrong in the run this case was made from: ${withStop(failure)}\n`;
+  return `---\ntype: llm\n---\n\n${pass}\n${fail}`;
 }
 
 /** A `tool_used: Skill` check matching `skill` by its bare or plugin-qualified name. */

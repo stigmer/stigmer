@@ -202,6 +202,58 @@ export const SHOWN: readonly Shown[] = [
     // Instructions ends at y 781.
     clip: { x: 200, y: 40, width: 880, height: 757 },
   },
+  // The self-hosting pages (docs/guides/self-hosting/docker-compose.mdx and
+  // kubernetes.mdx), which share both pictures; all-in-one.mdx shows the
+  // first screen too. The first screen is also the one a new Organization on
+  // Stigmer Cloud opens on, so a tester task embeds it too (`LINKED_OUTSIDE`),
+  // and its name says neither audience.
+  {
+    name: "first-screen",
+    scene: "launcher-first-question",
+    title: "The console's first screen in a new Organization or on a new stack: What should your agent do for your users?, four example jobs, describe your own, just chat, and the coding agent's prompt open under them",
+    // Taller than the other pictures: with the prompt open the column is
+    // 802 px, more than an 800-high window holds.
+    viewport: { width: 1280, height: 920 },
+    // The first question's column alone, which reads no model readiness, so
+    // it is what a self-hosted stack draws too: measured from the drawn
+    // screen, x 260 to 1020, the heading at y 88, the open prompt's box
+    // ending at y 890, with 16 px of the page around it.
+    clip: { x: 244, y: 72, width: 792, height: 834 },
+  },
+  {
+    name: "self-host-first-agent",
+    scene: "library-agents-first",
+    title: "Library, Agents after the self-hosting pages' first run: my-first-agent, its instructions under its name",
+    viewport: { width: 1280, height: 800 },
+    // The header, the search and the one row, measured from the drawn
+    // screen: the column spans x 152 to 1128, the header starts at y 56 and
+    // the row ends at y 256.
+    clip: { x: 136, y: 40, width: 1008, height: 232 },
+  },
+  // The model keys page (docs/guides/integrations/model-provider-keys.mdx).
+  {
+    name: "model-key-connect",
+    scene: "models-hub-connect",
+    title: "Models & providers, Connect Anthropic open on the Anthropic card: the key to paste, its endpoint folded",
+    // Tall enough that the open form's card shows whole.
+    viewport: { width: 1280, height: 1000 },
+    // The page's header and the Anthropic card with its form, measured from
+    // the drawn screen: the column spans x 216 to 1064, the header starts at
+    // y 56 and the card ends at y 492, 12 px above the OpenAI card, so 8 px
+    // of the page are kept under it.
+    clip: { x: 200, y: 40, width: 880, height: 460 },
+  },
+  {
+    name: "model-key-saved",
+    scene: "models-hub-key-saved",
+    title: "Models & providers after Add a key: the Anthropic key saved and Checked with Anthropic, OpenAI and Google still to connect",
+    // Tall enough that the three provider cards show whole.
+    viewport: { width: 1280, height: 1000 },
+    // The page's header and the three provider cards, measured from the
+    // drawn screen: the column spans x 216 to 1064, the header starts at
+    // y 56 and the Google card ends at y 786.
+    clip: { x: 200, y: 40, width: 880, height: 762 },
+  },
   // The skills page (docs/skills.mdx).
   {
     name: "skill",
@@ -299,13 +351,13 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app",
     viewport: { width: 1280, height: 800 },
-    // The second card: x 216 to 1064, y 427 to 538.
-    clip: { x: 208, y: 419, width: 864, height: 127 },
+    // The second card: x 216 to 1064, y 385 to 475; the clip stops in the gaps between the cards.
+    clip: { x: 208, y: 377, width: 864, height: 106 },
   },
   {
     name: "connect-whatsapp",
     scene: "channel-connect-whatsapp",
-    title: "Connect to WhatsApp: variance-reporter-whatsapp, phone number ID 106540352242922, Connect as acme-whatsapp, and Tool credentials",
+    title: "Connect to WhatsApp: variance-reporter-whatsapp, phone number ID 106540352242922, Connect as Acme WhatsApp, and Tool credentials",
     viewport: { width: 1280, height: 1000 },
     // The dialog: x 416 to 864, y 51 to 949.
     clip: { x: 408, y: 43, width: 464, height: 914 },
@@ -313,10 +365,10 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "whatsapp-card",
     scene: "channel-list",
-    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through acme-whatsapp",
+    title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The third card: x 216 to 1064, y 547 to 658.
-    clip: { x: 208, y: 539, width: 864, height: 127 },
+    // The third card: x 216 to 1064, y 483 to 573; the clip stops in the gaps round the card.
+    clip: { x: 208, y: 475, width: 864, height: 106 },
   },
   {
     name: "channel-app-new",
@@ -396,7 +448,267 @@ export const SHOWN: readonly Shown[] = [
     // The form's card: x 152 to 1128, from y 136.
     clip: { x: 144, y: 128, width: 992, height: 1274 },
   },
+  // The console install page (docs/plugins/install-from-the-console.mdx),
+  // which names no plugin in the sections these show, so they draw the
+  // gallery's acme ledger tools.
+  {
+    name: "marketplace-sources",
+    scene: "marketplace-admin",
+    title: "Marketplace: All sources and the official stigmer catalogue as chips, Manage sources, the search, and the first row of cards beside Upload a plugin",
+    viewport: { width: 1280, height: 800 },
+    // The header through the first row of cards, measured from the drawn
+    // screen: the column spans x 152 to 1128, the header starts at y 56 and
+    // the first row ends at y 436.
+    clip: { x: 136, y: 40, width: 1008, height: 404 },
+  },
+  {
+    name: "plugin-upload-drop",
+    scene: "marketplace-upload",
+    title: "The Marketplace's Upload a plugin dialog: the drop zone, Choose a folder and Choose a .zip",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 384 to 896, y 201 to 599.
+    clip: { x: 376, y: 193, width: 528, height: 414 },
+  },
+  {
+    name: "plugin-upload-preview",
+    scene: "plugin-upload-chosen",
+    title: "Install ledger-tools: the preview of ledger-tools-1.3.0.zip, its name, version and format, and what it installs, with Install",
+    viewport: { width: 1280, height: 800 },
+    // From the preview's heading at y 162 to the buttons' foot at y 658.
+    clip: { x: 136, y: 150, width: 1008, height: 524 },
+  },
+  {
+    name: "plugin-upload-replace",
+    scene: "plugin-upload-installed",
+    title: "The same preview over another version acme holds: 'ledger-tools' is already installed at another version, and Replace with 1.3.0",
+    // Tall enough for the buttons under the notice: they end at y 774.
+    viewport: { width: 1280, height: 840 },
+    // The notice from y 622 and the buttons under it.
+    clip: { x: 136, y: 606, width: 1008, height: 184 },
+  },
+  {
+    name: "plugin-page",
+    scene: "plugin-detail",
+    title: "The ledger-tools plugin's page after the install: Use this plugin, its server Signed in with Check tools, and its two keys, one saved in My vault",
+    viewport: { width: 1280, height: 800 },
+    // The header through Keys, measured from the drawn screen: the column
+    // spans x 216 to 1064, the header starts at y 56 and Keys ends at y 648.
+    clip: { x: 200, y: 40, width: 880, height: 624 },
+  },
+  {
+    name: "plugin-tools",
+    scene: "plugin-detail-tools",
+    title: "The ledger-tools server's row after Check tools: read_postings, and post_adjustment marked Destructive",
+    viewport: { width: 1280, height: 800 },
+    // The MCP servers section: x 216 to 1064, y 351 to 582.
+    clip: { x: 200, y: 335, width: 880, height: 263 },
+  },
+  {
+    name: "plugin-change-address",
+    scene: "plugin-detail-change-address",
+    title: "Change ledger-tools: the form started from the plugin's files, its name fixed, its URL, description and headers to change",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 71 to 729.
+    clip: { x: 408, y: 63, width: 464, height: 674 },
+  },
+  // The MCP server page (docs/guides/integrations/connect-an-mcp-server.mdx);
+  // the OAuth page (oauth-for-tools.mdx) shows `plugin-signed-in` too.
+  {
+    name: "mcp-server-add",
+    scene: "library-plugins-add-mcp",
+    title: "Library, Plugins, Add MCP server filled in: Name linear, URL https://mcp.linear.app/mcp, no description or header, and Add",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 133 to 667.
+    clip: { x: 408, y: 125, width: 464, height: 550 },
+  },
+  {
+    name: "plugin-signed-in",
+    scene: "plugin-detail-linear",
+    title: "The linear plugin's server row reading Signed in, and its login key LINEAR_ACCESS_TOKEN saved in My vault by the sign-in",
+    viewport: { width: 1280, height: 800 },
+    // MCP servers and Keys: x 216 to 1064, y 323 to 570.
+    clip: { x: 200, y: 307, width: 880, height: 279 },
+  },
+  // The hooks page (docs/plugins/use-hooks.mdx).
+  {
+    name: "plugin-hooks",
+    scene: "plugin-detail-hooks",
+    title: "hookify's Hooks: Before a tool call and After a tool call on every tool, each command with its timeout, and its Stop and UserPromptSubmit hooks under Not run on Stigmer",
+    // Tall enough for the Hooks section: it ends at y 997.
+    viewport: { width: 1280, height: 1040 },
+    // The Hooks section: x 216 to 1064, y 652 to 997.
+    clip: { x: 200, y: 636, width: 880, height: 377 },
+  },
+  {
+    name: "plugin-added-to-agent",
+    scene: "plugin-detail-hooks-added",
+    title: "Add hookify to an agent, done: Added hookify to variance-reporter.",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 280 to 520.
+    clip: { x: 408, y: 272, width: 464, height: 256 },
+  },
+  // The evals page (docs/guides/evals/test-with-evals.mdx).
+  {
+    name: "eval-make-test-case",
+    scene: "session-finished-make-test-case-variance-reporter-evals",
+    title: "Make a test case under a run's answer: What should a good answer do? filled in, What went wrong, Saved to this agent's eval variance-reporter-evals, Save the test and Download as a folder",
+    // Tall enough for the whole conversation, so the panel never scrolls
+    // under the composer: the page ends at y 1160.
+    viewport: { width: 1280, height: 1200 },
+    // From y 240, below the answer's last line: its row of actions and the
+    // panel under it, from the answer's left edge across its width, to
+    // y 748. The answer's words above are the gallery's conversation, not
+    // the page's, so they are left out.
+    clip: { x: 272, y: 240, width: 736, height: 520 },
+  },
+  {
+    name: "eval-run-form",
+    scene: "agent-profile-variance-reporter-evals",
+    title: "The variance reporter's Evals tab, Run evals: the agent as it runs, no comparison, and ledger and variance-reporter-evals under Whose cases run",
+    // Tall enough for the whole form: it ends at y 1187.
+    viewport: { width: 1280, height: 1240 },
+    // The Run evals section: x 216 to 1064, y 451 to 1187.
+    clip: { x: 200, y: 435, width: 880, height: 768 },
+  },
+  // The start-from-another-system page (docs/routines/start-a-routine-from-another-system.mdx).
+  {
+    name: "routine-api-call",
+    scene: "routine-api-triage",
+    title: "triage-new-alerts' API tab: the call to api.stigmer.ai with the routine's ID and a note, and Who may call it with Create a service account and Give it Participant",
+    viewport: { width: 1280, height: 800 },
+    // The tabs and the API tab: x 216 to 1064, the tabs from y 140, the last line ending at y 681.
+    clip: { x: 200, y: 132, width: 880, height: 566 },
+  },
+  {
+    name: "routine-service-account-key",
+    scene: "routine-api-service-account-created",
+    title: "Create a service account, done: API key created: alerting-tool, shown once, with Copy",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 282 to 518.
+    clip: { x: 408, y: 274, width: 464, height: 252 },
+  },
+  {
+    name: "routine-participant",
+    scene: "routine-api-participant",
+    title: "Manage access on triage-new-alerts: Ada Lovelace its owner, and the alerting service account as Participant",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864, y 228 to 573.
+    clip: { x: 408, y: 220, width: 464, height: 361 },
+  },
+  {
+    name: "routine-history-call",
+    scene: "routine-history-alerting",
+    title: "triage-new-alerts' History: one start, Started, by alerting",
+    viewport: { width: 1280, height: 800 },
+    // The routine's header and its History: x 216 to 1064, y 56 to 267.
+    clip: { x: 200, y: 40, width: 880, height: 243 },
+  },
+  // The Meta app page (docs/channels/set-up-your-meta-app.mdx).
+  {
+    name: "channel-app-whatsapp-form",
+    scene: "channel-app-new-whatsapp",
+    title: "Channel apps, the register form on WhatsApp: Name Acme WhatsApp, App ID, App secret and Access token to paste, and the Verify token generated for you",
+    // Tall enough for the whole form: it ends at y 899.
+    viewport: { width: 1280, height: 960 },
+    // The page's heading and the form: x 152 to 1128, y 56 to 899.
+    clip: { x: 136, y: 40, width: 1008, height: 876 },
+  },
+  {
+    name: "channel-app-finish-meta",
+    scene: "channel-app-whatsapp-registered",
+    title: "Acme WhatsApp registered: the Callback URL and the Verify token to copy into Meta, each with Copy",
+    viewport: { width: 1280, height: 800 },
+    // The window scrolls to the panel once the app is registered. The two
+    // rows under Finish setup in Meta (its card x 152 to 1128, ending at
+    // y 403), from the Callback URL's label at y 259: the hint above them,
+    // ending at y 240, names an older place in Meta's dashboard than the
+    // page does, so it is left out until the kit's words follow Meta's.
+    clip: { x: 144, y: 249, width: 992, height: 162 },
+  },
+  // The proactive messaging page (docs/channels/send-proactive-messages-with-templates.mdx).
+  {
+    name: "channel-templates",
+    scene: "channel-templates",
+    title: "Templates for isc-whatsapp: fee_reminder approved and ready to send, and an approved video-header template not sendable yet",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 304 to 976, y 226 to 575.
+    clip: { x: 296, y: 218, width: 688, height: 365 },
+  },
+  // The access history page (docs/guides/authentication/access-history.mdx).
+  {
+    name: "access-history",
+    scene: "settings-access-history-docs",
+    title: "Settings, Access history: Ana Silva removed Raj Patel's Member role on organization acme, entries older than 365 days removed, and Load more",
+    viewport: { width: 1280, height: 800 },
+    // The page: x 152 to 1128, its heading from y 56, Load more ending at y 292.
+    clip: { x: 136, y: 40, width: 1008, height: 268 },
+  },
+  // The embed page (docs/getting-started/embed-agent.mdx).
+  {
+    name: "embedding-sign-in",
+    scene: "settings-org-embedding",
+    title: "Settings, Embedding: Sign-in from your product, Create accounts on sign-in on and the sign-in role Member",
+    viewport: { width: 1280, height: 800 },
+    // The page's heading and its first card: x 152 to 1128, y 56 to 395.
+    clip: { x: 136, y: 40, width: 1008, height: 371 },
+  },
+  // The one-organization-per-customer page (docs/getting-started/one-organization-per-customer.mdx).
+  {
+    name: "share-with-child-organizations",
+    scene: "agent-profile-variance-reporter-share-children",
+    title: "The variance reporter's Manage access after Make Child organizations: General access reads Child organizations",
+    viewport: { width: 1280, height: 800 },
+    // The dialog: x 416 to 864 from y 179; its General access ends at the divider, y 348.
+    clip: { x: 408, y: 171, width: 464, height: 177 },
+  },
+  // The operations page (docs/guides/self-hosting/operations.mdx).
+  {
+    name: "help-link",
+    scene: "help",
+    title: "The deployment's help link, Ask IT on Slack, at the sidebar's foot, and Stuck? Ask IT on Slack under a failure note",
+    viewport: { width: 1280, height: 800 },
+    // The sidebar, x 24 to 231 and y 24 to 556, and the failure note beside it, to x 1256.
+    clip: { x: 16, y: 16, width: 1248, height: 548 },
+  },
+  // The editor page (docs/guides/editors/connect-mcp.mdx).
+  {
+    name: "api-key-created",
+    scene: "settings-api-keys-created",
+    title: "Settings, API keys: API key created: my-editor, its key starting with stk_, shown once, with Copy",
+    viewport: { width: 1280, height: 800 },
+    // The page's heading and the alert: x 152 to 1128, y 56 to 270.
+    clip: { x: 136, y: 40, width: 1008, height: 246 },
+  },
+  // The tester task's set-up (`LINKED_OUTSIDE`), which no docs page teaches.
+  {
+    name: "my-vault-secret",
+    scene: "settings-vaults-my-secret",
+    title: "Settings, Vaults in a new Organization: My vault holding one secret, CANARY, and no shared vault yet",
+    viewport: { width: 1280, height: 800 },
+    // The page's header and My vault, measured from the drawn screen: the
+    // column spans x 152 to 1128, the header starts at y 56 and My vault's
+    // Logins end at y 479.
+    clip: { x: 136, y: 40, width: 1008, height: 455 },
+  },
 ];
+
+/**
+ * The pictures a page outside the site embeds by its served address
+ * (`https://stigmer.ai/screens/<name>-1x.webp`), each with where it is
+ * embedded. Nothing else ties such a page to a name, and the site stops
+ * serving the files of a name `SHOWN` drops, so renaming or dropping one of
+ * these would break that page's picture without a signal:
+ * `src/__tests__/shown.test.ts` holds every name here to `SHOWN`. To move
+ * one, keep the old entry until the new name's files are served, point the
+ * outside page at them, then drop the old entry and move this record. The
+ * page's own words (its alt text, the names it prints) are not held to the
+ * picture.
+ */
+export const LINKED_OUTSIDE: Readonly<Record<string, string>> = {
+  "model-key-saved": "github.com/stigmer/stigmer/issues/3586, set-up step 2",
+  "first-screen": "github.com/stigmer/stigmer/issues/3586, set-up step 3",
+  "my-vault-secret": "github.com/stigmer/stigmer/issues/3586, set-up step 4",
+};
 
 /** The CSS size of one shown picture: its clip, or the whole viewport. */
 export function shownSize(shown: Shown): ShownSize {

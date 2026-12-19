@@ -4,9 +4,11 @@
 //
 // What these guard: the keys are main's, so a commit main does not carry
 // (compare `ahead` or `diverged`) is refused whatever tag points at it; a
-// release tag names the CLI version installed; a prerelease tag is skipped,
-// not failed, so it files no false live-failure issue; and the command line
-// exits 0, 3 or 1 with the version on stdout or the reason on stderr.
+// release tag names the CLI version installed, and the older published CLI
+// the door's empty-folder walk starts from (a developer whose CLI predates
+// the guide); a prerelease tag is skipped, not failed, so it files no false
+// live-failure issue; and the command line exits 0, 3 or 1 with the
+// decision's lines on stdout or the reason on stderr.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -17,9 +19,9 @@ import { admitLiveRun } from "./live-release.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./live-release.mjs", import.meta.url));
 
-test("a release tag on main runs, with its version", () => {
-  assert.deepEqual(admitLiveRun({ tag: "v3.42.0", compareStatus: "identical" }), { action: "run", version: "3.42.0" });
-  assert.deepEqual(admitLiveRun({ tag: "v3.41.0", compareStatus: "behind" }), { action: "run", version: "3.41.0" });
+test("a release tag on main runs, with its version and the older CLI the door starts from", () => {
+  assert.deepEqual(admitLiveRun({ tag: "v3.42.0", compareStatus: "identical" }), { action: "run", version: "3.42.0", staleCli: "0.2.0" });
+  assert.deepEqual(admitLiveRun({ tag: "v3.41.0", compareStatus: "behind" }), { action: "run", version: "3.41.0", staleCli: "0.2.0" });
 });
 
 test("a commit main does not carry is refused, whatever the tag", () => {
@@ -42,8 +44,11 @@ test("anything else is not a release tag", () => {
   }
 });
 
-test("the command line: the version on stdout and exit 0, a skip exits 3, a refusal exits 1", () => {
-  assert.equal(execFileSync("node", [SCRIPT, "--tag", "v3.42.0", "--compare", "behind"], { encoding: "utf-8" }).trim(), "version=3.42.0");
+test("the command line: the decision's lines on stdout and exit 0, a skip exits 3, a refusal exits 1", () => {
+  assert.equal(
+    execFileSync("node", [SCRIPT, "--tag", "v3.42.0", "--compare", "behind"], { encoding: "utf-8" }).trim(),
+    "version=3.42.0\nstale-cli=0.2.0",
+  );
   for (const [args, code] of [
     [["--tag", "v3.42.0-rc.1", "--compare", "identical"], 3],
     [["--tag", "v3.42.0", "--compare", "ahead"], 1],

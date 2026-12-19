@@ -6,11 +6,13 @@
 // end. Asserts the SDK wiring (request shapes, RPC routing) and the protojson
 // parity contract for json output. Search results and a session's agent
 // reference carry their organization by id; the human table names it by slug,
-// a session that names no agent shows the built-in assistant, and each
+// a session that names no agent shows the built-in assistant, each
 // session's state shows as the server computed it, "-" from a server that
-// sends none.
+// sends none, and each session's CREATED is the day its audit says it was
+// started, "-" when it carries no audit.
 
 import { create, toJson } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
 import { connectNodeAdapter } from "@connectrpc/connect-node";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -49,7 +51,12 @@ const knownSession = create(SessionSchema, {
     agentRef: { kind: ApiResourceKind.agent, org: ACME_ID, slug: "helper" },
     subject: "Fix the build",
   },
-  status: { agentId: "agt_1", agentVersionHash: "a".repeat(64), state: "running" },
+  status: {
+    agentId: "agt_1",
+    agentVersionHash: "a".repeat(64),
+    state: "running",
+    audit: { specAudit: { createdAt: timestampFromDate(new Date(Date.UTC(2026, 11, 5, 9, 30))) } },
+  },
 });
 
 // A conversation with the built-in assistant: no reference and no pin.
@@ -189,6 +196,13 @@ describe("session integration", () => {
     expect(lines.find((line) => line.includes("SESSION ID"))).toMatch(/SESSION ID\s+STATE\s+AGENT\s+SUBJECT\s+CREATED/);
     expect(lines.find((line) => line.includes("ses_1"))).toMatch(/ses_1\s+running\s+acme\/helper/);
     expect(lines.find((line) => line.includes("ses_2"))).toMatch(/ses_2\s+-\s+/);
+  });
+
+  it("shows the day each session was started, and \"-\" for one with no audit", async () => {
+    const rendered = await listResources(client, ApiResourceKind.session, "", 50, "table");
+    const lines = rendered.split("\n");
+    expect(lines.find((line) => line.includes("ses_1"))).toMatch(/2026-12-05\s*$/);
+    expect(lines.find((line) => line.includes("ses_2"))).toMatch(/-\s*$/);
   });
 
   it("renders session list json as the entries array every list kind shares", async () => {

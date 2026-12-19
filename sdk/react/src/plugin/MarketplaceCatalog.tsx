@@ -261,7 +261,7 @@ function CatalogSkeleton({ label }: { readonly label: string }) {
         <div key={slot} className={cn(cardClasses(), "stg:flex stg:flex-col stg:gap-3")}>
           <div className="stg:flex stg:items-start stg:gap-3">
             <div className="stg:size-10 stg:shrink-0 stg:animate-pulse stg:rounded-lg stg:bg-muted" />
-            <div className="stg:flex-1 stg:space-y-2">
+            <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
               <div className="stg:h-4 stg:w-32 stg:animate-pulse stg:rounded stg:bg-muted" />
               <div className="stg:h-3 stg:w-20 stg:animate-pulse stg:rounded stg:bg-muted" />
             </div>

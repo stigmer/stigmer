@@ -43,6 +43,8 @@ export interface InkSessionOptions {
   readonly workspaceRoots?: readonly string[];
   /** When control returns: "exit" (the default) when the person leaves; "turn" when `watchRunId`'s turn ends. */
   readonly until?: "turn" | "exit";
+  /** Ring the bell for long turns in the live terminal. */
+  readonly bell?: boolean;
   /** The run whose turn's end returns control under `until: "turn"`. */
   readonly watchRunId?: string;
   /** What the host does when a turn ends; its lines go to `say` (module header). */
@@ -70,15 +72,17 @@ export function comeBackHint(sessionId: string): string {
  */
 export async function runInkSession(opts: InkSessionOptions): Promise<InkSessionOutcome> {
   const pending = new Set<Promise<void>>();
+  const closingNotes: string[] = [];
   let mounted = true;
+  let leaving = false;
+  let finishError: Error | undefined;
   let actionFailed = false;
-  // Assigned before Ink can report a turn: render() returns before any effect runs.
-  let leave: (() => void) | undefined;
 
   const onTurnEnd = (turn: Turn, context: TurnEndContext): void => {
     const say = (line: string): void => {
-      if (mounted) context.note(line.trim());
-      else process.stderr.write(`${line}\n`);
+      if (!mounted) process.stderr.write(`${line}\n`);
+      else if (leaving) closingNotes.push(line);
+      else context.note(line.trim());
     };
     const action = (opts.afterTurn?.(turn, context.atLoad, say) ?? Promise.resolve()).catch((error: unknown) => {
       actionFailed = true;
@@ -86,35 +90,57 @@ export async function runInkSession(opts: InkSessionOptions): Promise<InkSession
     });
     pending.add(action);
     void action.finally(() => pending.delete(action));
-    if (opts.until === "turn" && turn.runId === opts.watchRunId) void action.then(() => leave?.());
+    if (opts.until === "turn" && turn.runId === opts.watchRunId) void action.then(leave);
   };
 
-  const instance = render(
+  const composer = cliComposer(opts.workspaceRoots ?? []);
+  const view = (finalizing: boolean) => (
     <InkStigmerProvider client={opts.client} deploymentMode={opts.deploymentMode ?? "cloud"}>
       <SessionView
         sessionId={opts.sessionId}
         org={opts.org}
         mode={opts.mode}
-        composer={cliComposer(opts.workspaceRoots ?? [])}
+        bell={opts.bell}
+        composer={composer}
         leaveHint={comeBackHint(opts.sessionId)}
+        onLeave={leave}
+        finalizing={finalizing}
         onTurnEnd={onTurnEnd}
       />
-    </InkStigmerProvider>,
-    { exitOnCtrlC: false, kittyKeyboard: { mode: "auto" } },
+    </InkStigmerProvider>
   );
-  leave = () => instance.unmount();
+  const instance = render(view(false), { exitOnCtrlC: false, kittyKeyboard: { mode: "auto" } });
 
-  const onSignal = (): void => instance.unmount();
-  process.once("SIGINT", onSignal);
-  process.once("SIGTERM", onSignal);
+  function leave(): void {
+    if (!mounted || leaving) return;
+    leaving = true;
+    void finish().catch((error: unknown) => {
+      finishError = error instanceof Error ? error : new Error(String(error));
+      if (mounted) instance.unmount();
+    });
+  }
+
+  async function finish(): Promise<void> {
+    // Keep the same tree so its existing static history is written only once.
+    instance.rerender(view(true));
+    await instance.waitUntilRenderFlush();
+    if (!mounted) return;
+    instance.clear();
+    instance.unmount();
+  }
+
+  process.on("SIGINT", leave);
+  process.on("SIGTERM", leave);
 
   try {
     await instance.waitUntilExit();
   } finally {
     mounted = false;
-    process.removeListener("SIGINT", onSignal);
-    process.removeListener("SIGTERM", onSignal);
+    process.removeListener("SIGINT", leave);
+    process.removeListener("SIGTERM", leave);
+    for (const line of closingNotes) process.stderr.write(`${line}\n`);
   }
   await Promise.all([...pending]);
+  if (finishError) throw finishError;
   return { actionFailed };
 }

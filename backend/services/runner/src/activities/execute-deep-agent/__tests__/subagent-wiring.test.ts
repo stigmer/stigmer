@@ -20,7 +20,7 @@ import { ToolScope } from "../../../shared/tool-lists.js";
 
 describe("buildSubAgentMiddleware", () => {
   it("returns the correct middleware order without a cost advisory", () => {
-    const stack = buildSubAgentMiddleware();
+    const stack = buildSubAgentMiddleware({ runsCommands: false });
 
     expect(stack).toHaveLength(8);
     expect(stack[0].name).toBe("LoopDetectionMiddleware");
@@ -48,7 +48,7 @@ describe("buildSubAgentMiddleware", () => {
       warningPct: 80,
     });
 
-    const stack = buildSubAgentMiddleware({ costAdvisory: parentCostAdvisory });
+    const stack = buildSubAgentMiddleware({ runsCommands: false, costAdvisory: parentCostAdvisory });
 
     expect(stack).toHaveLength(9);
     expect(stack[5].name).toBe("CostAdvisorySubAgentView");
@@ -72,7 +72,7 @@ describe("buildSubAgentMiddleware", () => {
       warningPct: 80,
     });
 
-    const stack = buildSubAgentMiddleware({ costAdvisory: parentCostAdvisory });
+    const stack = buildSubAgentMiddleware({ runsCommands: false, costAdvisory: parentCostAdvisory });
 
     expect(parentCostAdvisory.runningCost).toBe(0);
 
@@ -85,7 +85,7 @@ describe("buildSubAgentMiddleware", () => {
   });
 
   it("execution budget uses periodic mode (interval=30, max=4)", () => {
-    const stack = buildSubAgentMiddleware();
+    const stack = buildSubAgentMiddleware({ runsCommands: false });
     const budgetMiddleware = stack[1];
 
     expect(budgetMiddleware.name).toBe("ExecutionBudgetMiddleware");
@@ -93,7 +93,7 @@ describe("buildSubAgentMiddleware", () => {
   });
 
   it("advises a sub-agent's 31st model call with a user-role message, not a system message (stigmer/stigmer#1354)", async () => {
-    const budgetMiddleware = buildSubAgentMiddleware()[1];
+    const budgetMiddleware = buildSubAgentMiddleware({ runsCommands: false })[1];
     const history = [new HumanMessage("delegated task")];
     const request: ModelCallRequest = { model: {}, messages: history, state: { messages: history }, runtime: {} };
     const seen: ModelCallRequest[] = [];
@@ -113,14 +113,15 @@ describe("buildSubAgentMiddleware", () => {
   });
 
   it("loop detection is independent per sub-agent call", () => {
-    const stack1 = buildSubAgentMiddleware();
-    const stack2 = buildSubAgentMiddleware();
+    const stack1 = buildSubAgentMiddleware({ runsCommands: false });
+    const stack2 = buildSubAgentMiddleware({ runsCommands: false });
 
     expect(stack1[0]).not.toBe(stack2[0]);
   });
 
   it("accepts custom tool truncation config", () => {
     const stack = buildSubAgentMiddleware({
+      runsCommands: false,
       toolTruncation: { maxChars: 5000 },
     });
 
@@ -129,6 +130,7 @@ describe("buildSubAgentMiddleware", () => {
 
   it("installs the approval gate when an approvalGate config is provided", () => {
     const stack = buildSubAgentMiddleware({
+      runsCommands: false,
       approvalGate: { mcpDefault: { destructive: new Set(), unlisted: new Set<string>(), leasedServers: new Set() }, mcpIndex: McpToolIndex.EMPTY },
     });
 
@@ -140,6 +142,7 @@ describe("buildSubAgentMiddleware", () => {
 
   it("puts the unbound-tool check right after truncation, ahead of the scope and the gate, as on the parent", () => {
     const stack = buildSubAgentMiddleware({
+      runsCommands: false,
       toolScope: {
         scope: ToolScope.of("The agent", { tools: [], disallowedTools: ["Write"] }),
         mcpIndex: McpToolIndex.EMPTY,
@@ -159,7 +162,7 @@ describe("buildSubAgentMiddleware", () => {
   });
 
   it("omits the approval gate when approvalGate is null (auto-approve-all parity)", () => {
-    const stack = buildSubAgentMiddleware({ approvalGate: null });
+    const stack = buildSubAgentMiddleware({ runsCommands: false, approvalGate: null });
 
     expect(stack).toHaveLength(8);
     expect(stack.some((m) => m.name === "ApprovalGateMiddleware")).toBe(false);
@@ -181,6 +184,7 @@ describe("buildSubAgentMiddleware", () => {
     });
 
     const stack = buildSubAgentMiddleware({
+      runsCommands: false,
       costAdvisory: parentCostAdvisory,
       approvalGate: { mcpDefault: { destructive: new Set(), unlisted: new Set<string>(), leasedServers: new Set() }, mcpIndex: McpToolIndex.EMPTY },
     });
@@ -211,7 +215,7 @@ describe("buildSubAgentMiddleware", () => {
       };
       const spy = vi.spyOn(approvalGateModule, "createApprovalGateMiddleware");
 
-      buildSubAgentMiddleware({ approvalGate: parentGate, captureIgnored: true });
+      buildSubAgentMiddleware({ runsCommands: false, approvalGate: parentGate, captureIgnored: true });
 
       const cfg = spy.mock.calls[0]![0];
       expect(cfg.captureIgnored).toBe(true);
@@ -232,7 +236,7 @@ describe("buildSubAgentMiddleware", () => {
       };
       const spy = vi.spyOn(approvalGateModule, "createApprovalGateMiddleware");
 
-      buildSubAgentMiddleware({ approvalGate: parentGate });
+      buildSubAgentMiddleware({ runsCommands: false, approvalGate: parentGate });
 
       const cfg = spy.mock.calls[0]![0];
       expect(cfg.captureIgnored).toBe(false);

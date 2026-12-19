@@ -22,9 +22,7 @@ export function OrgPoliciesSection() {
         <NoOrganization what="its policies" />
       ) : (
         <Section title="Who may create agents">
-          <div className="stg:p-4">
-            <OrgPoliciesPanel org={orgId} />
-          </div>
+          <OrgPoliciesPanel org={orgId} />
         </Section>
       )}
     </SettingsPage>

@@ -4,7 +4,8 @@
  * the frame from the page's own origin (and again when the frame says it
  * listens), native radios to pick with, and the code beside it following
  * the pick, highlighted and keyboard-scrollable as the docs' own code blocks
- * are.
+ * are. The frame says light, as the gallery document is, so the dark site
+ * gives it no opaque white canvas while it loads.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -43,6 +44,7 @@ describe("ThemePlayground", () => {
     const { frame } = draw();
     expect(frame.getAttribute("src")).toBe("/gallery/?scene=agent-chat-panel&mode=dark&embed=1");
     expect(frame.getAttribute("loading")).toBe("lazy");
+    expect(frame.className).toContain("[color-scheme:light]");
     expect(screen.getByText(LIVE_CAPTION)).toBeTruthy();
     expect(screen.getAllByRole("radio", { checked: true }).map((radio) => (radio as HTMLInputElement).value)).toEqual(["default", "dark"]);
     expect(document.querySelector('pre[data-title="Themed.tsx"]')!.textContent).toContain('<StigmerProvider client={client} colorMode="dark">');

@@ -75,13 +75,18 @@ export interface ListedToolResult {
 /**
  * How a listing run failed:
  * - "application": the workflow failed with the runner's crafted,
- *   user-facing message;
+ *   user-facing message, and the failure's type when it carried one
+ *   (temporal/plugintools/names.ts names the types a listing reads);
  * - "timeout": the WorkflowRunTimeout elapsed;
  * - "service-not-found": Temporal no longer knows the run;
  * - "other": everything else; message carries the error's own text.
  */
 export type ToolsRunFailure =
-  | { readonly kind: "application"; readonly message: string }
+  | {
+      readonly kind: "application";
+      readonly message: string;
+      readonly type?: string;
+    }
   | { readonly kind: "timeout" }
   | { readonly kind: "service-not-found" }
   | { readonly kind: "other"; readonly message: string };

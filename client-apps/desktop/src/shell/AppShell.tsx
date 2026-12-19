@@ -77,7 +77,10 @@ export function AppShell() {
 
         {/* Main content */}
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="min-w-0 flex-1 overflow-y-auto">
+          {/* Positioned, so a positioned descendant (every screen-reader-only
+              span) is clipped by this region and counted in its scroll, never
+              in the document's: the document never scrolls (stigmer#3765). */}
+          <div className="relative min-w-0 flex-1 overflow-y-auto">
             <Outlet />
           </div>
         </main>

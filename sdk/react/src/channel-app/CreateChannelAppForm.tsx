@@ -182,8 +182,8 @@ export function CreateChannelAppForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} className={cn("stg:space-y-4", className)}>
-      <div className="stg:space-y-3">
+    <form onSubmit={handleSubmit} className={cn("stg:flex stg:flex-col stg:gap-4", className)}>
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <ProviderPicker
           value={provider}
           onChange={setProvider}
@@ -284,7 +284,7 @@ function ProviderPicker({
               key={p.id}
               htmlFor={`stgm-chapp-provider-${p.id}`}
               className={cn(
-                "stg:flex stg:flex-1 stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-md stg:border stg:px-2.5 stg:py-1.5",
+                "stg:flex stg:flex-1 stg:cursor-pointer stg:items-center stg:gap-2 stg:rounded-md stg:border stg:px-3 stg:py-2",
                 checked ? "stg:border-ring stg:bg-accent" : "stg:border-border stg:hover:bg-accent-hover",
                 disabled && "stg:pointer-events-none stg:opacity-50",
               )}
@@ -332,7 +332,7 @@ function SlackCreateSection({
   const baseId = useId();
   return (
     <>
-      <div className="stg:space-y-1.5">
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">
           1. Create the Slack app
         </p>
@@ -357,7 +357,7 @@ function SlackCreateSection({
         />
       </div>
 
-      <div className="stg:space-y-3">
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">
           2. Paste the app&apos;s credentials
         </p>
@@ -432,7 +432,7 @@ function WhatsAppCreateSection({
   const baseId = useId();
   return (
     <>
-      <div className="stg:space-y-1.5">
+      <div className="stg:flex stg:flex-col stg:gap-1.5">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">
           1. Create the Meta app
         </p>
@@ -453,7 +453,7 @@ function WhatsAppCreateSection({
         </p>
       </div>
 
-      <div className="stg:space-y-3">
+      <div className="stg:flex stg:flex-col stg:gap-3">
         <p className="stg:text-xs stg:font-medium stg:text-foreground">
           2. Paste the app&apos;s credentials
         </p>

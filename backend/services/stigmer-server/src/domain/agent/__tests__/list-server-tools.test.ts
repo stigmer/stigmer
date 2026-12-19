@@ -7,9 +7,11 @@
  * or the engine read, the server handed to the lane as a run of the agent
  * at its head reads it (its login key from the sign-in answer recorded at
  * the save, its home the agent at its version), and the agent named on the
- * attempt and the workflow input in place of a plugin. The lane's own
- * rules (credentials, sandbox, failure mapping) are the plugin entry's
- * tests, one lane serving both holders.
+ * attempt and the workflow input in place of a plugin, and a refused login
+ * answered with the reason LOGIN_REFUSED as the plugin's is
+ * (stigmer/stigmer#3571). The lane's own rules (credentials, sandbox,
+ * failure mapping) are the plugin entry's tests, one lane serving both
+ * holders.
  */
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -26,6 +28,7 @@ import { BOUND_ELSEWHERE_DENY_REASON } from "../../../authorization/credential-b
 import { createLogger } from "../../../boot/logger.js";
 import type { Authorizer, AuthzCheck } from "../../../extensions/authorizer.js";
 import type { CallerIdentity } from "../../../extensions/identity.js";
+import { errorReasonOf } from "../../../pipeline/errors.js";
 import { newPermissiveSingleTeamAuthorizer } from "../../../pipeline/steps/authorize.js";
 import type { ConnectAttemptRecord, Store } from "../../../store/interface.js";
 import { ResourceNotFoundError } from "../../../store/interface.js";
@@ -333,5 +336,17 @@ describe("listAgentServerTools — a listing", () => {
     const failed = await refusal(listAgentServerTools(deps, input("acme-tools"), caller));
     expect(failed.code).toBe(Code.FailedPrecondition);
     expect(failed.rawMessage).toContain("listing the tools of acme-tools failed: connect ECONNREFUSED");
+    expect(errorReasonOf(failed)).toBeUndefined();
+  });
+
+  it("answers a refused login with the runner's sentence and the reason LOGIN_REFUSED", async () => {
+    const sentence = "MCP server 'acme-tools' refused its login: its endpoint answered HTTP 401";
+    const { deps } = harness(attempts, {
+      outcome: { ok: false, failure: { kind: "application", message: sentence, type: "ListingLoginRefused" } },
+    });
+    const failed = await refusal(listAgentServerTools(deps, input("acme-tools"), caller));
+    expect(failed.code).toBe(Code.FailedPrecondition);
+    expect(failed.rawMessage).toBe(sentence);
+    expect(errorReasonOf(failed)).toBe("LOGIN_REFUSED");
   });
 });

@@ -74,7 +74,8 @@ public interface ProviderKeyOrBuilder extends
 
   /**
    * <pre>
-   * The identity account that saved the key.
+   * The id of the identity account that saved the key. A client names that
+   * person from saved_by, never by this id.
    * </pre>
    *
    * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -83,7 +84,8 @@ public interface ProviderKeyOrBuilder extends
   java.lang.String getCreatedBy();
   /**
    * <pre>
-   * The identity account that saved the key.
+   * The id of the identity account that saved the key. A client names that
+   * person from saved_by, never by this id.
    * </pre>
    *
    * <code>string created_by = 4 [json_name = "createdBy"];</code>
@@ -234,4 +236,43 @@ public interface ProviderKeyOrBuilder extends
    * @return The check.
    */
   ai.stigmer.billing.providerkey.v1.ProviderKeyCheck getCheck();
+
+  /**
+   * <pre>
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+   * @return Whether the savedBy field is set.
+   */
+  boolean hasSavedBy();
+  /**
+   * <pre>
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+   * @return The savedBy.
+   */
+  ai.stigmer.commons.apiresource.ApiResourceAuditActor getSavedBy();
+  /**
+   * <pre>
+   * The person who saved the key, by name and email, filled by the server
+   * from created_by when the key is read. A client shows the display name,
+   * then the email, and nothing when both are empty, as when that person's
+   * account no longer exists. Unset on a row inherited from the parent
+   * organization, whose people are the parent's.
+   * </pre>
+   *
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceAuditActor saved_by = 12 [json_name = "savedBy"];</code>
+   */
+  ai.stigmer.commons.apiresource.ApiResourceAuditActorOrBuilder getSavedByOrBuilder();
 }

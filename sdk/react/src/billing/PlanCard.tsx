@@ -202,7 +202,7 @@ function EstimateLines({ planName, estimate }: { planName: string; estimate: Per
     { key: "total", label: "Total so far", amount: formatUsd(estimate.totalMicros), total: true },
   ];
   return (
-    <Section title="This period's invoice, so far">
+    <Section title="This period's invoice, so far" flush>
       <Table aria-label="This period's invoice, so far" columns={ESTIMATE_COLUMNS} rows={rows} rowKey={(row) => row.key} bare />
       <p className="stg:m-0 stg:px-4 stg:py-3 stg:text-xs stg:text-muted-foreground">
         {`Agent hours are counted while agents work in Stigmer's sandboxes, for ${orgName} and its child organizations; automatic grading is never counted. Model usage runs on your own provider keys and is not on this invoice.`}

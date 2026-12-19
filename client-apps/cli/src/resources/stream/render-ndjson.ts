@@ -11,8 +11,7 @@
 import type { SessionEvent } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
 import { toManagedAgentsJson, type ToolUse } from "@stigmer/client";
 import { writeNdjson } from "../../output/ndjson.js";
-import type { ApproveDefault } from "./answer.js";
-import type { HeadlessRenderer } from "./headless.js";
+import type { AnswerSource, HeadlessRenderer } from "./headless.js";
 
 /** A minimal output sink (process.stdout/stderr or a test buffer). */
 export interface LineWriter {
@@ -36,9 +35,12 @@ export class NdjsonRenderer implements HeadlessRenderer {
 
   fold(): void {}
 
-  answering(ask: ToolUse, choice: ApproveDefault): void {
+  answering(ask: ToolUse, choice: AnswerSource): void {
     if (choice === "") {
       this.opts.status.write(`⚠ No --approve-default set; denying ${ask.name}\n`);
     }
   }
+
+  // JSON mode never asks a person, so no question steps aside.
+  withdrawn(): void {}
 }

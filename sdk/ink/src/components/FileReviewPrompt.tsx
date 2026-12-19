@@ -20,7 +20,7 @@ import {
   fileDisplayPath,
   kindLetter,
 } from "../file-review.js";
-import { useKeyClaim } from "../app/key-owner.js";
+import { useKeyClaimWithAvailability } from "../app/key-owner.js";
 import { FileLineStats } from "./FileReviewAtoms.js";
 import { FileDiffBody } from "./FileDiffBody.js";
 import { useInkTheme, useRoles, type InkRole } from "../theme.js";
@@ -54,6 +54,8 @@ export interface FileReviewPromptProps {
    * Defaults to `true`.
    */
   readonly isActive?: boolean;
+  /** Show the pending filenames and errors without controls in the final transcript. */
+  readonly finalizing?: boolean;
 }
 
 /**
@@ -105,12 +107,13 @@ export function FileReviewPrompt({
   submittingDecisionKeys,
   decisionErrors,
   isActive = true,
+  finalizing = false,
 }: FileReviewPromptProps) {
   const theme = useInkTheme();
   const role = useRoles();
   const [perFile, setPerFile] = useState(false);
   // The per-file view owns the keyboard: Esc leaves it rather than stopping the turn.
-  useKeyClaim(perFile && isActive);
+  const keysAvailable = useKeyClaimWithAvailability(perFile && isActive && !finalizing);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const files = fileReviewSet.files;
@@ -198,7 +201,7 @@ export function FileReviewPrompt({
 
   useInput(
     (input, key) => {
-      if (busy) return;
+      if (busy || !keysAvailable || key.ctrl || key.meta || key.super || key.hyper || key.eventType === "release") return;
 
       if (perFile) {
         if (key.escape) {
@@ -230,7 +233,7 @@ export function FileReviewPrompt({
       const match = bulkOptions.find((o) => o.shortcut === input.toLowerCase());
       if (match) match.run();
     },
-    { isActive: isActive && !busy },
+    { isActive: isActive && !busy && !finalizing },
   );
 
   return (
@@ -252,7 +255,13 @@ export function FileReviewPrompt({
         />
       </Box>
 
-      {perFile ? (
+      {finalizing ? (
+        <Box flexDirection="column" paddingLeft={2}>
+          {files.map((file) => (
+            <Text key={file.fileChangeId}>{fileDisplayPath(file)}</Text>
+          ))}
+        </Box>
+      ) : perFile ? (
         <PerFileList
           files={files}
           capture={capture}
@@ -281,7 +290,7 @@ export function FileReviewPrompt({
         </Box>
       )}
 
-      {!isActive && !perFile && (
+      {!finalizing && !isActive && !perFile && (
         <Box paddingLeft={2} marginTop={1}>
           <Text dimColor italic>
             Resolve the pending approval first

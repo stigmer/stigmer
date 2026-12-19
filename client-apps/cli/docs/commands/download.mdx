@@ -1,4 +1,4 @@
-Download a run's or a session's outputs, a file, or an eval's folder at a
+Download a run's or a session's outputs, a file, or an agent's evals folder at a
 version.
 
 A run's outputs are the files its agent saved in `.stigmer/outputs/`.
@@ -6,8 +6,8 @@ A run's outputs are the files its agent saved in `.stigmer/outputs/`.
 place in that folder. `stigmer download session` retrieves what every turn of a
 conversation saved there, the newest turn's file winning when two saved the same
 path; the files given to the conversation stay out. `stigmer download file`
-writes one File's bytes under its filename. `stigmer download eval` retrieves
-the `evals/` folder one version of an eval was pushed as.
+writes one File's bytes under its filename. `stigmer download eval --agent`
+retrieves the `evals/` folder one version of an agent's evals was pushed as.
 
 {/* AUTO_USAGE */}
 
@@ -29,8 +29,8 @@ stigmer download session ses_01abc123 --output-dir reports/
 # Download one File under its filename
 stigmer download file file_01abc123
 
-# Get the eval version tagged stable back as a folder
-stigmer download eval variance-reporter-evals@stable --output-dir ./evals
+# Get the agent's evals at the version tagged stable back as a folder
+stigmer download eval --agent variance-reporter --version stable --output-dir ./evals
 ```
 
 {/* AUTO_FLAGS */}
@@ -76,16 +76,16 @@ saved the same path, the later turn's file is the one written.
 stigmer download file file_01abc123 --output-dir ./inputs/
 ```
 
-### Download an eval
+### Download an agent's evals
 
 ```bash
-stigmer download eval variance-reporter-evals
-stigmer download eval acme/variance-reporter-evals@3f1c0e9a7b2d4c6e8f0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e
+stigmer download eval --agent variance-reporter
+stigmer download eval --agent acme/variance-reporter --version 3f1c0e9a7b2d4c6e8f0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e
 ```
 
-Without a suffix the current version is downloaded; `@<tag>` or `@<digest>`
-names another. The archive is checked against the version's digest and unzipped
-into a new or empty directory, `./<name>` unless `-o` names one.
+Without `--version` the current version is downloaded; a tag or a digest names
+another. The archive is checked against the version's digest and unzipped into a
+new or empty directory, `./evals` unless `--output-dir` names one.
 
 {/* AUTO_GLOBAL_FLAGS */}
 

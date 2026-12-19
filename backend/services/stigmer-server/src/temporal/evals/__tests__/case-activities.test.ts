@@ -1493,6 +1493,7 @@ describe("an AI-graded indicator", () => {
       ],
     );
     expect(result).toMatchObject({ state: "graded", score: 1, notGradedReason: "" });
+    expect(result.failure).toBeUndefined();
     const [score] = (
       await listRunScores(temp.store, capturingLogger().logger, start.runId)
     ).filter((written) => written.spec?.source === ScoreSource.eval);
@@ -1525,6 +1526,7 @@ describe("an AI-graded indicator", () => {
       [[failing, failing, failing], []],
     );
     expect(result).toMatchObject({ state: "graded", score: 0 });
+    expect(result.failure).toMatch(/: 0 of 3 votes passed: misses the rename$/);
   });
 });
 
@@ -1636,7 +1638,7 @@ describe("an Eval's case on its agent", () => {
         spec: { subject: { case: "agentId", value: AGENT_ID }, agentVersion: AGENT_HASH, runs: 1, maxCostUsd: 5 },
         status: {
           plugins: [{ pluginId: PLUGIN_ID, pluginSlug: "thermos", pluginDigest: DIGEST, attached: true, notRunReason: "not selected" }],
-          evals: [{ evalId: "evs_1", evalSlug: "support", evalDigest: DIGEST }],
+          evals: [{ evalId: "evs_1", evalDigest: DIGEST }],
         },
       }),
     );

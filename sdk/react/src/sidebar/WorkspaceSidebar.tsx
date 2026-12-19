@@ -335,14 +335,14 @@ function ActivityGroupList({
 }) {
   return (
     <TooltipProvider>
-      <div className="stg:space-y-4">
+      <div className="stg:flex stg:flex-col stg:gap-4">
         {groups.map((group) => (
           <div key={group.label}>
             {/* One step below the section label: same voice, 10px. */}
             <p className="stg:text-sidebar-muted-foreground stg:mb-1 stg:px-2 stg:text-2xs stg:font-medium stg:tracking-wide stg:uppercase">
               {group.label}
             </p>
-            <ul className={`${UNSTYLED_LIST} stg:space-y-0.5`} role="list">
+            <ul className={`${UNSTYLED_LIST} stg:flex stg:flex-col stg:gap-0.5`} role="list">
               {group.entries.map((entry) => (
                 <ActivityEntry
                   key={entry.id}
@@ -389,7 +389,7 @@ const ActivityEntry = memo(function ActivityEntry({
         <span className="stg:line-clamp-2 stg:flex-1">{entry.subject}</span>
         {/* Last-activity stamp: the list sorts by activity, so the row
             says when it last moved ("2h"). */}
-        <span className="stg:shrink-0 stg:text-2xs stg:leading-tight stg:text-sidebar-muted-foreground stg:tabular-nums">
+        <span className="stg:shrink-0 stg:text-2xs stg:text-sidebar-muted-foreground stg:tabular-nums">
           {formatRelativeTime(entry.updatedAt, now)}
         </span>
         {renderEntryAccessory?.(entry)}
@@ -422,7 +422,7 @@ function cnActivityRow(active: boolean): string {
 
 function RecentsSkeletons() {
   return (
-    <LoadingRegion className="stg:space-y-2 stg:px-2" label="Loading sessions">
+    <LoadingRegion className="stg:flex stg:flex-col stg:gap-2 stg:px-2" label="Loading sessions">
       {Array.from({ length: 5 }, (_, i) => (
         <div
           key={i}

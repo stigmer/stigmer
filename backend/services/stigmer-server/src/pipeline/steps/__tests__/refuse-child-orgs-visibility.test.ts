@@ -102,6 +102,10 @@ describe("RefuseChildOrgsVisibilityInChildUpdate", () => {
     await newRefuseChildOrgsVisibilityInChildUpdateStep(store, LOADED_KEY).execute(
       updateIn("org_child", ApiResourceVisibility.visibility_org),
     );
+    // Not even for the loaded row: only the child_orgs level needs its organization.
+    await newRefuseChildOrgsVisibilityInChildUpdateStep(store, LOADED_KEY).execute(
+      updateIn(undefined, ApiResourceVisibility.visibility_org),
+    );
     expect(reads).toEqual([]);
   });
 

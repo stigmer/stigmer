@@ -1,26 +1,33 @@
 /**
- * Eval controller — the Eval kind's command and query sides. An eval is
- * an evals/ folder pushed whole: `push` reads it and stores the eval with
- * its cases in its status (push.ts holds the steps); `getByReference` and
- * `listVersions` are the shared content-addressed version steps bound to
- * the eval's digest and tag (versions.ts); `download` and `getDownloadUrl`
- * hand back one version's archive to whoever may view the eval;
- * `updateVisibility`, `rename` and `delete` are the shared shapes.
- * `buildCaseFromRun` answers a run's turn as a case archive and
- * `addCaseFromRun` adds that case to an eval as a new version, both over
- * the one builder (case-from-run.ts), after can_view on the run; the add
- * then runs the push's own chain, so it asks what a push asks.
+ * Eval controller — the Eval kind's command and query sides. Every agent
+ * keeps one set of evals, an evals/ folder pushed whole, reached through
+ * the agent (agent-evals.ts): `push` reads the folder and stores it as the
+ * agent's evals' new version (push.ts holds the steps), refused when it
+ * was prepared against another version unless forced; `getByAgent` and
+ * `listVersions` read them at a version, through the shared
+ * content-addressed version steps bound to the digest and tag
+ * (versions.ts); `download` and `getDownloadUrl` hand back one version's
+ * archive; `get` reads them by the id eval runs, runs and conversations
+ * stamp. `buildCaseFromRun` answers a run's turn as a case archive and
+ * `addCaseFromRun` adds that case to the evals of the agent the run's
+ * conversation ran, both over the one builder (case-from-run.ts), after
+ * can_view on the run; `removeCase` takes one case out. The add and the
+ * removal run the push's own chain held to the version they built on, so
+ * they ask what a push asks, and the first case an agent gets makes its
+ * evals. The conversation's files reach the case as the caller reads them:
+ * each File's own can_view, then its bytes. The add hands the push its
+ * case's source (the run and its conversation), which the status keeps,
+ * and `listCasesBySession` reads those sources back for one conversation
+ * (cases-by-session.ts).
  *
- * Every download names the eval at a version, resolved by the same ladder
- * as getByReference, and asks can_view on it before a byte or a URL
- * leaves the server: an eval may hold copies of conversations, so a
- * person who can no longer view it can download no version, whatever
+ * Every read asks can_view on the agent's evals before a byte or a URL
+ * leaves the server: they copy the agent organization's conversations, so
+ * a person who can no longer view them can download no version, whatever
  * digest they remember. A plugin's and a skill's archives are fetched by
  * storage key instead, the capability a runner holds; nothing here serves
  * a key. These are a person's lanes, so getDownloadUrl's link is signed for
  * a person's address; a runner fetching its run's eval case asks its own
- * door, RunEvalCaseController (run-case.ts), whose link is signed for the
- * runner's (stigmer#2364).
+ * door, RunEvalCaseController (run-case.ts).
  *
  * Wiring mirrors the plugin controller's: the store and the archive store
  * are required; the transfer lane is OPTIONAL (absent, the upload mint and
@@ -31,21 +38,24 @@
  * eval.conformance.test.ts.
  */
 import { create } from "@bufbuild/protobuf";
+import { timestampNow } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { ConnectRouter, HandlerContext } from "@connectrpc/connect";
 
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import {
   EvalArchiveDownloadUrlSchema,
   EvalArchiveSchema,
   EvalArtifactUploadUrlSchema,
-  EvalListSchema,
   PushEvalRequestSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type {
   AddEvalCaseFromRunRequest,
+  AgentEvalsRef,
   BuildEvalCaseFromRunRequest,
   CreateEvalArtifactUploadUrlRequest,
   EvalArchive,
@@ -53,26 +63,26 @@ import type {
   EvalArchiveDownloadUrl,
   EvalArtifactUploadUrl,
   EvalId,
-  EvalList,
-  ListEvalsRequest,
   ListEvalVersionsInput,
   ListEvalVersionsResponse,
   PushEvalRequest,
+  RemoveEvalCaseRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
-import { EvalStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import { EvalCaseSourceSchema, EvalStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import { FileSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
+import type { File } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
+import { FileIdSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/io_pb";
+import { FileQueryController } from "@stigmer/apis/ai/stigmer/agentic/file/v1/query_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import { RunPhase } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import { SessionSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
+import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import type {
-  ApiResourceReference,
-  RenameInput,
-  UpdateVisibilityInput,
-} from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import { ApiResourceAuditSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
+import { readEvalFolder } from "@stigmer/plugin-package";
 
 import type { CallerIdentity } from "../../extensions/identity.js";
 
@@ -84,7 +94,6 @@ import { openArchiveFiles } from "../../archive/open-files.js";
 import { writeArchive } from "../../archive/write.js";
 import type { Logger } from "../../boot/logger.js";
 import type { Authorizer } from "../../extensions/authorizer.js";
-import type { ListReadScope } from "../../extensions/list-read-scope.js";
 import type { ResourceAuthorizationLifecycle } from "../../extensions/resource-authorization.js";
 import {
   failedPreconditionError,
@@ -102,78 +111,76 @@ import {
   CONVERGED_KEY,
   EXISTING_PUSHED_RESOURCE_KEY,
   PUSHED_RESOURCE_KEY,
+  SHOULD_CREATE_KEY,
   newCheckAndStoreArtifactStep,
   newClaimPushedNameStep,
-  newFindExistingBySlugStep,
-  newGateAndHashArchiveStep,
   newGenerateIdIfNeededStep,
-  newGuardPushVisibilityStep,
   newPushAuthorizationTuplesStep,
-  newRefuseRenamedSlugStep,
   newResolveConvergenceStep,
   newStorePushedStep,
 } from "../../pipeline/steps/archive-push.js";
-import {
-  newCleanupGrantsStep,
-  newRecordVisibilityBeforeUpdateStep,
-  newUpdateVisibilityTuplesStep,
-} from "../../pipeline/steps/authorization-tuples.js";
-import { authorizeResolvedResource, newAuthorizeStep } from "../../pipeline/steps/authorize.js";
-import {
-  loadedTargetAsMethod,
-  newAuthorizeResolvedTargetStep,
-} from "../../pipeline/steps/authorize-resolved-target.js";
-import { setAuditFieldsForUpdate } from "../../pipeline/steps/defaults.js";
-import {
-  newDeleteResourceStep,
-  newExtractResourceIdStep,
-  newLoadExistingForDeleteStep,
-} from "../../pipeline/steps/delete.js";
-import { EXISTING_RESOURCE_KEY } from "../../pipeline/steps/load-existing.js";
+import { authorizeDirect, authorizeResolvedResource, newAuthorizeStep } from "../../pipeline/steps/authorize.js";
+import { newAuthorizeResolvedTargetStep } from "../../pipeline/steps/authorize-resolved-target.js";
 import { TARGET_RESOURCE_KEY, newLoadTargetStep } from "../../pipeline/steps/load-target.js";
-import { newReleaseNamesStep, releaseNameOnFailure } from "../../pipeline/steps/names.js";
-import { readOrgListPage } from "../../pipeline/steps/org-list-page.js";
-import type { OrganizationAdmission } from "../../pipeline/steps/refuse-bound-elsewhere.js";
-import { renameResource, storeRenameRows } from "../../pipeline/steps/rename.js";
+import { releaseNameOnFailure } from "../../pipeline/steps/names.js";
 import {
   ARTIFACT_BYTES_KEY,
   newResolveArtifactSourceStep,
 } from "../../pipeline/steps/resolve-artifact-source.js";
-import { newValidateVisibilityUpdateStep } from "../../pipeline/steps/validate-visibility.js";
 import { newValidateProtoStep } from "../../pipeline/steps/validation.js";
-import { newDeleteVersionArchivesStep } from "../../pipeline/steps/version-archive.js";
 import {
+  LIST_VERSIONS_HEAD_HASH_KEY,
+  LIST_VERSIONS_RESOURCE_ID_KEY,
   LIST_VERSIONS_RESPONSE_KEY,
   loadByReferenceWithVersion,
   newLoadAndMapVersionsStep,
-  newLoadByReferenceWithVersionStep,
-  newResolveBySlugForVersionsStep,
-  versionHistoryTarget,
 } from "../../pipeline/steps/version-history.js";
 import { ResourceNotFoundError } from "../../store/interface.js";
 import type { Store } from "../../store/interface.js";
+import type { FileBlobs } from "../file/blobs.js";
+import { sessionIdOf } from "../run/target.js";
 import type { ArchiveStaging, DownloadCapability, StagedUpload } from "../skill/transfer/staging.js";
-import { buildCaseFromRun, caseArchiveOf, caseSkillOf, RESERVED_CASE_NAMES } from "./case-from-run.js";
 import {
+  agentHasNoEvalsError,
+  authorizeAgentEvals,
+  agentOrUndefined,
+  ensureEvalAgentStillExists,
+  evalOfAgent,
+  resolveEvalAgent,
+  viewableEvalOfAgent,
+} from "./agent-evals.js";
+import { buildCaseFromRun, caseArchiveOf, caseSkillOf, RESERVED_CASE_NAMES } from "./case-from-run.js";
+import type { CaseFileReader } from "./case-from-run.js";
+import {
+  EVAL_CASE_NO_AGENT,
   EVAL_CASE_OTHER_ORGANIZATION,
   EVAL_CASE_RUN_DENIED,
   EVAL_NOUN,
   EVAL_PUSH_DENIED,
   EVAL_TRANSFER_LANE_NOT_CONFIGURED,
+  EVAL_VIEW_DENIED,
   evalCaseExistsMessage,
+  evalCaseMissingMessage,
+  evalCaseRemovedMessage,
   evalCaseReservedNameMessage,
   evalCaseRunNotEndedMessage,
   evalCaseVersionMessage,
 } from "./constants.js";
-import { evalListIndex } from "./list-index.js";
 import {
+  ALLOW_NO_CASES_KEY,
+  EVAL_AGENT_KEY,
   evalPushBinding,
   newArchiveCurrentEvalStep,
-  newBuildInitialEvalStep,
+  newFindEvalOfAgentStep,
+  newGateEvalArchiveStep,
+  newHoldToReplacedStep,
   newPopulateEvalFieldsStep,
   newReadEvalFolderStep,
+  newResolveEvalAgentStep,
+  NEW_CASE_SOURCE_KEY,
   writeTargetsOf,
 } from "./push.js";
+import { listCasesBySession } from "./cases-by-session.js";
 import { evalVersionBinding } from "./versions.js";
 
 export interface EvalControllerDeps {
@@ -181,14 +188,12 @@ export interface EvalControllerDeps {
   readonly logger: Logger;
   readonly authorizer: Authorizer;
   readonly authorizationLifecycle: ResourceAuthorizationLifecycle | undefined;
-  /** The composed list read scope — list narrows through it; undefined = the OSS full scan. */
-  readonly listReadScope: ListReadScope | undefined;
   /** The eval archives (`evals/<digest>.zip`), on the blob driver every archive kind shares. */
   readonly artifactStorage: ContentAddressedArchiveStore;
   /** The one staging port every archive kind uploads and downloads through; absent, the lane answers FailedPrecondition. */
   readonly staging?: ArchiveStaging;
-  /** The composed credential binding: a rename refuses a credential that does not reach the eval's organization. */
-  readonly credentialBinding: OrganizationAdmission;
+  /** The Files' bytes: a case keeps the files its conversation was sent. */
+  readonly fileBlobs: FileBlobs;
 }
 
 /** Registers both eval services on the router (routes stage). */
@@ -196,19 +201,17 @@ export function registerEvalServices(router: ConnectRouter, deps: EvalController
   router.service(EvalCommandController, {
     push: (req, ctx) => push(deps, req, ctx),
     addCaseFromRun: (req, ctx) => addCaseFromRun(deps, req, ctx),
+    removeCase: (req, ctx) => removeCase(deps, req, ctx),
     createArtifactUploadUrl: (req, ctx) => createArtifactUploadUrl(deps, req, ctx),
-    updateVisibility: (input, ctx) => updateVisibility(deps, input, ctx),
-    rename: (input, ctx) => rename(deps, input, ctx),
-    delete: (id, ctx) => deleteEval(deps, id, ctx),
   });
   router.service(EvalQueryController, {
     get: (id, ctx) => get(deps, id, ctx),
-    getByReference: (ref, ctx) => getByReference(deps, ref, ctx),
-    list: (req, ctx) => list(deps, req, ctx),
+    getByAgent: (ref, ctx) => getByAgent(deps, ref, ctx),
     listVersions: (req, ctx) => listVersions(deps, req, ctx),
     download: (ref, ctx) => download(deps, ref, ctx),
     getDownloadUrl: (ref, ctx) => getDownloadUrl(deps, ref, ctx),
     buildCaseFromRun: (req, ctx) => buildCaseFromRunHandler(deps, req, ctx),
+    listCasesBySession: (req, ctx) => listCasesBySession(deps, req, ctx),
   });
 }
 
@@ -222,7 +225,7 @@ type PushDesc = typeof PushEvalRequestSchema;
 
 /**
  * Push — the plan chain, then the install chain unless the plan found the
- * stored eval already this push (push.ts holds the shape). Authorization
+ * agent's evals already this push (push.ts holds the shape). Authorization
  * is the chain's own (AuthorizeEvalWrite), before the upload is consumed.
  */
 async function push(deps: EvalControllerDeps, req: PushEvalRequest, ctx: HandlerContext): Promise<Eval> {
@@ -240,18 +243,23 @@ async function push(deps: EvalControllerDeps, req: PushEvalRequest, ctx: Handler
   });
 }
 
-/** The eval version an in-process push built its archive from. */
-interface BuiltOnVersion {
-  readonly id: string;
-  readonly digest: string;
-}
+/**
+ * The version of the agent's evals an in-process push built its archive
+ * from, or {@link NO_EVAL_YET} for one that makes them.
+ */
+type BuiltOnVersion = { readonly id: string; readonly digest: string } | typeof NO_EVAL_YET;
+
+/** What an in-process push that makes the agent's evals was built on: none. */
+const NO_EVAL_YET = "no-eval-yet";
 
 /**
  * One push attempt: the plan chain, then the install chain unless the plan
- * found the stored eval already this push. `builtOn` holds an in-process
- * push (addCaseFromRun) to the version its archive was built from: the
- * eval must still be that one at that version, else the attempt loses as
- * a lost swap does and its caller builds again on the new head.
+ * found the agent's evals already this push. `builtOn` holds an in-process
+ * push (a case added or removed) to the version its archive was built
+ * from: the evals must still be that one at that version, else the attempt
+ * loses as a lost swap does and its caller builds again on the new head.
+ * Evals the attempt made are re-checked against their agent, which a
+ * delete may have removed meanwhile (agent-evals.ts).
  */
 async function runPushChains(
   deps: EvalControllerDeps,
@@ -261,20 +269,19 @@ async function runPushChains(
   await newPipeline<PushDesc>("eval-push-plan", deps.logger)
     .addStep(newAuthorizeStep(EvalCommandController.method.push, deps.authorizer))
     .addStep(newValidateProtoStep())
-    .addStep(newBuildInitialEvalStep<PushDesc>((input) => input))
-    .addStep(newFindExistingBySlugStep(deps.store, evalPushBinding))
+    .addStep(newResolveEvalAgentStep<PushDesc>(deps.store, (input) => input.agent))
+    .addStep(newFindEvalOfAgentStep<PushDesc>(deps.store, deps.logger))
     .addStep(newAuthorizeResolvedTargetStep<PushDesc>(deps.authorizer, writeTargetsOf, "AuthorizeEvalWrite"))
-    .addStep(newRefuseRenamedSlugStep())
+    .addStep(newHoldToReplacedStep())
     .addStep(
       newResolveArtifactSourceStep<PushDesc>(deps.staging, {
         source: (input) => ({ artifact: input.artifact, artifactUploadRef: input.artifactUploadRef }),
         laneNotConfigured: EVAL_TRANSFER_LANE_NOT_CONFIGURED,
       }),
     )
-    .addStep(newGateAndHashArchiveStep<PushDesc>(EVAL_NOUN))
+    .addStep(newGateEvalArchiveStep())
     .addStep(newReadEvalFolderStep())
     .addStep(newGenerateIdIfNeededStep<PushDesc>())
-    .addStep(newGuardPushVisibilityStep(deps.store, evalPushBinding, "GuardEvalVisibility"))
     .addStep(newResolveConvergenceStep(evalPushBinding))
     .build()
     .execute(reqCtx);
@@ -301,22 +308,53 @@ async function runPushChains(
     )
     .build()
     .execute(reqCtx)
-    .catch(releaseNameOnFailure(deps.store, deps.logger, reqCtx));
-  return reqCtx.get(PUSHED_RESOURCE_KEY) as Eval;
+    .catch(async (error: unknown) => {
+      // Another first push or first case for the same agent claimed the
+      // derived name first: run again, onto the evals it made. Its evals
+      // may not be stored yet (the claim and the row are separate writes),
+      // so the retry does not wait to find them: the next attempt reads
+      // again, and runGuardedWrite bounds the attempts.
+      if (reqCtx.get(SHOULD_CREATE_KEY) === true && error instanceof ConnectError && error.code === Code.AlreadyExists) {
+        await releaseNameOnFailure(deps.store, deps.logger, reqCtx)(error).catch(() => undefined);
+        throw writeConflictError(ApiResourceKind.eval, orgOf(reqCtx), slugOf(reqCtx));
+      }
+      return releaseNameOnFailure(deps.store, deps.logger, reqCtx)(error);
+    });
+  const pushed = reqCtx.get(PUSHED_RESOURCE_KEY) as Eval;
+  if (reqCtx.get(SHOULD_CREATE_KEY) === true) {
+    await ensureEvalAgentStillExists(deps.store, deps.logger, deps.authorizationLifecycle, pushed, reqCtx.callerIdentity);
+  }
+  return pushed;
+}
+
+function orgOf(reqCtx: RequestContext<PushDesc>): string {
+  return (reqCtx.get(PUSHED_RESOURCE_KEY) as Eval | undefined)?.metadata?.org ?? "";
+}
+
+function slugOf(reqCtx: RequestContext<PushDesc>): string {
+  return (reqCtx.get(PUSHED_RESOURCE_KEY) as Eval | undefined)?.metadata?.slug ?? "";
 }
 
 /**
- * The stored eval the plan found must be the one the archive was built
- * from, at that version: gone, or another under its slug, is NotFound; a
- * version pushed meanwhile is a write conflict, retried on the new head.
+ * The evals the plan found must be the ones the archive was built from, at
+ * that version: gone, or others, is NotFound; a version pushed meanwhile
+ * is a write conflict, retried on the new head. An archive built to make
+ * the evals finds none, else evals made meanwhile are a write conflict
+ * too, retried as an add to them.
  */
 function holdToVersion(reqCtx: RequestContext<PushDesc>, builtOn: BuiltOnVersion): void {
   const existing = reqCtx.get(EXISTING_PUSHED_RESOURCE_KEY) as Eval | undefined;
+  if (builtOn === NO_EVAL_YET) {
+    if (existing !== undefined) {
+      throw writeConflictError(ApiResourceKind.eval, orgOf(reqCtx), slugOf(reqCtx));
+    }
+    return;
+  }
   if (existing?.metadata?.id !== builtOn.id) {
     throw notFoundError("eval", builtOn.id);
   }
   if ((existing.status?.digest ?? "") !== builtOn.digest) {
-    throw writeConflictError(ApiResourceKind.eval, reqCtx.input.org, reqCtx.input.slug);
+    throw writeConflictError(ApiResourceKind.eval, orgOf(reqCtx), slugOf(reqCtx));
   }
 }
 
@@ -345,75 +383,264 @@ async function buildCaseFromRunHandler(
   refuseReservedName(req.caseName);
   const skill = caseSkillOf(req.skill);
   const run = await viewableEndedRun(deps, caller, req.runId);
-  return caseArchiveOf(await buildCaseFromRun(deps.store, deps.logger, { run, caseName: req.caseName, skill, callerId: caller.identityId }));
+  return caseArchiveOf(
+    await buildCaseFromRun(deps.store, deps.logger, {
+      run,
+      caseName: req.caseName,
+      skill,
+      callerId: caller.identityId,
+      passWhen: req.passWhen,
+      failWhen: req.failWhen,
+      files: caseFileReader(deps, caller, run.metadata?.org ?? ""),
+    }),
+  );
 }
 
 /**
- * AddCaseFromRun — the run's turn built as a case, added to an eval of the
- * run's organization as a new version: the eval's current files and the
- * case, through the push's own chain (its can_edit question, its version
- * archive, its tag). The current version is read and the case and the
- * archive built in each attempt, the case over that version's files (its
- * `_tools.json` lists the suite's tools too, case-from-run.ts), and the push
- * held to that version, so a push landing meanwhile makes the attempt run
- * again on it rather than be overwritten.
+ * AddCaseFromRun — the run's turn built as a case, added to the evals of
+ * the agent the run's conversation ran, as a new version: the current
+ * files and the case, through the push's own chain (its version archive,
+ * its tag). The agent comes from the conversation (its status.agent_id);
+ * one that ran no agent, or ran in another organization than the agent's
+ * (a customer organization's conversation with a parent's shared agent),
+ * keeps no case: its case can be downloaded instead. The current version
+ * is read and the case and the archive built in each attempt, the case
+ * over that version's files (its `_tools.json` lists the suite's tools
+ * too, case-from-run.ts), and the push held to that version, so a push
+ * landing meanwhile makes the attempt run again on it rather than be
+ * overwritten. An agent with no evals gets them, holding the case alone,
+ * held to there being none: evals made meanwhile (another first case for
+ * the same agent) make the attempt run again as an add to them, so both
+ * cases are kept.
  */
 async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunRequest, ctx: HandlerContext): Promise<Eval> {
   const caller = await validatedCaller(deps, EvalCommandController.method.addCaseFromRun, req, ctx);
   refuseReservedName(req.caseName);
   const skill = caseSkillOf(req.skill);
   const run = await viewableEndedRun(deps, caller, req.runId);
-  const runOrg = run.metadata?.org ?? "";
-  // The request's rules require the reference; an organization it names must be the run's.
-  const ref = req.eval ?? create(ApiResourceReferenceSchema);
-  if (ref.org !== "" && ref.org !== runOrg) {
-    throw failedPreconditionError(EVAL_CASE_OTHER_ORGANIZATION);
-  }
-  const target = await evalOfOrganization(deps, caller, ref, runOrg);
+  const agent = await agentOfRun(deps, run);
+  const files = caseFileReader(deps, caller, run.metadata?.org ?? "");
   return runGuardedWrite(async () => {
-    const head = await evalOrNotFound(deps, target.metadata?.id ?? "");
-    // The push's own question, asked before a byte of the eval is read: a
-    // caller who may not edit it learns nothing of what it holds.
-    await authorizeResolvedResource(
-      deps.authorizer,
-      caller,
-      { permission: IamPermission.can_edit, resourceKind: ApiResourceKind.eval, resourceId: head.metadata?.id ?? "" },
-      EVAL_PUSH_DENIED,
-    );
-    const digest = head.status?.digest ?? "";
-    const slug = head.metadata?.slug ?? "";
-    let bytes: Uint8Array;
-    try {
-      bytes = await deps.artifactStorage.get(deps.artifactStorage.getStorageKey(digest));
-    } catch (error) {
-      throw archiveReadError(error, digest, "failed to load eval archive");
+    const head = await evalOfAgent(deps.store, deps.logger, agent.metadata?.id ?? "");
+    // The push's own question, asked before a byte of the evals is read: a
+    // caller who may not edit them learns nothing of what they hold.
+    await authorizeAgentEvals(deps.authorizer, caller, agent, head, "edit", EVAL_PUSH_DENIED);
+    if (head === undefined) {
+      return makeEvalWithCase(deps, ctx, caller, run, agent, req, skill, files);
     }
-    const { files } = openArchiveFiles(bytes, EVAL_NOUN);
-    const held = new Set(files.entries.map((entry) => entry.path));
+    const digest = head.status?.digest ?? "";
+    const suite = await openEvalArchive(deps, digest);
+    const held = new Set(suite.entries.map((entry) => entry.path));
     const built = await buildCaseFromRun(deps.store, deps.logger, {
       run,
       caseName: req.caseName,
       skill,
       callerId: caller.identityId,
-      suiteText: (path) => (held.has(path) ? new TextDecoder().decode(files.read(path)) : undefined),
+      passWhen: req.passWhen,
+      failWhen: req.failWhen,
+      files,
+      suiteText: (path) => (held.has(path) ? new TextDecoder().decode(suite.read(path)) : undefined),
     });
     const prefix = `${built.caseName}/`;
-    if (files.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
-      throw new ConnectError(evalCaseExistsMessage(built.caseName, slug), Code.AlreadyExists);
+    if (suite.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
+      throw new ConnectError(evalCaseExistsMessage(built.caseName), Code.AlreadyExists);
     }
-    const artifact = writeArchive([...files.entries.map((entry) => ({ path: entry.path, bytes: files.read(entry.path) })), ...built.files]);
-    const pushReq = create(PushEvalRequestSchema, {
-      org: head.metadata?.org ?? "",
-      slug,
-      artifact,
-      message: req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId),
-      tag: req.tag,
-    });
-    return runPushChains(deps, new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx)), {
+    const artifact = writeArchive([...suite.entries.map((entry) => ({ path: entry.path, bytes: suite.read(entry.path) })), ...built.files]);
+    const pushReq = inProcessPush(agent, artifact, req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId), req.tag);
+    return runPushChains(deps, caseFromRunPushContext(pushReq, caller, ctx, run, built.caseName), {
       id: head.metadata?.id ?? "",
       digest,
     });
   });
+}
+
+/**
+ * The agent a run's case belongs to: the one its conversation ran, in the
+ * conversation's organization. A conversation with no agent, or one in
+ * another organization than the agent's, is refused; an agent deleted
+ * since is NotFound.
+ */
+async function agentOfRun(deps: EvalControllerDeps, run: Run): Promise<Agent> {
+  const sessionId = sessionIdOf(run.spec);
+  let session: Session | undefined;
+  try {
+    session = await deps.store.getResource(ApiResourceKind.session, sessionId, SessionSchema);
+  } catch (error) {
+    if (!(error instanceof ResourceNotFoundError)) {
+      throw internalError(error, "failed to load the run's conversation");
+    }
+  }
+  const agentId = session?.status?.agentId ?? "";
+  if (agentId === "") {
+    throw failedPreconditionError(EVAL_CASE_NO_AGENT);
+  }
+  const agent = await agentOrUndefined(deps.store, agentId);
+  if (agent === undefined) {
+    throw notFoundError("agent", agentId);
+  }
+  if ((agent.metadata?.org ?? "") !== (run.metadata?.org ?? "")) {
+    throw failedPreconditionError(EVAL_CASE_OTHER_ORGANIZATION);
+  }
+  return agent;
+}
+
+/**
+ * One attempt of an add that makes the agent's evals: the case alone,
+ * held to there being none. The push's own name claim refuses evals
+ * another add made meanwhile, and that attempt runs again as an add to
+ * them (runPushChains).
+ */
+async function makeEvalWithCase(
+  deps: EvalControllerDeps,
+  ctx: HandlerContext,
+  caller: CallerIdentity,
+  run: Run,
+  agent: Agent,
+  req: AddEvalCaseFromRunRequest,
+  skill: string,
+  files: CaseFileReader,
+): Promise<Eval> {
+  const built = await buildCaseFromRun(deps.store, deps.logger, {
+    run,
+    caseName: req.caseName,
+    skill,
+    callerId: caller.identityId,
+    passWhen: req.passWhen,
+    failWhen: req.failWhen,
+    files,
+  });
+  const pushReq = inProcessPush(
+    agent,
+    writeArchive(built.files),
+    req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId),
+    req.tag,
+  );
+  return runPushChains(deps, caseFromRunPushContext(pushReq, caller, ctx, run, built.caseName), NO_EVAL_YET);
+}
+
+/**
+ * RemoveCase — one case's folder taken out of the agent's evals, as a new
+ * version holding every other file, through the push's own chain held to
+ * the version it was built on, as an add is. The last case may go: the
+ * version then holds no case, and the history is kept.
+ */
+async function removeCase(deps: EvalControllerDeps, req: RemoveEvalCaseRequest, ctx: HandlerContext): Promise<Eval> {
+  const caller = callerIdentityOf(ctx);
+  const reqCtx = new RequestContext(EvalCommandController.method.removeCase.input, req, caller, kindOf(ctx));
+  await newPipeline("eval-remove-case", deps.logger)
+    .addStep(newAuthorizeStep(EvalCommandController.method.removeCase, deps.authorizer))
+    .addStep(newValidateProtoStep())
+    .build()
+    .execute(reqCtx);
+  const agent = await resolveEvalAgent(deps.store, req.agent);
+  return runGuardedWrite(async () => {
+    const head = await evalOfAgent(deps.store, deps.logger, agent.metadata?.id ?? "");
+    await authorizeAgentEvals(deps.authorizer, caller, agent, head, "edit", EVAL_PUSH_DENIED);
+    if (head === undefined) {
+      throw agentHasNoEvalsError(agent);
+    }
+    const digest = head.status?.digest ?? "";
+    const suite = await openEvalArchive(deps, digest);
+    const read = readEvalFolder(suite);
+    const removed = read.cases.find((evalCase) => evalCase.name === req.caseName);
+    if (removed === undefined) {
+      throw notFoundError("eval case", evalCaseMissingMessage(req.caseName));
+    }
+    const dir = `${removed.dir}/`;
+    const kept = suite.entries.filter((entry) => entry.path !== removed.dir && !entry.path.startsWith(dir));
+    const artifact = writeArchive(kept.map((entry) => ({ path: entry.path, bytes: suite.read(entry.path) })));
+    const pushReq = inProcessPush(agent, artifact, req.message !== "" ? req.message : evalCaseRemovedMessage(req.caseName), "");
+    const pushCtx = new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx));
+    pushCtx.set(ALLOW_NO_CASES_KEY, true);
+    return runPushChains(deps, pushCtx, { id: head.metadata?.id ?? "", digest });
+  });
+}
+
+/**
+ * The push an in-process act runs: the agent by id, the archive inline,
+ * and force, since the act holds to the version it built on instead.
+ */
+function inProcessPush(agent: Agent, artifact: Uint8Array, message: string, tag: string): PushEvalRequest {
+  return create(PushEvalRequestSchema, {
+    agent: create(ApiResourceReferenceSchema, {
+      kind: ApiResourceKind.agent,
+      org: agent.metadata?.org ?? "",
+      id: agent.metadata?.id ?? "",
+    }),
+    artifact,
+    message,
+    tag,
+    force: true,
+  });
+}
+
+/** One version's archive, opened: a missing archive is NotFound naming the version. */
+async function openEvalArchive(deps: EvalControllerDeps, digest: string): Promise<ReturnType<typeof openArchiveFiles>["files"]> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await deps.artifactStorage.get(deps.artifactStorage.getStorageKey(digest));
+  } catch (error) {
+    throw archiveReadError(error, digest, "failed to load eval archive");
+  }
+  return openArchiveFiles(bytes, EVAL_NOUN).files;
+}
+
+/**
+ * The request context of an add's push: the push request, carrying the
+ * new case's source (which run's answer it was made from, in which
+ * conversation) for PopulateEvalFields to keep in the eval's status.
+ */
+function caseFromRunPushContext(
+  pushReq: PushEvalRequest,
+  caller: CallerIdentity,
+  ctx: HandlerContext,
+  run: Run,
+  caseName: string,
+): RequestContext<PushDesc> {
+  const reqCtx = new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx));
+  reqCtx.set(
+    NEW_CASE_SOURCE_KEY,
+    create(EvalCaseSourceSchema, {
+      caseName,
+      runId: run.metadata?.id ?? "",
+      sessionId: sessionIdOf(run.spec),
+      addedAt: timestampNow(),
+    }),
+  );
+  return reqCtx;
+}
+
+/**
+ * The conversation's files as the caller reads them: a File of the run's
+ * organization that the caller may view (the File's own get question), its
+ * bytes read through the server; one that is gone, of another
+ * organization or not theirs to view is undefined, so the case says only
+ * that a file was left out.
+ */
+function caseFileReader(deps: EvalControllerDeps, caller: CallerIdentity, org: string): CaseFileReader {
+  return async (fileId) => {
+    let file: File;
+    try {
+      file = await deps.store.getResource(ApiResourceKind.file, fileId, FileSchema);
+    } catch (error) {
+      if (error instanceof ResourceNotFoundError) return undefined;
+      throw internalError(error, "failed to load file");
+    }
+    if ((file.metadata?.org ?? "") !== org) return undefined;
+    try {
+      await authorizeDirect(FileQueryController.method.get, deps.authorizer, caller, create(FileIdSchema, { value: fileId }));
+    } catch (error) {
+      if (error instanceof ConnectError && error.code === Code.PermissionDenied) return undefined;
+      throw error;
+    }
+    const sizeBytes = Number(file.status?.sizeBytes ?? 0n);
+    return {
+      filename: file.spec?.filename ?? fileId,
+      sizeBytes,
+      // The blob store answers its own faults as a sanitized Internal.
+      read: () => deps.fileBlobs.readHead(fileId, sizeBytes),
+    };
+  };
 }
 
 /** The request through its method's Authorize step and its proto rules; the caller it was made as. */
@@ -463,60 +690,15 @@ async function viewableEndedRun(deps: EvalControllerDeps, caller: CallerIdentity
   return run;
 }
 
-/**
- * The eval the reference names in the run's organization: by slug there,
- * or by id when it is one of that organization's. An eval of another
- * organization named by id reads as one that is not there. One that is not
- * there is refused as a push naming it would be: a caller who may not
- * create evals in the organization hears the push's refusal, whether the
- * eval exists or not; only one who may create them hears it is not there,
- * which their push would show them by creating it.
- */
-async function evalOfOrganization(
-  deps: EvalControllerDeps,
-  caller: CallerIdentity,
-  ref: ApiResourceReference,
-  org: string,
-): Promise<Eval> {
-  const name = ref.slug !== "" ? ref.slug : ref.id;
-  try {
-    // The ladder's read by id holds the eval to the organization given.
-    return await loadByReferenceWithVersion(deps.store, evalVersionBinding, { ...ref, org, version: "" });
-  } catch (error) {
-    if (!(error instanceof ConnectError && error.code === Code.NotFound)) {
-      throw error;
-    }
-  }
-  await authorizeResolvedResource(
-    deps.authorizer,
-    caller,
-    { permission: IamPermission.can_create_eval, resourceKind: ApiResourceKind.organization, resourceId: org },
-    EVAL_PUSH_DENIED,
-  );
-  throw notFoundError("eval", name);
-}
-
-/** The eval's current row by id; NotFound once it is gone. */
-async function evalOrNotFound(deps: EvalControllerDeps, id: string): Promise<Eval> {
-  try {
-    return await deps.store.getResource(ApiResourceKind.eval, id, EvalSchema);
-  } catch (error) {
-    if (error instanceof ResourceNotFoundError) {
-      throw notFoundError("eval", id);
-    }
-    throw internalError(error, "failed to load eval");
-  }
-}
-
 // ─── createArtifactUploadUrl ─────────────────────────────────────────────
 
 type MintDesc = typeof EvalCommandController.method.createArtifactUploadUrl.input;
 
 /**
  * Mints a short-lived, single-use upload URL through the shared staging
- * port, after asking exactly what the push naming the same slug will ask;
- * an over-limit declaration is refused with the limit before any bytes
- * move.
+ * port, after asking exactly what the push naming the same agent will
+ * ask; an over-limit declaration is refused with the limit before any
+ * bytes move.
  */
 async function createArtifactUploadUrl(
   deps: EvalControllerDeps,
@@ -536,10 +718,9 @@ async function createArtifactUploadUrl(
   await newPipeline<MintDesc>("eval-create-artifact-upload-url", deps.logger)
     .addStep(newAuthorizeStep(EvalCommandController.method.createArtifactUploadUrl, deps.authorizer))
     .addStep(newValidateProtoStep())
-    .addStep(newBuildInitialEvalStep<MintDesc>((input) => input))
-    .addStep(newFindExistingBySlugStep<typeof EvalSchema, MintDesc>(deps.store, evalPushBinding))
+    .addStep(newResolveEvalAgentStep<MintDesc>(deps.store, (input) => input.agent))
+    .addStep(newFindEvalOfAgentStep<MintDesc>(deps.store, deps.logger))
     .addStep(newAuthorizeResolvedTargetStep<MintDesc>(deps.authorizer, writeTargetsOf, "AuthorizeEvalWrite"))
-    .addStep(newRefuseRenamedSlugStep())
     .build()
     .execute(reqCtx);
 
@@ -561,160 +742,6 @@ async function createArtifactUploadUrl(
   });
 }
 
-// ─── updateVisibility ────────────────────────────────────────────────────
-
-const UPDATE_VISIBILITY_EVAL_KEY = "updateVisibilityEval";
-type UpdateVisibilityDesc = typeof EvalCommandController.method.updateVisibility.input;
-
-/** A targeted metadata update on the eval. Load runs before level validation so NOT_FOUND wins. */
-async function updateVisibility(
-  deps: EvalControllerDeps,
-  input: UpdateVisibilityInput,
-  ctx: HandlerContext,
-): Promise<Eval> {
-  const reqCtx = new RequestContext(
-    EvalCommandController.method.updateVisibility.input,
-    input,
-    callerIdentityOf(ctx),
-    kindOf(ctx),
-  );
-  await newPipeline<UpdateVisibilityDesc>("eval-update-visibility", deps.logger)
-    .addStep(newAuthorizeStep(EvalCommandController.method.updateVisibility, deps.authorizer))
-    .addStep(newValidateProtoStep())
-    .addStep(newLoadEvalByIdStep(deps.store))
-    .addStep(newRecordVisibilityBeforeUpdateStep(UPDATE_VISIBILITY_EVAL_KEY))
-    .addStep(newValidateVisibilityUpdateStep())
-    .addStep(newSetEvalVisibilityStep())
-    .addStep(newPersistEvalVisibilityStep(deps.store))
-    .addStep(newUpdateVisibilityTuplesStep(deps.authorizationLifecycle, UPDATE_VISIBILITY_EVAL_KEY))
-    .build()
-    .execute(reqCtx);
-  return reqCtx.get(UPDATE_VISIBILITY_EVAL_KEY) as Eval;
-}
-
-/** Loads the eval by resource_id; a missing one answers NotFound, a store fault Internal. */
-function newLoadEvalByIdStep(store: Store): PipelineStep<UpdateVisibilityDesc> {
-  return {
-    name: "LoadEvalForVisibilityUpdate",
-    async execute(ctx: RequestContext<UpdateVisibilityDesc>): Promise<void> {
-      let evalResource: Eval;
-      try {
-        evalResource = await store.getResource(ctx.apiResourceKind, ctx.input.resourceId, EvalSchema);
-      } catch (error) {
-        if (error instanceof ResourceNotFoundError) {
-          throw notFoundError(EVAL_NOUN, ctx.input.resourceId);
-        }
-        throw internalError(error, "failed to load eval");
-      }
-      ctx.set(UPDATE_VISIBILITY_EVAL_KEY, evalResource);
-    },
-  };
-}
-
-/** Sets metadata.visibility and stamps the StatusAudit slot. */
-function newSetEvalVisibilityStep(): PipelineStep<UpdateVisibilityDesc> {
-  return {
-    name: "SetEvalVisibility",
-    execute(ctx: RequestContext<UpdateVisibilityDesc>): void {
-      const evalResource = ctx.get(UPDATE_VISIBILITY_EVAL_KEY) as Eval;
-      if (evalResource.metadata !== undefined) {
-        evalResource.metadata.visibility = ctx.input.visibility;
-      }
-      setAuditFieldsForUpdate(EvalSchema, evalResource, "status_audit", ctx.callerIdentity);
-    },
-  };
-}
-
-/**
- * The visibility and status audit the chain set on the loaded eval,
- * applied to the live row inside the store's atomic write, so a push that
- * landed since the load stays.
- */
-function newPersistEvalVisibilityStep(store: Store): PipelineStep<UpdateVisibilityDesc> {
-  return {
-    name: "PersistEvalForVisibilityUpdate",
-    async execute(ctx: RequestContext<UpdateVisibilityDesc>): Promise<void> {
-      const evalResource = ctx.get(UPDATE_VISIBILITY_EVAL_KEY) as Eval;
-      const id = evalResource.metadata?.id ?? "";
-      let written: Eval;
-      try {
-        written = await store.updateResource(ctx.apiResourceKind, id, EvalSchema, (row) => {
-          if (row.metadata !== undefined) {
-            row.metadata.visibility = evalResource.metadata?.visibility ?? row.metadata.visibility;
-          }
-          const audit = ((row.status ??= create(EvalStatusSchema)).audit ??= create(ApiResourceAuditSchema));
-          audit.statusAudit = evalResource.status?.audit?.statusAudit;
-        });
-      } catch (error) {
-        if (error instanceof ResourceNotFoundError) {
-          throw notFoundError(EVAL_NOUN, id);
-        }
-        throw internalError(error, "failed to save eval");
-      }
-      ctx.set(UPDATE_VISIBILITY_EVAL_KEY, written);
-    },
-  };
-}
-
-// ─── rename ──────────────────────────────────────────────────────────────
-
-/**
- * Rename — the only writer of an eval's slug (pipeline/steps/rename.ts):
- * the name moves, then the live row's slug; the old slug keeps leading to
- * it for reading for 30 days, and a push naming it is refused.
- */
-async function rename(deps: EvalControllerDeps, input: RenameInput, ctx: HandlerContext): Promise<Eval> {
-  return renameResource(
-    {
-      method: EvalCommandController.method.rename,
-      names: deps.store,
-      rows: storeRenameRows(deps.store, ApiResourceKind.eval, EvalSchema),
-      authorizer: deps.authorizer,
-      credentialBinding: deps.credentialBinding,
-      logger: deps.logger,
-    },
-    input,
-    callerIdentityOf(ctx),
-    kindOf(ctx),
-  );
-}
-
-// ─── delete ──────────────────────────────────────────────────────────────
-
-type DeleteDesc = typeof EvalCommandController.method.delete.input;
-
-/**
- * Delete — removes the eval, its version history, its names and its
- * grants. Nothing references an eval yet, so nothing refuses it. Returns
- * the deleted eval.
- */
-async function deleteEval(deps: EvalControllerDeps, id: EvalId, ctx: HandlerContext): Promise<Eval> {
-  const reqCtx = new RequestContext(
-    EvalCommandController.method.delete.input,
-    id,
-    callerIdentityOf(ctx),
-    kindOf(ctx),
-  );
-  await newPipeline<DeleteDesc>("eval-delete", deps.logger)
-    .addStep(newAuthorizeStep(EvalCommandController.method.delete, deps.authorizer))
-    .addStep(newValidateProtoStep())
-    .addStep(newExtractResourceIdStep())
-    .addStep(newLoadExistingForDeleteStep(deps.store, EvalSchema))
-    .addStep(
-      newDeleteVersionArchivesStep(deps.store, deps.logger, {
-        stepName: "DeleteEvalArchives",
-        noun: EVAL_NOUN,
-      }),
-    )
-    .addStep(newDeleteResourceStep(deps.store))
-    .addStep(newReleaseNamesStep(deps.store, deps.logger, ApiResourceKind.eval))
-    .addStep(newCleanupGrantsStep(deps.authorizationLifecycle, deps.logger))
-    .build()
-    .execute(reqCtx);
-  // LoadExistingForDelete stashed the row the chain deleted.
-  return reqCtx.get(EXISTING_RESOURCE_KEY) as Eval;
-}
-
 // ─── queries ─────────────────────────────────────────────────────────────
 
 async function get(deps: EvalControllerDeps, id: EvalId, ctx: HandlerContext): Promise<Eval> {
@@ -728,52 +755,62 @@ async function get(deps: EvalControllerDeps, id: EvalId, ctx: HandlerContext): P
   return reqCtx.get(TARGET_RESOURCE_KEY) as Eval;
 }
 
-type ReferenceDesc = typeof EvalQueryController.method.getByReference.input;
+/** The methods that read the agent's evals at a version. */
+type AtVersionMethod = (typeof EvalQueryController.method)["getByAgent" | "download" | "getDownloadUrl"];
 
 /**
- * The eval a reference names, at its version, once the caller may view
- * it: slug and organization with the version ladder, then can_view on the
- * RESOLVED eval exactly as `get` asks it by id. getByReference and both
- * downloads run it, so a download is never laxer than a read.
+ * The agent's evals at the version a reference names, once the caller may
+ * view them: the agent, then its evals (NotFound when it has none, after
+ * can_view on the agent), then can_view on them, then the version ladder
+ * on them. getByAgent and both downloads run it, so a download is never
+ * laxer than a read.
  */
 async function loadViewableAtVersion(
   deps: EvalControllerDeps,
-  method: (typeof EvalQueryController.method)["getByReference" | "download" | "getDownloadUrl"],
-  pipelineName: string,
-  ref: ApiResourceReference,
+  method: AtVersionMethod,
+  ref: AgentEvalsRef,
   ctx: HandlerContext,
 ): Promise<Eval> {
-  const reqCtx = new RequestContext(method.input, ref, callerIdentityOf(ctx), kindOf(ctx));
-  await newPipeline<ReferenceDesc>(pipelineName, deps.logger)
+  const caller = callerIdentityOf(ctx);
+  const reqCtx = new RequestContext(method.input, ref, caller, kindOf(ctx));
+  await newPipeline(`eval-${method.localName}`, deps.logger)
     .addStep(newAuthorizeStep(method, deps.authorizer))
     .addStep(newValidateProtoStep())
-    .addStep(newLoadByReferenceWithVersionStep(deps.store, evalVersionBinding, "LoadEvalByReference"))
-    .addStep(
-      newAuthorizeResolvedTargetStep(
-        deps.authorizer,
-        loadedTargetAsMethod(EvalQueryController.method.get),
-        "AuthorizeResolvedEval",
-      ),
-    )
     .build()
     .execute(reqCtx);
-  return reqCtx.get(TARGET_RESOURCE_KEY) as Eval;
+  const agent = await resolveEvalAgent(deps.store, ref.agent);
+  const head = await viewableEvalOfAgent(deps.store, deps.logger, deps.authorizer, caller, agent, EVAL_VIEW_DENIED);
+  return loadByReferenceWithVersion(
+    deps.store,
+    evalVersionBinding,
+    create(ApiResourceReferenceSchema, {
+      kind: ApiResourceKind.eval,
+      org: head.metadata?.org ?? "",
+      id: head.metadata?.id ?? "",
+      version: ref.version,
+    }),
+  );
 }
 
-async function getByReference(deps: EvalControllerDeps, ref: ApiResourceReference, ctx: HandlerContext): Promise<Eval> {
-  return loadViewableAtVersion(deps, EvalQueryController.method.getByReference, "eval-get-by-reference", ref, ctx);
+async function getByAgent(deps: EvalControllerDeps, ref: AgentEvalsRef, ctx: HandlerContext): Promise<Eval> {
+  return loadViewableAtVersion(deps, EvalQueryController.method.getByAgent, ref, ctx);
 }
 
 /**
  * Download — one version's archive bytes over gRPC (≤10MB messages; larger
- * archives ride getDownloadUrl), after can_view on the eval.
+ * archives ride getDownloadUrl), after can_view on the agent's evals.
  */
-async function download(deps: EvalControllerDeps, ref: ApiResourceReference, ctx: HandlerContext): Promise<EvalArchive> {
-  const version = await loadViewableAtVersion(deps, EvalQueryController.method.download, "eval-download", ref, ctx);
+async function download(deps: EvalControllerDeps, ref: AgentEvalsRef, ctx: HandlerContext): Promise<EvalArchive> {
+  const version = await loadViewableAtVersion(deps, EvalQueryController.method.download, ref, ctx);
+  return evalArchiveOf(deps.artifactStorage, version);
+}
+
+/** One version's archive bytes and digest; a missing archive is NotFound naming the version. */
+export async function evalArchiveOf(artifactStorage: ContentAddressedArchiveStore, version: Eval): Promise<EvalArchive> {
   const digest = digestOf(version);
   let artifact: Uint8Array;
   try {
-    artifact = await deps.artifactStorage.get(deps.artifactStorage.getStorageKey(digest));
+    artifact = await artifactStorage.get(artifactStorage.getStorageKey(digest));
   } catch (error) {
     throw archiveReadError(error, digest, "failed to load eval archive");
   }
@@ -782,24 +819,19 @@ async function download(deps: EvalControllerDeps, ref: ApiResourceReference, ctx
 
 /**
  * GetDownloadUrl — the transfer-lane twin of Download: after can_view on
- * the eval, mints the version's link for a person (archiveDownloadUrl).
+ * the agent's evals, mints the version's link for a person
+ * (archiveDownloadUrl).
  */
 async function getDownloadUrl(
   deps: EvalControllerDeps,
-  ref: ApiResourceReference,
+  ref: AgentEvalsRef,
   ctx: HandlerContext,
 ): Promise<EvalArchiveDownloadUrl> {
   const staging = deps.staging;
   if (staging === undefined) {
     throw failedPreconditionError(EVAL_TRANSFER_LANE_NOT_CONFIGURED);
   }
-  const version = await loadViewableAtVersion(
-    deps,
-    EvalQueryController.method.getDownloadUrl,
-    "eval-get-download-url",
-    ref,
-    ctx,
-  );
+  const version = await loadViewableAtVersion(deps, EvalQueryController.method.getDownloadUrl, ref, ctx);
   // A person asks this lane; a runner fetching its run's case asks
   // RunEvalCaseController (run-case.ts), whose link is signed for it.
   return archiveDownloadUrl(deps.artifactStorage, staging, version, "person");
@@ -860,64 +892,32 @@ function archiveReadError(error: unknown, digest: string, message: string): Erro
 
 type ListVersionsDesc = typeof EvalQueryController.method.listVersions.input;
 
-/** ListVersions — resolve by slug, authorize the resolved eval, map audit records, paginate. */
+/**
+ * ListVersions — the agent, its evals once the caller may view them (as
+ * getByAgent asks), then the shared steps map their audit records to
+ * entries, a page at a time.
+ */
 async function listVersions(
   deps: EvalControllerDeps,
   req: ListEvalVersionsInput,
   ctx: HandlerContext,
 ): Promise<ListEvalVersionsResponse> {
-  const reqCtx = new RequestContext(
-    EvalQueryController.method.listVersions.input,
-    req,
-    callerIdentityOf(ctx),
-    kindOf(ctx),
-  );
+  const caller = callerIdentityOf(ctx);
+  const reqCtx = new RequestContext(EvalQueryController.method.listVersions.input, req, caller, kindOf(ctx));
   await newPipeline<ListVersionsDesc>("eval-list-versions", deps.logger)
     .addStep(newAuthorizeStep(EvalQueryController.method.listVersions, deps.authorizer))
     .addStep(newValidateProtoStep())
-    .addStep(newResolveBySlugForVersionsStep(deps.store, evalVersionBinding, "ResolveEvalBySlug"))
-    .addStep(
-      newAuthorizeResolvedTargetStep(
-        deps.authorizer,
-        versionHistoryTarget(ApiResourceKind.eval, "unauthorized to view eval version history"),
-        "AuthorizeResolvedEval",
-      ),
-    )
+    .addStep({
+      name: "ResolveEvalOfAgent",
+      async execute(step): Promise<void> {
+        const agent = await resolveEvalAgent(deps.store, step.input.agent);
+        const head = await viewableEvalOfAgent(deps.store, deps.logger, deps.authorizer, caller, agent, EVAL_VIEW_DENIED);
+        step.set(LIST_VERSIONS_RESOURCE_ID_KEY, head.metadata?.id ?? "");
+        step.set(LIST_VERSIONS_HEAD_HASH_KEY, head.status?.digest ?? "");
+      },
+    })
     .addStep(newLoadAndMapVersionsStep(deps.store, evalVersionBinding, "LoadAndMapVersions"))
     .build()
     .execute(reqCtx);
   return reqCtx.get(LIST_VERSIONS_RESPONSE_KEY) as ListEvalVersionsResponse;
-}
-
-const EVAL_LIST_KEY = "evalList";
-
-/**
- * List — one page of an organization's evals, newest first, through the
- * eval list index; the read scope keeps the evals the caller could get by
- * id, as every organization list does.
- */
-async function list(deps: EvalControllerDeps, req: ListEvalsRequest, ctx: HandlerContext): Promise<EvalList> {
-  const reqCtx = new RequestContext(EvalQueryController.method.list.input, req, callerIdentityOf(ctx), kindOf(ctx));
-  await newPipeline<typeof EvalQueryController.method.list.input>("eval-list", deps.logger)
-    .addStep(newAuthorizeStep(EvalQueryController.method.list, deps.authorizer))
-    .addStep(newValidateProtoStep())
-    .addStep({
-      name: "ListByOrg",
-      async execute(step): Promise<void> {
-        const page = await readOrgListPage({
-          store: deps.store,
-          logger: deps.logger,
-          listReadScope: deps.listReadScope,
-          caller: step.callerIdentity,
-          kind: ApiResourceKind.eval,
-          schema: EvalSchema,
-          declaration: evalListIndex,
-          request: step.input,
-        });
-        step.set(EVAL_LIST_KEY, create(EvalListSchema, { entries: page.entries, nextPageToken: page.nextPageToken }));
-      },
-    })
-    .build()
-    .execute(reqCtx);
-  return reqCtx.get(EVAL_LIST_KEY) as EvalList;
 }

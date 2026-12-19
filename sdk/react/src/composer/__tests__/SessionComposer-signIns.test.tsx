@@ -23,7 +23,10 @@
  * Neither foreign kind draws the My vault row, so no "Signed in" from My
  * vault can show on a run that never reads it. The rows themselves are
  * stubbed here; the My vault row's rule is pinned in `plugin/__tests__`,
- * the shared row's in `SharedVaultSignIn.test.tsx`.
+ * the shared row's in `SharedVaultSignIn.test.tsx`. A composer opened for
+ * the agent sends only once the agent is ready and its parent holds it
+ * (`SessionComposer-initialAgent.test.tsx`), so the sends here follow the
+ * last sign-in.
  */
 
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
@@ -125,6 +128,16 @@ function renderComposer(props?: Partial<React.ComponentProps<typeof SessionCompo
   );
 }
 
+/**
+ * The last sign-in landed: the setup resolves the agent ready, and the
+ * launcher's flow holds it, so Send (held while the agent the composer was
+ * opened for owes a sign-in) lets the message go.
+ */
+function signInsDone(rerender: (ui: React.ReactElement) => void, props: Partial<React.ComponentProps<typeof SessionComposer>>) {
+  mockAgentSetup.state = { status: "ready", agentRef: AGENT_REF, agentName: "Reviewer", resolution: { mode: "direct" }, error: null };
+  rerender(<SessionComposer onSubmit={vi.fn()} org="acme" onAgentRefChange={vi.fn()} onSkillRefsChange={vi.fn()} skillRefs={[]} {...props} agentRef={AGENT_REF} />);
+}
+
 beforeEach(() => {
   mockAgentSetup.state = { status: "idle", error: null };
 });
@@ -188,10 +201,12 @@ describe("SessionComposer — the agent's sign-ins", () => {
       error: null,
     };
     const onSubmit = vi.fn();
-    renderComposer({ initialAgentRef: AGENT_REF, onSubmit, enableVaultPicker: true, initialIncludeMyVault: false });
+    const props = { initialAgentRef: AGENT_REF, onSubmit, enableVaultPicker: true, initialIncludeMyVault: false };
+    const { rerender } = renderComposer(props);
 
     expect(await screen.findByText(/a tool that reads Signed in is signed in there/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Use My vault" }));
+    signInsDone(rerender, props);
 
     const textarea = screen.getByRole("textbox");
     fireEvent.change(textarea, { target: { value: "Go" } });
@@ -212,11 +227,13 @@ describe("SessionComposer — the agent's sign-ins", () => {
       error: null,
     };
     const onSubmit = vi.fn();
-    renderComposer({ initialAgentRef: AGENT_REF, onSubmit, enableVaultPicker: true, initialIncludeMyVault: false });
+    const props = { initialAgentRef: AGENT_REF, onSubmit, enableVaultPicker: true, initialIncludeMyVault: false };
+    const { rerender } = renderComposer(props);
 
     expect(await screen.findByText(/which this conversation does not use yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign in row" }));
     expect(mockAgentSetup.signInCompleted).toHaveBeenCalledWith(LINEAR_ADDRESS);
+    signInsDone(rerender, props);
 
     const textarea = screen.getByRole("textbox");
     fireEvent.change(textarea, { target: { value: "Go" } });
@@ -247,7 +264,8 @@ describe("SessionComposer — sign-ins for a run that never reads My vault", () 
   it("names the shared vault the sign-ins go to, signs in there, and never ticks My vault", async () => {
     waitingOnLinear({ kind: "shared", vaults: [TEAM] });
     const onSubmit = vi.fn();
-    renderComposer({ initialAgentRef: AGENT_REF, onSubmit, enableVaultPicker: true, initialIncludeMyVault: false });
+    const props = { initialAgentRef: AGENT_REF, onSubmit, enableVaultPicker: true, initialIncludeMyVault: false };
+    const { rerender } = renderComposer(props);
 
     expect(await screen.findByText("Reviewer needs you to sign in to these tools. Sign-ins are saved to Team logins.")).toBeTruthy();
     expect(screen.queryByText(/uses tools you have not signed in to yet/)).toBeNull();
@@ -258,6 +276,7 @@ describe("SessionComposer — sign-ins for a run that never reads My vault", () 
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in to Linear into vlt_team" }));
     expect(mockAgentSetup.signInCompleted).toHaveBeenCalledWith(LINEAR_ADDRESS);
+    signInsDone(rerender, props);
 
     const textarea = screen.getByRole("textbox");
     fireEvent.change(textarea, { target: { value: "Go" } });

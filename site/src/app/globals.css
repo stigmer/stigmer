@@ -288,29 +288,39 @@
     width: 100%;
   }
   
+  /*
+   * The site's scrollbar, drawn by every scroll area through SCROLL_REGION
+   * (src/lib/scroll-region.ts): a thin thumb in the label grey on a clear
+   * track, lighter under the pointer. Windows and Linux draw scrollbars at
+   * all times, so it has to be visible enough to say a line goes on and quiet
+   * enough not to be the brightest thing on a dark page (stigmer#3701).
+   * Browsers that read the standard properties ignore the WebKit ones and the
+   * other way round, so both say the same colours.
+   */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--muted) transparent;
+    scrollbar-color: var(--subtle) transparent;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
-  
-  .scrollbar-thin::-webkit-scrollbar-track {
+
+  .scrollbar-thin::-webkit-scrollbar-track,
+  .scrollbar-thin::-webkit-scrollbar-corner {
     background: transparent;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: var(--muted);
+    background-color: var(--subtle);
     border-radius: 4px;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background-color: var(--muted-foreground);
   }
-  
+
   .sr-only {
     position: absolute;
     width: 1px;

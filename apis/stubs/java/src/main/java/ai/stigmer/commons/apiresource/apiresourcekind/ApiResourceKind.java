@@ -225,8 +225,8 @@ public enum ApiResourceKind
   eval_run(65),
   /**
    * <pre>
-   * A set of test cases for an agent: an evals/ folder in Claude Code's
-   * plugin-eval format, pushed whole.
+   * An agent's test cases: an evals/ folder in Claude Code's plugin-eval
+   * format, pushed whole. Every agent keeps one set, reached through it.
    * </pre>
    *
    * <code>eval = 66 [(.ai.stigmer.commons.apiresource.apiresourcekind.kind_meta) = { ... }</code>
@@ -510,8 +510,8 @@ public enum ApiResourceKind
   public static final int eval_run_VALUE = 65;
   /**
    * <pre>
-   * A set of test cases for an agent: an evals/ folder in Claude Code's
-   * plugin-eval format, pushed whole.
+   * An agent's test cases: an evals/ folder in Claude Code's plugin-eval
+   * format, pushed whole. Every agent keeps one set, reached through it.
    * </pre>
    *
    * <code>eval = 66 [(.ai.stigmer.commons.apiresource.apiresourcekind.kind_meta) = { ... }</code>

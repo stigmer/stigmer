@@ -33,6 +33,15 @@ describe("UsageWidget", () => {
     expect(frame({ hasUsage: false })).toBe("");
   });
 
+  it("renders nothing when only working time has been reported", () => {
+    expect(frame({ hasUsage: true, totalTokens: 0, workingSeconds: 9, llmCallCount: 0, primaryModel: "" })).toBe("");
+  });
+
+  it("keeps the reported calls and model while tokens are unavailable", () => {
+    expect(frame({ hasUsage: true, totalTokens: 0, llmCallCount: 2, primaryModel: "example" }).trim())
+      .toBe("2 calls · example");
+  });
+
   it("shows metered tokens, calls and the primary model, and no price", () => {
     const out = frame({
       hasUsage: true,

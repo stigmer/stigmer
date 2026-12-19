@@ -24,11 +24,11 @@ describe("Proof", () => {
 
   it("links a repository file on GitHub and a site page in place", () => {
     render(<Proof proof={{ kind: "source", label: "The licence", href: "LICENSE" }} />);
-    render(<Proof proof={{ kind: "source", label: "Self-hosting", href: "/docs/guides/self-hosting/overview" }} />);
+    render(<Proof proof={{ kind: "source", label: "Self-hosting", href: "/docs/guides/self-hosting" }} />);
     expect(screen.getByRole("link", { name: "The licence" }).getAttribute("href")).toBe(`${SITE_CONFIG.githubUrl}/blob/main/LICENSE`);
-    expect(screen.getByRole("link", { name: "Self-hosting" }).getAttribute("href")).toBe("/docs/guides/self-hosting/overview");
+    expect(screen.getByRole("link", { name: "Self-hosting" }).getAttribute("href")).toBe("/docs/guides/self-hosting");
     expect(screen.getByText("stigmer/stigmer · LICENSE")).toBeTruthy();
-    expect(screen.getByText("stigmer.ai/docs/guides/self-hosting/overview")).toBeTruthy();
+    expect(screen.getByText("stigmer.ai/docs/guides/self-hosting")).toBeTruthy();
   });
 
   it("opens a drawn picture's sharpest file on a click", () => {

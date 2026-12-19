@@ -29,7 +29,7 @@ import { PluginServerSignIns } from "../plugin/PluginServerSignIns.js";
 import { PluginPicker } from "../plugin/PluginPicker.js";
 import { PluginIcon } from "../plugin/PluginIcon.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
-import { useAgentSetup, type AgentResolution, type PendingSignIn, type SignInVaults } from "../agent/useAgentSetup.js";
+import { useAgentSetup, type AgentResolution, type AgentSetupState, type PendingSignIn, type SignInVaults } from "../agent/useAgentSetup.js";
 import type { AgentRunDefaults } from "../agent/run-defaults.js";
 import { PersonalKeyDisclosure } from "./PersonalKeyDisclosure.js";
 import { SecretFlowErrorGuide, isSecretFlowError } from "../error/SecretFlowErrorGuide.js";
@@ -432,6 +432,14 @@ export interface SessionComposerProps {
    * appears in the toolbar (single-select).
    */
   readonly agentRef?: ResourceRef | null;
+  /**
+   * Name the agent the message goes to beside Configure: its slug while it
+   * is read, its name once read. The console's launcher sets it, so Start
+   * session from an agent's page says which agent it keeps; an app's own
+   * chat, curated to its agent, leaves it off.
+   * @default false
+   */
+  readonly nameAgent?: boolean;
   /** Called when the agent selection changes. Providing this enables the agent trigger. */
   readonly onAgentRefChange?: (ref: ResourceRef | null) => void;
   /**
@@ -473,6 +481,16 @@ export interface SessionComposerProps {
    * One-time: consumed on mount; subsequent changes are ignored.
    * To change the agent after mount, use the picker or
    * `onAgentRefChange` externally.
+   *
+   * Send waits for this agent: until the parent holds an agent
+   * ({@link SessionComposerProps.agentRef}, set through `onAgentRefChange`
+   * once the agent's setup is ready; a parent that leaves `agentRef`
+   * unset is taken to hold it once the setup is ready), or until the
+   * person removes the agent themselves (clears it in the picker, or backs
+   * out of its setup). The line under the box says why it waits: the agent
+   * is loading; it owes a sign-in or a key, which its panel asks for; or
+   * its read failed, in the error's words, with Try again. A first message
+   * never starts a conversation with the default assistant in its place.
    *
    * Requires `org` and `onAgentRefChange` to be set (same
    * prerequisites as the agent picker).
@@ -799,6 +817,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   onBrowseLocalFolder,
   org,
   agentRef,
+  nameAgent = false,
   onAgentRefChange,
   onAgentResolutionChange,
   onAgentSetupErrorChange,
@@ -1045,21 +1064,21 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   );
 
   // ---------------------------------------------------------------------------
-  // Pool-resolve notification — when POOL_RESOLVE transitions agentSetup to
-  // "ready" reactively (via the useEffect inside useAgentSetup), the
-  // imperative callbacks (handleAgentSelect, handleEnvSubmit) are not
-  // involved, so onAgentResolutionChange would never fire. This effect
-  // bridges that gap so the parent always knows the current resolution.
+  // Opened for an agent: Send waits for it
   // ---------------------------------------------------------------------------
 
-  // The ref rides the same bridge: a sign-in completing in its own row
-  // resolves the agent again with no handler awaiting the result, and the
-  // parent must learn the agent as well as how it was resolved.
-  useEffect(() => {
-    if (agentSetup.state.status !== "ready") return;
-    onAgentRefChange?.(agentSetup.state.agentRef);
-    onAgentResolutionChange?.(agentSetup.state.resolution);
-  }, [agentSetup.state, onAgentRefChange, onAgentResolutionChange]);
+  // A composer opened for an agent (the agent page's Start session, an
+  // embedded chat's agent) never sends without it, for every audience: a
+  // message sent while the parent holds no agent starts a conversation with
+  // the default assistant, and nothing on screen says so (stigmer#3481,
+  // stigmer#2748, stigmer#3550). Send waits until the parent holds an agent,
+  // however the setup's reads end and in whatever order they answer, or
+  // until the person removes the agent themselves. A parent that leaves
+  // `agentRef` uncontrolled is taken to hold the agent once its setup is
+  // ready.
+  const [initialAgentRemoved, setInitialAgentRemoved] = useState(false);
+  const holdsAgent = agentRef != null || (agentRef === undefined && agentSetup.state.status === "ready");
+  const waitsForAgent = initialAgentRef !== undefined && showAgent && !holdsAgent && !initialAgentRemoved;
 
   // The error's own bridge, beside the resolution's: the setup error is
   // orthogonal to phase and is otherwise visible ONLY inside the Configure
@@ -1276,7 +1295,14 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
         setIsDragOver(true);
         return;
       }
-      if (!enableFiles || isDisabled) return;
+      if (!enableFiles || isDisabled) {
+        // Refused, but still prevented: an unprevented dragover leaves the
+        // drop to the browser, which opens the file in the tab in place of
+        // the host's page. "none" shows the person this is no drop target.
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "none";
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       setIsDragOverFileRef(false);
@@ -1495,11 +1521,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
   const handleDisplayNameResolved = useCallback(
     (key: string, name: string) => {
-      setDisplayNames((prev) => {
-        const next = new Map(prev);
-        next.set(key, name);
-        return next;
-      });
+      setDisplayNames((prev) => (prev.get(key) === name ? prev : new Map(prev).set(key, name)));
     },
     [],
   );
@@ -1513,12 +1535,16 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     agentSetup.state.status === "resolving" ||
     agentSetup.state.status === "submitting";
 
+  // Leaving the agent panel clears a pick's setup, but never the setup of
+  // the agent the composer waits for: its failure stays the held line's,
+  // with its retry, instead of a hold that no longer says why.
   const handleConfigOpenChange = useCallback(
     (open: boolean) => {
       setConfigOpen(open);
       if (!open) {
         if (
           configActivePanel === "agent" &&
+          !waitsForAgent &&
           agentSetup.state.status !== "needsEnvVars" &&
           agentSetup.state.status !== "submitting"
         ) {
@@ -1526,7 +1552,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
         }
       }
     },
-    [configActivePanel, agentSetup],
+    [configActivePanel, waitsForAgent, agentSetup],
   );
 
   const handleConfigActivePanelChange = useCallback(
@@ -1534,6 +1560,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
       if (
         configActivePanel === "agent" &&
         panel !== "agent" &&
+        !waitsForAgent &&
         agentSetup.state.status !== "needsEnvVars" &&
         agentSetup.state.status !== "submitting"
       ) {
@@ -1541,72 +1568,81 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
       }
       setConfigActivePanel(panel);
     },
-    [configActivePanel, agentSetup],
+    [configActivePanel, waitsForAgent, agentSetup],
   );
 
+  // ---------------------------------------------------------------------------
+  // The ready bridge: the one path an agent reaches the parent by
+  // ---------------------------------------------------------------------------
+
+  // The setup's state is the truth, and only its newest resolution writes
+  // it. A resolution's own answer can be overtaken (My vault's read landing
+  // after the agent was judged, the conversation's vaults changing, a pool
+  // resolve), so no handler acts on it: a hand-picked agent, the agent the
+  // composer was opened for, a key saved in the panel and a sign-in
+  // completed in its row all reach the parent here, with how the agent was
+  // resolved and the name its chip shows (stigmer#3550).
+  //
+  // The panel closes once the resolution the person started (a pick, a
+  // save) lands ready; a resolution the setup starts on its own (a vault
+  // change) never closes it under them.
+  const closeOnReadyRef = useRef(false);
+  useEffect(() => {
+    const setup = agentSetup.state;
+    if (setup.status !== "ready") {
+      if (setup.status === "needsEnvVars" || setup.error !== null) closeOnReadyRef.current = false;
+      return;
+    }
+    onAgentRefChange?.(setup.agentRef);
+    onAgentResolutionChange?.(setup.resolution);
+    handleDisplayNameResolved(`${setup.agentRef.org}/${setup.agentRef.slug}`, setup.agentName);
+    if (closeOnReadyRef.current) {
+      closeOnReadyRef.current = false;
+      setConfigOpen(false);
+    }
+  }, [agentSetup.state, onAgentRefChange, onAgentResolutionChange, handleDisplayNameResolved]);
+
+  // A pick starts a resolution; the ready bridge hands the agent up once
+  // the setup's newest resolution is ready. "needsEnvVars" switches the
+  // panel to what the agent needs; an error shows in the panel (and on the
+  // held line, for the agent the composer waits for).
+  const resolveAgent = agentSetup.resolveAgent;
   const handleAgentSelect = useCallback(
     async (ref: ResourceRef | null) => {
       if (!ref) {
+        // The person removed the agent themselves: the one way out of the
+        // wait for the agent the composer was opened for.
+        setInitialAgentRemoved(true);
         onAgentRefChange?.(null);
         onAgentResolutionChange?.(null);
         return;
       }
-
+      closeOnReadyRef.current = true;
       try {
-        const result = await agentSetup.resolveAgent(ref);
-
-        if (result.status === "ready") {
-          onAgentRefChange?.(result.agentRef);
-          onAgentResolutionChange?.(result.resolution);
-          handleDisplayNameResolved(
-            `${result.agentRef.org}/${result.agentRef.slug}`,
-            result.agentName,
-          );
-          setConfigOpen(false);
-        }
-        // "needsEnvVars" — state machine transitions automatically,
-        // panel content switches to env form via `showEnvForm`.
+        await resolveAgent(ref);
       } catch {
-        // Error is captured by agentSetup.state.error — displayed inline.
+        // The setup's state carries the error, and the panel shows it.
       }
     },
-    [
-      agentSetup,
-      onAgentRefChange,
-      onAgentResolutionChange,
-      handleDisplayNameResolved,
-    ],
+    [resolveAgent, onAgentRefChange, onAgentResolutionChange],
   );
 
+  // The save resolves the agent again, and the ready bridge commits it. A
+  // tick just made resolves it once more over the choice that now includes
+  // My vault, so the panel closes at once; a conversation that still leaves
+  // My vault out keeps the panel open on what it lacks.
+  const submitEnvVars = agentSetup.submitEnvVars;
   const handleEnvFormSubmit = useCallback(
     async (values: Record<string, EnvVarInput>) => {
+      closeOnReadyRef.current = true;
       try {
-        const result = await agentSetup.submitEnvVars(values);
-        const includesMyVault = includeMyVaultForSave();
-        handleDisplayNameResolved(
-          `${result.agentRef.org}/${result.agentRef.slug}`,
-          result.agentName,
-        );
-        if (result.status === "ready") {
-          onAgentRefChange?.(result.agentRef);
-          onAgentResolutionChange?.(result.resolution);
-        }
-        // A tick just made resolves the agent again over the choice that
-        // now includes My vault, and the ready bridge commits it. A
-        // conversation that still leaves My vault out keeps the panel open
-        // on what it lacks.
-        if (result.status === "ready" || includesMyVault) setConfigOpen(false);
+        await submitEnvVars(values);
+        if (includeMyVaultForSave()) setConfigOpen(false);
       } catch {
-        // Error is captured by agentSetup.state.error — displayed inline.
+        // The setup's state carries the error, and the panel shows it.
       }
     },
-    [
-      agentSetup,
-      includeMyVaultForSave,
-      onAgentRefChange,
-      onAgentResolutionChange,
-      handleDisplayNameResolved,
-    ],
+    [submitEnvVars, includeMyVaultForSave],
   );
 
 
@@ -1619,38 +1655,15 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
   const initialAgentHandled = useRef(false);
 
-  // A composer opened for an agent (the agent page's Start session) holds
-  // Send until that agent has been read, however the read ends: a message
-  // sent before it would start a conversation with the default assistant,
-  // silently (stigmer#3481).
-  const [initialAgentPending, setInitialAgentPending] = useState(
-    () => initialAgentRef !== undefined && showAgent,
-  );
-
+  // Resolved once, however often this effect runs (StrictMode runs it
+  // twice): the hold (`waitsForAgent`) reads the setup's state, never this
+  // resolution's answer, which a newer resolution can overtake.
   useEffect(() => {
     if (!initialAgentRef || !showAgent || !org || initialAgentHandled.current) {
       return;
     }
-
-    let cancelled = false;
     initialAgentHandled.current = true;
-
-    handleAgentSelectRef.current(initialAgentRef)
-      .catch(() => {
-        /* v8 ignore next -- @preserve: handleAgentSelect catches every failure itself (agentSetup.state.error shows it), so this never runs; it keeps a future throw a retry on the next mount rather than an unhandled rejection */
-        if (!cancelled) {
-          /* v8 ignore next -- @preserve: handleAgentSelect catches every failure itself (agentSetup.state.error shows it), so this never runs; it keeps a future throw a retry on the next mount rather than an unhandled rejection */
-          initialAgentHandled.current = false;
-        }
-      })
-      // However the read ends, and even after a re-run of this effect
-      // (StrictMode runs it twice; the first run's read is the one that
-      // answers), the hold is over.
-      .finally(() => setInitialAgentPending(false));
-
-    return () => {
-      cancelled = true;
-    };
+    void handleAgentSelectRef.current(initialAgentRef);
   }, [initialAgentRef, showAgent, org]);
 
   // ---------------------------------------------------------------------------
@@ -1694,7 +1707,15 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   // retry/remove); isUploading covers both the preparing and uploading
   // phases (see its doc — same drop class).
   const uploadsBlocked = enableFiles && uploads.isUploading;
-  const heldReason = sendBlockedReason ?? (initialAgentPending ? AGENT_LOADING_REASON : undefined);
+  // The parent's reason wins (an end user's own words for an agent that
+  // cannot be set up, a model that cannot run here); the wait for the agent
+  // says where its setup stands, and offers a retry when its read failed.
+  const agentWait = waitsForAgent ? agentWaitOf(agentSetup.state) : undefined;
+  const heldReason = sendBlockedReason ?? agentWait?.reason;
+  const retryAgent =
+    sendBlockedReason === undefined && agentWait?.retry === true && agentSetup.state.status !== "idle"
+      ? agentSetup.state.agentRef
+      : undefined;
   const heldReasonId = useId();
   const canSend = composer.canSubmit && !uploadsBlocked && heldReason === undefined;
 
@@ -1763,6 +1784,20 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
   // Configure menu — Tier 2 items and panel renderer
   // ---------------------------------------------------------------------------
 
+  // The agent the message goes to, named beside Configure when the host
+  // asks (`nameAgent`, stigmer/stigmer#3666): its name once read, its slug
+  // from the address while it is still being read. Only the picker's
+  // remove clears it; the default assistant is named by nothing.
+  const shownAgentName = !showAgent || !nameAgent
+    ? undefined
+    : agentRef
+      ? (displayNames.get(agentKey) ?? agentRef.slug)
+      : agentSetup.state.status === "idle"
+        ? undefined
+        : agentSetup.state.status === "resolving"
+          ? agentSetup.state.agentRef.slug
+          : agentSetup.state.agentName;
+
   const configureItems = useMemo((): ConfigureMenuItem[] => {
     const items: ConfigureMenuItem[] = [];
     if (showAgent) {
@@ -1780,6 +1815,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           id: "agent",
           icon: <AgentIcon />,
           label: "Agent",
+          detail: shownAgentName,
           count: agentRef || agentPending ? 1 : 0,
           hasWarning: agentPending && agentSetup.state.status === "needsEnvVars",
         });
@@ -1820,7 +1856,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
     }
     for (const setting of extraSettings ?? []) items.push(setting.item);
     return items;
-  }, [showAgent, lockAgent, agentRef, agentSetup.state, showPlugins, pluginCount, showSkills, skillCount, showVaults, vaultCount, showEnvironment, environmentPick, environmentPreview, extraSettings]);
+  }, [showAgent, lockAgent, agentRef, agentSetup.state, shownAgentName, showPlugins, pluginCount, showSkills, skillCount, showVaults, vaultCount, showEnvironment, environmentPick, environmentPreview, extraSettings]);
 
   const renderConfigPanel = useCallback(
     (panelId: string): React.ReactNode => {
@@ -1872,7 +1908,11 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
                   agentName={agentSetup.state.agentName}
                   variables={agentSetup.state.missingVariables}
                   onSubmit={handleEnvFormSubmit}
-                  onCancel={() => agentSetup.reset()}
+                  onCancel={() => {
+                    agentSetup.reset();
+                    // Declining the agent the composer waits for removes it.
+                    if (waitsForAgent) void handleAgentSelect(null);
+                  }}
                   isSubmitting={isAgentBusy}
                   disabled={isDisabled}
                 />
@@ -2095,7 +2135,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
 
         {/* Zone 2.5: Upload and file-reference chips */}
         {(showAttach && uploads.hasEntries) || (enableFileReferences && fileRefs.hasRefs) ? (
-          <div className="stg:space-y-1.5 stg:px-3 stg:pb-2">
+          <div className="stg:flex stg:flex-col stg:gap-1.5 stg:px-3 stg:pb-2">
             {showAttach && uploads.hasEntries && (
               <FileChipList
                 entries={uploads.entries}
@@ -2206,6 +2246,7 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           fileCount={uploads.entries.length}
           onAttachClick={() => fileInputRef.current?.click()}
           configureItems={configureItems}
+          agentName={shownAgentName}
           configOpen={configOpen}
           onConfigOpenChange={handleConfigOpenChange}
           configActivePanel={configActivePanel}
@@ -2240,9 +2281,16 @@ const SessionComposerInner = forwardRef<SessionComposerHandle, SessionComposerPr
           element Send names as its description, so a sighted person and a
           screen reader get the same words, printed once. */}
       {heldReason !== undefined && (
-        <p id={heldReasonId} role="status" className="stg:mt-2 stg:px-1 stg:text-xs stg:text-muted-foreground">
-          {heldReason}
-        </p>
+        <div className="stg:mt-2 stg:flex stg:items-center stg:gap-2 stg:px-1">
+          <p id={heldReasonId} role="status" className="stg:text-xs stg:text-muted-foreground">
+            {heldReason}
+          </p>
+          {retryAgent !== undefined && (
+            <Button variant="ghost" size="xs" onClick={() => void handleAgentSelect(retryAgent)} disabled={isDisabled}>
+              Try again
+            </Button>
+          )}
+        </div>
       )}
       {disclosePersonalKeys && shownVaults.includeMyVault && agentRef && org && (
         <PersonalKeyDisclosure
@@ -2266,6 +2314,20 @@ export const SessionComposer = memo(SessionComposerInner);
 /** Composed with `UNSTYLED_LIST` at each `<ul>`, where the list-reset lint reads it. */
 /** Why Send is held while the agent the composer was opened for is still being read. */
 const AGENT_LOADING_REASON = "Loading the agent\u2026";
+
+/**
+ * Why Send waits for the agent the composer was opened for, by where its
+ * setup stands: still being read; owed a sign-in or a key, which the
+ * agent's panel (opened for it) asks for; or failed, in the error's words,
+ * with a retry when it was the read that failed.
+ */
+function agentWaitOf(setup: AgentSetupState): { readonly reason: string; readonly retry: boolean } {
+  if (setup.error !== null) return { reason: getUserMessage(setup.error), retry: setup.status === "resolving" };
+  if (setup.status === "needsEnvVars" || setup.status === "submitting") {
+    return { reason: `Finish setting up ${setup.agentName} first.`, retry: false };
+  }
+  return { reason: AGENT_LOADING_REASON, retry: false };
+}
 
 const SIGN_IN_LIST = "stg:flex stg:flex-col stg:divide-y stg:divide-border stg:rounded-md stg:border stg:border-border";
 const SIGN_IN_ROW = "stg:flex stg:items-center stg:justify-between stg:gap-3 stg:px-3 stg:py-2";
