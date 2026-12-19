@@ -56,12 +56,24 @@ Postgres and onto either shape; a copied data directory does neither.
 <Tabs items={["Docker Compose", "Kubernetes"]} groupId="self-hosting-shape" persist>
 <Tab value="Docker Compose">
 
-Stop the two Stigmer services first, so nothing writes to the file stores while
-you copy them. Postgres and Temporal keep running; `pg_dump` takes a consistent
-snapshot of each database on its own.
+Record the release while the server is running. Even if `.env` leaves
+`STIGMER_VERSION` unset, the checkout gives you the tag:
 
 ```bash
 mkdir -p backup
+git describe --tags --exact-match > backup/RELEASE
+```
+
+Check `backup/RELEASE` against the `Server` line of `stigmer auth whoami`. If
+the checkout has no exact tag or you override the image version, write the
+running server's tag (including the leading `v`) to that file. Don't proceed
+until it matches.
+
+Stop the two Stigmer services so nothing writes to the file stores while you
+copy them. Postgres and Temporal keep running; `pg_dump` takes a consistent
+snapshot of each database on its own.
+
+```bash
 docker compose stop stigmer-server stigmer-runner
 
 for db in stigmer temporal temporal_visibility; do
@@ -70,9 +82,7 @@ for db in stigmer temporal temporal_visibility; do
 done > backup/stigmer-db.sql
 ```
 
-Then copy the two file stores and `.env`, record the checked-out release tag and
-start the services again. Keep `RELEASE` with the backup so you can restore the
-same version even when `.env` leaves `STIGMER_VERSION` unset.
+Then copy the two file stores and `.env`, and start the services again:
 
 ```bash
 for v in artifacts server-data; do
@@ -83,14 +93,8 @@ for v in artifacts server-data; do
 done
 
 cp .env backup/
-git describe --tags --exact-match > backup/RELEASE
 docker compose start stigmer-server stigmer-runner
 ```
-
-Check that `backup/RELEASE` names the release you run. If the checkout has no
-exact tag or you override the image version, write the tag that matches the
-server to that file before upgrading. The `Server` line of `stigmer auth whoami`
-shows the running version.
 
 Docker Compose prefixes the volume names—`stigmer_` when you run from the cloned
 `stigmer` directory. Check yours with `docker volume ls`.
@@ -165,18 +169,30 @@ server can't read it and doesn't need it.
 <Tabs items={["Docker Compose", "Kubernetes"]} groupId="self-hosting-shape" persist>
 <Tab value="Docker Compose">
 
+For an older backup or a dump from Kubernetes without `backup/RELEASE`, put the
+source server's release tag at backup time in that file, including the leading
+`v`. Check the original deployment records if you don't know it. Don't guess.
+For Kubernetes, also prepare `backup/.env` with the original keys.
+
 On a fresh machine, start in the directory that contains `backup`. Clone the
-release recorded in the backup, then restore the original `.env` with its keys.
-Start Postgres alone and load the dump before anything else runs.
+recorded release and clear any image override from your shell:
 
 ```bash
 BACKUP="$PWD/backup"
-git clone --depth 1 --branch "$(cat "$BACKUP/RELEASE")" https://github.com/stigmer/stigmer.git
-cd stigmer
-cp "$BACKUP/.env" .env
+unset STIGMER_VERSION
+release=$(cat "$BACKUP/RELEASE") &&
+  git clone --depth 1 --branch "$release" https://github.com/stigmer/stigmer.git &&
+  cd stigmer &&
+  git switch --detach "refs/tags/$release"
+```
 
-docker compose up -d --wait postgres
-docker compose exec -T postgres \
+Only after the checkout succeeds, restore the original `.env` with its keys.
+Start Postgres alone and load the dump before anything else runs.
+
+```bash
+cp "$BACKUP/.env" .env &&
+  docker compose up -d --wait postgres &&
+  docker compose exec -T postgres \
   psql -U postgres -v ON_ERROR_STOP=1 -f - < "$BACKUP/stigmer-db.sql"
 ```
 
@@ -348,19 +364,26 @@ Temporal checkpoints. Start your port-forward again afterwards.
 
 Going back is a restore, not a downgrade: the server refuses to start against a
 database a newer release migrated, and its error names both schema versions. On
-Docker Compose, to reuse the existing checkout, stop the stack and switch back
-to the tag in your pre-upgrade backup:
+Docker Compose, to reuse the existing checkout, check the pre-upgrade
+`backup/RELEASE` first. If it's missing, follow [Restore](#restore) to fill it
+in. Fetch the tag if the shallow clone lacks it. Stop the stack only once the
+tag resolves to a commit:
 
 ```bash
-docker compose down
 BACKUP="$PWD/backup"
 unset STIGMER_VERSION
-git switch --detach "refs/tags/$(cat "$BACKUP/RELEASE")"
+release=$(cat "$BACKUP/RELEASE") &&
+  git check-ref-format "refs/tags/$release" &&
+  (git show-ref --verify --quiet "refs/tags/$release" || git fetch --depth 1 origin tag "$release") &&
+  git rev-parse --verify "refs/tags/$release^{commit}" &&
+  docker compose down &&
+  git switch --detach "refs/tags/$release"
 ```
 
-`docker compose down` keeps the upgraded volumes. Set them aside before you
-[restore](#restore) the pre-upgrade backup into empty volumes. In the existing
-checkout, start at the step that copies `.env` and stay in the same shell.
+If any step fails, stop here. `docker compose down` keeps the upgraded volumes.
+Set them aside before you [restore](#restore) the pre-upgrade backup into empty
+volumes. In the existing checkout, start at the step that copies `.env` and stay
+in the same shell.
 
 [Releases](https://stigmer.ai/releases) lists every release with what to know
 before you upgrade to it.
