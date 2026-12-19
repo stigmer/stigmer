@@ -117,10 +117,10 @@ refuses to tag until every one names the new version: the compose stack's
 `STIGMER_VERSION` in `docker-compose.yml` and `.env.example` (the stack a fresh
 clone runs), `version` and `appVersion` in
 `deploy/helm/stigmer-operator/Chart.yaml` (the Kubernetes operator's image tag
-is the app version, and that operator runs every Stigmer image at it), and the
-two upgrade examples on `docs/guides/self-hosting/operations.mdx` (the version a
-reader copies into `.env` and into `helm upgrade stigmer-operator --version`;
-the page went stale once when nothing owned it).
+is the app version, and that operator runs every Stigmer image at it), the
+release tag a reader clones on `docs/guides/self-hosting/docker-compose.mdx`,
+and the Compose and Helm upgrade examples on
+`docs/guides/self-hosting/operations.mdx`.
 
 Nothing reaches `main` but through a pull request and its required checks, so
 the pins go in a pull request of their own:
