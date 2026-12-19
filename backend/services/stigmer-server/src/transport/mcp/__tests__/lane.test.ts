@@ -18,7 +18,7 @@
  */
 import { connect } from "node:http2";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLogger } from "../../../boot/logger.js";
 import type {
@@ -66,6 +66,8 @@ afterEach(async () => {
 /** A unified port with the lane installed (or not), listening on loopback. */
 async function serve(options: {
   readonly lane: boolean;
+  readonly createHandler?: Parameters<typeof createPlatformMcpLane>[0]["createHandler"];
+  readonly laneLogger?: typeof logger;
   readonly authentication?: PlatformMcpAuthentication;
   readonly listening?: boolean;
 }): Promise<string> {
@@ -78,7 +80,8 @@ async function serve(options: {
     ...(options.lane
       ? {
           platformMcpLane: createPlatformMcpLane({
-            logger,
+            ...(options.createHandler ? { createHandler: options.createHandler } : {}),
+            logger: options.laneLogger ?? logger,
             backendPort: () =>
               options.listening === false ? undefined : bound,
             authentication: options.authentication ?? { required: false },
@@ -132,6 +135,36 @@ async function toolNames(response: Response): Promise<string[]> {
 }
 
 describe("platform MCP lane: routing", () => {
+  it("preserves debug, warning and error levels and fields on the host logger", async () => {
+    const laneLogger = { ...logger, debug: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const fields = { route: "memory" };
+    const base = await serve({
+      lane: true,
+      laneLogger,
+      createHandler: ({ logger: host }) => async (_request, response) => {
+        host?.debug("request", fields);
+        host?.warn("retry", fields);
+        host?.error("failed", fields);
+        response.end();
+      },
+    });
+    await post(`${base}/v1/mcp/memory`, TOOLS_LIST);
+    expect(laneLogger.debug).toHaveBeenCalledWith("request", fields);
+    expect(laneLogger.warn).toHaveBeenCalledWith("retry", fields);
+    expect(laneLogger.error).toHaveBeenCalledWith("failed", fields);
+  });
+
+  it("sends roster announcements to the host at debug level", async () => {
+    const laneLogger = { ...logger, debug: vi.fn(), info: vi.fn() };
+    const base = await serve({ lane: true, laneLogger });
+    await post(`${base}/v1/mcp/memory`, TOOLS_LIST);
+    expect(laneLogger.debug).toHaveBeenCalledWith(
+      expect.stringContaining("tools registered"),
+      expect.anything(),
+    );
+    expect(laneLogger.info).not.toHaveBeenCalled();
+  });
+
   it("serves each platform roster with the prefix stripped, a query kept", async () => {
     const base = await serve({ lane: true });
     expect(
