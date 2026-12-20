@@ -82,7 +82,7 @@
           "messageType": "EvalRunCaseSource"
         }
       },
-      "description": "Whose cases run, on an agent: Evals of the agent's organization, and\n plugins the agent attaches or the compared plugin. Empty runs the\n compared plugin's cases when one is named, else the cases of every\n plugin the agent attaches. Only with agent_id; an eval run of a plugin\n runs that plugin's own cases.",
+      "description": "Whose cases run, on an agent: the agent's own evals, and plugins the\n agent attaches or the compared plugin. Empty runs the agent's own\n evals when it has any, at their current version, and the compared\n plugin's cases when one is named, else the cases of every plugin the\n agent attaches. Naming sources runs only those: plugins alone leave the\n agent's evals out. Only with agent_id; an eval run of a plugin runs\n that plugin's own cases.",
       "required": false,
       "validation": {
         "maxItems": 64

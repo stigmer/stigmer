@@ -1,7 +1,9 @@
 /**
- * RunEvalCaseController.getArchiveDownloadUrl: a runner asks, once per
- * eval-run try, for a link to the archive of the Eval version its run's
- * case names, signed for the runner's address (stigmer#2364).
+ * RunEvalCaseController: a runner asks, once per eval-run try, for the
+ * archive of the eval version its run's case names: getArchiveDownloadUrl
+ * hands a link signed for the runner's address (stigmer#2364); getArchive
+ * hands the bytes inline, on a server with no transfer lane, where the
+ * link answers FailedPrecondition. Both run one gate and one read.
  *
  * Why a door of its own. The public getDownloadUrl (controller.ts) signs
  * for a person, because a person's machine must resolve the link; a
@@ -30,7 +32,8 @@
 import type { HandlerContext } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 
-import type { EvalArchiveDownloadUrl } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
+import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import type { EvalArchive, EvalArchiveDownloadUrl } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { GetRunEvalCaseArchiveInput } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/run_eval_case_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -60,7 +63,7 @@ import {
   runEvalCaseFinishedMessage,
   runEvalCaseNoneMessage,
 } from "./constants.js";
-import { archiveDownloadUrl } from "./controller.js";
+import { archiveDownloadUrl, evalArchiveOf } from "./controller.js";
 import { evalVersionBinding } from "./versions.js";
 
 export interface RunEvalCaseDeps {
@@ -73,11 +76,40 @@ export interface RunEvalCaseDeps {
   readonly staging?: ArchiveStaging;
 }
 
+/** getArchiveDownloadUrl: the run's case version, signed for the runner's address. */
 export async function getRunEvalCaseArchiveDownloadUrl(
   deps: RunEvalCaseDeps,
   input: GetRunEvalCaseArchiveInput,
   ctx: HandlerContext,
 ): Promise<EvalArchiveDownloadUrl> {
+  const read = await runCaseVersion(deps, input, ctx);
+  const staging = deps.staging;
+  if (staging === undefined) {
+    throw failedPreconditionError(EVAL_TRANSFER_LANE_NOT_CONFIGURED);
+  }
+  return archiveDownloadUrl(deps.artifactStorage, staging, await read(), "runner");
+}
+
+/** getArchive: the run's case version's bytes inline, for a server with no transfer lane. */
+export async function getRunEvalCaseArchive(
+  deps: RunEvalCaseDeps,
+  input: GetRunEvalCaseArchiveInput,
+  ctx: HandlerContext,
+): Promise<EvalArchive> {
+  const read = await runCaseVersion(deps, input, ctx);
+  return evalArchiveOf(deps.artifactStorage, await read());
+}
+
+/**
+ * The gate both methods run (the module header), then the read of the
+ * eval version the run's case names, handed back to run once the method's
+ * own precondition holds, so a refusal answers before a row is read.
+ */
+async function runCaseVersion(
+  deps: RunEvalCaseDeps,
+  input: GetRunEvalCaseArchiveInput,
+  ctx: HandlerContext,
+): Promise<() => Promise<Eval>> {
   if (input.runId === "") {
     throw invalidArgumentError("run_id is required");
   }
@@ -94,21 +126,16 @@ export async function getRunEvalCaseArchiveDownloadUrl(
   if (evalCase === undefined || evalCase.evalId === "") {
     throw failedPreconditionError(runEvalCaseNoneMessage(input.runId, (evalCase?.pluginId ?? "") !== ""));
   }
-  const staging = deps.staging;
-  if (staging === undefined) {
-    throw failedPreconditionError(EVAL_TRANSFER_LANE_NOT_CONFIGURED);
-  }
-
-  const version = await loadByReferenceWithVersion(
-    deps.store,
-    evalVersionBinding,
-    create(ApiResourceReferenceSchema, {
-      kind: ApiResourceKind.eval,
-      id: evalCase.evalId,
-      version: evalCase.evalDigest,
-    }),
-  );
-  return archiveDownloadUrl(deps.artifactStorage, staging, version, "runner");
+  return () =>
+    loadByReferenceWithVersion(
+      deps.store,
+      evalVersionBinding,
+      create(ApiResourceReferenceSchema, {
+        kind: ApiResourceKind.eval,
+        id: evalCase.evalId,
+        version: evalCase.evalDigest,
+      }),
+    );
 }
 
 async function loadRun(store: Store, runId: string): Promise<Run> {

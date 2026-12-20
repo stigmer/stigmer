@@ -1,7 +1,6 @@
 import datetime
 
-from ai.stigmer.agentic.eval.v1 import api_pb2 as _api_pb2
-from ai.stigmer.commons.apiresource import enum_pb2 as _enum_pb2
+from ai.stigmer.commons.apiresource import field_options_pb2 as _field_options_pb2
 from ai.stigmer.commons.apiresource import io_pb2 as _io_pb2
 from ai.stigmer.commons.apiresource import status_pb2 as _status_pb2
 from buf.validate import validate_pb2 as _validate_pb2
@@ -21,34 +20,30 @@ class EvalId(_message.Message):
     def __init__(self, value: _Optional[str] = ...) -> None: ...
 
 class PushEvalRequest(_message.Message):
-    __slots__ = ("org", "slug", "name", "artifact", "artifact_upload_ref", "visibility", "message", "tag")
-    ORG_FIELD_NUMBER: _ClassVar[int]
-    SLUG_FIELD_NUMBER: _ClassVar[int]
-    NAME_FIELD_NUMBER: _ClassVar[int]
+    __slots__ = ("agent", "artifact", "artifact_upload_ref", "message", "tag", "replaces", "force")
+    AGENT_FIELD_NUMBER: _ClassVar[int]
     ARTIFACT_FIELD_NUMBER: _ClassVar[int]
     ARTIFACT_UPLOAD_REF_FIELD_NUMBER: _ClassVar[int]
-    VISIBILITY_FIELD_NUMBER: _ClassVar[int]
     MESSAGE_FIELD_NUMBER: _ClassVar[int]
     TAG_FIELD_NUMBER: _ClassVar[int]
-    org: str
-    slug: str
-    name: str
+    REPLACES_FIELD_NUMBER: _ClassVar[int]
+    FORCE_FIELD_NUMBER: _ClassVar[int]
+    agent: _io_pb2.ApiResourceReference
     artifact: bytes
     artifact_upload_ref: str
-    visibility: _enum_pb2.ApiResourceVisibility
     message: str
     tag: str
-    def __init__(self, org: _Optional[str] = ..., slug: _Optional[str] = ..., name: _Optional[str] = ..., artifact: _Optional[bytes] = ..., artifact_upload_ref: _Optional[str] = ..., visibility: _Optional[_Union[_enum_pb2.ApiResourceVisibility, str]] = ..., message: _Optional[str] = ..., tag: _Optional[str] = ...) -> None: ...
+    replaces: str
+    force: bool
+    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., artifact: _Optional[bytes] = ..., artifact_upload_ref: _Optional[str] = ..., message: _Optional[str] = ..., tag: _Optional[str] = ..., replaces: _Optional[str] = ..., force: bool = ...) -> None: ...
 
 class CreateEvalArtifactUploadUrlRequest(_message.Message):
-    __slots__ = ("org", "slug", "size_bytes")
-    ORG_FIELD_NUMBER: _ClassVar[int]
-    SLUG_FIELD_NUMBER: _ClassVar[int]
+    __slots__ = ("agent", "size_bytes")
+    AGENT_FIELD_NUMBER: _ClassVar[int]
     SIZE_BYTES_FIELD_NUMBER: _ClassVar[int]
-    org: str
-    slug: str
+    agent: _io_pb2.ApiResourceReference
     size_bytes: int
-    def __init__(self, org: _Optional[str] = ..., slug: _Optional[str] = ..., size_bytes: _Optional[int] = ...) -> None: ...
+    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., size_bytes: _Optional[int] = ...) -> None: ...
 
 class EvalArtifactUploadUrl(_message.Message):
     __slots__ = ("url", "artifact_upload_ref", "ttl_seconds")
@@ -59,6 +54,14 @@ class EvalArtifactUploadUrl(_message.Message):
     artifact_upload_ref: str
     ttl_seconds: int
     def __init__(self, url: _Optional[str] = ..., artifact_upload_ref: _Optional[str] = ..., ttl_seconds: _Optional[int] = ...) -> None: ...
+
+class AgentEvalsRef(_message.Message):
+    __slots__ = ("agent", "version")
+    AGENT_FIELD_NUMBER: _ClassVar[int]
+    VERSION_FIELD_NUMBER: _ClassVar[int]
+    agent: _io_pb2.ApiResourceReference
+    version: str
+    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., version: _Optional[str] = ...) -> None: ...
 
 class EvalArchive(_message.Message):
     __slots__ = ("artifact", "digest")
@@ -95,9 +98,8 @@ class EvalCaseArchive(_message.Message):
     def __init__(self, case_name: _Optional[str] = ..., artifact: _Optional[bytes] = ..., digest: _Optional[str] = ..., notes: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class AddEvalCaseFromRunRequest(_message.Message):
-    __slots__ = ("run_id", "eval", "case_name", "skill", "message", "tag", "pass_when", "fail_when")
+    __slots__ = ("run_id", "case_name", "skill", "message", "tag", "pass_when", "fail_when")
     RUN_ID_FIELD_NUMBER: _ClassVar[int]
-    EVAL_FIELD_NUMBER: _ClassVar[int]
     CASE_NAME_FIELD_NUMBER: _ClassVar[int]
     SKILL_FIELD_NUMBER: _ClassVar[int]
     MESSAGE_FIELD_NUMBER: _ClassVar[int]
@@ -105,14 +107,23 @@ class AddEvalCaseFromRunRequest(_message.Message):
     PASS_WHEN_FIELD_NUMBER: _ClassVar[int]
     FAIL_WHEN_FIELD_NUMBER: _ClassVar[int]
     run_id: str
-    eval: _io_pb2.ApiResourceReference
     case_name: str
     skill: str
     message: str
     tag: str
     pass_when: str
     fail_when: str
-    def __init__(self, run_id: _Optional[str] = ..., eval: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., case_name: _Optional[str] = ..., skill: _Optional[str] = ..., message: _Optional[str] = ..., tag: _Optional[str] = ..., pass_when: _Optional[str] = ..., fail_when: _Optional[str] = ...) -> None: ...
+    def __init__(self, run_id: _Optional[str] = ..., case_name: _Optional[str] = ..., skill: _Optional[str] = ..., message: _Optional[str] = ..., tag: _Optional[str] = ..., pass_when: _Optional[str] = ..., fail_when: _Optional[str] = ...) -> None: ...
+
+class RemoveEvalCaseRequest(_message.Message):
+    __slots__ = ("agent", "case_name", "message")
+    AGENT_FIELD_NUMBER: _ClassVar[int]
+    CASE_NAME_FIELD_NUMBER: _ClassVar[int]
+    MESSAGE_FIELD_NUMBER: _ClassVar[int]
+    agent: _io_pb2.ApiResourceReference
+    case_name: str
+    message: str
+    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., case_name: _Optional[str] = ..., message: _Optional[str] = ...) -> None: ...
 
 class EvalArchiveDownloadUrl(_message.Message):
     __slots__ = ("url", "ttl_seconds", "size_bytes", "digest")
@@ -127,16 +138,14 @@ class EvalArchiveDownloadUrl(_message.Message):
     def __init__(self, url: _Optional[str] = ..., ttl_seconds: _Optional[int] = ..., size_bytes: _Optional[int] = ..., digest: _Optional[str] = ...) -> None: ...
 
 class ListEvalVersionsInput(_message.Message):
-    __slots__ = ("org", "slug", "page_token", "page_size")
-    ORG_FIELD_NUMBER: _ClassVar[int]
-    SLUG_FIELD_NUMBER: _ClassVar[int]
+    __slots__ = ("agent", "page_token", "page_size")
+    AGENT_FIELD_NUMBER: _ClassVar[int]
     PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
     PAGE_SIZE_FIELD_NUMBER: _ClassVar[int]
-    org: str
-    slug: str
+    agent: _io_pb2.ApiResourceReference
     page_token: str
     page_size: int
-    def __init__(self, org: _Optional[str] = ..., slug: _Optional[str] = ..., page_token: _Optional[str] = ..., page_size: _Optional[int] = ...) -> None: ...
+    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., page_token: _Optional[str] = ..., page_size: _Optional[int] = ...) -> None: ...
 
 class EvalVersionEntry(_message.Message):
     __slots__ = ("digest", "pushed_at", "pushed_by", "tag", "is_current", "message")
@@ -162,33 +171,6 @@ class ListEvalVersionsResponse(_message.Message):
     next_page_token: str
     def __init__(self, entries: _Optional[_Iterable[_Union[EvalVersionEntry, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
 
-class ListEvalsRequest(_message.Message):
-    __slots__ = ("org", "page_size", "page_token", "labels")
-    class LabelsEntry(_message.Message):
-        __slots__ = ("key", "value")
-        KEY_FIELD_NUMBER: _ClassVar[int]
-        VALUE_FIELD_NUMBER: _ClassVar[int]
-        key: str
-        value: str
-        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
-    ORG_FIELD_NUMBER: _ClassVar[int]
-    PAGE_SIZE_FIELD_NUMBER: _ClassVar[int]
-    PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
-    LABELS_FIELD_NUMBER: _ClassVar[int]
-    org: str
-    page_size: int
-    page_token: str
-    labels: _containers.ScalarMap[str, str]
-    def __init__(self, org: _Optional[str] = ..., page_size: _Optional[int] = ..., page_token: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ...) -> None: ...
-
-class EvalList(_message.Message):
-    __slots__ = ("entries", "next_page_token")
-    ENTRIES_FIELD_NUMBER: _ClassVar[int]
-    NEXT_PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
-    entries: _containers.RepeatedCompositeFieldContainer[_api_pb2.Eval]
-    next_page_token: str
-    def __init__(self, entries: _Optional[_Iterable[_Union[_api_pb2.Eval, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
-
 class ListEvalCasesBySessionRequest(_message.Message):
     __slots__ = ("session_id",)
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
@@ -202,17 +184,15 @@ class EvalCaseSourceList(_message.Message):
     def __init__(self, entries: _Optional[_Iterable[_Union[SessionEvalCase, _Mapping]]] = ...) -> None: ...
 
 class SessionEvalCase(_message.Message):
-    __slots__ = ("eval_id", "eval_slug", "case_name", "run_id", "added_at", "latest_eval_run_id")
+    __slots__ = ("eval_id", "case_name", "run_id", "added_at", "latest_eval_run_id")
     EVAL_ID_FIELD_NUMBER: _ClassVar[int]
-    EVAL_SLUG_FIELD_NUMBER: _ClassVar[int]
     CASE_NAME_FIELD_NUMBER: _ClassVar[int]
     RUN_ID_FIELD_NUMBER: _ClassVar[int]
     ADDED_AT_FIELD_NUMBER: _ClassVar[int]
     LATEST_EVAL_RUN_ID_FIELD_NUMBER: _ClassVar[int]
     eval_id: str
-    eval_slug: str
     case_name: str
     run_id: str
     added_at: _timestamp_pb2.Timestamp
     latest_eval_run_id: str
-    def __init__(self, eval_id: _Optional[str] = ..., eval_slug: _Optional[str] = ..., case_name: _Optional[str] = ..., run_id: _Optional[str] = ..., added_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., latest_eval_run_id: _Optional[str] = ...) -> None: ...
+    def __init__(self, eval_id: _Optional[str] = ..., case_name: _Optional[str] = ..., run_id: _Optional[str] = ..., added_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., latest_eval_run_id: _Optional[str] = ...) -> None: ...

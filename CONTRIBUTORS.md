@@ -27,3 +27,5 @@ and here once the advisory is public.
   command slug intact on mobile (#3770)
 - [@HarshavardhanNetha](https://github.com/HarshavardhanNetha) (code): stopped
   the console offering a desktop installer to phones and tablets (#3824)
+- [@yasin-git](https://github.com/yasin-git) (code): returned the structured
+  output you asked for from the Python SDK's `wait_for_turn` (#3889)

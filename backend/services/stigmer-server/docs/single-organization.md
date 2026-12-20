@@ -90,13 +90,6 @@ Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Servi
 
 | Method | Fills |
 |---|---|
-| EvalCommandController.createArtifactUploadUrl | org |
-| EvalCommandController.push | org |
-| EvalQueryController.download | org |
-| EvalQueryController.getByReference | org |
-| EvalQueryController.getDownloadUrl | org |
-| EvalQueryController.list | org |
-| EvalQueryController.listVersions | org |
 
 ## `ai.stigmer.agentic.evalrun.v1`
 

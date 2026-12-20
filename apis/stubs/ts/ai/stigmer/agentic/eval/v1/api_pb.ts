@@ -20,8 +20,9 @@ export const file_ai_stigmer_agentic_eval_v1_api: GenFile = /*@__PURE__*/
   fileDesc("CiRhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9hcGkucHJvdG8SGmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxIo8CCgRFdmFsEjEKC2FwaV92ZXJzaW9uGAEgASgJQhy6SBlyFwoVYWdlbnRpYy5zdGlnbWVyLmFpL3YxEhkKBGtpbmQYAiABKAlCC7pICHIGCgRFdmFsEk0KCG1ldGFkYXRhGAMgASgLMjMuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlTWV0YWRhdGFCBrpIA8gBARIyCgRzcGVjGAQgASgLMiQuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbFNwZWMSNgoGc3RhdHVzGAUgASgLMiYuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuRXZhbFN0YXR1c2IGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_spec, file_ai_stigmer_agentic_eval_v1_status, file_ai_stigmer_commons_apiresource_metadata, file_buf_validate_validate]);
 
 /**
- * Eval is a set of test cases for an agent: an evals/ folder in Claude
- * Code's plugin-eval format, pushed whole and kept with every version.
+ * Eval is an agent's test cases: an evals/ folder in Claude Code's
+ * plugin-eval format, pushed whole and kept with every version. Every
+ * agent keeps one set, reached through it, and deleted with it.
  *
  * Each case is a request a user might type, plus checks such as "the reply
  * mentions the renamed function" or a pass-or-fail rubric for an AI judge.
@@ -47,14 +48,13 @@ export type Eval = Message<"ai.stigmer.agentic.eval.v1.Eval"> & {
 
   /**
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    *
    * @generated from field: ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3;
    */
   metadata?: ApiResourceMetadata;
 
   /**
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    *
    * @generated from field: ai.stigmer.agentic.eval.v1.EvalSpec spec = 4;
    */

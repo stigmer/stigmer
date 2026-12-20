@@ -3,11 +3,12 @@
 // of the YAML fields it prints, so the scene draws that very Agent
 // (docs-fixtures.ts), framed and answered as the gallery's own agent page
 // is (agent.tsx). The evals page (docs/guides/evals/test-with-evals.mdx)
-// runs its eval on the same Agent, so its Evals tab offers that eval beside
+// runs the Agent's own cases on it, so its Evals tab offers them beside
 // the Agent's plugin.
 import { clone, create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { EvalRunPhase, EvalRunTryState } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
@@ -18,10 +19,17 @@ import { ACCOUNT, ORGANIZATION } from "../fixtures.ts";
 import { agentRoutes, MENU, START_SESSION, type AgentEvals } from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
 
-/** What the evals page's Run evals form offers on the variance reporter: its eval, and its ledger plugin. */
-const VARIANCE_REPORTER_EVAL_SOURCES: AgentEvals = { evals: [VARIANCE_REPORTER_EVALS], plugins: [LEDGER] };
+/** The variance reporter's own evals, holding the three cases its eval run runs. */
+const VARIANCE_REPORTER_OWN_EVALS = (() => {
+  const evals = clone(EvalSchema, VARIANCE_REPORTER_EVALS);
+  if (evals.status !== undefined) evals.status.caseCount = 3;
+  return evals;
+})();
 
-/** The variance reporter with no plugin attached, in an organization with no eval: nothing for its Evals tab to run yet. */
+/** What the evals page's Run evals form offers on the variance reporter: its own cases, and its ledger plugin. */
+const VARIANCE_REPORTER_EVAL_SOURCES: AgentEvals = { evals: VARIANCE_REPORTER_OWN_EVALS, plugins: [LEDGER] };
+
+/** The variance reporter with no plugin attached and no cases of its own: nothing for its Evals tab to run yet. */
 const VARIANCE_REPORTER_NO_PLUGINS = (() => {
   const agent = clone(AgentSchema, VARIANCE_REPORTER);
   if (agent.spec !== undefined) agent.spec.plugins = [];
@@ -58,7 +66,6 @@ const VARIANCE_REPORTER_EVAL_RUN: EvalRun = create(EvalRunSchema, {
     evals: [
       {
         evalId: VARIANCE_REPORTER_EVALS.metadata?.id ?? "",
-        evalSlug: VARIANCE_REPORTER_EVALS.metadata?.slug ?? "",
         evalDigest: "3f9a1c2b".padEnd(64, "0"),
         aggregates: { casesPassed: 0, casesTotal: 1, overallScore: 0 },
         cases: [
@@ -98,9 +105,9 @@ const VARIANCE_REPORTER_EVAL_RUN: EvalRun = create(EvalRunSchema, {
 
 /**
  * The variance reporter's Evals tab, answered for `state`: `first`, the
- * reporter with no plugin in an organization with no eval, the tab open on
- * the ways to a first test; `pick`, the same reporter in an organization
- * holding variance-reporter-evals, its form shown with nothing picked;
+ * reporter with no plugin and no cases of its own, the tab open on the
+ * ways to a first test; `pick`, the same reporter with cases of its own,
+ * its form shown with "This agent's cases (3)" on;
  * `failing`, the reporter's running eval run, a case failed with its
  * reasons (two of them the AI judge's, its vote tally on the wire and lifted
  * off on screen) and two not finished, the tab opening on that run.
@@ -109,9 +116,9 @@ export function varianceReporterEvalsScene(state: "first" | "pick" | "failing"):
   const agent = state === "failing" ? VARIANCE_REPORTER : VARIANCE_REPORTER_NO_PLUGINS;
   const evals =
     state === "first"
-      ? { evals: [], plugins: [] }
+      ? { evals: null, plugins: [] }
       : state === "pick"
-        ? { evals: [VARIANCE_REPORTER_EVALS], plugins: [LEDGER] }
+        ? { evals: VARIANCE_REPORTER_OWN_EVALS, plugins: [LEDGER] }
         : { ...VARIANCE_REPORTER_EVAL_SOURCES, evalRuns: [VARIANCE_REPORTER_EVAL_RUN] };
   return {
     inOrganization: true,

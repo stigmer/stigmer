@@ -117,8 +117,11 @@ export interface EvalFormSettings extends EvalRunSettings {
   readonly comparedPluginId: string;
   /** On an agent: the slugs of the plugins whose cases run. */
   readonly caseSources: readonly string[];
-  /** On an agent: the slugs of the organization's Evals whose cases run on it. */
-  readonly evalSources: readonly string[];
+  /**
+   * On an agent: whether this agent's own cases (its evals) run beside the
+   * plugins'. On by default; it counts only where the agent has evals.
+   */
+  readonly agentEvals: boolean;
   /** Runs only the cases whose name matches this glob, as in "review-*"; empty runs every case. */
   readonly caseGlob: string;
   /** Runs only the cases carrying one of these tags; empty runs every case. */
@@ -142,7 +145,7 @@ export const DEFAULT_EVAL_FORM: EvalFormSettings = {
   concurrency: 1,
   comparedPluginId: "",
   caseSources: [],
-  evalSources: [],
+  agentEvals: true,
   caseGlob: "",
   caseTags: [],
   allowTools: [],
@@ -156,13 +159,18 @@ export function evalFormForAgent(caseSources: readonly string[]): EvalFormSettin
 /** The most tags a case filter names. */
 export const MAX_CASE_TAGS = 32;
 
-/** What {@link evalFormProblem} says when an eval run on an agent picks no plugin and no Eval. */
-export const PICK_A_CASE_SOURCE = "Pick at least one plugin or eval whose cases run.";
+/** What {@link evalFormProblem} says when an eval run on an agent picks neither this agent's cases nor a plugin. */
+export const PICK_A_CASE_SOURCE = "Pick this agent's cases or at least one plugin whose cases run.";
 
-/** Why the settings cannot start an eval run, in a sentence; `null` when they can. */
+/**
+ * Why the settings cannot start an eval run, in a sentence; `null` when
+ * they can. `agentHasEvals` says whether the agent holds cases of its own,
+ * which run when {@link EvalFormSettings.agentEvals} is on.
+ */
 export function evalFormProblem(
   settings: EvalFormSettings,
   subject: EvalSubjectKind,
+  agentHasEvals = false,
 ): string | null {
   if (
     !settings.caseModels &&
@@ -184,7 +192,7 @@ export function evalFormProblem(
   if (!isWhole(settings.concurrency, 1, MAX_EVAL_CONCURRENCY)) {
     return `Tries at once must be a whole number from 1 to ${MAX_EVAL_CONCURRENCY}.`;
   }
-  if (subject === "agent" && settings.caseSources.length === 0 && settings.evalSources.length === 0) {
+  if (subject === "agent" && settings.caseSources.length === 0 && !(settings.agentEvals && agentHasEvals)) {
     return PICK_A_CASE_SOURCE;
   }
   if (settings.caseGlob.length > 256) {
@@ -213,16 +221,18 @@ export interface EvalSubjectRef {
  * The create input the form's settings become: unnamed, so the server
  * names it by its id; on a plugin, its current version; on an agent, its
  * current version, with the plugin compared when one is picked. Whose
- * cases run is sent as none when it is `defaultCaseSources` (the compared
- * plugin's, else every attached one's) and no Eval is picked, which the
- * server reads the same way against the agent version it stamps; else each
- * plugin, then each Eval, by its slug in the agent's organization (an
- * Eval at its current version).
+ * cases run is sent as none when it is what none means: the plugins are
+ * `defaultCaseSources` (the compared plugin's, else every attached one's)
+ * and this agent's cases run when it has any (`agentHasEvals`), which the
+ * server reads the same way against the agent version it stamps. Else each
+ * plugin by its slug in the agent's organization, then this agent's cases
+ * at their current version when they run.
  */
 export function evalRunInputOf(
   subject: EvalSubjectRef,
   settings: EvalFormSettings,
   defaultCaseSources: readonly string[] = [],
+  agentHasEvals = false,
 ): EvalRunInput {
   const ablation = settings.compare
     ? EvalRunAblation.with_without
@@ -241,8 +251,9 @@ export function evalRunInputOf(
   if (subject.kind === "plugin") {
     return { ...shared, pluginId: subject.id, ablation };
   }
+  const ownCases = settings.agentEvals && agentHasEvals;
   const sameSources =
-    settings.evalSources.length === 0 &&
+    ownCases === agentHasEvals &&
     settings.caseSources.length === defaultCaseSources.length &&
     defaultCaseSources.every((slug) => settings.caseSources.includes(slug));
   return {
@@ -252,7 +263,7 @@ export function evalRunInputOf(
       ? []
       : [
           ...settings.caseSources.map((slug) => ({ plugin: { org: subject.org, slug } })),
-          ...settings.evalSources.map((slug) => ({ eval: { org: subject.org, slug } })),
+          ...(ownCases ? [{ agentEvals: {} }] : []),
         ],
     ...(settings.comparedPluginId !== "" && {
       comparedPluginId: settings.comparedPluginId,
@@ -497,7 +508,7 @@ export interface EvalCaseSource {
   readonly phase: EvalRunPhase;
 }
 
-/** One plugin's or Eval's cases in an eval run as a case list the results table reads. */
+/** One plugin's or the agent's own cases in an eval run as a case list the results table reads. */
 export function evalCaseSourceOf(
   evalRun: EvalRun,
   source: Pick<EvalRunPlugin, "cases">,
@@ -525,9 +536,16 @@ export function caseSourceTargetLabelsOf(
   return labels;
 }
 
-/** One plugin a try loaded, or one Eval whose cases ran on the agent, as an eval run ran it. */
+/** What an agent's own cases (its evals) are called where an eval run shows them. */
+export const AGENT_CASES_LABEL = "This agent's cases";
+
+/** One plugin a try loaded, or the agent's own cases, as an eval run ran it. */
 export interface EvalRunPluginSection {
-  /** Where the cases come from: a plugin, or an Eval (whose id, slug and version fill the plugin's fields). */
+  /**
+   * Where the cases come from: a plugin, or the agent's own evals (whose
+   * id and version fill the plugin's fields, and whose `slug` is
+   * {@link AGENT_CASES_LABEL}).
+   */
   readonly kind: "plugin" | "eval";
   readonly pluginId: string;
   readonly slug: string;
@@ -548,7 +566,7 @@ export interface EvalRunPluginSection {
   readonly meanDelta: number | undefined;
 }
 
-/** An eval run's results, one section per plugin a try loaded in the eval run's order, then one per Eval. */
+/** An eval run's results, one section per plugin a try loaded in the eval run's order, then the agent's own cases. */
 export function evalRunSectionsOf(
   evalRun: EvalRun,
 ): readonly EvalRunPluginSection[] {
@@ -575,7 +593,7 @@ export function evalRunSectionsOf(
     return {
       kind: "eval",
       pluginId: evalBlock.evalId,
-      slug: evalBlock.evalSlug,
+      slug: AGENT_CASES_LABEL,
       digest: evalBlock.evalDigest,
       attached: false,
       compared: false,
@@ -593,7 +611,7 @@ export function evalRunSectionsOf(
 
 /**
  * How far an eval run is, by case: the cases it runs (every plugin's and
- * Eval's that ran, less the cases not run), and how many of them every
+ * the agent's own that ran, less the cases not run), and how many of them every
  * try ended on, on every target.
  */
 export function caseProgressOf(
@@ -972,9 +990,10 @@ export function compareHeadingsOf(
 }
 
 /**
- * Whether a compared plugin's or Eval's version differs between the two
- * runs, in words and never as a hash: "After ran another version of the
- * eval" when the two runs read it at different versions; "not in Before"
+ * Whether a compared plugin's or the agent's own cases' version differs
+ * between the two runs, in words and never as a hash: "After ran another
+ * version of this agent's cases" when the two runs read it at different
+ * versions; "not in Before"
  * or "not in After" when one run lacked it; empty when both read the same
  * version. Which of two versions is newer is not said: the wire orders no
  * versions, and a run may read an older one on purpose (a pinned plugin,
@@ -984,7 +1003,7 @@ export function compareVersionNoteOf(section: EvalRunCompareSection): string {
   if (section.beforeDigest === null) return "not in Before";
   if (section.afterDigest === null) return "not in After";
   if (!section.digestChanged) return "";
-  return `After ran another version of ${section.kind === "eval" ? "the eval" : "the plugin"}`;
+  return `After ran another version of ${section.kind === "eval" ? "this agent's cases" : "the plugin"}`;
 }
 
 /** One side of a comparison: a case's score and difference on one target. */
@@ -1011,7 +1030,7 @@ export interface EvalCompareRow {
   readonly changed: boolean;
 }
 
-/** One plugin, or one Eval, in two eval runs. */
+/** One plugin, or the agent's own cases, in two eval runs. */
 export interface EvalRunCompareSection {
   readonly kind: "plugin" | "eval";
   readonly slug: string;
@@ -1031,8 +1050,8 @@ export interface EvalRunCompareSection {
  * Two eval runs, plugin by plugin and case by case, `before` first: how a
  * new version (of the agent, or of the plugin) is judged against the last.
  * Plugins follow `after`'s order, then the ones only `before` had; a
- * plugin is matched by its slug. Evals follow the plugins the same way,
- * matched by their slug.
+ * plugin is matched by its slug. The agent's own cases follow the plugins,
+ * one section, since an agent keeps one set of evals.
  */
 export function compareEvalRuns(
   before: EvalRun,
@@ -1048,8 +1067,8 @@ export function compareEvalRuns(
       ),
       ...(evalRun.status?.evals ?? []).map(
         (evalBlock): [string, CompareSource] => [
-          `eval:${evalBlock.evalSlug}`,
-          { kind: "eval", slug: evalBlock.evalSlug, digest: evalBlock.evalDigest, notRun: evalBlock.notRunReason, cases: evalBlock.cases },
+          "eval:own",
+          { kind: "eval", slug: AGENT_CASES_LABEL, digest: evalBlock.evalDigest, notRun: evalBlock.notRunReason, cases: evalBlock.cases },
         ],
       ),
     ]);
@@ -1086,7 +1105,7 @@ export function compareEvalRuns(
   ]);
 }
 
-/** One plugin's or Eval's cases in an eval run, as a comparison reads them. */
+/** One plugin's or the agent's own cases in an eval run, as a comparison reads them. */
 interface CompareSource {
   readonly kind: "plugin" | "eval";
   readonly slug: string;

@@ -48,9 +48,9 @@ describe("CLI-03 a usage error exits 2, in the CLI's own error style", () => {
   });
 
   it("names a missing argument and the command it belongs to", async () => {
-    const { thrown } = await parse(["get", "agent"]);
+    const { thrown } = await parse(["get"]);
     expect(rendered(thrown)).toEqual({
-      text: "Error: missing required argument 'reference'\n\nRun `stigmer get --help` for usage.\n",
+      text: "Error: missing required argument 'type'\n\nRun `stigmer get --help` for usage.\n",
       exitCode: 2,
     });
   });

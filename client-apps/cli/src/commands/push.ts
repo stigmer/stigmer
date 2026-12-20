@@ -2,10 +2,11 @@
 // Three kinds are pushable: skills (a local directory with git provenance
 // auto-detected, a remote repo via --git-url, or a pre-built --archive),
 // plugins (a local plugin directory, installed or upgraded as one unit; the
-// manifest's version is its tag, so --tag does not apply) and evals (an
-// evals/ folder pushed whole under the slug --name gives, since the folder
-// names nothing; --tag moves a tag only when given; a push that would remove
-// cases the eval holds is refused unless --force). Heavy modules are
+// manifest's version is its tag, so --tag does not apply) and an agent's
+// evals (an evals/ folder pushed whole as the evals of the agent --agent
+// names, since the folder names nothing; --tag moves a tag only when given;
+// a push that would remove cases the evals hold, or replace a version
+// someone else pushed since, is refused unless --force). Heavy modules are
 // lazy-imported so `--help` stays fast.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,7 +15,6 @@ import type { Command } from "commander";
 import { ensureAuthenticated, resolveOrganization } from "../config/index.js";
 import { UsageError } from "../errors/index.js";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import {
   type OutputFlags,
   renderResult as renderCommandResult,
@@ -24,7 +24,7 @@ import { addResultFlags, globalOrg, resultFormat } from "./shared.js";
 
 interface PushFlags extends OutputFlags {
   tag?: string;
-  name?: string;
+  agent?: string;
   visibility?: string;
   message?: string;
   dryRun?: boolean;
@@ -56,8 +56,8 @@ export function registerPush(program: Command): void {
       "latest",
     )
     .option(
-      "--name <slug>",
-      "evals: the eval's slug, required (the folder names nothing)",
+      "--agent <agent>",
+      "evals: the agent whose evals these are (name, org/name or id), required (the folder names nothing)",
     )
     .option(
       "-m, --message <message>",
@@ -65,10 +65,13 @@ export function registerPush(program: Command): void {
     )
     .option(
       "--visibility <level>",
-      "plugins: visibility for the plugin (private, org, child-orgs); evals: private or org",
+      "plugins: visibility for the plugin (private, org, child-orgs)",
     )
     .option("--dry-run", "validate without pushing")
-    .option("--force", "evals: push even when the folder drops cases the eval holds, removing them")
+    .option(
+      "--force",
+      "evals: push even when the folder drops cases the evals hold, or when they changed after this push read them",
+    )
     .option("--git-url <url>", "push from a remote git repository URL")
     .option(
       "--git-ref <ref>",
@@ -123,7 +126,7 @@ async function runPush(
     throw new UsageError(`${info.displayName} does not support 'push'`);
   }
   if (options.force === true && info.kind !== ApiResourceKind.eval) {
-    throw new UsageError(`--force removes an eval's cases; a ${info.displayName.toLowerCase()} push removes nothing it asks about`);
+    throw new UsageError(`--force replaces an agent's eval cases; a ${info.displayName.toLowerCase()} push removes nothing it asks about`);
   }
   if (info.kind === ApiResourceKind.plugin) {
     await runPushPlugin(path, options, command);
@@ -133,9 +136,9 @@ async function runPush(
     await runPushEval(path, options, command);
     return;
   }
-  if (options.name !== undefined) {
+  if (options.agent !== undefined) {
     throw new UsageError(
-      `--name names an eval; a ${info.displayName.toLowerCase()} takes its name from its own files`,
+      `--agent names the agent whose evals a push holds; a ${info.displayName.toLowerCase()} takes its name from its own files`,
     );
   }
   if (info.kind !== ApiResourceKind.skill) {
@@ -258,6 +261,9 @@ async function runPushPlugin(
   };
   const { parseVisibility } = await import("../resources/skill.js");
   const visibility = parseVisibility(options.visibility, "--visibility");
+  if (options.agent !== undefined) {
+    throw new UsageError("--agent names the agent whose evals a push holds; a plugin takes its name from its own files");
+  }
 
   if (options.dryRun === true) {
     const prepared = await plugin.preparePluginPush(directory, ignoreOptions);
@@ -294,14 +300,16 @@ async function runPushPlugin(
 }
 
 /**
- * `stigmer push eval <folder> --name <slug>`: store an evals/ folder as an
- * eval's new version. The folder is walked and selected as a plugin's is,
- * read and archived by the shared eval preparation (run output left out),
- * and pushed under the slug --name gives. `--tag` is sent only when the
- * user gave it: its `latest` default is the skill's, and a tag named
- * `latest` would only ever be read as the current version. The eval's
+ * `stigmer push eval <folder> --agent <agent>`: store an evals/ folder as a
+ * new version of the agent's evals. The folder is walked and selected as a
+ * plugin's is, read and archived by the shared eval preparation (run output
+ * left out), and pushed as the evals of the agent --agent names. `--tag` is
+ * sent only when the user gave it: its `latest` default is the skill's, and
+ * a tag named `latest` would only ever be read as the current version. The
  * current version is read first: the push and its dry run say what they
- * change, and a push that removes cases is refused unless --force.
+ * change, a push that removes cases is refused unless --force, and the push
+ * names the version it read, so one that landed meanwhile is never
+ * overwritten unseen unless --force says so.
  */
 async function runPushEval(
   path: string | undefined,
@@ -319,6 +327,10 @@ async function runPushEval(
   };
   const evalModule = await import("../resources/eval.js");
   const prepared = await evalModule.prepareEvalPush(directory, ignoreOptions);
+  const setOrgWith = [
+    "stigmer config context set --org <org>",
+    "stigmer --org <org> push eval <folder> --agent <agent>",
+  ];
 
   const { connectBackend } = await import("../backend.js");
   if (options.dryRun === true) {
@@ -327,37 +339,45 @@ async function runPushEval(
       const client = connectBackend();
       ensureAuthenticated(client.config);
       const org = resolveOrganization(client.config, globalOrg(command));
-      return evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, org, request.slug), prepared);
-    })().catch((error: unknown) => ({ unknown: `the eval could not be read (${error instanceof Error ? error.message : String(error)})` }));
-    renderCommandResult(evalModule.describeEvalPush(prepared, request.slug, change), format);
+      const agent = await evalModule.agentReference(client.stigmer, request.agent, org, setOrgWith);
+      return evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, agent), prepared);
+    })().catch((error: unknown) => ({ unknown: `the agent's evals could not be read (${error instanceof Error ? error.message : String(error)})` }));
+    renderCommandResult(evalModule.describeEvalPush(prepared, request.agent, change), format);
     return;
   }
 
   const client = connectBackend();
   ensureAuthenticated(client.config);
   const org = resolveOrganization(client.config, globalOrg(command));
-  const change = evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, org, request.slug), prepared);
-  if (evalModule.removesCases(change) && options.force !== true) {
-    throw evalModule.removalRefusal(request.slug, change);
+  const agent = await evalModule.agentReference(client.stigmer, request.agent, org, setOrgWith);
+  const head = await evalModule.readEvalHead(client.stigmer, agent);
+  const change = evalModule.evalPushChange(head, prepared);
+  const force = options.force === true;
+  if (evalModule.removesCases(change) && !force) {
+    throw evalModule.removalRefusal(request.agent, change);
   }
-  const pushed = await evalModule.pushEval(client.stigmer, prepared, {
-    org,
-    slug: request.slug,
-    ...(request.tag !== undefined && { tag: request.tag }),
-    visibility: request.visibility,
-    message: options.message ?? "",
-  });
-  renderCommandResult(evalModule.renderEvalPush(pushed, prepared, change), format);
+  const pushed = await evalModule.pushEval(
+    client.stigmer,
+    prepared,
+    {
+      agent,
+      replaces: head?.digest ?? "",
+      force,
+      ...(request.tag !== undefined && { tag: request.tag }),
+      message: options.message ?? "",
+    },
+    request.agent,
+  );
+  renderCommandResult(evalModule.renderEvalPush(pushed, prepared, change, request.agent), format);
 }
 
-/** What an eval push takes from the flags, refusing what does not apply to an eval. */
+/** What an eval push takes from the flags, refusing what does not apply to an agent's evals. */
 export function evalPushFlags(
   options: PushFlags,
   tagGiven: boolean,
 ): {
-  readonly slug: string;
+  readonly agent: string;
   readonly tag?: string;
-  readonly visibility: ApiResourceVisibility | undefined;
 } {
   const conflicts: string[] = [];
   if (options.archive !== undefined && options.archive !== "")
@@ -368,21 +388,19 @@ export function evalPushFlags(
     conflicts.push("--git-ref");
   if (options.subdir !== undefined && options.subdir !== "")
     conflicts.push("--subdir");
+  if (options.visibility !== undefined)
+    conflicts.push("--visibility");
   if (conflicts.length > 0) {
     throw new UsageError(
-      `push eval takes an evals/ folder and cannot be combined with: ${conflicts.join(", ")}`,
+      `push eval takes an evals/ folder and cannot be combined with: ${conflicts.join(", ")}` +
+        (options.visibility !== undefined ? "\n\nAn agent's evals are seen by whoever may see the agent; they have no visibility of their own." : ""),
     );
   }
-  const slug = options.name?.trim() ?? "";
-  if (slug === "") {
+  const agent = options.agent?.trim() ?? "";
+  if (agent === "") {
     throw new UsageError(
-      "push eval needs --name <slug>: the eval's name in the organization, such as variance-reporter-evals\n\n" +
-        "Claude Code's evals/ folder names nothing, so every push says which eval it adds a version to.",
-    );
-  }
-  if (!/^[a-z][a-z0-9-]*[a-z0-9]$/.test(slug) || slug.length > 63) {
-    throw new UsageError(
-      `invalid --name '${slug}': 2 to 63 lowercase letters, digits and hyphens, starting with a letter and ending with a letter or digit`,
+      "push eval needs --agent <agent>: the agent whose evals these are, such as variance-reporter\n\n" +
+        "Claude Code's evals/ folder names nothing, and every agent keeps one set of evals, so every push says whose they are.",
     );
   }
   const tag = tagGiven ? (options.tag ?? "") : undefined;
@@ -391,24 +409,7 @@ export function evalPushFlags(
       "an eval's tag cannot be 'latest': a reference without a version already names the current one; leave --tag out, or give another tag such as stable",
     );
   }
-  const visibility = parseEvalVisibility(options.visibility);
-  return { slug, ...(tag !== undefined && { tag }), visibility };
-}
-
-/** An eval's level: the whole organization or its owner alone; never child organizations. */
-function parseEvalVisibility(value: string | undefined): ApiResourceVisibility | undefined {
-  if (value === undefined) return undefined;
-  switch (value.trim().toLowerCase()) {
-    case "org":
-    case "organization":
-      return ApiResourceVisibility.visibility_org;
-    case "private":
-      return ApiResourceVisibility.visibility_private;
-    default:
-      throw new UsageError(
-        `invalid --visibility '${value}' for an eval: org (the default for a new eval) or private`,
-      );
-  }
+  return { agent, ...(tag !== undefined && { tag }) };
 }
 
 interface ArchiveContext {

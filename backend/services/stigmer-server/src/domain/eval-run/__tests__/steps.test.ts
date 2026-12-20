@@ -633,7 +633,7 @@ describe("ResolveEvalRunDefaults' refusals", () => {
     const noOrg = evalRow("", EvalRunPhase.unspecified);
     noOrg.metadata!.org = "";
     const orgRefusal = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(evaluated(noOrg)),
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(evaluated(noOrg)),
     );
     expect(orgRefusal.code).toBe(Code.InvalidArgument);
     expect(orgRefusal.rawMessage).toBe("metadata.org is required for an eval run");
@@ -641,7 +641,7 @@ describe("ResolveEvalRunDefaults' refusals", () => {
     const noSpec = evalRow("", EvalRunPhase.unspecified);
     noSpec.spec = undefined;
     const specRefusal = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(evaluated(noSpec)),
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(evaluated(noSpec)),
     );
     expect(specRefusal.code).toBe(Code.InvalidArgument);
     expect(specRefusal.rawMessage).toBe("spec is required for an eval run");
@@ -649,7 +649,7 @@ describe("ResolveEvalRunDefaults' refusals", () => {
 
   it("refuses a plugin that has no version to run", async () => {
     const refused = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(
         evaluated(evalRow("", EvalRunPhase.unspecified), ""),
       ),
     );
@@ -661,7 +661,7 @@ describe("ResolveEvalRunDefaults' refusals", () => {
     const row = evalRow("", EvalRunPhase.unspecified);
     row.spec!.allowTools = ["Read", "mcp__plugin_other_github__search_issues"];
     const refused = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(evaluated(row)),
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(evaluated(row)),
     );
     expect(refused.code).toBe(Code.InvalidArgument);
     expect(refused.rawMessage).toBe(
@@ -677,7 +677,7 @@ describe("ResolveEvalRunDefaults' refusals", () => {
     row.spec!.allowRealServers = true;
     row.spec!.realMcpServers = true;
     const refused = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(evaluated(row)),
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(evaluated(row)),
     );
     expect(refused.code).toBe(Code.InvalidArgument);
     expect(refused.rawMessage).toBe(EVAL_RUN_REAL_SERVERS_CONFLICT_MESSAGE);
@@ -688,7 +688,7 @@ describe("ResolveEvalRunDefaults' refusals", () => {
     const tools = ["Read", "Bash(npm test *)", "mcp__plugin_thermos_github__search_issues", "mcp__github__*"];
     row.spec!.allowTools = [...tools];
     const ctx = evaluated(row);
-    await newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(ctx);
     expect(ctx.newState.spec?.allowTools).toEqual(tools);
     expect(ctx.newState.metadata?.id).toMatch(/^evr_/);
   });
@@ -724,7 +724,7 @@ describe("a failed start's write", () => {
 describe("a chain built wrong", () => {
   it("fails loudly when the evaluated plugin, the cancel's target or the delete's row was never stashed", async () => {
     const noPlugin = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, PERMIT).execute(
+      newResolveEvalRunDefaultsStep(temp.store, PERMIT, silentLogger).execute(
         createCtx(evalRow("", EvalRunPhase.unspecified)),
       ),
     );

@@ -12,43 +12,30 @@ public interface CreateEvalArtifactUploadUrlRequestOrBuilder extends
 
   /**
    * <pre>
-   * Organization the eval belongs to.
+   * The agent the push will name: minting asks exactly what that push asks.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 4 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return Whether the agent field is set.
    */
-  java.lang.String getOrg();
+  boolean hasAgent();
   /**
    * <pre>
-   * Organization the eval belongs to.
+   * The agent the push will name: minting asks exactly what that push asks.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 4 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return The agent.
    */
-  com.google.protobuf.ByteString
-      getOrgBytes();
-
+  ai.stigmer.commons.apiresource.ApiResourceReference getAgent();
   /**
    * <pre>
-   * The slug the push will name: minting asks exactly what that push asks.
+   * The agent the push will name: minting asks exactly what that push asks.
    * </pre>
    *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The slug.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 4 [json_name = "agent", (.buf.validate.field) = { ... }</code>
    */
-  java.lang.String getSlug();
-  /**
-   * <pre>
-   * The slug the push will name: minting asks exactly what that push asks.
-   * </pre>
-   *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for slug.
-   */
-  com.google.protobuf.ByteString
-      getSlugBytes();
+  ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getAgentOrBuilder();
 
   /**
    * <pre>

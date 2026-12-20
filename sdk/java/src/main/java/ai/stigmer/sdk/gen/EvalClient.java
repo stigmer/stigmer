@@ -3,6 +3,7 @@
 package ai.stigmer.sdk.gen;
 
 import ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest;
+import ai.stigmer.agentic.eval.v1.AgentEvalsRef;
 import ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest;
 import ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest;
 import ai.stigmer.agentic.eval.v1.Eval;
@@ -13,17 +14,13 @@ import ai.stigmer.agentic.eval.v1.EvalCaseArchive;
 import ai.stigmer.agentic.eval.v1.EvalCaseSourceList;
 import ai.stigmer.agentic.eval.v1.EvalCommandControllerGrpc;
 import ai.stigmer.agentic.eval.v1.EvalId;
-import ai.stigmer.agentic.eval.v1.EvalList;
 import ai.stigmer.agentic.eval.v1.EvalQueryControllerGrpc;
 import ai.stigmer.agentic.eval.v1.EvalVersionEntry;
 import ai.stigmer.agentic.eval.v1.ListEvalCasesBySessionRequest;
 import ai.stigmer.agentic.eval.v1.ListEvalVersionsInput;
 import ai.stigmer.agentic.eval.v1.ListEvalVersionsResponse;
-import ai.stigmer.agentic.eval.v1.ListEvalsRequest;
 import ai.stigmer.agentic.eval.v1.PushEvalRequest;
-import ai.stigmer.commons.apiresource.RenameInput;
-import ai.stigmer.commons.apiresource.UpdateVisibilityInput;
-import ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKind;
+import ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest;
 import io.grpc.Channel;
 import io.grpc.StatusRuntimeException;
 
@@ -49,27 +46,15 @@ public final class EvalClient {
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 
+    public Eval removeCase(RemoveEvalCaseRequest input) {
+        try {
+            return command.removeCase(input);
+        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
+    }
+
     public EvalArtifactUploadUrl createArtifactUploadUrl(CreateEvalArtifactUploadUrlRequest input) {
         try {
             return command.createArtifactUploadUrl(input);
-        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
-    }
-
-    public Eval updateVisibility(UpdateVisibilityInput input) {
-        try {
-            return command.updateVisibility(input);
-        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
-    }
-
-    public Eval rename(RenameInput input) {
-        try {
-            return command.rename(input);
-        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
-    }
-
-    public Eval delete(String id) {
-        try {
-            return command.delete(EvalId.newBuilder().setValue(id).build());
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 
@@ -79,29 +64,10 @@ public final class EvalClient {
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 
-    public Eval getByReference(ResourceRef ref) {
+    public Eval getByAgent(AgentEvalsRef input) {
         try {
-            return query.getByReference(ref.toProto().toBuilder().setKind(ApiResourceKind.eval).build());
+            return query.getByAgent(input);
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
-    }
-
-    public EvalList list(ListEvalsRequest input) {
-        try {
-            return query.list(input);
-        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
-    }
-
-    /**
-     * Every entry of {@code list}, page after page: follows next_page_token
-     * from the token the input names until the list ends. Each page is read
-     * as the iteration reaches it.
-     */
-    public Iterable<Eval> listAll(ListEvalsRequest input) {
-        return Pages.<EvalList, Eval>iterate(
-            input.getPageToken(),
-            token -> list(input.toBuilder().setPageToken(token).build()),
-            EvalList::getEntriesList,
-            EvalList::getNextPageToken);
     }
 
     public ListEvalVersionsResponse listVersions(ListEvalVersionsInput input) {
@@ -123,15 +89,15 @@ public final class EvalClient {
             ListEvalVersionsResponse::getNextPageToken);
     }
 
-    public EvalArchive download(ResourceRef ref) {
+    public EvalArchive download(AgentEvalsRef input) {
         try {
-            return query.download(ref.toProto().toBuilder().setKind(ApiResourceKind.eval).build());
+            return query.download(input);
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 
-    public EvalArchiveDownloadUrl getDownloadUrl(ResourceRef ref) {
+    public EvalArchiveDownloadUrl getDownloadUrl(AgentEvalsRef input) {
         try {
-            return query.getDownloadUrl(ref.toProto().toBuilder().setKind(ApiResourceKind.eval).build());
+            return query.getDownloadUrl(input);
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 

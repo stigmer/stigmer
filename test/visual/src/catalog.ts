@@ -2005,6 +2005,7 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
     opens: [
       { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "This agent's cases (3)", role: "checkbox" },
       { press: EVALS_EXAMPLE.runLabel, role: "button", exact: true },
     ],
   },

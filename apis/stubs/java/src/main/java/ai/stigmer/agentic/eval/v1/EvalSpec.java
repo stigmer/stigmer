@@ -7,7 +7,8 @@ package ai.stigmer.agentic.eval.v1;
 
 /**
  * <pre>
- * EvalSpec holds what a push says about the eval's current version.
+ * EvalSpec holds what an agent's evals are for and what their current
+ * version says.
  * </pre>
  *
  * Protobuf type {@code ai.stigmer.agentic.eval.v1.EvalSpec}
@@ -33,6 +34,7 @@ private static final long serialVersionUID = 0L;
   }
   private EvalSpec() {
     tag_ = "";
+    agentId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -110,6 +112,57 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int AGENT_ID_FIELD_NUMBER = 2;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object agentId_ = "";
+  /**
+   * <pre>
+   * ID of the agent these evals belong to: each agent keeps one set of
+   * evals, reached through it. Set when the evals are made and never
+   * changed after; the evals are deleted with the agent.
+   * </pre>
+   *
+   * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+   * @return The agentId.
+   */
+  @java.lang.Override
+  public java.lang.String getAgentId() {
+    java.lang.Object ref = agentId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      agentId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * ID of the agent these evals belong to: each agent keeps one set of
+   * evals, reached through it. Set when the evals are made and never
+   * changed after; the evals are deleted with the agent.
+   * </pre>
+   *
+   * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for agentId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getAgentIdBytes() {
+    java.lang.Object ref = agentId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      agentId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -127,6 +180,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(tag_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, tag_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(agentId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 2, agentId_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -138,6 +194,9 @@ private static final long serialVersionUID = 0L;
     size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(tag_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, tag_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(agentId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, agentId_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -156,6 +215,8 @@ private static final long serialVersionUID = 0L;
 
     if (!getTag()
         .equals(other.getTag())) return false;
+    if (!getAgentId()
+        .equals(other.getAgentId())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -169,6 +230,8 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + TAG_FIELD_NUMBER;
     hash = (53 * hash) + getTag().hashCode();
+    hash = (37 * hash) + AGENT_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getAgentId().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -268,7 +331,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * EvalSpec holds what a push says about the eval's current version.
+   * EvalSpec holds what an agent's evals are for and what their current
+   * version says.
    * </pre>
    *
    * Protobuf type {@code ai.stigmer.agentic.eval.v1.EvalSpec}
@@ -305,6 +369,7 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       tag_ = "";
+      agentId_ = "";
       return this;
     }
 
@@ -341,6 +406,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.tag_ = tag_;
       }
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        result.agentId_ = agentId_;
+      }
     }
 
     @java.lang.Override
@@ -358,6 +426,11 @@ private static final long serialVersionUID = 0L;
       if (!other.getTag().isEmpty()) {
         tag_ = other.tag_;
         bitField0_ |= 0x00000001;
+        onChanged();
+      }
+      if (!other.getAgentId().isEmpty()) {
+        agentId_ = other.agentId_;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -391,6 +464,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
+            case 18: {
+              agentId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000002;
+              break;
+            } // case 18
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -521,6 +599,108 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       tag_ = value;
       bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object agentId_ = "";
+    /**
+     * <pre>
+     * ID of the agent these evals belong to: each agent keeps one set of
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
+     * </pre>
+     *
+     * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+     * @return The agentId.
+     */
+    public java.lang.String getAgentId() {
+      java.lang.Object ref = agentId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        agentId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * ID of the agent these evals belong to: each agent keeps one set of
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
+     * </pre>
+     *
+     * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for agentId.
+     */
+    public com.google.protobuf.ByteString
+        getAgentIdBytes() {
+      java.lang.Object ref = agentId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        agentId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * ID of the agent these evals belong to: each agent keeps one set of
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
+     * </pre>
+     *
+     * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+     * @param value The agentId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAgentId(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      agentId_ = value;
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ID of the agent these evals belong to: each agent keeps one set of
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
+     * </pre>
+     *
+     * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAgentId() {
+      agentId_ = getDefaultInstance().getAgentId();
+      bitField0_ = (bitField0_ & ~0x00000002);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ID of the agent these evals belong to: each agent keeps one set of
+     * evals, reached through it. Set when the evals are made and never
+     * changed after; the evals are deleted with the agent.
+     * </pre>
+     *
+     * <code>string agent_id = 2 [json_name = "agentId", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for agentId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAgentIdBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      agentId_ = value;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }

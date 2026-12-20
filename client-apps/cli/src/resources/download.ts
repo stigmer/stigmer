@@ -2,7 +2,8 @@
 // pre-gate alias, as for `list` and `get`) and a session give back what
 // their turns saved in the outputs folder, each File at its place in that
 // folder, newest per path; a File gives back its bytes under its filename;
-// an eval gives back one version of its evals/ folder. Downloads go through
+// an agent's evals (named by `--agent`) give back one version of their
+// evals/ folder. Downloads go through
 // short-lived links minted per File and are partial-failure tolerant: a
 // File that fails is reported and skipped, never aborting the batch. A
 // File's output path is checked by the server when the runner registers it;
@@ -250,10 +251,14 @@ function formatDownloadPhase(phase: RunPhase): string {
   }
 }
 
-/** What `stigmer download <type> <ref>` was asked for. */
+/** What `stigmer download <type> [ref]` was asked for. */
 export interface DownloadRequest {
-  /** The reference as typed: an id, or for an eval `<ref>[@<digest|tag>]`. */
+  /** The reference as typed, an id; "" for an agent's evals, which `agent` names. */
   readonly ref: string;
+  /** `--agent`, for an agent's evals: an id, org/slug or a slug; "" for every other kind. */
+  readonly agent: string;
+  /** `--version`, for an agent's evals: a tag or digest; "" for the current one. */
+  readonly version: string;
   /** The resolved context organization, for a reference by slug. */
   readonly org: string;
   /** `--path`; "" takes every output. */
@@ -297,9 +302,11 @@ export const DOWNLOAD_HANDLERS: ReadonlyMap<ApiResourceKind, DownloadHandler> = 
         // Lazy: the eval module carries the archive tooling, which a run's
         // own download (imported by `run`) never needs.
         const evals = await import("./eval.js");
-        const { ref, version } = evals.splitEvalVersion(request.ref);
-        const parsed = parseReference(ref, request.org, idPrefixOf(ApiResourceKind.eval));
-        return evals.renderEvalDownload(await evals.downloadEval(client, parsed, version, request.outputDir));
+        const agent = await evals.agentReference(client, request.agent, request.org, [
+          "stigmer config context set --org <org>",
+          "stigmer --org <org> download eval --agent <agent>",
+        ]);
+        return evals.renderEvalDownload(await evals.downloadEval(client, agent, request.agent.trim(), request.version, request.outputDir));
       },
     },
   ],

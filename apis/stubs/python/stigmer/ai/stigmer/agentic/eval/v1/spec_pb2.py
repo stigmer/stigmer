@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%ai/stigmer/agentic/eval/v1/spec.proto\x12\x1a\x61i.stigmer.agentic.eval.v1\x1a\x1b\x62uf/validate/validate.proto\"D\n\x08\x45valSpec\x12\x38\n\x03tag\x18\x01 \x01(\tB&\xbaH#r!\x18\x80\x01\x32\x14^$|^[a-zA-Z0-9._-]+$Z\x06latestR\x03tagB\xba\x01\n\x1e\x63om.ai.stigmer.agentic.eval.v1B\tSpecProtoP\x01\xa2\x02\x04\x41SAE\xaa\x02\x1a\x41i.Stigmer.Agentic.Eval.V1\xca\x02\x1b\x41i\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1e\x41i::Stigmer::Agentic::Eval::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%ai/stigmer/agentic/eval/v1/spec.proto\x12\x1a\x61i.stigmer.agentic.eval.v1\x1a\x1b\x62uf/validate/validate.proto\"i\n\x08\x45valSpec\x12\x38\n\x03tag\x18\x01 \x01(\tB&\xbaH#r!\x18\x80\x01\x32\x14^$|^[a-zA-Z0-9._-]+$Z\x06latestR\x03tag\x12#\n\x08\x61gent_id\x18\x02 \x01(\tB\x08\xbaH\x05r\x03\x18\x80\x01R\x07\x61gentIdB\xba\x01\n\x1e\x63om.ai.stigmer.agentic.eval.v1B\tSpecProtoP\x01\xa2\x02\x04\x41SAE\xaa\x02\x1a\x41i.Stigmer.Agentic.Eval.V1\xca\x02\x1b\x41i\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1e\x41i::Stigmer::Agentic::Eval::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,6 +35,8 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._serialized_options = b'\n\036com.ai.stigmer.agentic.eval.v1B\tSpecProtoP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::Stigmer::Agentic::Eval::V1'
   _globals['_EVALSPEC'].fields_by_name['tag']._loaded_options = None
   _globals['_EVALSPEC'].fields_by_name['tag']._serialized_options = b'\272H#r!\030\200\0012\024^$|^[a-zA-Z0-9._-]+$Z\006latest'
+  _globals['_EVALSPEC'].fields_by_name['agent_id']._loaded_options = None
+  _globals['_EVALSPEC'].fields_by_name['agent_id']._serialized_options = b'\272H\005r\003\030\200\001'
   _globals['_EVALSPEC']._serialized_start=98
-  _globals['_EVALSPEC']._serialized_end=166
+  _globals['_EVALSPEC']._serialized_end=203
 # @@protoc_insertion_point(module_scope)

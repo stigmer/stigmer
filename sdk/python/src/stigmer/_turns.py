@@ -153,6 +153,9 @@ class TurnOutcome:
     that wait for its answer, when :attr:`phase` is ``"waiting"``; empty once
     the turn ended. They are never asks: an approval does not answer one."""
 
+    structured_output: dict[str, Any] | None = field(default=None, hash=False)
+    """The turn's latest structured output, or None if it produced none."""
+
 
 class _TurnReader:
     """Folds one turn's facts from stream frames (module docstring)."""
@@ -163,6 +166,7 @@ class _TurnReader:
         self.last_seq = 0
         self._status: event_pb2.StigmerRunStatusEvent | None = None
         self._answer = ""
+        self._structured_output: dict[str, Any] | None = None
         # Each tool use: its id, name, whether it asks, and the input of a
         # custom tool use (None for any other call).
         self._tool_uses: list[tuple[str, str, bool, dict[str, Any] | None]] = []
@@ -201,6 +205,9 @@ class _TurnReader:
         elif kind == "agent_message":
             if ours and event.thread_id == "":
                 self._answer = _text_of(body.content)
+        elif kind == "stigmer_agent_structured_output":
+            if ours:
+                self._structured_output = json_format.MessageToDict(body.output)
         elif kind == "stigmer_run_status":
             if ours:
                 self._status = body
@@ -257,6 +264,7 @@ class _TurnReader:
             asks=self._open_asks() if waiting else (),
             last_seq=self.last_seq,
             custom_tool_uses=self._open_custom_tool_uses() if waiting else (),
+            structured_output=self._structured_output,
         )
 
 

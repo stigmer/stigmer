@@ -10,11 +10,16 @@
 // Beside `--agent`, `--plugin` names the plugin compared: each case runs on
 // the agent with it and, unless `--ablation none`, without it, whether the
 // agent attaches it or not; it runs at the version the agent attaches, or
-// its current one, so a digest there is refused. `--cases-from <plugin>`,
-// repeatable, chooses whose cases run on an agent: each a plugin the agent
-// attaches or the one compared (the server refuses any other). With none,
-// the compared plugin's cases run when one is named, else every attached
-// plugin's. `--ablation` needs a plugin to compare.
+// its current one, so a digest there is refused. On an agent its own cases
+// (its evals) run by default, at their current version, beside its
+// plugins' cases. `--cases-from <plugin>`, repeatable, chooses whose
+// plugin cases run: each a plugin the agent attaches or the one compared
+// (the server refuses any other); with none, the compared plugin's cases
+// run when one is named, else every attached plugin's.
+// `--without-agent-evals` leaves the agent's own cases out, and
+// `--evals-version <tag|digest>` runs them at that version and, beside no
+// `--cases-from`, alone; the two cannot be given together. `--ablation`
+// needs a plugin to compare.
 //
 // The other flags are Claude Code's `claude plugin eval` flags where
 // Stigmer has the same idea (`--case`, `--tag`, `--runs`, `--ablation`,
@@ -54,7 +59,7 @@ export const DEFAULT_MAX_COST_USD = 5;
 /** The most engine-and-model targets one eval runs. */
 const MAX_TARGETS = 6;
 
-/** The most case sources `--cases-from` and `--eval` may name together (the API's limit). */
+/** The most case sources an eval run names (the API's limit). */
 const MAX_CASE_SOURCES = 64;
 
 /** The most vault references an eval run accepts. */
@@ -74,7 +79,10 @@ export interface EvalRunFlags {
   readonly agent?: string;
   readonly plugin?: string;
   readonly casesFrom?: readonly string[];
-  readonly eval?: readonly string[];
+  /** `--without-agent-evals`: leave the agent's own cases out. */
+  readonly withoutAgentEvals?: boolean;
+  /** `--evals-version`: the version of the agent's own evals to run. */
+  readonly evalsVersion?: string;
   readonly vault?: readonly string[];
   readonly ablation?: string;
   readonly case?: string;
@@ -140,8 +148,8 @@ export type EvalRunSubjectTarget =
       readonly compared: string;
       /** The references of the plugins whose cases run; empty for the default. */
       readonly casesFrom: readonly string[];
-      /** The Evals whose cases run on the agent, each at a version or its current one. */
-      readonly evals: readonly EvalTarget[];
+      /** Whether the agent's own cases (its evals) run, and at which version. */
+      readonly agentEvals: AgentEvalsChoice;
     }
   | { readonly kind: "plugin"; readonly plugin: PluginTarget };
 
@@ -161,29 +169,30 @@ export interface PluginTarget {
   readonly digest: string;
 }
 
-/** An Eval as `--eval` names it: by id or name, and optionally a version. */
-export interface EvalTarget {
-  /** The Eval reference, without the version. */
-  readonly ref: string;
-  /** A digest or a tag; empty for the current version. */
-  readonly version: string;
-}
+/**
+ * Whether the agent's own cases run: by default, when it has evals, at
+ * their current version; `without`, never; `version`, at that tag or
+ * digest, named as a case source.
+ */
+export type AgentEvalsChoice =
+  | { readonly kind: "default" }
+  | { readonly kind: "without" }
+  | { readonly kind: "version"; readonly version: string };
 
-/** Reads `<eval>[@<digest|tag>]`. */
-export function parseEvalTarget(raw: string): EvalTarget {
-  const trimmed = raw.trim();
-  const at = trimmed.lastIndexOf("@");
-  const ref = at < 0 ? trimmed : trimmed.slice(0, at);
-  const version = at < 0 ? "" : trimmed.slice(at + 1);
-  if (ref === "" || ref.length > MAX_REFERENCE) {
-    throw invalid("--eval names an Eval of the agent's organization, as in --eval variance-reporter-evals");
+/** Reads `--without-agent-evals` and `--evals-version`, which cannot be given together. */
+function agentEvalsChoiceOf(flags: EvalRunFlags): AgentEvalsChoice {
+  const without = flags.withoutAgentEvals === true;
+  if (flags.evalsVersion === undefined) return without ? { kind: "without" } : { kind: "default" };
+  if (without) {
+    throw invalid("--evals-version runs the agent's own cases at a version, and --without-agent-evals leaves them out: give one");
   }
-  if (at >= 0 && (version === "" || version.length > MAX_NAME || /\s/.test(version))) {
+  const version = flags.evalsVersion.trim();
+  if (version === "" || version.length > MAX_NAME || /\s/.test(version)) {
     throw invalid(
-      `'${version}' is not an Eval version: a version is a digest or a tag \`stigmer get eval ${ref}\` shows`,
+      `'${flags.evalsVersion}' is not a version of the agent's evals: a version is a digest or a tag \`stigmer get eval --agent <agent>\` shows`,
     );
   }
-  return { ref, version };
+  return { kind: "version", version };
 }
 
 /** Reads `<plugin>[@digest]`. */
@@ -228,7 +237,6 @@ export function readEvalRunOptions(flags: EvalRunFlags): EvalRunOptions {
 /** What the eval run is about, from `--agent`, `--plugin` and `--cases-from` (the module header). */
 function subjectOf(flags: EvalRunFlags): EvalRunSubjectTarget {
   const casesFrom = (flags.casesFrom ?? []).map((ref) => ref.trim());
-  const evalFlags = flags.eval ?? [];
   if (flags.agent === undefined) {
     if (flags.plugin === undefined) {
       throw invalid(
@@ -238,8 +246,9 @@ function subjectOf(flags: EvalRunFlags): EvalRunSubjectTarget {
     if (casesFrom.length > 0) {
       throw invalid("--cases-from chooses whose cases run on an agent: --plugin alone runs that plugin's own cases");
     }
-    if (evalFlags.length > 0) {
-      throw invalid("--eval runs an Eval's cases on an agent: name one with --agent, as in `stigmer eval run --agent variance-reporter --eval variance-reporter-evals`");
+    if (flags.withoutAgentEvals === true || flags.evalsVersion !== undefined) {
+      const flag = flags.evalsVersion !== undefined ? "--evals-version" : "--without-agent-evals";
+      throw invalid(`${flag} chooses an agent's own cases: name the agent with --agent, as in \`stigmer eval run --agent variance-reporter ${flag === "--evals-version" ? "--evals-version stable" : "--plugin payroll --without-agent-evals"}\``);
     }
     return { kind: "plugin", plugin: parsePluginTarget(flags.plugin) };
   }
@@ -253,27 +262,19 @@ function subjectOf(flags: EvalRunFlags): EvalRunSubjectTarget {
   if (compared === undefined && flags.ablation !== undefined) {
     throw invalid("--ablation compares each case with and without the plugin --plugin names; name one, or drop --ablation");
   }
-  const evals = dedupeEvals(evalFlags.map(parseEvalTarget));
-  if (casesFrom.length + evals.length > MAX_CASE_SOURCES) {
-    throw invalid(`--cases-from and --eval may be given at most ${MAX_CASE_SOURCES} times together`);
+  const agentEvals = agentEvalsChoiceOf(flags);
+  const plugins = [...new Set(casesFrom)];
+  // The agent's own evals take a place beside the plugins unless they are left out.
+  const maxPlugins = agentEvals.kind === "without" ? MAX_CASE_SOURCES : MAX_CASE_SOURCES - 1;
+  if (plugins.length > maxPlugins) {
+    throw invalid(`--cases-from may name at most ${maxPlugins} plugins${agentEvals.kind === "without" ? "" : " beside the agent's own evals"}`);
   }
   for (const ref of casesFrom) {
     if (ref === "" || ref.length > MAX_REFERENCE) {
       throw invalid("--cases-from names a plugin the agent attaches or the one compared, as in --cases-from thermos");
     }
   }
-  return { kind: "agent", agent, compared: compared?.ref ?? "", casesFrom: [...new Set(casesFrom)], evals };
-}
-
-/** Each Eval at each version once, in the order given. */
-function dedupeEvals(evals: readonly EvalTarget[]): EvalTarget[] {
-  const seen = new Set<string>();
-  return evals.filter((target) => {
-    const key = `${target.ref}@${target.version}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  return { kind: "agent", agent, compared: compared?.ref ?? "", casesFrom: plugins, agentEvals };
 }
 
 /** Checks every option but the subject and the ablation, and fills the defaults. */

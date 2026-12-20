@@ -25,11 +25,12 @@
 // each case ran with and without), and the target, so two versions'
 // outputs read side by side. A plugin none of whose cases ran (not
 // selected, or no cases at the version a try loads) is a block of its own
-// heading and its reason. An Eval whose cases ran on the agent follows the
-// plugins, one block of its own per target, headed `eval <slug>@<digest>`.
-// On an eval run about an agent a progress line names its case as
-// `<plugin>/<case>` or `<eval>/<case>`, since two sources may each have a
-// case of one name; about a plugin, by its name alone, as the format does.
+// heading and its reason. The agent's own cases (its evals), when they
+// ran, follow the plugins, one block of their own per target, headed
+// `this agent's cases@<digest>`. On an eval run about an agent a progress
+// line names its case as `<plugin>/<case>`, or `evals/<case>` for one of
+// the agent's own, since two sources may each have a case of one name;
+// about a plugin, by its name alone, as the format does.
 //
 // The exit code is the format's: 0 when every case that ran reached the
 // threshold and every case file loaded; 1 for a case below it, a load
@@ -353,7 +354,7 @@ export function isSettled(evaluation: { readonly status?: Pick<EvalProgress, "ph
   }
 }
 
-/** One source of an eval run's cases as the report shows it: a plugin, or an Eval. */
+/** One source of an eval run's cases as the report shows it: a plugin, or the agent's own evals. */
 interface CaseGroup {
   readonly heading: string;
   readonly notRunReason: string;
@@ -362,10 +363,11 @@ interface CaseGroup {
 }
 
 /**
- * The plugins of the eval run, in its order, then its Evals: each headed
- * by its slug and short version (a plugin marked `compared` on an eval run
- * about an agent, an Eval as `eval <slug>`), its cases named
- * `<source>/<case>` on an eval run about an agent and keyed by its id.
+ * The plugins of the eval run, in its order, then the agent's own cases:
+ * each headed by its name and short version (a plugin by its slug, marked
+ * `compared` on an eval run about an agent; the agent's own as `this
+ * agent's cases`), its cases named `<plugin>/<case>` or `evals/<case>` on
+ * an eval run about an agent and keyed by its id.
  */
 function groupsOf(evalRun: EvalRun): CaseGroup[] {
   const onAgent = isAboutAgent(evalRun);
@@ -376,13 +378,16 @@ function groupsOf(evalRun: EvalRun): CaseGroup[] {
     scope: { key: `${plugin.pluginId}|`, name: onAgent ? `${oneLine(plugin.pluginSlug)}/` : "" },
   }));
   const evals = (evalRun.status?.evals ?? []).map((evalBlock) => ({
-    heading: `eval ${headingOf(oneLine(evalBlock.evalSlug), evalBlock.evalDigest)}`,
+    heading: headingOf(AGENT_CASES, evalBlock.evalDigest),
     notRunReason: evalBlock.notRunReason,
     cases: evalBlock.cases,
-    scope: { key: `${evalBlock.evalId}|`, name: `${oneLine(evalBlock.evalSlug)}/` },
+    scope: { key: `${evalBlock.evalId}|`, name: "evals/" },
   }));
   return [...plugins, ...evals];
 }
+
+/** What the report calls the agent's own cases, its evals. */
+const AGENT_CASES = "this agent's cases";
 
 /** Whether the eval run is about an agent. */
 function isAboutAgent(evalRun: EvalRun): boolean {

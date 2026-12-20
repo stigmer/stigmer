@@ -12,43 +12,33 @@ public interface ListEvalVersionsInputOrBuilder extends
 
   /**
    * <pre>
-   * Organization that owns the eval.
+   * The agent whose evals' history to list, by id or by organization and
+   * slug.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 5 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return Whether the agent field is set.
    */
-  java.lang.String getOrg();
+  boolean hasAgent();
   /**
    * <pre>
-   * Organization that owns the eval.
+   * The agent whose evals' history to list, by id or by organization and
+   * slug.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 5 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return The agent.
    */
-  com.google.protobuf.ByteString
-      getOrgBytes();
-
+  ai.stigmer.commons.apiresource.ApiResourceReference getAgent();
   /**
    * <pre>
-   * Eval slug (unique within the organization).
+   * The agent whose evals' history to list, by id or by organization and
+   * slug.
    * </pre>
    *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The slug.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 5 [json_name = "agent", (.buf.validate.field) = { ... }</code>
    */
-  java.lang.String getSlug();
-  /**
-   * <pre>
-   * Eval slug (unique within the organization).
-   * </pre>
-   *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for slug.
-   */
-  com.google.protobuf.ByteString
-      getSlugBytes();
+  ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getAgentOrBuilder();
 
   /**
    * <pre>

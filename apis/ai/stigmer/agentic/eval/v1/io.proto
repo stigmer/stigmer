@@ -2,8 +2,7 @@ syntax = "proto3";
 
 package ai.stigmer.agentic.eval.v1;
 
-import "ai/stigmer/agentic/eval/v1/api.proto";
-import "ai/stigmer/commons/apiresource/enum.proto";
+import "ai/stigmer/commons/apiresource/field_options.proto";
 import "ai/stigmer/commons/apiresource/io.proto";
 import "ai/stigmer/commons/apiresource/status.proto";
 import "buf/validate/validate.proto";
@@ -14,16 +13,20 @@ message EvalId {
   string value = 1 [(buf.validate.field).required = true];
 }
 
-// PushEvalRequest stores an evals/ folder as an eval's new version.
-// Creates the eval if no eval of the organization has the slug, or adds a
-// version to the one that has it; pushing the folder the eval already holds
-// changes nothing.
+// PushEvalRequest stores an evals/ folder as an agent's evals, replacing
+// every case they held: a new version. It makes the agent's evals when it
+// has none yet; pushing the folder its evals already hold changes nothing.
 //
 // The folder travels as a ZIP archive, one of two ways (exactly one must
 // be set):
 // - artifact: inline ZIP bytes, bounded by the gRPC message-size cap (10MB).
 // - artifact_upload_ref: a reference to bytes staged via
 //   createArtifactUploadUrl() + HTTP PUT, for archives above the cap.
+//
+// A push names the version it was prepared against (replaces), so a case
+// someone added after that version is never overwritten unseen: a push
+// whose replaces is not the current version is refused, naming the
+// current one, unless it says force.
 //
 // @internal
 // The cases are read by the backend from the archive with
@@ -37,24 +40,14 @@ message PushEvalRequest {
     expression: "(this.artifact.size() > 0) != (this.artifact_upload_ref != '')"
   };
 
-  // Organization the eval belongs to.
-  string org = 1 [(buf.validate.field).required = true];
+  reserved 1, 2, 3, 6;
+  reserved "org", "slug", "name", "visibility";
 
-  // The eval's slug, unique within the organization: the eval this push
-  // creates or adds a version to.
-  //
-  // A slug an eval of the organization was renamed away from in the last 30
-  // days is refused with SLUG_RENAMED: push to its new slug.
-  string slug = 2 [
+  // The agent whose evals these are, by id or by organization and slug.
+  ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [
     (buf.validate.field).required = true,
-    (buf.validate.field).string.min_len = 2,
-    (buf.validate.field).string.max_len = 63,
-    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*[a-z0-9]$"
+    (ai.stigmer.commons.apiresource.reference_kind) = agent
   ];
-
-  // The eval's display name. Empty keeps the stored one, or is the slug when
-  // the push creates the eval.
-  string name = 3 [(buf.validate.field).string.max_len = 200];
 
   // The folder as a ZIP archive, its case directories, mocks/ and any
   // shared files at the archive root.
@@ -67,38 +60,40 @@ message PushEvalRequest {
   // Mutually exclusive with artifact (see the message comment).
   string artifact_upload_ref = 5;
 
-  // Visibility for the eval: the whole organization or its owner alone.
-  // Unspecified keeps the stored level, or is the organization when the push
-  // creates the eval.
-  ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [(buf.validate.field).enum.defined_only = true];
-
   // Optional human-readable message describing this version, such as the
   // commit it was pushed from, kept in metadata.version.message for the
   // version history.
   string message = 7;
 
   // Optional tag to move to this version, such as "stable". A push with a
-  // tag onto the folder the eval already holds moves the tag and adds no
+  // tag onto the folder the evals already hold moves the tag and adds no
   // version. "latest" is refused: it always names the current version.
   string tag = 8 [
     (buf.validate.field).string.pattern = "^$|^[a-zA-Z0-9._-]+$",
     (buf.validate.field).string.max_len = 128,
     (buf.validate.field).string.not_in = "latest"
   ];
+
+  // The digest of the version this push was prepared against, as
+  // status.digest gave it; empty when the agent had no evals. A push whose
+  // replaces is not the current version is refused with
+  // FAILED_PRECONDITION naming the current one, unless force is set.
+  string replaces = 10 [(buf.validate.field).string.pattern = "^$|^[a-f0-9]{64}$"];
+
+  // Push over whatever version is current, ignoring replaces.
+  bool force = 11;
 }
 
 // CreateEvalArtifactUploadUrlRequest asks the server to mint a staging
 // slot for an eval archive too large to travel inline.
 message CreateEvalArtifactUploadUrlRequest {
-  // Organization the eval belongs to.
-  string org = 1 [(buf.validate.field).required = true];
+  reserved 1, 2;
+  reserved "org", "slug";
 
-  // The slug the push will name: minting asks exactly what that push asks.
-  string slug = 2 [
+  // The agent the push will name: minting asks exactly what that push asks.
+  ai.stigmer.commons.apiresource.ApiResourceReference agent = 4 [
     (buf.validate.field).required = true,
-    (buf.validate.field).string.min_len = 2,
-    (buf.validate.field).string.max_len = 63,
-    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*[a-z0-9]$"
+    (ai.stigmer.commons.apiresource.reference_kind) = agent
   ];
 
   // Declared size of the archive in bytes; an over-limit declaration is
@@ -119,6 +114,19 @@ message EvalArtifactUploadUrl {
 
   // Time-to-live for the upload URL in seconds.
   int32 ttl_seconds = 3;
+}
+
+// AgentEvalsRef names an agent's evals at a version.
+message AgentEvalsRef {
+  // The agent, by id or by organization and slug.
+  ai.stigmer.commons.apiresource.ApiResourceReference agent = 1 [
+    (buf.validate.field).required = true,
+    (ai.stigmer.commons.apiresource.reference_kind) = agent
+  ];
+
+  // The version: a tag such as "stable", a digest (64 hex characters), or
+  // empty or "latest" for the current one.
+  string version = 2 [(buf.validate.field).string.max_len = 128];
 }
 
 // EvalArchive is one version of an eval as the ZIP archive it was pushed
@@ -187,19 +195,18 @@ message EvalCaseArchive {
 }
 
 // AddEvalCaseFromRunRequest asks for a run's turn built as a case (as
-// buildCaseFromRun builds it) and added to an eval as a new version.
+// buildCaseFromRun builds it) and added to the evals of the agent the run's
+// conversation ran, as a new version. The agent's evals are made when this
+// is their first case.
 message AddEvalCaseFromRunRequest {
+  reserved 2;
+  reserved "eval";
+
   // The run whose turn becomes the case. It must have ended.
   string run_id = 1 [(buf.validate.field).required = true];
 
-  // The eval to add the case to, by slug or id; its organization must be
-  // the run's. Its version is ignored: the case joins the current one. A
-  // slug the organization holds no eval under makes that eval, holding
-  // the case alone.
-  ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [(buf.validate.field).required = true];
-
   // The case's directory name. Empty suggests one from the conversation's
-  // title, else from the request. A name the eval already holds is refused.
+  // title, else from the request. A name the evals already hold is refused.
   string case_name = 3 [
     (buf.validate.field).string.max_len = 63,
     (buf.validate.field).string.pattern = "^$|^[a-z0-9][a-z0-9._-]*$"
@@ -233,6 +240,26 @@ message AddEvalCaseFromRunRequest {
   ];
 }
 
+// RemoveEvalCaseRequest asks for one case taken out of an agent's evals,
+// as a new version holding every other case.
+message RemoveEvalCaseRequest {
+  // The agent whose evals hold the case, by id or by organization and slug.
+  ai.stigmer.commons.apiresource.ApiResourceReference agent = 1 [
+    (buf.validate.field).required = true,
+    (ai.stigmer.commons.apiresource.reference_kind) = agent
+  ];
+
+  // The case's directory name, as status.cases lists it.
+  string case_name = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.max_len = 63,
+    (buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9._-]*$"
+  ];
+
+  // The new version's message. Empty is "remove case <name>".
+  string message = 3;
+}
+
 // EvalArchiveDownloadUrl is a URL to download one version of an eval over
 // HTTP.
 //
@@ -256,13 +283,17 @@ message EvalArchiveDownloadUrl {
   string digest = 4;
 }
 
-// ListEvalVersionsInput requests the version history of an eval.
+// ListEvalVersionsInput requests the version history of an agent's evals.
 message ListEvalVersionsInput {
-  // Organization that owns the eval.
-  string org = 1 [(buf.validate.field).required = true];
+  reserved 1, 2;
+  reserved "org", "slug";
 
-  // Eval slug (unique within the organization).
-  string slug = 2 [(buf.validate.field).required = true];
+  // The agent whose evals' history to list, by id or by organization and
+  // slug.
+  ai.stigmer.commons.apiresource.ApiResourceReference agent = 5 [
+    (buf.validate.field).required = true,
+    (ai.stigmer.commons.apiresource.reference_kind) = agent
+  ];
 
   // The previous response's next_page_token, to continue that list; every
   // other field must equal that request's, or the call is refused.
@@ -304,35 +335,6 @@ message ListEvalVersionsResponse {
   string next_page_token = 2;
 }
 
-// Input for listing an organization's evals, newest first.
-message ListEvalsRequest {
-  // Organization whose evals to list, by id or slug.
-  string org = 1 [(buf.validate.field).string.min_len = 1];
-
-  // The most entries to return: 0 asks for the default page of 50, and a
-  // size above 100 is read as 100.
-  int32 page_size = 2 [(buf.validate.field).int32.gte = 0];
-
-  // The previous response's next_page_token, to continue that list; every
-  // other field must equal that request's, or the call is refused.
-  string page_token = 3 [(buf.validate.field).string.max_len = 1024];
-
-  // Only resources carrying every label given, each matched exactly (AND).
-  // A selective filter may answer short pages, even empty ones, that still
-  // carry a token.
-  map<string, string> labels = 4;
-}
-
-// One page of an organization's evals.
-message EvalList {
-  // The evals in this page, newest first.
-  repeated Eval entries = 1;
-
-  // Set when more entries may follow: pass it as page_token to continue.
-  // A page may be short, even empty, and still carry a token.
-  string next_page_token = 2;
-}
-
 // ListEvalCasesBySessionRequest names the conversation whose answers'
 // eval cases to list.
 message ListEvalCasesBySessionRequest {
@@ -349,11 +351,14 @@ message EvalCaseSourceList {
 
 // SessionEvalCase is one eval case made from an answer in a conversation.
 message SessionEvalCase {
-  // The eval that holds the case: its ID and slug.
-  string eval_id = 1;
-  string eval_slug = 2;
+  reserved 2;
+  reserved "eval_slug";
 
-  // The case's name in that eval.
+  // ID of the evals that hold the case: those of the agent the
+  // conversation ran.
+  string eval_id = 1;
+
+  // The case's name in those evals.
   string case_name = 3;
 
   // The run whose turn became the case: the answer it was made from.
@@ -369,7 +374,8 @@ message SessionEvalCase {
   // @internal
   // Read from one page of the agent's eval runs, newest first: the first
   // whose status.evals names this eval with this case, or, while pending
-  // (before its status names any eval), whose spec.cases name the eval and
-  // whose case_glob takes the case.
+  // (before its status names any eval), one that runs the agent's evals
+  // (spec.cases names them, or is empty) and whose case_glob takes the
+  // case.
   string latest_eval_run_id = 6;
 }

@@ -8,7 +8,7 @@ from ._channel import ChannelClient, ChannelInput, WebChannelConfigInput, WebCha
 from ._channelapp import ChannelAppClient, ChannelAppInput, SlackChannelAppConfigInput, WhatsAppChannelAppConfigInput
 from ._environment import EnvironmentClient, EnvironmentInput, EnvironmentNetworkingInput, EnvironmentPackagesInput
 from ._eval import EvalClient, EvalInput
-from ._evalrun import EvalRunClient, EvalRunInput, EvalRunCaseSourceInput, EvalRunTargetInput
+from ._evalrun import EvalRunClient, EvalRunInput, EvalRunCaseSourceInput, AgentEvalsCaseSourceInput, EvalRunTargetInput
 from ._federationissuer import FederationIssuerClient, FederationIssuerInput
 from ._file import FileClient, FileInput
 from ._grant import GrantClient, GrantInput, ApiResourceRefInput
@@ -77,6 +77,7 @@ __all__ = [
     "EvalRunClient",
     "EvalRunInput",
     "EvalRunCaseSourceInput",
+    "AgentEvalsCaseSourceInput",
     "EvalRunTargetInput",
     "FederationIssuerClient",
     "FederationIssuerInput",

@@ -5,10 +5,10 @@
  * eval's version, records no archive, cannot be fetched, holds no bytes or
  * serves bytes of another digest is refused with a sentence naming why. An
  * Eval's archive is read through the run's own door, under the run's
- * scoped credential, never via a plugin and never by the reference when
- * the door answers (stigmer#2364); inline when the door says the server
- * has no transfer lane (`FailedPrecondition`), by the reference at the
- * stamped digest; refused naming the Eval when the door or the read is (any
+ * scoped credential acquired once, never via a plugin (stigmer#2364): its
+ * link, or its inline read when the link says the server has no transfer
+ * lane (`FailedPrecondition`), from the same door under the same
+ * credential; refused naming the Eval when the door or the read is (any
  * other refusal of the door, `Unimplemented` included, never falls back),
  * when it holds no bytes, or when the bytes are another version's. The index
  * answers the root (`""`) with every file, an Eval's suite being its root.
@@ -22,7 +22,6 @@ import { EvalCaseContextSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/e
 import { buildZip } from "@stigmer/zip-structure/testing";
 import { describe, expect, it } from "vitest";
 import type { StigmerClient } from "../../../client/stigmer-client.js";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { mintedDownload } from "../../../__test-utils__/minted-download.js";
 import { caseArchiveOf, CaseArchiveError, fetchCaseArchive, joinCasePath } from "../case-archive.js";
 
@@ -85,80 +84,92 @@ const EVAL_ID = "evs_1";
 const evalContext = (digest = DIGEST) => create(EvalCaseContextSchema, { evalId: EVAL_ID, evalDigest: digest, caseDir: "fix" });
 
 /**
- * A client serving an Eval's reads, recording the references they named
- * and the door's asks; `getPlugin` is never asked. The door answers as
- * `door` says, by default as a server with no transfer lane.
+ * A client serving an Eval's reads through the run's door, recording each
+ * ask of its link and of its inline read and each credential acquired;
+ * `getPlugin` is never asked. The link answers as `door` says, by default
+ * as a server with no transfer lane.
  */
 function evalClient(fields: {
   door?: () => Promise<{ url: string; sizeBytes: bigint }>;
   inline?: () => Promise<{ artifact: Uint8Array }>;
-  refs?: Array<{ id: string; version: string; kind: number }>;
   doorAsks?: Array<[string, string | undefined]>;
+  inlineAsks?: Array<[string, string | undefined]>;
+  acquired?: string[];
 }): StigmerClient {
-  const record = (ref: { id: string; version: string; kind: number }) => fields.refs?.push({ id: ref.id, version: ref.version, kind: ref.kind });
   return {
     getPlugin: () => Promise.reject(new Error("an Eval's case reads no plugin")),
-    acquireScopedRunnerToken: ({ agentExecutionId }: { agentExecutionId: string }) =>
-      Promise.resolve(agentExecutionId === RUN_ID ? SCOPED : undefined),
+    acquireScopedRunnerToken: ({ agentExecutionId }: { agentExecutionId: string }) => {
+      fields.acquired?.push(agentExecutionId);
+      return Promise.resolve(agentExecutionId === RUN_ID ? SCOPED : undefined);
+    },
     getRunEvalCaseArchiveDownloadUrl: (runId: string, scopedToken?: string) => {
       fields.doorAsks?.push([runId, scopedToken]);
       return (fields.door ?? (() => Promise.reject(new ConnectError("no lane", Code.FailedPrecondition))))();
     },
-    downloadEval: (ref: { id: string; version: string; kind: number }) => {
-      record(ref);
+    getRunEvalCaseArchive: (runId: string, scopedToken?: string) => {
+      fields.inlineAsks?.push([runId, scopedToken]);
       return (fields.inline ?? (() => Promise.resolve({ artifact: ARCHIVE })))();
     },
   } as unknown as StigmerClient;
 }
 
 describe("fetchCaseArchive for an Eval's case", () => {
-  it("reads the case through the run's door under its scoped credential, never by the reference", async () => {
-    const refs: Array<{ id: string; version: string; kind: number }> = [];
+  it("reads the case through the run's door's link under its scoped credential", async () => {
     const doorAsks: Array<[string, string | undefined]> = [];
+    const inlineAsks: Array<[string, string | undefined]> = [];
     const client = evalClient({
       door: () => Promise.resolve(mintedDownload(ARCHIVE)),
-      refs,
       doorAsks,
+      inlineAsks,
     });
     const archive = await fetchCaseArchive(client, evalContext(), RUN_ID);
     expect(archive.text("evals/fix/case.yaml")).toBe("name: fix\n");
     expect(doorAsks).toEqual([[RUN_ID, SCOPED]]);
-    expect(refs).toEqual([]);
+    expect(inlineAsks).toEqual([]);
   });
 
-  it("reads it inline by the reference when the door says the server has no transfer lane", async () => {
-    const refs: Array<{ id: string; version: string; kind: number }> = [];
-    const client = evalClient({ door: () => Promise.reject(new ConnectError("no lane", Code.FailedPrecondition)), refs });
+  it("reads it inline from the same door, under the same credential acquired once, when the link says the server has no transfer lane", async () => {
+    const doorAsks: Array<[string, string | undefined]> = [];
+    const inlineAsks: Array<[string, string | undefined]> = [];
+    const acquired: string[] = [];
+    const client = evalClient({
+      door: () => Promise.reject(new ConnectError("no lane", Code.FailedPrecondition)),
+      doorAsks,
+      inlineAsks,
+      acquired,
+    });
     const archive = await fetchCaseArchive(client, evalContext(), RUN_ID);
     expect(archive.text("evals/fix/case.yaml")).toBe("name: fix\n");
-    expect(refs).toEqual([{ id: EVAL_ID, version: DIGEST, kind: ApiResourceKind.eval }]);
+    expect(doorAsks).toEqual([[RUN_ID, SCOPED]]);
+    expect(inlineAsks).toEqual([[RUN_ID, SCOPED]]);
+    expect(acquired).toEqual([RUN_ID]);
   });
 
   it("never falls back past the door's refusal", async () => {
-    const refs: Array<{ id: string; version: string; kind: number }> = [];
+    const inlineAsks: Array<[string, string | undefined]> = [];
     const client = evalClient({
       door: () => Promise.reject(new ConnectError("only the runner acting for this run may fetch its eval case", Code.PermissionDenied)),
-      refs,
+      inlineAsks,
     });
     const refused = fetchCaseArchive(client, evalContext(), RUN_ID);
     await expect(refused).rejects.toBeInstanceOf(CaseArchiveError);
     await expect(refused).rejects.toThrow(`eval ${EVAL_ID} could not be read ([permission_denied] only the runner acting for this run`);
-    expect(refs).toEqual([]);
+    expect(inlineAsks).toEqual([]);
   });
 
   it("never falls back past a door that answers Unimplemented", async () => {
-    const refs: Array<{ id: string; version: string; kind: number }> = [];
-    const client = evalClient({ door: () => Promise.reject(new ConnectError("no door", Code.Unimplemented)), refs });
+    const inlineAsks: Array<[string, string | undefined]> = [];
+    const client = evalClient({ door: () => Promise.reject(new ConnectError("no door", Code.Unimplemented)), inlineAsks });
     const refused = fetchCaseArchive(client, evalContext(), RUN_ID);
     await expect(refused).rejects.toThrow(`eval ${EVAL_ID} could not be read ([unimplemented] no door)`);
-    expect(refs).toEqual([]);
+    expect(inlineAsks).toEqual([]);
   });
 
   it.each([
     [
-      "the read is refused",
-      { inline: () => Promise.reject(new ConnectError("unauthorized to get eval", Code.PermissionDenied)) },
-      `eval ${EVAL_ID} could not be read ([permission_denied] unauthorized to get eval)`,
+      "the inline read is refused",
+      { inline: () => Promise.reject(new ConnectError("only the runner acting for this run may fetch its eval case", Code.PermissionDenied)) },
+      `eval ${EVAL_ID} could not be read ([permission_denied] only the runner acting for this run may fetch its eval case)`,
     ],
     ["the server holds no bytes", { inline: () => Promise.resolve({ artifact: new Uint8Array() }) }, `the server holds no archive for eval ${EVAL_ID}`],
     [
