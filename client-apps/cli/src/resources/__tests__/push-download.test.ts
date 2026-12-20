@@ -442,13 +442,13 @@ describe("the download handlers for a session and a File", () => {
     try {
       const outcome = await session.download(
         client,
-        { ref: "ses_conv", org: "acme", outputPath: "notes/today.md", outputDir: out },
+        { ref: "ses_conv", org: "acme", outputPath: "notes/today.md", outputDir: out, agent: "", version: "" },
         noProgress,
       );
       expect(outcome).toEqual({ total: 1, downloaded: 1, noOutputs: false });
       expect(readFileSync(join(out, "notes", "today.md"), "utf8")).toBe("notes");
       await expect(
-        session.download(client, { ref: "my-chat", org: "acme", outputPath: "", outputDir: out }, noProgress),
+        session.download(client, { ref: "my-chat", org: "acme", outputPath: "", outputDir: out, agent: "", version: "" }, noProgress),
       ).rejects.toThrow(new UsageError("invalid session ID: my-chat\n\nA conversation is named by its ID (e.g., ses_01abc123)"));
     } finally {
       rmSync(out, { recursive: true, force: true });
@@ -460,16 +460,16 @@ describe("the download handlers for a session and a File", () => {
     try {
       const outcome = await file.download(
         client,
-        { ref: "file_upload", org: "acme", outputPath: "", outputDir: out },
+        { ref: "file_upload", org: "acme", outputPath: "", outputDir: out, agent: "", version: "" },
         noProgress,
       );
       expect(outcome).toEqual({ total: 1, downloaded: 1, noOutputs: false });
       expect(readFileSync(join(out, "upload.csv"), "utf8")).toBe("a,b");
       await expect(
-        file.download(client, { ref: "file_upload", org: "acme", outputPath: "x.csv", outputDir: out }, noProgress),
+        file.download(client, { ref: "file_upload", org: "acme", outputPath: "x.csv", outputDir: out, agent: "", version: "" }, noProgress),
       ).rejects.toThrow(/--path picks among a run's or a session's outputs/);
       await expect(
-        file.download(client, { ref: "ledger", org: "acme", outputPath: "", outputDir: out }, noProgress),
+        file.download(client, { ref: "ledger", org: "acme", outputPath: "", outputDir: out, agent: "", version: "" }, noProgress),
       ).rejects.toThrow("a File is named by its ID (e.g., file_01abc123), not 'ledger'");
     } finally {
       rmSync(out, { recursive: true, force: true });

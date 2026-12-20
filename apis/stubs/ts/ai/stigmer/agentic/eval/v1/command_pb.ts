@@ -6,10 +6,8 @@ import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv1";
 import type { EvalSchema } from "./api_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_api } from "./api_pb.js";
-import type { AddEvalCaseFromRunRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, EvalIdSchema, PushEvalRequestSchema } from "./io_pb.js";
+import type { AddEvalCaseFromRunRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, PushEvalRequestSchema, RemoveEvalCaseRequestSchema } from "./io_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_io } from "./io_pb.js";
-import type { RenameInputSchema, UpdateVisibilityInputSchema } from "../../../commons/apiresource/io_pb.js";
-import { file_ai_stigmer_commons_apiresource_io } from "../../../commons/apiresource/io_pb.js";
 import { file_ai_stigmer_commons_apiresource_rpc_service_options } from "../../../commons/apiresource/rpc_service_options_pb.js";
 import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc/method_options_pb.js";
 
@@ -17,28 +15,32 @@ import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc
  * Describes the file ai/stigmer/agentic/eval/v1/command.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_command: GenFile = /*@__PURE__*/
-  fileDesc("CihhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9jb21tYW5kLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MTK5BgoVRXZhbENvbW1hbmRDb250cm9sbGVyElsKBHB1c2gSKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5QdXNoRXZhbFJlcXVlc3QaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEm8KDmFkZENhc2VGcm9tUnVuEjUuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQWRkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESkgEKF2NyZWF0ZUFydGlmYWN0VXBsb2FkVXJsEj4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBoxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxBcnRpZmFjdFVwbG9hZFVybCIE0LgYARKqAQoQdXBkYXRlVmlzaWJpbGl0eRI1LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5VcGRhdGVWaXNpYmlsaXR5SW5wdXQaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIj3CuBg5CDAQQiILcmVzb3VyY2VfaWQqJnVuYXV0aG9yaXplZCB0byB1cGRhdGUgZXZhbCB2aXNpYmlsaXR5EosBCgZyZW5hbWUSKy5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuUmVuYW1lSW5wdXQaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIjLCuBguCAMQQiILcmVzb3VyY2VfaWQqG3VuYXV0aG9yaXplZCB0byByZW5hbWUgZXZhbBJ8CgZkZWxldGUSIi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsSWQaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIizCuBgoCAMQQiIFdmFsdWUqG3VuYXV0aG9yaXplZCB0byBkZWxldGUgZXZhbBoEoP8rQmIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
+  fileDesc("CihhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9jb21tYW5kLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MTLpAwoVRXZhbENvbW1hbmRDb250cm9sbGVyElsKBHB1c2gSKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5QdXNoRXZhbFJlcXVlc3QaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEm8KDmFkZENhc2VGcm9tUnVuEjUuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQWRkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESZwoKcmVtb3ZlQ2FzZRIxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLlJlbW92ZUV2YWxDYXNlUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESkgEKF2NyZWF0ZUFydGlmYWN0VXBsb2FkVXJsEj4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBoxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxBcnRpZmFjdFVwbG9hZFVybCIE0LgYARoEoP8rQmIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
 
 /**
- * EvalCommandController handles write operations for evals.
+ * EvalCommandController handles write operations for an agent's evals:
+ * every agent keeps one set, made by its first push or case and deleted
+ * with the agent.
  *
  * @generated from service ai.stigmer.agentic.eval.v1.EvalCommandController
  */
 export const EvalCommandController: GenService<{
   /**
-   * Push an evals/ folder as an eval's new version.
-   * Creates the eval if the organization has none with the slug, or adds a
-   * version to the one it has; pushing the folder the eval already holds
-   * changes nothing, and with a new tag only moves the tag. The response's
-   * status lists the cases and what could not be read.
+   * Push an evals/ folder as an agent's evals, replacing every case they
+   * held: a new version. Makes the agent's evals when it has none; pushing
+   * the folder they already hold changes nothing, and with a new tag only
+   * moves the tag. The response's status lists the cases and what could
+   * not be read.
    *
    * Error Cases:
    *
    * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
    *   case in it loads; the error lists the problems
-   * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-   * - PERMISSION_DENIED: the caller may not create evals in the
-   *   organization, or may not edit the eval with this slug
+   * - NOT_FOUND: no such agent
+   * - FAILED_PRECONDITION: replaces is not the current version, with the
+   *   reason EVALS_CHANGED and metadata `current`, the current digest
+   *   (empty when the agent has none); push again from it, or with force
+   * - PERMISSION_DENIED: the caller may not edit the agent
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.push
    */
@@ -48,20 +50,19 @@ export const EvalCommandController: GenService<{
     output: typeof EvalSchema;
   },
   /**
-   * Add a case built from a run (as buildCaseFromRun builds it) to an
-   * eval, as a new version holding the current version's files and the
-   * case. An eval named by a slug the run's organization does not hold is
-   * made, holding the case alone, as a push of a new slug makes one.
+   * Add a case built from a run (as buildCaseFromRun builds it) to the
+   * evals of the agent the run's conversation ran, as a new version
+   * holding the current version's files and the case. Makes the agent's
+   * evals when this is their first case.
    *
    * Error Cases:
    *
-   * - NOT_FOUND: no such run, or no eval of that id
-   * - PERMISSION_DENIED: the caller may not view the run, may not edit
-   *   the eval, or may not create evals in the organization when the slug
-   *   names none
-   * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-   *   run's organization
-   * - ALREADY_EXISTS: the eval already holds a case of that name
+   * - NOT_FOUND: no such run, or its agent is gone
+   * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+   *   its agent
+   * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+   *   agent, or ran in another organization than the agent's
+   * - ALREADY_EXISTS: the evals already hold a case of that name
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.addCaseFromRun
    */
@@ -71,12 +72,31 @@ export const EvalCommandController: GenService<{
     output: typeof EvalSchema;
   },
   /**
+   * Remove one case from an agent's evals, as a new version holding every
+   * other case and file. Removing the last case leaves a version with no
+   * cases; the history is kept.
+   *
+   * Error Cases:
+   *
+   * - NOT_FOUND: no such agent, the agent has no evals (the reason
+   *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+   *   of that name
+   * - PERMISSION_DENIED: the caller may not edit the agent
+   *
+   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.removeCase
+   */
+  removeCase: {
+    methodKind: "unary";
+    input: typeof RemoveEvalCaseRequestSchema;
+    output: typeof EvalSchema;
+  },
+  /**
    * Mint a short-lived, single-use upload URL for staging an eval archive
    * that exceeds the gRPC message-size cap (10MB). Flow:
    *
-   * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+   * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
    * 2. HTTP PUT the ZIP bytes to url
-   * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+   * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
    *
    * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.createArtifactUploadUrl
    */
@@ -84,45 +104,6 @@ export const EvalCommandController: GenService<{
     methodKind: "unary";
     input: typeof CreateEvalArtifactUploadUrlRequestSchema;
     output: typeof EvalArtifactUploadUrlSchema;
-  },
-  /**
-   * Update the visibility of an eval: the whole organization, or its owner
-   * alone. Only modifies metadata.visibility.
-   *
-   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.updateVisibility
-   */
-  updateVisibility: {
-    methodKind: "unary";
-    input: typeof UpdateVisibilityInputSchema;
-    output: typeof EvalSchema;
-  },
-  /**
-   * Rename an eval: change its slug.
-   *
-   * The eval keeps its id, its versions and its grants, and every answer
-   * names it by the new slug. The old slug keeps leading to the eval for
-   * reading for 30 days, during which no other eval of the organization can
-   * take it and this one can take it back; then it is released. A push that
-   * names the old slug is refused with SLUG_RENAMED. A slug another eval
-   * holds is refused with ALREADY_EXISTS, and one another eval was recently
-   * renamed away from with SLUG_RESERVED.
-   *
-   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.rename
-   */
-  rename: {
-    methodKind: "unary";
-    input: typeof RenameInputSchema;
-    output: typeof EvalSchema;
-  },
-  /**
-   * Delete an eval and every version of it.
-   *
-   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.delete
-   */
-  delete: {
-    methodKind: "unary";
-    input: typeof EvalIdSchema;
-    output: typeof EvalSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_ai_stigmer_agentic_eval_v1_command, 0);

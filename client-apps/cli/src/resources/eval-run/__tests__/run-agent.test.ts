@@ -3,7 +3,11 @@
 // effects: the agent is resolved by slug in the organization, or by id,
 // and the eval run created in the agent's organization with the version,
 // the case sources and every option, and with no target when no model is
-// named; a compared plugin is read in the agent's organization and sent
+// named; the agent's own cases ride beside the plugins named unless
+// --without-agent-evals leaves them out, at the version --evals-version
+// names, and a run that leaves them out with no plugin named runs every
+// plugin the agent attaches at the eval run's version (or the compared
+// one), refusing an agent with none; a compared plugin is read in the agent's organization and sent
 // by id, its load findings printed, and the start line names it; each
 // finished try prints once, named by its plugin, while the command
 // follows the eval run; the report goes to stdout; `--json` writes the
@@ -54,7 +58,19 @@ function pending(): EvalRun {
 /** A server whose eval reads as each of `reads` in turn, then the last one forever. */
 function fakeServer(
   reads: EvalRun[],
-  opts: { agentError?: Error; pluginError?: Error; createError?: Error; failedReads?: boolean; cancelError?: Error } = {},
+  opts: {
+    agentError?: Error;
+    pluginError?: Error;
+    createError?: Error;
+    failedReads?: boolean;
+    cancelError?: Error;
+    /** Whether the agent keeps evals of its own; without, getByAgent answers NotFound. */
+    agentEvals?: boolean;
+    /** A fault reading the agent's evals, other than their absence. */
+    evalsError?: Error;
+    /** The plugins the agent attaches, as the agent read at a version lists them. */
+    attached?: { org: string; slug: string; id: string }[];
+  } = {},
 ) {
   const calls: string[] = [];
   const created: EvalRunInput[] = [];
@@ -66,10 +82,19 @@ function fakeServer(
         if (opts.agentError !== undefined) throw opts.agentError;
         return agent;
       },
-      getByReference: async (ref: { org: string; slug: string }) => {
-        calls.push(`agent.ref ${ref.org}/${ref.slug}`);
+      getByReference: async (ref: { org: string; slug: string; version?: string }) => {
+        calls.push(`agent.ref ${ref.org}/${ref.slug}${ref.version ? `@${ref.version}` : ""}`);
         if (opts.agentError !== undefined) throw opts.agentError;
+        if (ref.version) return create(AgentSchema, { metadata: agent.metadata, spec: { plugins: opts.attached ?? [] } });
         return agent;
+      },
+    },
+    eval: {
+      getByAgent: async (ref: { agent: { id: string } }) => {
+        calls.push(`eval.agent ${ref.agent.id}`);
+        if (opts.evalsError !== undefined) throw opts.evalsError;
+        if (opts.agentEvals !== true) throw new StigmerError("not-found", "the agent has no evals yet", Code.NotFound);
+        return {};
       },
     },
     plugin: {
@@ -222,7 +247,7 @@ describe("runEvalRun about an agent", () => {
       {
         agent: "support-desk@v3",
         casesFrom: ["refund-policy", "acme/tracker", "plg_01notes"],
-        eval: ["support-evals@stable", "evs_01kept"],
+        evalsVersion: "stable",
         runs: "2",
         tag: ["smoke"],
         allowTools: ["Skill", "Agent"],
@@ -242,8 +267,7 @@ describe("runEvalRun about an agent", () => {
         { plugin: { org: "org_acme", slug: "refund-policy" } },
         { plugin: { org: "acme", slug: "tracker" } },
         { plugin: { org: "", slug: "", id: "plg_01notes" } },
-        { eval: { org: "org_acme", slug: "support-evals", version: "stable" } },
-        { eval: { org: "", slug: "", id: "evs_01kept" } },
+        { agentEvals: { version: "stable" } },
       ],
       targets: [],
       runs: 2,
@@ -266,6 +290,61 @@ describe("runEvalRun about an agent", () => {
     expect(fake.out()).toContain("support-desk@0123456789ab · notes@abcdef333333\n  not run: not selected");
     expect(fake.out()).toContain("2 case(s) · 42s · $0.50");
     expect(fake.out()).toContain("tracker/needs-fixture: not run: plugins");
+  });
+
+  it("adds the agent's own cases beside the plugins named when it keeps evals, and leaves the server's default alone", async () => {
+    const kept = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true });
+    await run(kept.client, "acme", { casesFrom: ["refund-policy"], wait: false }, fakeIo().io);
+    expect(kept.calls).toEqual(["agent.ref acme/support-desk", "eval.agent agt_1", "create"]);
+    expect(kept.created[0]?.cases).toEqual([{ plugin: { org: "org_acme", slug: "refund-policy" } }, { agentEvals: {} }]);
+
+    const none = fakeServer([finishedEvalRunOnAgent()]);
+    await run(none.client, "acme", { casesFrom: ["refund-policy"], wait: false }, fakeIo().io);
+    expect(none.created[0]?.cases).toEqual([{ plugin: { org: "org_acme", slug: "refund-policy" } }]);
+
+    const defaults = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true });
+    await run(defaults.client, "acme", { wait: false }, fakeIo().io);
+    expect(defaults.calls).toEqual(["agent.ref acme/support-desk", "create"]);
+    expect(defaults.created[0]?.cases).toEqual([]);
+  });
+
+  it("leaves the agent's own cases out under --without-agent-evals, naming every plugin it attaches at the version run", async () => {
+    const attached = [{ org: "org_tools", slug: "refund-policy", id: "plg_refund" }];
+    const server = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true, attached });
+    await run(server.client, "acme", { agent: "support-desk@v3", withoutAgentEvals: true, wait: false }, fakeIo().io);
+    expect(server.calls).toEqual(["agent.ref acme/support-desk", "eval.agent agt_1", "agent.ref org_acme/support-desk@v3", "create"]);
+    expect(server.created[0]?.cases).toEqual([{ plugin: { org: "org_tools", slug: "refund-policy", id: "plg_refund" } }]);
+
+    const named = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true });
+    await run(named.client, "acme", { casesFrom: ["refund-policy"], withoutAgentEvals: true, wait: false }, fakeIo().io);
+    expect(named.calls).toEqual(["agent.ref acme/support-desk", "create"]);
+    expect(named.created[0]?.cases).toEqual([{ plugin: { org: "org_acme", slug: "refund-policy" } }]);
+
+    const nothing = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true, attached: [] });
+    await expect(run(nothing.client, "acme", { agent: "support-desk@v3", withoutAgentEvals: true }, fakeIo().io)).rejects.toThrow(
+      "--without-agent-evals leaves nothing to run",
+    );
+    expect(nothing.created).toEqual([]);
+  });
+
+  it("reads the agent as read under --without-agent-evals when no version is named, and says when it attaches nothing", async () => {
+    const server = fakeServer([finishedEvalRunOnAgent()], { agentEvals: true });
+    await expect(run(server.client, "acme", { withoutAgentEvals: true }, fakeIo().io)).rejects.toThrow("--without-agent-evals leaves nothing to run");
+    expect(server.calls).toEqual(["agent.ref acme/support-desk", "eval.agent agt_1"]);
+    expect(server.created).toEqual([]);
+  });
+
+  it("passes a fault reading the agent's evals through, creating nothing", async () => {
+    const server = fakeServer([finishedEvalRunOnAgent()], { evalsError: new StigmerError("unavailable", "connection refused", Code.Unavailable) });
+    await expect(run(server.client, "acme", { casesFrom: ["refund-policy"], wait: false }, fakeIo().io)).rejects.toThrow("connection refused");
+    expect(server.created).toEqual([]);
+  });
+
+  it("runs the agent's own cases alone at the version --evals-version names", async () => {
+    const server = fakeServer([finishedEvalRunOnAgent()]);
+    await run(server.client, "acme", { evalsVersion: "5e4444444444", wait: false }, fakeIo().io);
+    expect(server.calls).toEqual(["agent.ref acme/support-desk", "create"]);
+    expect(server.created[0]?.cases).toEqual([{ agentEvals: { version: "5e4444444444" } }]);
   });
 
   it("reads an agent given by id, and sends the named models as targets", async () => {

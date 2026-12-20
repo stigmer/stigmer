@@ -2,6 +2,7 @@
 
 package ai.stigmer.sdk.gen;
 
+import ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource;
 import ai.stigmer.agentic.evalrun.v1.EvalRun;
 import ai.stigmer.agentic.evalrun.v1.EvalRunAblation;
 import ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource;
@@ -222,18 +223,17 @@ public final class EvalRunInput {
     /** SDK input type for EvalRunCaseSource. */
     public static final class EvalRunCaseSourceInput {
         private final ResourceRef plugin;
-        private final ResourceRef eval;
+        private final AgentEvalsCaseSourceInput agentEvals;
 
         private EvalRunCaseSourceInput(Builder builder) {
             this.plugin = builder.plugin;
-            this.eval = builder.eval;
+            this.agentEvals = builder.agentEvals;
         }
 
         EvalRunCaseSource toProto() {
             EvalRunCaseSource.Builder builder = EvalRunCaseSource.newBuilder();
-            if (this.eval != null && this.eval.hasIdentifier()) {
-                builder.setEval(this.eval.toProto().toBuilder()
-                    .setKind(ApiResourceKind.eval).build());
+            if (this.agentEvals != null) {
+                builder.setAgentEvals(this.agentEvals.toProto());
             }
             if (this.plugin != null && this.plugin.hasIdentifier()) {
                 builder.setPlugin(this.plugin.toProto().toBuilder()
@@ -246,14 +246,43 @@ public final class EvalRunInput {
 
         public static final class Builder {
             private ResourceRef plugin;
-            private ResourceRef eval;
+            private AgentEvalsCaseSourceInput agentEvals;
 
             private Builder() {}
 
             public Builder plugin(ResourceRef plugin) { this.plugin = plugin; return this; }
-            public Builder eval(ResourceRef eval) { this.eval = eval; return this; }
+            public Builder agentEvals(AgentEvalsCaseSourceInput agentEvals) { this.agentEvals = agentEvals; return this; }
 
             public EvalRunCaseSourceInput build() { return new EvalRunCaseSourceInput(this); }
+        }
+    }
+
+    /** SDK input type for AgentEvalsCaseSource. */
+    public static final class AgentEvalsCaseSourceInput {
+        private final String version;
+
+        private AgentEvalsCaseSourceInput(Builder builder) {
+            this.version = builder.version;
+        }
+
+        AgentEvalsCaseSource toProto() {
+            AgentEvalsCaseSource.Builder builder = AgentEvalsCaseSource.newBuilder();
+            if (this.version != null) {
+                builder.setVersion(this.version);
+            }
+            return builder.build();
+        }
+
+        public static Builder builder() { return new Builder(); }
+
+        public static final class Builder {
+            private String version;
+
+            private Builder() {}
+
+            public Builder version(String version) { this.version = version; return this; }
+
+            public AgentEvalsCaseSourceInput build() { return new AgentEvalsCaseSourceInput(this); }
         }
     }
 

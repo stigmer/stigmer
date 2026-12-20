@@ -38,56 +38,43 @@ public final class CommandProto extends com.google.protobuf.GeneratedFile {
       "\n(ai/stigmer/agentic/eval/v1/command.pro" +
       "to\022\032ai.stigmer.agentic.eval.v1\032$ai/stigm" +
       "er/agentic/eval/v1/api.proto\032#ai/stigmer" +
-      "/agentic/eval/v1/io.proto\032\'ai/stigmer/co" +
-      "mmons/apiresource/io.proto\0328ai/stigmer/c" +
-      "ommons/apiresource/rpc_service_options.p" +
-      "roto\032+ai/stigmer/commons/rpc/method_opti" +
-      "ons.proto2\271\006\n\025EvalCommandController\022[\n\004p" +
-      "ush\022+.ai.stigmer.agentic.eval.v1.PushEva" +
-      "lRequest\032 .ai.stigmer.agentic.eval.v1.Ev" +
-      "al\"\004\320\270\030\001\022o\n\016addCaseFromRun\0225.ai.stigmer." +
-      "agentic.eval.v1.AddEvalCaseFromRunReques" +
-      "t\032 .ai.stigmer.agentic.eval.v1.Eval\"\004\320\270\030" +
-      "\001\022\222\001\n\027createArtifactUploadUrl\022>.ai.stigm" +
-      "er.agentic.eval.v1.CreateEvalArtifactUpl" +
-      "oadUrlRequest\0321.ai.stigmer.agentic.eval." +
-      "v1.EvalArtifactUploadUrl\"\004\320\270\030\001\022\252\001\n\020updat" +
-      "eVisibility\0225.ai.stigmer.commons.apireso" +
-      "urce.UpdateVisibilityInput\032 .ai.stigmer." +
-      "agentic.eval.v1.Eval\"=\302\270\0309\0100\020B\"\013resource" +
-      "_id*&unauthorized to update eval visibil" +
-      "ity\022\213\001\n\006rename\022+.ai.stigmer.commons.apir" +
-      "esource.RenameInput\032 .ai.stigmer.agentic" +
-      ".eval.v1.Eval\"2\302\270\030.\010\003\020B\"\013resource_id*\033un" +
-      "authorized to rename eval\022|\n\006delete\022\".ai" +
-      ".stigmer.agentic.eval.v1.EvalId\032 .ai.sti" +
-      "gmer.agentic.eval.v1.Eval\",\302\270\030(\010\003\020B\"\005val" +
-      "ue*\033unauthorized to delete eval\032\004\240\377+BB\235\001" +
-      "B\014CommandProtoP\001\242\002\004ASAE\252\002\032Ai.Stigmer.Age" +
-      "ntic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\Eval_\\" +
-      "V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMeta" +
-      "data\352\002\036Ai::Stigmer::Agentic::Eval::V1b\006p" +
-      "roto3"
+      "/agentic/eval/v1/io.proto\0328ai/stigmer/co" +
+      "mmons/apiresource/rpc_service_options.pr" +
+      "oto\032+ai/stigmer/commons/rpc/method_optio" +
+      "ns.proto2\351\003\n\025EvalCommandController\022[\n\004pu" +
+      "sh\022+.ai.stigmer.agentic.eval.v1.PushEval" +
+      "Request\032 .ai.stigmer.agentic.eval.v1.Eva" +
+      "l\"\004\320\270\030\001\022o\n\016addCaseFromRun\0225.ai.stigmer.a" +
+      "gentic.eval.v1.AddEvalCaseFromRunRequest" +
+      "\032 .ai.stigmer.agentic.eval.v1.Eval\"\004\320\270\030\001" +
+      "\022g\n\nremoveCase\0221.ai.stigmer.agentic.eval" +
+      ".v1.RemoveEvalCaseRequest\032 .ai.stigmer.a" +
+      "gentic.eval.v1.Eval\"\004\320\270\030\001\022\222\001\n\027createArti" +
+      "factUploadUrl\022>.ai.stigmer.agentic.eval." +
+      "v1.CreateEvalArtifactUploadUrlRequest\0321." +
+      "ai.stigmer.agentic.eval.v1.EvalArtifactU" +
+      "ploadUrl\"\004\320\270\030\001\032\004\240\377+BB\235\001B\014CommandProtoP\001\242" +
+      "\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312\002\033Ai" +
+      "\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigmer\\A" +
+      "gentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::Stigme" +
+      "r::Agentic::Eval::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor(),
           ai.stigmer.agentic.eval.v1.IoProto.getDescriptor(),
-          ai.stigmer.commons.apiresource.IoProto.getDescriptor(),
           ai.stigmer.commons.apiresource.RpcServiceOptionsProto.getDescriptor(),
           ai.stigmer.commons.rpc.MethodOptionsProto.getDescriptor(),
         });
     descriptor.resolveAllFeaturesImmutable();
     ai.stigmer.agentic.eval.v1.ApiProto.getDescriptor();
     ai.stigmer.agentic.eval.v1.IoProto.getDescriptor();
-    ai.stigmer.commons.apiresource.IoProto.getDescriptor();
     ai.stigmer.commons.apiresource.RpcServiceOptionsProto.getDescriptor();
     ai.stigmer.commons.rpc.MethodOptionsProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(ai.stigmer.commons.apiresource.RpcServiceOptionsProto.apiResourceKind);
-    registry.add(ai.stigmer.commons.rpc.MethodOptionsProto.config);
     registry.add(ai.stigmer.commons.rpc.MethodOptionsProto.isSkipAuthorization);
     com.google.protobuf.Descriptors.FileDescriptor
         .internalUpdateFileDescriptor(descriptor, registry);

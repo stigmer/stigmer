@@ -440,7 +440,7 @@ describe("what the scores open", () => {
     );
     const withEvals = {
       ...mock,
-      eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })), list: vi.fn().mockResolvedValue({ entries: [], nextPageToken: "" }) },
+      eval: { listCasesBySession: vi.fn(async () => ({ entries: [] })) },
       grant: { checkMyPermission: vi.fn().mockResolvedValue({ isAuthorized: true }) },
     };
     const asked = create(RunSchema, {

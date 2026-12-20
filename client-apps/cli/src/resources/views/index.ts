@@ -16,6 +16,7 @@ import { type OutputFormat, protoToJsonValue, shouldColorize, styler, terminalWi
 import { asObject, type RenderFieldsOptions, renderResource } from "../render.js";
 import { agentView } from "./agent.js";
 import { environmentView } from "./environment.js";
+import { evalView } from "./eval.js";
 import { organizationView } from "./organization.js";
 import { pluginView } from "./plugin.js";
 import { routineView } from "./routine.js";
@@ -34,19 +35,19 @@ export const VIEWS: ReadonlyMap<ApiResourceKind, KindView> = new Map([
   [ApiResourceKind.routine, routineView],
   [ApiResourceKind.environment, environmentView],
   [ApiResourceKind.plugin, pluginView],
+  [ApiResourceKind.eval, evalView],
 ]);
 
 /**
  * The kinds `get` serves through the generic field view, each by decision:
- * a configuration read mostly as YAML (vault, channel, channel app, eval,
- * API key) or a record read by id from another command's output
+ * a configuration read mostly as YAML (vault, channel, channel app, API
+ * key) or a record read by id from another command's output
  * (score, scoring rule, eval run, file).
  */
 export const GENERIC_VIEW_KINDS: ReadonlySet<ApiResourceKind> = new Set([
   ApiResourceKind.vault,
   ApiResourceKind.channel,
   ApiResourceKind.channel_app,
-  ApiResourceKind.eval,
   ApiResourceKind.api_key,
   ApiResourceKind.score,
   ApiResourceKind.scoring_rule,

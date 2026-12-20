@@ -180,7 +180,7 @@ async function createEvalRun(
       newAuthorizeResolvedTargetStep(deps.authorizer, resolveEvalRunCreateTargets),
     )
     .addStep(newLoadEvalRunSubjectStep(deps.store))
-    .addStep(newResolveEvalRunDefaultsStep(deps.store, deps.authorizer))
+    .addStep(newResolveEvalRunDefaultsStep(deps.store, deps.authorizer, deps.logger))
     .addStep(newRefuseUnofferedHarnessStep(evalRunHarnesses))
     .addStep(newValidateEvalRunTargetsStep(deps.modelCatalog))
     .addStep(newRefuseTargetsWithoutComputerStep(deps.store))

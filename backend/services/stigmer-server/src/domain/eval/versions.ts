@@ -2,8 +2,9 @@
  * Where an eval keeps its version: the archive's digest is the hash, the
  * push's tag the live tag, and a fetched older version reports the tag it
  * holds now (the audit column), the skill's discipline. One binding serves
- * getByReference, listVersions and the two downloads, so a download and a
- * read can never disagree about which version a reference names.
+ * getByAgent, listVersions, the two downloads and the runner's door, so a
+ * download and a read can never disagree about which version a reference
+ * names.
  *
  * A version entry carries no storage key: every download names the eval at
  * a version and asks can_view on it, so no key leaves the server.
@@ -44,7 +45,14 @@ export const evalVersionBinding: VersionHistoryBinding<
     evalResource.spec ??= create(EvalSpecSchema, {});
     evalResource.spec.tag = tag;
   },
-  input: (req) => req,
+  // The agent names the history; its reference, as given, is what a page
+  // token is bound to.
+  input: (req) => ({
+    org: req.agent?.org ?? "",
+    slug: req.agent?.id !== undefined && req.agent.id !== "" ? req.agent.id : (req.agent?.slug ?? ""),
+    pageToken: req.pageToken,
+    pageSize: req.pageSize,
+  }),
   mapEntry: (snapshot, isCurrent, tag) => {
     const entry = create(EvalVersionEntrySchema, { isCurrent, tag });
     if (snapshot.status !== undefined) {

@@ -29,7 +29,6 @@ import { SessionQueryController } from "@stigmer/apis/ai/stigmer/agentic/session
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
 import { PluginQueryController } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/query_pb";
-import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { GetRunEvalCaseArchiveInputSchema, RunEvalCaseController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/run_eval_case_pb";
 import type { EvalArchive, EvalArchiveDownloadUrl } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -188,7 +187,6 @@ export class StigmerClient {
   private readonly agentQuery: Client<typeof AgentQueryController>;
   private readonly skillQuery: Client<typeof SkillQueryController>;
   private readonly pluginQuery: Client<typeof PluginQueryController>;
-  private readonly evalQuery: Client<typeof EvalQueryController>;
   private readonly runEvalCase: Client<typeof RunEvalCaseController>;
   private readonly platformQuery: Client<typeof PlatformQueryController>;
   private readonly channelMessageQuery: Client<typeof ChannelMessageQueryController>;
@@ -286,7 +284,6 @@ export class StigmerClient {
     this.agentQuery = createClient(AgentQueryController, this.transport);
     this.skillQuery = createClient(SkillQueryController, this.transport);
     this.pluginQuery = createClient(PluginQueryController, this.transport);
-    this.evalQuery = createClient(EvalQueryController, this.transport);
     this.runEvalCase = createClient(RunEvalCaseController, this.transport);
     this.platformQuery = createClient(PlatformQueryController, this.transport);
     this.channelMessageQuery = createClient(ChannelMessageQueryController, this.transport);
@@ -776,9 +773,16 @@ export class StigmerClient {
     );
   }
 
-  /** One version of an Eval's archive inline, after the same can_view; capped by the gRPC message limit. */
-  async downloadEval(ref: ApiResourceReference): Promise<EvalArchive> {
-    return this.evalQuery.download(ref);
+  /**
+   * The same archive inline, through the same door under the same gate:
+   * for a server with no transfer lane, where the URL's mint answers
+   * FAILED_PRECONDITION. Capped by the gRPC message limit.
+   */
+  async getRunEvalCaseArchive(runId: string, scopedToken?: string): Promise<EvalArchive> {
+    return this.runEvalCase.getArchive(
+      create(GetRunEvalCaseArchiveInputSchema, { runId }),
+      scopedToken ? { headers: { authorization: `Bearer ${scopedToken}` } } : undefined,
+    );
   }
 
   async getAgentByReference(ref: ApiResourceReference): Promise<Agent> {

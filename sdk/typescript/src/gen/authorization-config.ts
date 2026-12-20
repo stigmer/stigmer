@@ -26,7 +26,6 @@ export const GRANTABLE_ROLES: ReadonlyMap<ApiResourceKind, readonly IamRole[]> =
   [ApiResourceKind.routine, [IamRole.participant, IamRole.viewer]],
   [ApiResourceKind.plugin, [IamRole.owner, IamRole.viewer]],
   [ApiResourceKind.vault, [IamRole.user]],
-  [ApiResourceKind.eval, [IamRole.owner, IamRole.viewer]],
   [ApiResourceKind.environment, [IamRole.owner, IamRole.viewer]],
   [ApiResourceKind.file, [IamRole.owner, IamRole.viewer]],
 ]);
@@ -48,7 +47,6 @@ export const TEAM_GRANTABLE_ROLES: ReadonlyMap<ApiResourceKind, readonly IamRole
   [ApiResourceKind.routine, [IamRole.participant, IamRole.viewer]],
   [ApiResourceKind.plugin, [IamRole.viewer]],
   [ApiResourceKind.vault, [IamRole.user]],
-  [ApiResourceKind.eval, [IamRole.viewer]],
   [ApiResourceKind.environment, [IamRole.viewer]],
   [ApiResourceKind.file, [IamRole.viewer]],
 ]);
@@ -108,10 +106,6 @@ export const ROLE_DESCRIPTIONS: ReadonlyMap<ApiResourceKind, ReadonlyMap<IamRole
   ])],
   [ApiResourceKind.vault, new Map<IamRole, string>([
     [IamRole.user, "Use this vault's logins and secrets in their runs"],
-  ])],
-  [ApiResourceKind.eval, new Map<IamRole, string>([
-    [IamRole.owner, "Everything, including pushing versions, deleting it and deciding who has access"],
-    [IamRole.viewer, "See its cases and download any version; cannot change it"],
   ])],
   [ApiResourceKind.environment, new Map<IamRole, string>([
     [IamRole.owner, "Everything, including deleting it and deciding who has access"],

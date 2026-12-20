@@ -145,7 +145,6 @@ import type { ReflectMessage } from "@bufbuild/protobuf/reflect";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ChannelAppSchema } from "@stigmer/apis/ai/stigmer/agentic/channelapp/v1/api_pb";
 import { EnvironmentSchema } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
-import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { SkillSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { VaultSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
@@ -234,17 +233,6 @@ export const REFERENCE_TARGET_KINDS: ReadonlyArray<ReferenceTargetKind> = [
     readByRun: true,
     label: "plugin(s)",
     listHint: "stigmer list plugins",
-    writerMust: undefined,
-  },
-  {
-    // An eval run names an Eval whose cases run on its agent; the server
-    // reads the Eval for its tries, after create asked can_view of the
-    // writer (domain/eval-run/steps.ts), so no floor applies.
-    kind: ApiResourceKind.eval,
-    schema: EvalSchema,
-    readByRun: false,
-    label: "eval(s)",
-    listHint: "stigmer list evals",
     writerMust: undefined,
   },
   {

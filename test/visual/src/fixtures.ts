@@ -59,7 +59,6 @@ import { ScoreSchema, type Score } from "@stigmer/apis/ai/stigmer/agentic/score/
 import { CriterionResult } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
 import { AgentQualityReportSchema, type AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import { ScoringRuleSchema, type ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
-import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
 
 /** The model registry document, as `/v1/proxy/model-registry` serves it. */
@@ -650,12 +649,6 @@ export const LEDGER_SCORING_RULE_NO_KEY: ScoringRule = create(ScoringRuleSchema,
     lastNotGradedReason: "the judge's model has no key in this organization",
   },
 });
-
-/** Two evals in the samples' organization a run's test case may join. */
-export const ORGANIZATION_EVALS: readonly Eval[] = [
-  create(EvalSchema, { metadata: { id: "evl_00000000000000000000000001", name: "invoice-rounding", slug: "invoice-rounding", org: samples.session().metadata?.org ?? "" } }),
-  create(EvalSchema, { metadata: { id: "evl_00000000000000000000000002", name: "month-end-close", slug: "month-end-close", org: samples.session().metadata?.org ?? "" } }),
-];
 
 /**
  * The server's refusal of a create whose name the organization already has,

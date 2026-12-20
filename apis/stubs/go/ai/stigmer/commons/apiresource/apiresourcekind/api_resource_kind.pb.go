@@ -260,8 +260,8 @@ const (
 	// One run of test cases on an agent, or on a plugin on the built-in
 	// assistant, optionally with and without a plugin.
 	ApiResourceKind_eval_run ApiResourceKind = 65
-	// A set of test cases for an agent: an evals/ folder in Claude Code's
-	// plugin-eval format, pushed whole.
+	// An agent's test cases: an evals/ folder in Claude Code's plugin-eval
+	// format, pushed whole. Every agent keeps one set, reached through it.
 	ApiResourceKind_eval ApiResourceKind = 66
 	// A named sandbox setup: the packages installed in every sandbox a
 	// conversation using it runs in, and the hosts it may reach.
@@ -548,7 +548,7 @@ const file_ai_stigmer_commons_apiresource_apiresourcekind_api_resource_kind_prot
 	"enterprise\x10\x03*A\n" +
 	"\x0fPlatformIdValue\x12!\n" +
 	"\x1dplatform_id_value_unspecified\x10\x00\x12\v\n" +
-	"\astigmer\x10\x01*\xe2!\n" +
+	"\astigmer\x10\x01*\xd8 \n" +
 	"\x0fApiResourceKind\x12\x1d\n" +
 	"\x19api_resource_kind_unknown\x10\x00\x12[\n" +
 	"\x14api_resource_version\x10\x01\x1aA\xaa\xff+=\b\x01\x10\x01\x1a\x12ApiResourceVersion\"\x14API Resource Version*\x03ver8\x01@\x02J\x04\b\x05\x10\x04\x120\n" +
@@ -589,8 +589,9 @@ const file_ai_stigmer_commons_apiresource_apiresourcekind_api_resource_kind_prot
 	"\x05agent\x12\x05agent\x1a\bagent_id\x12s\n" +
 	"\beval_run\x10A\x1ae\xaa\xff+a\b\x01\x10\x01\x1a\aEvalRun\"\bEval Run*\x03evr8\x01@\x01J?\b\x02\x10\x04\"\x1a\n" +
 	"\x05agent\x12\x05agent\x1a\bagent_id \x01\"\x1d\n" +
-	"\x06plugin\x12\x06plugin\x1a\tplugin_id \x01\x12\xd2\x01\n" +
-	"\x04eval\x10B\x1a\xc7\x01\xaa\xff+\xc2\x01\b\x01\x10\x01\x1a\x04Eval\"\x04Eval*\x03evs0\x018\x01@\x01J\xa4\x01\b\x02\x10\x01*\x04\x18\x01 \x01:\x02\x01\x04B\x01\x04JS\b\x01\x12OEverything, including pushing versions, deleting it and deciding who has accessJ<\b\x04\x128See its cases and download any version; cannot change it\x12\xe1\x01\n" +
+	"\x06plugin\x12\x06plugin\x1a\tplugin_id \x01\x12I\n" +
+	"\x04eval\x10B\x1a?\xaa\xff+;\b\x01\x10\x01\x1a\x04Eval\"\x04Eval*\x03evs0\x018\x01@\x01J\x1e\b\x02\x10\x04\"\x18\n" +
+	"\x05agent\x12\x05agent\x1a\bagent_id\x12\xe1\x01\n" +
 	"\venvironment\x10C\x1a\xcf\x01\xaa\xff+\xca\x01\b\x01\x10\x01\x1a\vEnvironment\"\vEnvironment*\x03env8\x01@\x01J\xa0\x01\b\x02\x10\x01*\x06\x10\x01\x18\x01 \x01:\x02\x01\x04B\x01\x04JA\b\x01\x12=Everything, including deleting it and deciding who has accessJH\b\x04\x12DUse it for a conversation and see what it contains; cannot change it\x12\xcf\x01\n" +
 	"\x04file\x10I\x1a\xc4\x01\xaa\xff+\xbf\x01\b\x01\x10\x01\x1a\x04File\"\x04File*\x04file8\x01@\x01J\xa2\x01\b\x02\x10\x01\" \n" +
 	"\asession\x12\asession \x01*\n" +

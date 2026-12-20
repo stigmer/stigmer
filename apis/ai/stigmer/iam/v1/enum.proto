@@ -218,14 +218,10 @@ enum IamPermission {
   // key mints with more than its account holds.
   can_mint_user_tokens = 57;
 
-  // Organization-level permission to create an eval: push an evals/ folder
-  // under a slug no eval of the organization holds. Whoever may create
-  // agents may create their tests.
-  //
-  // @internal
-  // A push onto an existing eval asks can_edit on that eval instead, as
-  // agent apply does; createArtifactUploadUrl asks what the push will.
-  can_create_eval = 58;
+  // Once the organization-level permission to create an eval. An agent's
+  // evals are made by whoever may edit the agent, so it is gone.
+  reserved 58;
+  reserved "can_create_eval";
 
   // Whether the caller may fire a routine: start a run of it now, with an
   // optional note. Its owner and the Participants the owner granted.

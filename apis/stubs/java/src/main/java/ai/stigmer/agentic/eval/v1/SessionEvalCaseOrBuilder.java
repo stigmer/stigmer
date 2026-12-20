@@ -12,7 +12,8 @@ public interface SessionEvalCaseOrBuilder extends
 
   /**
    * <pre>
-   * The eval that holds the case: its ID and slug.
+   * ID of the evals that hold the case: those of the agent the
+   * conversation ran.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -21,7 +22,8 @@ public interface SessionEvalCaseOrBuilder extends
   java.lang.String getEvalId();
   /**
    * <pre>
-   * The eval that holds the case: its ID and slug.
+   * ID of the evals that hold the case: those of the agent the
+   * conversation ran.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -31,20 +33,8 @@ public interface SessionEvalCaseOrBuilder extends
       getEvalIdBytes();
 
   /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The evalSlug.
-   */
-  java.lang.String getEvalSlug();
-  /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The bytes for evalSlug.
-   */
-  com.google.protobuf.ByteString
-      getEvalSlugBytes();
-
-  /**
    * <pre>
-   * The case's name in that eval.
+   * The case's name in those evals.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -53,7 +43,7 @@ public interface SessionEvalCaseOrBuilder extends
   java.lang.String getCaseName();
   /**
    * <pre>
-   * The case's name in that eval.
+   * The case's name in those evals.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName"];</code>

@@ -83,7 +83,7 @@ Every resource type has a typed client accessible as a property on the `Stigmer`
 | `channel`          | Web, Slack, and WhatsApp channels for Agents            |
 | `channelapp`       | Slack and WhatsApp apps that serve Channels             |
 | `environment`      | Sandbox packages and network settings                   |
-| `eval`             | Versioned sets of Agent test cases                      |
+| `eval`             | Each Agent's test cases, versioned                     |
 | `evalrun`          | Execute Agent test cases and read results               |
 | `federationIssuer` | Trusted issuers for federated sign-in                   |
 | `file`             | Upload Files, read metadata, and get download URLs      |

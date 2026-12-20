@@ -138,6 +138,7 @@ from ._gen._evalrun import (
     EvalRunClient,
     EvalRunInput,
     EvalRunCaseSourceInput,
+    AgentEvalsCaseSourceInput,
     EvalRunTargetInput,
 )
 from ._gen._federationissuer import FederationIssuerClient, FederationIssuerInput
@@ -234,6 +235,7 @@ __all__ += [
     "EvalRunClient",
     "EvalRunInput",
     "EvalRunCaseSourceInput",
+    "AgentEvalsCaseSourceInput",
     "EvalRunTargetInput",
     "FederationIssuerClient",
     "FederationIssuerInput",

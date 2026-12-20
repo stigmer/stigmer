@@ -57,6 +57,9 @@ It is `examples/quickstart.py`. Run `python quickstart.py`; it prints the agent'
 
 `send_and_wait` sends the message and waits for the agent's answer, reconnecting if the stream drops. A turn that waits for a person's approval returns with `phase` `"waiting"` and its `asks`; answer them with `client.sessions.confirm_tool_use` and call `client.wait_for_turn` with the outcome's `last_seq`.
 
+`wait_for_turn` returns the run's latest structured output in
+`turn.structured_output`, or `None` if the run produced none.
+
 ### On Stigmer Cloud
 
 Make two changes: connect with an API key, `StigmerClient(os.environ["STIGMER_API_KEY"])` (keys read `stk_…`), and use your own organization, `os.environ["STIGMER_ORG"]`, where the program says `"stigmer"`.
