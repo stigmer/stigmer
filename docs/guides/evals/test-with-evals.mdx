@@ -327,8 +327,9 @@ and deleting an Agent deletes its eval runs.
 
 ## Read the table
 
-The table is Claude Code's, with a `PASS^k` column, one block per plugin or eval
-and model, headed by its version:
+The table is Claude Code's, with a `PASS^k` column: one block per plugin and
+model, then one for the Agent's own cases, headed "this agent's cases", and each
+model, each headed by its version:
 
 ```text output="client-apps/cli/src/resources/eval-run/__tests__/__goldens__/docs-test-with-evals-report.txt"
 thermos@c0ffee123456 · stigmer/claude-sonnet-4-6
