@@ -45,8 +45,10 @@ public final class EnvironmentInput {
         if (this.packages != null) {
             spec.setPackages(this.packages.toProto());
         }
-        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder()
-            .setName(this.name);
+        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder();
+        if (this.name != null) {
+            metaBuilder.setName(this.name);
+        }
         if (this.org != null) {
             metaBuilder.setOrg(this.org);
         }
