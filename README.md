@@ -33,6 +33,7 @@ variance report as a file:
 brew install stigmer/tap/stigmer
 export ANTHROPIC_API_KEY=<your Anthropic API key>
 stigmer up
+mkdir -p stigmer-quickstart && cd ./stigmer-quickstart
 curl -fsSLO https://raw.githubusercontent.com/stigmer/stigmer/main/examples/variance-report/variance-reporter.yaml
 curl -fsSLO https://raw.githubusercontent.com/stigmer/stigmer/main/examples/variance-report/ledger.csv
 stigmer apply -f variance-reporter.yaml

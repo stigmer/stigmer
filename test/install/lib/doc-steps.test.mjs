@@ -46,6 +46,11 @@ test("a titled fence is written as the reader copies it, without the hidden setu
   ]);
 });
 
+test("a folder setup is parsed as one shell command", () => {
+  const line = "mkdir -p another-folder && cd another-folder";
+  assert.deepEqual(docSteps(fence("bash", [line])), [{ kind: "command", line }]);
+});
+
 test("the Stigmer Cloud tab is skipped, files and commands alike, and the tab beside it runs", () => {
   const mdx = [
     '<Tabs items={["On your machine", "Stigmer Cloud"]}>',
@@ -139,13 +144,21 @@ test("the path pages parse, run on the machine tab, and hand the harness its lin
   const quickstart = docSteps(page("quickstart"));
   assert.ok(quickstart.some((step) => step.kind === "command" && step.line === "stigmer up"));
   assert.ok(quickstart.some((step) => step.kind === "harness" && step.performs === "model-key"));
-  assert.ok(quickstart.some((step) => step.kind === "file" && step.path === "variance-reporter.yaml"));
   // The Cloud tab parses too: the first-hour journey runs it.
   const cloud = docSteps(page("quickstart"), { target: "Stigmer Cloud" });
   assert.ok(cloud.some((step) => step.kind === "command" && step.line === "stigmer auth login"));
   assert.ok(cloud.some((step) => step.kind === "harness" && step.performs === "org-context"));
   assert.ok(!cloud.some((step) => step.kind === "command" && step.line === "stigmer up"));
   assert.ok(cloud.some((step) => step.kind === "command" && step.line === "stigmer apply -f variance-reporter.yaml"));
+  for (const steps of [quickstart, cloud]) {
+    const agent = steps.findIndex((step) => step.kind === "file");
+    assert.ok(agent > 0);
+    assert.equal(steps[agent].path, "variance-reporter.yaml");
+    assert.deepEqual(steps[agent - 1], {
+      kind: "command",
+      line: "mkdir -p stigmer-quickstart && cd ./stigmer-quickstart",
+    });
+  }
   const fromCode = docSteps(page("call-from-your-app"));
   assert.ok(fromCode.some((step) => step.kind === "harness" && step.performs === "sdk"));
   assert.deepEqual(
