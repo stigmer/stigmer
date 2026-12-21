@@ -28,4 +28,9 @@ and here once the advisory is public.
 - [@HarshavardhanNetha](https://github.com/HarshavardhanNetha) (code): stopped
   the console offering a desktop installer to phones and tablets (#3824)
 - [@yasin-git](https://github.com/yasin-git) (code): returned the structured
-  output you asked for from the Python SDK's `wait_for_turn` (#3889)
+  output you asked for from the Python SDK's `wait_for_turn` (#3889), and from
+  the Go and Java SDKs' turn waits (#3922, #3923)
+- [@Boulea7](https://github.com/Boulea7) (code, docs): made the server refuse a
+  store written by a newer version (#1835), let vendored plugins use the open
+  plugin format (#3517), kept the CLI's finished turn from overwriting its hints
+  (#3560), pinned the Docker Compose install to a release tag (#3551)
