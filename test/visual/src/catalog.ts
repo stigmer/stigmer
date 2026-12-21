@@ -428,7 +428,7 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case",
-    title: "Session: the finished turn with Make a test case pressed, the agent's own eval made on Save in an organization with no evals",
+    title: "Session: the finished turn with Make a test case pressed, the agent's own cases made on Save for an agent with none yet",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
   },
@@ -440,14 +440,14 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case-evals",
-    title: "Session: the finished turn with Make a test case pressed, offering the agent's own eval first, then the organization's two evals",
+    title: "Session: the finished turn with Make a test case pressed, saving to the agent's own cases, the one place a case from a conversation goes",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
   },
-  // The evals page's Turn a conversation into a case shows this scene, so the eval offered is the page's.
+  // The evals page's Turn a conversation into a case shows this scene, so the Agent saved to is the page's.
   {
     id: "session-finished-make-test-case-variance-reporter-evals",
-    title: "Session: the finished turn with Make a test case pressed and what a good answer does written, saving to the variance reporter's own eval",
+    title: "Session: the finished turn with Make a test case pressed and what a good answer does written, saving to the variance reporter's own cases",
     widths: ["desktop"],
     opens: [
       { press: EVALS_EXAMPLE.makeLabel, role: "button" },
@@ -1986,10 +1986,10 @@ const LISTED: readonly Scene[] = [
     title: "Agent page: the agents page's variance reporter, each section one of the YAML fields the page prints",
     widths: ["desktop"],
   },
-  // The evals page's Run an eval on an Agent shows this scene, so the tab offers the page's eval and plugin.
+  // The evals page's Run evals on an Agent shows this scene, so the tab offers the Agent's own cases and the page's plugin.
   {
     id: "agent-profile-variance-reporter-evals",
-    title: "Agent page, Evals: the variance reporter's Run evals, its ledger plugin and variance-reporter-evals under Whose cases run",
+    title: "Agent page, Evals: the variance reporter's Run evals, its own cases and its ledger plugin under Whose cases run",
     widths: ["desktop"],
     opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
   },
