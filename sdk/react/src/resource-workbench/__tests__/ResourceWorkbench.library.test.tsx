@@ -1,6 +1,7 @@
 /**
  * ResourceWorkbench as the Library draws it: a failed read is the kit's
- * error state, named after what the list holds, with a Try again that reads
+ * error state, named after what the list holds and saying that nothing in
+ * it changed, with a Try again that reads
  * the list again even when the host passes no `onRetry`; a search that
  * matches nothing names what the list holds; and a host's `narrowViewMode`
  * replaces the chosen view while the workbench is narrower than 640px of
@@ -51,7 +52,9 @@ describe("ResourceWorkbench in the Library", () => {
       wrapper: Wrapper,
     });
 
-    await waitFor(() => expect(screen.getByText("Couldn't load the agents.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Couldn't load your agents.")).toBeTruthy());
+    expect(screen.getByText("Nothing about your agents changed; only this list's read failed.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back to page 1" })).toBeNull();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 

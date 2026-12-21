@@ -11,7 +11,10 @@
  * refusal in place (the dialog's own behaviour is pinned beside it); here
  * the stand-in records the failure the dialog would show. Upload skill is offered only to someone the server lets
  * upload one. New agent is offered only to
- * someone the server lets create one. The plugins list offers the
+ * someone the server lets create one; the agents list offers no Apply YAML
+ * (the Library home and an agent's page keep theirs), says it lists newest
+ * first, and its empty words say what a new agent can do, or who makes
+ * agents, by the organization's name. The plugins list offers the
  * Marketplace, an upload and Add MCP server (open on arrival when the host
  * asks, CON-01 for who may install and remove), and opens a plugin once it
  * is added. Routines and environments open Apply YAML in the active org and
@@ -59,6 +62,7 @@ const page = vi.hoisted(() => ({
   confirmAnswer: false,
   // What a confirm dialog said after its act failed: its headline and the error.
   dialogFailures: [] as Array<{ title: string | undefined; message: string }>,
+  activeOrg: { activeOrg: { metadata: { name: "Acme" } } } as unknown,
   refusals: [] as Array<{ title: string; description: string; content?: ReactNode } | null>,
   byReference: {} as Record<string, string>,
   deleted: [] as string[],
@@ -187,6 +191,7 @@ vi.mock("../../file/useCanCreateFile.js", () => ({ useCanCreateFile: () => page.
 vi.mock("../../organization/OrgProvider.js", async () => ({
   ...(await vi.importActual<typeof import("../../organization/OrgProvider.js")>("../../organization/OrgProvider.js")),
   useActiveOrgId: () => "org_acme",
+  useOptionalOrg: () => page.activeOrg,
 }));
 vi.mock("../../organization/useOrgRefs.js", async () => ({
   ...(await vi.importActual<typeof import("../../organization/useOrgRefs.js")>("../../organization/useOrgRefs.js")),
@@ -289,6 +294,7 @@ beforeEach(() => {
   page.confirmAnswer = false;
   page.dialogFailures.length = 0;
   page.refusals.length = 0;
+  page.activeOrg = { activeOrg: { metadata: { name: "Acme" } } };
   page.byReference = {};
   page.deleted.length = 0;
   page.deleteFailure = undefined;
@@ -442,17 +448,30 @@ describe("LibraryAgentsSection delete, refused while other agents list it", () =
   });
 });
 
-describe("LibraryAgentsSection Apply YAML", () => {
-  it("opens the apply dialog in the active org, and an apply reads the list again", () => {
+describe("LibraryAgentsSection header and empty list", () => {
+  it("offers no Apply YAML, and says the list is newest first", () => {
     render(<LibraryAgentsSection onOpen={onOpen} />);
-    expect(page.applyDialog.at(-1)).toMatchObject({ open: false, org: "org_acme" });
-    const before = workbench().refetchToken;
+    expect(screen.queryByRole("button", { name: "Apply YAML" })).toBeNull();
+    expect(page.applyDialog).toEqual([]);
+    expect(workbench().orderLabel).toBe("Newest first");
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Apply YAML" }));
-    expect(page.applyDialog.at(-1)?.open).toBe(true);
+  it("tells someone who may create agents what a new one can do, and promises no sandbox", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(workbench().emptyDescription).toBe(
+      "Write what it should do, and it starts working. It can talk, read files and use online tools; give it a computer later if it needs to run commands.",
+    );
+  });
 
-    act(() => (page.applyDialog.at(-1)?.onApplied as () => void)());
-    expect(workbench().refetchToken).not.toBe(before);
+  it("tells someone who may not who makes agents, by the organization's name, else its slug", () => {
+    page.canCreateAgent = { allowed: false, isLoading: false };
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(workbench().emptyDescription).toBe("Admins of Acme make agents. Once one does, it shows here and you can start a session with it.");
+    cleanup();
+
+    page.activeOrg = null;
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(workbench().emptyDescription).toBe("Admins of acme make agents. Once one does, it shows here and you can start a session with it.");
   });
 });
 
@@ -470,13 +489,13 @@ describe("LibraryAgentsSection: who may create agents", () => {
     expect(links[0]!.getAttribute("href")).toBe("/library/agents/new");
   });
 
-  it("offers no New agent to someone the server would refuse, and keeps Apply YAML", () => {
+  it("offers no New agent to someone the server would refuse, and no Apply YAML in its place", () => {
     page.canCreateAgent = { allowed: false, isLoading: false };
     render(<LibraryAgentsSection onOpen={onOpen} />);
 
     expect(screen.queryByRole("link", { name: "New agent" })).toBeNull();
     expect(workbench().emptyAction).toBeUndefined();
-    expect(screen.getByRole("button", { name: "Apply YAML" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Apply YAML" })).toBeNull();
   });
 
   it("draws its links with the host's link component", () => {

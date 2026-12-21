@@ -3,7 +3,9 @@
  * input is optional, a server that holds one organization hides the
  * organization column, the default card and row layouts name a row's
  * organization by its slug, and the pager follows page tokens next and
- * previous with no total.
+ * previous, in words, with no total. A later page that can't be read says
+ * which page, shows no rows, and offers page 1; the list's order is said
+ * while nothing is searched.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render, renderHook, screen, waitFor, cleanup } from "@testing-library/react";
@@ -216,16 +218,50 @@ describe("ResourceWorkbench pages by token", () => {
     await waitFor(() => expect(screen.getByText("Newest")).toBeTruthy());
     expect(screen.getByText("Page 1")).toBeTruthy();
     expect(screen.queryByText(/results?$/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Previous page" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Previous" }).hasAttribute("disabled")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(screen.getByText("Older")).toBeTruthy());
     expect(screen.getByText("Page 2")).toBeTruthy();
     expect(listFn.mock.calls[1][0]).toMatchObject({ org: "acme", pageToken: "tok_2" });
-    expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Next" }).hasAttribute("disabled")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     await waitFor(() => expect(screen.getByText("Newest")).toBeTruthy());
     expect(screen.getByText("Page 1")).toBeTruthy();
+  });
+
+  it("says a later page that can't be read by its number, shows no rows, and goes back to page 1", async () => {
+    const listFn = vi.fn(async (request: WorkbenchPageRequest): Promise<WorkbenchPage> => {
+      if (request.pageToken !== "") throw new Error("the library service did not answer");
+      return { entries: pageOne as unknown as WorkbenchPage["entries"], nextPageToken: "tok_2" };
+    });
+    render(
+      <ResourceWorkbench listFn={listFn} org="acme" viewModes={["list"]} defaultViewMode="list" itemsLabel="agents" />,
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => expect(screen.getByText("Newest")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await waitFor(() => expect(screen.getByText("Couldn't load page 2.")).toBeTruthy());
+    expect(screen.getByText("Nothing about your agents changed. Page 1 is still there.")).toBeTruthy();
+    expect(screen.queryByText("Newest")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to page 1" }));
+    await waitFor(() => expect(screen.getByText("Newest")).toBeTruthy());
+    expect(screen.getByText("Page 1")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says the list's order while nothing is searched, and not while a search orders by match", async () => {
+    const listFn = vi.fn(async (): Promise<WorkbenchPage> => ({ entries: pageOne as unknown as WorkbenchPage["entries"], nextPageToken: "" }));
+    render(<ResourceWorkbench listFn={listFn} org="acme" viewModes={["list"]} orderLabel="Newest first" searchPlaceholder="Search agents" />, {
+      wrapper: Wrapper,
+    });
+    expect(screen.getByText("Newest first")).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search agents" }), { target: { value: "ledger" } });
+    expect(screen.queryByText("Newest first")).toBeNull();
   });
 });

@@ -675,7 +675,7 @@ export type {
 
 // Error — structured error display with classification, retry, and contextual guidance
 export { ErrorMessage, SecretFlowErrorGuide } from "./error/index.js";
-export type { ErrorMessageProps, SecretFlowErrorGuideProps } from "./error/index.js";
+export type { ErrorMessageLink, ErrorMessageProps, SecretFlowErrorGuideProps } from "./error/index.js";
 
 // Library — cross-resource UI components, resource detection, apply flow, browsing, and visibility management
 export {

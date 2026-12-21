@@ -30,6 +30,11 @@ export interface ErrorMessageProps {
    * answer, the request was cancelled, or the cause is unknown).
    */
   readonly retry?: () => void;
+  /**
+   * A second way on, drawn as a link after the act: somewhere that still
+   * works ("Back to page 1" when a later page failed).
+   */
+  readonly link?: ErrorMessageLink;
   /** Signs the person in again. Shows "Sign in again" when the error is that they're signed out. */
   readonly signIn?: () => void;
   /**
@@ -39,6 +44,14 @@ export interface ErrorMessageProps {
   readonly reference?: string;
   /** Additional CSS class names for the root container. */
   readonly className?: string;
+}
+
+/** The second way on an {@link ErrorMessage} offers: its words, and what it does or where it goes. */
+export interface ErrorMessageLink {
+  readonly label: string;
+  readonly onClick?: () => void;
+  /** An address to open, in place of a click. */
+  readonly href?: string;
 }
 
 /** The headline for each category when the caller gives none: what happened, in a sentence. */
@@ -93,6 +106,7 @@ export function ErrorMessage({
   title,
   comfort,
   retry,
+  link,
   signIn,
   reference,
   className,
@@ -126,6 +140,7 @@ export function ErrorMessage({
       icon={category === "auth" || category === "permission" ? <ShieldXIcon /> : undefined}
       headline={title ?? CATEGORY_HEADLINES[category]}
       act={act}
+      link={link}
       details={details}
       className={className}
     >

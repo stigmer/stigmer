@@ -29,7 +29,7 @@ import { ResourceAvatar } from "./ResourceAvatar.js";
 import { useSingleOrg } from "../../server-info.js";
 import { ORG_COLUMN_ID } from "../types.js";
 import { OrgSlugText } from "../../organization/OrgSlugText.js";
-import { IconButton } from "../../button/IconButton.js";
+import { Button } from "../../button/Button.js";
 import { cardClasses } from "../../internal/surface/Card.js";
 import { TextInput } from "../../internal/form/index.js";
 import { ErrorMessage } from "../../error/ErrorMessage.js";
@@ -152,12 +152,19 @@ export interface ResourceWorkbenchProps<TData = SearchResult> {
   readonly onRetry?: () => void;
   /**
    * What the list holds, plural and lowercase ("agents"): named in the
-   * failure's sentence ("Couldn't load the agents.") and in a search that
-   * matches nothing ("No agents match “ledgr”."). Without it the failure
-   * reads "Couldn't load the list." and a search that matches nothing keeps
-   * the empty state's own words.
+   * failure's sentence ("Couldn't load your agents.") and what it didn't
+   * touch ("Nothing about your agents changed; only this list's read
+   * failed."), and in a search that matches nothing ("No agents match
+   * “ledgr”."). Without it the failure reads "Couldn't load the list." and a
+   * search that matches nothing keeps the empty state's own words.
    */
   readonly itemsLabel?: string;
+  /**
+   * The list's order while nothing is searched, said at the toolbar's end
+   * ("Newest first"). Only a list whose order is known gives one; a search
+   * orders by match, so it goes while the search box holds text.
+   */
+  readonly orderLabel?: string;
 
   // --- Header action -----------------------------------------------------
 
@@ -267,6 +274,7 @@ export function ResourceWorkbench<TData = SearchResult>({
   emptyAction,
   onRetry,
   itemsLabel,
+  orderLabel,
   headerAction,
   searchable = true,
   searchPlaceholder = "Search\u2026",
@@ -363,7 +371,7 @@ export function ResourceWorkbench<TData = SearchResult>({
       className={cn("stg:flex stg:flex-col stg:gap-3", className)}
     >
       {/* --- Toolbar: search + filters + view switcher; none when it would hold nothing --- */}
-      {(searchable || (viewModes.length > 1 && !useNarrowView) || (headerAction != null && headerAction !== false)) && (
+      {(searchable || (viewModes.length > 1 && !useNarrowView) || (headerAction != null && headerAction !== false) || orderLabel !== undefined) && (
         <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
           {searchable ? (
             <div className="stg:relative stg:min-w-0 stg:flex-1 stg:sm:max-w-80">
@@ -390,6 +398,9 @@ export function ResourceWorkbench<TData = SearchResult>({
               modes={viewModes}
             />
           )}
+          {orderLabel !== undefined && filtersHook.query.trim() === "" && (
+            <span className="stg:text-xs stg:text-muted-foreground">{orderLabel}</span>
+          )}
           {headerAction}
         </div>
       )}
@@ -414,10 +425,12 @@ export function ResourceWorkbench<TData = SearchResult>({
           {showSkeletons && <SkeletonPlaceholder viewMode={viewMode} />}
 
           {showError && (
-            <ErrorMessage
+            <ListFailure
               error={collection.error}
-              title={`Couldn't load the ${itemsLabel ?? "list"}.`}
+              pageNumber={collection.pageNumber}
+              itemsLabel={itemsLabel}
               retry={onRetry ?? collection.refetch}
+              firstPage={collection.firstPage}
             />
           )}
 
@@ -621,28 +634,78 @@ function SkeletonPlaceholder({
     );
   }
 
+  // The rows' own shape (LibraryRow): the picture's box, the name and its
+  // line, and the time at the end, so nothing moves when the rows arrive.
   return (
     <div aria-busy="true" className={cn(cardClasses({ flush: true }), "stg:divide-y stg:divide-border-muted")}>
-      {Array.from({ length: 5 }, (_, i) => (
+      {Array.from({ length: 6 }, (_, i) => (
         <div
           key={i}
           className="stg:flex stg:items-center stg:gap-3 stg:px-3.5 stg:py-2.5"
           aria-hidden="true"
         >
-          <div className="stg:h-4 stg:w-4 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
-            <div
-              className="stg:h-4 stg:animate-pulse stg:rounded stg:bg-muted"
-              style={{ width: `${30 + (i * 7) % 25}%` }}
-            />
+          <div className="stg:flex stg:size-8 stg:shrink-0 stg:items-center stg:justify-center stg:rounded-lg stg:border stg:border-border">
+            <div className="stg:size-3.5 stg:animate-pulse stg:rounded-sm stg:bg-muted" />
+          </div>
+          <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1.5">
             <div
               className="stg:h-3 stg:animate-pulse stg:rounded stg:bg-muted"
-              style={{ width: `${55 + (i * 5) % 20}%` }}
+              style={{ width: `${18 + ((i * 7) % 12)}%` }}
+            />
+            <div
+              className="stg:h-2.5 stg:animate-pulse stg:rounded stg:bg-muted"
+              style={{ width: `${34 + ((i * 11) % 20)}%` }}
             />
           </div>
+          <div className="stg:hidden stg:h-2.5 stg:w-40 stg:animate-pulse stg:rounded stg:bg-muted stg:sm:block" />
         </div>
       ))}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A page that couldn't be read
+// ---------------------------------------------------------------------------
+
+/**
+ * The list's failure: which page couldn't be read, what it didn't touch,
+ * and what to do. Only the shown page is held, so a later page that fails
+ * has no rows to show; page 1 is one press away.
+ */
+function ListFailure({
+  error,
+  pageNumber,
+  itemsLabel,
+  retry,
+  firstPage,
+}: {
+  readonly error: Error | null;
+  readonly pageNumber: number;
+  readonly itemsLabel?: string;
+  readonly retry: () => void;
+  readonly firstPage: () => void;
+}) {
+  const laterPage = pageNumber > 1;
+  const title = laterPage
+    ? `Couldn't load page ${pageNumber}.`
+    : itemsLabel !== undefined
+      ? `Couldn't load your ${itemsLabel}.`
+      : "Couldn't load the list.";
+  const comfort =
+    itemsLabel === undefined
+      ? undefined
+      : laterPage
+        ? `Nothing about your ${itemsLabel} changed. Page 1 is still there.`
+        : `Nothing about your ${itemsLabel} changed; only this list's read failed.`;
+  return (
+    <ErrorMessage
+      error={error}
+      title={title}
+      comfort={comfort}
+      retry={retry}
+      link={laterPage ? { label: "Back to page 1", onClick: firstPage } : undefined}
+    />
   );
 }
 
@@ -671,28 +734,16 @@ function PaginationBar({
   return (
     <nav
       aria-label="Pagination"
-      className="stg:flex stg:items-center stg:justify-end stg:border-t stg:border-border stg:pt-3"
+      className="stg:flex stg:items-center stg:justify-end stg:pt-3"
     >
       <div className="stg:flex stg:items-center stg:gap-2">
-        <IconButton
-          variant="outline"
-          size="xs"
-          label="Previous page"
-          icon={<ChevronLeftIcon />}
-          onClick={onPreviousPage}
-          disabled={!hasPreviousPage}
-        />
-        <span className="stg:text-xs stg:text-muted-foreground">
-          Page {pageNumber}
-        </span>
-        <IconButton
-          variant="outline"
-          size="xs"
-          label="Next page"
-          icon={<ChevronRightIcon />}
-          onClick={onNextPage}
-          disabled={!hasNextPage}
-        />
+        <Button variant="outline" size="xs" onClick={onPreviousPage} disabled={!hasPreviousPage}>
+          Previous
+        </Button>
+        <span className="stg:text-sm stg:text-foreground">Page {pageNumber}</span>
+        <Button variant="outline" size="xs" onClick={onNextPage} disabled={!hasNextPage}>
+          Next
+        </Button>
       </div>
     </nav>
   );
@@ -716,40 +767,6 @@ function SearchIcon({ className }: { readonly className?: string }) {
     >
       <circle cx="6.5" cy="6.5" r="4.5" />
       <path d="m10 10 4 4" />
-    </svg>
-  );
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg
-      className="stg:h-3.5 stg:w-3.5"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m10 3-5 5 5 5" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg
-      className="stg:h-3.5 stg:w-3.5"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 3 5 5-5 5" />
     </svg>
   );
 }
