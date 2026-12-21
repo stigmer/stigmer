@@ -757,9 +757,9 @@ const JUDGE_FAILURE = /^([^:]{1,64}): \d+ of \d+ votes? passed: /;
 /**
  * The grader a case built from an answer always carries,
  * `graders/criteria.md`: the rubric of its PASS and FAIL lines. The
- * server's case builder names this grader `criteria` (stigmer-server
- * `domain/eval/case-from-run.ts`); the two are kept equal by hand, as
- * `score/test-case-view.ts` mirrors the builder's case names.
+ * server's case writers name this grader `criteria` (stigmer-server
+ * `domain/eval/case-files.ts`, for a case from a run and a written one);
+ * the two are kept equal by hand.
  */
 export const CASE_RUBRIC_GRADER = "criteria";
 

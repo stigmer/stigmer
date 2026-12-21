@@ -2,9 +2,13 @@
 // the eval binding of the shared artifact routing (pinned by skill.test.ts):
 // these arms pin that a large archive is staged through the eval's own
 // mint, which names the push's agent, and pushed by reference with its
-// envelope kept. downloadEvalArchive prefers the URL lane, reads inline on a
-// server without it, refuses a URL that answers an HTTP error, and refuses
-// bytes that do not match the digest.
+// envelope kept. downloadEvalArchive prefers the URL lane and reads inline
+// on a server without it; a link that cannot be fetched (a fetch that
+// throws, as a browser's CORS refusal does, or an HTTP error) is read
+// inline too, at the digest the mint answered, so a push landing between
+// the mint and the read is not what comes back, and the caller hears why;
+// an inline read refused after a failed link names both failures; and
+// bytes that do not match the digest are refused on either lane.
 import { createHash } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
@@ -134,15 +138,71 @@ describe("downloadEvalArchive", () => {
   it.each([
     ["Expired link", "eval archive download failed with HTTP 403: Expired link"],
     ["", "eval archive download failed with HTTP 403"],
-  ])("refuses a URL that answers an HTTP error, quoting its body %j", async (body, message) => {
+  ])("reads inline at the minted digest when the URL answers an HTTP error, saying why (body %j)", async (body, reason) => {
     const fetchImpl = vi.fn(async () => new Response(body, { status: 403 })) as unknown as typeof globalThis.fetch;
+    const inline: AgentEvalsRef[] = [];
     const client = queryClient({
       getDownloadUrl: () => create(EvalArchiveDownloadUrlSchema, { url: DOWNLOAD_URL, digest: DIGEST, sizeBytes: BigInt(ARCHIVE.length) }),
+      download: (req) => {
+        inline.push(req);
+        return create(EvalArchiveSchema, { artifact: ARCHIVE, digest: DIGEST });
+      },
     });
-    await expect(downloadEvalArchive(client, REF, fetchImpl)).rejects.toThrow(message);
+    const heard: string[] = [];
+    const got = await downloadEvalArchive(client, REF, fetchImpl, { onLinkFailed: (why) => heard.push(why) });
+    expect(got).toEqual({ bytes: ARCHIVE, digest: DIGEST });
+    expect(heard).toEqual([reason]);
+    expect(inline.map((req) => [req.agent?.org, req.agent?.slug, req.version])).toEqual([["acme", "support", DIGEST]]);
   });
 
-  it("refuses a URL whose error body cannot be read, with the status alone", async () => {
+  it("reads inline when the fetch itself throws, as a browser's CORS refusal does", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof globalThis.fetch;
+    const client = queryClient({
+      getDownloadUrl: () => create(EvalArchiveDownloadUrlSchema, { url: DOWNLOAD_URL, digest: DIGEST, sizeBytes: BigInt(ARCHIVE.length) }),
+      download: () => create(EvalArchiveSchema, { artifact: ARCHIVE, digest: DIGEST }),
+    });
+    const heard: string[] = [];
+    const got = await downloadEvalArchive(client, REF, fetchImpl, { onLinkFailed: (why) => heard.push(why) });
+    expect(got.bytes).toEqual(ARCHIVE);
+    expect(heard).toEqual(["Failed to fetch"]);
+  });
+
+  it("never hands back a version pushed between the mint and the inline read", async () => {
+    // The server's current version moved on after the mint: an inline read
+    // at "current" would answer the newer bytes, which match their own
+    // digest. The read names the minted digest, so it is the old version
+    // or nothing.
+    const newer = encoder.encode("a newer version");
+    const fetchImpl = vi.fn(async () => new Response("", { status: 403 })) as unknown as typeof globalThis.fetch;
+    const client = queryClient({
+      getDownloadUrl: () => create(EvalArchiveDownloadUrlSchema, { url: DOWNLOAD_URL, digest: DIGEST, sizeBytes: BigInt(ARCHIVE.length) }),
+      download: (req) =>
+        req.version === DIGEST
+          ? create(EvalArchiveSchema, { artifact: ARCHIVE, digest: DIGEST })
+          : create(EvalArchiveSchema, { artifact: newer, digest: createHash("sha256").update(newer).digest("hex") }),
+    });
+    const got = await downloadEvalArchive(client, { agent: REF.agent, version: "" }, fetchImpl);
+    expect(got).toEqual({ bytes: ARCHIVE, digest: DIGEST });
+  });
+
+  it("names both failures when the inline read is refused after the link failed", async () => {
+    const fetchImpl = vi.fn(async () => new Response("Expired link", { status: 403 })) as unknown as typeof globalThis.fetch;
+    const client = queryClient({
+      getDownloadUrl: () => create(EvalArchiveDownloadUrlSchema, { url: DOWNLOAD_URL, digest: DIGEST, sizeBytes: BigInt(ARCHIVE.length) }),
+      download: () => {
+        throw new ConnectError("message larger than the 10 MiB limit", Code.ResourceExhausted);
+      },
+    });
+    const refused = downloadEvalArchive(client, REF, fetchImpl);
+    await expect(refused).rejects.toThrow(
+      /its link could not be fetched \(eval archive download failed with HTTP 403: Expired link\), and reading it inline was refused too: .*message larger than the 10 MiB limit/,
+    );
+    await expect(refused).rejects.toMatchObject({ connectCode: Code.ResourceExhausted });
+  });
+
+  it("refuses a URL whose error body cannot be read, with the status alone, once the inline read fails too", async () => {
     const broken = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.error(new Error("connection reset"));
@@ -152,7 +212,16 @@ describe("downloadEvalArchive", () => {
     const client = queryClient({
       getDownloadUrl: () => create(EvalArchiveDownloadUrlSchema, { url: DOWNLOAD_URL, digest: DIGEST, sizeBytes: BigInt(ARCHIVE.length) }),
     });
-    await expect(downloadEvalArchive(client, REF, fetchImpl)).rejects.toThrow(/^eval archive download failed with HTTP 502$/);
+    await expect(downloadEvalArchive(client, REF, fetchImpl)).rejects.toThrow(/link could not be fetched \(eval archive download failed with HTTP 502\), and/);
+  });
+
+  it("refuses bytes that do not match the minted digest on the inline read after a failed link", async () => {
+    const fetchImpl = vi.fn(async () => new Response("", { status: 403 })) as unknown as typeof globalThis.fetch;
+    const client = queryClient({
+      getDownloadUrl: () => create(EvalArchiveDownloadUrlSchema, { url: DOWNLOAD_URL, digest: DIGEST, sizeBytes: BigInt(ARCHIVE.length) }),
+      download: () => create(EvalArchiveSchema, { artifact: encoder.encode("tampered"), digest: DIGEST }),
+    });
+    await expect(downloadEvalArchive(client, REF, fetchImpl)).rejects.toThrow(/does not match its digest/);
   });
 
   it("reads inline from a server without the URL lane", async () => {

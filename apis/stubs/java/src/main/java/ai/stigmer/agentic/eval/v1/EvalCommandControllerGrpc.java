@@ -79,6 +79,37 @@ public final class EvalCommandControllerGrpc {
     return getAddCaseFromRunMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest,
+      ai.stigmer.agentic.eval.v1.Eval> getAddCaseMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "addCase",
+      requestType = ai.stigmer.agentic.eval.v1.AddEvalCaseRequest.class,
+      responseType = ai.stigmer.agentic.eval.v1.Eval.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest,
+      ai.stigmer.agentic.eval.v1.Eval> getAddCaseMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest, ai.stigmer.agentic.eval.v1.Eval> getAddCaseMethod;
+    if ((getAddCaseMethod = EvalCommandControllerGrpc.getAddCaseMethod) == null) {
+      synchronized (EvalCommandControllerGrpc.class) {
+        if ((getAddCaseMethod = EvalCommandControllerGrpc.getAddCaseMethod) == null) {
+          EvalCommandControllerGrpc.getAddCaseMethod = getAddCaseMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "addCase"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.AddEvalCaseRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
+              .setSchemaDescriptor(new EvalCommandControllerMethodDescriptorSupplier("addCase"))
+              .build();
+        }
+      }
+    }
+    return getAddCaseMethod;
+  }
+
   private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest,
       ai.stigmer.agentic.eval.v1.Eval> getRemoveCaseMethod;
 
@@ -253,6 +284,29 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    default void addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getAddCaseMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
      * Remove one case from an agent's evals, as a new version holding every
      * other case and file. Removing the last case leaves a version with no
      * cases; the history is kept.
@@ -366,6 +420,30 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public void addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getAddCaseMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
      * Remove one case from an agent's evals, as a new version holding every
      * other case and file. Removing the last case leaves a version with no
      * cases; the history is kept.
@@ -463,6 +541,29 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.Eval addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getAddCaseMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
      * Remove one case from an agent's evals, as a new version holding every
      * other case and file. Removing the last case leaves a version with no
      * cases; the history is kept.
@@ -554,6 +655,29 @@ public final class EvalCommandControllerGrpc {
     public ai.stigmer.agentic.eval.v1.Eval addCaseFromRun(ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getAddCaseFromRunMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.Eval addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getAddCaseMethod(), getCallOptions(), request);
     }
 
     /**
@@ -655,6 +779,30 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> addCase(
+        ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getAddCaseMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
      * Remove one case from an agent's evals, as a new version holding every
      * other case and file. Removing the last case leaves a version with no
      * cases; the history is kept.
@@ -689,8 +837,9 @@ public final class EvalCommandControllerGrpc {
 
   private static final int METHODID_PUSH = 0;
   private static final int METHODID_ADD_CASE_FROM_RUN = 1;
-  private static final int METHODID_REMOVE_CASE = 2;
-  private static final int METHODID_CREATE_ARTIFACT_UPLOAD_URL = 3;
+  private static final int METHODID_ADD_CASE = 2;
+  private static final int METHODID_REMOVE_CASE = 3;
+  private static final int METHODID_CREATE_ARTIFACT_UPLOAD_URL = 4;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -715,6 +864,10 @@ public final class EvalCommandControllerGrpc {
           break;
         case METHODID_ADD_CASE_FROM_RUN:
           serviceImpl.addCaseFromRun((ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
+          break;
+        case METHODID_ADD_CASE:
+          serviceImpl.addCase((ai.stigmer.agentic.eval.v1.AddEvalCaseRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
           break;
         case METHODID_REMOVE_CASE:
@@ -757,6 +910,13 @@ public final class EvalCommandControllerGrpc {
               ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest,
               ai.stigmer.agentic.eval.v1.Eval>(
                 service, METHODID_ADD_CASE_FROM_RUN)))
+        .addMethod(
+          getAddCaseMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.eval.v1.AddEvalCaseRequest,
+              ai.stigmer.agentic.eval.v1.Eval>(
+                service, METHODID_ADD_CASE)))
         .addMethod(
           getRemoveCaseMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
@@ -821,6 +981,7 @@ public final class EvalCommandControllerGrpc {
               .setSchemaDescriptor(new EvalCommandControllerFileDescriptorSupplier())
               .addMethod(getPushMethod())
               .addMethod(getAddCaseFromRunMethod())
+              .addMethod(getAddCaseMethod())
               .addMethod(getRemoveCaseMethod())
               .addMethod(getCreateArtifactUploadUrlMethod())
               .build();

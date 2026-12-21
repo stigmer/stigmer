@@ -7,10 +7,8 @@
  * and no more once it has finished, nor once a read answers NotFound or
  * PermissionDenied, while a transient failure keeps the polling; start and
  * cancel call the client and keep a refusal as their error, which
- * clearError or the next call resets; an agent's evals are read through
- * `eval.getByAgent`, an agent with none (NotFound) reads as `null` and not
- * as an error, another refusal is the error, and an empty agent id asks
- * nothing.
+ * clearError or the next call resets. An agent's evals are
+ * `../../eval/__tests__/hooks.test.tsx`'s.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -23,7 +21,6 @@ import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { useCancelEvalRun } from "../useCancelEvalRun";
 import { EVAL_RUN_POLL_MS, useEvalRun } from "../useEvalRun";
 import { useEvalRuns } from "../useEvalRuns";
-import { useAgentEvals } from "../useAgentEvals";
 import { useStartEvalRun } from "../useStartEvalRun";
 import { evalWith } from "./eval-fixture";
 import { agentEvalRunWith } from "./eval-fixture.agent";
@@ -120,48 +117,6 @@ describe("useEvalRuns", () => {
       await vi.advanceTimersByTimeAsync(EVAL_RUN_POLL_MS * 3);
     });
     expect(listByPlugin.mock.calls.length, "a poll would not refresh the older page").toBe(calls);
-  });
-});
-
-describe("useAgentEvals", () => {
-  it("reads an agent's evals through eval.getByAgent with their case count, and asks nothing for an empty id", async () => {
-    const getByAgent = vi.fn(async () => ({ metadata: { id: "evs_1" }, status: { caseCount: 4 } }));
-    const { result } = renderHook(() => useAgentEvals("agt_1"), {
-      wrapper: wrap({ eval: { getByAgent } }),
-    });
-    await waitFor(() => expect(result.current.evals?.metadata?.id).toBe("evs_1"));
-    expect(result.current.caseCount).toBe(4);
-    expect(result.current.error).toBeNull();
-    expect(getByAgent).toHaveBeenCalledWith(
-      expect.objectContaining({ agent: expect.objectContaining({ id: "agt_1" }) }),
-    );
-    getByAgent.mockClear();
-    renderHook(() => useAgentEvals(""), { wrapper: wrap({ eval: { getByAgent } }) });
-    expect(getByAgent).not.toHaveBeenCalled();
-  });
-
-  it("reads an agent with no evals yet (NotFound) as none, not as an error", async () => {
-    const getByAgent = vi.fn(async () => {
-      throw new StigmerError("not-found", "the agent has no evals", Code.NotFound);
-    });
-    const { result } = renderHook(() => useAgentEvals("agt_1"), {
-      wrapper: wrap({ eval: { getByAgent } }),
-    });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.evals).toBeNull();
-    expect(result.current.caseCount).toBe(0);
-    expect(result.current.error).toBeNull();
-  });
-
-  it("keeps any other refusal as its error", async () => {
-    const getByAgent = vi.fn(async () => {
-      throw new StigmerError("permission-denied", "denied", Code.PermissionDenied);
-    });
-    const { result } = renderHook(() => useAgentEvals("agt_1"), {
-      wrapper: wrap({ eval: { getByAgent } }),
-    });
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.evals).toBeNull();
   });
 });
 

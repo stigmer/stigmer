@@ -114,6 +114,18 @@ export function evalCaseVersionMessage(name: string, runId: string): string {
   return `case ${name} from run ${runId}`;
 }
 
+/** The new version's message when a written case's request names none. */
+export function evalCaseWrittenMessage(name: string): string {
+  return `case ${name} written`;
+}
+
+/** InvalidArgument copy for a written case whose prompt or PASS line holds nothing but spaces. */
+export function evalCaseBlankFieldMessage(field: "prompt" | "pass_when"): string {
+  return field === "prompt"
+    ? "prompt holds only spaces; write what someone asks"
+    : "pass_when holds only spaces; write what a good answer does";
+}
+
 /** InvalidArgument copy for a skill not named as `<plugin>:<skill>` on one line. */
 export function evalCaseSkillMessage(raw: string): string {
   return `skill '${raw}' names no skill: write <plugin>:<skill> on one line, as in thermos:review`;

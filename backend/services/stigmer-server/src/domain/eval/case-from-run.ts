@@ -6,11 +6,11 @@
  * The case is the turn the run answered, in Claude Code's plugin-eval
  * format, under `<case>/`:
  *
- *   - `prompt.md`: the turn's user message as the session recorded it (what
- *     the model was given, a channel's digest included), else the run's
- *     request, behind a frontmatter block of the case's own, so a request
- *     that opens with a `---` block of its own is still read whole as the
- *     prompt. The block's `allowed_tools` lists the built-in tools the
+ *   - `prompt.md` (case-files.ts `promptFile`): the turn's user message as
+ *     the session recorded it (what the model was given, a channel's digest
+ *     included), else the run's request, behind a frontmatter block of the
+ *     case's own, so a request that opens with a `---` block of its own is
+ *     still read whole as the prompt. The block's `allowed_tools` lists the built-in tools the
  *     turn used, as the graders name them (../score/eval/trace.ts
  *     `evalTraceOf`: a read of a mounted skill is `Skill`), in first-use
  *     order, with `Skill` when the case checks a skill fired and `Read`
@@ -62,7 +62,7 @@
  *     " (2)" before its extension. A try sees them as files the case
  *     brings, under `.stigmer/inputs/files/`, not as files sent with the
  *     message: an image is a path, not shown inline;
- *   - `graders/criteria.md` ({@link CASE_RUBRIC_GRADER}): an `llm` rubric
+ *   - `graders/criteria.md` (case-files.ts `criteriaFile`): an `llm` rubric
  *     whose PASS line is the caller's sentence of what a good answer does
  *     (a line to fill in when they gave none) and whose FAIL line names
  *     what went wrong: the caller's own sentence, else the first failing
@@ -95,7 +95,12 @@ import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { parseToolsList, type SavedTool } from "@stigmer/eval-runtime";
-import { EVAL_ENGINE_UNSUPPORTED_FEATURES, isToolNameSegment, type EvalEngine } from "@stigmer/plugin-package";
+import {
+  EVAL_ENGINE_UNSUPPORTED_FEATURES,
+  isToolNameSegment,
+  suggestCaseName as suggestCaseNameFrom,
+  type EvalEngine,
+} from "@stigmer/plugin-package";
 import { isClaudeTool } from "@stigmer/tool-vocabulary";
 import { EvalCaseArchiveSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type { EvalCaseArchive } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
@@ -124,6 +129,7 @@ import { toolUsesOf, turnOfTranscript } from "../score/turn.js";
 import { readSessionEvents } from "../session/events/run-events.js";
 import type { RunTranscript } from "../session/events/run-events.js";
 import { invalidArgumentError } from "../../pipeline/errors.js";
+import { CASE_RUBRIC_GRADER, criteriaFile, oneLine, promptFile } from "./case-files.js";
 import { MAX_CASE_ARCHIVE_BYTES, MAX_CASE_INPUT_BYTES, evalCaseSkillMessage, evalCaseTooLargeMessage } from "./constants.js";
 
 /** The harnesses a recorded history resumes on, as a case's note names them. */
@@ -173,14 +179,6 @@ export type CaseFileReader = (fileId: string) => Promise<CaseInputFile | undefin
 /** The folder of a case that holds the conversation's files: the name `context.add_dirs` lists. */
 export const CASE_FILES_DIR = "files";
 
-/**
- * The grader name of the rubric every case from a run carries
- * (`graders/criteria.md`). The React kit mirrors it (sdk/react
- * `CASE_RUBRIC_GRADER`, in src/eval-run/eval-view.ts) to leave it off a
- * try's failing reason, the one grader such a case always has.
- */
-export const CASE_RUBRIC_GRADER = "criteria";
-
 /** The case folder: its name, its files under `<case>/`, and how it differs from the run. */
 export interface BuiltCase {
   readonly caseName: string;
@@ -188,18 +186,8 @@ export interface BuiltCase {
   readonly notes: ReadonlyArray<string>;
 }
 
-/** The longest name {@link suggestCaseName} returns. */
-const MAX_CASE_NAME = 48;
-
 /** The case name a request with no letters or digits gets. */
 export const DEFAULT_CASE_NAME = "case-from-run";
-
-/**
- * Names a suite's root keeps for itself (the library skips them as
- * cases): a case so named would be read as the suite's mocks or run
- * output.
- */
-export const RESERVED_CASE_NAMES: ReadonlySet<string> = new Set(["mocks", "results"]);
 
 /** The prefix of the platform's own MCP servers, which an agent may not take. */
 const PLATFORM_SERVER_PREFIX = "stigmer";
@@ -255,7 +243,7 @@ export async function buildCaseFromRun(store: Store, logger: Logger, input: Case
 
   const texts = mockFilesOf(toolUsesOf(turn), definitionsOf(own?.events ?? []), input.suiteText, notes);
   const fail = input.failWhen !== "" ? oneLine(input.failWhen) : failureOf(await listRunScores(store, logger, runId), input.callerId);
-  texts.push({ path: `graders/${CASE_RUBRIC_GRADER}.md`, content: criteriaFile(oneLine(input.passWhen), fail) });
+  texts.push({ path: `graders/${CASE_RUBRIC_GRADER}.md`, content: criteriaFile(oneLine(input.passWhen), { lead: RUN_FAIL_LEAD, text: fail }) });
   if (input.skill !== "") {
     texts.push({ path: "graders/skill-fired.md", content: skillFiredFile(input.skill) });
   }
@@ -433,28 +421,12 @@ export function caseArchiveOf(built: BuiltCase, limit = MAX_CASE_ARCHIVE_BYTES):
 }
 
 /**
- * A case name from a conversation's title or a request, as `claude plugin
- * eval init` names a case after its prompt: lower-case words joined by dashes, at most 48
- * characters, cut at a word (a first word longer than that is cut
- * itself). A request with no letters or digits is "case-from-run", and a
- * name the suite's root keeps for itself gains "-case".
+ * A case name from a conversation's title or a request, as every surface
+ * names a case (`@stigmer/plugin-package` `suggestCaseName`); a request with
+ * no letters or digits is {@link DEFAULT_CASE_NAME}.
  */
 export function suggestCaseName(request: string): string {
-  const words = request
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .split(" ")
-    .filter((word) => word !== "");
-  let name = "";
-  for (const word of words) {
-    const next = name === "" ? word : `${name}-${word}`;
-    if (next.length > MAX_CASE_NAME) break;
-    name = next;
-  }
-  const suggested = name !== "" ? name : (words[0]?.slice(0, MAX_CASE_NAME) ?? DEFAULT_CASE_NAME);
-  return RESERVED_CASE_NAMES.has(suggested) ? `${suggested}-case` : suggested;
+  return suggestCaseNameFrom(request, DEFAULT_CASE_NAME);
 }
 
 /** One run's events in the session, and where in the log it starts. */
@@ -732,29 +704,8 @@ function failureOf(scores: ReadonlyArray<Score>, callerId: string): string {
   return "";
 }
 
-/**
- * The prompt file: the request verbatim behind the case's own frontmatter
- * block, which lists `tools` as `allowed_tools` (empty when there are
- * none). The format reads a leading `---` block as the case's settings, so
- * a request that opens with one of its own (a sender's `allowed_tools`, a
- * lone rule) would otherwise choose the case's tools or fail it; behind
- * the case's block, the body is read whole as the prompt. Every name is a
- * built-in tool's, so the YAML list needs no quoting.
- */
-function promptFile(request: string, tools: ReadonlyArray<string>): string {
-  const settings = tools.length === 0 ? "" : `allowed_tools: [${tools.join(", ")}]\n`;
-  return `---\n${settings}---\n${request.trim()}\n`;
-}
-
-/**
- * The rubric: the caller's PASS sentence, else a line to fill in; the FAIL
- * line from what went wrong, and none when nothing says (the module header).
- */
-function criteriaFile(passWhen: string, failure: string): string {
-  const pass = passWhen === "" ? "PASS if <what a correct response contains>." : `PASS if the response does this: ${withStop(passWhen)}`;
-  const fail = failure === "" ? "" : `FAIL if the response repeats what went wrong in the run this case was made from: ${withStop(failure)}\n`;
-  return `---\ntype: llm\n---\n\n${pass}\n${fail}`;
-}
+/** The lead of a run's case's FAIL line: what went wrong came from the run. */
+const RUN_FAIL_LEAD = "FAIL if the response repeats what went wrong in the run this case was made from:";
 
 /** A `tool_used: Skill` check matching `skill` by its bare or plugin-qualified name. */
 function skillFiredFile(skill: string): string {
@@ -767,14 +718,6 @@ function skillFiredFile(skill: string): string {
 
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-}
-
-function oneLine(text: string): string {
-  return text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function withStop(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
 function count(n: number, noun: string): string {

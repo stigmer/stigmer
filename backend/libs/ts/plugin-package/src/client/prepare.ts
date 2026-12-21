@@ -16,9 +16,11 @@
  * the two root ignore files, selects, refuses an over-cap selection before
  * another byte moves, then reads only the files the archive will carry. A
  * plugin folder holding a `node_modules/` costs its ignore file and its
- * manifest, wherever the tree lives. The CLI keeps its own walk (a
- * filesystem lets it skip a directory before listing it, which a flat tree
- * cannot) and joins at `preparePluginArchive`.
+ * manifest, wherever the tree lives. Its selection half,
+ * `selectTreeFromCandidates`, is kind-neutral: an evals/ folder picked in
+ * the console is selected by it too (`prepare-eval.ts`). The CLI keeps its
+ * own walk (a filesystem lets it skip a directory before listing it, which
+ * a flat tree cannot) and joins at `preparePluginArchive`.
  *
  * Refusals are returned, not thrown: each client renders the reader's
  * findings in its own voice (the CLI's `pluginRefusal`, the console's
@@ -67,10 +69,7 @@ export type PrepareArchiveOutcome =
     };
 
 /** What a lazily-read tree can come to: the above, or a refusal on size before its bytes were read. */
-export type PreparePluginOutcome =
-  | PrepareArchiveOutcome
-  /** The selected files exceed the caller's `maxBytes`; nothing beyond the ignore files was read. */
-  | { readonly ok: false; readonly kind: "too-large"; readonly selectedBytes: number; readonly maxBytes: number };
+export type PreparePluginOutcome = PrepareArchiveOutcome | Extract<SelectTreeOutcome, { readonly ok: false }>;
 
 /** A tree the client can list now and read later: a candidate with the promise of its bytes. */
 export interface LazyCandidate extends CandidateFile {
@@ -115,26 +114,39 @@ export async function preparePluginArchive(selection: {
   };
 }
 
+/** What a lazily-read tree's selection comes to: the selected files with their bytes read, or a refusal on size. */
+export type SelectTreeOutcome =
+  | {
+      readonly ok: true;
+      /** The selection, its `files.read` answering synchronously for every selected entry. */
+      readonly selection: { readonly files: PluginFiles; readonly stats: SelectionStats };
+    }
+  /** The selected files exceed the caller's `maxBytes`; nothing beyond the ignore files was read. */
+  | { readonly ok: false; readonly kind: "too-large"; readonly selectedBytes: number; readonly maxBytes: number };
+
 /**
- * Prepare a tree whose bytes are obtained on demand. A byte is read only
- * for a file that will be in the archive (plus the two root ignore files
- * that decide which those are), and an over-cap selection is refused
- * before any of them.
+ * Select a tree whose bytes are obtained on demand, for any kind a client
+ * pushes as a folder (a plugin here, an evals/ folder in `prepare-eval.ts`):
+ * the two root ignore files are read first, the selection made, an
+ * over-cap selection refused before any selected byte is read, then
+ * exactly the selected files read. The selection rule is the CLI walk's
+ * (`selectPluginFiles`), so one folder has one digest wherever it is read.
  */
-export async function preparePluginFromTree(
+export async function selectTreeFromCandidates(
   candidates: readonly LazyCandidate[],
   options: PrepareFromTreeOptions,
-): Promise<PreparePluginOutcome> {
+): Promise<SelectTreeOutcome> {
   const byPath = new Map(candidates.map((candidate) => [candidate.path, candidate]));
   const contents = new Map<string, Uint8Array>();
   const fetchInto = async (path: string): Promise<void> => {
     const candidate = byPath.get(path);
-    if (candidate === undefined) throw new Error(`plugin file '${path}' is not listed`);
+    /* v8 ignore next -- @preserve: the selection asks only for paths of the candidate list it was handed */
+    if (candidate === undefined) throw new Error(`file '${path}' is not listed`);
     contents.set(path, await candidate.read());
   };
   const read = (path: string): Uint8Array => {
     const bytes = contents.get(path);
-    if (bytes === undefined) throw new Error(`plugin file '${path}' was not read before selection asked for it`);
+    if (bytes === undefined) throw new Error(`file '${path}' was not read before selection asked for it`);
     return bytes;
   };
 
@@ -155,5 +167,19 @@ export async function preparePluginFromTree(
   await Promise.all(
     selection.files.entries.filter((entry) => !contents.has(entry.path)).map((entry) => fetchInto(entry.path)),
   );
-  return preparePluginArchive(selection);
+  return { ok: true, selection };
+}
+
+/**
+ * Prepare a tree whose bytes are obtained on demand. A byte is read only
+ * for a file that will be in the archive (plus the two root ignore files
+ * that decide which those are), and an over-cap selection is refused
+ * before any of them.
+ */
+export async function preparePluginFromTree(
+  candidates: readonly LazyCandidate[],
+  options: PrepareFromTreeOptions,
+): Promise<PreparePluginOutcome> {
+  const selected = await selectTreeFromCandidates(candidates, options);
+  return selected.ok ? preparePluginArchive(selected.selection) : selected;
 }

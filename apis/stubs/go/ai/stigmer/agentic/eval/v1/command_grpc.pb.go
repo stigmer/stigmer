@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	EvalCommandController_Push_FullMethodName                    = "/ai.stigmer.agentic.eval.v1.EvalCommandController/push"
 	EvalCommandController_AddCaseFromRun_FullMethodName          = "/ai.stigmer.agentic.eval.v1.EvalCommandController/addCaseFromRun"
+	EvalCommandController_AddCase_FullMethodName                 = "/ai.stigmer.agentic.eval.v1.EvalCommandController/addCase"
 	EvalCommandController_RemoveCase_FullMethodName              = "/ai.stigmer.agentic.eval.v1.EvalCommandController/removeCase"
 	EvalCommandController_CreateArtifactUploadUrl_FullMethodName = "/ai.stigmer.agentic.eval.v1.EvalCommandController/createArtifactUploadUrl"
 )
@@ -63,6 +64,23 @@ type EvalCommandControllerClient interface {
 	//     agent, or ran in another organization than the agent's
 	//   - ALREADY_EXISTS: the evals already hold a case of that name
 	AddCaseFromRun(ctx context.Context, in *AddEvalCaseFromRunRequest, opts ...grpc.CallOption) (*Eval, error)
+	// Add a case written from fields, as a person types one: what someone
+	// asks, what a good answer does and, optionally, what it must not do. It
+	// becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+	// block, so the case lists no tools and a try grants it none) and
+	// `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+	// FAIL line), added to the agent's evals as a new version holding the
+	// current version's files and the case. Makes the agent's evals when this
+	// is their first case.
+	//
+	// Error Cases:
+	//
+	//   - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+	//     the suite's root keeps for itself (`mocks`, `results`)
+	//   - NOT_FOUND: no such agent
+	//   - PERMISSION_DENIED: the caller may not edit the agent
+	//   - ALREADY_EXISTS: the evals already hold a case of that name
+	AddCase(ctx context.Context, in *AddEvalCaseRequest, opts ...grpc.CallOption) (*Eval, error)
 	// Remove one case from an agent's evals, as a new version holding every
 	// other case and file. Removing the last case leaves a version with no
 	// cases; the history is kept.
@@ -105,6 +123,16 @@ func (c *evalCommandControllerClient) AddCaseFromRun(ctx context.Context, in *Ad
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Eval)
 	err := c.cc.Invoke(ctx, EvalCommandController_AddCaseFromRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *evalCommandControllerClient) AddCase(ctx context.Context, in *AddEvalCaseRequest, opts ...grpc.CallOption) (*Eval, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Eval)
+	err := c.cc.Invoke(ctx, EvalCommandController_AddCase_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -169,6 +197,23 @@ type EvalCommandControllerServer interface {
 	//     agent, or ran in another organization than the agent's
 	//   - ALREADY_EXISTS: the evals already hold a case of that name
 	AddCaseFromRun(context.Context, *AddEvalCaseFromRunRequest) (*Eval, error)
+	// Add a case written from fields, as a person types one: what someone
+	// asks, what a good answer does and, optionally, what it must not do. It
+	// becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+	// block, so the case lists no tools and a try grants it none) and
+	// `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+	// FAIL line), added to the agent's evals as a new version holding the
+	// current version's files and the case. Makes the agent's evals when this
+	// is their first case.
+	//
+	// Error Cases:
+	//
+	//   - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+	//     the suite's root keeps for itself (`mocks`, `results`)
+	//   - NOT_FOUND: no such agent
+	//   - PERMISSION_DENIED: the caller may not edit the agent
+	//   - ALREADY_EXISTS: the evals already hold a case of that name
+	AddCase(context.Context, *AddEvalCaseRequest) (*Eval, error)
 	// Remove one case from an agent's evals, as a new version holding every
 	// other case and file. Removing the last case leaves a version with no
 	// cases; the history is kept.
@@ -201,6 +246,9 @@ func (UnimplementedEvalCommandControllerServer) Push(context.Context, *PushEvalR
 }
 func (UnimplementedEvalCommandControllerServer) AddCaseFromRun(context.Context, *AddEvalCaseFromRunRequest) (*Eval, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AddCaseFromRun not implemented")
+}
+func (UnimplementedEvalCommandControllerServer) AddCase(context.Context, *AddEvalCaseRequest) (*Eval, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AddCase not implemented")
 }
 func (UnimplementedEvalCommandControllerServer) RemoveCase(context.Context, *RemoveEvalCaseRequest) (*Eval, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RemoveCase not implemented")
@@ -264,6 +312,24 @@ func _EvalCommandController_AddCaseFromRun_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EvalCommandController_AddCase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddEvalCaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EvalCommandControllerServer).AddCase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EvalCommandController_AddCase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EvalCommandControllerServer).AddCase(ctx, req.(*AddEvalCaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _EvalCommandController_RemoveCase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RemoveEvalCaseRequest)
 	if err := dec(in); err != nil {
@@ -314,6 +380,10 @@ var EvalCommandController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "addCaseFromRun",
 			Handler:    _EvalCommandController_AddCaseFromRun_Handler,
+		},
+		{
+			MethodName: "addCase",
+			Handler:    _EvalCommandController_AddCase_Handler,
 		},
 		{
 			MethodName: "removeCase",

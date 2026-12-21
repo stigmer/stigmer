@@ -95,7 +95,7 @@ only when given; `latest` is not a tag. Who may read and push the evals follows
 the agent. A folder where no case loads is refused, naming why; one where some
 cases do not load is pushed, those cases listed as findings. A push reads the
 agent's current evals first and prints what it changes ("variance-reporter's
-evals hold 3 cases; this push holds 1: removes rent-variance, late-invoice; adds
+evals hold 3 cases; this push holds 2: removes late-invoice, rent-variance; adds
 missing-ledger"). A push that would remove cases the evals hold is refused,
 naming them; download them first (`stigmer download eval --agent <agent>`) to
 keep them, or pass `--force` to remove them; a removed case stays in the earlier

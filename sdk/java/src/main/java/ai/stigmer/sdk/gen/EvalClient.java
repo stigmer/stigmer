@@ -3,6 +3,7 @@
 package ai.stigmer.sdk.gen;
 
 import ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest;
+import ai.stigmer.agentic.eval.v1.AddEvalCaseRequest;
 import ai.stigmer.agentic.eval.v1.AgentEvalsRef;
 import ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest;
 import ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest;
@@ -43,6 +44,12 @@ public final class EvalClient {
     public Eval addCaseFromRun(AddEvalCaseFromRunRequest input) {
         try {
             return command.addCaseFromRun(input);
+        } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
+    }
+
+    public Eval addCase(AddEvalCaseRequest input) {
+        try {
+            return command.addCase(input);
         } catch (StatusRuntimeException e) { throw StigmerException.wrap(e); }
     }
 

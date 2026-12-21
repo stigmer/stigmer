@@ -56,13 +56,13 @@ import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb
 import { EvalRunAblation, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
-import { StigmerError } from "@stigmer/client";
 import { StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 import { EvalRunsTab } from "../EvalRunsTab";
 import { agentEvalRunWith, digestOf } from "./eval-fixture.agent";
 import { evalRunOf, pending } from "./eval-fixture.reasons";
+import { agentHasNoEvals } from "../../eval/__tests__/no-evals";
 
 const download = vi.hoisted(() => ({
   files: [] as Array<{ content: string; filename: string; mimeType: string }>,
@@ -130,7 +130,7 @@ function client(
     },
     eval: {
       getByAgent: vi.fn(async () => {
-        if (opts.ownCases === undefined) throw new StigmerError("not-found", "the agent has no evals", 5);
+        if (opts.ownCases === undefined) throw agentHasNoEvals();
         return create(EvalSchema, {
           metadata: { id: "evs_1", org: "org_acme" },
           spec: { agentId: "agt_1" },

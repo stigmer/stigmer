@@ -551,7 +551,7 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "eval-make-test-case",
     scene: "session-finished-make-test-case-variance-reporter-evals",
-    title: "Make a test case under a run's answer: What should a good answer do? filled in, What went wrong, Saved to this agent's eval variance-reporter-evals, Save the test and Download as a folder",
+    title: "Make a test case under a run's answer: What should a good answer do? filled in, What went wrong, Saved to this agent's cases, Save the test and Download as a folder",
     // Tall enough for the whole conversation, so the panel never scrolls
     // under the composer: the page ends at y 1160.
     viewport: { width: 1280, height: 1200 },
@@ -564,7 +564,7 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "eval-run-form",
     scene: "agent-profile-variance-reporter-evals",
-    title: "The variance reporter's Evals tab, Run evals: the agent as it runs, no comparison, and ledger and variance-reporter-evals under Whose cases run",
+    title: "The variance reporter's Evals tab, Run evals: the agent as it runs, no comparison, and This agent's cases (3) and ledger under Whose cases run",
     // Tall enough for the whole form: it ends at y 1187.
     viewport: { width: 1280, height: 1240 },
     // The Run evals section: x 216 to 1064, y 451 to 1187.

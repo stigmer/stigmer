@@ -115,6 +115,24 @@ class AddEvalCaseFromRunRequest(_message.Message):
     fail_when: str
     def __init__(self, run_id: _Optional[str] = ..., case_name: _Optional[str] = ..., skill: _Optional[str] = ..., message: _Optional[str] = ..., tag: _Optional[str] = ..., pass_when: _Optional[str] = ..., fail_when: _Optional[str] = ...) -> None: ...
 
+class AddEvalCaseRequest(_message.Message):
+    __slots__ = ("agent", "case_name", "prompt", "pass_when", "fail_when", "message", "tag")
+    AGENT_FIELD_NUMBER: _ClassVar[int]
+    CASE_NAME_FIELD_NUMBER: _ClassVar[int]
+    PROMPT_FIELD_NUMBER: _ClassVar[int]
+    PASS_WHEN_FIELD_NUMBER: _ClassVar[int]
+    FAIL_WHEN_FIELD_NUMBER: _ClassVar[int]
+    MESSAGE_FIELD_NUMBER: _ClassVar[int]
+    TAG_FIELD_NUMBER: _ClassVar[int]
+    agent: _io_pb2.ApiResourceReference
+    case_name: str
+    prompt: str
+    pass_when: str
+    fail_when: str
+    message: str
+    tag: str
+    def __init__(self, agent: _Optional[_Union[_io_pb2.ApiResourceReference, _Mapping]] = ..., case_name: _Optional[str] = ..., prompt: _Optional[str] = ..., pass_when: _Optional[str] = ..., fail_when: _Optional[str] = ..., message: _Optional[str] = ..., tag: _Optional[str] = ...) -> None: ...
+
 class RemoveEvalCaseRequest(_message.Message):
     __slots__ = ("agent", "case_name", "message")
     AGENT_FIELD_NUMBER: _ClassVar[int]

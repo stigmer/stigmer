@@ -28,8 +28,13 @@
  * with no evals answers every read NotFound naming the push that makes
  * them. removeCase writes a version without the case, refuses one the
  * evals do not hold, and may remove the last case, the history kept, even
- * from a folder holding nothing else (an empty archive no client may push); and
- * deleting the agent deletes its evals and their history.
+ * from a folder holding nothing else (an empty archive no client may push);
+ * addCase writes a case from fields onto the current version, its version
+ * message and tag, no case source kept, makes the agent's evals on their
+ * first case, keeps every case of first cases racing for one agent, and
+ * refuses a name the evals hold, a reserved name and a blank prompt or PASS
+ * line, writing nothing; and deleting the agent deletes its evals and their
+ * history.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -66,8 +71,12 @@ import {
   EVAL_DISPLAY_NAME,
   EVALS_CHANGED,
   agentHasNoEvalsMessage,
+  evalCaseBlankFieldMessage,
+  evalCaseExistsMessage,
   evalCaseMissingMessage,
   evalCaseRemovedMessage,
+  evalCaseReservedNameMessage,
+  evalCaseWrittenMessage,
   evalReplacesStaleMessage,
 } from "../constants.js";
 
@@ -556,6 +565,94 @@ describe("Eval case removal", () => {
   it("answers an agent with no evals as NotFound", async () => {
     const agent = await newAgent("no-cases");
     await expectCode(evals.removeCase({ agent: agent.ref, caseName: "anything" }), Code.NotFound, agentHasNoEvalsMessage(agent.slug));
+  });
+});
+
+describe("Eval written cases", () => {
+  const WRITTEN = {
+    prompt: "Is account 4100 over budget this quarter?",
+    passWhen: "names account 4100 as over budget",
+    failWhen: "says it is within budget",
+  };
+
+  it("makes the agent's evals on their first case, holding it alone, with no case source", async () => {
+    const agent = await newAgent("written-first");
+    const made = await evals.addCase({ agent: agent.ref, ...WRITTEN });
+    expect(made.metadata?.name).toBe(EVAL_DISPLAY_NAME);
+    expect(made.metadata?.slug).toBe(evalSlugOfAgent(agent.id));
+    expect(made.spec?.agentId).toBe(agent.id);
+    expect(made.status?.cases.map((c) => c.caseName)).toEqual(["is-account-4100-over-budget-this-quarter"]);
+    expect(made.status?.findings).toEqual([]);
+    expect(made.status?.caseSources).toEqual([]);
+    expect(made.metadata?.version?.message).toBe(evalCaseWrittenMessage("is-account-4100-over-budget-this-quarter"));
+    const archive = await evalQuery.download({ agent: agent.ref });
+    expect(archive.digest).toBe(made.status?.digest);
+  });
+
+  it("adds onto the current version, keeping every file, with its message and tag", async () => {
+    const agent = await newAgent("written-onto");
+    const first = await evals.push({ agent: agent.ref, artifact: supportCases() });
+    const added = await evals.addCase({ agent: agent.ref, ...WRITTEN, caseName: "over-budget", message: "typed in", tag: "stable" });
+    expect(added.metadata?.id).toBe(first.metadata?.id);
+    expect(added.status?.cases.map((c) => c.caseName).sort()).toEqual(["escalates-angry-customer", "over-budget", "refund-within-policy"]);
+    expect(added.status?.mockServers).toEqual(first.status?.mockServers);
+    expect(added.metadata?.version?.message).toBe("typed in");
+    expect(added.metadata?.version?.previousVersionId).toBe(first.status?.digest);
+    expect(added.spec?.tag).toBe("stable");
+    const byTag = await evalQuery.getByAgent({ agent: agent.ref, version: "stable" });
+    expect(byTag.status?.digest).toBe(added.status?.digest);
+  });
+
+  it("refuses a name the evals hold, a reserved name and a blank prompt or PASS line, writing nothing", async () => {
+    const agent = await newAgent("written-refused");
+    const first = await evals.push({ agent: agent.ref, artifact: supportCases() });
+    const id = first.metadata!.id;
+    await expectCode(
+      evals.addCase({ agent: agent.ref, ...WRITTEN, caseName: "refund-within-policy" }),
+      Code.AlreadyExists,
+      evalCaseExistsMessage("refund-within-policy"),
+    );
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, caseName: "mocks" }), Code.InvalidArgument, evalCaseReservedNameMessage("mocks"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, prompt: "   " }), Code.InvalidArgument, evalCaseBlankFieldMessage("prompt"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, passWhen: " " }), Code.InvalidArgument, evalCaseBlankFieldMessage("pass_when"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, passWhen: "\u0085" }), Code.InvalidArgument, evalCaseBlankFieldMessage("pass_when"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, prompt: "\u0085\u2028" }), Code.InvalidArgument, evalCaseBlankFieldMessage("prompt"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, passWhen: "line one\nline two" }), Code.InvalidArgument);
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, prompt: "x".repeat(32_769) }), Code.InvalidArgument);
+    expect(await versionCount(id)).toBe(1);
+  });
+
+  it("refuses a name a case answers to by the reader: a nested case's folder, another case's frontmatter name", async () => {
+    const agent = await newAgent("written-named");
+    const first = await evals.push({
+      agent: agent.ref,
+      artifact: folder({
+        "support/refund/prompt.md": "Can I return these shoes?",
+        "support/refund/graders/judge.md": JUDGE,
+        "r1/prompt.md": "---\nname: late-invoice\n---\nWhere is my invoice?",
+        "r1/graders/judge.md": JUDGE,
+      }),
+    });
+    expect(first.status?.cases.map((c) => c.caseName).sort()).toEqual(["late-invoice", "refund"]);
+    for (const caseName of ["refund", "late-invoice"]) {
+      await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, caseName }), Code.AlreadyExists, evalCaseExistsMessage(caseName));
+    }
+    expect(await versionCount(first.metadata!.id)).toBe(1);
+  });
+
+  it("refuses an agent that is not there", async () => {
+    await expectCode(evals.addCase({ agent: { kind: ApiResourceKind.agent, id: "agt_01jzzzzzzzzzzzzzzzzzzzzzzz" }, ...WRITTEN }), Code.NotFound);
+  });
+
+  it("keeps every case of three first cases racing for one agent, in one set of evals", async () => {
+    const agent = await newAgent("written-race");
+    const added = await Promise.all(
+      ["first-try", "second-try", "third-try"].map((caseName) => evals.addCase({ agent: agent.ref, ...WRITTEN, caseName })),
+    );
+    expect(new Set(added.map((made) => made.metadata?.id)).size).toBe(1);
+    const head = await evalQuery.getByAgent({ agent: agent.ref });
+    expect(head.status?.cases.map((c) => c.caseName).sort()).toEqual(["first-try", "second-try", "third-try"]);
+    expect(await versionCount(head.metadata!.id)).toBe(3);
   });
 });
 

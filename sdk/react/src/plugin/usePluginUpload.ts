@@ -11,18 +11,16 @@
  * `refused`) and nothing visual, so a host that wants its own drop zone
  * imports the hook alone.
  *
- * A drop walks `DataTransferItem.webkitGetAsEntry()` directory entries
- * with `readEntries` until a batch comes back empty (the API hands out at
- * most a hundred per call), which is the only way a browser exposes a
- * dropped folder's contents; a dropped `.zip` file is read as a zip.
+ * A drop is read by `dropPick` (`sources/local.ts`, shared with the
+ * upload of an agent's evals): a dropped folder is walked, a dropped
+ * `.zip` file is read as a zip.
  */
 
 import { useCallback, useMemo, useState } from "react";
 import {
-  type LocalFile,
   type LocalPick,
   LocalPluginError,
-  folderPick,
+  dropPick,
   folderPickFromInput,
   prepareLocalPlugin,
   zipPick,
@@ -48,8 +46,6 @@ export interface UsePluginUploadReturn {
   /** Back to the drop zone. */
   readonly reset: () => void;
 }
-
-const ZIP_EXTENSION = /\.zip$/i;
 
 export function usePluginUpload(): UsePluginUploadReturn {
   const [phase, setPhase] = useState<PluginUploadPhase>({ kind: "idle" });
@@ -81,16 +77,9 @@ export function usePluginUpload(): UsePluginUploadReturn {
 
   const fromDrop = useCallback(
     async (items: DataTransferItemList, files: FileList) => {
-      const entry = items[0]?.webkitGetAsEntry?.() ?? null;
-      if (entry !== null && entry.isDirectory) {
-        return prepare(
-          async () => folderPick(entry.name, await walkDirectory(entry as FileSystemDirectoryEntry, "")),
-          entry.name,
-          "folder",
-        );
-      }
-      const file = files[0];
-      if (file !== undefined && ZIP_EXTENSION.test(file.name)) return fromZip(file);
+      const dropped = dropPick(items, files);
+      if (dropped?.kind === "folder") return prepare(dropped.read, dropped.name, "folder");
+      if (dropped?.kind === "zip") return fromZip(dropped.file);
       setPhase({
         kind: "refused",
         error: new LocalPluginError("drop a plugin folder or a .zip of one", "empty"),
@@ -103,26 +92,6 @@ export function usePluginUpload(): UsePluginUploadReturn {
   const reset = useCallback(() => setPhase({ kind: "idle" }), []);
 
   return useMemo(() => ({ phase, fromFolderInput, fromZip, fromDrop, reset }), [phase, fromFolderInput, fromZip, fromDrop, reset]);
-}
-
-/** Every file under a dropped directory entry as root-relative pairs; `readEntries` is drained batch by batch. */
-async function walkDirectory(directory: FileSystemDirectoryEntry, prefix: string): Promise<LocalFile[]> {
-  const out: LocalFile[] = [];
-  const reader = directory.createReader();
-  for (;;) {
-    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
-    if (batch.length === 0) break;
-    for (const entry of batch) {
-      const path = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
-      if (entry.isDirectory) {
-        out.push(...(await walkDirectory(entry as FileSystemDirectoryEntry, path)));
-      } else if (entry.isFile) {
-        const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
-        out.push({ path, file });
-      }
-    }
-  }
-  return out;
 }
 
 /** Whether `error` is the reader's "no manifest" refusal of a folder pick: the shape a browser that drops dotfiles produces. */

@@ -106,16 +106,15 @@ checks.
     reads your reply and can resolve it;
   - their next push gets a fix-check. A blocking finding that push still leaves
     open becomes an issue, linked in its thread by step 6's `--settle` with
-    `--lift`, and the pull request merges on green. Three kinds are the
-    exception, and keep the pull request open until the author fixes them, since
-    merging makes the damage real at once: a finding about security, one under
-    "The gate itself", and one under "Nothing private in a public repository"
-    (both below);
+    `--lift`, and the pull request merges on green. Four kinds keep it open,
+    since merging makes them real at once: a finding about security, under "The
+    gate itself" or under "Nothing private in a public repository", until the
+    author fixes it, and one under "Open design choices", until a maintainer
+    keeps the choice or the change follows the ruling (all below);
   - minor findings are offered, never required;
   - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
-Its cases depend on the ruleset and the author alone, so the section stays true
-when the ruleset changes again; a repository's own guidance can say otherwise.
+A repository's own guidance can say otherwise.
 
 ## Procedure
 
@@ -263,9 +262,9 @@ when the ruleset changes again; a repository's own guidance can say otherwise.
    `--lift "<reason>"` also withdraws the "Changes requested" this script
    posted, which GitHub can otherwise hold a merge on. Use it only where the
    section "When a review is needed" already lets the merge go ahead with a
-   finding open, and never while one of these is unfixed: a finding about
-   security, one under "The gate itself", one under "Nothing private in a public
-   repository".
+   finding open, and never over a finding about security, "The gate itself" or
+   "Nothing private in a public repository" left unfixed, or an open design
+   choice no maintainer has ruled.
 
 ## What the reviewer does
 
@@ -338,6 +337,7 @@ real costs the author a fix. Be complete, and be right.
   the body that names a private planning record, its folder or its task,
   decision, ruling or milestone ids is a blocking finding. A maintainer reads
   the reason in its own words, a PR or issue number, a SHA or a file.
+- **Open design choices:** [references/choices.md](references/choices.md).
 
 **Hunt the class.** When a finding is one instance of a weakness (a scanner a
 new shape slips past, an input shape a parser misses, one edge of a rule), look
@@ -457,10 +457,10 @@ one full review, then the fix-checks after it. Read narrowly.
 
 - **Each open finding:** `resolved` when the code at `HEAD` no longer has it,
   for every instance it names when it names a class, or when a writer's reply
-  shows it was not real. Otherwise `unresolved`. Your `note` is posted as the
-  reply in that finding's thread, so write it to the author, in a sentence or
-  two: what remains, for an unresolved one (always needed), or what settled it
-  when it was not a fix.
+  shows it was not real or keeps an `Open design choice:`. Otherwise
+  `unresolved`. Your `note` is posted as the reply in that finding's thread, so
+  write it to the author, in a sentence or two: what remains, for an unresolved
+  one (always needed), or what settled it when it was not a fix.
 - **Regressions:** a defect in the lines the push changed, or an unjustified
   declaration. Report it as blocking, by the review's Severity rules. Nothing
   outside the push's lines, and no minor findings: those were the review's to

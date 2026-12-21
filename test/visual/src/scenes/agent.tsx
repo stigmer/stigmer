@@ -10,6 +10,7 @@
 // the server allows: the owner every act and the inline edits, the reader
 // Start session, the copies and the exports, on a read-only page.
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { ChannelQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/query_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
@@ -190,7 +191,12 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
     if (evals !== undefined) {
       router.service(EvalQueryController, {
         getByAgent: () => {
-          if (evals.evals === null) throw new ConnectError("the agent has no evals yet", Code.NotFound);
+          // As the server refuses it: the reason tells an agent with no evals from one that is gone.
+          if (evals.evals === null) {
+            throw new ConnectError("the agent has no evals yet", Code.NotFound, undefined, [
+              { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "AGENT_HAS_NO_EVALS" } },
+            ]);
+          }
           return evals.evals;
         },
       });

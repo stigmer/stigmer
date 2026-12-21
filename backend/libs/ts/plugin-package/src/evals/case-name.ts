@@ -1,0 +1,50 @@
+/**
+ * The name a case gets from words: a conversation's title, a request, or
+ * the question a person typed, as `claude plugin eval init` names a case
+ * after its prompt. Lower-case words joined by dashes, at most
+ * {@link MAX_SUGGESTED_CASE_NAME} characters, cut at a word (a first word
+ * longer than that is cut itself). A name a suite's root keeps for itself
+ * ({@link RESERVED_CASE_NAMES}) gains "-case", so the case is never read as
+ * the suite's mocks or run output.
+ *
+ * Every surface that names a case names it here: the server's case from a
+ * run and its written case, and the console's Make a test case, which
+ * names the case it sends so it can run exactly that case afterwards. One
+ * rule, so a case one surface names is the case another expects.
+ *
+ * Pinned by `__tests__/case-name.test.ts`.
+ */
+
+/** The longest name {@link suggestCaseName} returns. */
+export const MAX_SUGGESTED_CASE_NAME = 48;
+
+/**
+ * Names a suite's root keeps for itself (the reader skips them as cases): a
+ * case so named would be read as the suite's mocks or run output.
+ */
+export const RESERVED_CASE_NAMES: ReadonlySet<string> = new Set(["mocks", "results"]);
+
+/**
+ * A case name from `text`; `fallback` when the text holds no letter or
+ * digit. The fallback is the caller's, since only it knows what the case
+ * was made from ("case-from-run" for a run's turn, "written-case" for a
+ * case a person typed), and is returned as given.
+ */
+export function suggestCaseName(text: string, fallback: string): string {
+  const words = text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter((word) => word !== "");
+  let name = "";
+  for (const word of words) {
+    const next = name === "" ? word : `${name}-${word}`;
+    if (next.length > MAX_SUGGESTED_CASE_NAME) break;
+    name = next;
+  }
+  const suggested = name !== "" ? name : words[0]?.slice(0, MAX_SUGGESTED_CASE_NAME);
+  if (suggested === undefined) return fallback;
+  return RESERVED_CASE_NAMES.has(suggested) ? `${suggested}-case` : suggested;
+}

@@ -18,7 +18,10 @@
  * - the preparation (`prepare.ts`): select, read, refuse, archive, digest,
  *   once, for a tree on disk, on a host, or in a browser's memory;
  * - the eval preparation (`prepare-eval.ts`): an evals/ folder's push,
- *   its run output left out, read as the server reads it, archived;
+ *   its run output left out, read as the server reads it, archived, from a
+ *   selected folder or a lazily-read one;
+ * - the eval push's change (`eval-change.ts`): what a push removes from and
+ *   adds to the agent's evals, said before it is sent;
  * - the presentation (`presentation.ts`): a card's face from a listed
  *   tree, reading the entry's manifest and nothing else;
  * - the grammars (`refs.ts`): an install ref and a GitHub marketplace
@@ -66,15 +69,20 @@ export {
   type PrepareFromTreeOptions,
   type PreparePluginOutcome,
   type PreparedPlugin,
+  type SelectTreeOutcome,
   preparePluginArchive,
   preparePluginFromTree,
+  selectTreeFromCandidates,
 } from "./client/prepare.js";
 export {
   EVAL_RESULTS_DIR,
+  type PrepareEvalFromTreeOutcome,
   type PrepareEvalOutcome,
   type PreparedEval,
   prepareEvalArchive,
+  prepareEvalFromTree,
 } from "./client/prepare-eval.js";
+export { type EvalHead, type EvalPushChange, evalPushChange, removesCases } from "./client/eval-change.js";
 export { readPluginPresentationFromTree } from "./client/presentation.js";
 export {
   type BuiltInMarketplace,

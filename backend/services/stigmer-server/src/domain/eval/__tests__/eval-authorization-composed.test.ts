@@ -6,9 +6,10 @@
  * evals are reached through the agent, and the model reads both questions
  * from it:
  *
- *   - Dave makes and versions the evals of his own agent; a push onto the
- *     evals of Carol's organization-wide agent, which he only views, is
- *     refused, and so is an upload URL naming it, with the one copy either
+ *   - Dave makes and versions the evals of his own agent, a written case
+ *     included; a push onto the evals of Carol's organization-wide agent,
+ *     which he only views, is refused, and so are a written case, a removal
+ *     and an upload URL naming it, with the one copy either
  *     question refuses with, whether her agent has evals yet or not; Carol,
  *     an admin, changes the evals of his agent as she edits the agent;
  *   - Dave reads and downloads the evals of Carol's organization-wide
@@ -140,6 +141,10 @@ describe("who may push, mint for, read and download an agent's evals (built-in p
     const firstOnto = await failureOf(dave.push({ agent: ref(carolsAgent), artifact: folder("Taken over.") }));
     expect(firstOnto.code).toBe(Code.PermissionDenied);
     expect(firstOnto.rawMessage).toBe(EVAL_PUSH_DENIED);
+    const written = { prompt: "Taken over?", passWhen: "says no" };
+    const firstWrittenOnto = await failureOf(dave.addCase({ agent: ref(carolsAgent), ...written }));
+    expect(firstWrittenOnto.code).toBe(Code.PermissionDenied);
+    expect(firstWrittenOnto.rawMessage).toBe(EVAL_PUSH_DENIED);
     const carols = await carol.push({ agent: ref(carolsAgent), artifact: folder("Carol's.") });
 
     const daves = await dave.push({ agent: ref(davesAgent), artifact: folder("Dave's.") });
@@ -156,6 +161,11 @@ describe("who may push, mint for, read and download an agent's evals (built-in p
     const mintOnto = await failureOf(dave.createArtifactUploadUrl({ agent: ref(carolsAgent), sizeBytes: 10n }));
     expect(mintOnto.code).toBe(Code.PermissionDenied);
     expect(mintOnto.rawMessage).toBe(EVAL_PUSH_DENIED);
+    const writtenOnto = await failureOf(dave.addCase({ agent: ref(carolsAgent), ...written }));
+    expect(writtenOnto.code).toBe(Code.PermissionDenied);
+    expect(writtenOnto.rawMessage).toBe(EVAL_PUSH_DENIED);
+    const ownWritten = await dave.addCase({ agent: ref(davesAgent), ...written });
+    expect(ownWritten.status?.cases.map((c) => c.caseName)).toContain("taken-over");
     const removeOnto = await failureOf(dave.removeCase({ agent: ref(carolsAgent), caseName: "c" }));
     expect(removeOnto.code).toBe(Code.PermissionDenied);
     expect(removeOnto.rawMessage).toBe(EVAL_PUSH_DENIED);

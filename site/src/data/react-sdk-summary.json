@@ -134,10 +134,17 @@
       "components": 2
     },
     {
+      "slug": "eval",
+      "title": "eval",
+      "description": "",
+      "hooks": 7,
+      "components": 0
+    },
+    {
       "slug": "eval-run",
       "title": "eval-run",
       "description": "",
-      "hooks": 5,
+      "hooks": 4,
       "components": 2
     },
     {

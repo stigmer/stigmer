@@ -144,6 +144,11 @@ export function evalCaseMissingMessage(name: string): string {
   return `the agent's evals hold no case named '${name}'`;
 }
 
+/** The new version's message when a written case names none. */
+export function evalCaseWrittenMessage(name: string): string {
+  return `case ${name} written`;
+}
+
 /** The new version's message when a removal names none. */
 export function evalCaseRemovedMessage(name: string): string {
   return `remove case ${name}`;
