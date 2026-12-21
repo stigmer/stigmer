@@ -140,11 +140,13 @@ export async function selectTreeFromCandidates(
   const contents = new Map<string, Uint8Array>();
   const fetchInto = async (path: string): Promise<void> => {
     const candidate = byPath.get(path);
+    /* v8 ignore next -- @preserve: the selection asks only for paths of the candidate list it was handed */
     if (candidate === undefined) throw new Error(`file '${path}' is not listed`);
     contents.set(path, await candidate.read());
   };
   const read = (path: string): Uint8Array => {
     const bytes = contents.get(path);
+    /* v8 ignore next -- @preserve: the selection reads a path only after fetching it in the same phase */
     if (bytes === undefined) throw new Error(`file '${path}' was not read before selection asked for it`);
     return bytes;
   };

@@ -155,21 +155,16 @@ async function previewOf(
 async function prepareEvalPick(pick: LocalPick): Promise<PreparedEval> {
   const outcome = await prepareEvalFromTree(pick.candidates, { respectGitignore: true, maxBytes: MAX_EVAL_UPLOAD_BYTES });
   if (outcome.ok) return outcome.prepared;
-  switch (outcome.kind) {
-    case "plugin-folder":
-      throw new EvalUploadRefusal(`'${pick.name}' is a plugin: upload the evals/ folder inside it`, "plugin-folder");
-    case "no-cases":
-      throw new EvalUploadRefusal(`no case in '${pick.name}' loads`, "no-cases", outcome.findings);
-    case "too-large":
-      throw new EvalUploadRefusal(
-        `'${pick.name}' is ${formatMib(outcome.selectedBytes)} of files after ignores, over the ${formatMib(outcome.maxBytes)} an evals archive may carry`,
-        "too-large",
-      );
-    default: {
-      const exhaustive: never = outcome;
-      return exhaustive;
-    }
+  if (outcome.kind === "plugin-folder") {
+    throw new EvalUploadRefusal(`'${pick.name}' is a plugin: upload the evals/ folder inside it`, "plugin-folder");
   }
+  if (outcome.kind === "no-cases") {
+    throw new EvalUploadRefusal(`no case in '${pick.name}' loads`, "no-cases", outcome.findings);
+  }
+  throw new EvalUploadRefusal(
+    `'${pick.name}' is ${formatMib(outcome.selectedBytes)} of files after ignores, over the ${formatMib(outcome.maxBytes)} an evals archive may carry`,
+    "too-large",
+  );
 }
 
 /**

@@ -7,33 +7,39 @@
  *     while an agent that is gone (NotFound without it) and any other
  *     refusal are the error; an empty agent id asks nothing;
  *   - useAgentEvalVersions pages `eval.listVersions` into timeline entries
- *     beside the raw ones, and an agent with no evals is an empty history;
+ *     beside the raw ones, an agent with no evals is an empty history, and
+ *     any other refusal is its error;
  *   - useDownloadAgentEvals saves the version's bytes through the link,
  *     named for its digest or as the caller names it, reads inline at the
  *     minted digest when the link cannot be fetched (said on the console),
  *     and keeps bytes that do not match their digest as its error, saving
- *     nothing;
+ *     nothing, until clearError;
  *   - useDownloadEvalCase saves one case's folder at the zip's root,
  *     without the evals' shared files, and refuses a case the version does
- *     not hold;
+ *     not hold, keeping that as its error until clearError;
  *   - useUploadAgentEvals previews a folder against the agent's evals (the
  *     cases it removes and adds, its findings), refuses to push a removal
  *     the person did not confirm, pushes the previewed archive naming the
  *     version it read, makes the evals of an agent with none, turns a push
  *     refused because the evals changed into a new preview against them
  *     without pushing again, and refuses a plugin folder, a folder where no
- *     case loads, a file that is not a zip and a drop of neither;
+ *     case loads, a folder over the archive cap, a file that is not a zip
+ *     and a drop of neither; a dropped folder or zip previews as a picked
+ *     one does; a head read refused, a push refused for another reason and
+ *     a failed re-read are kept as they came; a push with no preview is
+ *     refused; reset goes back to idle;
  *   - useRemoveEvalCase removes through `eval.removeCase` and keeps a
  *     refusal as its error until clearError;
  *   - useWriteEvalCase writes through `eval.addCase` under the name
  *     suggested from the question, tries "-2" when that name is taken,
- *     refuses a typed name that is taken without renaming it, and suggests
- *     "written-case" for a question of no letters or digits.
+ *     refuses a typed name that is taken without renaming it, keeping that as
+ *     its error until clearError, and suggests "written-case" for a
+ *     question of no letters or digits.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { unzipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { StigmerError } from "@stigmer/client";
@@ -47,9 +53,10 @@ import { useAgentEvalVersions } from "../useAgentEvalVersions";
 import { useDownloadAgentEvals } from "../useDownloadAgentEvals";
 import { useDownloadEvalCase } from "../useDownloadEvalCase";
 import { useRemoveEvalCase } from "../useRemoveEvalCase";
-import { EvalUploadRefusal, useUploadAgentEvals } from "../useUploadAgentEvals";
+import { EvalUploadRefusal, MAX_EVAL_UPLOAD_BYTES, useUploadAgentEvals } from "../useUploadAgentEvals";
 import { useWriteEvalCase } from "../useWriteEvalCase";
 import { LocalPluginError } from "../../plugin/sources/local.js";
+import { droppedFiles, droppedFolder } from "../../plugin/__tests__/fixtures/dropped-folder.js";
 
 vi.mock("../../internal/download.js", () => ({ downloadBinaryFile: vi.fn() }));
 
@@ -199,6 +206,17 @@ describe("useAgentEvalVersions", () => {
     renderHook(() => useAgentEvalVersions(""), { wrapper: wrap({ eval: { listVersions } }) });
     expect(listVersions).not.toHaveBeenCalled();
   });
+
+  it("keeps any other refusal as its error, an agent that is gone included", async () => {
+    const listVersions = vi.fn(async () => {
+      throw refusal(Code.NotFound, "agent 'desk' not found");
+    });
+    const { result } = renderHook(() => useAgentEvalVersions("agt_1"), {
+      wrapper: wrap({ eval: { listVersions } }),
+    });
+    await waitFor(() => expect(result.current.error?.message).toMatch(/agent 'desk' not found/));
+    expect(result.current.versions).toEqual([]);
+  });
 });
 
 describe("useDownloadAgentEvals", () => {
@@ -258,6 +276,8 @@ describe("useDownloadAgentEvals", () => {
     });
     expect(result.current.error?.message).toMatch(/does not match its digest/);
     expect(downloadBinaryFile).not.toHaveBeenCalled();
+    act(() => result.current.clearError());
+    expect(result.current.error).toBeNull();
   });
 });
 
@@ -307,6 +327,8 @@ describe("useDownloadEvalCase", () => {
     });
     expect(result.current.error).not.toBeNull();
     expect(downloadBinaryFile).not.toHaveBeenCalled();
+    act(() => result.current.clearError());
+    expect(result.current.error).toBeNull();
   });
 });
 
@@ -446,6 +468,105 @@ describe("useUploadAgentEvals", () => {
     expect(refusedWith().message).toBe("drop an evals/ folder or a .zip of one");
     expect(getByAgent).not.toHaveBeenCalled();
   });
+
+  it("refuses a folder over the archive cap before reading its bytes", async () => {
+    const getByAgent = vi.fn(async () => HEAD);
+    const { result } = renderHook(() => useUploadAgentEvals("agt_1"), { wrapper: wrap({ eval: { getByAgent } }) });
+    const files = folderInput("evals", TWO_CASES);
+    Object.defineProperty(files[0], "size", { value: MAX_EVAL_UPLOAD_BYTES + 1 });
+    await act(async () => {
+      await result.current.fromFolderInput(files);
+    });
+    const phase = result.current.phase;
+    if (phase.kind !== "refused") throw new Error(`expected a refusal, got ${phase.kind}`);
+    expect((phase.error as EvalUploadRefusal).reason).toBe("too-large");
+    expect(phase.error.message).toMatch(/over the 100(\.0)? MiB an evals archive may carry/);
+    expect(getByAgent).not.toHaveBeenCalled();
+  });
+
+  it("previews a dropped folder and a dropped zip as it previews a picked one", async () => {
+    const { result } = renderHook(() => useUploadAgentEvals("agt_1"), { wrapper: wrap({ eval: { getByAgent: async () => HEAD } }) });
+    const encoder = new TextEncoder();
+    const asFiles = Object.entries(TWO_CASES).map(([path, content]) => ({ path, file: new File([encoder.encode(content)], path.split("/").pop() ?? path) }));
+    await act(async () => {
+      await result.current.fromDrop(droppedFolder("evals", asFiles), droppedFiles());
+    });
+    const fromFolder = result.current.phase;
+    if (fromFolder.kind !== "previewed") throw new Error(`expected a preview, got ${fromFolder.kind}`);
+    expect(fromFolder.preview.change).toMatchObject({ holds: 2, removed: [], added: [] });
+
+    const zipped = zipSync(Object.fromEntries(Object.entries(TWO_CASES).map(([path, content]) => [`evals/${path}`, encoder.encode(content)])));
+    const noEntry = [{ webkitGetAsEntry: () => null }] as unknown as DataTransferItemList;
+    await act(async () => {
+      await result.current.fromDrop(noEntry, droppedFiles(new File([new Uint8Array(zipped)], "evals.zip")));
+    });
+    const fromZip = result.current.phase;
+    if (fromZip.kind !== "previewed") throw new Error(`expected a preview, got ${fromZip.kind}`);
+    expect(fromZip.preview.prepared.digest).toBe(fromFolder.preview.prepared.digest);
+
+    act(() => result.current.reset());
+    expect(result.current.phase).toEqual({ kind: "idle" });
+    expect(result.current.error).toBeNull();
+  });
+
+  it("keeps a head read refused, a push refused for another reason and a failed re-read as they came; refuses a push with no preview", async () => {
+    const gone = refusal(Code.NotFound, "agent 'desk' not found");
+    const { result: refusedHead } = renderHook(() => useUploadAgentEvals("agt_1"), {
+      wrapper: wrap({
+        eval: {
+          getByAgent: async () => {
+            throw gone;
+          },
+        },
+      }),
+    });
+    await act(async () => {
+      await expect(refusedHead.current.push()).rejects.toThrow("there is no previewed folder to push");
+    });
+    await act(async () => {
+      await refusedHead.current.fromFolderInput(folderInput("evals", TWO_CASES));
+    });
+    expect(refusedHead.current.phase).toMatchObject({ kind: "refused", error: gone, pick: "folder" });
+
+    const denied = refusal(Code.PermissionDenied, "you may not change this agent's evals");
+    const { result: refusedPush } = renderHook(() => useUploadAgentEvals("agt_1"), {
+      wrapper: wrap({
+        eval: {
+          getByAgent: async () => HEAD,
+          push: async () => {
+            throw denied;
+          },
+        },
+      }),
+    });
+    await act(async () => {
+      await refusedPush.current.fromFolderInput(folderInput("evals", TWO_CASES));
+    });
+    await act(async () => {
+      await expect(refusedPush.current.push()).rejects.toBe(denied);
+    });
+    expect(refusedPush.current.error).toBe(denied);
+    expect(refusedPush.current.isPushing).toBe(false);
+
+    const getByAgent = vi.fn().mockResolvedValueOnce(HEAD).mockRejectedValue(gone);
+    const { result: failedReread } = renderHook(() => useUploadAgentEvals("agt_1"), {
+      wrapper: wrap({
+        eval: {
+          getByAgent,
+          push: async () => {
+            throw refusal(Code.FailedPrecondition, "this push was prepared against version d…", "EVALS_CHANGED");
+          },
+        },
+      }),
+    });
+    await act(async () => {
+      await failedReread.current.fromFolderInput(folderInput("evals", TWO_CASES));
+    });
+    await act(async () => {
+      await expect(failedReread.current.push()).rejects.toBe(gone);
+    });
+    expect(failedReread.current.error).toBe(gone);
+  });
 });
 
 describe("useRemoveEvalCase", () => {
@@ -504,6 +625,8 @@ describe("useWriteEvalCase", () => {
     });
     expect(addCase).toHaveBeenCalledTimes(1);
     expect(result.current.error).not.toBeNull();
+    act(() => result.current.clearError());
+    expect(result.current.error).toBeNull();
     expect(result.current.suggestedName("¿?")).toBe("written-case");
   });
 });
