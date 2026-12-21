@@ -3,7 +3,7 @@
     "cursor-plugins": {
       "repo": "cursor/plugins",
       "marketplace": ".cursor-plugin/marketplace.json",
-      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      "commit": "6e5454d3122958dd6a90e7299668a37cf2440ec3"
     },
     "claude-code-plugins": {
       "repo": "anthropics/claude-code",
@@ -102,6 +102,13 @@
       "digest": "4163dc5b4b0948ab3fd6101eb9ce1355a55f5acd53e99d2c5ed0aee5652a7b4f"
     },
     {
+      "name": "alchemy",
+      "source": "cursor-plugins",
+      "path": "third_party/alchemy",
+      "licence": "LICENSE",
+      "digest": "b6e5c38b4777dcafc2bb3d100cbc6cebde07858e55f55a95dfcd97510644478f"
+    },
+    {
       "name": "ambrook",
       "source": "cursor-plugins",
       "path": "third_party/ambrook",
@@ -193,6 +200,13 @@
       "digest": "ee4f8a59564bbcc6148960ddfdc0a5bef7c445930f9ce812baff2001745f0557"
     },
     {
+      "name": "bigcommerce",
+      "source": "cursor-plugins",
+      "path": "third_party/bigcommerce",
+      "licence": "LICENSE",
+      "digest": "22c6fc0778788ea2c30ad2228b8289abca5fa1890f6d92c8cb5069840f5ed451"
+    },
+    {
       "name": "bilance",
       "source": "cursor-plugins",
       "path": "third_party/bilance",
@@ -219,6 +233,13 @@
       "path": "plugins/boltz-api-cli",
       "licence": "LICENSE",
       "digest": "d5bd0a20e813e81cc592e4abebf3bc60ed0af7b0d47d69cbd4ac2d4e527563c7"
+    },
+    {
+      "name": "boom-pay",
+      "source": "cursor-plugins",
+      "path": "third_party/boom-pay",
+      "licence": "LICENSE",
+      "digest": "f243336e2aadd7a6cc8ece2015e777bbff2771e953fe1791c882753aa68639b8"
     },
     {
       "name": "brain-memory",
@@ -289,6 +310,20 @@
       "path": "third_party/capital-one-shopping",
       "licence": "LICENSE",
       "digest": "4869f3b98aeb25083e8e57448ae31ee1cd5190c56babde8504ff34dbbc982a8f"
+    },
+    {
+      "name": "chartd",
+      "source": "cursor-plugins",
+      "path": "third_party/chartd",
+      "licence": "LICENSE",
+      "digest": "1266772b5b51d3be64fbc4729ebcc979e300a41d9e6a59899d45cf93aaaa45cb"
+    },
+    {
+      "name": "cheapestinindia",
+      "source": "cursor-plugins",
+      "path": "third_party/cheapestinindia",
+      "licence": "LICENSE",
+      "digest": "8dd5d6391d8d95a31f2b222e1c71693be72be50a541f0eb741a3f87da8fb5cba"
     },
     {
       "name": "checkmyads",
@@ -380,6 +415,13 @@
       "path": "third_party/convirza",
       "licence": "LICENSE",
       "digest": "e68a8fea30e379491649f3bf93e9ea72b480d67cc75ea6f01cd3073a37f52414"
+    },
+    {
+      "name": "convoke",
+      "source": "cursor-plugins",
+      "path": "third_party/convoke",
+      "licence": "LICENSE",
+      "digest": "e4409955fc443e26bf5eb9489cd186b9a30edf1a5105b9edd728755a786c7811"
     },
     {
       "name": "craft",
@@ -480,6 +522,13 @@
       "digest": "a81c89c7f7584c53b192a75ed9429c83c5abe5c36cabb4466d5d947315c00fbe"
     },
     {
+      "name": "ditty-cards",
+      "source": "cursor-plugins",
+      "path": "third_party/ditty-cards",
+      "licence": "LICENSE",
+      "digest": "6a3be2062e9acea1b1a915429a469020bdf7acebe1d6a0a4a055ee46e44d7588"
+    },
+    {
       "name": "docs-canvas",
       "source": "cursor-plugins",
       "path": "docs-canvas",
@@ -527,6 +576,13 @@
       "path": "third_party/emailit",
       "licence": "LICENSE",
       "digest": "45ce8b7b5e24f72ce21f233c6558433cb8517c69eab05b269dc9e094119ca09a"
+    },
+    {
+      "name": "emma",
+      "source": "cursor-plugins",
+      "path": "third_party/emma",
+      "licence": "LICENSE",
+      "digest": "4f7d64a0ac0e326388848aafbc392bfab6131c699dde149de96affe8d872b080"
     },
     {
       "name": "esky",
@@ -676,6 +732,13 @@
       "digest": "a99246e52636341df1543e60c1e5acab2d949e0c0bf50d8ed1a12002cd0f0734"
     },
     {
+      "name": "flinger",
+      "source": "cursor-plugins",
+      "path": "third_party/flinger",
+      "licence": "LICENSE",
+      "digest": "195bd250cf6fcb933a03988f8103c152508783fbd371f7013a62292f6d5b466d"
+    },
+    {
       "name": "folk",
       "source": "cursor-plugins",
       "path": "third_party/folk",
@@ -690,11 +753,11 @@
       "digest": "469d5724209b3a2a6836d86246f2e2418f8f0aaaa3575998fe676d206bf3a8d5"
     },
     {
-      "name": "freshbooks",
+      "name": "fyn",
       "source": "cursor-plugins",
-      "path": "third_party/freshbooks",
+      "path": "third_party/fyn",
       "licence": "LICENSE",
-      "digest": "34c66c3a876da00886b94f0b49908813c413178bac211c083cecc709654eb70e"
+      "digest": "39750908584b8bf2c695bfbf98560d866b319742d35f4b655e9edae2e9ffec8d"
     },
     {
       "name": "gamma",
@@ -702,6 +765,13 @@
       "path": "third_party/gamma",
       "licence": "LICENSE",
       "digest": "e1f54722bbfb9ed7b295c4de21677974e5cfedc79be7bb40f7b390075535d300"
+    },
+    {
+      "name": "gestaoclick",
+      "source": "cursor-plugins",
+      "path": "third_party/gestaoclick",
+      "licence": "LICENSE",
+      "digest": "e9a1208343c94ae52dfbf73f5fbb0e1726ed351911dc6e1107abd21c24e2f3bf"
     },
     {
       "name": "getimg",
@@ -737,13 +807,6 @@
       "path": "third_party/gloriads",
       "licence": "LICENSE",
       "digest": "b0ad24088e06a08af2a691080bd154288471189967c6ade45de95568ff7bea56"
-    },
-    {
-      "name": "godaddy",
-      "source": "cursor-plugins",
-      "path": "third_party/godaddy",
-      "licence": "LICENSE",
-      "digest": "92e6fe2e78844871b515b5f02168711e6317b1935290236d6c6a89576fc461a8"
     },
     {
       "name": "grain",
@@ -828,6 +891,13 @@
       "path": "third_party/hospitable",
       "licence": "LICENSE",
       "digest": "64802877a9b0ce87d4a13df6fc22b01ef15a3f302da2b889bf3b92ad9b0fac2b"
+    },
+    {
+      "name": "hotelprice",
+      "source": "cursor-plugins",
+      "path": "third_party/hotelprice",
+      "licence": "LICENSE",
+      "digest": "d083b6ef0b106fce110258fbbae658ad2ce7047bc2bacb62634244c799856749"
     },
     {
       "name": "howbridge",
@@ -998,6 +1068,13 @@
       "digest": "f7183957f13fae887a0f57bad33224bb185a6fb2dc80dbf96ecdec09cc4afc94"
     },
     {
+      "name": "liftplan",
+      "source": "cursor-plugins",
+      "path": "third_party/liftplan",
+      "licence": "LICENSE",
+      "digest": "7fa38989743bbcb5d171c64d0a2db526a1a7f4a2f7d4986a0b483600527d3843"
+    },
+    {
       "name": "linqsender",
       "source": "cursor-plugins",
       "path": "third_party/linqsender",
@@ -1101,6 +1178,13 @@
       "path": "third_party/metricool",
       "licence": "LICENSE",
       "digest": "0cfe537f9b6820f2cab76b27c1c39bfc97bdb6ecd7206768073bf535ae3bd3f1"
+    },
+    {
+      "name": "mindmention",
+      "source": "cursor-plugins",
+      "path": "third_party/mindmention",
+      "licence": "LICENSE",
+      "digest": "4225c4202a9f9b1aa2e035249f69d7f5dd9aebbeec9df566f58d7faa26c32b36"
     },
     {
       "name": "minds",
@@ -1213,6 +1297,13 @@
       "path": "third_party/oobit",
       "licence": "LICENSE",
       "digest": "3096123a489a290cb7a76973950836e90a7ff365d2f1a1107e0c12105fe848f7"
+    },
+    {
+      "name": "open-academy",
+      "source": "cursor-plugins",
+      "path": "third_party/open-academy",
+      "licence": "LICENSE",
+      "digest": "d468e97dd86df9615bdabe5cd96eed771e617b36f8caeef8a6d74434f3e540e4"
     },
     {
       "name": "opendoor",
@@ -1516,6 +1607,13 @@
       "digest": "6754ef12e7c622d2a7b52f20f1087d8b6f5fc00e81b2f151cf7b651c5585a092"
     },
     {
+      "name": "realanalytica",
+      "source": "cursor-plugins",
+      "path": "third_party/realanalytica",
+      "licence": "LICENSE",
+      "digest": "e0439cd29ccd5ee6db7289a36b94a1af59ab6bb4653ce53b797ef409efd2ac55"
+    },
+    {
       "name": "reap",
       "source": "cursor-plugins",
       "path": "third_party/reap",
@@ -1549,13 +1647,6 @@
       "path": "third_party/redocly",
       "licence": "LICENSE",
       "digest": "accf1e663017aa0a69f4de7e1300d7c5c96663d4bd02f0d129c654a6cfdcab55"
-    },
-    {
-      "name": "releve-de-compte",
-      "source": "cursor-plugins",
-      "path": "third_party/releve-de-compte",
-      "licence": "LICENSE",
-      "digest": "474c1e1715d2f92a590425b64e7905fa56518d29cb684614ac82250f22978f4a"
     },
     {
       "name": "repslog",
@@ -1803,6 +1894,13 @@
       "digest": "5c1e8ec82f7d954c7a238d472da5bd82ceff81a45303b17cbd054353f09db977"
     },
     {
+      "name": "strava",
+      "source": "cursor-plugins",
+      "path": "third_party/strava",
+      "licence": "LICENSE",
+      "digest": "0c3f91472f91fbbae4e44caf5326ad39c671e19073a8c509ebdd3369f207823f"
+    },
+    {
       "name": "subbly",
       "source": "cursor-plugins",
       "path": "third_party/subbly",
@@ -1838,6 +1936,13 @@
       "digest": "c11d03ae44acf5638bfbcc68697cbdc081057409db5bfe91eb9abe807feffdec"
     },
     {
+      "name": "surrounders",
+      "source": "cursor-plugins",
+      "path": "third_party/surrounders",
+      "licence": "LICENSE",
+      "digest": "155d130b5b66eefeec417fb77739e672dcce0d9c2b309acf0965acdea61a86c3"
+    },
+    {
       "name": "tactiq",
       "source": "cursor-plugins",
       "path": "third_party/tactiq",
@@ -1857,6 +1962,13 @@
       "path": "third_party/takeprofit",
       "licence": "LICENSE",
       "digest": "1a4f7be531023abf134a73a9faf0627a8059ecfdb4395f869fd3931ccf0f7482"
+    },
+    {
+      "name": "tally",
+      "source": "cursor-plugins",
+      "path": "third_party/tally",
+      "licence": "LICENSE",
+      "digest": "5861c9ef98a6794fc8d39a6eabf5472a73da084f70ef173822e1a2adb620a7f5"
     },
     {
       "name": "taskade",
@@ -1885,6 +1997,13 @@
       "path": "plugins/temporal",
       "licence": "LICENSE",
       "digest": "f691456020e76ea5e15e14bdae4a667b7a5100080e88d0459b94bbe515a7061a"
+    },
+    {
+      "name": "tenured",
+      "source": "cursor-plugins",
+      "path": "third_party/tenured",
+      "licence": "LICENSE",
+      "digest": "c4467b9fd79f2f7aa0084c9a128ec26b9687200d287aca3f9305e6a958226e04"
     },
     {
       "name": "thermos",
@@ -1936,6 +2055,13 @@
       "digest": "a3c8d9210ec47dbff7b397584f29450cdeeda86c3a1ffac83408b108040271be"
     },
     {
+      "name": "traveldeals",
+      "source": "cursor-plugins",
+      "path": "third_party/traveldeals",
+      "licence": "LICENSE",
+      "digest": "078c75796c1c2d8894c2eac4038098fa566d78fabb7a4f2142ee28aab7b1bfd6"
+    },
+    {
       "name": "trello",
       "source": "cursor-plugins",
       "path": "third_party/trello",
@@ -1948,6 +2074,13 @@
       "path": "third_party/trendwidget",
       "licence": "LICENSE",
       "digest": "330cb9757be150c1fa7a7db5cc9f25185f23839393a43fa35b5f4f020ceebb37"
+    },
+    {
+      "name": "trip-com",
+      "source": "cursor-plugins",
+      "path": "third_party/trip-com",
+      "licence": "LICENSE",
+      "digest": "4cdf5c299987e24accb4b60e6d4ea67b6076a189eb50303b25e7119c44752370"
     },
     {
       "name": "tripsy",
@@ -1969,6 +2102,13 @@
       "path": "third_party/typeform",
       "licence": "LICENSE",
       "digest": "ef89b8fbeaa89e3e1bb5323ca97ee7d8d7ec49dd8515fa15f26151c485bff4ef"
+    },
+    {
+      "name": "upsmith",
+      "source": "cursor-plugins",
+      "path": "third_party/upsmith",
+      "licence": "LICENSE",
+      "digest": "a2e56d1972066e7783cb29a79e15e4a9b19cee286b31ac756d675c0fc6754836"
     },
     {
       "name": "upwork",
@@ -2041,6 +2181,13 @@
       "digest": "f0599dd313bda3d7107fdd825947b8159de54c959220cfa134f4ec4aa88a01cd"
     },
     {
+      "name": "wonder-film",
+      "source": "cursor-plugins",
+      "path": "third_party/wonder-film",
+      "licence": "LICENSE",
+      "digest": "2a4577d041aaf50bcfa5a05bf5ef1ca61f94e3df12821c6fe8afb4d14d4977fe"
+    },
+    {
       "name": "workable",
       "source": "cursor-plugins",
       "path": "third_party/workable",
@@ -2048,11 +2195,25 @@
       "digest": "7ab885757838704dfc42fcad632481f5bd5ef3baef5da181295a15957461e6f1"
     },
     {
+      "name": "wren",
+      "source": "cursor-plugins",
+      "path": "third_party/wren",
+      "licence": "LICENSE",
+      "digest": "4859fe1a34cd5836529ef88cfb037d54d32b5897400c154ceb5f6820ec71de9d"
+    },
+    {
       "name": "wrike",
       "source": "cursor-plugins",
       "path": "third_party/wrike",
       "licence": "LICENSE",
       "digest": "b39d144279f0ab956b0e0ae8f082220e688bc616cfa96df5c1ab84f6e8892c2e"
+    },
+    {
+      "name": "y-combinator",
+      "source": "cursor-plugins",
+      "path": "third_party/y-combinator",
+      "licence": "LICENSE",
+      "digest": "24a51b855892e2ac94a2d45bc78fbb0caa41a7f399951d38ff1f19c994be0ac2"
     },
     {
       "name": "zarla",
