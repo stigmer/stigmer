@@ -24,7 +24,8 @@ and here once the advisory is public.
 ## Contributors
 
 - [@Pavanmandavilli](https://github.com/Pavanmandavilli) (code): kept the Evals
-  command slug intact on mobile (#3770)
+  command slug intact on mobile (#3770), stopped the terminal's file review
+  keys catching what you type in a message (#3924)
 - [@HarshavardhanNetha](https://github.com/HarshavardhanNetha) (code): stopped
   the console offering a desktop installer to phones and tablets (#3824)
 - [@yasin-git](https://github.com/yasin-git) (code): returned the structured
