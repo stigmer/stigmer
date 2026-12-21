@@ -53,8 +53,9 @@
  * author has write access to the repository and it was submitted; a draft is
  * nobody's word yet. A verdict GitHub shows as dismissed still says what was
  * found, so it stays in the chain, but a dismissed `approve` or `resolved`
- * approves nothing. GitHub reruns no check on a dismissal, so `Review verdict`
- * turns red only at its next run: disarm an armed merge when dismissing.
+ * approves nothing. A dismissal starts a run of `Review verdict`
+ * (`pull_request_review`), which turns it red; disarm an armed merge when
+ * dismissing, so it cannot land before that run finishes.
  *
  * The digest binds the verdict to what the reviewer read, not to a commit:
  *   - the change: `git patch-id --verbatim` of the diff from the merge base
@@ -655,22 +656,24 @@ export function statusExit(result) {
 // ─── The check ──────────────────────────────────────────────────────────
 
 /**
- * Makes the `Review verdict` check judge again after a verdict is posted: a
- * review fires none of the events the check runs on, so the newest run for the
- * head is rerun once it has finished. A repository without the workflow has
- * nothing to rerun (whatever guards its merges reads the verdict at merge time).
+ * Makes the `Review verdict` check judge again after a verdict is posted. The
+ * posted review starts a run itself (`pull_request_review`); the newest run for
+ * the head is also rerun once it has finished, so the verdict is read even when
+ * GitHub is slow to start that run, or in a repository whose workflow does not
+ * run on reviews. A repository without the workflow has nothing to rerun
+ * (whatever guards its merges reads the verdict at merge time).
  */
 export function rejudge(repo, head, api = gh) {
   let runs;
   try {
-    runs = JSON.parse(api(["run", "list", "-R", repo, "-w", CHECK_WORKFLOW, "-c", head, "-e", "pull_request", "-L", "1", "--json", "databaseId,status"]));
+    runs = JSON.parse(api(["run", "list", "-R", repo, "-w", CHECK_WORKFLOW, "-c", head, "-L", "1", "--json", "databaseId,status"]));
   } catch (error) {
     const text = errorText(error);
     if (/could not find any workflows|workflow .* not found|HTTP 404/i.test(text)) return `${repo} has no ${CHECK_WORKFLOW}; nothing to rerun`;
     throw error;
   }
   if (runs.length === 0) {
-    return `no ${CHECK_WORKFLOW} run exists for ${head.slice(0, 10)}: it was pushed before the workflow existed, or it conflicts with its base (GitHub runs no workflow then). Merge main into the branch and push, or comment \`@dependabot rebase\`, and the new run reads this verdict`;
+    return `no ${CHECK_WORKFLOW} run exists for ${head.slice(0, 10)} yet: the run the posted review starts reads this verdict. If none appears, the pull request conflicts with its base (GitHub runs no workflow then): merge main into the branch and push, or comment \`@dependabot rebase\`, and the new run reads it`;
   }
   const id = String(runs[0].databaseId);
   if (runs[0].status !== "completed") {

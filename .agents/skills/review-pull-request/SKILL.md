@@ -133,7 +133,7 @@ when the ruleset changes again; a repository's own guidance can say otherwise.
    - `current`: nothing more.
    - `missing`: the one full review, steps 2 to 4. It is missing when no review
      exists, when a fix-check answered `needs-review`, or when the approval was
-     dismissed on GitHub (disarm an armed merge then: no check reruns).
+     dismissed on GitHub (disarm an armed merge then, until the check is red).
    - `stale`: a fix-check, steps 2 to 4 with step 3's fix-check prompt. A push
      moved the change past the newest verdict.
    - `changes-needed`: fix first (step 5), then a fix-check. A blocking finding
