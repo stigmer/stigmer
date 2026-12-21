@@ -4,12 +4,13 @@ import "../../../dist/styles.css";
 
 import { create } from "@bufbuild/protobuf";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { StigmerError, type Stigmer } from "@stigmer/client";
+import type { Stigmer } from "@stigmer/client";
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@vitest/browser/context";
 import { afterEach, expect, it } from "vitest";
 import { StigmerProvider } from "../../provider.js";
 import { EvalRunsTab } from "../EvalRunsTab.js";
+import { agentHasNoEvals } from "../../eval/__tests__/no-evals.js";
 
 afterEach(cleanup);
 
@@ -24,7 +25,7 @@ it("lets the keyboard scroll the first-eval command for a long slug at 390 px", 
     getAuthCredential: async () => null,
     eval: {
       getByAgent: async () => {
-        throw new StigmerError("not-found", "the agent has no evals", 5);
+        throw agentHasNoEvals();
       },
     },
     evalrun: { listByAgent: emptyPage },

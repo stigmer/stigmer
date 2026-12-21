@@ -14,6 +14,7 @@ import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../AgentDetailView";
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
 import { agentEvalRunWith } from "../../eval-run/__tests__/eval-fixture.agent";
+import { agentHasNoEvals } from "../../eval/__tests__/no-evals";
 
 vi.mock("../../models/ModelSelector.js", () => ({
   ModelSelector: () => <span>model picker</span>,
@@ -34,7 +35,7 @@ function renderView(plugins: readonly string[], onNavigateToRun = vi.fn(), edita
         evalrun: { listByAgent, get: vi.fn(async () => latest) },
         eval: {
           getByAgent: vi.fn(async () => {
-            throw new StigmerError("not-found", "the agent has no evals", Code.NotFound);
+            throw agentHasNoEvals();
           }),
         },
         scoringrule: {
