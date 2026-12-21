@@ -418,6 +418,59 @@ describe("a turn's end without its own status", () => {
 });
 
 describe("previews", () => {
+  function approvedCall(threadId = ""): SessionEvent[] {
+    const toolUseId = `${R}.c1`;
+    return [
+      use(R, "c1", "Bash", { threadId }),
+      ev(R, { case: "stigmerPermissionAsked", value: { id: "ask", toolUseId, message: "Run?" } }, threadId),
+      ev(R, { case: "userToolConfirmation", value: { id: "answer", toolUseId, result: "allow" } }, threadId),
+      result(R, "c1", "ok", { threadId }),
+    ];
+  }
+
+  it("keeps the resumed message after the tool row while matching previews and replays by wire id", () => {
+    const log = new SessionLog();
+    const id = `${R}.root.m0`;
+    log.apply(approvedCall());
+    log.applyFrame(frame({ case: "eventStart", value: { event: { id, type: "agent.message" } } }));
+    log.applyFrame(frame({ case: "eventDelta", value: { eventId: id, delta: { type: "content_delta", content: { type: "text", text: "Do" } } } }));
+    const row = `${R}.root.m1`;
+    expect(log.snapshot().turns[0]!.items[1]).toMatchObject({ id: row, text: "Do", live: true });
+    const stored = said(R, 0, "Done.");
+    log.apply([stored, stored]);
+    expect(log.snapshot().turns[0]!.items).toMatchObject([
+      { id: `${R}.c1` },
+      { id: row, text: "Done.", live: false },
+    ]);
+    expect(log.snapshot().turns[0]!.answer).toBe("Done.");
+    log.apply([said(R, 1, "More."), said(R2, 0, "New run.")]);
+    expect(log.snapshot().turns[0]!.items[2]!.id).toBe(`${R}.root.m2`);
+    expect(log.snapshot().turns[1]!.items[0]!.id).toBe(`${R2}.root.m0`);
+  });
+
+  it("leaves the first message's id alone after an ordinary tool call", () => {
+    const fold = foldSession([use(R, "c1", "read"), result(R, "c1", "ok"), said(R, 0, "Read.")]);
+    expect(fold.turns[0]!.items[1]!.id).toBe(`${R}.root.m0`);
+  });
+
+  it("keeps an already numbered message in place after approval", () => {
+    const fold = foldSession([...approvedCall(), said(R, 1, "Done.")]);
+    expect(fold.turns[0]!.items[1]!.id).toBe(`${R}.root.m1`);
+  });
+
+  it("keeps a sub-agent's approval independent of root numbering", () => {
+    const thread = `${R}.task1`;
+    const fold = foldSession([
+      use(R, "task1", "task"),
+      ...approvedCall(thread),
+      said(R, 0, "Finished.", "task1", thread),
+      said(R, 0, "Done."),
+    ]);
+    const items = fold.turns[0]!.items;
+    expect(toolsOf(items)[0]!.thread?.items[1]!.id).toBe(`${thread}.m0`);
+    expect(items[1]!.id).toBe(`${R}.root.m0`);
+  });
+
   it("a live message grows with its deltas and its stored event replaces it in place", () => {
     const log = new SessionLog();
     log.apply([user(R, "go"), said(R, 0, "First.")]);
