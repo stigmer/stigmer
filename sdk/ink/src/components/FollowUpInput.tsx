@@ -404,6 +404,7 @@ function ComposerHelp({ commands }: { readonly commands: readonly (readonly [str
     ["Ctrl+C", "clear the message; on an empty one, leave"],
     ["Shift+Tab, Ctrl+T", "plan or agent mode"],
     ["Ctrl+O", "expand tool calls and thinking"],
+    ["Ctrl+F", "review files when offered"],
   ];
   const width = Math.max(...[...keys, ...commands].map(([name]) => name.length));
   return (

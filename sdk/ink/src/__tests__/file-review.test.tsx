@@ -152,6 +152,7 @@ describe("FileReviewPrompt — per-file", () => {
     stdin.write("f");
     await tick();
     const out = lastFrame() ?? "";
+    expect(out).toContain("[esc] back to options");
     expect(out).toContain("app.ts");
     expect(out).toContain(".env");
     expect(out).toContain("contents withheld");
@@ -189,6 +190,42 @@ describe("FileReviewPrompt — per-file", () => {
     stdin.write("\u001B"); // esc → back to the bulk options
     await tick();
     expect(lastFrame() ?? "").toContain("[r] Reject all");
+  });
+
+  it("keeps the failed file selected for retry and wraps to the first undecided file on success", async () => {
+    const set = reviewSet(TWO_FILES);
+    const onSubmit = vi.fn();
+    const { stdin, rerender } = render(<FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} />);
+    stdin.write("f");
+    await tick();
+    stdin.write("\u001b[A");
+    await tick();
+    stdin.write("k");
+    const errors = new Map([["cs-1:b", new Error("try again")]]);
+    rerender(<FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} decisionErrors={errors} />);
+    await tick();
+    stdin.write("k");
+    expect(onSubmit).toHaveBeenNthCalledWith(2, "cs-1", "keep", expect.objectContaining({ fileChangeId: "b" }));
+
+    const updated = reviewSet(TWO_FILES, [{ id: "d1", action: "keep", fileChangeId: "b" }]);
+    rerender(<FileReviewPrompt fileReviewSet={updated} onSubmit={onSubmit} />);
+    await tick();
+    stdin.write("d");
+    expect(onSubmit).toHaveBeenNthCalledWith(3, "cs-1", "undo", expect.objectContaining({ fileChangeId: "a" }));
+  });
+
+  it("opens on the first undecided file and lets arrows inspect kept files without deciding them again", async () => {
+    const set = reviewSet(TWO_FILES, [{ id: "d1", action: "keep", fileChangeId: "a" }]);
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} />);
+    stdin.write("f");
+    await tick();
+    expect(lastFrame()).toMatch(/▸.*two\.ts/);
+    stdin.write("\u001b[A");
+    await tick();
+    expect(lastFrame()).toMatch(/▸.*one\.ts/);
+    stdin.write("d");
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("decides nothing in per-file mode for a set that holds no files", async () => {
@@ -291,6 +328,7 @@ describe("FileReviewPrompt — state", () => {
     expect(lastFrame()).not.toContain("[a] Approve");
     expect(lastFrame()).not.toContain("[r] Reject");
     expect(lastFrame()).not.toContain("[f] Review files");
+    expect(lastFrame()).not.toContain("Resolve the pending approval first");
   });
 });
 

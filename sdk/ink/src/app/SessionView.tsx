@@ -12,8 +12,9 @@
 //     the agent keeps working and how to come back (`leaveHint`, the host's
 //     words), and a second press within two seconds leaves: the view exits
 //     and the run goes on on the server.
-//   - Ctrl+F gives an offered file review the keyboard. Esc, Ctrl+C or a
-//     decision returns it to the draft.
+//   - Ctrl+F gives an offered file review the keyboard. A single decision
+//     advances through the list. Esc, Ctrl+C, a bulk decision or the end of
+//     the set returns the keyboard to the draft.
 //   - Shift+Tab or Ctrl+T switch plan and agent mode; Ctrl+O expands.
 //
 // On a terminal and off one: `canAnswer` (from terminal-mode.ts, or Ink's
@@ -428,7 +429,8 @@ function SessionViewBody({
             fileReviewSet={reviewSet}
             capture={conv.fileChangeCaptures.get(reviewSet.changeSetId) ?? null}
             onSubmit={(id, action, options) => {
-              setFocusedReviewId(undefined);
+              // The conversation drops a set after its last file is decided.
+              if (options.scope === "change_set") setFocusedReviewId(undefined);
               void conv.reviewFileChanges(id, action, options).catch(() => {
                 // The conversation exposes the failure in fileDecisionErrors.
               });
@@ -436,6 +438,7 @@ function SessionViewBody({
             submittingDecisionKeys={conv.submittingFileDecisionKeys}
             decisionErrors={conv.fileDecisionErrors}
             isActive={reviewing}
+            perFileEscapeHint="back to message"
             finalizing={finalizing}
           />
           {reviewId !== undefined && !reviewing && keysFree && (

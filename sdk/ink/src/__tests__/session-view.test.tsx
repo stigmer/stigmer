@@ -290,6 +290,7 @@ describe("SessionView — a loaded conversation", () => {
     await press("\u0006"); // Ctrl+F
     expect(lastFrame()).toContain("[r] Reject all");
     await press("f");
+    expect(lastFrame()).toContain("[esc] back to message");
     await press("\u001b[B"); // second file
     await press("\u001b"); // leave review
     // Ink buffers a lone Esc to distinguish it from the start of a key sequence.
@@ -300,18 +301,56 @@ describe("SessionView — a loaded conversation", () => {
     expect(reviewFileChanges).not.toHaveBeenCalled();
 
     await press("\u0006");
-    await press("f");
-    await press("\u001b[B");
-    await press("d");
-    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "undo", {
-      scope: "file",
-      fileChangeId: "b",
-      expectedDigest: "fd-b",
-      acknowledgeUnreviewable: false,
-    });
+    await press("r");
+    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "undo", expect.objectContaining({ scope: "change_set" }));
     await press("a");
     expect(lastFrame()).toContain("❯ extra");
     expect(reviewFileChanges).toHaveBeenCalledTimes(1);
+  });
+
+  it("decides two files with one Ctrl+F, skipping decided files, then resumes the draft", async () => {
+    const files = [
+      { id: "a", path: "one.ts" },
+      { id: "b", path: "two.ts" },
+      { id: "c", path: "three.ts" },
+    ];
+    const prior = { id: "d1", action: "keep", fileChangeId: "b" } as const;
+    const reviewFileChanges = vi.fn(async () => {});
+    conversation = makeConversation({ fileReviewSets: [reviewSet(files, [prior])], reviewFileChanges });
+    const { stdin, lastFrame, rerender } = render(<SessionView sessionId="ses_1" org="acme" />);
+    const press = async (key: string) => {
+      stdin.write(key);
+      await settle();
+    };
+    await settle();
+    await press("late");
+    await press("\u0006");
+    await press("f");
+    await press("k");
+    expect(reviewFileChanges).toHaveBeenNthCalledWith(1, "cs-1", "keep", expect.objectContaining({
+      scope: "file", fileChangeId: "a", expectedDigest: "fd-a",
+    }));
+
+    // The conversation reports the first decision, then drops the completed set.
+    const kept = { id: "d2", action: "keep", fileChangeId: "a" } as const;
+    conversation = makeConversation({ fileReviewSets: [reviewSet(files, [prior, kept])], reviewFileChanges });
+    rerender(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    expect(lastFrame()).toContain("[esc] back to message");
+    await press("d");
+    expect(reviewFileChanges).toHaveBeenNthCalledWith(2, "cs-1", "undo", {
+      scope: "file",
+      fileChangeId: "c",
+      expectedDigest: "fd-c",
+      acknowledgeUnreviewable: false,
+    });
+
+    conversation = makeConversation({ reviewFileChanges });
+    rerender(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    await press("r");
+    expect(lastFrame()).toContain("❯ later");
+    expect(reviewFileChanges).toHaveBeenCalledTimes(2);
   });
 
   it("does not transfer focus to a replacement set", async () => {
