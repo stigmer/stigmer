@@ -77,6 +77,8 @@ export type { UseUpdateAgentReturn } from "./useUpdateAgent.js";
 export { AgentCreationWizard } from "./AgentCreationWizard.js";
 export { AgentCreationDenied } from "./AgentCreationDenied.js";
 export type { AgentCreationDeniedProps } from "./AgentCreationDenied.js";
+export { NewAgentPage } from "./NewAgentPage.js";
+export type { NewAgentPageProps } from "./NewAgentPage.js";
 export { useCanCreateAgent } from "./useCanCreateAgent.js";
 export type { UseCanCreateAgentReturn } from "./useCanCreateAgent.js";
 export { AgentMcpServersSection } from "./AgentMcpServersSection.js";

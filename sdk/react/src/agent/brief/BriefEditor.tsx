@@ -20,6 +20,8 @@ export interface BriefEditorProps {
   readonly describedBy?: string;
   /** The box holds a problem the page says under it. @default false */
   readonly invalid?: boolean;
+  /** The text can't be changed (the page is creating what it says). @default false */
+  readonly readOnly?: boolean;
   /** Classes for the box (its height). */
   readonly className?: string;
 }
@@ -56,7 +58,9 @@ function loadEditor(): Promise<EditorComponent> {
  * @internal
  */
 export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
-  const [editor, setEditor] = useState<EditorComponent | undefined>(() => loadedEditor);
+  const [editor, setEditor] = useState<EditorComponent | undefined>(
+    () => loadedEditor,
+  );
 
   useEffect(() => {
     if (loadedEditor) return;
@@ -83,6 +87,7 @@ export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
       aria-labelledby={props.labelledBy}
       aria-describedby={props.describedBy}
       invalid={props.invalid}
+      readOnly={props.readOnly}
       className={cn("stg:resize-none", props.className)}
     />
   );

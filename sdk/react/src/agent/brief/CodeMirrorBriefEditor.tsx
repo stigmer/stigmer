@@ -2,7 +2,12 @@
 
 import { memo, useEffect, useRef } from "react";
 import { cn } from "@stigmer/design-tokens";
-import { Annotation, EditorState, RangeSetBuilder } from "@codemirror/state";
+import {
+  Annotation,
+  Compartment,
+  EditorState,
+  RangeSetBuilder,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -32,10 +37,12 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   labelledBy,
   describedBy,
   invalid = false,
+  readOnly = false,
   className,
 }: BriefEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const readOnlyCompartment = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -58,12 +65,16 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
           EditorView.lineWrapping,
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.contentAttributes.of(attributes),
+          readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
           ...(placeholder === undefined ? [] : [placeholderText(placeholder)]),
           headings,
           briefTheme,
           EditorView.updateListener.of((update) => {
             // A person's edit is reported; the page's own replacement (below) is not said back to it.
-            if (update.docChanged && !update.transactions.some((tr) => tr.annotation(fromPage))) {
+            if (
+              update.docChanged &&
+              !update.transactions.some((tr) => tr.annotation(fromPage))
+            ) {
               onChangeRef.current(update.state.doc.toString());
             }
           }),
@@ -85,9 +96,23 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
     if (!view) return;
     const current = view.state.doc.toString();
     if (current !== value) {
-      view.dispatch({ changes: { from: 0, to: current.length, insert: value }, annotations: fromPage.of(true) });
+      view.dispatch({
+        changes: { from: 0, to: current.length, insert: value },
+        annotations: fromPage.of(true),
+      });
     }
   }, [value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    /* v8 ignore next -- @preserve: the first effect creates the view before this one runs */
+    if (!view) return;
+    view.dispatch({
+      effects: readOnlyCompartment.current.reconfigure(
+        EditorState.readOnly.of(readOnly),
+      ),
+    });
+  }, [readOnly]);
 
   return (
     <div
@@ -97,6 +122,7 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
         "stgm-brief-editor stg:block stg:w-full stg:min-w-0 stg:overflow-auto stg:rounded-lg stg:border stg:bg-input-bg stg:text-foreground",
         "stg:focus-within:ring-2 stg:focus-within:ring-ring",
         invalid ? "stg:border-status-failed" : "stg:border-input",
+        readOnly && "stg:opacity-60",
         className,
       )}
     />
@@ -115,13 +141,16 @@ const hiddenMark = Decoration.replace({});
 /** Each heading line drawn as a heading, its "## " hidden unless the cursor is on that line. */
 function headingDecorations(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
-  const cursorLine = view.state.doc.lineAt(view.state.selection.main.head).number;
+  const cursorLine = view.state.doc.lineAt(
+    view.state.selection.main.head,
+  ).number;
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to; ) {
       const line = view.state.doc.lineAt(pos);
       if (HEADING.test(line.text)) {
         builder.add(line.from, line.from, headingLine);
-        if (line.number !== cursorLine || !view.hasFocus) builder.add(line.from, line.from + 3, hiddenMark);
+        if (line.number !== cursorLine || !view.hasFocus)
+          builder.add(line.from, line.from + 3, hiddenMark);
       }
       pos = line.to + 1;
     }
@@ -136,7 +165,12 @@ const headings = ViewPlugin.fromClass(
       this.decorations = headingDecorations(view);
     }
     update(update: ViewUpdate) {
-      if (update.docChanged || update.selectionSet || update.viewportChanged || update.focusChanged) {
+      if (
+        update.docChanged ||
+        update.selectionSet ||
+        update.viewportChanged ||
+        update.focusChanged
+      ) {
         this.decorations = headingDecorations(update.view);
       }
     }
@@ -153,15 +187,19 @@ const briefTheme = EditorView.theme({
     height: "100%",
   },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "var(--stgm-font-sans)", lineHeight: "var(--stgm-leading-sm)" },
+  ".cm-scroller": {
+    fontFamily: "var(--stgm-font-sans)",
+    lineHeight: "var(--stgm-leading-sm)",
+  },
   // The kit's multi-line field padding at its sm size (px-2.5 py-1.5).
   ".cm-content": { padding: "6px 10px", caretColor: "var(--stgm-foreground)" },
   ".cm-line": { padding: "0" },
   ".cm-placeholder": { color: "var(--stgm-muted-foreground)" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--stgm-foreground)" },
-  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
-    backgroundColor: "var(--stgm-accent)",
-  },
+  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+    {
+      backgroundColor: "var(--stgm-accent)",
+    },
   ".stgm-brief-heading": {
     fontSize: "var(--stgm-text-base)",
     lineHeight: "var(--stgm-leading-base)",

@@ -334,6 +334,7 @@ export {
   AgentEnvForm,
   AgentCreationWizard,
   AgentCreationDenied,
+  NewAgentPage,
   AgentMcpServersSection,
 } from "./agent/index.js";
 export type {
@@ -344,6 +345,7 @@ export type {
   AgentEnvFormProps,
   AgentCreationWizardProps,
   AgentCreationDeniedProps,
+  NewAgentPageProps,
   AgentMcpServersSectionProps,
 } from "./agent/index.js";
 

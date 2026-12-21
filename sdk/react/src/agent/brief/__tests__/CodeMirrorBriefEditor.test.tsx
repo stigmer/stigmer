@@ -12,30 +12,38 @@ import { CodeMirrorBriefEditor } from "../CodeMirrorBriefEditor";
 
 afterEach(cleanup);
 
-const BRIEF = "Review each month's ledger.\n\n## Rules\n- Never change an entry.";
+const BRIEF =
+  "Review each month's ledger.\n\n## Rules\n- Never change an entry.";
 
 function viewOf(container: HTMLElement): EditorView {
   const dom = container.querySelector(".cm-editor");
-  if (!(dom instanceof HTMLElement)) throw new Error("no CodeMirror editor rendered");
+  if (!(dom instanceof HTMLElement))
+    throw new Error("no CodeMirror editor rendered");
   const view = EditorView.findFromDOM(dom);
   if (!view) throw new Error("no view behind the editor's DOM");
   return view;
 }
 
 function headingLines(container: HTMLElement): string[] {
-  return [...container.querySelectorAll(".stgm-brief-heading")].map((line) => line.textContent ?? "");
+  return [...container.querySelectorAll(".stgm-brief-heading")].map(
+    (line) => line.textContent ?? "",
+  );
 }
 
 describe("CodeMirrorBriefEditor", () => {
-  it("shows the text it is given and draws a \"## \" line as a heading, its mark hidden", () => {
-    const { container } = render(<CodeMirrorBriefEditor value={BRIEF} onChange={() => undefined} />);
+  it('shows the text it is given and draws a "## " line as a heading, its mark hidden', () => {
+    const { container } = render(
+      <CodeMirrorBriefEditor value={BRIEF} onChange={() => undefined} />,
+    );
 
     expect(viewOf(container).state.doc.toString()).toBe(BRIEF);
     expect(headingLines(container)).toEqual(["Rules"]);
   });
 
   it("shows a heading's mark on the line the cursor is on, while the box has focus", () => {
-    const { container } = render(<CodeMirrorBriefEditor value={BRIEF} onChange={() => undefined} />);
+    const { container } = render(
+      <CodeMirrorBriefEditor value={BRIEF} onChange={() => undefined} />,
+    );
     const view = viewOf(container);
     const heading = BRIEF.indexOf("## Rules");
 
@@ -50,23 +58,36 @@ describe("CodeMirrorBriefEditor", () => {
     expect(headingLines(container)).toEqual(["Rules"]);
   });
 
-  it("leaves a \"##\" with no words after it as text", () => {
-    const { container } = render(<CodeMirrorBriefEditor value={"##\n## \n#Not a heading"} onChange={() => undefined} />);
+  it('leaves a "##" with no words after it as text', () => {
+    const { container } = render(
+      <CodeMirrorBriefEditor
+        value={"##\n## \n#Not a heading"}
+        onChange={() => undefined}
+      />,
+    );
     expect(headingLines(container)).toEqual([]);
   });
 
   it("reports a person's edit as the whole plain text", () => {
     const onChange = vi.fn();
-    const { container } = render(<CodeMirrorBriefEditor value="Review" onChange={onChange} />);
+    const { container } = render(
+      <CodeMirrorBriefEditor value="Review" onChange={onChange} />,
+    );
 
-    act(() => viewOf(container).dispatch({ changes: { from: 6, insert: " the ledger" } }));
+    act(() =>
+      viewOf(container).dispatch({
+        changes: { from: 6, insert: " the ledger" },
+      }),
+    );
 
     expect(onChange).toHaveBeenLastCalledWith("Review the ledger");
   });
 
   it("takes each new value from outside without reporting it back, and keeps reporting edits after them", () => {
     const onChange = vi.fn();
-    const { container, rerender } = render(<CodeMirrorBriefEditor value="First" onChange={onChange} />);
+    const { container, rerender } = render(
+      <CodeMirrorBriefEditor value="First" onChange={onChange} />,
+    );
     const view = viewOf(container);
 
     // An example picked, then Undo: both replace the text, neither is the person's edit.
@@ -76,7 +97,9 @@ describe("CodeMirrorBriefEditor", () => {
     expect(view.state.doc.toString()).toBe("First");
     expect(onChange).not.toHaveBeenCalled();
 
-    act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: "!" } }));
+    act(() =>
+      view.dispatch({ changes: { from: view.state.doc.length, insert: "!" } }),
+    );
     expect(onChange).toHaveBeenLastCalledWith("First!");
   });
 
@@ -99,7 +122,26 @@ describe("CodeMirrorBriefEditor", () => {
     expect(box?.getAttribute("aria-describedby")).toBe("brief-help");
     expect(box?.getAttribute("aria-invalid")).toBe("true");
     expect(box?.getAttribute("aria-multiline")).toBe("true");
-    expect(container.querySelector(".cm-placeholder")?.textContent).toBe("For example: Review each month's ledger");
-    expect(container.firstElementChild?.className).toContain("stg:border-status-failed");
+    expect(container.querySelector(".cm-placeholder")?.textContent).toBe(
+      "For example: Review each month's ledger",
+    );
+    expect(container.firstElementChild?.className).toContain(
+      "stg:border-status-failed",
+    );
+  });
+
+  it("holds its text still while read-only, and lets it be changed again after", () => {
+    const { container, rerender } = render(
+      <CodeMirrorBriefEditor
+        value="Review"
+        onChange={() => undefined}
+        readOnly
+      />,
+    );
+    expect(viewOf(container).state.readOnly).toBe(true);
+    rerender(
+      <CodeMirrorBriefEditor value="Review" onChange={() => undefined} />,
+    );
+    expect(viewOf(container).state.readOnly).toBe(false);
   });
 });

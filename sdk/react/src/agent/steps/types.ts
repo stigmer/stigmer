@@ -1,17 +1,15 @@
 import type { AgentMcpServerInput, ResourceRef } from "@stigmer/client";
+import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { EnvVarEntry } from "../../resource-creation/types.js";
 
 export type { EnvVarEntry } from "../../resource-creation/types.js";
 
 /**
- * Accumulated form state for the agent creation wizard.
- *
- * Each field corresponds to a property on `AgentInput`. The wizard
- * builds this incrementally across steps, then transforms it into
- * an `AgentInput` for submission on the final step.
+ * What New agent holds while it is written ({@link AgentCreationWizard}):
+ * each field a property of the create's `AgentInput`. A template's or an
+ * embedder's `initialData` is a part of it.
  */
 export interface AgentWizardData {
-  // --- Step 1: Identity & Instructions ---
   /** Agent display name (required). */
   readonly name: string;
   /** URL-friendly slug (auto-derived from name, editable). */
@@ -24,8 +22,16 @@ export interface AgentWizardData {
   readonly iconUrl: string;
   /** System prompt / instructions (the agent's core content). */
   readonly instructions: string;
+  /**
+   * Who can use it, sent with the create so an unfinished agent is never
+   * open to everyone for a moment: everyone in the organization, or only
+   * the person who made it until they share it.
+   */
+  readonly visibility: ApiResourceVisibility;
+  /** Tools the agent starts without, in Claude Code's names (an example's rule: never run commands). */
+  readonly disallowedTools: readonly string[];
 
-  // --- Step 2: Capabilities ---
+  // --- Parts a template or an embedder brings, listed under "What it starts with" ---
   /** Plugins the agent uses, each whole: its skills, agents, hooks and MCP servers. */
   readonly plugins: ResourceRef[];
   /**
@@ -49,6 +55,8 @@ export function createInitialWizardData(): AgentWizardData {
     description: "",
     iconUrl: "",
     instructions: "",
+    visibility: ApiResourceVisibility.visibility_org,
+    disallowedTools: [],
     plugins: [],
     mcpServers: [],
     skillRefs: [],
