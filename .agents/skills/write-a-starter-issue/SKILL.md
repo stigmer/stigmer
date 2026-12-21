@@ -153,7 +153,7 @@ A first reply comes within two business days, the promise in "Start here".
 
 The pull request then gets the outside-contributor review in
 `.agents/skills/review-pull-request/SKILL.md` ("When a review is needed"), and
-its merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
+on its merge a maintainer thanks the author on the thread.
 
 ## 6. Bigger issues: `help wanted`
 

@@ -32,10 +32,10 @@ notice from outside the change is not a design choice.
 Whether the author is outside the team is decided as the brief's third case
 decides it ("Its author is outside when they are none of these"), bots never
 outside: read `gh pr view <n> -R <repo> --json author` (its `is_bot` and
-`login`), `gh api repos/<repo>/pulls/<n> --jq .author_association`, and the
-maintainers listed in `CONTRIBUTORS.md`. When a read fails or the answer is
-unclear, treat a person as outside: a finding a maintainer did not need costs
-one reply, and a missed one costs a choice made without them.
+`login`) and `gh api repos/<repo>/pulls/<n> --jq .author_association`. When a
+read fails or the answer is unclear, treat a person as outside: a finding a
+maintainer did not need costs one reply, and a missed one costs a choice made
+without them.
 
 ## How to report it
 
