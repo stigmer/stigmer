@@ -146,7 +146,6 @@ export async function selectTreeFromCandidates(
   };
   const read = (path: string): Uint8Array => {
     const bytes = contents.get(path);
-    /* v8 ignore next -- @preserve: the selection reads a path only after fetching it in the same phase */
     if (bytes === undefined) throw new Error(`file '${path}' was not read before selection asked for it`);
     return bytes;
   };
