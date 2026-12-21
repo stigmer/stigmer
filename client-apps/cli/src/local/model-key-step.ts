@@ -15,6 +15,11 @@
 //
 // Nothing is asked off a terminal or under `--json` and `--quiet` (CLI-05):
 // there the check still runs, and the card says what it found.
+//
+// Under `--standalone` the config file is ignored and nothing may be saved to
+// it: where the step would ask for a key, it writes one line pointing at
+// ANTHROPIC_API_KEY instead (STANDALONE_NO_MODEL_KEY) and asks and saves
+// nothing. An exported ANTHROPIC_API_KEY is still checked as it is today.
 
 import type { Config } from "../config/config.js";
 import { resolveApiKey, setLlm } from "./llm-config.js";
@@ -41,6 +46,10 @@ export const KEY_CHECKING_SAVED = "Checking the Anthropic key with Anthropic…\
 
 /** Said when Anthropic did not answer the check: the key is kept anyway. */
 export const KEY_UNCHECKED = "Anthropic didn't answer, so the key is saved but not checked.";
+
+/** Said under `--standalone` where the step would ask for a key: the config file is ignored, so none is saved. */
+export const STANDALONE_NO_MODEL_KEY =
+  "--standalone ignores the config file, so no model key is saved. Export ANTHROPIC_API_KEY to give this computer's agents one.";
 
 /** Said once for an exported key Anthropic refuses, which no prompt can replace. */
 export const ENV_KEY_REJECTED =
@@ -72,6 +81,8 @@ export interface KeyStepDeps {
   readonly env: NodeJS.ProcessEnv;
   /** Whether a person is at a terminal to ask (both stdin and stderr a TTY, human output). */
   readonly interactive: boolean;
+  /** Whether `--standalone` is on: the config file is ignored, so no key is asked for or saved. */
+  readonly standalone?: boolean;
   readonly loadConfig: () => Config;
   readonly saveConfig: (config: Config) => void;
   readonly promptSecret: (question: string) => Promise<string>;
@@ -153,6 +164,13 @@ export async function modelKeyStep(deps: KeyStepDeps): Promise<KeyStepOutcome | 
     const reached = providerReach(withKey(deps.env, key)).some((entry) => entry.provider === "anthropic");
     const keyWouldServe = !reached && anthropicKeyTarget(withKey(deps.env, "sk-ant-probe")) !== null;
     if (!deps.interactive || key !== "" || !keyWouldServe) return undefined;
+  }
+
+  // Standalone ignores the config file: there is nowhere to save a key, so
+  // where the step would ask, it says what to do instead.
+  if (deps.standalone === true) {
+    deps.write(`${STANDALONE_NO_MODEL_KEY}\n`);
+    return saved;
   }
 
   const answer = await askForKey(deps);
