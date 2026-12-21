@@ -197,4 +197,71 @@ describe("SessionPicker", () => {
     await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
     expect(onSelect.mock.calls[0][0].id).toBe("ses_beta");
   });
+
+  it("shows all entries when no query is given", async () => {
+    const entries = [
+      activityEntry("ses_1", "first conversation"),
+      activityEntry("ses_2", "second conversation"),
+    ];
+    const listRecentActivity = vi.fn(async () => ({ entries }));
+    const client = fakeClient({
+      activity: { listRecentActivity },
+    });
+
+    const { lastFrame } = render(
+      <InkStigmerProvider client={client}>
+        <SessionPicker onSelect={vi.fn()} onCancel={vi.fn()} />
+      </InkStigmerProvider>,
+    );
+
+    await vi.waitFor(() => {
+      const frame = lastFrame() ?? "";
+      expect(frame).toContain("first conversation");
+      expect(frame).toContain("second conversation");
+    });
+  });
+
+  it("shows an error instead of a list when listRecentActivity rejects", async () => {
+    const listRecentActivity = vi.fn(async () => {
+      throw new Error("network unavailable");
+    });
+    const client = fakeClient({
+      activity: { listRecentActivity },
+    });
+
+    const { lastFrame } = render(
+      <InkStigmerProvider client={client}>
+        <SessionPicker onSelect={vi.fn()} onCancel={vi.fn()} />
+      </InkStigmerProvider>,
+    );
+
+    await vi.waitFor(() => {
+      expect(lastFrame() ?? "").toContain("network unavailable");
+    });
+  });
+
+  it("ignores listRecentActivity resolution after unmount", async () => {
+    let resolveFetch!: (resp: { entries: ReturnType<typeof activityEntry>[] }) => void;
+    const listRecentActivity = vi.fn(
+      () =>
+        new Promise<{ entries: ReturnType<typeof activityEntry>[] }>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+    const client = fakeClient({
+      activity: { listRecentActivity },
+    });
+    const onSelect = vi.fn();
+
+    const { unmount } = render(
+      <InkStigmerProvider client={client}>
+        <SessionPicker onSelect={onSelect} onCancel={vi.fn()} />
+      </InkStigmerProvider>,
+    );
+
+    unmount();
+    resolveFetch({ entries: [activityEntry("ses_late", "late session")] });
+    await Promise.resolve();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });
