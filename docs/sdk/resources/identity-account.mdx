@@ -911,7 +911,7 @@ The changes an update makes to an identity account: the fields update_mask names
 <TypeTable
   type={{
     resource: { type: "IdentityAccountInput", description: "The identity account carrying the new values, named by metadata.id.", typeDescriptionLink: "#identityaccountinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

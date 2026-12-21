@@ -565,7 +565,7 @@ The changes an update makes to a score: the fields update_mask names, taken from
 <TypeTable
   type={{
     resource: { type: "ScoreInput", description: "The score carrying the new values, named by metadata.id.", typeDescriptionLink: "#scoreinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

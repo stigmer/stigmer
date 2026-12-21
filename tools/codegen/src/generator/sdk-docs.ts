@@ -1544,6 +1544,9 @@ function docInputDisplayName(msgName: string): string {
   switch (msgName) {
     case "ApiResourceReference":
       return "ResourceRef";
+    case "FieldMask":
+    case "Duration":
+      return msgName;
     default:
       return msgName + "Input";
   }
@@ -1666,6 +1669,9 @@ function docTypeString(ts: TypeSpec): string {
       switch (ts.messageType) {
         case "ApiResourceReference":
           return "ResourceRef";
+        case "FieldMask":
+        case "Duration":
+          return ts.messageType;
         default:
           return (ts.messageType ?? "") + "Input";
       }
