@@ -206,7 +206,7 @@ export function parsePluginTarget(raw: string): PluginTarget {
   }
   if (at >= 0 && !DIGEST_PATTERN.test(digest)) {
     throw invalid(
-      `'${digest}' is not a plugin version: a version is the 64-character digest \`stigmer get plugin ${ref}\` shows`,
+      `'${digest}' is not a plugin version: a version is the full 64-character digest, status.digest in \`stigmer get plugin ${ref} --json\``,
     );
   }
   return { ref, digest };
