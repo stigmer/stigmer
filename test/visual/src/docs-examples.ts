@@ -374,7 +374,6 @@ export const HOOKS_EXAMPLE = {
 export const EVALS_EXAMPLE = {
   page: "guides/evals/test-with-evals",
   agent: AGENT_EXAMPLE.name,
-  eval: "variance-reporter-evals",
   plugin: AGENT_EXAMPLE.plugin,
   makeLabel: "Make a test case",
   passLabel: "What should a good answer do?",

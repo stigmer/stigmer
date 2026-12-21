@@ -47,8 +47,7 @@ function waitingTry(index: number) {
 const SONNET_TARGET = { harness: Harness.STIGMER, modelName: "claude-sonnet-4-6" };
 
 /**
- * The variance reporter's eval run of variance-reporter-evals, still
- * running: never-wrote-the-report failed all three tries, each with the
+ * The variance reporter's eval run of its own cases, still running: never-wrote-the-report failed all three tries, each with the
  * judge's reason; rent-over-budget and late-invoice have no try finished.
  */
 const VARIANCE_REPORTER_EVAL_RUN: EvalRun = create(EvalRunSchema, {
