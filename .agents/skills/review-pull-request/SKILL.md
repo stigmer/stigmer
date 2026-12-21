@@ -88,12 +88,11 @@ checks.
   runs in place of the one round, under the rules below, and a blocking finding
   the author leaves open keeps the pull request open: two fix-checks that leave
   it `unresolved` stop it for a maintainer, as step 5 says. Its author is
-  outside when they are none of these: a maintainer listed in `CONTRIBUTORS.md`
-  (the list `.agents/skills/credit-a-contributor/SKILL.md` reads); an account
-  whose author association is `OWNER`, `MEMBER` or `COLLABORATOR`, read with a
-  maintainer's token (one that cannot see the organization's private members
-  reads a maintainer as `CONTRIBUTOR`); someone the team names as its own. A bot
-  is never outside. For such a pull request:
+  outside when they are none of these: an account whose author association is
+  `OWNER`, `MEMBER` or `COLLABORATOR`, read with a maintainer's token (one that
+  cannot see the organization's private members reads a maintainer as
+  `CONTRIBUTOR`); someone the team names as its own. A bot is never outside. For
+  such a pull request:
   - runs held for a first-time contributor are approved only after the diff is
     read for anything that would misuse a runner, for example a change under
     `.github/`, a new or changed dependency (its install scripts run in
@@ -112,7 +111,8 @@ checks.
     author fixes it, and one under "Open design choices", until a maintainer
     keeps the choice or the change follows the ruling (all below);
   - minor findings are offered, never required;
-  - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
+  - on the merge, a maintainer thanks the author on the thread for what the
+    change does.
 
 A repository's own guidance can say otherwise.
 
