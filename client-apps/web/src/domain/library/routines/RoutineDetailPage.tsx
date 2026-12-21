@@ -10,6 +10,7 @@ import {
 } from "@/domain/library/library-navigation";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 /**
  * Read the `?tab=` deep-link target once, at mount.
@@ -65,6 +66,8 @@ export function RoutineDetailPageInner({
 
   return (
     <RoutineDetailView headingLevel={1}
+      listHref="/library/routines"
+      renderLink={renderJourneyLink}
       org={org}
       slug={slug}
       editable

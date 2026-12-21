@@ -10,6 +10,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { AgentVersionEntrySchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../AgentDetailView";
@@ -104,5 +105,104 @@ describe("AgentDetailView — the Versions tab", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
 
     expect(await screen.findByText("No versions yet. The agent's next change records its first version.")).toBeTruthy();
+  });
+
+  it("reports a failed first-page read with Try again instead of saying no versions yet, and recovers on retry", async () => {
+    const agent = samples.agent({ name: "Reviewer", org: ACME_ID });
+    const listVersions = vi
+      .fn()
+      .mockRejectedValueOnce(new ConnectError("unavailable", Code.Unavailable))
+      .mockRejectedValueOnce(new ConnectError("unavailable", Code.Unavailable))
+      .mockResolvedValue({
+        entries: [
+          create(AgentVersionEntrySchema, {
+            versionHash: CURRENT,
+            isCurrent: true,
+            message: "recovered version",
+          }),
+        ],
+        nextPageToken: "",
+      });
+
+    render(<AgentDetailView org="acme" slug="reviewer" />, {
+      wrapper: orgWrapper(
+        {
+          agent: { getByReference: vi.fn(async () => agent), listVersions },
+          platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          grant: { checkMyPermission: vi.fn(async () => ({ isAuthorized: false })) },
+        },
+        undefined,
+        true,
+      ),
+    });
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Couldn't read this agent's versions: unavailable. The agent itself is unchanged.",
+    );
+    expect(screen.queryByText(/No versions yet/)).toBeNull();
+
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("recovered version")).toBeTruthy();
+  });
+
+  it("keeps loaded versions when Load more fails, shows a readable error with Try again, and appends on retry", async () => {
+    const agent = samples.agent({ name: "Reviewer", org: ACME_ID });
+    const firstPage = {
+      entries: [
+        create(AgentVersionEntrySchema, {
+          versionHash: CURRENT,
+          isCurrent: true,
+          message: "latest version",
+        }),
+      ],
+      nextPageToken: "tok_page_2",
+    };
+    const secondPage = {
+      entries: [
+        create(AgentVersionEntrySchema, {
+          versionHash: OLDER,
+          message: "older version",
+        }),
+      ],
+      nextPageToken: "",
+    };
+    const listVersions = vi.fn(async (req: { pageToken?: string }) => {
+      if (req.pageToken === "tok_page_2") {
+        if (listVersions.mock.calls.filter(([r]) => r.pageToken === "tok_page_2").length === 1) {
+          throw new ConnectError("unavailable", Code.Unavailable);
+        }
+        return secondPage;
+      }
+      return firstPage;
+    });
+
+    render(<AgentDetailView org="acme" slug="reviewer" />, {
+      wrapper: orgWrapper(
+        {
+          agent: { getByReference: vi.fn(async () => agent), listVersions },
+          platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
+          grant: { checkMyPermission: vi.fn(async () => ({ isAuthorized: false })) },
+        },
+        undefined,
+        true,
+      ),
+    });
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Versions/ }));
+    expect(await screen.findByText("latest version")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn't read the next ones: unavailable");
+    expect(screen.getByText("latest version")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("older version")).toBeTruthy();
+    expect(screen.getByText("latest version")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

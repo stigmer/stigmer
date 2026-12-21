@@ -3,6 +3,7 @@
 import { memo } from "react";
 import type { CompactedItem } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
+import { formatTime as formatTimeOfDay } from "../internal/format-date.js";
 
 /** Props for {@link SummarizationCard}. */
 export interface SummarizationCardProps {
@@ -53,5 +54,5 @@ function formatTime(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? iso
-    : date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    : formatTimeOfDay(date);
 }

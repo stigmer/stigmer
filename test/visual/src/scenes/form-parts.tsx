@@ -652,11 +652,14 @@ export function DialogParts({
                   <TextInput placeholder="Add a person or a team" className="stg:w-full stg:pl-8" />
                 </span>
               </Field>
-              <Field label="What they may do" labelHidden className="stg:w-48">
-                <Select defaultValue="use">
-                  <option value="use">Can use</option>
-                </Select>
-              </Field>
+              {/* 12rem by a style: a scene's class exists only while the kit's own sources use it, and no kit part draws stg:w-48. */}
+              <div style={{ width: "12rem", flex: "none" }}>
+                <Field label="What they may do" labelHidden className="stg:w-full">
+                  <Select defaultValue="use">
+                    <option value="use">Can use</option>
+                  </Select>
+                </Field>
+              </div>
               <Button variant="outline">Add</Button>
             </div>
             <div className="stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:divide-y stg:divide-border-muted">

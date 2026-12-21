@@ -16,7 +16,7 @@ import { buildChatUrl } from "@stigmer/client";
 import { CONSOLE_URL } from "../../config";
 import { AGENT_DELETE_DESCRIPTION } from "@stigmer/react-sdk/console";
 import { useCanonicalDetailSlug } from "./canonical-slug";
-import { useJourneyLinks } from "../../journey/journey-links";
+import { useJourneyLinks, renderJourneyLink } from "../../journey/journey-links";
 
 /**
  * Chat links must be reachable by anyone, so they point at the public
@@ -174,6 +174,8 @@ export default function AgentDetailPage() {
   return (
     <>
       <AgentDetailView headingLevel={1}
+        listHref="/library/agents"
+        renderLink={renderJourneyLink}
         org={org}
         slug={slug}
         editable

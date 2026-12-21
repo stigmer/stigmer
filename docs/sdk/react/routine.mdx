@@ -456,10 +456,11 @@ All visual properties flow through `--stgm-*` design tokens.
   type={{
     activeTab: { type: "string", description: "Controlled active tab (pair with `onTabChange`)." },
     additionalTabs: { type: "readonly AdditionalTab[]", description: "Consumer-provided extension tabs, appended after the built-ins." },
-    className: { type: "string", description: "Additional CSS classes for the root container." },
+    className: { type: "string", description: "" },
     defaultTab: { type: "string", description: "Initial tab in uncontrolled mode." },
     editable: { type: "boolean", description: "Enable inline editing of the routine's mutable spec fields (cadence, message, vaults, environment, harness & model, budget). Each field saves independently via a lossless full-resource re-apply (useUpdateRoutineSpec). The slug is renamed on its own, from the Overview's slug field, by whoever may delete the routine (the old slug keeps leading to it for 30 days). The server-immutable fields — target agent, target type — never gain an edit affordance; workspace edits go through Edit YAML for now." },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
+    listHref: { type: "string", description: "Where the host lists routines (the console passes `/library/routines`), for the not-here page's \"Back to routines\". Absent, that page offers no way back of its own." },
     now: { type: "Date", description: "The instant \"next fire\" countdowns and run timestamps are computed against. Injectable for deterministic tests and Scenar fixtures." },
     onDeleted: { type: "() => void", description: "Called after a successful delete (navigate back to the list)." },
     onNavigateToAgent: { type: "(org: string, slug: string) => void", description: "Called when the user activates the target-agent reference. Navigation is the consumer's concern — the Console pushes a Library route; an embedding host does whatever fits." },
@@ -468,6 +469,7 @@ All visual properties flow through `--stgm-*` design tokens.
     onResourceLoad: { type: "(routine: Routine) => void", description: "Called when the routine loads or reloads (e.g. breadcrumb label sync)." },
     onTabChange: { type: "(tabId: string) => void", description: "Controlled tab change handler (pair with `activeTab`)." },
     org: { type: "string", description: "Organization id (a slug is also accepted).", required: true },
+    renderLink: { type: "RenderLink", description: "Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
     serviceAccountsHref: { type: "string", description: "Where the API tab links to manage service accounts, for someone who may not create one (a hash route in the desktop app)." },
     slug: { type: "string", description: "Routine slug.", required: true },
   }}

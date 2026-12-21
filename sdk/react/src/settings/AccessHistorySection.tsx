@@ -62,6 +62,7 @@ import { useOrg } from "../organization/OrgProvider.js";
 import { NoOrganization } from "./NoOrganization.js";
 import { SettingsPage } from "./SettingsPage.js";
 import { SettingsSkeleton } from "./SettingsSkeleton.js";
+import { formatDateTime } from "../internal/format-date.js";
 
 /** Shown in place of the history to a caller who may not read it. */
 const READ_BY_ADMINS = "Your organization's owners and admins read who was given or lost access.";
@@ -174,7 +175,7 @@ function AccessHistoryList({ org }: { readonly org: string }) {
 
 /** One change, as a sentence and the reason under it. */
 function AccessHistoryRow({ entry }: { readonly entry: AccessHistoryEntry }) {
-  const when = entry.occurredAt === undefined ? "" : WHEN.format(timestampDate(entry.occurredAt));
+  const when = entry.occurredAt === undefined ? "" : formatDateTime(timestampDate(entry.occurredAt));
   const role = entry.role?.name || entry.role?.code || "a";
   const grantee = granteeName(entry.principal);
   const what = resourceName(entry);
@@ -198,8 +199,6 @@ function retentionWords(days: number): string {
   }
   return `Entries older than ${days} ${days === 1 ? "day" : "days"} are removed`;
 }
-
-const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** Why a change happened, in a person's words. */
 const CAUSE_WORDS: Readonly<Record<AccessChangeCause, string>> = {

@@ -66,6 +66,22 @@ const CATEGORY_HEADLINES: Record<ErrorCategory, string> = {
   unknown: "Something went wrong.",
 };
 
+/**
+ * Under a page's own title, the line that says why: what happened in the
+ * category's words, then the error's own sentence ("Stigmer didn't answer:
+ * the agent store did not answer."). The title says what failed in the
+ * page's words, so without this the reader would get the server's sentence
+ * alone, with nothing saying whether to wait, sign in or ask someone. An
+ * error the kit can't place ("unknown": often one the host wrote itself, as
+ * the sign-in return's "the sign-in page said: …") keeps its own sentence,
+ * since "Something went wrong" would say nothing the title doesn't.
+ */
+function reasonLine(category: ErrorCategory, message: string): string {
+  if (category === "unknown") return message;
+  const reason = CATEGORY_HEADLINES[category].replace(/\.$/, "");
+  return message === "" ? `${reason}.` : `${reason}: ${message}`;
+}
+
 /** The categories where trying again can help. */
 const RETRYABLE: ReadonlySet<ErrorCategory> = new Set(["server", "unavailable", "cancelled", "unknown"]);
 
@@ -81,7 +97,9 @@ export function canTryAgain(error: unknown): boolean {
 
 /**
  * A failure, as the console draws one: a note in the failed tone with a
- * bold sentence on what happened, the error's own message under it, what
+ * bold sentence on what happened, the error's own message under it (led by
+ * what happened in the category's words when the page gives its own
+ * title: "Stigmer didn't answer: the agent store did not answer."), what
  * wasn't lost when the page knows, one act (Try again, or Sign in again),
  * and Copy details (the category, and the RPC method and path) for
  * whoever fixes it.
@@ -144,7 +162,7 @@ export function ErrorMessage({
       details={details}
       className={className}
     >
-      <p className="stg:m-0 stg:break-words">{message}</p>
+      <p className="stg:m-0 stg:break-words">{title === undefined ? message : reasonLine(category, message)}</p>
       {comfort != null && <p className="stg:m-0 stg:text-muted-foreground">{comfort}</p>}
     </Notice>
   );

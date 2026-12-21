@@ -110,6 +110,7 @@ export type SceneId =
   | "agent-page-loading"
   | "agent-page-failed"
   | "agent-page-not-found"
+  | "agent-page-reread"
   | "plugin-detail"
   | "plugin-detail-tools"
   | "plugin-detail-linear"
@@ -1907,6 +1908,12 @@ const LISTED: readonly Scene[] = [
   { id: "agent-page-loading", title: "Agent page: while the agent is read", widths: ["desktop"] },
   { id: "agent-page-failed", title: "Agent page: the agent could not be read", widths: ["desktop"] },
   { id: "agent-page-not-found", title: "Agent page: no agent at this address", widths: ["desktop"] },
+  {
+    id: "agent-page-reread",
+    title: "Agent page: an edit saved, then the read after it failing; the page keeps the agent and says so under its header",
+    widths: ["desktop"],
+    opens: [{ press: "Give this agent a computer", role: "switch" }, { see: "Couldn't show the latest version" }],
+  },
   {
     id: "plugin-detail",
     title: "Plugin page: acme's ledger tools, a plugin of one server, signed in, one key saved and one not",

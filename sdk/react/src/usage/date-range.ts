@@ -12,6 +12,8 @@
  * length.
  */
 
+import { formatDay } from "../internal/format-date.js";
+
 /** A closed date range where both ends are UTC calendar days (YYYY-MM-DD). */
 export interface DateRange {
   /** Start day (inclusive, from its first instant) in YYYY-MM-DD format. */
@@ -71,19 +73,13 @@ function formatUtcDate(d: Date): string {
 }
 
 /**
- * Format a date range for display (e.g. "Mar 30 -- Apr 06").
- *
- * Uses short month names and zero-padded days for a compact, scannable
- * representation in the date-range selector.
+ * Format a date range for display (e.g. "Mar 30 – Apr 6"), each end as the
+ * kit writes a day (`formatDay`), so the selector reads as every other date.
  */
 export function formatDateRange(range: DateRange): string {
   const from = parseLocalDate(range.from);
   const to = parseLocalDate(range.to);
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-  });
-  return `${fmt.format(from)} \u2013 ${fmt.format(to)}`;
+  return `${formatDay(from)} \u2013 ${formatDay(to)}`;
 }
 
 /**

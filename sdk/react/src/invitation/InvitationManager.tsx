@@ -38,6 +38,7 @@ import { List, ListRow } from "../internal/surface/List.js";
 import { FIELD_LABEL_CLASSES, FieldError, Radio, TextInput } from "../internal/form/index.js";
 import { useOrgDisplayName } from "../organization/useOrgDisplayName.js";
 import { countWord } from "../internal/count-words.js";
+import { formatDate, formatDay } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -464,7 +465,7 @@ function InvitationRow({
                 >
                   {isActive
                     ? formatExpiry(timestampDate(expiresAt))
-                    : formatShortDate(timestampDate(expiresAt))}
+                    : formatDate(timestampDate(expiresAt))}
                 </TooltipTrigger>
                 <TooltipContent side="top">
                   {timestampDate(expiresAt).toISOString()}
@@ -631,13 +632,7 @@ function formatUse(redemptionCount: number): string {
  */
 function formatExpiry(date: Date): string {
   if (date.getTime() <= Date.now()) return "Expired";
-  const sameYear = date.getFullYear() === new Date().getFullYear();
-  const day = date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
-  return `Expires ${day}`;
+  return `Expires ${formatDay(date)}`;
 }
 
 /**
@@ -651,14 +646,6 @@ function revokeLine(joined: number, orgName: string): string {
       ? `The one person who joined with it stays in ${orgName}.`
       : `The ${countWord(joined)} people who joined with it stay in ${orgName}.`;
   return `The link stops working at once. ${stay}`;
-}
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 // ---------------------------------------------------------------------------

@@ -254,6 +254,13 @@ export interface ResourceDetailShellProps {
   readonly identity?: ReactNode;
 
   /**
+   * A one-line note drawn under the header, above the tabs: what the page
+   * needs the reader to know about what it shows, such as a read after an
+   * edit that failed (the page keeps what it held and says so).
+   */
+  readonly notice?: ReactNode;
+
+  /**
    * Primary action rendered as a visible button in the header area.
    * Use for the most common action (e.g. "Edit" for agents).
    */

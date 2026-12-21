@@ -222,10 +222,8 @@ Export format for the CSV download.
 
 ### formatDateRange
 
-Format a date range for display (e.g. "Mar 30 -- Apr 06").
-
-Uses short month names and zero-padded days for a compact, scannable
-representation in the date-range selector.
+Format a date range for display (e.g. "Mar 30 – Apr 6"), each end as the
+kit writes a day (`formatDay`), so the selector reads as every other date.
 
 ```tsx
 function formatDateRange(range: DateRange): string

@@ -1,7 +1,9 @@
 /**
  * Pins the console's failure note: a plain sentence per category when the
  * page gives no headline (never "Server error"), the page's own headline
- * when it does, the error's own message under it, the page's comfort when
+ * when it does, the error's own message under it (led by that sentence's
+ * reason when the page's headline took its place, unless the kit can't
+ * place the error), the page's comfort when
  * it knows one, "Try again" only where trying again can help, "Sign in
  * again" for a signed-out error when the host can sign in, Copy details
  * always, and nothing at all with no error.
@@ -41,6 +43,18 @@ describe("ErrorMessage", () => {
     expect(alert.textContent).toContain("Couldn't load the shared vaults.");
     expect(alert.textContent).toContain("database is restarting");
     expect(screen.getByText("Your organization's vaults are safe; only this page's read failed.")).toBeTruthy();
+  });
+
+  it("leads the error's line with what happened when the page's own headline took the sentence's place", () => {
+    render(<ErrorMessage error={new ConnectError("the agent store did not answer", Code.Unavailable)} title="Couldn't load the agent." />);
+    expect(screen.getByText("Stigmer didn't answer: the agent store did not answer")).toBeTruthy();
+  });
+
+  it("keeps the error's line alone under the category's own sentence, and for an error it can't place", () => {
+    const { rerender } = render(<ErrorMessage error={new ConnectError("the agent store did not answer", Code.Unavailable)} />);
+    expect(screen.getByText("the agent store did not answer")).toBeTruthy();
+    rerender(<ErrorMessage error={new Error("the sign-in page said: server_error")} title="Couldn't connect." />);
+    expect(screen.getByText("the sign-in page said: server_error")).toBeTruthy();
   });
 
   it("offers Try again where trying again can help, and not where it can't", () => {

@@ -207,6 +207,7 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-profile-viewer-long-instructions": () => agentLongInstructionsScene("reader"),
   "agent-profile-no-computer": () => agentComputerScene("off"),
   "agent-profile-computer-refused": () => agentComputerScene("refused"),
+  "agent-page-reread": () => agentComputerScene("reread"),
   "agent-profile-channels": () => agentProfileScene("owner"),
   "agent-profile-evals-failed": () => agentProfileScene("owner"),
   "agent-profile-versions": () => agentProfileScene("owner"),
