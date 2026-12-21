@@ -316,7 +316,7 @@ export async function down(home: string = homedir(), serverPort: number = SERVER
   // record at all, the server port's holder is the stack only when it is a
   // Stigmer process (the rule refuseHeldPort applies to the same port).
   const pidPath = join(data, DAEMON_PID_FILE);
-  const pid = readPidRecord(pidPath) === null ? stigmerPortHolder(serverPort) : recordedLiveProcess(pidPath);
+  const pid = readPidRecord(pidPath) === null ? await stigmerPortHolder(serverPort) : recordedLiveProcess(pidPath);
 
   if (pid === null || !isOtherLiveProcess(pid)) {
     removePidFile(pidPath);
@@ -353,8 +353,14 @@ export async function isRunning(home: string = homedir(), serverPort: number = S
 
 // The process holding the server's port when its command line names Stigmer;
 // null for nothing, or for another program, which `down` leaves alone.
-function stigmerPortHolder(port: number): number | null {
-  const holder = findProcessByPort(port);
+async function stigmerPortHolder(port: number): Promise<number | null> {
+  let missingLsof = false;
+  const holder = findProcessByPort(port, () => {
+    missingLsof = true;
+  });
+  if (missingLsof && (await tcpConnects(port, "127.0.0.1", 1000))) {
+    log.warn(`Cannot identify the process listening on port ${port}. Install lsof (on Debian or Ubuntu, apt install lsof) and retry stigmer down.`);
+  }
   if (holder === null) return null;
   const command = processCommand(holder);
   if (command !== null && command.includes("stigmer")) return holder;
