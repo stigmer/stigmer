@@ -27,10 +27,10 @@ review (`approve` or `changes-needed`) or a fix-check (`resolved`, `unresolved`
 or `needs-review`), bound to the change and the body's declarations by one
 hidden line. The script's header has the rules, the chain of verdicts and what
 GitHub shows for each among them. The `Review verdict` check (`ci.review.yaml`)
-requires a current verdict, an `approve` or a `resolved` fix-check after it, of
-an author without write access, while `main`'s ruleset requires that check; a
-repository without that check can hold its merges to the same verdict by
-importing `readReview` from a copy of the script. The copy needs
+requires a current verdict, an `approve` or a `resolved` fix-check after it, on
+a pull request whose author lacks write access, while `main`'s ruleset requires
+that check; a repository without that check can hold its merges to the same
+verdict by importing `readReview` from a copy of the script. The copy needs
 `scripts/review-posting.mjs` and `scripts/test-integrity.mjs` beside it, at the
 same commit: the verdict imports the declaration grammar from the second, so a
 verdict binds exactly the declarations the integrity check reads.
@@ -53,8 +53,9 @@ gh api repos/stigmer/<repo>/rules/branches/main \
 merge queue, or arms `gh pr merge --auto --squash` and lands on its own head's
 checks.
 
-- **While `checks` lists `Review verdict`**, a pull request whose author has
-  no write access (a bot's included) needs a current verdict: the third case.
+- **While `checks` lists `Review verdict`**, a pull request it holds (its author
+  or its fork's owner lacks write access; a bot's too) gets the chain of step 5
+  until its verdict is current, under the third case's rules when outside.
 - **While it does not, or on a maintainer's pull request**, a stigmer pull
   request whose diff touches a security boundary below, or a file test rule 5
   lists (`test/README.md`, "The rules every test keeps"), gets **one** round,
@@ -114,8 +115,7 @@ checks.
   - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
 Its cases depend on the ruleset and the author alone, so the section stays true
-when the ruleset changes again. A repository whose own guidance says otherwise
-follows that.
+when the ruleset changes again; a repository's own guidance can say otherwise.
 
 ## Procedure
 

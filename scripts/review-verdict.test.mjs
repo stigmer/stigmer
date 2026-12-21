@@ -454,7 +454,7 @@ const PR = { repo: "stigmer/stigmer", number: 7 };
  * `did`. The files it changes show lines 1 to 10 of a.ts and b.ts and 40 to 50
  * of a.ts; c.ts has no patch, as GitHub answers for one too large to show.
  */
-function world({ head = HEAD, body = REVIEWED_BODY, reviews = [], threads = [], account = "owner", author = "newcomer", bot = false, permissions = { owner: true, partner: true }, failing = {} } = {}) {
+function world({ head = HEAD, body = REVIEWED_BODY, reviews = [], threads = [], account = "owner", author = "newcomer", bot = false, fork, permissions = { owner: true, partner: true }, failing = {} } = {}) {
   const did = { posted: [], resolved: [], reopened: [], dismissed: [], deleted: [], asked: [] };
   const act = (name, list) => (id, ...rest) => {
     if (failing[name]?.(id)) throw new Error(`GitHub refused ${id}`);
@@ -463,7 +463,7 @@ function world({ head = HEAD, body = REVIEWED_BODY, reviews = [], threads = [], 
   return {
     did,
     lookups: {
-      pullRequest: () => ({ id: "PR_7", number: 7, author: { login: author, is_bot: bot }, headRefOid: head, baseRefName: "main", body }),
+      pullRequest: () => ({ id: "PR_7", number: 7, author: { login: author, is_bot: bot }, headRefOid: head, headRepositoryOwner: fork === undefined ? { login: "stigmer" } : fork, isCrossRepository: fork !== undefined, baseRefName: "main", body }),
       checkoutFor: () => "/checkout",
       changeId: () => "1234",
       viewer: () => account,
@@ -537,6 +537,17 @@ test("a pull request opened by a writer merges on its other checks, and its stat
   const none = readReview(PR, world({ author: "partner" }).lookups);
   assert.equal(none.state, "missing");
   assert.equal(statusExit(none), 0);
+});
+
+test("a writer's pull request from a fork needs a verdict unless the fork's owner can write too", () => {
+  const outsideHead = readReview(PR, world({ author: "partner", fork: { login: "newcomer" } }).lookups);
+  assert.equal(outsideHead.required, true);
+  assert.equal(statusExit(outsideHead), 1);
+  assert.equal(readReview(PR, world({ author: "partner", fork: { login: "partner" } }).lookups).required, false);
+  // A fork GitHub no longer names an owner for is never read as a writer's, and nobody is looked up for it.
+  const gone = world({ author: "partner", fork: null });
+  assert.equal(readReview(PR, gone.lookups).required, true);
+  assert.deepEqual(gone.did.asked, ["partner"]);
 });
 
 test("a bot's pull request needs a current verdict, whatever access its account has", () => {

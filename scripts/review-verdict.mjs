@@ -103,11 +103,14 @@
  * from a maintainer's account.
  *
  * Whether the state must be `current` follows from who opened the pull
- * request. One opened by an account with write access merges on its other
- * checks: its author can already merge, so the check would hold back only the
+ * request. One opened by an account with write access, from a branch of this
+ * repository or of a fork whose owner has write access too, merges on its
+ * other checks: its author can already merge, so the check would hold back only the
  * maintainers it is meant to protect against outsiders, and the brief says
  * when such a pull request still gets a round. One opened by anyone else, a
- * bot included, needs a current verdict: GitHub lets a maintainer merge any
+ * bot included, or from a fork whose owner has none (a maintainer carrying on
+ * an outside branch, which its owner can still push to), needs a current
+ * verdict: GitHub lets a maintainer merge any
  * pull request, and this is what stops one merging an outside change that
  * nobody read. `readReview` says so as `required`, beside a state that stays
  * what the verdicts say, and `--status` exits 0 for a current verdict or one
@@ -519,7 +522,7 @@ export function checkoutFor(repo, dir) {
 }
 
 export function pullRequest(repo, number) {
-  return JSON.parse(gh(["pr", "view", String(number), "-R", repo, "--json", "id,number,author,headRefOid,baseRefName,body,state"]));
+  return JSON.parse(gh(["pr", "view", String(number), "-R", repo, "--json", "id,number,author,headRefOid,headRepositoryOwner,isCrossRepository,baseRefName,body,state"]));
 }
 
 /**
@@ -620,13 +623,21 @@ export function readReview({ repo, number, dir, expectHead }, lookups = {}) {
   const trusted = trustIn(repo, look);
   const state = reviewState({ reviews, digest, trusted });
   const author = pr.author?.login;
-  return { ...state, required: reviewRequired(pr.author, trusted), author, head: pr.headRefOid, digest, number: pr.number };
+  return { ...state, required: reviewRequired(pr, trusted), author, head: pr.headRefOid, digest, number: pr.number };
 }
 
-/** Whether a pull request by this author needs a current verdict to merge: yes, unless a person with write access opened it (the header says why). */
-function reviewRequired(author, trusted) {
-  if (!author?.login || author.is_bot) return true;
-  return !trusted(author.login);
+/**
+ * Whether a pull request needs a current verdict to merge: yes, unless a
+ * person with write access opened it and, when its head is in a fork, the
+ * fork's owner has write access too, since whoever owns the head can push to
+ * it after the pull request is opened (the header says why).
+ */
+function reviewRequired(pr, trusted) {
+  const { author } = pr;
+  if (!author?.login || author.is_bot || !trusted(author.login)) return true;
+  if (!pr.isCrossRepository) return false;
+  const owner = pr.headRepositoryOwner?.login;
+  return !owner || !trusted(owner);
 }
 
 /** What `--status` prints: the state, and why it does not hold the merge when no verdict is required. */

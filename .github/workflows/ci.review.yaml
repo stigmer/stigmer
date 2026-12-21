@@ -12,7 +12,8 @@
 # that changes the change, or a declaration added or reworded, turns it red
 # until a fix-check reads the push; merging `main` into the branch without
 # touching the change does not. Only a pull request whose author lacks write
-# access, a bot's included, needs that verdict; one a maintainer opened passes
+# access, a bot's included, or whose head is in a fork whose owner does, needs
+# that verdict; one a maintainer opened from a branch maintainers own passes
 # with its state printed, since its author can merge it anyway (the script's
 # header). The procedure is
 # `.agents/skills/review-pull-request/SKILL.md`, and the script's header has
