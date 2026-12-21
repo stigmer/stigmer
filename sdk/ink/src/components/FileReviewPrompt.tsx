@@ -3,7 +3,7 @@
 // decided comes from the session's fold (`FileReviewSet`); the selected
 // file's diff renders from the run's captured bytes when the caller holds
 // them.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Box, Text, useInput } from "ink";
 import type { FileChangeSet } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import type { FileReviewFile, FileReviewSet } from "@stigmer/client";
@@ -49,11 +49,17 @@ export interface FileReviewPromptProps {
   /** Per-decision failures, keyed via `fileDecisionKey`. */
   readonly decisionErrors?: ReadonlyMap<string, Error>;
   /**
-   * Whether this prompt owns the keyboard. False renders a read-only view (no
-   * `useInput`) so exactly one decision surface is interactive at a time.
-   * Defaults to `true`.
+   * Whether this prompt owns the keyboard. Defaults to `true`. When `false`,
+   * the prompt ignores input and hides the options and per-file view. The
+   * summary, submission status and errors remain visible. The host supplies
+   * any hint explaining why review is unavailable, such as a pending approval.
    */
   readonly isActive?: boolean;
+  /**
+   * Text after `[esc]` in the per-file list. Defaults to "back to options".
+   * Override it when the host handles Esc. This changes only the hint.
+   */
+  readonly perFileEscapeHint?: string;
   /** Show the pending filenames and errors without controls in the final transcript. */
   readonly finalizing?: boolean;
 }
@@ -76,6 +82,15 @@ function bulkLabels(
   return { approve: `${verb} all`, reject: "Reject all" };
 }
 
+/** Start at the current row and wrap once. An empty or settled set has no next file. */
+function nextUndecided(files: readonly FileReviewFile[], start: number): number {
+  for (let offset = 0; offset < files.length; offset++) {
+    const index = (start + offset) % files.length;
+    if (files[index].state === "undecided") return index;
+  }
+  return start;
+}
+
 interface BulkOption {
   readonly label: string;
   readonly shortcut: string;
@@ -96,9 +111,14 @@ interface BulkOption {
  * digests (the set's aggregate digest / the file's digest) and the
  * acknowledgement semantics as the web.
  *
- * Keyboard: `a` approve/keep all · `r` reject all · `f` per-file mode; in
- * per-file mode ↑/↓ move, `k` keep, `d` discard, `esc` back. Input is gated by
- * `isActive` so only one decision surface owns the keyboard at a time.
+ * When active, press `a` to approve or keep all, `r` to reject all or `f` to
+ * review individual files. Use ↑/↓ to move, `k` to keep and `d` to discard.
+ * In a standalone prompt, Esc returns to the bulk options.
+ *
+ * In `SessionView`, press Ctrl+F to focus an offered review. Esc or Ctrl+C
+ * returns to the draft from either view. A bulk decision returns to the
+ * draft immediately. A single-file decision moves to the next undecided
+ * file. Once the set is complete, focus returns to the draft.
  */
 export function FileReviewPrompt({
   fileReviewSet,
@@ -107,6 +127,7 @@ export function FileReviewPrompt({
   submittingDecisionKeys,
   decisionErrors,
   isActive = true,
+  perFileEscapeHint = "back to options",
   finalizing = false,
 }: FileReviewPromptProps) {
   const theme = useInkTheme();
@@ -117,6 +138,12 @@ export function FileReviewPrompt({
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const files = fileReviewSet.files;
+  // Advance when the session confirms a decision. A failed submission
+  // leaves the same file selected for retry.
+  useEffect(() => {
+    setSelectedIndex((current) => nextUndecided(files, current));
+  }, [files]);
+
   const total = files.length;
   const setId = fileReviewSet.changeSetId;
   const reviewability = changeSetReviewability(fileReviewSet);
@@ -194,7 +221,7 @@ export function FileReviewPrompt({
     shortcut: "f",
     role: "accent",
     run: () => {
-      setSelectedIndex(0);
+      setSelectedIndex(nextUndecided(files, 0));
       setPerFile(true);
     },
   });
@@ -217,7 +244,7 @@ export function FileReviewPrompt({
           return;
         }
         const file = files[selectedIndex];
-        if (!file) return;
+        if (file?.state !== "undecided") return;
         if (input === "k") {
           // Keep is refused for a file with no reviewable/keepable bytes.
           if (fileReviewability(file).kind !== "unavailable") {
@@ -261,12 +288,13 @@ export function FileReviewPrompt({
             <Text key={file.fileChangeId}>{fileDisplayPath(file)}</Text>
           ))}
         </Box>
-      ) : perFile ? (
+      ) : !isActive ? null : perFile ? (
         <PerFileList
           files={files}
           capture={capture}
           selectedIndex={selectedIndex}
-          interactive={isActive && !busy}
+          interactive={!busy}
+          escapeHint={perFileEscapeHint}
         />
       ) : (
         <Box gap={2} marginTop={1} paddingLeft={2}>
@@ -289,14 +317,6 @@ export function FileReviewPrompt({
           <Text {...role.danger}>Decision failed: {errorText}</Text>
         </Box>
       )}
-
-      {!finalizing && !isActive && !perFile && (
-        <Box paddingLeft={2} marginTop={1}>
-          <Text dimColor italic>
-            Resolve the pending approval first
-          </Text>
-        </Box>
-      )}
     </Box>
   );
 }
@@ -306,6 +326,7 @@ interface PerFileListProps {
   readonly capture: FileChangeSet | null;
   readonly selectedIndex: number;
   readonly interactive: boolean;
+  readonly escapeHint: string;
 }
 
 /** A file's decided state, as the per-file list reads it; `null` while undecided. */
@@ -328,6 +349,7 @@ function PerFileList({
   capture,
   selectedIndex,
   interactive,
+  escapeHint,
 }: PerFileListProps) {
   const role = useRoles();
   const selectedFile = files[selectedIndex];
@@ -365,7 +387,7 @@ function PerFileList({
       <Box marginTop={1}>
         <Text dimColor>
           {interactive
-            ? "↑/↓ move · [k] keep · [d] discard · [esc] back"
+            ? `↑/↓ move · ${selectedFile?.state === "undecided" ? "[k] keep · [d] discard · " : ""}[esc] ${escapeHint}`
             : "read-only"}
         </Text>
       </Box>

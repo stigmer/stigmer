@@ -55,6 +55,7 @@ On a terminal, the session takes the keys a person expects from a terminal agent
 | Ctrl+C | Clear the message; on an empty one, it says the agent keeps working and how to come back, and a second press within two seconds leaves |
 | Shift+Tab, Ctrl+T | Switch plan and agent mode |
 | Ctrl+O | Expand tool calls and thinking |
+| Ctrl+F | Review files when offered. A single decision selects the next undecided file. A bulk decision, the last file, Esc or Ctrl+C returns you to your draft. |
 | `?` | List the keys and your commands |
 
 A paste over 800 characters or three lines shows as `[Pasted text #1 +42 lines]` and is sent whole. Leaving is not stopping: the agent works on the server, so pass `leaveHint` to say how to come back, such as `(id) => \`Come back with: mycli resume ${id}\``.

@@ -12,6 +12,9 @@
 //     the agent keeps working and how to come back (`leaveHint`, the host's
 //     words), and a second press within two seconds leaves: the view exits
 //     and the run goes on on the server.
+//   - Ctrl+F gives an offered file review the keyboard. A single decision
+//     advances through the list. Esc, Ctrl+C, a bulk decision or the end of
+//     the set returns the keyboard to the draft.
 //   - Shift+Tab or Ctrl+T switch plan and agent mode; Ctrl+O expands.
 //
 // On a terminal and off one: `canAnswer` (from terminal-mode.ts, or Ink's
@@ -229,6 +232,18 @@ function SessionViewBody({
   const [leaveArmed, setLeaveArmed] = useState(false);
   const [notes, setNotes] = useState<readonly ThreadNote[]>([]);
 
+  // A review can arrive while someone is typing. Only an explicit switch
+  // gives it the keys, and that focus belongs to this set alone.
+  const reviewSet = conv.isLoading || conv.loadError ? undefined : conv.fileReviewSets[0];
+  const canReview = canAnswer && !finalizing && !conv.isSending && !conv.pendingUserMessage && conv.asks.length === 0;
+  const reviewId = canReview ? reviewSet?.changeSetId : undefined;
+
+  const [focusedReviewId, setFocusedReviewId] = useState<string>();
+  const reviewing = focusedReviewId !== undefined && focusedReviewId === reviewId;
+  useEffect(() => {
+    if (!reviewing) setFocusedReviewId(undefined);
+  }, [reviewing]);
+
   useEffect(() => {
     if (mode) setActiveMode(mode);
   }, [mode]);
@@ -250,6 +265,10 @@ function SessionViewBody({
   useInput(
     (input, key) => {
       if (key.eventType === "release") return;
+      if (reviewing) {
+        if (key.escape || (key.ctrl && input === "c")) setFocusedReviewId(undefined);
+        return;
+      }
       if (key.ctrl && input === "c") {
         // The composer owns Ctrl+C while editing a draft or searching history.
         if (hasDraft) return;
@@ -259,6 +278,10 @@ function SessionViewBody({
       }
       if (leaveArmed) setLeaveArmed(false);
       if (!keysFree) return;
+      if (reviewId !== undefined && key.ctrl && input === "f" && !key.shift && !key.meta && !key.super && !key.hyper) {
+        setFocusedReviewId(reviewId);
+        return;
+      }
       if (key.ctrl && input === "o") {
         setExpandTools((e) => !e);
         return;
@@ -340,7 +363,6 @@ function SessionViewBody({
   }
 
   const activeTodos = conv.activeTurn?.todos ?? [];
-  const reviewSet = conv.fileReviewSets[0];
 
   const subject = resolvedSubject(conv.session?.spec?.subject) ?? undefined;
 
@@ -403,15 +425,32 @@ function SessionViewBody({
       {reviewSet && (
         <Box flexDirection="column">
           <FileReviewPrompt
+            key={reviewing ? reviewId : undefined}
             fileReviewSet={reviewSet}
             capture={conv.fileChangeCaptures.get(reviewSet.changeSetId) ?? null}
-            onSubmit={conv.reviewFileChanges}
+            onSubmit={(id, action, options) => {
+              // The conversation drops a set after its last file is decided.
+              if (options.scope === "change_set") setFocusedReviewId(undefined);
+              void conv.reviewFileChanges(id, action, options).catch(() => {
+                // The conversation exposes the failure in fileDecisionErrors.
+              });
+            }}
             submittingDecisionKeys={conv.submittingFileDecisionKeys}
             decisionErrors={conv.fileDecisionErrors}
-            // Single active decision surface: yield to a tool use that waits.
-            isActive={canAnswer && conv.asks.length === 0}
+            isActive={reviewing}
+            perFileEscapeHint="back to message"
             finalizing={finalizing}
           />
+          {reviewId !== undefined && !reviewing && keysFree && (
+            <Box paddingLeft={2}>
+              <Text {...role.accent}>[Ctrl+F] Review files</Text>
+            </Box>
+          )}
+          {canAnswer && !finalizing && conv.asks.length > 0 && (
+            <Box paddingLeft={2}>
+              <Text dimColor italic>Resolve the pending approval first</Text>
+            </Box>
+          )}
           {!canAnswer && (
             <Box paddingLeft={2}>
               <Text {...role.warning}>
@@ -499,6 +538,7 @@ function SessionViewBody({
 
       {!finalizing && canAnswer && (
         <FollowUpInput
+          active={!reviewing}
           onSubmit={(message, attach) =>
             conv.sendFollowUp(message, { ...attach, interactionMode: activeMode })
           }
@@ -509,7 +549,7 @@ function SessionViewBody({
           context={commandContext}
           onDraftChange={setHasDraft}
           escapeClears={!conv.isStoppable}
-          hint={keyHint(activeMode)}
+          hint={reviewing ? "Esc back to message" : keyHint(activeMode)}
         />
       )}
 
