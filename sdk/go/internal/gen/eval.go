@@ -35,6 +35,11 @@ func (e *EvalClient) AddCaseFromRun(ctx context.Context, input *evalv1.AddEvalCa
 	return resp, wrapErr(err)
 }
 
+func (e *EvalClient) AddCase(ctx context.Context, input *evalv1.AddEvalCaseRequest) (*evalv1.Eval, error) {
+	resp, err := e.command.AddCase(ctx, input)
+	return resp, wrapErr(err)
+}
+
 func (e *EvalClient) RemoveCase(ctx context.Context, input *evalv1.RemoveEvalCaseRequest) (*evalv1.Eval, error) {
 	resp, err := e.command.RemoveCase(ctx, input)
 	return resp, wrapErr(err)

@@ -18,6 +18,10 @@
 //   - a download, inline and over the transfer lane, is the bytes that were
 //     pushed, at the head and at an older version; a push staged through an
 //     upload URL is the same version as an inline one;
+//   - addCase writes a case from fields (the question as its prompt, which
+//     lists no tools, and the PASS and FAIL lines as its rubric) onto the
+//     agent's evals as a new version, makes them on their first case, and
+//     refuses a case name they hold;
 //   - removeCase writes a version without the case, refuses a case they do
 //     not hold, and removing the last case leaves a version with no case,
 //     the history kept;
@@ -32,6 +36,7 @@
 // added from a run (eval-case-from-run.conformance.test.ts and its
 // execution twin), and running the evals (the eval run suites).
 import { Code } from "@connectrpc/connect";
+import { unzipSync } from "fflate";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { expectGrpcCode } from "../contract/errors";
@@ -45,8 +50,10 @@ import {
   agentRefOfAgent,
   digestOf,
   evalArchive,
+  evalCaseExistsMessage,
   evalCaseMissingMessage,
   evalCaseRemovedMessage,
+  evalCaseWrittenMessage,
   evalFolderArchive,
   evalReplacesStaleMessage,
   oneCaseEvalArchive,
@@ -272,6 +279,49 @@ describe("Eval conformance — downloads", () => {
     // Content addressing must not care how the bytes travelled.
     const inline = await push(agent, archive, { replaces: digestOf(archive) });
     expect(inline).toEqual(staged);
+  });
+});
+
+describe("Eval conformance — writing a case", () => {
+  const written = {
+    prompt: "Write release notes for the rename.",
+    passWhen: "names the renamed flag",
+    failWhen: "invents a flag",
+  };
+
+  it("[rpc:EvalCommandController.addCase] makes the agent's evals on their first case: the question as a prompt listing no tools, and the rubric", async () => {
+    const agent = await newAgent();
+    const made = await clients.evalCommand.addCase({ agent: agentRefOfAgent(agent), ...written });
+    const caseName = "write-release-notes-for-the-rename";
+    expect(made.spec?.agentId).toBe(agent.metadata?.id);
+    expect(made.status?.cases.map((c) => c.caseName)).toEqual([caseName]);
+    expect(made.metadata?.version?.message).toBe(evalCaseWrittenMessage(caseName));
+
+    const archive = await clients.evalQuery.download({ agent: agentRefOfAgent(agent) });
+    const decoder = new TextDecoder();
+    const files = Object.fromEntries(Object.entries(unzipSync(archive.artifact)).map(([path, bytes]) => [path, decoder.decode(bytes)]));
+    expect(files).toEqual({
+      [`${caseName}/prompt.md`]: "---\n---\nWrite release notes for the rename.\n",
+      [`${caseName}/graders/criteria.md`]:
+        "---\ntype: llm\n---\n\nPASS if the response does this: names the renamed flag.\nFAIL if the response does this: invents a flag.\n",
+    });
+  });
+
+  it("[rpc:EvalCommandController.addCase] adds onto the current version and refuses a case name the evals hold", async () => {
+    const agent = await newAgent();
+    const one = evalFolderArchive([{ name: "first", prompt: "Write release notes for the dropped flag.", graders: [lastMessageGrader("says-done", "DONE")] }]);
+    await push(agent, one);
+
+    const added = await clients.evalCommand.addCase({ agent: agentRefOfAgent(agent), ...written, caseName: "second" });
+    expect(added.status?.cases.map((c) => c.caseName).sort()).toEqual(["first", "second"]);
+    expect(added.metadata?.version?.previousVersionId).toBe(digestOf(one));
+
+    const taken = await expectGrpcCode(
+      () => clients.evalCommand.addCase({ agent: agentRefOfAgent(agent), ...written, caseName: "first" }),
+      Code.AlreadyExists,
+      "writing a case under a name the evals hold",
+    );
+    expect(taken.rawMessage).toContain(evalCaseExistsMessage("first"));
   });
 });
 

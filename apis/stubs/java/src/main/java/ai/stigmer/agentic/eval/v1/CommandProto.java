@@ -41,23 +41,26 @@ public final class CommandProto extends com.google.protobuf.GeneratedFile {
       "/agentic/eval/v1/io.proto\0328ai/stigmer/co" +
       "mmons/apiresource/rpc_service_options.pr" +
       "oto\032+ai/stigmer/commons/rpc/method_optio" +
-      "ns.proto2\351\003\n\025EvalCommandController\022[\n\004pu" +
+      "ns.proto2\314\004\n\025EvalCommandController\022[\n\004pu" +
       "sh\022+.ai.stigmer.agentic.eval.v1.PushEval" +
       "Request\032 .ai.stigmer.agentic.eval.v1.Eva" +
       "l\"\004\320\270\030\001\022o\n\016addCaseFromRun\0225.ai.stigmer.a" +
       "gentic.eval.v1.AddEvalCaseFromRunRequest" +
       "\032 .ai.stigmer.agentic.eval.v1.Eval\"\004\320\270\030\001" +
-      "\022g\n\nremoveCase\0221.ai.stigmer.agentic.eval" +
-      ".v1.RemoveEvalCaseRequest\032 .ai.stigmer.a" +
-      "gentic.eval.v1.Eval\"\004\320\270\030\001\022\222\001\n\027createArti" +
-      "factUploadUrl\022>.ai.stigmer.agentic.eval." +
-      "v1.CreateEvalArtifactUploadUrlRequest\0321." +
-      "ai.stigmer.agentic.eval.v1.EvalArtifactU" +
-      "ploadUrl\"\004\320\270\030\001\032\004\240\377+BB\235\001B\014CommandProtoP\001\242" +
-      "\002\004ASAE\252\002\032Ai.Stigmer.Agentic.Eval.V1\312\002\033Ai" +
-      "\\Stigmer\\Agentic\\Eval_\\V1\342\002\'Ai\\Stigmer\\A" +
-      "gentic\\Eval_\\V1\\GPBMetadata\352\002\036Ai::Stigme" +
-      "r::Agentic::Eval::V1b\006proto3"
+      "\022a\n\007addCase\022..ai.stigmer.agentic.eval.v1" +
+      ".AddEvalCaseRequest\032 .ai.stigmer.agentic" +
+      ".eval.v1.Eval\"\004\320\270\030\001\022g\n\nremoveCase\0221.ai.s" +
+      "tigmer.agentic.eval.v1.RemoveEvalCaseReq" +
+      "uest\032 .ai.stigmer.agentic.eval.v1.Eval\"\004" +
+      "\320\270\030\001\022\222\001\n\027createArtifactUploadUrl\022>.ai.st" +
+      "igmer.agentic.eval.v1.CreateEvalArtifact" +
+      "UploadUrlRequest\0321.ai.stigmer.agentic.ev" +
+      "al.v1.EvalArtifactUploadUrl\"\004\320\270\030\001\032\004\240\377+BB" +
+      "\235\001B\014CommandProtoP\001\242\002\004ASAE\252\002\032Ai.Stigmer.A" +
+      "gentic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\Eval" +
+      "_\\V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMe" +
+      "tadata\352\002\036Ai::Stigmer::Agentic::Eval::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

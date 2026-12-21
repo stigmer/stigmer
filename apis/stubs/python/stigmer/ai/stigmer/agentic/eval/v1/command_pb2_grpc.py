@@ -28,6 +28,11 @@ class EvalCommandControllerStub(object):
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseFromRunRequest.SerializeToString,
                 response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
                 _registered_method=True)
+        self.addCase = channel.unary_unary(
+                '/ai.stigmer.agentic.eval.v1.EvalCommandController/addCase',
+                request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseRequest.SerializeToString,
+                response_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
+                _registered_method=True)
         self.removeCase = channel.unary_unary(
                 '/ai.stigmer.agentic.eval.v1.EvalCommandController/removeCase',
                 request_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.RemoveEvalCaseRequest.SerializeToString,
@@ -86,6 +91,28 @@ class EvalCommandControllerServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def addCase(self, request, context):
+        """Add a case written from fields, as a person types one: what someone
+        asks, what a good answer does and, optionally, what it must not do. It
+        becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+        block, so the case lists no tools and a try grants it none) and
+        `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+        FAIL line), added to the agent's evals as a new version holding the
+        current version's files and the case. Makes the agent's evals when this
+        is their first case.
+
+        Error Cases:
+
+        - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+        the suite's root keeps for itself (`mocks`, `results`)
+        - NOT_FOUND: no such agent
+        - PERMISSION_DENIED: the caller may not edit the agent
+        - ALREADY_EXISTS: the evals already hold a case of that name
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def removeCase(self, request, context):
         """Remove one case from an agent's evals, as a new version holding every
         other case and file. Removing the last case leaves a version with no
@@ -125,6 +152,11 @@ def add_EvalCommandControllerServicer_to_server(servicer, server):
             'addCaseFromRun': grpc.unary_unary_rpc_method_handler(
                     servicer.addCaseFromRun,
                     request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseFromRunRequest.FromString,
+                    response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
+            ),
+            'addCase': grpc.unary_unary_rpc_method_handler(
+                    servicer.addCase,
+                    request_deserializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseRequest.FromString,
                     response_serializer=ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.SerializeToString,
             ),
             'removeCase': grpc.unary_unary_rpc_method_handler(
@@ -194,6 +226,33 @@ class EvalCommandController(object):
             target,
             '/ai.stigmer.agentic.eval.v1.EvalCommandController/addCaseFromRun',
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseFromRunRequest.SerializeToString,
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def addCase(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ai.stigmer.agentic.eval.v1.EvalCommandController/addCase',
+            ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_io__pb2.AddEvalCaseRequest.SerializeToString,
             ai_dot_stigmer_dot_agentic_dot_eval_dot_v1_dot_api__pb2.Eval.FromString,
             options,
             channel_credentials,

@@ -5,6 +5,7 @@
  * of them; `readPluginPresentation` reads what a card shows for one entry
  * without opening the rest of it; `readEvalSuite` reads the plugin's own
  * eval suite, which the install summarises and the eval workflow runs;
+ * `suggestCaseName` names a case from words as every surface names one;
  * `oneServerPluginDocuments` and `readOneServerPlugin` write and read the
  * plugin of one HTTP server both surfaces add. Everything else here is what a consumer needs to supply its
  * input (`PluginFiles`, the caps), route a directory (`MANIFEST_LOCATIONS`,
@@ -100,6 +101,7 @@ export {
   readEvalSuite,
 } from "./evals/read-eval-suite.js";
 export { MOCKS_DIR } from "./evals/mocks.js";
+export { MAX_SUGGESTED_CASE_NAME, RESERVED_CASE_NAMES, suggestCaseName } from "./evals/case-name.js";
 export { EVAL_ENV_KEY_PATTERN, EVAL_SCHEMA_VERSION } from "./evals/fields.js";
 export {
   EVAL_SUMMARY_MAX_CASE_TAGS,

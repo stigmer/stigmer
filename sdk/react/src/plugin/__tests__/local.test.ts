@@ -6,7 +6,10 @@
  * folder's name; a zip of a folder is re-rooted and says so in its origin;
  * directory entries and macOS resource forks inside a zip are not files; a
  * file that is not a zip, an empty pick and a folder the reader refuses each
- * get their own refusal; the origin an upload carries is `upload`.
+ * get their own refusal; the origin an upload carries is `upload`. A drop
+ * (`dropPick`): a dropped directory is walked to the same digest, every
+ * `readEntries` batch drained; a dropped `.zip` is a zip; anything else is
+ * `null`.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -15,8 +18,9 @@ import { resolve } from "node:path";
 import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { LocalPluginError, folderPick, folderPickFromInput, prepareLocalPlugin, zipPick } from "../sources/local.js";
+import { LocalPluginError, dropPick, folderPick, folderPickFromInput, prepareLocalPlugin, zipPick } from "../sources/local.js";
 import { PluginReadRefusal } from "../sources/read.js";
+import { droppedFiles, droppedFolder } from "./fixtures/dropped-folder.js";
 
 // Resolved from the package root (vitest's cwd), not import.meta.url: happy-dom
 // rewrites module URLs to a non-file scheme.
@@ -70,6 +74,24 @@ describe("a dropped folder", () => {
     const refusal = await prepareLocalPlugin(pick).catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(PluginReadRefusal);
     expect((refusal as PluginReadRefusal).subject).toBe("'notes' cannot be installed");
+  });
+});
+
+describe("a drop (dropPick)", () => {
+  it("walks a dropped directory, draining every batch of every folder, to the CLI's digest", async () => {
+    const dropped = dropPick(droppedFolder("thermos", filesOf(THERMOS), 1), droppedFiles());
+    if (dropped?.kind !== "folder") throw new Error(`expected a folder, got ${dropped?.kind ?? "null"}`);
+    expect(dropped.name).toBe("thermos");
+    const prepared = await prepareLocalPlugin(await dropped.read());
+    expect(prepared.digest).toBe(THERMOS_DIGEST);
+  });
+
+  it("takes a dropped .zip as a zip, and answers null for anything else", () => {
+    const zip = new File(["PK"], "thermos.ZIP");
+    const noEntry = [{ webkitGetAsEntry: () => null }] as unknown as DataTransferItemList;
+    expect(dropPick(noEntry, droppedFiles(zip))).toEqual({ kind: "zip", file: zip });
+    expect(dropPick(noEntry, droppedFiles(new File(["x"], "notes.txt")))).toBeNull();
+    expect(dropPick([] as unknown as DataTransferItemList, droppedFiles())).toBeNull();
   });
 });
 

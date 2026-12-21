@@ -1,18 +1,18 @@
 // Pins what a push of an evals/ folder changes in the agent's evals it
-// replaces (resources/eval.ts evalPushChange and describeChange): a first
+// replaces, as the CLI says it (resources/eval.ts describeChange, over the
+// shared evalPushChange of @stigmer/plugin-package/client): a first
 // push makes the agent's evals; the cases removed and added are named, from
 // the cases the evals list; past the 200 the evals list, only a count short
 // of theirs is a sure removal ("at least N"), and a listed case the folder
 // drops is still named; a push that removes nothing reads as such; a name
 // the server lists is printed without its control characters.
 
-import type { EvalSuite } from "@stigmer/plugin-package";
 import { describe, expect, it } from "vitest";
-import { describeChange, evalPushChange, removesCases, type PreparedEvalPush } from "../eval.js";
+import { describeChange, evalPushChange, removesCases } from "../eval.js";
 
-function folder(...names: string[]): PreparedEvalPush {
-  const suite = { cases: names.map((name) => ({ name, dir: name, tags: [] })), servers: [], findings: [] } as unknown as EvalSuite;
-  return { dir: "evals", suite, stats: { filesIncluded: 0, filesIgnored: 0 } as PreparedEvalPush["stats"], archive: new Uint8Array(), digest: "" };
+/** A prepared folder's reading, as far as the change reads it: its case names. */
+function folder(...names: string[]): { cases: Array<{ name: string }> } {
+  return { cases: names.map((name) => ({ name })) };
 }
 
 describe("what a push of an agent's evals changes", () => {

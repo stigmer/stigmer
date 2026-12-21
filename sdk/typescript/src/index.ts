@@ -602,6 +602,7 @@ export {
   RoutedEvalClient,
   downloadEvalArchive,
   type AgentEvalsReference,
+  type DownloadEvalArchiveOptions,
   type DownloadedEvalArchive,
   type EvalArchiveReader,
 } from "./eval.js";

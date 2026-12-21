@@ -6,7 +6,7 @@ import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv1";
 import type { EvalSchema } from "./api_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_api } from "./api_pb.js";
-import type { AddEvalCaseFromRunRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, PushEvalRequestSchema, RemoveEvalCaseRequestSchema } from "./io_pb.js";
+import type { AddEvalCaseFromRunRequestSchema, AddEvalCaseRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, PushEvalRequestSchema, RemoveEvalCaseRequestSchema } from "./io_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_io } from "./io_pb.js";
 import { file_ai_stigmer_commons_apiresource_rpc_service_options } from "../../../commons/apiresource/rpc_service_options_pb.js";
 import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc/method_options_pb.js";
@@ -15,7 +15,7 @@ import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc
  * Describes the file ai/stigmer/agentic/eval/v1/command.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_command: GenFile = /*@__PURE__*/
-  fileDesc("CihhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9jb21tYW5kLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MTLpAwoVRXZhbENvbW1hbmRDb250cm9sbGVyElsKBHB1c2gSKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5QdXNoRXZhbFJlcXVlc3QaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEm8KDmFkZENhc2VGcm9tUnVuEjUuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQWRkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESZwoKcmVtb3ZlQ2FzZRIxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLlJlbW92ZUV2YWxDYXNlUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESkgEKF2NyZWF0ZUFydGlmYWN0VXBsb2FkVXJsEj4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBoxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxBcnRpZmFjdFVwbG9hZFVybCIE0LgYARoEoP8rQmIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
+  fileDesc("CihhaS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9jb21tYW5kLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MTLMBAoVRXZhbENvbW1hbmRDb250cm9sbGVyElsKBHB1c2gSKy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5QdXNoRXZhbFJlcXVlc3QaIC5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsIgTQuBgBEm8KDmFkZENhc2VGcm9tUnVuEjUuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQWRkRXZhbENhc2VGcm9tUnVuUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESYQoHYWRkQ2FzZRIuLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkFkZEV2YWxDYXNlUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESZwoKcmVtb3ZlQ2FzZRIxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLlJlbW92ZUV2YWxDYXNlUmVxdWVzdBogLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWwiBNC4GAESkgEKF2NyZWF0ZUFydGlmYWN0VXBsb2FkVXJsEj4uYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuQ3JlYXRlRXZhbEFydGlmYWN0VXBsb2FkVXJsUmVxdWVzdBoxLmFpLnN0aWdtZXIuYWdlbnRpYy5ldmFsLnYxLkV2YWxBcnRpZmFjdFVwbG9hZFVybCIE0LgYARoEoP8rQmIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_api, file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_apiresource_rpc_service_options, file_ai_stigmer_commons_rpc_method_options]);
 
 /**
  * EvalCommandController handles write operations for an agent's evals:
@@ -69,6 +69,31 @@ export const EvalCommandController: GenService<{
   addCaseFromRun: {
     methodKind: "unary";
     input: typeof AddEvalCaseFromRunRequestSchema;
+    output: typeof EvalSchema;
+  },
+  /**
+   * Add a case written from fields, as a person types one: what someone
+   * asks, what a good answer does and, optionally, what it must not do. It
+   * becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+   * block, so the case lists no tools and a try grants it none) and
+   * `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+   * FAIL line), added to the agent's evals as a new version holding the
+   * current version's files and the case. Makes the agent's evals when this
+   * is their first case.
+   *
+   * Error Cases:
+   *
+   * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+   *   the suite's root keeps for itself (`mocks`, `results`)
+   * - NOT_FOUND: no such agent
+   * - PERMISSION_DENIED: the caller may not edit the agent
+   * - ALREADY_EXISTS: the evals already hold a case of that name
+   *
+   * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.addCase
+   */
+  addCase: {
+    methodKind: "unary";
+    input: typeof AddEvalCaseRequestSchema;
     output: typeof EvalSchema;
   },
   /**
