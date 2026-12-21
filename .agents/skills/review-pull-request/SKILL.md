@@ -110,7 +110,7 @@ checks.
     since merging makes them real at once: a finding about security, under "The
     gate itself" or under "Nothing private in a public repository", until the
     author fixes it, and one under "Open design choices", until a maintainer
-    rules (all below);
+    keeps the choice or the change follows the ruling (all below);
   - minor findings are offered, never required;
   - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
@@ -262,9 +262,9 @@ A repository's own guidance can say otherwise.
    `--lift "<reason>"` also withdraws the "Changes requested" this script
    posted, which GitHub can otherwise hold a merge on. Use it only where the
    section "When a review is needed" already lets the merge go ahead with a
-   finding open, and never while one of these is unfixed: a finding about
-   security, one under "The gate itself", one under "Nothing private in a public
-   repository".
+   finding open, and never over a finding about security, "The gate itself" or
+   "Nothing private in a public repository" left unfixed, or an open design
+   choice no maintainer has ruled.
 
 ## What the reviewer does
 
@@ -457,10 +457,10 @@ one full review, then the fix-checks after it. Read narrowly.
 
 - **Each open finding:** `resolved` when the code at `HEAD` no longer has it,
   for every instance it names when it names a class, or when a writer's reply
-  shows it was not real. Otherwise `unresolved`. Your `note` is posted as the
-  reply in that finding's thread, so write it to the author, in a sentence or
-  two: what remains, for an unresolved one (always needed), or what settled it
-  when it was not a fix.
+  shows it was not real or keeps an `Open design choice:`. Otherwise
+  `unresolved`. Your `note` is posted as the reply in that finding's thread, so
+  write it to the author, in a sentence or two: what remains, for an unresolved
+  one (always needed), or what settled it when it was not a fix.
 - **Regressions:** a defect in the lines the push changed, or an unjustified
   declaration. Report it as blocking, by the review's Severity rules. Nothing
   outside the push's lines, and no minor findings: those were the review's to

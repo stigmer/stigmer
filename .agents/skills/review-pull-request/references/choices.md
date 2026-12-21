@@ -29,6 +29,15 @@ one reasonable answer in this codebase: the pattern the code beside it already
 uses. Naming a variable, splitting a function, or anything a reader would not
 notice from outside the change is not a design choice.
 
+Whether the author is outside the team: read
+`gh pr view <n> -R <repo> --json author --jq .author.login`, then
+`gh api repos/<repo>/collaborators/<login>/permission --jq .permission`. An
+author whose permission is `admin`, `maintain` or `write`, or who is listed in
+`CONTRIBUTORS.md` as a maintainer, is inside; anyone else, a bot included, is
+outside. When a read fails or the two disagree, treat the author as outside: a
+finding a maintainer did not need costs one reply, and a missed one costs a
+choice made without them.
+
 ## How to report it
 
 Each open choice is one `blocking` finding, on the line where the change makes
@@ -45,5 +54,7 @@ It is a maintainer's to settle, not the author's to fix. A maintainer answers it
 in its thread: keep what the change chose, or ask the author for another option.
 The fix-check reads that reply. Keeping the choice resolves the finding. Asking
 for another option leaves it open until the author's push follows the ruling.
-Until a maintainer has answered, the pull request stays open, like the brief's
-other kinds that merging would make real at once.
+Until a maintainer keeps the choice, or the change follows the maintainer's
+ruling, the pull request stays open, like the brief's other kinds that merging
+would make real at once. A fix-check never lets it merge on an `unresolved`
+answer to such a finding.
