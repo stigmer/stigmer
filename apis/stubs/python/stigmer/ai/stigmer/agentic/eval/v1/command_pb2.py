@@ -28,7 +28,7 @@ from ai.stigmer.commons.apiresource import rpc_service_options_pb2 as ai_dot_sti
 from ai.stigmer.commons.rpc import method_options_pb2 as ai_dot_stigmer_dot_commons_dot_rpc_dot_method__options__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(ai/stigmer/agentic/eval/v1/command.proto\x12\x1a\x61i.stigmer.agentic.eval.v1\x1a$ai/stigmer/agentic/eval/v1/api.proto\x1a#ai/stigmer/agentic/eval/v1/io.proto\x1a\x38\x61i/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\xe9\x03\n\x15\x45valCommandController\x12[\n\x04push\x12+.ai.stigmer.agentic.eval.v1.PushEvalRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12o\n\x0e\x61\x64\x64\x43\x61seFromRun\x12\x35.ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12g\n\nremoveCase\x12\x31.ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12\x92\x01\n\x17\x63reateArtifactUploadUrl\x12>.ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest\x1a\x31.ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl\"\x04\xd0\xb8\x18\x01\x1a\x04\xa0\xff+BB\xbd\x01\n\x1e\x63om.ai.stigmer.agentic.eval.v1B\x0c\x43ommandProtoP\x01\xa2\x02\x04\x41SAE\xaa\x02\x1a\x41i.Stigmer.Agentic.Eval.V1\xca\x02\x1b\x41i\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1e\x41i::Stigmer::Agentic::Eval::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(ai/stigmer/agentic/eval/v1/command.proto\x12\x1a\x61i.stigmer.agentic.eval.v1\x1a$ai/stigmer/agentic/eval/v1/api.proto\x1a#ai/stigmer/agentic/eval/v1/io.proto\x1a\x38\x61i/stigmer/commons/apiresource/rpc_service_options.proto\x1a+ai/stigmer/commons/rpc/method_options.proto2\xcc\x04\n\x15\x45valCommandController\x12[\n\x04push\x12+.ai.stigmer.agentic.eval.v1.PushEvalRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12o\n\x0e\x61\x64\x64\x43\x61seFromRun\x12\x35.ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12\x61\n\x07\x61\x64\x64\x43\x61se\x12..ai.stigmer.agentic.eval.v1.AddEvalCaseRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12g\n\nremoveCase\x12\x31.ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest\x1a .ai.stigmer.agentic.eval.v1.Eval\"\x04\xd0\xb8\x18\x01\x12\x92\x01\n\x17\x63reateArtifactUploadUrl\x12>.ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest\x1a\x31.ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl\"\x04\xd0\xb8\x18\x01\x1a\x04\xa0\xff+BB\xbd\x01\n\x1e\x63om.ai.stigmer.agentic.eval.v1B\x0c\x43ommandProtoP\x01\xa2\x02\x04\x41SAE\xaa\x02\x1a\x41i.Stigmer.Agentic.Eval.V1\xca\x02\x1b\x41i\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1e\x41i::Stigmer::Agentic::Eval::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -42,10 +42,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['push']._serialized_options = b'\320\270\030\001'
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['addCaseFromRun']._loaded_options = None
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['addCaseFromRun']._serialized_options = b'\320\270\030\001'
+  _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['addCase']._loaded_options = None
+  _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['addCase']._serialized_options = b'\320\270\030\001'
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['removeCase']._loaded_options = None
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['removeCase']._serialized_options = b'\320\270\030\001'
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['createArtifactUploadUrl']._loaded_options = None
   _globals['_EVALCOMMANDCONTROLLER'].methods_by_name['createArtifactUploadUrl']._serialized_options = b'\320\270\030\001'
   _globals['_EVALCOMMANDCONTROLLER']._serialized_start=251
-  _globals['_EVALCOMMANDCONTROLLER']._serialized_end=740
+  _globals['_EVALCOMMANDCONTROLLER']._serialized_end=839
 # @@protoc_insertion_point(module_scope)

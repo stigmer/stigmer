@@ -56,6 +56,8 @@ import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb
 import { EvalRunAblation, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { EvalRunPhase } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { StigmerError } from "@stigmer/client";
 import { StigmerContext, type ModelInfo } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
@@ -63,6 +65,14 @@ import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 import { EvalRunsTab } from "../EvalRunsTab";
 import { agentEvalRunWith, digestOf } from "./eval-fixture.agent";
 import { evalRunOf, pending } from "./eval-fixture.reasons";
+
+/** The server's answer for an agent with no evals: NotFound with the reason that tells it from an agent not there. */
+function agentHasNoEvals(): StigmerError {
+  const cause = new ConnectError("the agent has no evals", Code.NotFound, undefined, [
+    { desc: ErrorInfoSchema, value: { reason: "AGENT_HAS_NO_EVALS", domain: "stigmer.ai" } },
+  ]);
+  return new StigmerError("not-found", "the agent has no evals", Code.NotFound, { cause });
+}
 
 const download = vi.hoisted(() => ({
   files: [] as Array<{ content: string; filename: string; mimeType: string }>,
@@ -130,7 +140,7 @@ function client(
     },
     eval: {
       getByAgent: vi.fn(async () => {
-        if (opts.ownCases === undefined) throw new StigmerError("not-found", "the agent has no evals", 5);
+        if (opts.ownCases === undefined) throw agentHasNoEvals();
         return create(EvalSchema, {
           metadata: { id: "evs_1", org: "org_acme" },
           spec: { agentId: "agt_1" },

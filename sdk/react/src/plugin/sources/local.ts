@@ -117,6 +117,58 @@ export async function zipPick(file: File): Promise<LocalPick> {
   };
 }
 
+/** What a drop holds: a folder, walked when it is read, or a `.zip` file; `dropPick` answers `null` for anything else. */
+export type DroppedPick =
+  | { readonly kind: "folder"; readonly name: string; readonly read: () => Promise<LocalPick> }
+  | { readonly kind: "zip"; readonly file: File };
+
+const ZIP_EXTENSION = /\.zip$/i;
+
+/**
+ * The items of a drop, for every upload that takes one (a plugin, an
+ * agent's evals): a dropped directory is a folder pick, its files walked
+ * when `read` is called; a dropped `.zip` file is a zip; anything else is
+ * `null`, for the caller to refuse in its own words.
+ *
+ * A folder is walked through `DataTransferItem.webkitGetAsEntry()`,
+ * draining `readEntries` until a batch comes back empty (the API hands out
+ * at most a hundred per call), which is the only way a browser exposes a
+ * dropped folder's contents.
+ */
+export function dropPick(items: DataTransferItemList, files: FileList): DroppedPick | null {
+  const entry = items[0]?.webkitGetAsEntry?.() ?? null;
+  if (entry !== null && entry.isDirectory) {
+    return {
+      kind: "folder",
+      name: entry.name,
+      read: async () => folderPick(entry.name, await walkDirectory(entry as FileSystemDirectoryEntry, "")),
+    };
+  }
+  const file = files[0];
+  if (file !== undefined && ZIP_EXTENSION.test(file.name)) return { kind: "zip", file };
+  return null;
+}
+
+/** Every file under a dropped directory entry as root-relative pairs; `readEntries` is drained batch by batch. */
+async function walkDirectory(directory: FileSystemDirectoryEntry, prefix: string): Promise<LocalFile[]> {
+  const out: LocalFile[] = [];
+  const reader = directory.createReader();
+  for (;;) {
+    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+    if (batch.length === 0) break;
+    for (const entry of batch) {
+      const path = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+      if (entry.isDirectory) {
+        out.push(...(await walkDirectory(entry as FileSystemDirectoryEntry, path)));
+      } else if (entry.isFile) {
+        const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+        out.push({ path, file });
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * Prepare the pick through the one preparation every client runs. The
  * console's archive cap applies to the selected files, so a folder whose

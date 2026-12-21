@@ -240,6 +240,55 @@ message AddEvalCaseFromRunRequest {
   ];
 }
 
+// AddEvalCaseRequest asks for a case written from fields (what someone asks,
+// what a good answer does, what it must not do) added to an agent's evals,
+// as a new version. The agent's evals are made when this is their first
+// case.
+message AddEvalCaseRequest {
+  // The agent whose evals take the case, by id or by organization and slug.
+  ai.stigmer.commons.apiresource.ApiResourceReference agent = 1 [
+    (buf.validate.field).required = true,
+    (ai.stigmer.commons.apiresource.reference_kind) = agent
+  ];
+
+  // The case's directory name. Empty suggests one from the prompt. A name
+  // the evals already hold is refused, never renamed.
+  string case_name = 2 [
+    (buf.validate.field).string.max_len = 63,
+    (buf.validate.field).string.pattern = "^$|^[a-z0-9][a-z0-9._-]*$"
+  ];
+
+  // What someone asks: the case's prompt, sent as the turn's message.
+  string prompt = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.max_len = 32768
+  ];
+
+  // What a good answer does, in one sentence: the rubric's PASS line.
+  string pass_when = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.max_len = 500,
+    (buf.validate.field).string.pattern = "^[^\\x00-\\x1f\\x7f]*$"
+  ];
+
+  // What a good answer must not do, in one sentence: the rubric's FAIL
+  // line. Empty writes none, and the PASS line alone decides.
+  string fail_when = 5 [
+    (buf.validate.field).string.max_len = 500,
+    (buf.validate.field).string.pattern = "^[^\\x00-\\x1f\\x7f]*$"
+  ];
+
+  // The new version's message. Empty is "case <name> written".
+  string message = 6;
+
+  // Optional tag to move to the new version. "latest" is refused.
+  string tag = 7 [
+    (buf.validate.field).string.pattern = "^$|^[a-zA-Z0-9._-]+$",
+    (buf.validate.field).string.max_len = 128,
+    (buf.validate.field).string.not_in = "latest"
+  ];
+}
+
 // RemoveEvalCaseRequest asks for one case taken out of an agent's evals,
 // as a new version holding every other case.
 message RemoveEvalCaseRequest {

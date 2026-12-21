@@ -97,6 +97,7 @@ Rows read `| Service.method | <field>, <field>, … |`.
 
 | Method | Organization fields |
 |---|---|
+| EvalCommandController.addCase | `agent.org` |
 | EvalCommandController.createArtifactUploadUrl | `agent.org` |
 | EvalCommandController.push | `agent.org` |
 | EvalCommandController.removeCase | `agent.org` |

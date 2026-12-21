@@ -340,7 +340,7 @@ async function runPushEval(
       ensureAuthenticated(client.config);
       const org = resolveOrganization(client.config, globalOrg(command));
       const agent = await evalModule.agentReference(client.stigmer, request.agent, org, setOrgWith);
-      return evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, agent), prepared);
+      return evalModule.evalPushChange(await evalModule.readEvalHead(client.stigmer, agent), prepared.suite);
     })().catch((error: unknown) => ({ unknown: `the agent's evals could not be read (${error instanceof Error ? error.message : String(error)})` }));
     renderCommandResult(evalModule.describeEvalPush(prepared, request.agent, change), format);
     return;
@@ -351,7 +351,7 @@ async function runPushEval(
   const org = resolveOrganization(client.config, globalOrg(command));
   const agent = await evalModule.agentReference(client.stigmer, request.agent, org, setOrgWith);
   const head = await evalModule.readEvalHead(client.stigmer, agent);
-  const change = evalModule.evalPushChange(head, prepared);
+  const change = evalModule.evalPushChange(head, prepared.suite);
   const force = options.force === true;
   if (evalModule.removesCases(change) && !force) {
     throw evalModule.removalRefusal(request.agent, change);

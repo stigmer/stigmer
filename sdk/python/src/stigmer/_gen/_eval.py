@@ -36,6 +36,12 @@ class EvalClient:
         except grpc.RpcError as e:
             raise wrap_error(e) from e
 
+    def add_case(self, input: io_pb2.AddEvalCaseRequest) -> api_pb2.Eval:
+        try:
+            return self._command.addCase(input)
+        except grpc.RpcError as e:
+            raise wrap_error(e) from e
+
     def remove_case(self, input: io_pb2.RemoveEvalCaseRequest) -> api_pb2.Eval:
         try:
             return self._command.removeCase(input)

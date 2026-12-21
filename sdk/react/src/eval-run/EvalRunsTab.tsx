@@ -84,7 +84,7 @@ import { SCROLL_REGION_FOCUS, scrollRegion } from "../internal/scroll-region.js"
 import { usePluginList } from "../plugin/usePluginList.js";
 import { Section } from "../resource-detail/Section.js";
 import { Switch } from "../switch/Switch.js";
-import { useAgentEvals } from "./useAgentEvals.js";
+import { useAgentEvals } from "../eval/useAgentEvals.js";
 import { prefersReducedMotion } from "../internal/motion-preference.js";
 import { utcMinuteOf } from "../score/quality-view.js";
 import { useVersionName, type VersionNamer } from "../score/useVersionName.js";

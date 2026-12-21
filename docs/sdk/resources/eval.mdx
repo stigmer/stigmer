@@ -96,6 +96,7 @@ eval_resource = client.evals.get("evs_01j5q3k7m8r2s4tnz2hfp0q0c3")
 <Tab value="Java">
 ```java prelude
 import ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest;
+import ai.stigmer.agentic.eval.v1.AddEvalCaseRequest;
 import ai.stigmer.agentic.eval.v1.AgentEvalsRef;
 import ai.stigmer.agentic.eval.v1.BuildEvalCaseFromRunRequest;
 import ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest;
@@ -128,6 +129,7 @@ Eval evalResource = client.eval.get("evs_01j5q3k7m8r2s4tnz2hfp0q0c3");
 | [`getDownloadUrl`](#getdownloadurl) | Mint a URL for downloading one version of an agent's evals over HTTP. |
 | [`listCasesBySession`](#listcasesbysession) | List the eval cases made from the answers in one conversation, newest first, each with the newest eval run of it, so a conversation shows the test made from each answer. |
 | [`listVersions`](#listversions) | List the versions of an agent's evals, newest first, each with its digest, tag, message and who pushed it. |
+| [`addCase`](#addcase) | Add a case written from fields, as a person types one: what someone asks, what a good answer does and, optionally, what it must not do. |
 | [`addCaseFromRun`](#addcasefromrun) | Add a case built from a run (as buildCaseFromRun builds it) to the evals of the agent the run's conversation ran, as a new version holding the current version's files and the case. |
 | [`buildCaseFromRun`](#buildcasefromrun) | Build an eval case from a run, to keep on disk or push in an eval. |
 | [`createArtifactUploadUrl`](#createartifactuploadurl) | Mint a short-lived, single-use upload URL for staging an eval archive that exceeds the gRPC message-size cap (10MB). |
@@ -350,6 +352,76 @@ ListEvalVersionsResponse listEvalVersionsResponse = client.eval.listVersions(Lis
 **Returns**: [`ListEvalVersionsResponse`](#listevalversionsresponse)
 
 **Every page**: `listVersionsAll` (Go `ListVersionsAll`, Python `list_versions_all`, Java `listVersionsAll`) takes the same input and yields every entry, following `nextPageToken` from the token the input names.
+
+### addCase
+
+Add a case written from fields, as a person types one: what someone asks, what a good answer does and, optionally, what it must not do. It becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter block, so the case lists no tools and a try grants it none) and `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the FAIL line), added to the agent's evals as a new version holding the current version's files and the case. Makes the agent's evals when this is their first case.
+
+Error Cases:
+
+- INVALID_ARGUMENT: a field breaks its rules, or the case name is one the suite's root keeps for itself (`mocks`, `results`)
+- NOT_FOUND: no such agent
+- PERMISSION_DENIED: the caller may not edit the agent
+- ALREADY_EXISTS: the evals already hold a case of that name
+
+<SDKTabs>
+<Tab value="TypeScript">
+```typescript
+const evalResource = await stigmer.eval.addCase({
+  agent: {},
+  caseName: "...",
+  prompt: "...",
+  passWhen: "...",
+  failWhen: "...",
+  message: "...",
+  tag: "...",
+});
+```
+</Tab>
+<Tab value="Go">
+```go
+evalResource, err := client.Eval.AddCase(ctx, &evalv1.AddEvalCaseRequest{
+  Agent:    &apiresource.ApiResourceReference{},
+  CaseName: "...",
+  Prompt:   "...",
+  PassWhen: "...",
+  FailWhen: "...",
+  Message:  "...",
+  Tag:      "...",
+})
+```
+</Tab>
+<Tab value="Python">
+```python
+eval_resource = client.evals.add_case(io_pb2.AddEvalCaseRequest(
+    agent=apiresource_io_pb2.ApiResourceReference(),
+    case_name="...",
+    prompt="...",
+    pass_when="...",
+    fail_when="...",
+    message="...",
+    tag="...",
+))
+```
+</Tab>
+<Tab value="Java">
+```java
+Eval evalResource = client.eval.addCase(AddEvalCaseRequest.newBuilder()
+    .setAgent(ApiResourceReference.getDefaultInstance())
+    .setCaseName("...")
+    .setPrompt("...")
+    .setPassWhen("...")
+    .setFailWhen("...")
+    .setMessage("...")
+    .setTag("...")
+    .build());
+```
+</Tab>
+</SDKTabs>
+
+**Parameters**: [`AddEvalCaseRequest`](#addevalcaserequest)
+
+**Returns**: [`Eval`](#eval)
 
 ### addCaseFromRun
 
@@ -741,6 +813,22 @@ AddEvalCaseFromRunRequest asks for a run's turn built as a case (as buildCaseFro
     tag: { type: "string", description: "Optional tag to move to the new version." },
     passWhen: { type: "string", description: "What a good answer does, in one sentence: the rubric's PASS line, as BuildEvalCaseFromRunRequest.pass_when." },
     failWhen: { type: "string", description: "What went wrong, in one sentence: the rubric's FAIL line, as BuildEvalCaseFromRunRequest.fail_when." },
+  }}
+/>
+
+### AddEvalCaseRequest
+
+AddEvalCaseRequest asks for a case written from fields (what someone asks, what a good answer does, what it must not do) added to an agent's evals, as a new version.
+
+<TypeTable
+  type={{
+    agent: { type: "ResourceRef", description: "The agent whose evals take the case, by id or by organization and slug.", required: true },
+    caseName: { type: "string", description: "The case's directory name." },
+    prompt: { type: "string", description: "What someone asks: the case's prompt, sent as the turn's message.", required: true },
+    passWhen: { type: "string", description: "What a good answer does, in one sentence: the rubric's PASS line.", required: true },
+    failWhen: { type: "string", description: "What a good answer must not do, in one sentence: the rubric's FAIL line." },
+    message: { type: "string", description: "The new version's message." },
+    tag: { type: "string", description: "Optional tag to move to the new version." },
   }}
 />
 

@@ -8,44 +8,6 @@ Import from `@stigmer/react-sdk`. The hooks and helpers on this page also import
 
 ## Hooks
 
-### useAgentEvals
-
-Data hook that loads an agent's `Eval`s through
-`eval.getByAgent()`, at their current version. An agent with no evals
-yet answers `null`.
-
-Pass an empty `agentId` to skip fetching, while the agent is loading or
-where no agent applies.
-
-**Signature**
-
-```tsx
-function useAgentEvals(agentId: string): UseAgentEvalsReturn
-```
-
-<TypeTable
-  type={{
-    agentId: { type: "string", description: "", required: true },
-  }}
-/>
-
-**Returns** — `UseAgentEvalsReturn`
-
-<TypeTable
-  type={{
-    caseCount: { type: "number", description: "How many cases the agent's evals hold: 0 when it has none." },
-    error: { type: "Error | null", description: "Error from the last failed request, or `null` when healthy." },
-    evals: { type: "Eval | null", description: "The agent's evals at their current version, or `null` when it has none yet, while loading, or when the read failed." },
-    isLoading: { type: "boolean", description: "`true` while the initial fetch is in flight." },
-    refetch: { type: "() => void", description: "Re-fetch the evals (after a case is saved or a folder pushed)." },
-  }}
-/>
-
-```tsx
-const { evals, caseCount } = useAgentEvals("agt_01jabc");
-```
-
-
 ### useCancelEvalRun
 
 Behavior hook that cancels a pending or running `EvalRun` through

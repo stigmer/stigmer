@@ -30,6 +30,7 @@ import {
   evalCaseExistsMessage,
   evalCaseMissingMessage,
   evalCaseRemovedMessage,
+  evalCaseWrittenMessage,
   evalCaseVersionMessage,
   evalFolderArchive,
   oneCaseEvalArchive,
@@ -121,6 +122,7 @@ describe("an agent's evals", () => {
     expect(evalReplacesStaleMessage("d0", "")).toContain("but the agent has no evals:");
     expect(evalCaseMissingMessage("refund")).toBe("the agent's evals hold no case named 'refund'");
     expect(evalCaseRemovedMessage("refund")).toBe("remove case refund");
+    expect(evalCaseWrittenMessage("refund")).toBe("case refund written");
   });
 
   it("are pushed through the agent, by id in its organization, with the options given", async () => {

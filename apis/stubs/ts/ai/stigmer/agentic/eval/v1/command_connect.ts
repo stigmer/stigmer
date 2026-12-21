@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AddEvalCaseFromRunRequest, CreateEvalArtifactUploadUrlRequest, EvalArtifactUploadUrl, PushEvalRequest, RemoveEvalCaseRequest } from "./io_pbjs";
+import { AddEvalCaseFromRunRequest, AddEvalCaseRequest, CreateEvalArtifactUploadUrlRequest, EvalArtifactUploadUrl, PushEvalRequest, RemoveEvalCaseRequest } from "./io_pbjs";
 import { Eval } from "./api_pbjs";
 import { MethodKind } from "@bufbuild/protobuf";
 
@@ -62,6 +62,32 @@ export const EvalCommandController = {
     addCaseFromRun: {
       name: "addCaseFromRun",
       I: AddEvalCaseFromRunRequest,
+      O: Eval,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     *
+     * Error Cases:
+     *
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     *
+     * @generated from rpc ai.stigmer.agentic.eval.v1.EvalCommandController.addCase
+     */
+    addCase: {
+      name: "addCase",
+      I: AddEvalCaseRequest,
       O: Eval,
       kind: MethodKind.Unary,
     },

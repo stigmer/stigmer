@@ -63,6 +63,33 @@ service EvalCommandController {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
+  // Add a case written from fields, as a person types one: what someone
+  // asks, what a good answer does and, optionally, what it must not do. It
+  // becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+  // block, so the case lists no tools and a try grants it none) and
+  // `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+  // FAIL line), added to the agent's evals as a new version holding the
+  // current version's files and the case. Makes the agent's evals when this
+  // is their first case.
+  //
+  // Error Cases:
+  //
+  // - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+  //   the suite's root keeps for itself (`mocks`, `results`)
+  // - NOT_FOUND: no such agent
+  // - PERMISSION_DENIED: the caller may not edit the agent
+  // - ALREADY_EXISTS: the evals already hold a case of that name
+  //
+  // @internal
+  // Authorization in-handler: can_edit on the agent's evals, or on the
+  // agent when it has none. Built as addCaseFromRun is: the current version
+  // is read and the case added inside each attempt of the guarded write, so
+  // a push landing meanwhile is kept, and two first cases racing keep both.
+  // No case source is recorded: a written case comes from no conversation.
+  rpc addCase(AddEvalCaseRequest) returns (Eval) {
+    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+  }
+
   // Remove one case from an agent's evals, as a new version holding every
   // other case and file. Removing the last case leaves a version with no
   // cases; the history is kept.

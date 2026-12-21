@@ -15,7 +15,8 @@
 // evals hold removes it. Both the push and its dry run first read the
 // current version (`getByAgent`; NotFound is an agent with no evals yet)
 // and say what the push changes, its cases removed and added (from the
-// first 200 the evals list, and their count past those); a push that
+// first 200 the evals list, and their count past those; the shared
+// `evalPushChange` of @stigmer/plugin-package/client computes it); a push that
 // removes a case is refused unless `--force`, the CLI's word for pushing
 // past a question, which the coding-agent plugin's guard asks the person
 // about. The push names the version it read (`replaces`, empty when there
@@ -35,7 +36,13 @@ import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { create, toJson } from "@bufbuild/protobuf";
 import { unzipSync } from "fflate";
 import type { EvalSuite, EvalSuiteFinding } from "@stigmer/plugin-package";
-import { prepareEvalArchive } from "@stigmer/plugin-package/client";
+import {
+  type EvalHead,
+  type EvalPushChange,
+  evalPushChange,
+  prepareEvalArchive,
+  removesCases,
+} from "@stigmer/plugin-package/client";
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { PushEvalRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
@@ -47,6 +54,10 @@ import { printableCell } from "../output/printable.js";
 import { readPluginDirectory } from "./plugin.js";
 import { idPrefixOf, parseReference } from "./reference.js";
 import { formatBytes, shortHash, type IgnoreOptions, type ZipStats } from "./skill.js";
+
+// What a push changes is every client's rule (the console's upload says it
+// too), so it is computed in the shared client package; this module says it.
+export { evalPushChange, removesCases, type EvalHead, type EvalPushChange };
 
 /** An evals/ folder ready to push: the server's reading, the bytes and their identity. */
 export interface PreparedEvalPush {
@@ -123,13 +134,6 @@ export async function agentReference(client: Stigmer, input: string, org: string
   return { org: parsed.org, slug: parsed.slug };
 }
 
-/** The current version of an agent's evals as a push meets it: the cases it lists (at most 200), how many it holds, and its digest. */
-export interface EvalHead {
-  readonly caseNames: readonly string[];
-  readonly caseCount: number;
-  readonly digest: string;
-}
-
 /** The ErrorInfo reason of the NotFound answering an agent with no evals yet; any other NotFound is an agent not there. */
 const REASON_AGENT_HAS_NO_EVALS = "AGENT_HAS_NO_EVALS";
 
@@ -149,45 +153,6 @@ export async function readEvalHead(client: Stigmer, agent: AgentRef): Promise<Ev
     if (getErrorReason(error)?.reason === REASON_AGENT_HAS_NO_EVALS) return undefined;
     throw error;
   }
-}
-
-/** What a push changes in the agent's cases. */
-export interface EvalPushChange {
-  /** False for the agent's first push, which changes nothing it holds. */
-  readonly exists: boolean;
-  readonly held: number;
-  readonly holds: number;
-  readonly removed: readonly string[];
-  /** Cases removed past the 200 the evals list, at least this many. */
-  readonly removedUnlisted: number;
-  readonly added: readonly string[];
-}
-
-/** The change a push of `prepared` makes to `head` (a first push when there is none). */
-export function evalPushChange(head: EvalHead | undefined, prepared: PreparedEvalPush): EvalPushChange {
-  const names = prepared.suite.cases.map((c) => c.name);
-  if (head === undefined) {
-    return { exists: false, held: 0, holds: names.length, removed: [], removedUnlisted: 0, added: names };
-  }
-  const listed = new Set(head.caseNames);
-  const next = new Set(names);
-  const complete = head.caseNames.length >= head.caseCount;
-  const notListed = names.filter((name) => !listed.has(name));
-  const unseen = head.caseCount - head.caseNames.length;
-  return {
-    exists: true,
-    held: head.caseCount,
-    holds: names.length,
-    removed: head.caseNames.filter((name) => !next.has(name)),
-    // A case past the list the folder does not name may be one the folder adds; only a count short of it is sure.
-    removedUnlisted: complete ? 0 : Math.max(0, unseen - notListed.length),
-    added: complete ? notListed : [],
-  };
-}
-
-/** Whether the push removes a case the evals hold. */
-export function removesCases(change: EvalPushChange): boolean {
-  return change.removed.length > 0 || change.removedUnlisted > 0;
 }
 
 /**

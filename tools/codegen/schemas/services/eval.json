@@ -25,6 +25,14 @@
           "description": "Add a case built from a run (as buildCaseFromRun builds it) to the\n evals of the agent the run's conversation ran, as a new version\n holding the current version's files and the case. Makes the agent's\n evals when this is their first case.\n\n Error Cases:\n\n - NOT_FOUND: no such run, or its agent is gone\n - PERMISSION_DENIED: the caller may not view the run, or may not edit\n   its agent\n - FAILED_PRECONDITION: the run has not ended, its conversation ran no\n   agent, or ran in another organization than the agent's\n - ALREADY_EXISTS: the evals already hold a case of that name"
         },
         {
+          "name": "AddCase",
+          "inputType": "AddEvalCaseRequest",
+          "inputFullType": "ai.stigmer.agentic.eval.v1.AddEvalCaseRequest",
+          "outputType": "Eval",
+          "outputFullType": "ai.stigmer.agentic.eval.v1.Eval",
+          "description": "Add a case written from fields, as a person types one: what someone\n asks, what a good answer does and, optionally, what it must not do. It\n becomes `\u003ccase\u003e/prompt.md` (the question, behind an empty frontmatter\n block, so the case lists no tools and a try grants it none) and\n `\u003ccase\u003e/graders/criteria.md` (an `llm` rubric of the PASS line and the\n FAIL line), added to the agent's evals as a new version holding the\n current version's files and the case. Makes the agent's evals when this\n is their first case.\n\n Error Cases:\n\n - INVALID_ARGUMENT: a field breaks its rules, or the case name is one\n   the suite's root keeps for itself (`mocks`, `results`)\n - NOT_FOUND: no such agent\n - PERMISSION_DENIED: the caller may not edit the agent\n - ALREADY_EXISTS: the evals already hold a case of that name"
+        },
+        {
           "name": "RemoveCase",
           "inputType": "RemoveEvalCaseRequest",
           "inputFullType": "ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest",
@@ -293,6 +301,110 @@
           "validation": {
             "maxLength": 500,
             "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "AddEvalCaseRequest",
+      "description": "AddEvalCaseRequest asks for a case written from fields (what someone asks,\n what a good answer does, what it must not do) added to an agent's evals,\n as a new version. The agent's evals are made when this is their first\n case.",
+      "protoType": "ai.stigmer.agentic.eval.v1.AddEvalCaseRequest",
+      "protoFile": "apis/ai/stigmer/agentic/eval/v1/io.proto",
+      "fields": [
+        {
+          "name": "Agent",
+          "jsonName": "agent",
+          "protoField": "agent",
+          "type": {
+            "kind": "message",
+            "messageType": "ApiResourceReference"
+          },
+          "description": "The agent whose evals take the case, by id or by organization and slug.",
+          "required": true,
+          "referenceKind": 40,
+          "validation": {
+            "required": true
+          }
+        },
+        {
+          "name": "CaseName",
+          "jsonName": "caseName",
+          "protoField": "case_name",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The case's directory name. Empty suggests one from the prompt. A name\n the evals already hold is refused, never renamed.",
+          "required": false,
+          "validation": {
+            "maxLength": 63,
+            "pattern": "^$|^[a-z0-9][a-z0-9._-]*$"
+          }
+        },
+        {
+          "name": "Prompt",
+          "jsonName": "prompt",
+          "protoField": "prompt",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What someone asks: the case's prompt, sent as the turn's message.",
+          "required": true,
+          "validation": {
+            "required": true,
+            "maxLength": 32768
+          }
+        },
+        {
+          "name": "PassWhen",
+          "jsonName": "passWhen",
+          "protoField": "pass_when",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What a good answer does, in one sentence: the rubric's PASS line.",
+          "required": true,
+          "validation": {
+            "required": true,
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+          }
+        },
+        {
+          "name": "FailWhen",
+          "jsonName": "failWhen",
+          "protoField": "fail_when",
+          "type": {
+            "kind": "string"
+          },
+          "description": "What a good answer must not do, in one sentence: the rubric's FAIL\n line. Empty writes none, and the PASS line alone decides.",
+          "required": false,
+          "validation": {
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+          }
+        },
+        {
+          "name": "Message",
+          "jsonName": "message",
+          "protoField": "message",
+          "type": {
+            "kind": "string"
+          },
+          "description": "The new version's message. Empty is \"case \u003cname\u003e written\".",
+          "required": false
+        },
+        {
+          "name": "Tag",
+          "jsonName": "tag",
+          "protoField": "tag",
+          "type": {
+            "kind": "string"
+          },
+          "description": "Optional tag to move to the new version. \"latest\" is refused.",
+          "required": false,
+          "validation": {
+            "maxLength": 128,
+            "pattern": "^$|^[a-zA-Z0-9._-]+$"
           }
         }
       ]

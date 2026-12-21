@@ -11,10 +11,11 @@
  * stamp. `buildCaseFromRun` answers a run's turn as a case archive and
  * `addCaseFromRun` adds that case to the evals of the agent the run's
  * conversation ran, both over the one builder (case-from-run.ts), after
- * can_view on the run; `removeCase` takes one case out. The add and the
- * removal run the push's own chain held to the version they built on, so
- * they ask what a push asks, and the first case an agent gets makes its
- * evals. The conversation's files reach the case as the caller reads them:
+ * can_view on the run; `addCase` adds a case a person wrote from fields
+ * (written-case.ts), both adds through one `addBuiltCase`; `removeCase`
+ * takes one case out. The adds and the removal run the push's own chain
+ * held to the version they built on, so they ask what a push asks, and the
+ * first case an agent gets makes its evals. The conversation's files reach the case as the caller reads them:
  * each File's own can_view, then its bytes. The add hands the push its
  * case's source (the run and its conversation), which the status keeps,
  * and `listCasesBySession` reads those sources back for one conversation
@@ -55,6 +56,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import type {
   AddEvalCaseFromRunRequest,
+  AddEvalCaseRequest,
   AgentEvalsRef,
   BuildEvalCaseFromRunRequest,
   CreateEvalArtifactUploadUrlRequest,
@@ -70,6 +72,7 @@ import type {
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { EvalCaseSourceSchema, EvalStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
+import type { EvalCaseSource } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/status_pb";
 import { FileSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import type { File } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import { FileIdSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/io_pb";
@@ -82,7 +85,7 @@ import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { IamPermission } from "@stigmer/apis/ai/stigmer/iam/v1/enum_pb";
-import { readEvalFolder } from "@stigmer/plugin-package";
+import { RESERVED_CASE_NAMES, readEvalFolder } from "@stigmer/plugin-package";
 
 import type { CallerIdentity } from "../../extensions/identity.js";
 
@@ -92,6 +95,7 @@ import type { ContentAddressedArchiveStore } from "../../archive/content-store.j
 import { MAX_ZIP_SIZE } from "../../archive/limits.js";
 import { openArchiveFiles } from "../../archive/open-files.js";
 import { writeArchive } from "../../archive/write.js";
+import type { ArchiveFile } from "../../archive/write.js";
 import type { Logger } from "../../boot/logger.js";
 import type { Authorizer } from "../../extensions/authorizer.js";
 import type { ResourceAuthorizationLifecycle } from "../../extensions/resource-authorization.js";
@@ -149,7 +153,7 @@ import {
   resolveEvalAgent,
   viewableEvalOfAgent,
 } from "./agent-evals.js";
-import { buildCaseFromRun, caseArchiveOf, caseSkillOf, RESERVED_CASE_NAMES } from "./case-from-run.js";
+import { buildCaseFromRun, caseArchiveOf, caseSkillOf } from "./case-from-run.js";
 import type { CaseFileReader } from "./case-from-run.js";
 import {
   EVAL_CASE_NO_AGENT,
@@ -159,12 +163,14 @@ import {
   EVAL_PUSH_DENIED,
   EVAL_TRANSFER_LANE_NOT_CONFIGURED,
   EVAL_VIEW_DENIED,
+  evalCaseBlankFieldMessage,
   evalCaseExistsMessage,
   evalCaseMissingMessage,
   evalCaseRemovedMessage,
   evalCaseReservedNameMessage,
   evalCaseRunNotEndedMessage,
   evalCaseVersionMessage,
+  evalCaseWrittenMessage,
 } from "./constants.js";
 import {
   ALLOW_NO_CASES_KEY,
@@ -182,6 +188,7 @@ import {
 } from "./push.js";
 import { listCasesBySession } from "./cases-by-session.js";
 import { evalVersionBinding } from "./versions.js";
+import { writeCase } from "./written-case.js";
 
 export interface EvalControllerDeps {
   readonly store: Store;
@@ -201,6 +208,7 @@ export function registerEvalServices(router: ConnectRouter, deps: EvalController
   router.service(EvalCommandController, {
     push: (req, ctx) => push(deps, req, ctx),
     addCaseFromRun: (req, ctx) => addCaseFromRun(deps, req, ctx),
+    addCase: (req, ctx) => addCase(deps, req, ctx),
     removeCase: (req, ctx) => removeCase(deps, req, ctx),
     createArtifactUploadUrl: (req, ctx) => createArtifactUploadUrl(deps, req, ctx),
   });
@@ -420,34 +428,111 @@ async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunR
   const run = await viewableEndedRun(deps, caller, req.runId);
   const agent = await agentOfRun(deps, run);
   const files = caseFileReader(deps, caller, run.metadata?.org ?? "");
+  return addBuiltCase(deps, ctx, caller, agent, {
+    build: (suiteText) =>
+      buildCaseFromRun(deps.store, deps.logger, {
+        run,
+        caseName: req.caseName,
+        skill,
+        callerId: caller.identityId,
+        passWhen: req.passWhen,
+        failWhen: req.failWhen,
+        files,
+        ...(suiteText === undefined ? {} : { suiteText }),
+      }),
+    message: (caseName) => (req.message !== "" ? req.message : evalCaseVersionMessage(caseName, req.runId)),
+    tag: req.tag,
+    source: (caseName) =>
+      create(EvalCaseSourceSchema, {
+        caseName,
+        runId: run.metadata?.id ?? "",
+        sessionId: sessionIdOf(run.spec),
+        addedAt: timestampNow(),
+      }),
+  });
+}
+
+/**
+ * AddCase — a case written from fields (written-case.ts: the question as
+ * its prompt with no tools, the PASS and FAIL lines as its rubric) added to
+ * the agent's evals as a new version, as a case from a run is added
+ * ({@link addBuiltCase}). A prompt or PASS line of nothing but spaces is
+ * refused: the rubric would be a line to fill in, and the case would ask
+ * nothing. No case source is kept: a written case comes from no
+ * conversation, so no conversation lists it.
+ */
+async function addCase(deps: EvalControllerDeps, req: AddEvalCaseRequest, ctx: HandlerContext): Promise<Eval> {
+  const caller = await validatedCaller(deps, EvalCommandController.method.addCase, req, ctx);
+  refuseReservedName(req.caseName);
+  if (req.prompt.trim() === "") throw invalidArgumentError(evalCaseBlankFieldMessage("prompt"));
+  if (req.passWhen.trim() === "") throw invalidArgumentError(evalCaseBlankFieldMessage("pass_when"));
+  const agent = await resolveEvalAgent(deps.store, req.agent);
+  return addBuiltCase(deps, ctx, caller, agent, {
+    build: async () => writeCase({ caseName: req.caseName, prompt: req.prompt, passWhen: req.passWhen, failWhen: req.failWhen }),
+    message: (caseName) => (req.message !== "" ? req.message : evalCaseWrittenMessage(caseName)),
+    tag: req.tag,
+  });
+}
+
+/** A case an add builds, once it knows the evals it joins. */
+interface CaseToAdd {
+  /**
+   * Builds the case: its name and its files under `<case>/`. `suiteText`
+   * reads the current version's files by path, undefined when the case
+   * makes the evals; a case from a run lists the suite's own tools in its
+   * stand-ins' `_tools.json` (case-from-run.ts).
+   */
+  readonly build: (suiteText: ((path: string) => string | undefined) | undefined) => Promise<{
+    readonly caseName: string;
+    readonly files: ReadonlyArray<ArchiveFile>;
+  }>;
+  /** The new version's message, once the case's name is known. */
+  readonly message: (caseName: string) => string;
+  /** The tag to move to the new version; "" moves none. */
+  readonly tag: string;
+  /** Where the case came from, kept in the evals' status; absent for a case that came from no conversation. */
+  readonly source?: (caseName: string) => EvalCaseSource;
+}
+
+/**
+ * One add of a built case to the agent's evals, as a new version: the
+ * current files and the case, through the push's own chain (its version
+ * archive, its tag). The current version is read and the case built in each
+ * attempt of the guarded write, after the push's own question (a caller
+ * who may not edit the evals learns nothing of what they hold), and the
+ * push held to that version, so a push landing meanwhile makes the attempt
+ * run again on it rather than be overwritten. A name the evals hold is
+ * refused. An agent with no evals gets them, holding the case alone, held
+ * to there being none: evals made meanwhile (another first case for the
+ * same agent, written or from a run) make the attempt run again as an add
+ * to them, so both cases are kept (runPushChains).
+ */
+async function addBuiltCase(
+  deps: EvalControllerDeps,
+  ctx: HandlerContext,
+  caller: CallerIdentity,
+  agent: Agent,
+  add: CaseToAdd,
+): Promise<Eval> {
   return runGuardedWrite(async () => {
     const head = await evalOfAgent(deps.store, deps.logger, agent.metadata?.id ?? "");
-    // The push's own question, asked before a byte of the evals is read: a
-    // caller who may not edit them learns nothing of what they hold.
     await authorizeAgentEvals(deps.authorizer, caller, agent, head, "edit", EVAL_PUSH_DENIED);
     if (head === undefined) {
-      return makeEvalWithCase(deps, ctx, caller, run, agent, req, skill, files);
+      const built = await add.build(undefined);
+      const pushReq = inProcessPush(agent, writeArchive(built.files), add.message(built.caseName), add.tag);
+      return runPushChains(deps, addPushContext(pushReq, caller, ctx, add.source?.(built.caseName)), NO_EVAL_YET);
     }
     const digest = head.status?.digest ?? "";
     const suite = await openEvalArchive(deps, digest);
     const held = new Set(suite.entries.map((entry) => entry.path));
-    const built = await buildCaseFromRun(deps.store, deps.logger, {
-      run,
-      caseName: req.caseName,
-      skill,
-      callerId: caller.identityId,
-      passWhen: req.passWhen,
-      failWhen: req.failWhen,
-      files,
-      suiteText: (path) => (held.has(path) ? new TextDecoder().decode(suite.read(path)) : undefined),
-    });
+    const built = await add.build((path) => (held.has(path) ? new TextDecoder().decode(suite.read(path)) : undefined));
     const prefix = `${built.caseName}/`;
     if (suite.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
       throw new ConnectError(evalCaseExistsMessage(built.caseName), Code.AlreadyExists);
     }
     const artifact = writeArchive([...suite.entries.map((entry) => ({ path: entry.path, bytes: suite.read(entry.path) })), ...built.files]);
-    const pushReq = inProcessPush(agent, artifact, req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId), req.tag);
-    return runPushChains(deps, caseFromRunPushContext(pushReq, caller, ctx, run, built.caseName), {
+    const pushReq = inProcessPush(agent, artifact, add.message(built.caseName), add.tag);
+    return runPushChains(deps, addPushContext(pushReq, caller, ctx, add.source?.(built.caseName)), {
       id: head.metadata?.id ?? "",
       digest,
     });
@@ -482,40 +567,6 @@ async function agentOfRun(deps: EvalControllerDeps, run: Run): Promise<Agent> {
     throw failedPreconditionError(EVAL_CASE_OTHER_ORGANIZATION);
   }
   return agent;
-}
-
-/**
- * One attempt of an add that makes the agent's evals: the case alone,
- * held to there being none. The push's own name claim refuses evals
- * another add made meanwhile, and that attempt runs again as an add to
- * them (runPushChains).
- */
-async function makeEvalWithCase(
-  deps: EvalControllerDeps,
-  ctx: HandlerContext,
-  caller: CallerIdentity,
-  run: Run,
-  agent: Agent,
-  req: AddEvalCaseFromRunRequest,
-  skill: string,
-  files: CaseFileReader,
-): Promise<Eval> {
-  const built = await buildCaseFromRun(deps.store, deps.logger, {
-    run,
-    caseName: req.caseName,
-    skill,
-    callerId: caller.identityId,
-    passWhen: req.passWhen,
-    failWhen: req.failWhen,
-    files,
-  });
-  const pushReq = inProcessPush(
-    agent,
-    writeArchive(built.files),
-    req.message !== "" ? req.message : evalCaseVersionMessage(built.caseName, req.runId),
-    req.tag,
-  );
-  return runPushChains(deps, caseFromRunPushContext(pushReq, caller, ctx, run, built.caseName), NO_EVAL_YET);
 }
 
 /**
@@ -586,27 +637,20 @@ async function openEvalArchive(deps: EvalControllerDeps, digest: string): Promis
 }
 
 /**
- * The request context of an add's push: the push request, carrying the
- * new case's source (which run's answer it was made from, in which
- * conversation) for PopulateEvalFields to keep in the eval's status.
+ * The request context of an add's push: the push request, carrying the new
+ * case's source when it has one (which run's answer it was made from, in
+ * which conversation) for PopulateEvalFields to keep in the eval's status.
  */
-function caseFromRunPushContext(
+function addPushContext(
   pushReq: PushEvalRequest,
   caller: CallerIdentity,
   ctx: HandlerContext,
-  run: Run,
-  caseName: string,
+  source: EvalCaseSource | undefined,
 ): RequestContext<PushDesc> {
   const reqCtx = new RequestContext(PushEvalRequestSchema, pushReq, caller, kindOf(ctx));
-  reqCtx.set(
-    NEW_CASE_SOURCE_KEY,
-    create(EvalCaseSourceSchema, {
-      caseName,
-      runId: run.metadata?.id ?? "",
-      sessionId: sessionIdOf(run.spec),
-      addedAt: timestampNow(),
-    }),
-  );
+  if (source !== undefined) {
+    reqCtx.set(NEW_CASE_SOURCE_KEY, source);
+  }
   return reqCtx;
 }
 
@@ -646,8 +690,11 @@ function caseFileReader(deps: EvalControllerDeps, caller: CallerIdentity, org: s
 /** The request through its method's Authorize step and its proto rules; the caller it was made as. */
 async function validatedCaller(
   deps: EvalControllerDeps,
-  method: typeof EvalQueryController.method.buildCaseFromRun | typeof EvalCommandController.method.addCaseFromRun,
-  req: BuildEvalCaseFromRunRequest | AddEvalCaseFromRunRequest,
+  method:
+    | typeof EvalQueryController.method.buildCaseFromRun
+    | typeof EvalCommandController.method.addCaseFromRun
+    | typeof EvalCommandController.method.addCase,
+  req: BuildEvalCaseFromRunRequest | AddEvalCaseFromRunRequest | AddEvalCaseRequest,
   ctx: HandlerContext,
 ): Promise<CallerIdentity> {
   const caller = callerIdentityOf(ctx);
