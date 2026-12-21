@@ -82,7 +82,19 @@ const AGENT_NOUN: DetailNoun = { one: "agent", many: "agents" };
 /** The tabs every agent page has, as the outline draws them while it loads. */
 const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, CHANNELS_TAB, QUALITY_TAB, EVALS_TAB, VERSIONS_TAB].map((tab) => tab.label);
 /** The Overview's sections, in its order. */
-const AGENT_OUTLINE_SECTIONS = ["Instructions", "Plugins", "Tools", "Skills", "Environment Variables"];
+const AGENT_OUTLINE_SECTIONS = [
+  "Instructions",
+  "Computer",
+  "Run defaults",
+  "Environment",
+  "Plugins",
+  "MCP servers",
+  "Tools",
+  "Hooks",
+  "Skills",
+  "Subagents",
+  "Environment Variables",
+];
 
 /** Props for {@link AgentDetailView}. */
 export interface AgentDetailViewProps {
@@ -774,7 +786,7 @@ export function AgentDetailView({
         tabs={effectiveTabs}
         activeTab={effectiveTabs ? effectiveActiveTab : undefined}
         onTabChange={effectiveTabs ? effectiveOnTabChange : undefined}
-        notice={error !== null ? <DetailRereadNotice noun={AGENT_NOUN} error={error} retry={refetch} /> : undefined}
+        notice={error !== null ? <DetailRereadNotice noun={AGENT_NOUN} lead="Saved." error={error} retry={refetch} /> : undefined}
         tabsAriaLabel="Agent detail sections"
         className={className}
       >

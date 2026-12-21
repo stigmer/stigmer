@@ -73,8 +73,10 @@ vi.mock("@/domain/library/library-navigation", () => ({
 }));
 
 const JOURNEY_LINKS = vi.hoisted(() => ({ launch: () => "/?with=own" }));
+const RENDER_LINK = vi.hoisted(() => () => null);
 vi.mock("@/domain/journey/journey-links", () => ({
   useJourneyLinks: () => JOURNEY_LINKS,
+  renderJourneyLink: RENDER_LINK,
 }));
 
 vi.mock("@/domain/runs/run-navigation", () => ({
@@ -133,6 +135,14 @@ describe("web AgentDetailPageInner", () => {
     const view = page.view.at(-1);
     expect(view?.yamlActions).toBe(true);
     expect(view?.actions?.map((a) => a.id)).toEqual(["copy-id", "copy-slug", "delete"]);
+  });
+
+  it("points the not-here page's Back to agents at the agents list, drawn with the console's links", () => {
+    render(<AgentDetailPageInner org="acme" slug="support-bot" />);
+
+    const view = page.view.at(-1);
+    expect(view?.listHref).toBe("/library/agents");
+    expect(view?.renderLink).toBe(RENDER_LINK);
   });
 
   it("hands the view's Channels tab its routing seams and adds no tab of its own", () => {

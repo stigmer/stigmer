@@ -68,8 +68,8 @@ function Bar({ className }: { readonly className: string }) {
 export function DetailLoadingOutline({ noun, tabs = [], sections, primaryActionLabel, className }: DetailLoadingOutlineProps) {
   return (
     <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-6", className)} label={`Loading the ${noun.one}`}>
-      {/* The outline's words are what the page will say; the region's name is what a screen reader hears. */}
-      <div aria-hidden="true" className="stg:flex stg:flex-col stg:gap-6">
+      {/* The outline's words are the page's own, visible and read; the region's name says it is loading, and its act is announced as not available yet. */}
+      <div className="stg:flex stg:flex-col stg:gap-6">
         <div className="stg:flex stg:items-start stg:gap-3">
           <Bar className="stg:size-10 stg:shrink-0 stg:rounded-xl" />
           <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-2">
@@ -232,25 +232,36 @@ export interface DetailRereadNoticeProps {
   readonly noun: DetailNoun;
   readonly error: Error;
   readonly retry: () => void;
+  /** What the edit did, when the view knows it ("Saved."), leading the line. */
+  readonly lead?: string;
   readonly className?: string;
 }
 
 /**
- * Under the header, when the read after an edit failed: the page keeps the
- * resource it held, says it is the one from before the edit, and reads
- * again on Try again.
+ * Under the header, when the read after an edit failed, one line: what the
+ * edit did when the view knows it, why the latest version isn't shown, and
+ * that the page shows the resource from before the edit; Try again reads
+ * again.
  */
-export function DetailRereadNotice({ noun, error, retry, className }: DetailRereadNoticeProps) {
+export function DetailRereadNotice({ noun, error, retry, lead, className }: DetailRereadNoticeProps) {
+  const why = `Couldn't show the latest version: ${REREAD_REASON[classifyError(error)]}`;
+  const kept = `What you see is the ${noun.one} before your edit.`;
   return (
     <Notice
       tone="plain"
       icon={ALERT_ICON}
       role="status"
-      headline={`Couldn't show the latest version: ${REREAD_REASON[classifyError(error)]}`}
+      headline={
+        // One sentence, its lead at medium weight and the rest muted, as drawn.
+        <>
+          {lead !== undefined && <span className="stg:font-medium">{lead}</span>}
+          {lead !== undefined && " "}
+          <span className={lead === undefined ? "stg:font-medium" : "stg:font-normal stg:text-muted-foreground"}>{why}</span>{" "}
+          <span className="stg:font-normal stg:text-muted-foreground">{kept}</span>
+        </>
+      }
       act={{ label: "Try again", onClick: retry, icon: RETRY_ICON }}
       className={className}
-    >
-      <p className="stg:m-0 stg:text-muted-foreground">{`What you see is the ${noun.one} before your edit.`}</p>
-    </Notice>
+    />
   );
 }

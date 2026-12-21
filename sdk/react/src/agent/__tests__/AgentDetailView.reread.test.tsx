@@ -55,6 +55,7 @@ describe("AgentDetailView when the read after a save fails", () => {
     fireEvent.click(control);
 
     expect(await screen.findByText("Couldn't show the latest version: Stigmer didn't answer.")).toBeTruthy();
+    expect(screen.getByText("Saved.")).toBeTruthy();
     expect(screen.getByText("What you see is the agent before your edit.")).toBeTruthy();
     // The page is still the agent's: its name, its tabs, its switch.
     expect(screen.getByRole("heading", { name: "Support desk" })).toBeTruthy();

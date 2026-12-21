@@ -10,8 +10,9 @@
  * - not here says the same thing for deleted and hidden, names the address
  *   tried, and leads back to the list through the host's link, or offers no
  *   way back when the host names no list;
- * - the line after a failed re-read says why in words for each failure and
- *   that the page shows the resource from before the edit.
+ * - the line after a failed re-read is one sentence: what the edit did when
+ *   the view knows it, why in words for each failure, and that the page
+ *   shows the resource from before the edit.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
@@ -114,5 +115,12 @@ describe("DetailRereadNotice", () => {
       expect(retry).toHaveBeenCalledTimes(1);
       cleanup();
     }
+  });
+
+  it("leads with what the edit did when the view knows it", () => {
+    render(<DetailRereadNotice noun={AGENT} lead="Saved." error={UNAVAILABLE} retry={() => {}} />);
+    expect(screen.getByRole("status").textContent).toContain(
+      "Saved. Couldn't show the latest version: Stigmer didn't answer. What you see is the agent before your edit.",
+    );
   });
 });
