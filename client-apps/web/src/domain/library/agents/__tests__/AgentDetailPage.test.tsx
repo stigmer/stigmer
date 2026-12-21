@@ -33,6 +33,8 @@ interface ViewProps {
   makeItYours?: unknown;
   inApp?: unknown;
   activeTab?: string;
+  listHref?: string;
+  renderLink?: unknown;
 }
 
 const page = vi.hoisted(() => ({
