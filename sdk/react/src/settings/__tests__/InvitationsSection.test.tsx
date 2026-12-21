@@ -266,7 +266,7 @@ describe("InvitationsSection", () => {
     expect(screen.queryByText("Oldest")).toBeNull();
     server.failing.delete("after-newest");
     await act(async () => {
-      screen.getByRole("button", { name: "Load more" }).click();
+      screen.getByRole("button", { name: "Try again" }).click();
     });
     expect(await screen.findByText("Oldest")).toBeTruthy();
   });

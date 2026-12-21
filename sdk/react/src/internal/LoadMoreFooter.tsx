@@ -39,12 +39,12 @@ export function LoadMoreFooter({
     <div className={cn("stg:mt-2 stg:flex stg:flex-col stg:items-start stg:gap-1", className)}>
       {loadMoreError !== null && (
         <p className="stg:text-destructive stg:text-xs" role="alert">
-          {getUserMessage(loadMoreError)}
+          Couldn&apos;t read the next ones: {getUserMessage(loadMoreError)}
         </p>
       )}
       {hasMore && (
         <Button variant="ghost" size="xs" onClick={loadMore} disabled={isLoadingMore}>
-          {isLoadingMore ? "Loading…" : "Load more"}
+          {isLoadingMore ? "Loading…" : loadMoreError !== null ? "Try again" : "Load more"}
         </Button>
       )}
     </div>
