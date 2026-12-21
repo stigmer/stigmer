@@ -584,7 +584,7 @@ Input for updating an Environment: the Environment and the paths that change.
 <TypeTable
   type={{
     resource: { type: "EnvironmentInput", description: "The Environment carrying the new values, named by metadata.id.", typeDescriptionLink: "#environmentinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.networking, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.networking, metadata.labels).", required: true },
   }}
 />
 

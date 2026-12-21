@@ -541,7 +541,7 @@ The changes an update makes to a channel app: the fields update_mask names, take
 <TypeTable
   type={{
     resource: { type: "ChannelAppInput", description: "The channel app carrying the new values, named by metadata.id.", typeDescriptionLink: "#channelappinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

@@ -1605,7 +1605,7 @@ The changes an update makes to a channel: the fields update_mask names, taken fr
 <TypeTable
   type={{
     resource: { type: "ChannelInput", description: "The channel carrying the new values, named by metadata.id.", typeDescriptionLink: "#channelinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.enabled, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.enabled, metadata.labels).", required: true },
   }}
 />
 
