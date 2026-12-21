@@ -97,8 +97,6 @@ type LineSource = "sentence" | "example" | "person";
 interface Taken {
   readonly slug: string;
   readonly agent: Agent | null;
-  /** The name was another agent's until recently and still opens it. */
-  readonly reserved: boolean;
 }
 
 /** What Create found missing, each said under its field. */
@@ -306,7 +304,7 @@ export function NewAgentForm({
             holder = null;
           }
         }
-        setTaken({ slug, agent: holder, reserved });
+        setTaken({ slug, agent: holder });
         return;
       }
       setFailure(error instanceof Error ? error : new Error(String(error)));
@@ -412,11 +410,9 @@ export function NewAgentForm({
             <FieldError id={ids.nameNote}>{problems.name}</FieldError>
           )}
           {taken !== null && taken.agent === null && (
-            <FieldError id={ids.nameNote}>
-              {taken.reserved
-                ? `${orgSlug}/${taken.slug} was another agent's name until recently, and still opens it. Choose another name.`
-                : `${orgSlug}/${taken.slug} is taken. Choose another name.`}
-            </FieldError>
+            <FieldError
+              id={ids.nameNote}
+            >{`${orgSlug}/${taken.slug} is taken. Choose another name.`}</FieldError>
           )}
           {taken?.agent && (
             <NewAgentTaken
@@ -465,9 +461,7 @@ export function NewAgentForm({
                 "stg:flex stg:items-center stg:gap-0 stg:font-mono",
               )}
             >
-              <span className="stg:text-foreground" aria-hidden="true">
-                {orgSlug}/
-              </span>
+              <span className="stg:text-foreground">{orgSlug}/</span>
               <TextInput
                 id={ids.address}
                 appearance="bare"

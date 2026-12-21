@@ -1,15 +1,15 @@
 {
   "screen": "G24",
   "title": "New agent",
-  "source": "the Library page, version 5",
+  "source": "the Agents page, version 1797852704-c883",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "New agent: Choose how to start",
+      "caption": "New agent: Untouched",
       "narrow": false,
       "built": [
         {
-          "scene": "agent-new-picker",
+          "scene": "agent-new-blank",
           "width": "desktop"
         }
       ],
@@ -23,7 +23,7 @@
           ]
         },
         {
-          "text": "Start from a blank page, a template, or a file you already have.",
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
           "type": [
             14,
             20,
@@ -31,15 +31,31 @@
           ]
         },
         {
-          "text": "Start from scratch",
+          "text": "Have it as a file?",
           "type": [
             14,
             20,
-            500
+            400
           ]
         },
         {
-          "text": "Name it, write what it should do, then pick what it can use.",
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "For example: Review each month's ledger, flag any expense that looks unusual, and ask me before changing anything.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
           "type": [
             12,
             16,
@@ -47,15 +63,7 @@
           ]
         },
         {
-          "text": "Start from a template",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "A finished agent for a common job, ready to change.",
+          "text": "Open the full editor",
           "type": [
             12,
             16,
@@ -63,7 +71,7 @@
           ]
         },
         {
-          "text": "Import from a file",
+          "text": "Or start from an example",
           "type": [
             14,
             20,
@@ -71,7 +79,2419 @@
           ]
         },
         {
-          "text": "A YAML or JSON file that describes an agent.",
+          "text": "Variance report",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For an accounting product: a quarter's ledger in, a variance report out",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ticket replies",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For a help desk: an export of open tickets in, a drafted reply for each out",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract check",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For a legal or HR tool: a contract in, the risky clauses out, each with a safer wording",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Invoice match",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For a procurement tool: an invoice and its purchase order in, every line that doesn't match out",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Its web address comes from its name.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word For example: Review each month's ledger, flag any expense that looks unusual, and ask me before changing anything.": "The brief's placeholder, word for word: the built box is CodeMirror, which shows it as its aria-placeholder and not as a field's placeholder attribute, the one the reader reads",
+        "word For an accounting product: a quarter's ledger in, a variance report out": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it",
+        "word For a help desk: an export of open tickets in, a drafted reply for each out": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it",
+        "word For a legal or HR tool: a contract in, the risky clauses out, each with a safer wording": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it",
+        "word For a procurement tool: an invoice and its purchase order in, every line that doesn't match out": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Untouched, at 390 wide",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "agent-new-blank",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "For example: Review each month's ledger, flag any expense that looks unusual, and ask me before changing anything.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Variance report",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For an accounting product: a quarter's ledger in, a variance report out",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ticket replies",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For a help desk: an export of open tickets in, a drafted reply for each out",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract check",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For a legal or HR tool: a contract in, the risky clauses out, each with a safer wording",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Invoice match",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "For a procurement tool: an invoice and its purchase order in, every line that doesn't match out",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Its web address comes from its name.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word For example: Review each month's ledger, flag any expense that looks unusual, and ask me before changing anything.": "The brief's placeholder, word for word: the built box is CodeMirror, which shows it as its aria-placeholder and not as a field's placeholder attribute, the one the reader reads",
+        "word For an accounting product: a quarter's ledger in, a variance report out": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it",
+        "word For a help desk: an export of open tickets in, a drafted reply for each out": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it",
+        "word For a legal or HR tool: a contract in, the risky clauses out, each with a safer wording": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it",
+        "word For a procurement tool: an invoice and its purchase order in, every line that doesn't match out": "The example's own line, from the examples package (\"a variance report, flagged accounts first\"); the drawing shortens it"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Written",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-written",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Written, at 390 wide",
+      "narrow": true,
+      "built": [
+        {
+          "scene": "agent-new-written",
+          "width": "narrow"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: An example picked",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-example",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "You review a customer's quarterly ledger. Each row has an account,",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "its budget and its actual amount.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For every account, work out the variance (actual minus budget), in",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "money and as a percentage of the budget. Flag each account that is",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "more than 10% over or under budget, and say in one line what could",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "explain it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Hand back the report as a file named variance-report.md: a",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "two-sentence summary, then one table of every account, flagged",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "accounts first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "From the example Variance report. Change anything. Clear it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/variance-reporter \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The example's own line. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, except one the example rules out. Never: run commands.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Variance Reporter": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block",
+        "word Turns a customer's ledger into a variance report.": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: The full editor",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-editor",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Done",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Sections",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Not created yet \u00b7 316 characters",
           "type": [
             12,
             16,
@@ -79,23 +2499,380 @@
           ]
         }
       ],
-      "buttons": [],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Done",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Sections": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Rules": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Done": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Something missing",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-short",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Ledger",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Say what it should do, in a sentence or more.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Give it a name.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Its web address comes from its name.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
       "sample": {},
       "ruled": {
-        "word Name it, write what it should do, then pick what it can use.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Start from a template": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word A finished agent for a common job, ready to change.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Import from a file": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word A YAML or JSON file that describes an agent.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "New agent: Step 1, filled in",
+      "caption": "New agent: A name with no web address",
       "narrow": false,
       "built": [
         {
-          "scene": "agent-new-wizard",
+          "scene": "agent-new-address",
           "width": "desktop"
         }
       ],
@@ -109,10 +2886,58 @@
           ]
         },
         {
-          "text": "Step 1 of 3 \u00b7 Name and instructions",
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Compare each team's spending with its 2026 budget and say who is over.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
           "type": [
             12,
             16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
             400
           ]
         },
@@ -125,7 +2950,7 @@
           ]
         },
         {
-          "text": "Variance reporter",
+          "text": "2026 budget",
           "type": [
             14,
             20,
@@ -133,15 +2958,15 @@
           ]
         },
         {
-          "text": "Slug",
+          "text": "Web address",
           "type": [
-            14,
-            20,
+            12,
+            16,
             500
           ]
         },
         {
-          "text": "variance-reporter",
+          "text": "acme/",
           "type": [
             14,
             20,
@@ -149,7 +2974,15 @@
           ]
         },
         {
-          "text": "The name in links and files. Lowercase letters, numbers and hyphens.",
+          "text": "budget-2026",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Give it a web address: small letters, numbers and hyphens, starting with a letter.",
           "type": [
             12,
             16,
@@ -157,7 +2990,7 @@
           ]
         },
         {
-          "text": "Description (optional)",
+          "text": "In one line",
           "type": [
             14,
             20,
@@ -165,7 +2998,7 @@
           ]
         },
         {
-          "text": "Turns a customer's ledger into a variance report.",
+          "text": "Compare each team's spending with its 2026 budget and say who is over.",
           "type": [
             14,
             20,
@@ -173,23 +3006,7 @@
           ]
         },
         {
-          "text": "Instructions",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "You review a customer's quarterly ledger. Each row has an account, its budget and its actual amount\u2026",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "What it should do, in plain words. You can change them any time.",
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
           "type": [
             12,
             16,
@@ -197,7 +3014,199 @@
           ]
         },
         {
-          "text": "Next",
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
           "type": [
             14,
             20,
@@ -215,33 +3224,28 @@
       ],
       "buttons": [
         {
-          "name": "Next",
-          "height": 32
+          "name": "Create agent",
+          "height": 34
         },
         {
           "name": "Cancel",
-          "height": 32
+          "height": 34
         }
       ],
-      "sample": {
-        "word Variance reporter": "the scene's data differs (agent-new-wizard)",
-        "word variance-reporter": "the scene's data differs (agent-new-wizard)",
-        "word Turns a customer's ledger into a variance report.": "the scene's data differs (agent-new-wizard)",
-        "word You review a customer's quarterly ledger. Each row has an account, its budget and its actual amount\u2026": "the scene's data differs (agent-new-wizard)"
-      },
+      "sample": {},
       "ruled": {
-        "word Step 1 of 3 · Name and instructions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Description (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word What it should do, in plain words. You can change them any time.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "New agent: Step 1, a field left empty",
+      "caption": "New agent: The name is taken",
       "narrow": false,
       "built": [
         {
-          "scene": "agent-new-name-empty",
+          "scene": "agent-new-taken",
           "width": "desktop"
         }
       ],
@@ -255,10 +3259,106 @@
           ]
         },
         {
-          "text": "Step 1 of 3 \u00b7 Name and instructions",
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
           "type": [
             12,
             16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
             400
           ]
         },
@@ -271,15 +3371,39 @@
           ]
         },
         {
-          "text": "Give the agent a name.",
+          "text": "Ledger reviewer",
           "type": [
-            12,
-            16,
+            14,
+            20,
             400
           ]
         },
         {
-          "text": "Slug",
+          "text": "Acme already has Ledger reviewer. Ada Lovelace made it 3 days ago. Nothing about it changed.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Open it",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Use Ledger reviewer 2",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "In one line",
           "type": [
             14,
             20,
@@ -287,7 +3411,7 @@
           ]
         },
         {
-          "text": "variance-reporter",
+          "text": "Review each month's ledger and flag unusual expenses.",
           "type": [
             14,
             20,
@@ -295,7 +3419,7 @@
           ]
         },
         {
-          "text": "The name in links and files. Lowercase letters, numbers and hyphens.",
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
           "type": [
             12,
             16,
@@ -303,39 +3427,15 @@
           ]
         },
         {
-          "text": "Description (optional)",
+          "text": "What it starts with",
           "type": [
             14,
             20,
-            500
+            600
           ]
         },
         {
-          "text": "Turns a customer's ledger into a variance report.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Instructions",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "You review a customer's quarterly ledger. Each row has an account, its budget and its actual amount\u2026",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "What it should do, in plain words. You can change them any time.",
+          "text": "Its page opens once you create it. You add the rest there.",
           "type": [
             12,
             16,
@@ -343,7 +3443,183 @@
           ]
         },
         {
-          "text": "Next",
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
           "type": [
             14,
             20,
@@ -361,33 +3637,40 @@
       ],
       "buttons": [
         {
-          "name": "Next",
-          "height": 32
+          "name": "Open it",
+          "height": 22
+        },
+        {
+          "name": "Use Ledger reviewer 2",
+          "height": 22
+        },
+        {
+          "name": "Create agent",
+          "height": 34
         },
         {
           "name": "Cancel",
-          "height": 32
+          "height": 34
         }
       ],
       "sample": {
-        "word variance-reporter": "the scene's data differs (agent-new-name-empty)",
-        "word Turns a customer's ledger into a variance report.": "the scene's data differs (agent-new-name-empty)",
-        "word You review a customer's quarterly ledger. Each row has an account, its budget and its actual amount\u2026": "the scene's data differs (agent-new-name-empty)"
+        "word Acme already has Ledger reviewer. Ada Lovelace made it 3 days ago. Nothing about it changed.": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
       },
       "ruled": {
-        "word Step 1 of 3 · Name and instructions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Give the agent a name.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Description (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word What it should do, in plain words. You can change them any time.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Open it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Use Ledger reviewer 2": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "New agent: Step 2",
+      "caption": "New agent: Taken, from an example",
       "narrow": false,
       "built": [
         {
-          "scene": "agent-new-step-two",
+          "scene": "agent-new-taken-example",
           "width": "desktop"
         }
       ],
@@ -401,7 +3684,103 @@
           ]
         },
         {
-          "text": "Step 2 of 3 \u00b7 What it can use",
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "You review a customer's quarterly ledger. Each row has an account,",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "its budget and its actual amount.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For every account, work out the variance (actual minus budget), in",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "money and as a percentage of the budget. Flag each account that is",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "more than 10% over or under budget, and say in one line what could",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "explain it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Hand back the report as a file named variance-report.md: a",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "two-sentence summary, then one table of every account, flagged",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "accounts first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
           "type": [
             12,
             16,
@@ -409,23 +3788,7 @@
           ]
         },
         {
-          "text": "Skills (optional)",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "chart-of-accounts, month-end-close",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Know-how it loads when a task needs it.",
+          "text": "Open the full editor",
           "type": [
             12,
             16,
@@ -433,35 +3796,11 @@
           ]
         },
         {
-          "text": "Plugins (optional)",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Choose plugins\u2026",
+          "text": "From the example Variance report. Change anything. Clear it",
           "type": [
             14,
             20,
             400
-          ]
-        },
-        {
-          "text": "Tools, skills and hooks, each plugin whole.",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "MCP servers (optional)",
-          "type": [
-            14,
-            20,
-            500
           ]
         },
         {
@@ -469,11 +3808,11 @@
           "type": [
             14,
             20,
-            400
+            500
           ]
         },
         {
-          "text": "https://\u2026",
+          "text": "Variance Reporter",
           "type": [
             14,
             20,
@@ -481,7 +3820,31 @@
           ]
         },
         {
-          "text": "Add",
+          "text": "Acme already has Variance Reporter. Ada Lovelace made it on Jul 11. Nothing about it changed.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Open it",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Use Variance Reporter 2",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "In one line",
           "type": [
             14,
             20,
@@ -489,7 +3852,15 @@
           ]
         },
         {
-          "text": "Servers the agent dials itself, by name and address.",
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The example's own line. It's what people see in the agents list.",
           "type": [
             12,
             16,
@@ -497,39 +3868,15 @@
           ]
         },
         {
-          "text": "Environment variables (optional)",
+          "text": "What it starts with",
           "type": [
             14,
             20,
-            500
+            600
           ]
         },
         {
-          "text": "REPORT_CURRENCY",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "USD",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Add",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Settings the agent reads. Keep secrets in a vault, not here.",
+          "text": "Its page opens once you create it. You add the rest there.",
           "type": [
             12,
             16,
@@ -537,7 +3884,143 @@
           ]
         },
         {
-          "text": "Next",
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, except one the example rules out. Never: run commands.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
           "type": [
             14,
             20,
@@ -545,7 +4028,47 @@
           ]
         },
         {
-          "text": "Back",
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
           "type": [
             14,
             20,
@@ -555,46 +4078,436 @@
       ],
       "buttons": [
         {
-          "name": "Add",
-          "height": 32
+          "name": "Open it",
+          "height": 22
         },
         {
-          "name": "Add",
-          "height": 32
+          "name": "Use Variance Reporter 2",
+          "height": 22
         },
         {
-          "name": "Next",
-          "height": 32
+          "name": "Create agent",
+          "height": 34
         },
         {
-          "name": "Back",
-          "height": 32
+          "name": "Cancel",
+          "height": 34
         }
       ],
       "sample": {
-        "word chart-of-accounts, month-end-close": "the scene's data differs (agent-new-step-two)"
+        "word Acme already has Variance Reporter. Ada Lovelace made it on Jul 11. Nothing about it changed.": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block",
+        "word Turns a customer's ledger into a variance report.": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
       },
       "ruled": {
-        "word Step 2 of 3 · What it can use": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Skills (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Know-how it loads when a task needs it.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Plugins (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Choose plugins…": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Tools, skills and hooks, each plugin whole.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word MCP servers (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word https://…": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Add": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Servers the agent dials itself, by name and address.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Environment variables (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word REPORT_CURRENCY": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word USD": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Settings the agent reads. Keep secrets in a vault, not here.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "button Add": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Open it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Use Variance Reporter 2": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "New agent: Step 3, creating",
+      "caption": "New agent: Taken, by one you can't see",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-taken-hidden",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Board notes",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/board-notes is taken. Choose another name.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Board notes": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Creating",
       "narrow": false,
       "built": [
         {
@@ -612,166 +4525,31 @@
           ]
         },
         {
-          "text": "Step 3 of 3 \u00b7 Review",
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
           "type": [
-            12,
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
             16,
-            400
-          ]
-        },
-        {
-          "text": "Name",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Variance reporter",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Slug",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "variance-reporter",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Instructions",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "You review a customer's quarterly ledger\u2026",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Skills",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "chart-of-accounts, month-end-close",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Plugins",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "None",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Create agent",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Back",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Back",
-          "height": 32
-        }
-      ],
-      "sample": {
-        "word You review a customer's quarterly ledger\u2026": "the scene's data differs (agent-new-creating)",
-        "word chart-of-accounts, month-end-close": "the scene's data differs (agent-new-creating)"
-      },
-      "ruled": {
-        "word Step 3 of 3 · Review": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Instructions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
-      },
-      "pending": {}
-    },
-    {
-      "caption": "New agent: Step 3, couldn't create it",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "agent-new-refused",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "New agent",
-          "type": [
-            20,
-            28,
+            24,
             600
           ]
         },
         {
-          "text": "Step 3 of 3 \u00b7 Review",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Name",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Variance reporter",
+          "text": "Review each month's ledger and flag unusual expenses.",
           "type": [
             14,
             20,
@@ -779,79 +4557,15 @@
           ]
         },
         {
-          "text": "Slug",
+          "text": "Rules",
           "type": [
-            12,
             16,
-            400
-          ]
-        },
-        {
-          "text": "variance-reporter",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Instructions",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "You review a customer's quarterly ledger\u2026",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Skills",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "chart-of-accounts, month-end-close",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Plugins",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "None",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Couldn't create the agent.",
-          "type": [
-            14,
-            20,
+            24,
             600
           ]
         },
         {
-          "text": "an agent with the slug variance-reporter already exists in acme",
+          "text": "- Compare each expense with the same account over the last three months.",
           "type": [
             14,
             20,
@@ -859,7 +4573,7 @@
           ]
         },
         {
-          "text": "Change the slug on step 1; nothing else is lost.",
+          "text": "- Flag anything more than 20% higher, with one line on why.",
           "type": [
             14,
             20,
@@ -867,132 +4581,50 @@
           ]
         },
         {
-          "text": "Copy details",
+          "text": "- Never change an entry. Ask first.",
           "type": [
-            12,
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
             16,
-            500
-          ]
-        },
-        {
-          "text": "Stuck? Ask IT on Slack",
-          "type": [
-            12,
-            16,
-            400
-          ]
-        },
-        {
-          "text": "Create agent",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Back",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Copy details",
-          "height": 28
-        },
-        {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Back",
-          "height": 32
-        }
-      ],
-      "sample": {
-        "word You review a customer's quarterly ledger\u2026": "the scene's data differs (agent-new-refused)",
-        "word chart-of-accounts, month-end-close": "the scene's data differs (agent-new-refused)",
-        "word an agent with the slug variance-reporter already exists in acme": "the scene's data differs (agent-new-refused): a refusal about the name is said at the name, so step 3 shows another"
-      },
-      "ruled": {
-        "word Step 3 of 3 · Review": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Instructions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Change the slug on step 1; nothing else is lost.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Stuck? Ask IT on Slack": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
-      },
-      "pending": {}
-    },
-    {
-      "caption": "New agent: For a member who may not create agents",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "agent-new-denied",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "New agent",
-          "type": [
-            20,
-            28,
+            24,
             600
           ]
         },
         {
-          "text": "Only an admin can create agents here",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "Ask an admin of acme to turn on \u201cMembers can create agents\u201d in the organization's settings.",
+          "text": "A short list, largest first, that I can read in two minutes.",
           "type": [
             14,
             20,
             400
           ]
-        }
-      ],
-      "buttons": [],
-      "sample": {
-        "word Ask an admin of acme to turn on \u201cMembers can create agents\u201d in the organization's settings.": "the scene's data differs (agent-new-denied)"
-      },
-      "ruled": {
-        "word Only an admin can create agents here": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
-      },
-      "pending": {}
-    },
-    {
-      "caption": "New agent: At 390 wide",
-      "narrow": true,
-      "built": [
-        {
-          "scene": "agent-new-wizard",
-          "width": "narrow"
-        }
-      ],
-      "words": [
-        {
-          "text": "New agent",
-          "type": [
-            20,
-            28,
-            600
-          ]
         },
         {
-          "text": "Step 1 of 3 \u00b7 Name and instructions",
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
           "type": [
             12,
             16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
             400
           ]
         },
@@ -1005,7 +4637,7 @@
           ]
         },
         {
-          "text": "Variance reporter",
+          "text": "Month-end reviewer",
           "type": [
             14,
             20,
@@ -1013,23 +4645,7 @@
           ]
         },
         {
-          "text": "Slug",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "variance-reporter",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "The name in links and files. Lowercase letters, numbers and hyphens.",
+          "text": "acme/month-end-reviewer \u00b7 Change",
           "type": [
             12,
             16,
@@ -1037,7 +4653,7 @@
           ]
         },
         {
-          "text": "Description (optional)",
+          "text": "In one line",
           "type": [
             14,
             20,
@@ -1045,7 +4661,7 @@
           ]
         },
         {
-          "text": "Turns a customer's ledger into a variance report.",
+          "text": "Review each month's ledger and flag unusual expenses.",
           "type": [
             14,
             20,
@@ -1053,23 +4669,7 @@
           ]
         },
         {
-          "text": "Instructions",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "You review a customer's quarterly ledger. Each row has an account, its budget and its actual amount\u2026",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "What it should do, in plain words. You can change them any time.",
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
           "type": [
             12,
             16,
@@ -1077,7 +4677,199 @@
           ]
         },
         {
-          "text": "Next",
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Creating\u2026",
           "type": [
             14,
             20,
@@ -1095,23 +4887,1899 @@
       ],
       "buttons": [
         {
-          "name": "Next",
-          "height": 32
+          "name": "Creating\u2026",
+          "height": 34
         },
         {
           "name": "Cancel",
-          "height": 32
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Creating\u2026": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Refused",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-refused",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Couldn't create the agent.",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "unauthorized to create agent in this organization",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing was made. What you wrote is still here.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: No answer",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-no-answer",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Stigmer didn't answer, so this may have been made.",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Look in your agents, or press Create agent again. It can't make a second one: if this one was made, you'll see that the name is taken.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Leaving",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-leaving",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Leave without creating?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "What you wrote isn't saved anywhere, so leaving loses it.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Leave",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Keep writing",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Leave",
+          "height": 22
+        },
+        {
+          "name": "Keep writing",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Leave": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Keep writing": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Leave": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Keep writing": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Have it as a file?",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-file",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Have it as a file?",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Rules",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "- Compare each expense with the same account over the last three months.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Flag anything more than 20% higher, with one line on why.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "- Never change an entry. Ask first.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What you hand back",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "A short list, largest first, that I can read in two minutes.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Write it as you'd brief a new colleague. A line that starts with ## is a heading.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Open the full editor",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Or start from an example: Variance report, Ticket replies, Contract check, Invoice match. It replaces what you wrote, and Undo brings it back.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Month-end reviewer",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "acme/month-end-reviewer \u00b7 Change",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "In one line",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Review each month's ledger and flag unusual expenses.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Filled from your first sentence. It's what people see in the agents list.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it starts with",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Its page opens once you create it. You add the rest there.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "What you write here.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing extra yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: skills.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Every tool it has, such as files and the web.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: MCP servers, plugins, subagents, and which tools it may use.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No computer, so it runs no commands. Each conversation picks its model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: a computer, an environment, its usual model.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Nothing.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: variables and secrets.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "No rules yet.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Add later: rules.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Who can use it",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Everyone in Acme",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "It shows in their agents list, and they can start sessions with it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Only you, until you share it",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "For one you're still working on. Share it from its page when it's ready.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Create agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Apply YAML",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Paste a resource manifest or upload a file. Resources are created when new and updated when they already exist.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "The Library home's own box. If the file makes one agent, you land on that agent.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Choose a file",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "A .yaml, .yml or .json file, or paste it below.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "kind: Agent metadata: name: month-end-reviewer spec: instructions: Review each month's ledger and flag unusual expenses.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Apply",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Create agent",
+          "height": 34
+        },
+        {
+          "name": "Cancel",
+          "height": 34
+        },
+        {
+          "name": "Choose a file",
+          "height": 22
+        },
+        {
+          "name": "Cancel",
+          "height": 22
+        },
+        {
+          "name": "Apply",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Month-end reviewer": "The drawing writes the field's value as text; the built field holds the scene's value, which is not a text block",
+        "word The Library home's own box. If the file makes one agent, you land on that agent.": "The drawing's note on the box: the box is the Library's Apply YAML dialog, unchanged, and says nothing of where it lands",
+        "word kind: Agent metadata: name: month-end-reviewer spec: instructions: Review each month's ledger and flag unusual expenses.": "The drawing's file, made from what was written; the box opens empty, as on the Library home"
+      },
+      "ruled": {
+        "type Only you, until you share it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Choose a file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Apply": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Create agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose a file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Apply": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Checking",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-checking",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What should it do?",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Name",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [],
+      "sample": {},
+      "ruled": {
+        "type What should it do?": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Name": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "New agent: Can't create",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-new-denied",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "New agent",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Only admins can create agents here",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Ask an admin to make one for you, or to turn on \"Members can create agents\".",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Back to agents",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Back to agents",
+          "height": 22
         }
       ],
       "sample": {},
       "ruled": {
-        "word Step 1 of 3 · Name and instructions": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Variance reporter": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word variance-reporter": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Description (optional)": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Turns a customer's ledger into a variance report.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word You review a customer's quarterly ledger. Each row has an account, its budget and its actual amount…": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word What it should do, in plain words. You can change them any time.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "type Only admins can create agents here": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to agents": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     }

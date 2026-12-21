@@ -44,6 +44,12 @@ export interface LibraryAgentsSectionProps extends LibrarySectionNavigation {
   readonly createHref?: string;
 }
 
+/** A search that matches no agent, in the drawn words. */
+const NO_MATCH = {
+  title: (query: string) => `No agent matches \u201c${query}\u201d.`,
+  description: "Search looks in names and in what each agent does. Check the spelling, or see them all.",
+};
+
 /**
  * The Library's Agents page: the active organization's agents as rows,
  * newest first, with New agent for someone the server lets create one.
@@ -136,6 +142,7 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         viewModes={["list"]}
         itemsLabel="agents"
         orderLabel="Newest first"
+        noMatch={NO_MATCH}
         searchPlaceholder="Search agents"
         emptyIcon={<Bot className="stg:size-10" aria-hidden="true" />}
         emptyTitle="No agents yet"

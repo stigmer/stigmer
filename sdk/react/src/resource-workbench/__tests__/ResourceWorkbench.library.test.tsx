@@ -94,6 +94,27 @@ describe("ResourceWorkbench in the Library", () => {
     expect(screen.getByText("Clear search", { selector: "button" })).toBeTruthy();
   });
 
+  it("says a search that matches nothing in the list's own words when it gives them", async () => {
+    const listFn = vi.fn(
+      async (request: WorkbenchPageRequest): Promise<WorkbenchPage<Row>> => ({
+        entries: request.query ? [] : ROWS,
+        nextPageToken: "",
+      }),
+    );
+    const noMatch = { title: (query: string) => `No agent matches \u201c${query}\u201d.`, description: "Search looks in names and in what each agent does." };
+    render(
+      <ResourceWorkbench listFn={listFn} org="acme" columns={COLUMNS} viewModes={["list"]} defaultViewMode="list" itemsLabel="agents" noMatch={noMatch} />,
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => expect(screen.getByText("Helper")).toBeTruthy());
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search…" }), { target: { value: "ledgr" } });
+
+    await waitFor(() => expect(screen.getByText("No agent matches \u201cledgr\u201d.")).toBeTruthy());
+    expect(screen.getByText("Search looks in names and in what each agent does.")).toBeTruthy();
+    expect(screen.queryByText("No agents match \u201cledgr\u201d.")).toBeNull();
+  });
+
   it("draws the host's narrow view, and no view switcher, while it is narrow", async () => {
     narrow.value = true;
     const listFn = vi.fn(async (): Promise<WorkbenchPage<Row>> => ({ entries: ROWS, nextPageToken: "" }));

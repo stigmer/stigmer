@@ -165,6 +165,14 @@ export interface ResourceWorkbenchProps<TData = SearchResult> {
    * orders by match, so it goes while the search box holds text.
    */
   readonly orderLabel?: string;
+  /**
+   * A search that matches nothing, in the list's own words: its headline for
+   * the query ("No agent matches “ledgr”.") and the sentence under it ("Search
+   * looks in names and in what each agent does. Check the spelling, or see
+   * them all."). Without it, the headline is `itemsLabel`'s and the sentence
+   * the empty state's own.
+   */
+  readonly noMatch?: { readonly title: (query: string) => string; readonly description: string };
 
   // --- Header action -----------------------------------------------------
 
@@ -275,6 +283,7 @@ export function ResourceWorkbench<TData = SearchResult>({
   onRetry,
   itemsLabel,
   orderLabel,
+  noMatch,
   headerAction,
   searchable = true,
   searchPlaceholder = "Search\u2026",
@@ -442,10 +451,15 @@ export function ResourceWorkbench<TData = SearchResult>({
                 className={cardClasses({ flush: true })}
                 query={filtersHook.query.trim() || undefined}
                 title={
-                  itemsLabel !== undefined && filtersHook.query.trim() !== ""
-                    ? `No ${itemsLabel} match \u201c${filtersHook.query.trim()}\u201d.`
-                    : undefined
+                  filtersHook.query.trim() === ""
+                    ? undefined
+                    : noMatch !== undefined
+                      ? noMatch.title(filtersHook.query.trim())
+                      : itemsLabel !== undefined
+                        ? `No ${itemsLabel} match \u201c${filtersHook.query.trim()}\u201d.`
+                        : undefined
                 }
+                description={noMatch !== undefined && filtersHook.query.trim() !== "" ? noMatch.description : undefined}
                 action={{ label: "Clear search", onClick: clearSearch }}
               />
             ) : (

@@ -103,7 +103,7 @@ export function NewAgentExamples({
                 aria-hidden="true"
               />
               <span className="stg:flex stg:min-w-0 stg:flex-col">
-                <span className="stg:text-sm stg:text-foreground">
+                <span className="stg:text-sm stg:font-medium stg:text-foreground">
                   {example.name}
                 </span>
                 <span className="stg:text-xs stg:text-muted-foreground">

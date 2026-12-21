@@ -86,17 +86,14 @@ export function WhatItStartsWith({ data, fromExample }: WhatItStartsWithProps) {
         <Part
           name="What it can use"
           holds={[
-            ruledOut.length === 0
-              ? "Every tool it has, such as files and the web."
-              : `Every tool it has, except ${COUNT_WORDS[ruledOut.length] ?? ruledOut.length} ${ruleSource}.`,
-            ...(ruledOut.length > 0
-              ? [
-                  <strong
-                    key="never"
-                    className="stg:font-medium stg:text-foreground"
-                  >{`Never: ${ruledOut.map(toolInWords).join(", ")}.`}</strong>,
-                ]
-              : []),
+            ruledOut.length === 0 ? (
+              "Every tool it has, such as files and the web."
+            ) : (
+              <span key="tools">
+                {`Every tool it has, except ${COUNT_WORDS[ruledOut.length] ?? ruledOut.length} ${ruleSource}. `}
+                <strong className="stg:font-medium stg:text-foreground">{`Never: ${ruledOut.map(toolInWords).join(", ")}.`}</strong>
+              </span>
+            ),
             ...(data.plugins.length > 0
               ? [`Plugins: ${refsInWords(data.plugins)}.`]
               : []),

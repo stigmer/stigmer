@@ -13,9 +13,8 @@
  *     sends it; picked over something written it replaces it, and Undo
  *     brings it back; Clear it empties what it filled;
  *   - a taken name the person can see names that agent, who made it and
- *     when, links to it and offers the next name; one they can't see is said
- *     only as taken, and a name given up recently as still opening the agent
- *     that had it, with no read;
+ *     when, links to it and offers the next name; one they can't see, or a
+ *     name given up recently (with no read), is said only as taken;
  *   - a refusal says nothing was made, and no answer says it may have been,
  *     with the way to the agents list;
  *   - Cancel leaves at once when nothing was written, and asks first when
@@ -332,14 +331,14 @@ describe("New agent — a taken name", () => {
     expect(screen.queryByRole("link", { name: "Open it" })).toBeNull();
   });
 
-  it("reads nothing, names no one, and says why for a name given up recently", async () => {
+  it("reads nothing and names no one for a name given up recently", async () => {
     const getByReference = vi.fn();
     await open(vi.fn().mockRejectedValue(takenError("board-notes", true)), {}, getByReference);
 
     write("Board notes");
     press("Create agent");
 
-    expect(await screen.findByText("acme/board-notes was another agent's name until recently, and still opens it. Choose another name.")).toBeTruthy();
+    expect(await screen.findByText("acme/board-notes is taken. Choose another name.")).toBeTruthy();
     expect(getByReference).not.toHaveBeenCalled();
   });
 });
