@@ -29,14 +29,13 @@ one reasonable answer in this codebase: the pattern the code beside it already
 uses. Naming a variable, splitting a function, or anything a reader would not
 notice from outside the change is not a design choice.
 
-Whether the author is outside the team: read
-`gh pr view <n> -R <repo> --json author --jq .author.login`, then
-`gh api repos/<repo>/collaborators/<login>/permission --jq .permission`. An
-author whose permission is `admin`, `maintain` or `write`, or who is listed in
-`CONTRIBUTORS.md` as a maintainer, is inside; anyone else, a bot included, is
-outside. When a read fails or the two disagree, treat the author as outside: a
-finding a maintainer did not need costs one reply, and a missed one costs a
-choice made without them.
+Whether the author is outside the team is decided as the brief's third case
+decides it ("Its author is outside when they are none of these"), bots never
+outside: read `gh pr view <n> -R <repo> --json author` (its `is_bot` and
+`login`), `gh api repos/<repo>/pulls/<n> --jq .author_association`, and the
+maintainers listed in `CONTRIBUTORS.md`. When a read fails or the answer is
+unclear, treat a person as outside: a finding a maintainer did not need costs
+one reply, and a missed one costs a choice made without them.
 
 ## How to report it
 
