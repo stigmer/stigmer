@@ -12,7 +12,12 @@ import { WizardShell } from "../resource-creation/WizardShell.js";
 import { useCreateAgent } from "./useCreateAgent.js";
 import { useCanCreateAgent } from "./useCanCreateAgent.js";
 import { AgentCreationDenied } from "./AgentCreationDenied.js";
-import { IdentityStep, type TakenAgentName } from "./steps/IdentityStep.js";
+import {
+  IdentityStep,
+  agentInstructionsError,
+  agentSlugError,
+  type TakenAgentName,
+} from "./steps/IdentityStep.js";
 import { CapabilitiesStep } from "./steps/CapabilitiesStep.js";
 import { ReviewStep, buildAgentInput } from "./steps/ReviewStep.js";
 import { createInitialWizardData } from "./steps/types.js";
@@ -71,7 +76,7 @@ const STEPS: WizardStepDef<AgentWizardData>[] = [
     label: "Name and instructions",
     validate: (data) => {
       if (!data.name.trim()) return "Give the agent a name.";
-      return null;
+      return agentSlugError(data) ?? agentInstructionsError(data.instructions);
     },
   },
   {

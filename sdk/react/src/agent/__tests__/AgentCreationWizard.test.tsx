@@ -25,6 +25,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { StigmerContext } from "@stigmer/react-core";
 import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { AgentCreationWizard, type AgentCreationWizardProps } from "../AgentCreationWizard";
+import { agentInstructionsError, agentSlugError } from "../steps/IdentityStep";
 import { useCreateAgent } from "../useCreateAgent";
 import { AGENT_TEMPLATES } from "../../resource-creation/templates/agent-templates";
 
@@ -68,6 +69,8 @@ async function open(createAgent: ReturnType<typeof vi.fn>, props: Partial<AgentC
   await screen.findByLabelText("Name");
   return { client, onComplete };
 }
+
+const VALID_INSTRUCTIONS = "Report each account against its budget.";
 
 /** From the first step to the review, then Create agent. */
 async function pressThrough() {
@@ -137,6 +140,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
     await open(vi.fn().mockRejectedValue(taken("ledger-watch")));
     type("Name", "Variance Reporter");
     type("Slug", "ledger-watch");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
 
     const said = await screen.findByText("acme already has an agent named ledger-watch.");
@@ -150,6 +154,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
     await open(vi.fn().mockRejectedValue(taken()));
     type("Name", "Variance Reporter");
     type("Slug", "");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
 
     const said = await screen.findByText("acme already has an agent named variance-reporter.");
@@ -160,6 +165,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
     const createAgent = vi.fn().mockRejectedValueOnce(taken()).mockResolvedValue(CREATED);
     const { onComplete } = await open(createAgent);
     type("Name", "Variance Reporter");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
     await screen.findByText(/already has an agent named/);
 
@@ -175,6 +181,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
   it("keeps the sentence while another field changes", async () => {
     await open(vi.fn().mockRejectedValue(taken()));
     type("Name", "Variance Reporter");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
     await screen.findByText(/already has an agent named/);
 
@@ -186,6 +193,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
     const agentHref = vi.fn(({ org, slug }) => `/agents/${org}/${slug}`);
     await open(vi.fn().mockRejectedValue(taken()), { agentHref });
     type("Name", "Variance Reporter");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
 
     expect((await screen.findByRole("link", { name: "Open it" })).getAttribute("href")).toBe("/agents/org_acme/variance-reporter");
@@ -194,6 +202,7 @@ describe("AgentCreationWizard — a name that is taken", () => {
   it("offers no link without an address", async () => {
     await open(vi.fn().mockRejectedValue(taken()));
     type("Name", "Variance Reporter");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
 
     await screen.findByText(/already has an agent named/);
@@ -237,9 +246,83 @@ describe("AgentCreationWizard — any other refusal", () => {
   it("stays on the review, above Create", async () => {
     await open(vi.fn().mockRejectedValue(new StigmerError("unavailable", "the agent store did not answer", Code.Unavailable)));
     type("Name", "Variance Reporter");
+    type("Instructions", VALID_INSTRUCTIONS);
     await pressThrough();
 
     expect(await screen.findByText("Couldn't create the agent.")).toBeTruthy();
     expect(screen.getByText("Check what you made, then create it.")).toBeTruthy();
+  });
+});
+
+describe("AgentCreationWizard — identity validation", () => {
+  const nextButton = () => screen.getByRole("button", { name: "Next" }) as HTMLButtonElement;
+
+  it("blocks empty instructions and explains under Instructions", async () => {
+    await open(vi.fn());
+    expect(nextButton().disabled).toBe(true);
+    expect(screen.queryByText("Write at least 10 characters.")).toBeNull();
+
+    type("Name", "Ledger reviewer");
+    const err = screen.getByText("Write at least 10 characters.");
+    const instructions = box("Instructions");
+    expect(instructions.getAttribute("aria-invalid")).toBe("true");
+    expect(instructions.getAttribute("aria-describedby")).toBe(err.id);
+    expect(nextButton().disabled).toBe(true);
+  });
+
+  it("blocks instructions shorter than 10 characters and allows 10 or more", async () => {
+    await open(vi.fn());
+    type("Name", "Ledger reviewer");
+    type("Instructions", "123456789");
+
+    const err = screen.getByText("Write at least 10 characters.");
+    expect(box("Instructions").getAttribute("aria-invalid")).toBe("true");
+    expect(box("Instructions").getAttribute("aria-describedby")).toBe(err.id);
+    expect(nextButton().disabled).toBe(true);
+
+    type("Instructions", "1234567890");
+    expect(screen.queryByText("Write at least 10 characters.")).toBeNull();
+    expect(box("Instructions").getAttribute("aria-invalid")).toBeNull();
+    expect(nextButton().disabled).toBe(false);
+
+    press("Next");
+    expect(await screen.findByText("capabilities step")).toBeTruthy();
+  });
+
+  it.each([
+    { name: "2026 budget", fixedSlug: "budget-2026" },
+    { name: "A", fixedSlug: "agent-a" },
+    { name: "सहायक", fixedSlug: "hindi-helper" },
+  ])("flags $name under Slug and lets the person fix the slug while keeping the name", async ({ name, fixedSlug }) => {
+    const createAgent = vi.fn().mockResolvedValue(CREATED);
+    const { onComplete } = await open(createAgent);
+    type("Name", name);
+    type("Instructions", VALID_INSTRUCTIONS);
+
+    const err = screen.getByText(/starts with a letter; small letters, numbers and hyphens/i);
+    const slug = box("Slug");
+    expect(slug.getAttribute("aria-invalid")).toBe("true");
+    expect(slug.getAttribute("aria-describedby")).toBe(err.id);
+    expect(nextButton().disabled).toBe(true);
+
+    type("Slug", fixedSlug);
+    expect(box("Name").value).toBe(name);
+    expect(box("Slug").getAttribute("aria-invalid")).toBeNull();
+    expect(nextButton().disabled).toBe(false);
+
+    await pressThrough();
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    expect(createAgent.mock.calls[0]![0]).toMatchObject({ name, slug: fixedSlug });
+  });
+
+  it("matches the contract slug length and edge rules", () => {
+    expect(agentSlugError({ name: "", slug: "" })).toBeNull();
+    expect(agentSlugError({ name: "AB", slug: "ab" })).toBeNull();
+    expect(agentSlugError({ name: "Long", slug: "a".repeat(63) })).toBeNull();
+    expect(agentSlugError({ name: "Too long", slug: "a".repeat(64) })).toMatch(/starts with a letter/);
+    expect(agentSlugError({ name: "Bad end", slug: "ab-" })).toMatch(/starts with a letter/);
+    expect(agentSlugError({ name: "Leading digit", slug: "2ab" })).toMatch(/starts with a letter/);
+    expect(agentInstructionsError("123456789")).toBe("Write at least 10 characters.");
+    expect(agentInstructionsError("1234567890")).toBeNull();
   });
 });

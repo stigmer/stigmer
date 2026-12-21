@@ -29,7 +29,25 @@ export interface IdentityStepProps {
   readonly renderLink?: RenderLink;
 }
 
-const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const SLUG_PATTERN = /^[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
+export const INSTRUCTIONS_MIN_LENGTH = 10;
+
+const SLUG_MESSAGE =
+  "Use 2 to 63 characters: starts with a letter; small letters, numbers and hyphens.";
+
+/** Error for the slug this agent would get, or `null` when it fits the contract or nothing is named yet. */
+export function agentSlugError(data: Pick<AgentWizardData, "name" | "slug">): string | null {
+  const effectiveSlug = data.slug || generateSlug(data.name);
+  if (effectiveSlug.length === 0 && !data.name.trim()) return null;
+  return SLUG_PATTERN.test(effectiveSlug) ? null : SLUG_MESSAGE;
+}
+
+/** Error for instructions shorter than the contract's 10-character minimum, or `null` when valid. */
+export function agentInstructionsError(instructions: string): string | null {
+  return instructions.length >= INSTRUCTIONS_MIN_LENGTH
+    ? null
+    : `Write at least ${INSTRUCTIONS_MIN_LENGTH} characters.`;
+}
 
 /**
  * Wizard step 1: Agent identity and instructions.
@@ -72,9 +90,10 @@ export function IdentityStep({
     [updateData],
   );
 
-  const slugError =
-    data.slug.length > 0 && !SLUG_PATTERN.test(data.slug)
-      ? "Use lowercase letters, numbers and hyphens."
+  const slugError = agentSlugError(data);
+  const instructionsError =
+    data.name.trim() || data.instructions
+      ? agentInstructionsError(data.instructions)
       : null;
 
   const nameTaken = taken?.field === "name";
@@ -151,15 +170,15 @@ export function IdentityStep({
             placeholder="auto-generated"
             className="stg:w-full stg:font-mono"
             invalid={Boolean(slugError) || slugTaken}
-            aria-describedby={slugTaken ? `${baseId}-slug-error` : undefined}
+            aria-describedby={slugTaken || slugError ? `${baseId}-slug-error` : undefined}
           />
           {slugTaken ? (
             takenSaid
           ) : slugError ? (
-            <FieldError>{slugError}</FieldError>
+            <FieldError id={`${baseId}-slug-error`}>{slugError}</FieldError>
           ) : (
             <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-              The name in links and files. Lowercase letters, numbers and hyphens.
+              The name in links and files. Starts with a letter; small letters, numbers and hyphens.
             </p>
           )}
         </div>
@@ -217,7 +236,8 @@ export function IdentityStep({
           </label>
         </div>
         <p className="stg:text-xs stg:text-muted-foreground">
-          The system prompt that defines this agent&apos;s behavior.
+          Required. The system prompt that defines this agent&apos;s behavior (at least{" "}
+          {INSTRUCTIONS_MIN_LENGTH} characters).
         </p>
         <TextArea
           id={`${baseId}-instructions`}
@@ -226,7 +246,12 @@ export function IdentityStep({
           placeholder="You are a helpful assistant that..."
           rows={12}
           className="stg:w-full stg:resize-y stg:font-mono"
+          invalid={Boolean(instructionsError)}
+          aria-describedby={instructionsError ? `${baseId}-instructions-error` : undefined}
         />
+        {instructionsError && (
+          <FieldError id={`${baseId}-instructions-error`}>{instructionsError}</FieldError>
+        )}
       </div>
     </div>
   );
