@@ -663,14 +663,14 @@ export function statusExit(result) {
 export function rejudge(repo, head, api = gh) {
   let runs;
   try {
-    runs = JSON.parse(api(["run", "list", "-R", repo, "-w", CHECK_WORKFLOW, "-c", head, "-e", "pull_request", "-L", "1", "--json", "databaseId,status"]));
+    runs = JSON.parse(api(["run", "list", "-R", repo, "-w", CHECK_WORKFLOW, "-c", head, "-L", "1", "--json", "databaseId,status"]));
   } catch (error) {
     const text = errorText(error);
     if (/could not find any workflows|workflow .* not found|HTTP 404/i.test(text)) return `${repo} has no ${CHECK_WORKFLOW}; nothing to rerun`;
     throw error;
   }
   if (runs.length === 0) {
-    return `no ${CHECK_WORKFLOW} run exists for ${head.slice(0, 10)}: it was pushed before the workflow existed, or it conflicts with its base (GitHub runs no workflow then). Merge main into the branch and push, or comment \`@dependabot rebase\`, and the new run reads this verdict`;
+    return `no ${CHECK_WORKFLOW} run exists for ${head.slice(0, 10)} yet: the run the posted review starts reads this verdict. If none appears, the pull request conflicts with its base (GitHub runs no workflow then): merge main into the branch and push, or comment \`@dependabot rebase\`, and the new run reads it`;
   }
   const id = String(runs[0].databaseId);
   if (runs[0].status !== "completed") {

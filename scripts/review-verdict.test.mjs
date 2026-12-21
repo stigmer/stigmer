@@ -1014,9 +1014,19 @@ test("a posted verdict reruns the head's newest check run once it has finished",
   assert.deepEqual(failedWatch.calls, ["run list", "run watch", "run rerun"], "a failed run is still finished, and is rerun");
 });
 
+test("the run reread is the head's newest of any event, a review's included", () => {
+  const asked = [];
+  rejudge("stigmer/stigmer", HEAD, (args) => {
+    asked.push(args);
+    return args[1] === "list" ? JSON.stringify([{ databaseId: 45, status: "completed" }]) : "";
+  });
+  assert.ok(!asked[0].includes("-e") && !asked[0].includes("--event"), `run list filters no event: ${asked[0].join(" ")}`);
+  assert.deepEqual(asked[0].slice(0, 8), ["run", "list", "-R", "stigmer/stigmer", "-w", "ci.review.yaml", "-c", HEAD]);
+});
+
 test("a head with no check run, or a repository without the workflow, is said so, not rerun", () => {
   const none = fakeGh({ "run list": "[]" });
-  assert.match(rejudge("stigmer/stigmer", HEAD, none.api), /no ci\.review\.yaml run exists for aaaaaaaaaa.*conflicts with its base.*Merge main into the branch and push/);
+  assert.match(rejudge("stigmer/stigmer", HEAD, none.api), /no ci\.review\.yaml run exists for aaaaaaaaaa yet: the run the posted review starts reads this verdict.*conflicts with its base.*merge main into the branch and push/);
   assert.deepEqual(none.calls, ["run list"]);
   const missing = new Error("Command failed");
   missing.stderr = "could not find any workflows named ci.review.yaml";

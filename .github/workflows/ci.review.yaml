@@ -22,11 +22,13 @@
 # (ci.integrity.yaml).
 #
 # Its own workflow, not a job beside `Test integrity`: a verdict is a GitHub
-# review, which fires none of the events below, so posting one reruns this workflow's
-# newest run for the head (the script's --write). The script waits for that
-# run to finish before rerunning it, and a rerun runs every job again, so
-# inside ci.integrity.yaml each verdict posted would wait on the integrity job
-# and then run it again.
+# review, so posting or dismissing one starts a run of this workflow
+# (`pull_request_review`), which a job beside the integrity check would run
+# again with it. That event is what judges a pull request no push has run
+# this workflow on since it was enabled, and a dismissal, which no other
+# event reports. The script's --write also reruns the head's newest run once
+# it finishes, so a verdict is read even when GitHub is slow to start the
+# event's run.
 #
 # The script a pull request is judged by is the base branch's as it is now:
 # the job checks out the base branch's tip and runs its copy, so a pull
@@ -56,6 +58,8 @@ name: ci.review
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
   merge_group:
 
 # No concurrency group, so no run is ever cancelled on its own head. GitHub
@@ -84,12 +88,13 @@ jobs:
       # Full commit graph, no blobs: the script finds the merge base and reads
       # only the blobs of the diff it hashes, which git fetches signed in, by
       # the next step. The base branch's tip, not the merge ref: see the
-      # header. The queue event has no base branch and checks out its own
-      # commit.
+      # header. It is read from the event's pull request, which a review's
+      # event carries too (`github.base_ref` is set only for `pull_request`).
+      # The queue event has no pull request and checks out its own commit.
       - name: Checkout the base branch (full history, no blobs)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.base_ref || github.sha }}
+          ref: ${{ github.event.pull_request.base.ref || github.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -113,13 +118,13 @@ jobs:
       # inside `run`. The runner's own Node runs the script, which needs no
       # dependency and nothing newer than Node 18.
       - name: Judge the review (pull request)
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'merge_group'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           if [ ! -f scripts/review-verdict.mjs ]; then
             echo "$BASE_REF has no scripts/review-verdict.mjs, so nothing can judge this pull request's review; target a branch that carries it."
