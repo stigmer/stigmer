@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js"
 import type { StatusPhase } from "../resource-workbench/types.js";
 import { StatusBadge } from "../status/StatusBadge.js";
 import { useRoutineFires } from "./useRoutineFires.js";
+import { formatDateTime } from "../internal/format-date.js";
 
 /** Props for {@link RoutineFiresTable}. */
 export interface RoutineFiresTableProps {
@@ -195,7 +196,7 @@ function FireTableRow({
             <TooltipTrigger render={<time dateTime={fireDate.toISOString()} />}>
               {formatRelativeTime(fireDate, now)}
             </TooltipTrigger>
-            <TooltipContent side="top">{fireDate.toLocaleString()}</TooltipContent>
+            <TooltipContent side="top">{formatDateTime(fireDate)}</TooltipContent>
           </Tooltip>
         ) : (
           "—"
@@ -305,7 +306,7 @@ function CompactFireRow({
               <TooltipTrigger render={<time dateTime={fireDate.toISOString()} />}>
                 {formatRelativeTime(fireDate, now)}
               </TooltipTrigger>
-              <TooltipContent side="top">{fireDate.toLocaleString()}</TooltipContent>
+              <TooltipContent side="top">{formatDateTime(fireDate)}</TooltipContent>
             </Tooltip>
           ) : (
             "—"

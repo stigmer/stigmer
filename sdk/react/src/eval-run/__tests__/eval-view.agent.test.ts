@@ -39,6 +39,7 @@ import {
 } from "../eval-view";
 import { utcMinuteOf } from "../../score/quality-view";
 import { agentEvalRunWith, digestOf, evalStartOf } from "./eval-fixture.agent";
+import { formatDateTime } from "../../internal/format-date.js";
 
 const AGENT = { kind: "agent", id: "agt_1", org: "org_acme" } as const;
 
@@ -225,7 +226,7 @@ describe("an eval run about an agent: its label and sections", () => {
   it("is the agent version it ran, short, and when it started", () => {
     const evalRun = agentEvalRunWith([], { id: "evr_3", version: "abcdef0123456789" });
     expect(evalRunLabelOf(evalRun)).toBe(
-      `Version abcdef01 · started ${evalStartOf("evr_3").toLocaleString()}`,
+      `Version abcdef01 · started ${formatDateTime(evalStartOf("evr_3"))}`,
     );
     expect(shortVersion("")).toBe("current");
   });

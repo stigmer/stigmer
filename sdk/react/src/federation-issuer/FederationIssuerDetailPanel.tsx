@@ -26,6 +26,7 @@ import { Button } from "../button/Button.js";
 import { Section } from "../resource-detail/Section.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { FIELD_LABEL_CLASSES, FieldError, TextInput, ReadOnlyField, ReadOnlyFields } from "../internal/form/index.js";
+import { formatDate } from "../internal/format-date.js";
 
 /** Props for {@link FederationIssuerDetailPanel}. */
 export interface FederationIssuerDetailPanelProps {
@@ -418,14 +419,6 @@ function ProvisioningModeBadge({ spec }: { spec: FederationIssuer["spec"] }) {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Icons

@@ -11,6 +11,7 @@ import type { EmptyStateAction } from "../empty-state/types.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
 import { IconButton } from "../button/IconButton.js";
 import { List, ListRow } from "../internal/surface/List.js";
+import { formatDate } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -153,7 +154,7 @@ function OAuthAppRow({
                 <TooltipTrigger
                   render={<time dateTime={timestampDate(createdAt).toISOString()} />}
                 >
-                  {formatShortDate(timestampDate(createdAt))}
+                  {formatDate(timestampDate(createdAt))}
                 </TooltipTrigger>
                 <TooltipContent side="top">
                   {`Created ${timestampDate(createdAt).toISOString()}`}
@@ -196,14 +197,6 @@ function PencilIcon() {
 // ---------------------------------------------------------------------------
 // Formatting helpers
 // ---------------------------------------------------------------------------
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Icons

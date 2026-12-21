@@ -75,6 +75,7 @@ import {
 } from "@stigmer/client";
 import { toProtoHarness, type HarnessOption } from "@stigmer/react-core";
 import { HARNESS_META, isNamedHarness } from "@stigmer/react-core/internal";
+import { formatDateTime } from "../internal/format-date.js";
 
 /** The most targets an eval run runs on. */
 export const MAX_EVAL_TARGETS = 6;
@@ -387,7 +388,7 @@ export function comparedPluginOf(evalRun: EvalRun): EvalRunPlugin | undefined {
 export function evalRunLabelOf(
   evalRun: EvalRun,
   pluginName = "",
-  formatTime: (at: Date) => string = (at) => at.toLocaleString(),
+  formatTime: (at: Date) => string = formatDateTime,
   nameVersion: (hash: string) => string = shortVersion,
 ): string {
   const createdAt = evalRun.status?.audit?.specAudit?.createdAt;

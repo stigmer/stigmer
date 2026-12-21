@@ -7,6 +7,7 @@ import { ResourceActionBar } from "./ResourceActionBar.js";
 import type { ResourceDetailShellProps } from "./types.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { SectionHeadingLevelContext } from "./headingLevel.js";
+import { formatDate } from "../internal/format-date.js";
 
 /**
  * Shared layout shell for resource detail pages.
@@ -215,12 +216,4 @@ function Dot() {
       {"\u00B7"}
     </span>
   );
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
