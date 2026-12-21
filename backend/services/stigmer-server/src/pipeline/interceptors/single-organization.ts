@@ -27,6 +27,8 @@
  *      ApiResourceReference whose `reference_kind` is scoped to an
  *      organization: an agent's evals are reached through the agent they
  *      belong to (`agent`), and the reference carries the organization.
+ *      Two or more such references are not filled (which organization
+ *      would be ambiguous), and the inventory lists the method so.
  *
  * Never filled: the Organization service (an organization's own
  * `metadata.org` stays empty), the kinds that belong to no organization
@@ -77,7 +79,8 @@ export type FillPath = "org" | "vault.org" | "metadata.org" | ReferenceOrgPath |
 export type NotFilledReason =
   | "organization service"
   | "kind belongs to no organization"
-  | "a stream";
+  | "a stream"
+  | "more than one reference";
 
 export interface FillRule {
   readonly path: FillPath;
@@ -104,12 +107,12 @@ export function fillRuleFor(method: DescMethod): FillRule {
       f.message.typeName === ApiResourceMetadataSchema.typeName,
   );
   const vault = vaultTargetField(method);
-  const reference = referenceField(method);
+  const references = organizationReferences(method);
   if (
     topOrg === undefined &&
     metadata === undefined &&
     vault === undefined &&
-    reference === undefined
+    references.length === 0
   ) {
     return { path: undefined };
   }
@@ -130,25 +133,33 @@ export function fillRuleFor(method: DescMethod): FillRule {
   if (metadata !== undefined && kind !== undefined && isOrganizationScoped(kind)) {
     return { path: "metadata.org" };
   }
-  if (metadata === undefined && reference !== undefined) {
-    return { path: `${reference.name}.org` };
+  if (metadata === undefined && references.length === 1) {
+    return { path: `${references[0]!.name}.org` };
+  }
+  if (metadata === undefined && references.length > 1) {
+    return { path: undefined, notFilled: "more than one reference" };
   }
   return { path: undefined, notFilled: "kind belongs to no organization" };
 }
 
 /**
- * The input's one top-level ApiResourceReference that names a kind scoped
- * to an organization, read from its `reference_kind`; undefined when there
- * is none, or more than one (which organization would be ambiguous).
+ * The input's top-level ApiResourceReferences that name a kind scoped to an
+ * organization, read from their `reference_kind`. One is filled; more than
+ * one is not (which organization would be ambiguous), and says so.
  */
-function referenceField(method: DescMethod): DescField | undefined {
-  const references = method.input.fields.filter(
+function organizationReferences(method: DescMethod): DescField[] {
+  return method.input.fields.filter(
     (f) =>
       f.fieldKind === "message" &&
       f.message.typeName === ApiResourceReferenceSchema.typeName &&
       hasOption(f, reference_kind) &&
       isOrganizationScoped(getOption(f, reference_kind)),
   );
+}
+
+/** The input's one top-level reference the fill sets, or undefined when there is none or more than one. */
+function referenceField(method: DescMethod): DescField | undefined {
+  const references = organizationReferences(method);
   return references.length === 1 ? references[0] : undefined;
 }
 
