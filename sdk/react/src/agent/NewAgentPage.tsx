@@ -78,7 +78,9 @@ export function NewAgentPage({
   onCancel,
   ...rest
 }: NewAgentPageProps) {
-  const { allowed } = useCanCreateAgent(org || null);
+  // The check fails open while it's asked; the file box waits for the
+  // server's yes, as the form does.
+  const { allowed, isLoading } = useCanCreateAgent(org || null);
   const [fileOpen, setFileOpen] = useState(false);
   return (
     <>
@@ -88,7 +90,7 @@ export function NewAgentPage({
         title="New agent"
         description="Say what it should do, and it's ready to work. You add MCP servers, skills and the rest on its page, once it's made."
         actions={
-          allowed ? (
+          allowed && !isLoading ? (
             <button
               type="button"
               className={LINK}

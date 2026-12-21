@@ -88,7 +88,7 @@ export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
       aria-describedby={props.describedBy}
       invalid={props.invalid}
       readOnly={props.readOnly}
-      className={cn("stg:resize-none", props.className)}
+      className={cn("stg:resize-none stg:p-4", props.className)}
     />
   );
 });

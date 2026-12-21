@@ -247,6 +247,9 @@ describe("ResourceWorkbench pages by token", () => {
     await waitFor(() => expect(screen.getByText("Couldn't load page 2.")).toBeTruthy());
     expect(screen.getByText("Nothing about your agents changed. Page 1 is still there.")).toBeTruthy();
     expect(screen.queryByText("Newest")).toBeNull();
+    // Its own way back stands in for the pager, which goes with the rows.
+    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+    expect(screen.queryByText("Page 2")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Back to page 1" }));
     await waitFor(() => expect(screen.getByText("Newest")).toBeTruthy());
@@ -254,14 +257,35 @@ describe("ResourceWorkbench pages by token", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("says the list's order while nothing is searched, and not while a search orders by match", async () => {
+  it("says the list's order beside its rows while nothing is searched, and not while a search orders by match", async () => {
     const listFn = vi.fn(async (): Promise<WorkbenchPage> => ({ entries: pageOne as unknown as WorkbenchPage["entries"], nextPageToken: "" }));
     render(<ResourceWorkbench listFn={listFn} org="acme" viewModes={["list"]} orderLabel="Newest first" searchPlaceholder="Search agents" />, {
       wrapper: Wrapper,
     });
-    expect(screen.getByText("Newest first")).toBeTruthy();
+    expect(screen.queryByText("Newest first")).toBeNull();
+    await waitFor(() => expect(screen.getByText("Newest first")).toBeTruthy());
 
     fireEvent.change(screen.getByRole("textbox", { name: "Search agents" }), { target: { value: "ledger" } });
+    expect(screen.queryByText("Newest first")).toBeNull();
+  });
+
+  it("says no order over a list with no rows: empty, or not read", async () => {
+    const empty = vi.fn(async (): Promise<WorkbenchPage> => ({ entries: [], nextPageToken: "" }));
+    const { unmount } = render(<ResourceWorkbench listFn={empty} org="acme" viewModes={["list"]} orderLabel="Newest first" />, {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(empty).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByLabelText(/loading/i)).toBeNull());
+    expect(screen.queryByText("Newest first")).toBeNull();
+    unmount();
+
+    const failing = vi.fn(async (): Promise<WorkbenchPage> => {
+      throw new Error("the library service did not answer");
+    });
+    render(<ResourceWorkbench listFn={failing} org="acme" viewModes={["list"]} orderLabel="Newest first" itemsLabel="agents" />, {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(screen.getByText("Couldn't load your agents.")).toBeTruthy());
     expect(screen.queryByText("Newest first")).toBeNull();
   });
 });

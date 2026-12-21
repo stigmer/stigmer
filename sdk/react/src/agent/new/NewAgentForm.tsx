@@ -428,7 +428,9 @@ export function NewAgentForm({
           {data.name.trim() === "" ? (
             <FieldHint>Its web address comes from its name.</FieldHint>
           ) : (
-            !showAddress && (
+            // A taken name's answer names the address itself, as drawn.
+            !showAddress &&
+            taken === null && (
               <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
                 <span className="stg:font-mono">
                   {orgSlug}/{slug}

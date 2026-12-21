@@ -191,8 +191,9 @@ const briefTheme = EditorView.theme({
     fontFamily: "var(--stgm-font-sans)",
     lineHeight: "var(--stgm-leading-sm)",
   },
-  // The kit's multi-line field padding at its sm size (px-2.5 py-1.5).
-  ".cm-content": { padding: "6px 10px", caretColor: "var(--stgm-foreground)" },
+  // A writing surface's room, as drawn (16px all round): wider than a
+  // one-line field's, and clear of the kit's text-placement inset.
+  ".cm-content": { padding: "16px", caretColor: "var(--stgm-foreground)" },
   ".cm-line": { padding: "0" },
   ".cm-placeholder": { color: "var(--stgm-muted-foreground)" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--stgm-foreground)" },

@@ -161,8 +161,10 @@ export interface ResourceWorkbenchProps<TData = SearchResult> {
   readonly itemsLabel?: string;
   /**
    * The list's order while nothing is searched, said at the toolbar's end
-   * ("Newest first"). Only a list whose order is known gives one; a search
-   * orders by match, so it goes while the search box holds text.
+   * ("Newest first") beside the rows it orders: not while they load, when
+   * there are none, or when the list couldn't be read. Only a list whose
+   * order is known gives one; a search orders by match, so it goes while
+   * the search box holds text.
    */
   readonly orderLabel?: string;
   /**
@@ -368,7 +370,8 @@ export function ResourceWorkbench<TData = SearchResult>({
   const showEmpty =
     !collection.isLoading && !collection.error && collection.items.length === 0;
   const showContent = collection.items.length > 0;
-  const showPagination = collection.hasNextPage || collection.hasPreviousPage;
+  // A page that couldn't be read offers its own way back, so the pager goes with its rows.
+  const showPagination = (collection.hasNextPage || collection.hasPreviousPage) && !showError;
 
   // --- Selected IDs as Set for cards/list views --------------------------
   const selectedIdSet = selection.selectedIds;
@@ -407,7 +410,7 @@ export function ResourceWorkbench<TData = SearchResult>({
               modes={viewModes}
             />
           )}
-          {orderLabel !== undefined && filtersHook.query.trim() === "" && (
+          {orderLabel !== undefined && showContent && !showError && filtersHook.query.trim() === "" && (
             <span className="stg:text-xs stg:text-muted-foreground">{orderLabel}</span>
           )}
           {headerAction}
