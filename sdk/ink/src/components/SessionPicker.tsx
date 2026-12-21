@@ -1,8 +1,7 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import type { RecentActivityEntry } from "@stigmer/apis/ai/stigmer/activity/v1/io_pb";
 import { useStigmer } from "@stigmer/react-core";
-import { useFetch } from "@stigmer/react-core/internal";
 import { type PickerItem, ResourcePicker } from "./ResourcePicker.js";
 
 /** Props for {@link SessionPicker}. */
@@ -40,12 +39,33 @@ export interface SessionPickerProps {
  */
 export function SessionPicker({ initialQuery, pageSize = 50, onSelect, onCancel }: SessionPickerProps) {
   const stigmer = useStigmer();
-  const { data: entries, isLoading, error } = useFetch(
-    () => stigmer.activity.listRecentActivity({ pageSize, org: "" }).then((resp) => resp.entries),
-    [stigmer, pageSize],
-    [] as RecentActivityEntry[],
-  );
+  const [entries, setEntries] = useState<RecentActivityEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
   const [query, setQuery] = useState(initialQuery ?? "");
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    stigmer.activity
+      .listRecentActivity({ pageSize, org: "" })
+      .then((resp) => {
+        if (!cancelled) {
+          setEntries(resp.entries);
+          setIsLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err : new Error(String(err)));
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [stigmer, pageSize]);
 
   const filtered = useMemo(() => filterEntries(entries, query), [entries, query]);
   const items = useMemo<PickerItem[]>(() => filtered.map(toSessionItem), [filtered]);
