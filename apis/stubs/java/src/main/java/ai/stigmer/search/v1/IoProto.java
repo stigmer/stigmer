@@ -59,45 +59,49 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "mer.search.v1\032Fai/stigmer/commons/apires" +
       "ource/apiresourcekind/api_resource_kind." +
       "proto\032)ai/stigmer/commons/apiresource/en" +
-      "um.proto\032\033buf/validate/validate.proto\032\037g" +
-      "oogle/protobuf/timestamp.proto\"\250\002\n\rSearc" +
-      "hRequest\022d\n\005kinds\030\001 \003(\0162?.ai.stigmer.com" +
-      "mons.apiresource.apiresourcekind.ApiReso" +
-      "urceKindB\r\272H\n\222\001\007\"\005\202\001\002\020\001R\005kinds\022\036\n\005query\030" +
-      "\002 \001(\tB\010\272H\005r\003\030\364\003R\005query\022B\n\003org\030\003 \001(\tB0\272H-" +
-      "r+\030?2\'^$|^[a-z][a-z0-9-]*$|^org_[0-9a-z]" +
-      "{26}$R\003org\022$\n\tpage_size\030\007 \001(\005B\007\272H\004\032\002(\000R\010" +
-      "pageSize\022\'\n\npage_token\030\010 \001(\tB\010\272H\005r\003\030\200\010R\t" +
-      "pageToken\"\225\002\n\016SearchResponse\022<\n\007entries\030" +
-      "\001 \003(\0132\".ai.stigmer.search.v1.SearchResul" +
-      "tR\007entries\022\\\n\016counts_by_kind\030\002 \003(\01326.ai." +
-      "stigmer.search.v1.SearchResponse.CountsB" +
-      "yKindEntryR\014countsByKind\022&\n\017next_page_to" +
-      "ken\030\005 \001(\tR\rnextPageToken\032?\n\021CountsByKind" +
-      "Entry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\005R\005" +
-      "value:\0028\001\"\210\004\n\014SearchResult\022S\n\004kind\030\001 \001(\016" +
-      "2?.ai.stigmer.commons.apiresource.apires" +
-      "ourcekind.ApiResourceKindR\004kind\022\016\n\002id\030\002 " +
-      "\001(\tR\002id\022\022\n\004name\030\003 \001(\tR\004name\022\022\n\004slug\030\004 \001(" +
-      "\tR\004slug\022%\n\016qualified_slug\030\005 \001(\tR\rqualifi" +
-      "edSlug\022\020\n\003org\030\006 \001(\tR\003org\022 \n\013description\030" +
-      "\007 \001(\tR\013description\022U\n\nvisibility\030\010 \001(\01625" +
-      ".ai.stigmer.commons.apiresource.ApiResou" +
-      "rceVisibilityR\nvisibility\022\022\n\004tags\030\t \003(\tR" +
-      "\004tags\0229\n\ncreated_at\030\n \001(\0132\032.google.proto" +
-      "buf.TimestampR\tcreatedAt\0229\n\nupdated_at\030\013" +
-      " \001(\0132\032.google.protobuf.TimestampR\tupdate" +
-      "dAt\022\024\n\005score\030\014 \001(\002R\005score\022\031\n\010icon_url\030\r " +
-      "\001(\tR\007iconUrlB|B\007IoProtoP\001\242\002\003ASS\252\002\024Ai.Sti" +
-      "gmer.Search.V1\312\002\024Ai\\Stigmer\\Search\\V1\342\002 " +
-      "Ai\\Stigmer\\Search\\V1\\GPBMetadata\352\002\027Ai::S" +
-      "tigmer::Search::V1b\006proto3"
+      "um.proto\032+ai/stigmer/commons/apiresource" +
+      "/status.proto\032\033buf/validate/validate.pro" +
+      "to\032\037google/protobuf/timestamp.proto\"\250\002\n\r" +
+      "SearchRequest\022d\n\005kinds\030\001 \003(\0162?.ai.stigme" +
+      "r.commons.apiresource.apiresourcekind.Ap" +
+      "iResourceKindB\r\272H\n\222\001\007\"\005\202\001\002\020\001R\005kinds\022\036\n\005q" +
+      "uery\030\002 \001(\tB\010\272H\005r\003\030\364\003R\005query\022B\n\003org\030\003 \001(\t" +
+      "B0\272H-r+\030?2\'^$|^[a-z][a-z0-9-]*$|^org_[0-" +
+      "9a-z]{26}$R\003org\022$\n\tpage_size\030\007 \001(\005B\007\272H\004\032" +
+      "\002(\000R\010pageSize\022\'\n\npage_token\030\010 \001(\tB\010\272H\005r\003" +
+      "\030\200\010R\tpageToken\"\225\002\n\016SearchResponse\022<\n\007ent" +
+      "ries\030\001 \003(\0132\".ai.stigmer.search.v1.Search" +
+      "ResultR\007entries\022\\\n\016counts_by_kind\030\002 \003(\0132" +
+      "6.ai.stigmer.search.v1.SearchResponse.Co" +
+      "untsByKindEntryR\014countsByKind\022&\n\017next_pa" +
+      "ge_token\030\005 \001(\tR\rnextPageToken\032?\n\021CountsB" +
+      "yKindEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 " +
+      "\001(\005R\005value:\0028\001\"\336\004\n\014SearchResult\022S\n\004kind\030" +
+      "\001 \001(\0162?.ai.stigmer.commons.apiresource.a" +
+      "piresourcekind.ApiResourceKindR\004kind\022\016\n\002" +
+      "id\030\002 \001(\tR\002id\022\022\n\004name\030\003 \001(\tR\004name\022\022\n\004slug" +
+      "\030\004 \001(\tR\004slug\022%\n\016qualified_slug\030\005 \001(\tR\rqu" +
+      "alifiedSlug\022\020\n\003org\030\006 \001(\tR\003org\022 \n\013descrip" +
+      "tion\030\007 \001(\tR\013description\022U\n\nvisibility\030\010 " +
+      "\001(\01625.ai.stigmer.commons.apiresource.Api" +
+      "ResourceVisibilityR\nvisibility\022\022\n\004tags\030\t" +
+      " \003(\tR\004tags\0229\n\ncreated_at\030\n \001(\0132\032.google." +
+      "protobuf.TimestampR\tcreatedAt\0229\n\nupdated" +
+      "_at\030\013 \001(\0132\032.google.protobuf.TimestampR\tu" +
+      "pdatedAt\022\024\n\005score\030\014 \001(\002R\005score\022\031\n\010icon_u" +
+      "rl\030\r \001(\tR\007iconUrl\022T\n\ncreated_by\030\016 \001(\01325." +
+      "ai.stigmer.commons.apiresource.ApiResour" +
+      "ceAuditActorR\tcreatedByB|B\007IoProtoP\001\242\002\003A" +
+      "SS\252\002\024Ai.Stigmer.Search.V1\312\002\024Ai\\Stigmer\\S" +
+      "earch\\V1\342\002 Ai\\Stigmer\\Search\\V1\\GPBMetad" +
+      "ata\352\002\027Ai::Stigmer::Search::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKindProto.getDescriptor(),
           ai.stigmer.commons.apiresource.EnumProto.getDescriptor(),
+          ai.stigmer.commons.apiresource.StatusProto.getDescriptor(),
           build.buf.validate.ValidateProto.getDescriptor(),
           com.google.protobuf.TimestampProto.getDescriptor(),
         });
@@ -124,10 +128,11 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_search_v1_SearchResult_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_search_v1_SearchResult_descriptor,
-        new java.lang.String[] { "Kind", "Id", "Name", "Slug", "QualifiedSlug", "Org", "Description", "Visibility", "Tags", "CreatedAt", "UpdatedAt", "Score", "IconUrl", });
+        new java.lang.String[] { "Kind", "Id", "Name", "Slug", "QualifiedSlug", "Org", "Description", "Visibility", "Tags", "CreatedAt", "UpdatedAt", "Score", "IconUrl", "CreatedBy", });
     descriptor.resolveAllFeaturesImmutable();
     ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKindProto.getDescriptor();
     ai.stigmer.commons.apiresource.EnumProto.getDescriptor();
+    ai.stigmer.commons.apiresource.StatusProto.getDescriptor();
     build.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =

@@ -31,8 +31,7 @@ export const sessionSearchExtractor: SearchableExtractor = {
       metadata: session.metadata,
       summary: session.spec?.subject ?? "",
       score,
-      createdAt: session.status?.audit?.specAudit?.createdAt,
-      updatedAt: session.status?.audit?.specAudit?.updatedAt,
+      specAudit: session.status?.audit?.specAudit,
     });
   },
 

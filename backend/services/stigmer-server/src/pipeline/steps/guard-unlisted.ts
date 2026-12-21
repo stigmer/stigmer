@@ -6,6 +6,11 @@
  * refused naming those agents: an agent whose next turn is refused for a
  * dependency that is gone is the worse outcome.
  *
+ * The refusal carries the reason STILL_LISTED (an ErrorInfo detail,
+ * pipeline/errors.ts) with metadata listed_by, the referrers as
+ * "<org>/<slug>" joined by commas in the message's order, so a client
+ * links each agent without parsing the sentence; the sentence is unchanged.
+ *
  * The scan covers the target's own organization (stigmer#1956): a child
  * organization's agent that lists a parent's shared plugin or agent is
  * that organization's to fix, and naming it would tell the parent what a
@@ -22,7 +27,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 
 import type { Store } from "../../store/interface.js";
-import { failedPreconditionError, internalError } from "../errors.js";
+import { failedPreconditionError, internalError, type RefusalReason } from "../errors.js";
 import type { PipelineStep } from "../pipeline.js";
 import type { RequestContext } from "../request-context.js";
 import { EXISTING_RESOURCE_KEY } from "./load-existing.js";
@@ -57,6 +62,14 @@ export function stillListedMessage(
     .map((referrer) => `agent '${referrer}'`)
     .join(", ");
   return `${target.noun} '${slug}' is still used by ${named}; remove it from their ${target.field} first`;
+}
+
+/** The refusal's reason: the agents that list the target, as data. */
+export function stillListedReason(org: string, referrers: ReadonlyArray<string>): RefusalReason {
+  return {
+    reason: "STILL_LISTED",
+    metadata: { listed_by: [...referrers].sort().map((slug) => `${org}/${slug}`).join(",") },
+  };
 }
 
 export function newGuardUnlistedStep<Desc extends DescMessage>(
@@ -108,6 +121,7 @@ export function newGuardUnlistedStep<Desc extends DescMessage>(
       if (referrers.length > 0) {
         throw failedPreconditionError(
           stillListedMessage(target, slug, referrers),
+          stillListedReason(org, referrers),
         );
       }
     },
