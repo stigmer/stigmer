@@ -58,8 +58,8 @@ checks.
   until its verdict is current, under the third case's rules when outside.
 - **While it does not, or on a maintainer's pull request**, a stigmer pull
   request whose diff touches a security boundary below, or a file test rule 5
-  lists (`test/README.md`, "The rules every test keeps"), gets **one** round,
-  by the same procedure. In that round:
+  lists (`test/README.md`, "The rules every test keeps"), gets **one** round, by
+  the same procedure. In that round:
   - each blocking finding about security, and each blocking finding under "The
     gate itself" below, is fixed, verified and pushed, with no second review;
     the push leaves the posted verdict stale, which is expected here and asks
