@@ -122,8 +122,8 @@ function useDownloadAgentEvals(agentId: string): UseDownloadAgentEvalsReturn
 />
 
 ```tsx
-const { download, isDownloading } = useDownloadAgentEvals(agent.metadata.id);
-await download({ version: "stable", fileName: `${agent.metadata.slug}-evals.zip` });
+const { download, isDownloading } = useDownloadAgentEvals("agt_01jabc");
+await download({ version: "stable", fileName: "variance-reporter-evals.zip" });
 ```
 
 
@@ -156,7 +156,7 @@ function useDownloadEvalCase(agentId: string): UseDownloadEvalCaseReturn
 />
 
 ```tsx
-const { download } = useDownloadEvalCase(agent.metadata.id);
+const { download } = useDownloadEvalCase("agt_01jabc");
 await download("refund-within-policy");
 ```
 
@@ -190,7 +190,8 @@ function useRemoveEvalCase(agentId: string): UseRemoveEvalCaseReturn
 />
 
 ```tsx
-const { remove, isRemoving } = useRemoveEvalCase(agent.metadata.id);
+const { refetch } = useAgentEvals("agt_01jabc");
+const { remove, isRemoving } = useRemoveEvalCase("agt_01jabc");
 await remove("refund-within-policy");
 refetch();
 ```
@@ -229,7 +230,7 @@ function useUploadAgentEvals(agentId: string): UseUploadAgentEvalsReturn
 />
 
 ```tsx
-const upload = useUploadAgentEvals(agent.metadata.id);
+const upload = useUploadAgentEvals("agt_01jabc");
 // <input type="file" webkitdirectory multiple onChange={(e) => upload.fromFolderInput(e.target.files!)} />
 if (upload.phase.kind === "previewed" && !upload.phase.preview.removesCases) {
   await upload.push();
@@ -266,7 +267,7 @@ function useWriteEvalCase(agentId: string): UseWriteEvalCaseReturn
 />
 
 ```tsx
-const { write, suggestedName, isWriting } = useWriteEvalCase(agent.metadata.id);
+const { write, suggestedName, isWriting } = useWriteEvalCase("agt_01jabc");
 const { caseName } = await write({
   prompt: "Is account 4100 over budget this quarter?",
   passWhen: "names account 4100 as over budget",

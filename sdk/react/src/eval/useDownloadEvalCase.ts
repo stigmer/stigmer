@@ -68,7 +68,7 @@ export function caseArchiveOf(archive: Uint8Array, caseName: string): Uint8Array
  *
  * @example
  * ```tsx
- * const { download } = useDownloadEvalCase(agent.metadata.id);
+ * const { download } = useDownloadEvalCase("agt_01jabc");
  * await download("refund-within-policy");
  * ```
  */

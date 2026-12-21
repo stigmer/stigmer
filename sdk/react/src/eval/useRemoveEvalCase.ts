@@ -39,7 +39,8 @@ export interface UseRemoveEvalCaseReturn {
  *
  * @example
  * ```tsx
- * const { remove, isRemoving } = useRemoveEvalCase(agent.metadata.id);
+ * const { refetch } = useAgentEvals("agt_01jabc");
+ * const { remove, isRemoving } = useRemoveEvalCase("agt_01jabc");
  * await remove("refund-within-policy");
  * refetch();
  * ```

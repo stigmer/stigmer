@@ -49,8 +49,8 @@ export function evalsFileNameOf(digest: string): string {
  *
  * @example
  * ```tsx
- * const { download, isDownloading } = useDownloadAgentEvals(agent.metadata.id);
- * await download({ version: "stable", fileName: `${agent.metadata.slug}-evals.zip` });
+ * const { download, isDownloading } = useDownloadAgentEvals("agt_01jabc");
+ * await download({ version: "stable", fileName: "variance-reporter-evals.zip" });
  * ```
  */
 export function useDownloadAgentEvals(agentId: string): UseDownloadAgentEvalsReturn {

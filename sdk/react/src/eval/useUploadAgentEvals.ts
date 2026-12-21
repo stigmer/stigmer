@@ -178,7 +178,7 @@ async function prepareEvalPick(pick: LocalPick): Promise<PreparedEval> {
  *
  * @example
  * ```tsx
- * const upload = useUploadAgentEvals(agent.metadata.id);
+ * const upload = useUploadAgentEvals("agt_01jabc");
  * // <input type="file" webkitdirectory multiple onChange={(e) => upload.fromFolderInput(e.target.files!)} />
  * if (upload.phase.kind === "previewed" && !upload.phase.preview.removesCases) {
  *   await upload.push();

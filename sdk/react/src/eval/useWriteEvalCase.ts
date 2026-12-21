@@ -80,7 +80,7 @@ export function suggestWrittenCaseName(prompt: string): string {
  *
  * @example
  * ```tsx
- * const { write, suggestedName, isWriting } = useWriteEvalCase(agent.metadata.id);
+ * const { write, suggestedName, isWriting } = useWriteEvalCase("agt_01jabc");
  * const { caseName } = await write({
  *   prompt: "Is account 4100 over budget this quarter?",
  *   passWhen: "names account 4100 as over budget",
