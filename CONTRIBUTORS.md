@@ -35,3 +35,5 @@ and here once the advisory is public.
   store written by a newer version (#1835), let vendored plugins use the open
   plugin format (#3517), kept the CLI's finished turn from overwriting its hints
   (#3560), pinned the Docker Compose install to a release tag (#3551)
+- [@DarkRiddle1212](https://github.com/DarkRiddle1212) (code): let the
+  TypeScript SDK reach a local server with no key (#3920)
