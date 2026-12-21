@@ -32,7 +32,8 @@ export const organizationSearchExtractor: SearchableExtractor = {
       metadata: org.metadata,
       summary: org.spec?.description ?? "",
       score,
-      specAudit: org.status?.audit?.specAudit,
+      createdAt: org.status?.audit?.specAudit?.createdAt,
+      updatedAt: org.status?.audit?.specAudit?.updatedAt,
     });
   },
 

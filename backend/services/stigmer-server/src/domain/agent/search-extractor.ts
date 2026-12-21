@@ -32,7 +32,8 @@ export const agentSearchExtractor: SearchableExtractor = {
       metadata: agent.metadata,
       summary: agentSearchSummary(agent),
       score,
-      specAudit: agent.status?.audit?.specAudit,
+      createdAt: agent.status?.audit?.specAudit?.createdAt,
+      updatedAt: agent.status?.audit?.specAudit?.updatedAt,
       iconUrl: agent.spec?.iconUrl ?? "",
     });
   },

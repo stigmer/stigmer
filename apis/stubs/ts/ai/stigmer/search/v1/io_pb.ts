@@ -8,8 +8,6 @@ import type { ApiResourceKind } from "../../commons/apiresource/apiresourcekind/
 import { file_ai_stigmer_commons_apiresource_apiresourcekind_api_resource_kind } from "../../commons/apiresource/apiresourcekind/api_resource_kind_pb.js";
 import type { ApiResourceVisibility } from "../../commons/apiresource/enum_pb.js";
 import { file_ai_stigmer_commons_apiresource_enum } from "../../commons/apiresource/enum_pb.js";
-import type { ApiResourceAuditActor } from "../../commons/apiresource/status_pb.js";
-import { file_ai_stigmer_commons_apiresource_status } from "../../commons/apiresource/status_pb.js";
 import { file_buf_validate_validate } from "../../../../buf/validate/validate_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -19,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/search/v1/io.proto.
  */
 export const file_ai_stigmer_search_v1_io: GenFile = /*@__PURE__*/
-  fileDesc("Ch1haS9zdGlnbWVyL3NlYXJjaC92MS9pby5wcm90bxIUYWkuc3RpZ21lci5zZWFyY2gudjEigAIKDVNlYXJjaFJlcXVlc3QSXQoFa2luZHMYASADKA4yPy5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuYXBpcmVzb3VyY2VraW5kLkFwaVJlc291cmNlS2luZEINukgKkgEHIgWCAQIQARIXCgVxdWVyeRgCIAEoCUIIukgFcgMY9AMSPQoDb3JnGAMgASgJQjC6SC1yKxg/MideJHxeW2Etel1bYS16MC05LV0qJHxeb3JnX1swLTlhLXpdezI2fSQSGgoJcGFnZV9zaXplGAcgASgFQge6SAQaAigAEhwKCnBhZ2VfdG9rZW4YCCABKAlCCLpIBXIDGIAIIuMBCg5TZWFyY2hSZXNwb25zZRIzCgdlbnRyaWVzGAEgAygLMiIuYWkuc3RpZ21lci5zZWFyY2gudjEuU2VhcmNoUmVzdWx0Ek4KDmNvdW50c19ieV9raW5kGAIgAygLMjYuYWkuc3RpZ21lci5zZWFyY2gudjEuU2VhcmNoUmVzcG9uc2UuQ291bnRzQnlLaW5kRW50cnkSFwoPbmV4dF9wYWdlX3Rva2VuGAUgASgJGjMKEUNvdW50c0J5S2luZEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoBToCOAEi5AMKDFNlYXJjaFJlc3VsdBJNCgRraW5kGAEgASgOMj8uYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLmFwaXJlc291cmNla2luZC5BcGlSZXNvdXJjZUtpbmQSCgoCaWQYAiABKAkSDAoEbmFtZRgDIAEoCRIMCgRzbHVnGAQgASgJEhYKDnF1YWxpZmllZF9zbHVnGAUgASgJEgsKA29yZxgGIAEoCRITCgtkZXNjcmlwdGlvbhgHIAEoCRJJCgp2aXNpYmlsaXR5GAggASgOMjUuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlVmlzaWJpbGl0eRIMCgR0YWdzGAkgAygJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXNjb3JlGAwgASgCEhAKCGljb25fdXJsGA0gASgJEkkKCmNyZWF0ZWRfYnkYDiABKAsyNS5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuQXBpUmVzb3VyY2VBdWRpdEFjdG9yYgZwcm90bzM", [file_ai_stigmer_commons_apiresource_apiresourcekind_api_resource_kind, file_ai_stigmer_commons_apiresource_enum, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Ch1haS9zdGlnbWVyL3NlYXJjaC92MS9pby5wcm90bxIUYWkuc3RpZ21lci5zZWFyY2gudjEigAIKDVNlYXJjaFJlcXVlc3QSXQoFa2luZHMYASADKA4yPy5haS5zdGlnbWVyLmNvbW1vbnMuYXBpcmVzb3VyY2UuYXBpcmVzb3VyY2VraW5kLkFwaVJlc291cmNlS2luZEINukgKkgEHIgWCAQIQARIXCgVxdWVyeRgCIAEoCUIIukgFcgMY9AMSPQoDb3JnGAMgASgJQjC6SC1yKxg/MideJHxeW2Etel1bYS16MC05LV0qJHxeb3JnX1swLTlhLXpdezI2fSQSGgoJcGFnZV9zaXplGAcgASgFQge6SAQaAigAEhwKCnBhZ2VfdG9rZW4YCCABKAlCCLpIBXIDGIAIIuMBCg5TZWFyY2hSZXNwb25zZRIzCgdlbnRyaWVzGAEgAygLMiIuYWkuc3RpZ21lci5zZWFyY2gudjEuU2VhcmNoUmVzdWx0Ek4KDmNvdW50c19ieV9raW5kGAIgAygLMjYuYWkuc3RpZ21lci5zZWFyY2gudjEuU2VhcmNoUmVzcG9uc2UuQ291bnRzQnlLaW5kRW50cnkSFwoPbmV4dF9wYWdlX3Rva2VuGAUgASgJGjMKEUNvdW50c0J5S2luZEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoBToCOAEimQMKDFNlYXJjaFJlc3VsdBJNCgRraW5kGAEgASgOMj8uYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLmFwaXJlc291cmNla2luZC5BcGlSZXNvdXJjZUtpbmQSCgoCaWQYAiABKAkSDAoEbmFtZRgDIAEoCRIMCgRzbHVnGAQgASgJEhYKDnF1YWxpZmllZF9zbHVnGAUgASgJEgsKA29yZxgGIAEoCRITCgtkZXNjcmlwdGlvbhgHIAEoCRJJCgp2aXNpYmlsaXR5GAggASgOMjUuYWkuc3RpZ21lci5jb21tb25zLmFwaXJlc291cmNlLkFwaVJlc291cmNlVmlzaWJpbGl0eRIMCgR0YWdzGAkgAygJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXNjb3JlGAwgASgCEhAKCGljb25fdXJsGA0gASgJYgZwcm90bzM", [file_ai_stigmer_commons_apiresource_apiresourcekind_api_resource_kind, file_ai_stigmer_commons_apiresource_enum, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * SearchRequest specifies criteria for searching API resources.
@@ -298,16 +296,6 @@ export type SearchResult = Message<"ai.stigmer.search.v1.SearchResult"> & {
    * @generated from field: string icon_url = 13;
    */
   iconUrl: string;
-
-  /**
-   * Who created the resource, so a listing can say who made it while a
-   * person searches, as it does while they browse.
-   *
-   * Unset when the resource was never stamped with a creator.
-   *
-   * @generated from field: ai.stigmer.commons.apiresource.ApiResourceAuditActor created_by = 14;
-   */
-  createdBy?: ApiResourceAuditActor;
 };
 
 /**

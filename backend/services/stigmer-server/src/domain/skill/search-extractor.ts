@@ -33,7 +33,8 @@ export const skillSearchExtractor: SearchableExtractor = {
       metadata: skill.metadata,
       summary: skill.spec?.description ?? "",
       score,
-      specAudit: skill.status?.audit?.specAudit,
+      createdAt: skill.status?.audit?.specAudit?.createdAt,
+      updatedAt: skill.status?.audit?.specAudit?.updatedAt,
     });
   },
 

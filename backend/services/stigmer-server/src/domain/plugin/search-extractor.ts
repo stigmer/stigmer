@@ -36,7 +36,8 @@ export const pluginSearchExtractor: SearchableExtractor = {
       metadata: plugin.metadata,
       summary: plugin.spec?.description ?? "",
       score,
-      specAudit: plugin.status?.audit?.specAudit,
+      createdAt: plugin.status?.audit?.specAudit?.createdAt,
+      updatedAt: plugin.status?.audit?.specAudit?.updatedAt,
     });
   },
 

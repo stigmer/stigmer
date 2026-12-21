@@ -296,12 +296,7 @@ type SearchResult struct {
 	// Empty for resource types that don't support icons (e.g., skills).
 	//
 	// Must be a publicly accessible URL (SVG, PNG, or JPEG).
-	IconUrl string `protobuf:"bytes,13,opt,name=icon_url,json=iconUrl,proto3" json:"icon_url,omitempty"`
-	// Who created the resource, so a listing can say who made it while a
-	// person searches, as it does while they browse.
-	//
-	// Unset when the resource was never stamped with a creator.
-	CreatedBy     *apiresource.ApiResourceAuditActor `protobuf:"bytes,14,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	IconUrl       string `protobuf:"bytes,13,opt,name=icon_url,json=iconUrl,proto3" json:"icon_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -427,18 +422,11 @@ func (x *SearchResult) GetIconUrl() string {
 	return ""
 }
 
-func (x *SearchResult) GetCreatedBy() *apiresource.ApiResourceAuditActor {
-	if x != nil {
-		return x.CreatedBy
-	}
-	return nil
-}
-
 var File_ai_stigmer_search_v1_io_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_search_v1_io_proto_rawDesc = "" +
 	"\n" +
-	"\x1dai/stigmer/search/v1/io.proto\x12\x14ai.stigmer.search.v1\x1aFai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind.proto\x1a)ai/stigmer/commons/apiresource/enum.proto\x1a+ai/stigmer/commons/apiresource/status.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa8\x02\n" +
+	"\x1dai/stigmer/search/v1/io.proto\x12\x14ai.stigmer.search.v1\x1aFai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind.proto\x1a)ai/stigmer/commons/apiresource/enum.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa8\x02\n" +
 	"\rSearchRequest\x12d\n" +
 	"\x05kinds\x18\x01 \x03(\x0e2?.ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKindB\r\xbaH\n" +
 	"\x92\x01\a\"\x05\x82\x01\x02\x10\x01R\x05kinds\x12\x1e\n" +
@@ -453,7 +441,7 @@ const file_ai_stigmer_search_v1_io_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x05 \x01(\tR\rnextPageToken\x1a?\n" +
 	"\x11CountsByKindEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"\xde\x04\n" +
+	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"\x88\x04\n" +
 	"\fSearchResult\x12S\n" +
 	"\x04kind\x18\x01 \x01(\x0e2?.ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKindR\x04kind\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
@@ -472,9 +460,7 @@ const file_ai_stigmer_search_v1_io_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x14\n" +
 	"\x05score\x18\f \x01(\x02R\x05score\x12\x19\n" +
-	"\bicon_url\x18\r \x01(\tR\aiconUrl\x12T\n" +
-	"\n" +
-	"created_by\x18\x0e \x01(\v25.ai.stigmer.commons.apiresource.ApiResourceAuditActorR\tcreatedByB\xde\x01\n" +
+	"\bicon_url\x18\r \x01(\tR\aiconUrlB\xde\x01\n" +
 	"\x18com.ai.stigmer.search.v1B\aIoProtoP\x01ZFgithub.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/search/v1;searchv1\xa2\x02\x03ASS\xaa\x02\x14Ai.Stigmer.Search.V1\xca\x02\x14Ai\\Stigmer\\Search\\V1\xe2\x02 Ai\\Stigmer\\Search\\V1\\GPBMetadata\xea\x02\x17Ai::Stigmer::Search::V1b\x06proto3"
 
 var (
@@ -491,14 +477,13 @@ func file_ai_stigmer_search_v1_io_proto_rawDescGZIP() []byte {
 
 var file_ai_stigmer_search_v1_io_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_ai_stigmer_search_v1_io_proto_goTypes = []any{
-	(*SearchRequest)(nil),                     // 0: ai.stigmer.search.v1.SearchRequest
-	(*SearchResponse)(nil),                    // 1: ai.stigmer.search.v1.SearchResponse
-	(*SearchResult)(nil),                      // 2: ai.stigmer.search.v1.SearchResult
-	nil,                                       // 3: ai.stigmer.search.v1.SearchResponse.CountsByKindEntry
-	(apiresourcekind.ApiResourceKind)(0),      // 4: ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKind
-	(apiresource.ApiResourceVisibility)(0),    // 5: ai.stigmer.commons.apiresource.ApiResourceVisibility
-	(*timestamppb.Timestamp)(nil),             // 6: google.protobuf.Timestamp
-	(*apiresource.ApiResourceAuditActor)(nil), // 7: ai.stigmer.commons.apiresource.ApiResourceAuditActor
+	(*SearchRequest)(nil),                  // 0: ai.stigmer.search.v1.SearchRequest
+	(*SearchResponse)(nil),                 // 1: ai.stigmer.search.v1.SearchResponse
+	(*SearchResult)(nil),                   // 2: ai.stigmer.search.v1.SearchResult
+	nil,                                    // 3: ai.stigmer.search.v1.SearchResponse.CountsByKindEntry
+	(apiresourcekind.ApiResourceKind)(0),   // 4: ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKind
+	(apiresource.ApiResourceVisibility)(0), // 5: ai.stigmer.commons.apiresource.ApiResourceVisibility
+	(*timestamppb.Timestamp)(nil),          // 6: google.protobuf.Timestamp
 }
 var file_ai_stigmer_search_v1_io_proto_depIdxs = []int32{
 	4, // 0: ai.stigmer.search.v1.SearchRequest.kinds:type_name -> ai.stigmer.commons.apiresource.apiresourcekind.ApiResourceKind
@@ -508,12 +493,11 @@ var file_ai_stigmer_search_v1_io_proto_depIdxs = []int32{
 	5, // 4: ai.stigmer.search.v1.SearchResult.visibility:type_name -> ai.stigmer.commons.apiresource.ApiResourceVisibility
 	6, // 5: ai.stigmer.search.v1.SearchResult.created_at:type_name -> google.protobuf.Timestamp
 	6, // 6: ai.stigmer.search.v1.SearchResult.updated_at:type_name -> google.protobuf.Timestamp
-	7, // 7: ai.stigmer.search.v1.SearchResult.created_by:type_name -> ai.stigmer.commons.apiresource.ApiResourceAuditActor
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_ai_stigmer_search_v1_io_proto_init() }

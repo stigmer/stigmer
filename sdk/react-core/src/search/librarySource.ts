@@ -14,7 +14,7 @@
  * Proven by __tests__/librarySource.test.ts.
  */
 import { create } from "@bufbuild/protobuf";
-import { TimestampSchema } from "@bufbuild/protobuf/wkt";
+import { type Timestamp, TimestampSchema } from "@bufbuild/protobuf/wkt";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ListAgentsRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/io_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -23,7 +23,6 @@ import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
 import { ListSkillsRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { ApiResourceMetadata } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
-import type { ApiResourceAuditInfo } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { type SearchResult, SearchResultSchema } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import type { Stigmer } from "@stigmer/client";
 import type { WorkbenchListFn, WorkbenchPage, WorkbenchPageRequest } from "../resource-workbench/workbench-page.js";
@@ -108,7 +107,7 @@ function row(
   kind: LibraryKind,
   metadata: ApiResourceMetadata | undefined,
   summary: string,
-  audit: ApiResourceAuditInfo | undefined,
+  audit: { readonly createdAt?: Timestamp; readonly updatedAt?: Timestamp } | undefined,
   iconUrl: string,
 ): SearchResult[] {
   if (metadata === undefined) return [];
@@ -127,7 +126,6 @@ function row(
       iconUrl,
       createdAt: audit?.createdAt ?? create(TimestampSchema),
       updatedAt: audit?.updatedAt ?? create(TimestampSchema),
-      createdBy: audit?.createdBy,
     }),
   ];
 }

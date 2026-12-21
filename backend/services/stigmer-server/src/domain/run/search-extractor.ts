@@ -37,7 +37,8 @@ export const agentExecutionSearchExtractor: SearchableExtractor = {
       // The description is "" here — NOT getSearchSummary.
       summary: "",
       score,
-      specAudit: execution.status?.audit?.specAudit,
+      createdAt: execution.status?.audit?.specAudit?.createdAt,
+      updatedAt: execution.status?.audit?.specAudit?.updatedAt,
     });
   },
 
