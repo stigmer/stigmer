@@ -92,6 +92,7 @@ Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Servi
 
 | Method | Fills |
 |---|---|
+| EvalCommandController.addCase | agent.org |
 | EvalCommandController.createArtifactUploadUrl | agent.org |
 | EvalCommandController.push | agent.org |
 | EvalCommandController.removeCase | agent.org |
