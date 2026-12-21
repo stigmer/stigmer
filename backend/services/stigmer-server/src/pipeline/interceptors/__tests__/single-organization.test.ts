@@ -3,12 +3,14 @@
  *
  *   - `fillRuleFor` reads one path per method from the contract: a
  *     top-level `org`; a vault entry write's `vault.org`; `metadata.org`
- *     for a kind scoped to an organization or a parent; nothing for the
- *     Organization service or a kind that belongs to no organization;
+ *     for a kind scoped to an organization or a parent; a top-level
+ *     reference's `org` when the reference names such a kind (an agent's
+ *     evals reached through `agent`); nothing for the Organization service
+ *     or a kind that belongs to no organization;
  *   - the holder settles once;
  *   - over the real interceptor chain, a unary request with an empty org
  *     reaches protovalidate and the handler filled (a vault entry write's
- *     target too), an explicit org and a request with nothing to fill pass
+ *     target and an eval request's agent reference too), an explicit org and a request with nothing to fill pass
  *     untouched (the caller's message is
  *     never mutated), and a holder with no organization fills nothing.
  */
@@ -20,6 +22,9 @@ import { describe, expect, it } from "vitest";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
+import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { RunCommandController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/command_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
 import { IdentityAccountCommandController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/command_pb";
@@ -88,6 +93,16 @@ describe("fillRuleFor — one path per method, from the contract", () => {
       { path: "org" },
     ],
     [
+      "an agent's evals named through a top-level agent reference fill its org",
+      EvalCommandController.method.push,
+      { path: "agent.org" },
+    ],
+    [
+      "a read of an agent's evals fills its agent reference's org too",
+      EvalQueryController.method.getByAgent,
+      { path: "agent.org" },
+    ],
+    [
       "an owner-only kind's metadata is never filled",
       IdentityAccountCommandController.method.create,
       { path: undefined, notFilled: "kind belongs to no organization" },
@@ -148,6 +163,12 @@ function harness(organization: SingleOrganization) {
           return {};
         },
       });
+      router.service(EvalCommandController, {
+        removeCase: (request) => {
+          seen.push(request);
+          return create(EvalSchema, { metadata: { org: request.agent?.org ?? "" } });
+        },
+      });
       router.service(VaultCommandController, {
         setSecrets: (request) => {
           seen.push(request);
@@ -178,6 +199,7 @@ function harness(organization: SingleOrganization) {
     agents: createClient(AgentCommandController, transport),
     search: createClient(SearchService, transport),
     vaults: createClient(VaultCommandController, transport),
+    evals: createClient(EvalCommandController, transport),
     seen,
     passedOn,
   };
@@ -209,6 +231,25 @@ describe("the fill over the interceptor chain", () => {
     });
     expect(saved.metadata?.org).toBe("stigmer");
     expect(seen).toMatchObject([{ vault: { org: "stigmer" } }]);
+  });
+
+  it("an empty org in an eval request's agent reference reaches validation and the handler filled", async () => {
+    const { evals, seen } = harness(holding("stigmer"));
+    const changed = await evals.removeCase({
+      agent: { slug: "variance-reporter" },
+      caseName: "late-invoice",
+    });
+    expect(changed.metadata?.org).toBe("stigmer");
+    expect(seen).toMatchObject([{ agent: { org: "stigmer", slug: "variance-reporter" } }]);
+  });
+
+  it("an explicit org in an agent reference is never touched", async () => {
+    const { evals, seen } = harness(holding("stigmer"));
+    await evals.removeCase({
+      agent: { org: "elsewhere", slug: "variance-reporter" },
+      caseName: "late-invoice",
+    });
+    expect(seen).toMatchObject([{ agent: { org: "elsewhere" } }]);
   });
 
   it("an explicit org is never touched", async () => {

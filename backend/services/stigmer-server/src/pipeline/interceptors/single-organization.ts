@@ -22,13 +22,18 @@
  *   3. otherwise `metadata.org`, when the input carries an
  *      ApiResourceMetadata and its service's `api_resource_kind` is
  *      scoped to an organization (`ORGANIZATION`, or `PARENT`: an
- *      execution's organization is its session's).
+ *      execution's organization is its session's);
+ *   4. otherwise `<field>.org`, when the input has exactly one top-level
+ *      ApiResourceReference whose `reference_kind` is scoped to an
+ *      organization: an agent's evals are reached through the agent they
+ *      belong to (`agent`), and the reference carries the organization.
  *
  * Never filled: the Organization service (an organization's own
  * `metadata.org` stays empty), the kinds that belong to no organization
  * (`OWNER_ONLY` and `NONE` scope: accounts, API keys, platform, plans,
- * licences), nested messages other than a VaultTarget (a
- * spec reference follows `metadata.org` through NormalizeReferences), and
+ * licences), nested messages other than a VaultTarget or a top-level
+ * reference (a spec reference follows `metadata.org` through
+ * NormalizeReferences), and
  * streams (the interceptor reads unary requests only; a stream that takes
  * an organization is sent one). The per-method inventory is
  * docs/single-organization.md, which single-organization-inventory.test.ts
@@ -55,13 +60,18 @@ import type { Interceptor } from "@connectrpc/connect";
 import { VaultTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { AuthorizationScopeType } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/authorization_config_pb";
+import { reference_kind } from "@stigmer/apis/ai/stigmer/commons/apiresource/field_options_pb";
+import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { ApiResourceMetadataSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
 import { api_resource_kind } from "@stigmer/apis/ai/stigmer/commons/apiresource/rpc_service_options_pb";
 
 import { getKindMeta } from "../apiresource-meta.js";
 
+/** A top-level reference's organization: `agent.org` for a request that reaches a resource through its agent. */
+export type ReferenceOrgPath = `${string}.org`;
+
 /** Which field of a method's input names its organization on a one-organization server. */
-export type FillPath = "org" | "vault.org" | "metadata.org" | undefined;
+export type FillPath = "org" | "vault.org" | "metadata.org" | ReferenceOrgPath | undefined;
 
 /** Why a method that takes an organization is not filled, for the inventory. */
 export type NotFilledReason =
@@ -94,7 +104,13 @@ export function fillRuleFor(method: DescMethod): FillRule {
       f.message.typeName === ApiResourceMetadataSchema.typeName,
   );
   const vault = vaultTargetField(method);
-  if (topOrg === undefined && metadata === undefined && vault === undefined) {
+  const reference = referenceField(method);
+  if (
+    topOrg === undefined &&
+    metadata === undefined &&
+    vault === undefined &&
+    reference === undefined
+  ) {
     return { path: undefined };
   }
   if (kind === ApiResourceKind.organization) {
@@ -111,10 +127,29 @@ export function fillRuleFor(method: DescMethod): FillRule {
   if (vault !== undefined) {
     return { path: "vault.org" };
   }
-  if (kind !== undefined && isOrganizationScoped(kind)) {
+  if (metadata !== undefined && kind !== undefined && isOrganizationScoped(kind)) {
     return { path: "metadata.org" };
   }
+  if (metadata === undefined && reference !== undefined) {
+    return { path: `${reference.name}.org` };
+  }
   return { path: undefined, notFilled: "kind belongs to no organization" };
+}
+
+/**
+ * The input's one top-level ApiResourceReference that names a kind scoped
+ * to an organization, read from its `reference_kind`; undefined when there
+ * is none, or more than one (which organization would be ambiguous).
+ */
+function referenceField(method: DescMethod): DescField | undefined {
+  const references = method.input.fields.filter(
+    (f) =>
+      f.fieldKind === "message" &&
+      f.message.typeName === ApiResourceReferenceSchema.typeName &&
+      hasOption(f, reference_kind) &&
+      isOrganizationScoped(getOption(f, reference_kind)),
+  );
+  return references.length === 1 ? references[0] : undefined;
 }
 
 /** The input's `vault` field when it is a VaultTarget, whose `org` names the organization. */
@@ -171,7 +206,7 @@ export function newSingleOrganizationHolder(): SingleOrganizationHolder {
   };
 }
 
-/** The resolved fill for one method: the string field to set, reached through `metadata` or `vault` when the path says so. */
+/** The resolved fill for one method: the string field to set, reached through `metadata`, `vault` or a reference when the path says so. */
 interface ResolvedFill {
   readonly field: DescField;
   readonly via: DescField | undefined;
@@ -199,10 +234,19 @@ function resolveFill(method: DescMethod): ResolvedFill | undefined {
       ? undefined
       : { field, via };
   }
+  if (path !== undefined) {
+    const via = referenceField(method);
+    const field = ApiResourceReferenceSchema.fields.find(
+      (f) => f.name === ORG_FIELD,
+    );
+    return via === undefined || field === undefined
+      ? undefined
+      : { field, via };
+  }
   return undefined;
 }
 
-/** The message that holds the org field, or undefined when `metadata` or `vault` is unset (protovalidate refuses that request on its own). */
+/** The message that holds the org field, or undefined when `metadata`, `vault` or the reference is unset (protovalidate refuses that request on its own). */
 function holderOf(
   root: ReflectMessage,
   fill: ResolvedFill,

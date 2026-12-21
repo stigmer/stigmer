@@ -11,8 +11,9 @@
 //     of each shape the contract has: an annotated create (agent, session,
 //     vault), a push (plugin), a reference lookup (agent
 //     getByReference), a list with a top-level org (vault list), a vault
-//     entry write whose target names no organization (setSecrets), and
-//     search;
+//     entry write whose target names no organization (setSecrets), an
+//     agent's evals pushed and read through an agent reference that names
+//     only its slug, and search;
 //   - an explicit organization is honoured: one that does not exist is still
 //     refused by name;
 //   - a kind that belongs to no organization stays that way (an API key's
@@ -40,6 +41,7 @@ import { expectGrpcCode } from "../contract/errors";
 import type { ConformanceClients } from "../harness/clients";
 import { makeAgent } from "../support/agents";
 import { makeApiKey } from "../support/apikeys";
+import { oneCaseEvalArchive } from "../support/evals";
 import { openPlugin, pluginArchive } from "../support/plugins";
 import {
   makeSharedVault,
@@ -130,6 +132,23 @@ describe.skipIf(!capabilities.singleOrganization)(
         artifact: pluginArchive(openPlugin({ name: uniqueName("tools"), version: "0.1.0" })),
       });
       expect(installed.metadata?.org).toBe(theOrganization);
+    });
+
+    it("[rpc:EvalCommandController.push] [rpc:EvalQueryController.getByAgent] an agent's evals pushed and read naming the agent by its slug alone live in the one", async () => {
+      const agent = await clients.agentCommand.create(
+        makeAgent({ org: NOBODY, name: uniqueName("reporter") }),
+      );
+      const bySlug = { org: NOBODY, slug: agent.metadata?.slug ?? "" };
+      const pushed = await clients.evalCommand.push({
+        agent: bySlug,
+        artifact: oneCaseEvalArchive("Which accounts are over budget?"),
+      });
+      expect(pushed.metadata?.org).toBe(theOrganization);
+      expect(pushed.spec?.agentId).toBe(agent.metadata?.id);
+
+      const read = await clients.evalQuery.getByAgent({ agent: bySlug });
+      expect(read.metadata?.id).toBe(pushed.metadata?.id);
+      expect(read.status?.cases.map((c) => c.caseName)).toEqual(["answers"]);
     });
 
     it("[rpc:SessionCommandController.create] a session created with no organization lives in the one", async () => {
