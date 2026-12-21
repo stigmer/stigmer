@@ -1049,7 +1049,7 @@ The changes an update makes to an agent: the fields update_mask names, taken fro
 <TypeTable
   type={{
     resource: { type: "AgentInput", description: "The agent carrying the new values, named by metadata.id.", typeDescriptionLink: "#agentinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

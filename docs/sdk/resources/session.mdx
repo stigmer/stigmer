@@ -1306,7 +1306,7 @@ The changes an update makes to a session: the fields update_mask names, taken fr
 <TypeTable
   type={{
     resource: { type: "SessionInput", description: "The session carrying the new values, named by metadata.id.", typeDescriptionLink: "#sessioninput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

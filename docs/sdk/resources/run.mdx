@@ -1460,7 +1460,7 @@ The changes an update makes to a run: the fields update_mask names, taken from r
 <TypeTable
   type={{
     resource: { type: "RunInput", description: "The run carrying the new values, named by metadata.id.", typeDescriptionLink: "#runinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 
@@ -1755,7 +1755,7 @@ RunSummary contains aggregated operational statistics for agent runs.
   type={{
     activeCount: { type: "number", description: "Number of runs currently in a non-terminal phase (PENDING, IN_PROGRESS, WAITING_FOR_APPROVAL, PAUSED)." },
     phaseCounts: { type: "Record<number, number>", description: "Run counts broken down by RunPhase enum value." },
-    avgDuration: { type: "DurationInput", description: "Mean run duration (from started_at to completed_at) for completed runs in the time window." },
+    avgDuration: { type: "Duration", description: "Mean run duration (from started_at to completed_at) for completed runs in the time window." },
     topFailingAgents: { type: "AgentFailureRankInput[]", description: "Agents with the highest failure count in the time window, ranked descending." },
   }}
 />
