@@ -42,14 +42,15 @@ type turnCase struct {
 	RunID       string            `json:"runId"`
 	Frames      []json.RawMessage `json:"frames"`
 	Expect      struct {
-		Decided        bool                `json:"decided"`
-		Phase          string              `json:"phase"`
-		Answer         string              `json:"answer"`
-		StopCause      string              `json:"stopCause"`
-		Error          string              `json:"error"`
-		Asks           []TurnAsk           `json:"asks"`
-		CustomToolUses []TurnCustomToolUse `json:"customToolUses"`
-		LastSeq        string              `json:"lastSeq"`
+		Decided          bool                `json:"decided"`
+		Phase            string              `json:"phase"`
+		Answer           string              `json:"answer"`
+		StructuredOutput map[string]any      `json:"structuredOutput"`
+		StopCause        string              `json:"stopCause"`
+		Error            string              `json:"error"`
+		Asks             []TurnAsk           `json:"asks"`
+		CustomToolUses   []TurnCustomToolUse `json:"customToolUses"`
+		LastSeq          string              `json:"lastSeq"`
 	} `json:"expect"`
 }
 
@@ -92,7 +93,8 @@ func TestTurnReaderSharedCases(t *testing.T) {
 			wantSeq, _ := strconv.ParseInt(c.Expect.LastSeq, 10, 64)
 			if got.Phase != c.Expect.Phase || got.Answer != c.Expect.Answer || got.StopCause != c.Expect.StopCause ||
 				got.Error != c.Expect.Error || got.LastSeq != wantSeq || !sameAsks(got.Asks, c.Expect.Asks) || got.RunID != c.RunID ||
-				!sameCustomToolUses(got.CustomToolUses, c.Expect.CustomToolUses) {
+				!sameCustomToolUses(got.CustomToolUses, c.Expect.CustomToolUses) ||
+				!reflect.DeepEqual(got.StructuredOutput, c.Expect.StructuredOutput) {
 				t.Fatalf("%s\n got: %+v\nwant: %+v", c.Description, got, c.Expect)
 			}
 		})
