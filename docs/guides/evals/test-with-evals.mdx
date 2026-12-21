@@ -52,8 +52,8 @@ loads is refused. The Agent's first push, or its first case saved from a
 conversation, makes its evals.
 
 Before it pushes, Stigmer reads the Agent's evals and prints what the push
-changes: "variance-reporter's evals hold 3 cases; this push holds 1: removes
-rent-variance, late-invoice; adds missing-ledger". A push that would remove
+changes: "variance-reporter's evals hold 3 cases; this push holds 2: removes
+late-invoice, rent-variance; adds missing-ledger". A push that would remove
 cases the evals hold, such as cases saved from conversations since you last
 downloaded them, is refused and names them: download the evals first to keep
 them, or pass `--force` to remove them; a removed case stays in the earlier
@@ -196,10 +196,11 @@ Each case then runs in two **arms**:
   neither the Agent nor any of its subagents loads it, and the try's run records
   what it loaded.
 
-Whose cases run: the compared plugin's when you compare one and name no other
-cases, else the ones you chose. The plugin compared may be one the Agent uses or
-one it does not use yet; comparing one it does not use also takes being able to
-see that plugin. `--ablation none` keeps a compared plugin in one arm.
+Whose cases run: the Agent's own and the compared plugin's when you compare one
+and name no other cases, else the ones you chose. The plugin compared may be one
+the Agent uses or one it does not use yet; comparing one it does not use also
+takes being able to see that plugin. `--ablation none` keeps a compared plugin
+in one arm.
 
 A try's score is the weighted share of its graders that passed. A case's score
 is the mean over its tries, three by default. `Δ` is the with-arm score minus
@@ -218,8 +219,8 @@ An eval run on a plugin runs the plugin's own cases on the built-in Assistant,
 at its installed version: the version it was installed or last updated at. Each
 case runs with the plugin and without it, on each model you name. Evaluating an
 earlier version is not supported yet; a digest after the name, the 64-character
-one `stigmer get plugin` shows, makes sure the eval runs that version, and is
-refused when the plugin is installed at another.
+one `stigmer get plugin <name> --json` shows as `status.digest`, makes sure the
+eval runs that version, and is refused when the plugin is installed at another.
 
 ```bash
 stigmer eval run --plugin thermos
