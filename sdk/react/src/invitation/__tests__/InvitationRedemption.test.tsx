@@ -5,11 +5,14 @@
  * shows why, and Try again reads it again. Its acts read in sentence case:
  * a signed-in visitor accepts; a signed-out one is sent to sign in by the
  * same words, or, when the host can open its sign-up screen (`onSignUp`),
- * is offered a new account first and sign-in second (stigmer#3204). The
- * preview and redeem hooks are stubbed.
+ * is offered a new account first and sign-in second (stigmer#3204). An
+ * invitation that ends within a month says how many days are left; one
+ * that ends later says its day, as the kit writes a day. The preview and
+ * redeem hooks are stubbed.
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InvitationSchema } from "@stigmer/apis/ai/stigmer/iam/invitation/v1/api_pb";
@@ -17,13 +20,14 @@ import { getUserMessage } from "@stigmer/client";
 
 const state = vi.hoisted(() => ({
   orgName: "Acme Robotics",
+  expiresAt: undefined as ReturnType<typeof timestampFromDate> | undefined,
   error: null as Error | null,
   refetch: (() => {}) as () => void,
 }));
 
 vi.mock("../useInvitationPreview.js", () => ({
   useInvitationPreview: () => ({
-    preview: { isValid: true, orgName: state.orgName, orgLogoUrl: "", role: 0 },
+    preview: { isValid: true, orgName: state.orgName, orgLogoUrl: "", role: 0, expiresAt: state.expiresAt },
     isLoading: false,
     error: state.error,
     refetch: state.refetch,
@@ -44,6 +48,7 @@ import { InvitationRedemption } from "../InvitationRedemption";
 afterEach(() => {
   cleanup();
   state.orgName = "Acme Robotics";
+  state.expiresAt = undefined;
   state.error = null;
   state.refetch = () => {};
 });
@@ -62,6 +67,20 @@ describe("InvitationRedemption names the organization from org_name", () => {
     expect(screen.getByRole("heading", { name: "Join the organization" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /accept invitation/i }));
     expect(await screen.findByText(/joined the organization/)).toBeTruthy();
+  });
+});
+
+describe("InvitationRedemption says when the invitation ends", () => {
+  it("in days within a month, and by its day after that", () => {
+    state.expiresAt = timestampFromDate(new Date(Date.now() + 10 * 86_400_000 - 60_000));
+    const { unmount } = render(<InvitationRedemption token="tok_1" isAuthenticated />);
+    expect(screen.getByText("Expires in 10 days")).toBeTruthy();
+    unmount();
+
+    const later = new Date(Date.now() + 90 * 86_400_000);
+    state.expiresAt = timestampFromDate(later);
+    render(<InvitationRedemption token="tok_1" isAuthenticated />);
+    expect(screen.getByText(`Expires ${later.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`)).toBeTruthy();
   });
 });
 
