@@ -102,6 +102,18 @@
  * posts); nothing can see who wrote the judgment, since every verdict is posted
  * from a maintainer's account.
  *
+ * Whether the state must be `current` follows from who opened the pull
+ * request. One opened by an account with write access merges on its other
+ * checks: its author can already merge, so the check would hold back only the
+ * maintainers it is meant to protect against outsiders, and the brief says
+ * when such a pull request still gets a round. One opened by anyone else, a
+ * bot included, needs a current verdict: GitHub lets a maintainer merge any
+ * pull request, and this is what stops one merging an outside change that
+ * nobody read. `readReview` says so as `required`, beside a state that stays
+ * what the verdicts say, and `--status` exits 0 for a current verdict or one
+ * not required. A failed permission lookup throws, so it never reads as not
+ * required.
+ *
  * A verdict says what a reading found. `--settle` says what was done about a
  * finding no later reading will answer: a minor one fixed, one filed as an
  * issue, a round fixed where the brief asks for no second review. It answers in
@@ -143,9 +155,10 @@
  * answered last, opens again one a fix-check left open, and withdraws the
  * requests the newest verdict leaves nothing of.
  *
- * Exit: 0 current (for --status) or done (for --write and --settle); 1 not
- * current, the input was refused, or a step after the posting failed (the
- * lines say which); 2 the script could not judge (a usage, git or gh error).
+ * Exit: 0 current or not required (for --status) or done (for --write and
+ * --settle); 1 a required verdict not current, the input was refused, or a
+ * step after the posting failed (the lines say which); 2 the script could not
+ * judge (a usage, git or gh error).
  */
 
 import { execFileSync } from "node:child_process";
@@ -604,7 +617,28 @@ export function readReview({ repo, number, dir, expectHead }, lookups = {}) {
   }
   const digest = digestOf(pr, { repo, dir }, look);
   const reviews = look.reviews(repo, number);
-  return { ...reviewState({ reviews, digest, trusted: trustIn(repo, look) }), head: pr.headRefOid, digest, number: pr.number };
+  const trusted = trustIn(repo, look);
+  const state = reviewState({ reviews, digest, trusted });
+  const author = pr.author?.login;
+  return { ...state, required: reviewRequired(pr.author, trusted), author, head: pr.headRefOid, digest, number: pr.number };
+}
+
+/** Whether a pull request by this author needs a current verdict to merge: yes, unless a person with write access opened it (the header says why). */
+function reviewRequired(author, trusted) {
+  if (!author?.login || author.is_bot) return true;
+  return !trusted(author.login);
+}
+
+/** What `--status` prints: the state, and why it does not hold the merge when no verdict is required. */
+export function statusLine({ repo, number }, result) {
+  const line = `review-verdict: ${repo}#${number} at ${result.head.slice(0, 10)}: ${result.state}: ${result.reason}`;
+  if (result.required || result.state === "current") return line;
+  return `${line}; no review is required to merge: ${result.author} has write access`;
+}
+
+/** `--status`'s exit: 0 when the merge may go ahead on this check, 1 when it waits for a verdict. */
+export function statusExit(result) {
+  return result.state === "current" || result.required === false ? 0 : 1;
 }
 
 // ─── The check ──────────────────────────────────────────────────────────
@@ -977,8 +1011,8 @@ function main(argv) {
   if (opts.mode === "status") {
     const result = readReview(opts);
     if (opts.json) console.log(JSON.stringify(result, null, 2));
-    else console.log(`review-verdict: ${opts.repo}#${opts.number} at ${result.head.slice(0, 10)}: ${result.state}: ${result.reason}`);
-    return result.state === "current" ? 0 : 1;
+    else console.log(statusLine(opts, result));
+    return statusExit(result);
   }
   const { exit, lines } = opts.mode === "write"
     ? postVerdict({ ...opts, output: readJson(opts.verdictFile), words: opts.wordsFile && readFileSync(opts.wordsFile, "utf8") })

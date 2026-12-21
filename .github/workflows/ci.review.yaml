@@ -1,7 +1,7 @@
 # =============================================================================
-# Review verdict: a pull request merges only after a reviewer that did not
-# write it approved exactly this change, or a fix-check found every finding
-# of that review fixed in it
+# Review verdict: a pull request from outside the maintainers merges only
+# after a reviewer that did not write it approved exactly this change, or a
+# fix-check found every finding of that review fixed in it
 # =============================================================================
 # Runs scripts/review-verdict.mjs, which reads the verdicts that accounts with
 # write access posted as GitHub reviews on the pull request (the newest full
@@ -11,7 +11,10 @@
 # the integrity tool's grammar reads, `Coverage-drop:` among them). A push
 # that changes the change, or a declaration added or reworded, turns it red
 # until a fix-check reads the push; merging `main` into the branch without
-# touching the change does not. The procedure is
+# touching the change does not. Only a pull request whose author lacks write
+# access, a bot's included, needs that verdict; one a maintainer opened passes
+# with its state printed, since its author can merge it anyway (the script's
+# header). The procedure is
 # `.agents/skills/review-pull-request/SKILL.md`, and the script's header has
 # the rules. `Review verdict` is a required check on
 # `main`, beside `Gate` (ci.gate.yaml) and `Test integrity`

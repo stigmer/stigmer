@@ -27,13 +27,13 @@ review (`approve` or `changes-needed`) or a fix-check (`resolved`, `unresolved`
 or `needs-review`), bound to the change and the body's declarations by one
 hidden line. The script's header has the rules, the chain of verdicts and what
 GitHub shows for each among them. The `Review verdict` check (`ci.review.yaml`)
-requires a current verdict, an `approve` or a `resolved` fix-check after it,
-while `main`'s ruleset requires that check; a repository without that check can
-hold its merges to the same verdict by importing `readReview` from a copy of the
-script. The copy needs `scripts/review-posting.mjs` and
-`scripts/test-integrity.mjs` beside it, at the same commit: the verdict imports
-the declaration grammar from the second, so a verdict binds exactly the
-declarations the integrity check reads.
+requires a current verdict, an `approve` or a `resolved` fix-check after it, of
+an author without write access, while `main`'s ruleset requires that check; a
+repository without that check can hold its merges to the same verdict by
+importing `readReview` from a copy of the script. The copy needs
+`scripts/review-posting.mjs` and `scripts/test-integrity.mjs` beside it, at the
+same commit: the verdict imports the declaration grammar from the second, so a
+verdict binds exactly the declarations the integrity check reads.
 
 The session that owns the pull request runs this at the end of its verification,
 so a `changes-needed` is fixed before anyone is asked to merge. Whoever arms the
@@ -53,12 +53,12 @@ gh api repos/stigmer/<repo>/rules/branches/main \
 merge queue, or arms `gh pr merge --auto --squash` and lands on its own head's
 checks.
 
-- **While `checks` lists `Review verdict`**, every pull request gets a review,
-  run by the procedure below until its verdict is current: the review's
-  `approve`, or a `resolved` fix-check after it.
-- **While it does not**, a stigmer pull request whose diff touches a security
-  boundary below, or a file test rule 5 lists (`test/README.md`, "The rules
-  every test keeps"), gets **one** round, by the same procedure. In that round:
+- **While `checks` lists `Review verdict`**, a pull request whose author has
+  no write access (a bot's included) needs a current verdict: the third case.
+- **While it does not, or on a maintainer's pull request**, a stigmer pull
+  request whose diff touches a security boundary below, or a file test rule 5
+  lists (`test/README.md`, "The rules every test keeps"), gets **one** round,
+  by the same procedure. In that round:
   - each blocking finding about security, and each blocking finding under "The
     gate itself" below, is fixed, verified and pushed, with no second review;
     the push leaves the posted verdict stale, which is expected here and asks
@@ -113,9 +113,9 @@ checks.
   - minor findings are offered, never required;
   - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
-Its first two cases depend on the ruleset alone, and the third on the author, so
-the section stays true when the ruleset changes again. A repository whose own
-guidance says otherwise follows that.
+Its cases depend on the ruleset and the author alone, so the section stays true
+when the ruleset changes again. A repository whose own guidance says otherwise
+follows that.
 
 ## Procedure
 

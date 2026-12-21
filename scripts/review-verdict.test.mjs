@@ -42,6 +42,8 @@ import {
   repoFromUrl,
   reviewState,
   settle,
+  statusExit,
+  statusLine,
   verdictProblems,
 } from "./review-verdict.mjs";
 
@@ -502,9 +504,58 @@ test("readReview refuses when the head moved during the read", () => {
 });
 
 test("readReview asks for each author's permission once", () => {
-  const { lookups, did } = world({ reviews: [by("owner", review()), by("owner", review()), by("drive-by", review()), by("passer-by", "Nice!")] });
+  const { lookups, did } = world({ author: "owner", reviews: [by("owner", review()), by("owner", review()), by("drive-by", review()), by("passer-by", "Nice!")] });
   readReview(PR, lookups);
   assert.deepEqual(did.asked, ["owner", "drive-by"]);
+});
+
+test("a pull request opened by someone without write access needs a current verdict to merge", () => {
+  const { lookups } = world({ author: "newcomer" });
+  const result = readReview(PR, lookups);
+  assert.equal(result.state, "missing");
+  assert.equal(result.required, true);
+  assert.equal(statusExit(result), 1);
+  assert.doesNotMatch(statusLine(PR, result), /no review is required/);
+});
+
+test("an outsider's pull request merges on this check only with a current verdict", () => {
+  const result = readReview(PR, world({ author: "newcomer", reviews: [by("owner", review({ reviewed: REVIEWED }))] }).lookups);
+  assert.equal(result.state, "current");
+  assert.equal(statusExit(result), 0);
+  for (const state of ["stale", "changes-needed", "invalid", "missing"]) assert.equal(statusExit({ ...result, state }), 1, state);
+  // A result that does not say, as an older copy's does not, holds the merge.
+  assert.equal(statusExit({ state: "missing", reason: "no review" }), 1);
+});
+
+test("a pull request opened by a writer merges on its other checks, and its state still says what the verdicts say", () => {
+  const changes = readReview(PR, world({ author: "partner", reviews: [by("owner", review({ reviewed: REVIEWED, verdict: "changes-needed", findings: [CRASH] }))] }).lookups);
+  assert.equal(changes.state, "changes-needed");
+  assert.equal(changes.required, false);
+  assert.equal(changes.author, "partner");
+  assert.equal(statusExit(changes), 0);
+  assert.match(statusLine(PR, changes), /changes-needed: .*; no review is required to merge: partner has write access$/);
+  const none = readReview(PR, world({ author: "partner" }).lookups);
+  assert.equal(none.state, "missing");
+  assert.equal(statusExit(none), 0);
+});
+
+test("a bot's pull request needs a current verdict, whatever access its account has", () => {
+  const { lookups, did } = world({ author: "app/dependabot", bot: true, permissions: { owner: true, "app/dependabot": true } });
+  const result = readReview(PR, lookups);
+  assert.equal(result.required, true);
+  assert.equal(statusExit(result), 1);
+  assert.deepEqual(did.asked, []);
+});
+
+test("a pull request with no author account, or a failed lookup of its author, is never read as not required", () => {
+  const { lookups } = world();
+  lookups.pullRequest = () => ({ id: "PR_7", number: 7, author: null, headRefOid: HEAD, baseRefName: "main", body: REVIEWED_BODY });
+  assert.equal(readReview(PR, lookups).required, true);
+  const failing = world({ author: "partner" }).lookups;
+  failing.canWrite = () => {
+    throw new Error("cannot read partner's permission");
+  };
+  assert.throws(() => readReview(PR, failing), /cannot read/);
 });
 
 test("a failed permission lookup is not a pass", () => {
