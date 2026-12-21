@@ -22,7 +22,10 @@
  * own modules and stand in here to capture their props.
  */
 import type { ReactNode } from "react";
+import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/spec_pb";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -56,6 +59,8 @@ const page = vi.hoisted(() => ({
   confirmAnswer: false,
   // What a confirm dialog said after its act failed: its headline and the error.
   dialogFailures: [] as Array<{ title: string | undefined; message: string }>,
+  refusals: [] as Array<{ title: string; description: string; content?: ReactNode } | null>,
+  byReference: {} as Record<string, string>,
   deleted: [] as string[],
   deleteFailure: undefined as unknown,
   toasts: [] as Array<[string, string]>,
@@ -133,7 +138,13 @@ vi.mock("../../resource-detail/useConfirmAction.js", () => ({
     confirmState: null,
     // As the real hook: an act given to the dialog runs on confirm, and a
     // failure stays in the dialog; the stand-in person then cancels.
-    confirm: async (options: { title: string; description: string; action?: () => Promise<void>; failureTitle?: string }) => {
+    confirm: async (options: {
+      title: string;
+      description: string;
+      action?: () => Promise<void>;
+      failureTitle?: string;
+      refusal?: (error: Error) => { title: string; description: string; content?: ReactNode } | null;
+    }) => {
       page.confirms.push(options);
       if (!page.confirmAnswer || !options.action) return page.confirmAnswer;
       try {
@@ -141,6 +152,7 @@ vi.mock("../../resource-detail/useConfirmAction.js", () => ({
         return true;
       } catch (error) {
         page.dialogFailures.push({ title: options.failureTitle, message: error instanceof Error ? error.message : String(error) });
+        if (options.refusal) page.refusals.push(options.refusal(error as Error));
         return false;
       }
     },
@@ -232,6 +244,11 @@ vi.mock("@stigmer/react-core", async () => {
       if (page.deleteFailure !== undefined) throw page.deleteFailure;
       page.deleted.push(id);
     },
+    getByReference: async ({ slug }: { org: string; slug: string }) => {
+      const name = page.byReference[slug];
+      if (name === undefined) throw new Error("not readable");
+      return { metadata: { name } };
+    },
   };
   return {
     ...(await vi.importActual<typeof import("@stigmer/react-core")>("@stigmer/react-core")),
@@ -271,6 +288,8 @@ beforeEach(() => {
   page.confirms.length = 0;
   page.confirmAnswer = false;
   page.dialogFailures.length = 0;
+  page.refusals.length = 0;
+  page.byReference = {};
   page.deleted.length = 0;
   page.deleteFailure = undefined;
   page.toasts.length = 0;
@@ -381,6 +400,45 @@ describe("LibraryAgentsSection delete, once asked", () => {
     await waitFor(() => expect(page.dialogFailures).toEqual([{ title: "Couldn't delete Triage.", message: "refused" }]));
     expect(page.toasts).toEqual([]);
     expect(workbench().refetchToken).toBe(before);
+  });
+});
+
+describe("LibraryAgentsSection delete, refused while other agents list it", () => {
+  it("names each agent that hands work to it, with a link, by name where it can be read and by slug where it can't", async () => {
+    page.confirmAnswer = true;
+    page.deleteFailure = new ConnectError("agent 'triage' is still used by agent 'alpha', agent 'zeta'", Code.FailedPrecondition, undefined, [
+      {
+        desc: ErrorInfoSchema,
+        value: create(ErrorInfoSchema, { reason: "STILL_LISTED", domain: "stigmer.ai", metadata: { listed_by: "org_acme/alpha,org_acme/zeta" } }),
+      },
+    ]);
+    page.byReference = { alpha: "Alpha reviewer" };
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(page.refusals).toHaveLength(1));
+    const refusal = page.refusals[0]!;
+    expect(refusal.title).toBe("Triage is still in use.");
+    expect(refusal.description).toBe(
+      "Two agents hand work to it. Open each one, remove it under Subagents, then delete it here. Nothing was deleted.",
+    );
+    cleanup();
+    render(<>{refusal.content}</>);
+    expect(screen.getByRole("link", { name: "Alpha reviewer" }).getAttribute("href")).toBe("/library/agents/acme/alpha");
+    expect(screen.getByRole("link", { name: "zeta" }).getAttribute("href")).toBe("/library/agents/acme/zeta");
+    expect(screen.getAllByRole("link", { name: "Open" })).toHaveLength(2);
+    expect(page.deleted).toEqual([]);
+  });
+
+  it("says any other refusal as a failure, with no agents named", async () => {
+    page.confirmAnswer = true;
+    page.deleteFailure = new Error("refused");
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(page.refusals).toEqual([null]));
   });
 });
 

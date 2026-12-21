@@ -798,6 +798,7 @@ export type {
   ResourceSlugFieldProps,
   ResourceActionBarProps,
   ConfirmDialogProps,
+  ConfirmRefusal,
 } from "./resource-detail/index.js";
 
 // Resource Creation — shared wizard infrastructure for multi-step creation flows
