@@ -7,6 +7,7 @@ import { ResourceActionBar } from "./ResourceActionBar.js";
 import type { ResourceDetailShellProps } from "./types.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { SectionHeadingLevelContext } from "./headingLevel.js";
+import { formatDate } from "../internal/format-date.js";
 
 /**
  * Shared layout shell for resource detail pages.
@@ -47,6 +48,7 @@ export function ResourceDetailShell({
   headerMetaExtra,
   headerBanner,
   identity,
+  notice,
   primaryAction,
   actions,
   resource,
@@ -84,6 +86,8 @@ export function ResourceDetailShell({
           className="stg:shrink-0"
         />
       </div>
+
+      {notice}
 
       {/* Tabs + content or plain content */}
       {hasTabs && activeTab && onTabChange ? (
@@ -212,12 +216,4 @@ function Dot() {
       {"\u00B7"}
     </span>
   );
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }

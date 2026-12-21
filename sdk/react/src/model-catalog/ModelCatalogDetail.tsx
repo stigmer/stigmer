@@ -22,6 +22,7 @@ import type { ModelCatalogRow } from "./useModelCatalogView.js";
 import { ZERO, formatRate, formatTokens } from "./pricing-format.js";
 import { EmptyState } from "../empty-state/EmptyState.js";
 import { providerName } from "../models/provider-name.js";
+import { formatDate } from "../internal/format-date.js";
 
 /** The four rates of a block or a step, micro-USD per million tokens. */
 interface FourRates {
@@ -78,12 +79,7 @@ const LIST_PRICE_SOURCE = /^(\S+)[ _]list[ _]price$/i;
  */
 function provenance(pricing: PricingBlock | undefined): string | null {
   const date = pricing?.effectiveAt
-    ? new Date(Number(pricing.effectiveAt.seconds) * 1000).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
+    ? formatDate(new Date(Number(pricing.effectiveAt.seconds) * 1000), { utc: true })
     : null;
   const listPrice = pricing?.source ? LIST_PRICE_SOURCE.exec(pricing.source.trim()) : null;
   if (listPrice?.[1]) {

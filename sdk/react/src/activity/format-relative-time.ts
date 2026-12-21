@@ -1,3 +1,5 @@
+import { formatTimeAgoShort } from "../internal/format-date.js";
+
 /**
  * The SDK's compact relative-time vocabulary: one deterministic "how long
  * ago" formatter so timestamps read identically everywhere (consolidated
@@ -15,26 +17,5 @@
  * order" unless the row says why it is there.
  */
 export function formatRelativeTime(date: Date, now?: Date): string {
-  const ref = now ?? new Date();
-  const deltaMs = ref.getTime() - date.getTime();
-
-  // Clock skew between writers can put a stamp slightly in the future;
-  // render it as "now" rather than a nonsense negative age.
-  if (deltaMs < 60_000) return "now";
-
-  const minutes = Math.floor(deltaMs / 60_000);
-  if (minutes < 60) return `${minutes}m`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-
-  const sameYear = date.getFullYear() === ref.getFullYear();
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  return formatTimeAgoShort(date, now);
 }

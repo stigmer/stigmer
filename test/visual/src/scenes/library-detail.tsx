@@ -70,7 +70,7 @@ export type AgentPageRead = "loading" | "failed" | "not-found";
 export function agentPageReadScene(read: AgentPageRead): Drawing {
   const answer = () => {
     if (read === "loading") return new Promise<never>(() => {});
-    if (read === "failed") throw new ConnectError("the agent store did not answer", Code.Unavailable);
+    if (read === "failed") throw new ConnectError("the agent store did not answer.", Code.Unavailable);
     throw new ConnectError("agent not found", Code.NotFound);
   };
   return {
@@ -82,7 +82,15 @@ export function agentPageReadScene(read: AgentPageRead): Drawing {
     },
     render: () =>
       column(
-        <AgentDetailView headingLevel={1} org={ORG_SLUG} slug={LEDGER_AGENT.metadata?.slug ?? ""} editable primaryAction={START_SESSION} actions={MENU} />,
+        <AgentDetailView
+          headingLevel={1}
+          org={ORG_SLUG}
+          slug={LEDGER_AGENT.metadata?.slug ?? ""}
+          editable
+          primaryAction={START_SESSION}
+          actions={MENU}
+          listHref="/library/agents"
+        />,
       ),
   };
 }

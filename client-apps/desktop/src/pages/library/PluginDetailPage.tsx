@@ -11,6 +11,7 @@ import {
   useOrgSlugForId,
   useResolveRunSession,
 } from "@stigmer/react-sdk";
+import { renderJourneyLink } from "../../journey/journey-links";
 
 /**
  * The home-route URL that opens the new-session screen for a chat with the
@@ -107,6 +108,8 @@ export default function PluginDetailPage() {
   return (
     <>
       <PluginDetailView headingLevel={1}
+        listHref="/library/plugins"
+        renderLink={renderJourneyLink}
         org={org}
         slug={slug}
         onResourceLoad={handleResourceLoad}

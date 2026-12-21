@@ -69,7 +69,9 @@ describe("AgentDetailView: the acts each person is offered", () => {
   it("CON-01 offers a reader Start session and Copy ID, and a read-only page", async () => {
     renderView("reader");
 
-    expect(await screen.findByRole("button", { name: "Start session" })).toBeTruthy();
+    // The page, not its loading outline (whose Start session is drawn disabled).
+    expect(await screen.findByText("linear")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start session" })).toBeTruthy();
     await openMenu(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByRole("menuitem", { name: "Copy ID" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Export YAML" })).toBeTruthy();
@@ -82,7 +84,9 @@ describe("AgentDetailView: the acts each person is offered", () => {
   it("CON-01 is read-only from the first frame, with no Delete, while the server has not answered", async () => {
     renderView("asking");
 
-    expect(await screen.findByRole("button", { name: "Start session" })).toBeTruthy();
+    // The page, not its loading outline (whose Start session is drawn disabled).
+    expect(await screen.findByText("linear")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start session" })).toBeTruthy();
     expect(screen.getByText("linear")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit plugins" })).toBeNull();
     await openMenu(screen.getByRole("button", { name: "More actions" }));

@@ -22,6 +22,7 @@ import { Section } from "../resource-detail/Section.js";
 import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
 import { useConfirmAction } from "../resource-detail/useConfirmAction.js";
 import { FIELD_LABEL_CLASSES, FieldError, Select, TextInput, ReadOnlyField, ReadOnlyFields } from "../internal/form/index.js";
+import { formatDate } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -676,14 +677,6 @@ function FieldInput({
       )}
     </div>
   );
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 // ---------------------------------------------------------------------------

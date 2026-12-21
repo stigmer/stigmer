@@ -21,6 +21,7 @@ import { orgRoleOf } from "./org-role.js";
 import { useServiceAccountList } from "./useServiceAccountList.js";
 import { List, ListRow } from "../internal/surface/List.js";
 import { Tag } from "../internal/surface/Tag.js";
+import { formatDate } from "../internal/format-date.js";
 
 /** Props for {@link ServiceAccountListPanel}. */
 export interface ServiceAccountListPanelProps {
@@ -118,7 +119,7 @@ export function ServiceAccountListPanel({
                 {name}
               </>
             }
-            description={createdAt ? `Created ${formatShortDate(timestampDate(createdAt))}` : undefined}
+            description={createdAt ? `Created ${formatDate(timestampDate(createdAt))}` : undefined}
             trailing={
               <Tag>{access.isLoading ? "…" : role ? iamRoleDisplayName(role.role) : "No role"}</Tag>
             }
@@ -127,12 +128,4 @@ export function ServiceAccountListPanel({
       })}
     </List>
   );
-}
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }

@@ -1,7 +1,7 @@
 {
   "screen": "G22",
   "title": "Any detail page",
-  "source": "the Library page, version 5",
+  "source": "the Agents page, version 1797852704-c883",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
@@ -13,11 +13,321 @@
           "width": "desktop"
         }
       ],
-      "words": [],
-      "buttons": [],
+      "words": [
+        {
+          "text": "Start session",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Told",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Knows",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Can use",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Works",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Needs",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Watched by",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Overview",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Where it runs",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Quality",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Versions",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "What it's told",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "The words it works from.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Instructions",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What it knows",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Know-how it reads when a task calls for it.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Skills",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What it can use",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Packages, servers, other agents and tools it may call.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Plugins",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "MCP servers",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Subagents",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Tools",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Where it works",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "The machine, the sandbox and the model a conversation starts with.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Computer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Environment",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Run defaults",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What it needs from you",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Keys and settings a run must find before it starts.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variables",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "What watches it work",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Your rules and commands, before and after it uses a tool.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Hooks",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Start session",
+          "height": 34
+        }
+      ],
       "sample": {},
-      "ruled": {},
-      "pending": {}
+      "ruled": {
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Told": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Knows": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Can use": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Works": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Needs": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Watched by": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word What it's told": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word The words it works from.": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Instructions": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word What it knows": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Know-how it reads when a task calls for it.": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Skills": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word What it can use": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Packages, servers, other agents and tools it may call.": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Plugins": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type MCP servers": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Subagents": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Tools": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Where it works": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word The machine, the sandbox and the model a conversation starts with.": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Computer": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Environment": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Run defaults": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word What it needs from you": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Keys and settings a run must find before it starts.": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word What watches it work": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "word Your rules and commands, before and after it uses a tool.": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them.",
+        "type Hooks": "When its page is redesigned: the overview's six groups (what it's told, what it knows, what it can use, where it works, what it needs from you, what watches it work), each part a row in its group, replace today's sections, and the outline draws them."
+      }
     },
     {
       "caption": "Any detail page: Didn't load",
@@ -38,7 +348,15 @@
           ]
         },
         {
-          "text": "the server did not answer in time",
+          "text": "Stigmer didn't answer: the agent store did not answer.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing about the agent changed; only this page's read failed.",
           "type": [
             14,
             20,
@@ -48,8 +366,8 @@
         {
           "text": "Try again",
           "type": [
-            14,
-            20,
+            12,
+            16,
             500
           ]
         },
@@ -73,18 +391,19 @@
       "buttons": [
         {
           "name": "Try again",
-          "height": 32
+          "height": 22
         },
         {
           "name": "Copy details",
-          "height": 28
+          "height": 22
         }
       ],
       "sample": {},
       "ruled": {
-        "word Couldn't load the agent.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word the server did not answer in time": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Stuck? Ask IT on Slack": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn."
+        "word Stuck? Ask IT on Slack": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Copy details": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
@@ -99,10 +418,10 @@
       ],
       "words": [
         {
-          "text": "This agent isn't here",
+          "text": "This agent isn't here.",
           "type": [
-            14,
-            20,
+            16,
+            24,
             600
           ]
         },
@@ -115,10 +434,18 @@
           ]
         },
         {
+          "text": "acme/ledger-reviewer",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
           "text": "Back to agents",
           "type": [
-            14,
-            20,
+            12,
+            16,
             500
           ]
         }
@@ -126,15 +453,58 @@
       "buttons": [
         {
           "name": "Back to agents",
-          "height": 32
+          "height": 22
         }
       ],
       "sample": {},
       "ruled": {
-        "word Back to agents": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "button Back to agents": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen."
+        "type This agent isn't here.": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Back to agents": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to agents": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
+    },
+    {
+      "caption": "Any detail page: Saved, but the re-read failed",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "agent-page-reread",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Saved as version 8. Couldn't show the latest version: Stigmer didn't answer. What you see is the agent before your edit.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "Try again",
+          "height": 22
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Saved as version 8. Couldn't show the latest version: Stigmer didn't answer. What you see is the agent before your edit.": "When a version's number reaches the agent's read: the line leads with the version the save made (\"Saved as version 8.\"); until then it leads \"Saved.\"."
+      }
     }
   ]
 }

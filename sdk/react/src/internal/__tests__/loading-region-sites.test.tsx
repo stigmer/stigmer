@@ -71,7 +71,7 @@ interface Site {
 const SITES: readonly Site[] = [
   {
     name: "AgentDetailView",
-    label: "Loading agent details",
+    label: "Loading the agent",
     client: { agent: { getByReference: pending } },
     ui: <AgentDetailView org="acme" slug="reviewer" />,
   },
@@ -143,7 +143,7 @@ const SITES: readonly Site[] = [
   },
   {
     name: "SkillDetailView",
-    label: "Loading skill details",
+    label: "Loading the skill",
     client: { skill: { getByReference: pending, listVersions: pending } },
     ui: <SkillDetailView org="acme" slug="triage" />,
   },

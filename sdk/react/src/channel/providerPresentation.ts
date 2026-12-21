@@ -2,6 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { ChannelInstallState } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/status_pb";
 import type { ChannelProviderId } from "./providers.js";
+import { formatDate } from "../internal/format-date.js";
 
 /**
  * Per-provider copy for the channel management surfaces.
@@ -143,12 +144,4 @@ function installStateOf(channel: Channel): ChannelInstallState {
     channel.status?.installState ??
     ChannelInstallState.channel_install_state_unspecified
   );
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }

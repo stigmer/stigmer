@@ -18,6 +18,7 @@ import { EmptyState } from "../empty-state/EmptyState.js";
 import type { EmptyStateAction } from "../empty-state/types.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
 import { List, ListRow } from "../internal/surface/List.js";
+import { formatDate } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -256,7 +257,7 @@ function ApiKeyRow({
                 <TooltipTrigger
                   render={<time dateTime={timestampDate(createdAt).toISOString()} />}
                 >
-                  {formatShortDate(timestampDate(createdAt))}
+                  {formatDate(timestampDate(createdAt))}
                 </TooltipTrigger>
                 <TooltipContent side="top">
                   {`Created ${timestampDate(createdAt).toISOString()}`}
@@ -267,7 +268,7 @@ function ApiKeyRow({
               {neverExpires
                 ? "No expiry"
                 : expiresAt
-                  ? `Expires ${formatShortDate(timestampDate(expiresAt))}`
+                  ? `Expires ${formatDate(timestampDate(expiresAt))}`
                   : "No expiry"}
             </span>
             <LastUsedLabel at={lastUsedAt} now={now} />
@@ -307,14 +308,6 @@ function describeKeyScope(
   const org = findOrgByRef(orgs, ref);
   const label = org?.metadata?.slug || org?.metadata?.name;
   return label ? `Only in ${label}` : "Limited to one organization";
-}
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { Entitlements } from "@stigmer/apis/ai/stigmer/platform/v1/entitlement_pb";
 import { LicenseTerm } from "@stigmer/apis/ai/stigmer/platform/v1/license_pb";
+import { formatDate, formatDaysFromToday } from "../internal/format-date.js";
 
 /** A term an operator can issue; the unspecified zero value is not one. */
 export type IssuableTerm = LicenseTerm.trial | LicenseTerm.paid;
@@ -32,13 +33,6 @@ export const TERM_LABELS: Readonly<Record<IssuableTerm, string>> = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * English on purpose: the phrase sits inside English copy on every surface
- * of the console, and a locale-dependent fragment ("dans 29 jours") inside
- * an English sentence reads worse than a consistent sentence.
- */
-const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 /** A term's display label, tolerating a value outside the issuable pair. */
 export function termLabel(term: LicenseTerm): string {
@@ -67,14 +61,12 @@ export function dayStartUtc(day: string): number {
   return Date.parse(`${day}T00:00:00Z`);
 }
 
-const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-
 /**
  * A UTC calendar day (`YYYY-MM-DD`) as the console writes a date everywhere
  * else: "Jun 10, 2027".
  */
 export function formatDay(day: string): string {
-  return DAY.format(new Date(dayStartUtc(day)));
+  return formatDate(new Date(dayStartUtc(day)), { utc: true });
 }
 
 /** An instant as `YYYY-MM-DD HH:MM UTC`, for tooltips. */
@@ -88,9 +80,7 @@ export function formatInstantUtc(date: Date): string {
  * people think about it ("in 12 months").
  */
 export function formatDayFromToday(day: string, now: Date): string {
-  const days = Math.round((dayStartUtc(day) - dayStartUtc(utcDay(now))) / DAY_MS);
-  if (Math.abs(days) < 60) return RELATIVE.format(days, "day");
-  return RELATIVE.format(Math.round(days / 30.44), "month");
+  return formatDaysFromToday(Math.round((dayStartUtc(day) - dayStartUtc(utcDay(now))) / DAY_MS));
 }
 
 /**
