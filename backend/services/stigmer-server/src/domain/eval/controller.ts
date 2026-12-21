@@ -188,6 +188,7 @@ import {
 } from "./push.js";
 import { listCasesBySession } from "./cases-by-session.js";
 import { evalVersionBinding } from "./versions.js";
+import { oneLine } from "./case-files.js";
 import { writeCase } from "./written-case.js";
 
 export interface EvalControllerDeps {
@@ -456,16 +457,17 @@ async function addCaseFromRun(deps: EvalControllerDeps, req: AddEvalCaseFromRunR
  * AddCase — a case written from fields (written-case.ts: the question as
  * its prompt with no tools, the PASS and FAIL lines as its rubric) added to
  * the agent's evals as a new version, as a case from a run is added
- * ({@link addBuiltCase}). A prompt or PASS line of nothing but spaces is
- * refused: the rubric would be a line to fill in, and the case would ask
- * nothing. No case source is kept: a written case comes from no
+ * ({@link addBuiltCase}). A prompt or PASS line with nothing left once
+ * written on one line (spaces and control characters only, `oneLine`, the
+ * rule the files are written by) is refused: the rubric would be a line to
+ * fill in, and the case would ask nothing. No case source is kept: a written case comes from no
  * conversation, so no conversation lists it.
  */
 async function addCase(deps: EvalControllerDeps, req: AddEvalCaseRequest, ctx: HandlerContext): Promise<Eval> {
   const caller = await validatedCaller(deps, EvalCommandController.method.addCase, req, ctx);
   refuseReservedName(req.caseName);
-  if (req.prompt.trim() === "") throw invalidArgumentError(evalCaseBlankFieldMessage("prompt"));
-  if (req.passWhen.trim() === "") throw invalidArgumentError(evalCaseBlankFieldMessage("pass_when"));
+  if (oneLine(req.prompt) === "") throw invalidArgumentError(evalCaseBlankFieldMessage("prompt"));
+  if (oneLine(req.passWhen) === "") throw invalidArgumentError(evalCaseBlankFieldMessage("pass_when"));
   const agent = await resolveEvalAgent(deps.store, req.agent);
   return addBuiltCase(deps, ctx, caller, agent, {
     build: async () => writeCase({ caseName: req.caseName, prompt: req.prompt, passWhen: req.passWhen, failWhen: req.failWhen }),
@@ -502,7 +504,10 @@ interface CaseToAdd {
  * who may not edit the evals learns nothing of what they hold), and the
  * push held to that version, so a push landing meanwhile makes the attempt
  * run again on it rather than be overwritten. A name the evals hold is
- * refused. An agent with no evals gets them, holding the case alone, held
+ * refused: a folder of that path, or a case the format's reader names so
+ * (a nested case's folder, another case's frontmatter `name`), since the
+ * reader keeps one case per name and the new one would displace or be
+ * displaced by it. An agent with no evals gets them, holding the case alone, held
  * to there being none: evals made meanwhile (another first case for the
  * same agent, written or from a run) make the attempt run again as an add
  * to them, so both cases are kept (runPushChains).
@@ -527,7 +532,8 @@ async function addBuiltCase(
     const held = new Set(suite.entries.map((entry) => entry.path));
     const built = await add.build((path) => (held.has(path) ? new TextDecoder().decode(suite.read(path)) : undefined));
     const prefix = `${built.caseName}/`;
-    if (suite.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
+    const named = readEvalFolder(suite).cases.some((evalCase) => evalCase.name === built.caseName);
+    if (named || suite.entries.some((entry) => entry.path === built.caseName || entry.path.startsWith(prefix))) {
       throw new ConnectError(evalCaseExistsMessage(built.caseName), Code.AlreadyExists);
     }
     const artifact = writeArchive([...suite.entries.map((entry) => ({ path: entry.path, bytes: suite.read(entry.path) })), ...built.files]);

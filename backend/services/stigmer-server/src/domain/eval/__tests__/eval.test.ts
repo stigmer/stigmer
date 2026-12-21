@@ -615,9 +615,29 @@ describe("Eval written cases", () => {
     await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, caseName: "mocks" }), Code.InvalidArgument, evalCaseReservedNameMessage("mocks"));
     await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, prompt: "   " }), Code.InvalidArgument, evalCaseBlankFieldMessage("prompt"));
     await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, passWhen: " " }), Code.InvalidArgument, evalCaseBlankFieldMessage("pass_when"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, passWhen: "\u0085" }), Code.InvalidArgument, evalCaseBlankFieldMessage("pass_when"));
+    await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, prompt: "\u0085\u2028" }), Code.InvalidArgument, evalCaseBlankFieldMessage("prompt"));
     await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, passWhen: "line one\nline two" }), Code.InvalidArgument);
     await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, prompt: "x".repeat(32_769) }), Code.InvalidArgument);
     expect(await versionCount(id)).toBe(1);
+  });
+
+  it("refuses a name a case answers to by the reader: a nested case's folder, another case's frontmatter name", async () => {
+    const agent = await newAgent("written-named");
+    const first = await evals.push({
+      agent: agent.ref,
+      artifact: folder({
+        "support/refund/prompt.md": "Can I return these shoes?",
+        "support/refund/graders/judge.md": JUDGE,
+        "r1/prompt.md": "---\nname: late-invoice\n---\nWhere is my invoice?",
+        "r1/graders/judge.md": JUDGE,
+      }),
+    });
+    expect(first.status?.cases.map((c) => c.caseName).sort()).toEqual(["late-invoice", "refund"]);
+    for (const caseName of ["refund", "late-invoice"]) {
+      await expectCode(evals.addCase({ agent: agent.ref, ...WRITTEN, caseName }), Code.AlreadyExists, evalCaseExistsMessage(caseName));
+    }
+    expect(await versionCount(first.metadata!.id)).toBe(1);
   });
 
   it("refuses an agent that is not there", async () => {

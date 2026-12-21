@@ -9,7 +9,8 @@
  * lazy form a picked folder takes: selected as the CLI's walk selects it
  * (the ignore files, so one folder has one digest), reading the ignore
  * files and the selected bytes only, and refusing an over-budget selection
- * before a selected byte is read.
+ * before a selected byte is read; `results/` left out before both, so an
+ * earlier run's output is neither counted nor read.
  */
 
 import { fileURLToPath } from "node:url";
@@ -153,6 +154,26 @@ describe("prepareEvalFromTree", () => {
     const outcome = await prepareEvalFromTree(tree.candidates, { respectGitignore: true, maxBytes: 1_000 });
     expect(outcome).toMatchObject({ ok: false, kind: "too-large", maxBytes: 1_000 });
     expect(tree.reads).toEqual([".gitignore"]);
+  });
+
+  it("leaves results/ out before the budget and the reads: a large earlier run's output neither refuses nor is read", async () => {
+    const withResults = { ...PICKED, "results/run-1/report.json": "x".repeat(5_000) };
+    const tree = lazyTree(withResults);
+    const outcome = await prepareEvalFromTree(tree.candidates, { respectGitignore: true, maxBytes: 1_000 });
+    if (!outcome.ok) throw new Error(`refused: ${outcome.kind}`);
+    expect(tree.reads).not.toContain("results/run-1/report.json");
+    expect(outcome.prepared.files.entries.map((entry) => entry.path)).not.toContain("results/run-1/report.json");
+
+    const bytes = new Map(Object.entries(withResults).map(([path, text]) => [path, new TextEncoder().encode(text)]));
+    const walked = selectPluginFiles(
+      [...bytes].map(([path, content]) => ({ path, size: content.length })),
+      (path) => bytes.get(path) ?? new Uint8Array(),
+      { respectGitignore: true },
+    );
+    const cli = await prepareEvalArchive(walked);
+    if (!cli.ok) throw new Error(`refused: ${cli.kind}`);
+    expect(outcome.prepared.digest).toBe(cli.prepared.digest);
+    expect(outcome.prepared.stats).toEqual(cli.prepared.stats);
   });
 
   it("refuses a picked plugin folder as a plugin, as a selected one is refused", async () => {

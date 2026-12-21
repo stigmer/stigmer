@@ -60,16 +60,35 @@ export type PrepareEvalFromTreeOutcome = PrepareEvalOutcome | Extract<SelectTree
 
 /**
  * Prepare an evals/ folder whose bytes are obtained on demand (a folder,
- * a zip or a drop picked in a browser): selected as the CLI's walk selects
+ * a zip or a drop picked in a browser): `results/` left out first, as the
+ * archive leaves it out, so an earlier run's output is neither counted
+ * against the budget nor read; the rest selected as the CLI's walk selects
  * it, an over-budget selection refused before its bytes are read, then
- * prepared as {@link prepareEvalArchive} prepares a selected folder.
+ * prepared as {@link prepareEvalArchive} prepares a selected folder. The
+ * left-out files are counted as `withoutResults` counts them, so the stats
+ * and the digest are the CLI's for the same folder.
  */
 export async function prepareEvalFromTree(
   candidates: readonly LazyCandidate[],
   options: PrepareFromTreeOptions,
 ): Promise<PrepareEvalFromTreeOutcome> {
-  const selected = await selectTreeFromCandidates(candidates, options);
-  return selected.ok ? prepareEvalArchive(selected.selection) : selected;
+  const results = candidates.filter((candidate) => isResultsPath(candidate.path));
+  const selected = await selectTreeFromCandidates(
+    results.length === 0 ? candidates : candidates.filter((candidate) => !isResultsPath(candidate.path)),
+    options,
+  );
+  if (!selected.ok) return selected;
+  if (results.length === 0) return prepareEvalArchive(selected.selection);
+  const { stats } = selected.selection;
+  return prepareEvalArchive({
+    files: selected.selection.files,
+    stats: { ...stats, filesIgnored: stats.filesIgnored + results.length, dirsSkipped: stats.dirsSkipped + 1 },
+  });
+}
+
+/** Whether a root-relative path lies under the folder's `results/`, which no archive carries. */
+function isResultsPath(path: string): boolean {
+  return path.startsWith(`${EVAL_RESULTS_DIR}/`);
 }
 
 /**
@@ -98,10 +117,9 @@ function withoutResults(selection: { readonly files: PluginFiles; readonly stats
   readonly files: PluginFiles;
   readonly stats: SelectionStats;
 } {
-  const prefix = `${EVAL_RESULTS_DIR}/`;
-  const dropped = selection.files.entries.filter((entry) => entry.path.startsWith(prefix));
+  const dropped = selection.files.entries.filter((entry) => isResultsPath(entry.path));
   if (dropped.length === 0) return selection;
-  const entries = selection.files.entries.filter((entry) => !entry.path.startsWith(prefix));
+  const entries = selection.files.entries.filter((entry) => !isResultsPath(entry.path));
   const droppedSize = dropped.reduce((total, entry) => total + entry.size, 0);
   return {
     files: { entries, read: (path) => selection.files.read(path) },
