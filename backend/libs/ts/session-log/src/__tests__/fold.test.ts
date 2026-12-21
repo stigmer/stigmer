@@ -448,6 +448,21 @@ describe("previews", () => {
     expect(log.snapshot().turns[1]!.items[0]!.id).toBe(`${R2}.root.m0`);
   });
 
+  it.each([`${R}.reply`, `${R}.root.m1-extra`])("preserves %s without consuming a resumed row", (id) => {
+    const fold = foldSession([
+      ...approvedCall(),
+      said(R, 0, "Done."),
+      ev(R, { case: "agentMessage", value: { id, content: text("Aside.") } }),
+      said(R, 1, "More."),
+    ]);
+    expect(fold.turns[0]!.items.map((item) => item.id)).toEqual([
+      `${R}.c1`,
+      `${R}.root.m1`,
+      id,
+      `${R}.root.m2`,
+    ]);
+  });
+
   it("leaves the first message's id alone after an ordinary tool call", () => {
     const fold = foldSession([use(R, "c1", "read"), result(R, "c1", "ok"), said(R, 0, "Read.")]);
     expect(fold.turns[0]!.items[1]!.id).toBe(`${R}.root.m0`);
