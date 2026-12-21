@@ -233,19 +233,47 @@ started. If the turn pauses for input, respond to it and resume the wait with
 
 ## Streaming
 
-Resources with streaming RPCs return `AsyncGenerator`:
+With the configured `stigmer` client, list the first page of a session’s events
+in sequence order. Pass the last sequence number to `streamEvents` to catch up
+on remaining events and follow new ones without repeating the events you listed.
 
 ```typescript
-for await (const event of stigmer.run.watch("run-id")) {
+const sessionId = "session-id";
+const { events } = await stigmer.session.listEvents({ sessionId, order: "asc" });
+for (const event of events) {
   console.log(event);
 }
 
-// With cancellation
-const controller = new AbortController();
-for await (const event of stigmer.run.watch("run-id", controller.signal)) {
-  if (shouldStop(event)) {
-    controller.abort();
+const afterSeq = events.at(-1)?.seq ?? 0n;
+for await (const { frame } of stigmer.session.streamEvents({ sessionId, afterSeq })) {
+  if (frame.case === "event") {
+    console.log(frame.value);
   }
+}
+```
+
+Pass an `AbortSignal` as the second argument to cancel a stream. This example
+stops listening after five seconds, even if no events arrive.
+
+```typescript
+import { StigmerError } from "@stigmer/client";
+
+const sessionId = "session-id";
+const controller = new AbortController();
+const timeout = setTimeout(() => controller.abort(), 5_000);
+
+try {
+  for await (const { frame } of stigmer.session.streamEvents({ sessionId }, controller.signal)) {
+    if (frame.case === "event") {
+      console.log(frame.value);
+    }
+  }
+} catch (error) {
+  if (!(controller.signal.aborted && error instanceof StigmerError && error.code === "cancelled")) {
+    throw error;
+  }
+} finally {
+  clearTimeout(timeout);
 }
 ```
 
