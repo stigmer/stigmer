@@ -106,16 +106,15 @@ checks.
     reads your reply and can resolve it;
   - their next push gets a fix-check. A blocking finding that push still leaves
     open becomes an issue, linked in its thread by step 6's `--settle` with
-    `--lift`, and the pull request merges on green. Three kinds are the
-    exception, and keep the pull request open until the author fixes them, since
-    merging makes the damage real at once: a finding about security, one under
-    "The gate itself", and one under "Nothing private in a public repository"
-    (both below);
+    `--lift`, and the pull request merges on green. Four kinds keep it open,
+    since merging makes them real at once: a finding about security, under "The
+    gate itself" or under "Nothing private in a public repository", until the
+    author fixes it, and one under "Open design choices", until a maintainer
+    rules (all below);
   - minor findings are offered, never required;
   - a merge runs `.agents/skills/credit-a-contributor/SKILL.md`.
 
-Its cases depend on the ruleset and the author alone, so the section stays true
-when the ruleset changes again; a repository's own guidance can say otherwise.
+A repository's own guidance can say otherwise.
 
 ## Procedure
 
@@ -338,6 +337,7 @@ real costs the author a fix. Be complete, and be right.
   the body that names a private planning record, its folder or its task,
   decision, ruling or milestone ids is a blocking finding. A maintainer reads
   the reason in its own words, a PR or issue number, a SHA or a file.
+- **Open design choices:** [references/choices.md](references/choices.md).
 
 **Hunt the class.** When a finding is one instance of a weakness (a scanner a
 new shape slips past, an input shape a parser misses, one edge of a rule), look
