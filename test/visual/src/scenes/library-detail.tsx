@@ -82,7 +82,15 @@ export function agentPageReadScene(read: AgentPageRead): Drawing {
     },
     render: () =>
       column(
-        <AgentDetailView headingLevel={1} org={ORG_SLUG} slug={LEDGER_AGENT.metadata?.slug ?? ""} editable primaryAction={START_SESSION} actions={MENU} />,
+        <AgentDetailView
+          headingLevel={1}
+          org={ORG_SLUG}
+          slug={LEDGER_AGENT.metadata?.slug ?? ""}
+          editable
+          primaryAction={START_SESSION}
+          actions={MENU}
+          listHref="/library/agents"
+        />,
       ),
   };
 }

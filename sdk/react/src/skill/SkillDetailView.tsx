@@ -13,8 +13,6 @@ import { SkillState } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/status_pb"
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { useSkill } from "./useSkill.js";
 import { SkillFileBrowser } from "./SkillFileBrowser.js";
-import { EmptyState } from "../empty-state/EmptyState.js";
-import { ErrorMessage } from "../error/ErrorMessage.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -32,11 +30,18 @@ import { useSkillVersions } from "./useSkillVersions.js";
 import { useCanCreateSkill } from "./useCanCreateSkill.js";
 import { VersionTimeline } from "../version-history/VersionTimeline.js";
 import { SkillDiffDialog, type SkillDiffDialogState } from "./SkillDiffDialog.js";
-import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
+import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
+import type { RenderLink } from "../button/LinkButton.js";
 
 const CONTENT_TAB: TabItem = { id: "content", label: "Content" };
 const VERSIONS_TAB: TabItem = { id: "versions", label: "Versions" };
+
+const SKILL_NOUN: DetailNoun = { one: "skill", many: "skills" };
+/** The page's tabs, as the outline draws them while it loads. */
+const SKILL_OUTLINE_TABS = [CONTENT_TAB, VERSIONS_TAB].map((tab) => tab.label);
+/** The first tab's sections, in its order. */
+const SKILL_OUTLINE_SECTIONS = ["Description", "Skill Content"];
 
 /** Props for {@link SkillDetailView}. */
 export interface SkillDetailViewProps {
@@ -134,6 +139,14 @@ export interface SkillDetailViewProps {
    */
   readonly headingLevel?: 1 | 2;
   /** Additional CSS classes for the root container. */
+  /**
+   * Where the host lists skills (the console passes `/library/skills`), for
+   * the not-here page's "Back to skills". Absent, that page offers no way
+   * back of its own.
+   */
+  readonly listHref?: string;
+  /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   readonly className?: string;
 }
 
@@ -180,6 +193,8 @@ export function SkillDetailView({
   onUploadNewVersion,
   editable: editableProp = false,
   onResourceUpdated,
+  listHref,
+  renderLink,
   className,
   headingLevel,
 }: SkillDetailViewProps) {
@@ -281,10 +296,18 @@ export function SkillDetailView({
       : undefined,
   });
 
-  if (isLoading) return <LoadingSkeleton className={className} />;
-  if (error)
-    return <ErrorMessage error={error} retry={refetch} className={className} />;
-  if (!skill) return <NotFoundState className={className} />;
+  if (skill === null)
+    return (
+      <DetailUnread
+        noun={SKILL_NOUN}
+        isLoading={isLoading}
+        error={error}
+        retry={refetch}
+        outline={{ tabs: SKILL_OUTLINE_TABS, sections: SKILL_OUTLINE_SECTIONS, primaryActionLabel: headerPrimary?.label }}
+        notHere={{ icon: <SkillIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
+        className={className}
+      />
+    );
 
   const meta = skill.metadata;
   const spec = skill.spec;
@@ -354,6 +377,7 @@ export function SkillDetailView({
         tabs={effectiveTabs}
         activeTab={effectiveTabs ? effectiveActiveTab : undefined}
         onTabChange={effectiveTabs ? effectiveOnTabChange : undefined}
+        notice={error !== null ? <DetailRereadNotice noun={SKILL_NOUN} error={error} retry={refetch} /> : undefined}
         tabsAriaLabel="Skill detail sections"
         className={className}
       >
@@ -647,54 +671,6 @@ function SkillSection({
     <Section title={title} headerActions={trailing} flush>
       {children}
     </Section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Non-happy states
-// ---------------------------------------------------------------------------
-
-function LoadingSkeleton({ className }: { readonly className?: string }) {
-  return (
-    <LoadingRegion
-      className={cn("stg:flex stg:flex-col stg:gap-6", className)}
-      label="Loading skill details"
-    >
-      <div className="stg:flex stg:items-start stg:gap-3">
-        <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
-          <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-4 stg:w-full stg:max-w-md stg:animate-pulse stg:rounded stg:bg-muted" />
-        </div>
-      </div>
-      <div className="stg:flex stg:flex-col stg:gap-2">
-        <div className="stg:h-3 stg:w-28 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div
-          className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"
-          style={{ height: "240px" }}
-        />
-      </div>
-      <div className="stg:flex stg:flex-col stg:gap-2">
-        <div className="stg:h-3 stg:w-20 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div
-          className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"
-          style={{ height: "64px" }}
-        />
-      </div>
-    </LoadingRegion>
-  );
-}
-
-function NotFoundState({ className }: { readonly className?: string }) {
-  return (
-    <EmptyState
-      variant="first-use"
-      icon={<SkillIcon />}
-      title="This skill isn't here"
-      description="It may have been deleted, or it belongs to an organization you're not in."
-      className={className}
-    />
   );
 }
 

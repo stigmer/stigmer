@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { Environment } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
 import { EnvironmentDetailView, useBreadcrumbOverride } from "@stigmer/react-sdk";
 import { useCanonicalDetailSlug } from "./canonical-slug";
+import { renderJourneyLink } from "../../journey/journey-links";
 
 /**
  * Thin shell around the SDK's `EnvironmentDetailView` (editors, rename,
@@ -31,6 +32,8 @@ export default function EnvironmentDetailPage() {
 
   return (
     <EnvironmentDetailView headingLevel={1}
+      listHref="/library/environments"
+      renderLink={renderJourneyLink}
       org={org}
       slug={slug}
       onResourceLoad={handleResourceLoad}

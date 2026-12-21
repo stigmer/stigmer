@@ -14,8 +14,6 @@ import {
   isDeletedReference,
 } from "@stigmer/client";
 import { maskedEdit, saveErrorMessage } from "@stigmer/react-core/internal";
-import { EmptyState } from "../empty-state/EmptyState.js";
-import { ErrorMessage } from "../error/ErrorMessage.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { CodeBlock } from "../internal/CodeBlock.js";
 import { BoundedContent } from "../internal/BoundedContent.js";
@@ -31,6 +29,8 @@ import { Section } from "../resource-detail/Section.js";
 import { useDetailTabs } from "../resource-detail/useDetailTabs.js";
 import type { AdditionalTab, DetailAction, ResourceHeaderMeta } from "../resource-detail/types.js";
 import type { TabItem } from "../tabs/Tabs.js";
+import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
+import type { RenderLink } from "../button/LinkButton.js";
 import { DependencyGraph } from "../dependency-graph/DependencyGraph.js";
 import { useDependencyGraph } from "../dependency-graph/useDependencyGraph.js";
 import { AgentToolLists, hasToolLists } from "./AgentToolLists.js";
@@ -77,6 +77,12 @@ const QUALITY_TAB: TabItem = { id: "quality", label: "Quality" };
 const EVALS_TAB: TabItem = { id: "evals", label: "Evals" };
 const DEPENDENCIES_TAB: TabItem = { id: "dependencies", label: "Dependencies" };
 const VERSIONS_TAB: TabItem = { id: "versions", label: "Versions" };
+
+const AGENT_NOUN: DetailNoun = { one: "agent", many: "agents" };
+/** The tabs every agent page has, as the outline draws them while it loads. */
+const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, CHANNELS_TAB, QUALITY_TAB, EVALS_TAB, VERSIONS_TAB].map((tab) => tab.label);
+/** The Overview's sections, in its order. */
+const AGENT_OUTLINE_SECTIONS = ["Instructions", "Plugins", "Tools", "Skills", "Environment Variables"];
 
 /** Props for {@link AgentDetailView}. */
 export interface AgentDetailViewProps {
@@ -221,6 +227,14 @@ export interface AgentDetailViewProps {
    */
   readonly sessionHref?: (sessionId: string) => string;
   /**
+   * Where the host lists agents (the console passes `/library/agents`), for
+   * the not-here page's "Back to agents". Absent, that page offers no way
+   * back of its own.
+   */
+  readonly listHref?: string;
+  /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
+  /**
    * The host's hand-off for redirect-style installs (Slack) from the
    * Channels tab, for a host whose webview cannot open the OAuth popup
    * (the desktop app opens the web console in the system browser). Called
@@ -330,6 +344,8 @@ export function AgentDetailView({
   onRenamed,
   buildChatLinkUrl,
   channelAppsHref,
+  listHref,
+  renderLink,
   sessionHref,
   onConnectExternal,
   onPluginClick,
@@ -560,10 +576,18 @@ export function AgentDetailView({
     [yamlActions, editable, copyYaml, copyJson, downloadYaml],
   );
 
-  if (isLoading) return <LoadingSkeleton className={className} />;
-  if (error)
-    return <ErrorMessage error={error} retry={refetch} className={className} />;
-  if (!agent) return <NotFoundState className={className} />;
+  if (agent === null)
+    return (
+      <DetailUnread
+        noun={AGENT_NOUN}
+        isLoading={isLoading}
+        error={error}
+        retry={refetch}
+        outline={{ tabs: AGENT_OUTLINE_TABS, sections: AGENT_OUTLINE_SECTIONS, primaryActionLabel: primaryAction?.label }}
+        notHere={{ icon: <AgentIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
+        className={className}
+      />
+    );
 
   const meta = agent.metadata;
   const spec = agent.spec;
@@ -750,6 +774,7 @@ export function AgentDetailView({
         tabs={effectiveTabs}
         activeTab={effectiveTabs ? effectiveActiveTab : undefined}
         onTabChange={effectiveTabs ? effectiveOnTabChange : undefined}
+        notice={error !== null ? <DetailRereadNotice noun={AGENT_NOUN} error={error} retry={refetch} /> : undefined}
         tabsAriaLabel="Agent detail sections"
         className={className}
       >
@@ -1278,53 +1303,6 @@ function EnvContent({
         </div>
       ))}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Shared layout primitives
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Non-happy states
-// ---------------------------------------------------------------------------
-
-function LoadingSkeleton({ className }: { readonly className?: string }) {
-  return (
-    <LoadingRegion
-      className={cn("stg:flex stg:flex-col stg:gap-6", className)}
-      label="Loading agent details"
-    >
-      <div className="stg:flex stg:items-start stg:gap-3">
-        <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
-          <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-4 stg:w-full stg:max-w-md stg:animate-pulse stg:rounded stg:bg-muted" />
-        </div>
-      </div>
-      {[40, 24, 16].map((h) => (
-        <div key={h} className="stg:flex stg:flex-col stg:gap-2">
-          <div className="stg:h-3 stg:w-24 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div
-            className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"
-            style={{ height: `${h * 4}px` }}
-          />
-        </div>
-      ))}
-    </LoadingRegion>
-  );
-}
-
-function NotFoundState({ className }: { readonly className?: string }) {
-  return (
-    <EmptyState
-      variant="first-use"
-      icon={<AgentIcon />}
-      title="This agent isn't here"
-      description="It may have been deleted, or it belongs to an organization you're not in."
-      className={className}
-    />
   );
 }
 

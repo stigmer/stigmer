@@ -47,6 +47,7 @@ export function ResourceDetailShell({
   headerMetaExtra,
   headerBanner,
   identity,
+  notice,
   primaryAction,
   actions,
   resource,
@@ -84,6 +85,8 @@ export function ResourceDetailShell({
           className="stg:shrink-0"
         />
       </div>
+
+      {notice}
 
       {/* Tabs + content or plain content */}
       {hasTabs && activeTab && onTabChange ? (

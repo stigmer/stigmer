@@ -89,7 +89,8 @@
       "scenes": [
         "agent-profile-owner",
         "agent-profile-viewer",
-        "agent-page-not-found"
+        "agent-page-not-found",
+        "agent-page-reread"
       ]
     },
     "/library/agents/new": {

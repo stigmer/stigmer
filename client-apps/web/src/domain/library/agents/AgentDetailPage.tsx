@@ -20,7 +20,7 @@ import { useRunNavigation } from "@/domain/runs/run-navigation";
 import { getAgentSessionUrl } from "@/domain/session/session-url";
 import { chatLinkUrlFor } from "@/domain/chat-link/chat-link-url";
 import { AGENT_DELETE_DESCRIPTION } from "@stigmer/react-sdk/console";
-import { useJourneyLinks } from "@/domain/journey/journey-links";
+import { useJourneyLinks, renderJourneyLink } from "@/domain/journey/journey-links";
 
 /**
  * Read the `?tab=` deep-link target once, at mount.
@@ -163,6 +163,8 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
   return (
     <>
       <AgentDetailView headingLevel={1}
+        listHref="/library/agents"
+        renderLink={renderJourneyLink}
         org={org}
         slug={slug}
         onResourceLoad={handleResourceLoad}

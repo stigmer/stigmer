@@ -24,11 +24,8 @@ import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { Button } from "../button/Button.js";
-import { EmptyState } from "../empty-state/EmptyState.js";
-import { ErrorMessage } from "../error/ErrorMessage.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
-import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { useExportResource } from "../library/useExportResource.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
@@ -55,6 +52,12 @@ import { EnvironmentsNotOnServerNotice } from "./EnvironmentsNotOnServerNotice.j
 import { useEnvironment } from "./useEnvironment.js";
 import { useUpdateEnvironment, type EnvironmentEdit } from "./useUpdateEnvironment.js";
 import { FieldError, TextArea } from "../internal/form/index.js";
+import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
+import type { RenderLink } from "../button/LinkButton.js";
+
+const ENVIRONMENT_NOUN: DetailNoun = { one: "environment", many: "environments" };
+/** The first tab's sections, in its order. */
+const ENVIRONMENT_OUTLINE_SECTIONS = ["Description", "Network", "Packages"];
 
 /** Props for {@link EnvironmentDetailView}. */
 export interface EnvironmentDetailViewProps {
@@ -75,6 +78,14 @@ export interface EnvironmentDetailViewProps {
    */
   readonly headingLevel?: 1 | 2;
   /** Additional CSS classes for the root container. */
+  /**
+   * Where the host lists environments (the console passes `/library/environments`), for
+   * the not-here page's "Back to environments". Absent, that page offers no way
+   * back of its own.
+   */
+  readonly listHref?: string;
+  /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   readonly className?: string;
 }
 
@@ -98,6 +109,8 @@ export function EnvironmentDetailView({
   onResourceLoad,
   onRenamed,
   onDeleted,
+  listHref,
+  renderLink,
   className,
   headingLevel,
 }: EnvironmentDetailViewProps) {
@@ -145,9 +158,18 @@ export function EnvironmentDetailView({
     }
   }, [environment]);
 
-  if (isLoading) return <LoadingSkeleton className={className} />;
-  if (error) return <ErrorMessage error={error} retry={refetch} className={className} />;
-  if (!environment) return <NotFoundState className={className} />;
+  if (environment === null)
+    return (
+      <DetailUnread
+        noun={ENVIRONMENT_NOUN}
+        isLoading={isLoading}
+        error={error}
+        retry={refetch}
+        outline={{ sections: ENVIRONMENT_OUTLINE_SECTIONS }}
+        notHere={{ icon: <EnvironmentIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
+        className={className}
+      />
+    );
 
   const meta = environment.metadata;
   const specAudit = environment.status?.audit?.specAudit;
@@ -208,6 +230,7 @@ export function EnvironmentDetailView({
   return (
     <>
       <ResourceDetailShell
+        notice={error !== null ? <DetailRereadNotice noun={ENVIRONMENT_NOUN} error={error} retry={refetch} /> : undefined}
         header={headerMeta}
         headingLevel={headingLevel}
         visibilityControl={visibilityControl}
@@ -506,32 +529,5 @@ export function EnvironmentIcon({ className }: { readonly className?: string }) 
       <path d="M3 8l9 5 9-5" />
       <path d="M12 13v8" />
     </svg>
-  );
-}
-
-function LoadingSkeleton({ className }: { readonly className?: string }) {
-  return (
-    <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-6", className)} label="Loading environment details">
-      <div className="stg:flex stg:items-start stg:gap-3">
-        <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
-          <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
-        </div>
-      </div>
-      <div className="stg:h-24 stg:animate-pulse stg:rounded-lg stg:bg-muted" />
-    </LoadingRegion>
-  );
-}
-
-function NotFoundState({ className }: { readonly className?: string }) {
-  return (
-    <EmptyState
-      variant="first-use"
-      icon={<EnvironmentIcon />}
-      title="This environment isn't here"
-      description="It may have been deleted, or it belongs to an organization you're not in."
-      className={className}
-    />
   );
 }
