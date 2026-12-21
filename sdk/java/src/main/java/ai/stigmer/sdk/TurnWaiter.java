@@ -14,6 +14,7 @@ import ai.stigmer.sdk.gen.RunInput;
 import ai.stigmer.sdk.gen.StigmerException;
 import com.google.protobuf.Descriptors;
 import com.google.protobuf.Message;
+import com.google.protobuf.Struct;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Status;
@@ -46,7 +47,7 @@ import java.util.function.Function;
  * outcome.
  *
  * <p>The reading is split from the driving. {@link Reader} is pure: it takes
- * stream frames one at a time and folds only what an answer needs, the three
+ * stream frames one at a time and folds only what an answer needs, the
  * rules of the shared fold ({@code backend/libs/ts/session-log/src/fold.ts}),
  * which is the reference:
  * <ul>
@@ -59,6 +60,7 @@ import java.util.function.Function;
  *       that has no result;</li>
  *   <li>its answer is the text of its last stored message on its primary
  *       thread, the text blocks joined with nothing between them.</li>
+ *   <li>its structured output is the newest one from this run.</li>
  * </ul>
  * It reads stored events only (a preview is never the answer) and each event
  * once, by id. The cases in {@code test/fixtures/turns}, which the
@@ -289,6 +291,7 @@ final class TurnWaiter {
         private long lastSeq;
         private StigmerRunStatusEvent status;
         private String answer = "";
+        private Struct structuredOutput;
         private boolean idle;
         private String stopReason = "";
         private List<String> waitingOn = List.of();
@@ -351,6 +354,11 @@ final class TurnWaiter {
                                 event.getAgentMcpToolUse().getEvaluatedPermission()});
                     }
                 }
+                case STIGMER_AGENT_STRUCTURED_OUTPUT -> {
+                    if (ours) {
+                        structuredOutput = event.getStigmerAgentStructuredOutput().getOutput();
+                    }
+                }
                 case AGENT_CUSTOM_TOOL_USE -> {
                     if (ours) {
                         customToolUses.add(new TurnCustomToolUse(event.getAgentCustomToolUse().getId(),
@@ -408,7 +416,8 @@ final class TurnWaiter {
                     status == null ? "" : status.getError(),
                     waiting ? openAsks() : List.of(),
                     lastSeq,
-                    waiting ? openCustomToolUses() : List.of());
+                    waiting ? openCustomToolUses() : List.of(),
+                    structuredOutput);
         }
 
         /** The id every event in the oneof carries. */
