@@ -36,8 +36,8 @@ export interface ApprovalPromptProps {
    * delivered to *every* mounted `useInput`, so several live `ApprovalPrompt`s
    * would each consume the same keystroke and settle at once.
    * {@link MessageThread} activates only the first waiting tool use.
-   * In `SessionView`, pending approvals take priority over file review.
-   * Once they are resolved, press Ctrl+F to focus an offered review.
+   * In `SessionView`, pending approvals take priority over the changed files.
+   * Once they are resolved, press Ctrl+F to pick a file to undo.
    */
   readonly isActive?: boolean;
 }

@@ -305,7 +305,7 @@ describe("INK-08 the composer takes several lines, paste, and history", () => {
     await type(stdin, "?");
     expect(lastFrame()).toContain("Esc");
     expect(lastFrame()).toMatch(/Ctrl\+R\s+search earlier messages/);
-    expect(lastFrame()).toMatch(/Ctrl\+F\s+review files/);
+    expect(lastFrame()).toMatch(/Ctrl\+F\s+pick changed files to undo/);
     expect(lastFrame()).toMatch(/\/deploy\s+Ship it/);
     await type(stdin, "?");
     expect(lastFrame()).not.toContain("Ship it");

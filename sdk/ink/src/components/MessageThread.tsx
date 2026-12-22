@@ -55,11 +55,11 @@ export interface MessageThreadProps {
   /** Whether tool call groups should be rendered in expanded mode. Toggled via Ctrl+O. */
   readonly expandToolCalls?: boolean;
   /**
-   * Whether to render a read-only record for each decided file review (every
-   * file decided) — the terminal analogue of the web's in-thread record. Off
-   * by default so bare consumers stay minimal; `SessionView` opts in. A set
-   * still undecided is never a record here — its decision surface is the
-   * docked `FileReviewPrompt` — so the record, written once, never goes stale.
+   * Whether to list each turn's changed files in the thread, read-only, once
+   * nothing in them is left to undo: every file decided, or a newer turn
+   * began. Off by default so bare consumers stay minimal; `SessionView` opts
+   * in. While the newest turn's files can still be undone they are listed by
+   * the docked `FileReviewPrompt` instead, so each is shown in one place.
    */
   readonly showFileReviewRecords?: boolean;
   /**
@@ -123,7 +123,7 @@ function fileReviewContextOf(turns: readonly Turn[], runs: readonly Run[]): File
  *
  * Composes {@link MessageEntry}, {@link MarkdownBlock}, {@link ToolCallGroup},
  * {@link SubagentBlock}, {@link RunProgress}, {@link ApprovalPrompt}, and (for
- * decided file reviews) {@link FileReviewRecord} into a scrolling terminal log.
+ * a turn's changed files) {@link FileReviewRecord} into a scrolling terminal log.
  *
  * What can no longer change is written once through Ink's `<Static>`, by item
  * rather than by turn (thread-items.ts): a reply's finished blocks, a tool

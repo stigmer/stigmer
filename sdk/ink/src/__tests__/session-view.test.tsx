@@ -2,10 +2,10 @@
 // loading and load-failure states, the subject line, the live turn's phase,
 // to-dos and answer error, the mid-run live capture strip ("N files
 // changing…") whose per-file list rides the same Ctrl+O toggle that expands
-// tool calls, exclusive keyboard focus between file review and the draft,
+// tool calls, exclusive keyboard focus between the changed files and the draft,
 // and the Ctrl+T switch between agent and plan mode that the follow-up
 // line announces. Off a terminal (INK-04) the view reads no keys, settles
-// each ask by `approveDefault` and says so, and leaves a file review pending;
+// each ask by `approveDefault` and says so, and lists the changed files;
 // a load failure (INK-05) says what failed, the address and the next step;
 // The opt-in terminal bell follows new long turns and approval waits.
 // `onTurnEnd` hears each turn end once, marking those the load found ended,
@@ -200,18 +200,33 @@ describe("SessionView — a loaded conversation", () => {
     expect(frame).toContain("Approval error: gate already answered");
   });
 
-  it("docks the file-review prompt, counts the rest, and hides the phase while it waits", () => {
+  it("lists the changed files of every set at once, and hides the phase", () => {
     const set = reviewSet([{ id: "a", path: "src/billing/ledger.ts" }]);
     conversation = makeConversation({
       activePhase: "completed",
-      fileReviewSets: [set, set],
-      fileReviewError: new Error("digest mismatch"),
+      fileReviewSets: [set, { ...reviewSet([{ id: "b", path: "src/billing/tax.ts" }]), changeSetId: "cs-2" }],
     });
     const frame = render(<SessionView sessionId="ses_1" org="acme" />).lastFrame() ?? "";
-    expect(frame).toContain("1 file awaiting review");
-    expect(frame).toContain("1 more awaiting review");
-    expect(frame).toContain("File review error: digest mismatch");
+    expect(frame).toContain("2 files changed");
+    expect(frame).toContain("src/billing/ledger.ts");
+    expect(frame).toContain("src/billing/tax.ts");
+    expect(frame).not.toMatch(/awaiting review/);
     expect(frame).not.toContain("Completed");
+  });
+
+  it("says why an undo was refused once: on the list, or by itself when the files are no longer listed", () => {
+    const set = reviewSet([{ id: "a", path: "one.ts" }]);
+    const refused = new Error("the next message kept it");
+    conversation = makeConversation({
+      fileReviewSets: [set],
+      fileDecisionErrors: new Map([["cs-1:a", refused]]),
+      fileReviewError: refused,
+    });
+    const listed = render(<SessionView sessionId="ses_1" org="acme" />).lastFrame() ?? "";
+    expect(listed.split("Couldn't undo: the next message kept it")).toHaveLength(2);
+    conversation = makeConversation({ fileReviewError: refused });
+    const gone = render(<SessionView sessionId="ses_1" org="acme" />).lastFrame() ?? "";
+    expect(gone.split("Couldn't undo: the next message kept it")).toHaveLength(2);
   });
 
   it("writes the last live items, pending review and errors without replaying history when leaving", async () => {
@@ -230,13 +245,13 @@ describe("SessionView — a loaded conversation", () => {
       const before = stdout.output().length;
       instance.rerender(<SessionView sessionId="ses_1" org="acme" canAnswer finalizing />);
       await instance.waitUntilRenderFlush();
-      stdin.write("a");
+      stdin.write("u");
       instance.clear();
       const final = stripVTControlCharacters(stdout.output().slice(before));
       expect(final).toContain("Follow-up in flight");
-      expect(final).toContain("1 file awaiting review");
+      expect(final).toContain("1 file changed");
       expect(final).toContain("src/billing/ledger.ts");
-      expect(final).toContain("Decision failed: digest changed");
+      expect(final).toContain("Couldn't undo: digest changed");
       expect(final).toContain("Send error: send rejected");
       expect(final).not.toContain("Refactor the billing module");
       expect(final).not.toContain("Ctrl+C leave");
@@ -257,14 +272,14 @@ describe("SessionView — a loaded conversation", () => {
     });
     const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="acme" />);
     await settle();
-    const sentence = "refactor it and fix the dark mode.";
+    const sentence = "Undo it, use U and fix dark mode.";
     for (const letter of sentence) {
       stdin.write(letter);
       await settle();
     }
     expect(lastFrame()).toContain("❯ " + sentence);
-    expect(lastFrame()).toContain("[Ctrl+F] Review files");
-    expect(lastFrame()).not.toContain("[r] Reject");
+    expect(lastFrame()).toContain("[Ctrl+F] Changed files");
+    expect(lastFrame()).not.toContain("[u] undo");
     stdin.write("\r");
     await settle();
     expect(sendFollowUp).toHaveBeenCalledWith(sentence, { interactionMode: "agent" });
@@ -286,71 +301,82 @@ describe("SessionView — a loaded conversation", () => {
       stdin.write(key);
       await settle();
     };
-    await press("ext");
-    await press("\u0006"); // Ctrl+F
-    expect(lastFrame()).toContain("[r] Reject all");
-    await press("f");
-    expect(lastFrame()).toContain("[esc] back to message");
-    await press("\u001b[B"); // second file
-    await press("\u001b"); // leave review
-    // Ink buffers a lone Esc to distinguish it from the start of a key sequence.
-    await vi.waitFor(() => expect(lastFrame()).toContain("[Ctrl+F] Review files"));
-    await press("r");
-    expect(lastFrame()).toContain("❯ extr");
+    await press("men");
+    for (const leave of ["\u001b", "\u0003"]) {
+      await press("\u0006"); // Ctrl+F
+      expect(lastFrame()).toContain("↑/↓ pick · [u] undo · [U] undo all · [esc] back to message");
+      expect(lastFrame()).not.toContain("[Ctrl+F]");
+      await press("\u001b[B"); // second file
+      await press(leave);
+      // Ink buffers a lone Esc to distinguish it from the start of a key sequence.
+      await vi.waitFor(() => expect(lastFrame()).toContain("[Ctrl+F] Changed files"));
+    }
+    await press("u");
+    expect(lastFrame()).toContain("❯ menu");
     expect(stop).not.toHaveBeenCalled();
     expect(reviewFileChanges).not.toHaveBeenCalled();
-
-    await press("\u0006");
-    await press("r");
-    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "undo", expect.objectContaining({ scope: "change_set" }));
-    await press("a");
-    expect(lastFrame()).toContain("❯ extra");
-    expect(reviewFileChanges).toHaveBeenCalledTimes(1);
   });
 
-  it("decides two files with one Ctrl+F, skipping decided files, then resumes the draft", async () => {
+  it("undoes files one by one with one Ctrl+F, then returns to the draft after the last", async () => {
     const files = [
       { id: "a", path: "one.ts" },
       { id: "b", path: "two.ts" },
-      { id: "c", path: "three.ts" },
     ];
-    const prior = { id: "d1", action: "keep", fileChangeId: "b" } as const;
     const reviewFileChanges = vi.fn(async () => {});
-    conversation = makeConversation({ fileReviewSets: [reviewSet(files, [prior])], reviewFileChanges });
+    conversation = makeConversation({ fileReviewSets: [reviewSet(files)], reviewFileChanges });
     const { stdin, lastFrame, rerender } = render(<SessionView sessionId="ses_1" org="acme" />);
     const press = async (key: string) => {
       stdin.write(key);
       await settle();
     };
     await settle();
-    await press("late");
+    await press("men");
     await press("\u0006");
-    await press("f");
-    await press("k");
-    expect(reviewFileChanges).toHaveBeenNthCalledWith(1, "cs-1", "keep", expect.objectContaining({
-      scope: "file", fileChangeId: "a", expectedDigest: "fd-a",
-    }));
+    await press("u");
 
-    // The conversation reports the first decision, then drops the completed set.
-    const kept = { id: "d2", action: "keep", fileChangeId: "a" } as const;
-    conversation = makeConversation({ fileReviewSets: [reviewSet(files, [prior, kept])], reviewFileChanges });
+    // The conversation reports the first undo, then drops the decided set.
+    const undone = { id: "d1", action: "undo", fileChangeId: "a", reconciled: true } as const;
+    conversation = makeConversation({ fileReviewSets: [reviewSet(files, [undone])], reviewFileChanges });
     rerender(<SessionView sessionId="ses_1" org="acme" />);
     await settle();
-    expect(lastFrame()).toContain("[esc] back to message");
-    await press("d");
-    expect(reviewFileChanges).toHaveBeenNthCalledWith(2, "cs-1", "undo", {
-      scope: "file",
-      fileChangeId: "c",
-      expectedDigest: "fd-c",
-      acknowledgeUnreviewable: false,
-    });
+    expect(lastFrame()).toContain("one.ts Undone");
+    await press("\u001b[B");
+    await press("u");
+    expect(reviewFileChanges.mock.calls).toEqual([
+      ["cs-1", "undo", { scope: "file", fileChangeId: "a", expectedDigest: "fd-a" }],
+      ["cs-1", "undo", { scope: "file", fileChangeId: "b", expectedDigest: "fd-b" }],
+    ]);
 
     conversation = makeConversation({ reviewFileChanges });
     rerender(<SessionView sessionId="ses_1" org="acme" />);
     await settle();
-    await press("r");
-    expect(lastFrame()).toContain("❯ later");
+    await press("u");
+    expect(lastFrame()).toContain("❯ menu");
     expect(reviewFileChanges).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the keys on the files when undoing them all is refused, so it can be tried again", async () => {
+    const reviewFileChanges = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const fileReviewSets = [reviewSet([{ id: "a", path: "one.ts" }, { id: "b", path: "two.ts" }])];
+    conversation = makeConversation({ fileReviewSets, reviewFileChanges });
+    const { stdin, lastFrame, rerender } = render(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    stdin.write("\u0006");
+    await settle();
+    stdin.write("U");
+    await settle();
+    conversation = makeConversation({ fileReviewSets, reviewFileChanges, fileDecisionErrors: new Map([["cs-1", new Error("offline")]]) });
+    rerender(<SessionView sessionId="ses_1" org="acme" />);
+    await settle();
+    expect(lastFrame()).toContain("one.ts Couldn't undo");
+    stdin.write("U");
+    await settle();
+    expect(reviewFileChanges.mock.calls).toEqual([
+      ["cs-1", "undo", { scope: "change_set", expectedDigest: "agg-1" }],
+      ["cs-1", "undo", { scope: "change_set", expectedDigest: "agg-1" }],
+    ]);
   });
 
   it("does not transfer focus to a replacement set", async () => {
@@ -361,13 +387,13 @@ describe("SessionView — a loaded conversation", () => {
     await settle();
     stdin.write("\u0006");
     await settle();
-    expect(lastFrame()).toContain("[r] Reject");
+    expect(lastFrame()).toContain("[u] undo");
     conversation = makeConversation({ fileReviewSets: [{ ...set, changeSetId: "cs-2" }], reviewFileChanges });
     rerender(<SessionView sessionId="ses_1" org="acme" />);
     await settle();
-    stdin.write("r");
+    stdin.write("u");
     await settle();
-    expect(lastFrame()).toContain("❯ r");
+    expect(lastFrame()).toContain("❯ u");
     expect(reviewFileChanges).not.toHaveBeenCalled();
   });
 
@@ -379,23 +405,23 @@ describe("SessionView — a loaded conversation", () => {
     });
     const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="acme" />);
     await settle();
-    for (const key of ["\u0012", "\u0012", "\u0006", "a", "r", "f", "k", "d"]) {
+    for (const key of ["\u0012", "\u0012", "\u0006", "u", "U"]) {
       stdin.write(key);
       await settle();
     }
-    expect(lastFrame()).toContain("(reverse search) 'arfkd'");
+    expect(lastFrame()).toContain("(reverse search) 'uU'");
     expect(reviewFileChanges).not.toHaveBeenCalled();
     stdin.write("\u0003");
     await settle();
-    stdin.write("a");
+    stdin.write("u");
     await settle();
-    expect(lastFrame()).toContain("❯ a");
+    expect(lastFrame()).toContain("❯ u");
     expect(reviewFileChanges).not.toHaveBeenCalled();
     stdin.write("\u0006");
     await settle();
-    stdin.write("a");
+    stdin.write("u");
     await settle();
-    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "keep", expect.objectContaining({ scope: "change_set" }));
+    expect(reviewFileChanges).toHaveBeenCalledWith("cs-1", "undo", expect.objectContaining({ fileChangeId: "a" }));
   });
 
   it("makes the review prompt yield to a waiting tool use", () => {
@@ -485,10 +511,12 @@ describe("INK-04 SessionView off a terminal", () => {
     expect(lastFrame()).not.toContain("nobody at a terminal");
   });
 
-  it("leaves a file review pending and says it waits for a terminal", () => {
+  it("lists the changed files and says where one can be undone", () => {
     conversation = makeConversation({ fileReviewSets: [reviewSet([{ id: "a", path: "one.ts" }])] });
     const frame = render(<SessionView sessionId="ses_1" org="acme" canAnswer={false} />).lastFrame() ?? "";
-    expect(frame).toContain("This review waits for a terminal");
+    expect(frame).toContain("one.ts");
+    expect(frame).toContain("To undo a file, open the session in a terminal.");
+    expect(frame).not.toContain("[Ctrl+F]");
   });
 
   it("reads no keys: Ctrl+T does not switch the mode", async () => {
