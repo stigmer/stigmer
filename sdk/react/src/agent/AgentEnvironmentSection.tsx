@@ -8,15 +8,16 @@
  * The read view names it with its description, or says what applies
  * without one: the organization's default when it has one ("None · uses
  * the organization's default, base-tools"), else none (on the agent's
- * overview, an agent with neither is the overview's to say). The editor is the shared
- * `EnvironmentPicker`, whose first row is that inherited value; choosing it
- * clears the agent's own. A save writes `spec.environment_ref` alone
+ * overview, an agent with neither is the overview's to say). The editor lists the
+ * standard sandbox first, whose choice clears the agent's own, then the
+ * organization's Environments. A save writes `spec.environment_ref` alone
  * through the host's `onSave`, and the server's refusal (an Environment the
  * writer may not view, one that is gone) shows under the section, as the
  * other agent edits show theirs. On a server whose conversations run in no
  * sandbox it starts, the section says so beneath. On an agent without a
  * computer no Environment applies: its own is named and said to be kept
- * for when it gets one, and the section offers no edit.
+ * for when it gets one, and the editor (`editors/EnvironmentEditor.tsx`)
+ * says an Environment needs a computer and offers to give it one.
  *
  * Pinned by `__tests__/AgentEnvironmentSection.test.tsx`.
  */
@@ -25,15 +26,14 @@ import { Box } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { ResourceRef } from "@stigmer/client";
+import { EnvironmentEditor } from "./editors/EnvironmentEditor.js";
+import type { SaveTrouble } from "./editors/EditorFoot.js";
 import { Section } from "../resource-detail/Section.js";
-import { EnvironmentPicker } from "../environment/EnvironmentPicker.js";
-import { ENVIRONMENTS_NOT_APPLYING_COPY, inheritedRowLabel } from "../environment/copy.js";
+import { ENVIRONMENTS_NOT_APPLYING_COPY } from "../environment/copy.js";
 import { resolveEnvironmentChoice } from "../environment/resolve.js";
 import { environmentName, useEnvironmentList } from "../environment/useEnvironmentList.js";
 import { useOrganization } from "../organization/useOrganization.js";
 import { useEnvironmentAvailability } from "../server-info.js";
-import { SpinnerIcon } from "../internal/SpinnerIcon.js";
-import { Button } from "../button/Button.js";
 import { COMPUTER_COPY, agentHasComputer } from "./computer.js";
 
 /** Props for {@link AgentEnvironmentSection}. */
@@ -45,6 +45,12 @@ export interface AgentEnvironmentSectionProps {
   readonly isSaving: boolean;
   /** The server's message for the last failed save of this section. */
   readonly error?: string;
+  /** The last failed save, with its kind, for the editor. */
+  readonly trouble?: SaveTrouble | null;
+  /** The agent's name, for New environment's pop-up. */
+  readonly agentName?: string;
+  /** Gives the agent a computer: the editor offers it on an agent with none. */
+  readonly onGiveComputer?: () => void;
   /** Persist `spec.environment_ref` (`undefined` clears it); resolves `true` on success. */
   readonly onSave: (environmentRef: ResourceRef | undefined) => Promise<boolean>;
   /** Called when editing starts, so a stale error from an earlier attempt clears. */
@@ -75,12 +81,14 @@ export function AgentEnvironmentSection({
   editable,
   isSaving,
   error,
+  trouble,
+  agentName = "",
+  onGiveComputer,
   onSave,
   onEditStart,
   startOpen = false,
   onClose,
 }: AgentEnvironmentSectionProps) {
-  const [draft, setDraft] = useState<ResourceRef | undefined>(undefined);
   const [isEditing, setEditing] = useState(startOpen);
   const setIsEditing = (next: boolean) => {
     setEditing(next);
@@ -104,62 +112,39 @@ export function AgentEnvironmentSection({
 
   if (!show) return null;
 
-  if (!agentHasComputer(spec)) {
-    return (
-      <Section title="Environment">
-        {hasOwn ? (
-          <OwnEnvironment name={nameOf(own)} line={ownLine} note="Doesn't apply while it has no computer: it is kept for when it gets one." />
-        ) : (
-          <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{COMPUTER_COPY.environmentNotApplying}</p>
-        )}
-      </Section>
-    );
-  }
-
+  const computer = agentHasComputer(spec);
   const inherited = resolveEnvironmentChoice({ organization: organization?.spec?.preferences?.defaultEnvironmentRef });
 
   const startEdit = () => {
     onEditStart?.();
-    setDraft(hasOwn ? { org: own.org || agentOrg, slug: own.slug } : undefined);
     setIsEditing(true);
   };
 
   return (
     <Section title="Environment" onEdit={editable && !isEditing ? startEdit : undefined}>
       {isEditing ? (
-        <div className="stg:flex stg:flex-col stg:gap-2">
-          <EnvironmentPicker
-            org={agentOrg}
-            value={draft}
-            onChange={setDraft}
-            defaultLabel={inheritedRowLabel(inherited, nameOf)}
-            disabled={isSaving}
-          />
-          <p className="stg:text-2xs stg:text-muted-foreground">
-            The packages and network a conversation on this agent gets when the conversation names no environment.
-          </p>
-          <div className="stg:flex stg:items-center stg:justify-end stg:gap-1.5">
-            <Button variant="outline" size="xs" onClick={() => setIsEditing(false)} disabled={isSaving}>
-              Cancel
-            </Button>
-            <Button
-              size="xs"
-              onClick={async () => {
-                const ok = await onSave(draft);
-                if (ok) setIsEditing(false);
-              }}
-              disabled={isSaving}
-              icon={isSaving ? <SpinnerIcon size={14} /> : undefined}
-            >
-              Save
-            </Button>
-          </div>
-          {error && (
-            <p className="stg:text-xs stg:text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
+        <EnvironmentEditor
+          org={agentOrg}
+          agentName={agentName}
+          value={hasOwn ? { org: own.org || agentOrg, slug: own.slug } : undefined}
+          defaultName={inherited.kind === "chosen" ? nameOf(inherited.environment) : undefined}
+          computer={computer}
+          onGiveComputer={onGiveComputer ?? (() => undefined)}
+          busy={isSaving}
+          trouble={trouble ?? (error !== undefined ? { kind: "refused", message: error } : null)}
+          onSave={async (next) => {
+            const ok = await onSave(next);
+            if (ok) setIsEditing(false);
+            return ok;
+          }}
+          onCancel={() => setIsEditing(false)}
+        />
+      ) : !computer ? (
+        hasOwn ? (
+          <OwnEnvironment name={nameOf(own)} line={ownLine} note="Doesn't apply while it has no computer: it is kept for when it gets one." />
+        ) : (
+          <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{COMPUTER_COPY.environmentNotApplying}</p>
+        )
       ) : (
         <div className="stg:flex stg:flex-col stg:gap-1 stg:text-sm">
           {hasOwn ? (

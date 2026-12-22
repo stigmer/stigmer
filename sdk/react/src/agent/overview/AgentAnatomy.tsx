@@ -442,7 +442,6 @@ function EmptyPart({
     part === "servers" && !admin.isLoading && !admin.allowed;
   const canAdd =
     ADDABLE.has(part) &&
-    !(part === "environment" && !computer) &&
     (part !== "servers" || admin.allowed);
   return (
     <Section
@@ -564,6 +563,11 @@ function Part(props: PartProps) {
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "environmentRef")}
+          trouble={troubleFor(props, "environmentRef") ?? troubleFor(props, "computer")}
+          agentName={agent.metadata?.name ?? ""}
+          onGiveComputer={() =>
+            void props.saveField("computer", Computer.REQUIRED)
+          }
           onSave={(environmentRef) =>
             props.saveField("environmentRef", environmentRef)
           }

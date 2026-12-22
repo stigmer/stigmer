@@ -160,13 +160,13 @@ describe("AgentDetailView computer", () => {
     expect(control.getAttribute("aria-checked")).toBe("false");
   });
 
-  it("without a computer, the Environment doesn't apply and the harness choice offers Stigmer alone", async () => {
+  it("without a computer, the Environment doesn't apply yet, Choose one says why, and the harness choice offers Stigmer alone", async () => {
     renderAgent(agentWith({ computer: Computer.NONE, harness: Harness.STIGMER }));
     expect(
       await screen.findByText("Applies once it has a computer. Then, pick an Environment to fix what is installed and the hosts it may reach."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit environment" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Choose one" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Choose one" })).toBeTruthy();
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit run defaults" }));
     const harnesses = await screen.findByRole("radiogroup", { name: "Harness" });
