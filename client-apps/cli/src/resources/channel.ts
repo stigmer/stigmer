@@ -78,11 +78,12 @@ export interface LinkAgentOptions {
   /** The app origin serving the hosted chat page and `embed.js`. */
   readonly appOrigin: string;
   /**
-   * Whether the CLI points at a local backend. Guest chat (the token mint
-   * behind the hosted page) is a Stigmer Cloud capability, so a local link
-   * gets a "won't serve visitors" warning alongside the result.
+   * Whether to warn that visitors can't open a public link: the server's
+   * edition isn't Stigmer Cloud, the only edition that serves visitors
+   * who aren't signed in. The command layer asks the server; this module
+   * only prints the line when told to.
    */
-  readonly isLocal: boolean;
+  readonly warnPublicLinkUnserved: boolean;
   /**
    * The chat link's slug (`--name`): which web channel of the agent to
    * edit, and the slug a new one is created under. Omitted means the
@@ -476,8 +477,10 @@ function describeOutcome(
   }
   // Only a public link needs guest sign-in; an organization link is the one
   // a self-hosted server serves.
-  if (options.isLocal && audience === "public") {
-    result.hint("Guest chat is a Stigmer Cloud capability — this local link won't serve visitors.");
+  if (options.warnPublicLinkUnserved && audience === "public") {
+    result.hint(
+      "This server doesn't serve public chat links, so visitors can't open this one. Public links need Stigmer Cloud.",
+    );
   }
   return result;
 }
