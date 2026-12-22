@@ -23,6 +23,7 @@ import {
   KEY_CHECKING_SAVED,
   KEY_QUESTION,
   KEY_REASON_LINES,
+  STANDALONE_NO_MODEL_KEY,
   type KeyStepDeps,
   modelKeyStep,
 } from "../model-key-step.js";
@@ -38,6 +39,7 @@ interface Harness {
 function harness(options: {
   env?: NodeJS.ProcessEnv;
   interactive?: boolean;
+  standalone?: boolean;
   savedKey?: string;
   answers?: string[];
   checks?: Record<string, KeyCheck>;
@@ -53,6 +55,7 @@ function harness(options: {
     deps: {
       env: options.env ?? {},
       interactive: options.interactive ?? false,
+      standalone: options.standalone ?? false,
       loadConfig: () => config,
       saveConfig: (next) => {
         saved.push(next);
@@ -209,6 +212,31 @@ describe("CLI-17 stigmer up checks the model key before calling it ready, and on
   it("says on a terminal that it is checking a key already set, before the wait", async () => {
     const h = harness({ interactive: true, savedKey: "sk-ant-saved" });
     expect(await modelKeyStep(h.deps)).toEqual({ check: "accepted", fromEnvironment: false });
+    expect(h.said()).toBe(KEY_CHECKING_SAVED);
+  });
+});
+
+describe("modelKeyStep — under --standalone", () => {
+  it("asks nothing and saves nothing where it would ask, and says to export ANTHROPIC_API_KEY", async () => {
+    const h = harness({ interactive: true, standalone: true, answers: ["sk-ant-new"] });
+    expect(await modelKeyStep(h.deps)).toBeUndefined();
+    expect(h.asked).toEqual([]);
+    expect(h.saved).toEqual([]);
+    expect(h.checked).toEqual([]);
+    expect(h.said()).toBe(`${STANDALONE_NO_MODEL_KEY}\n`);
+  });
+
+  it("still checks an exported key and reports it, asking and saving nothing", async () => {
+    const h = harness({
+      interactive: true,
+      standalone: true,
+      env: { ANTHROPIC_API_KEY: "sk-ant-exported" },
+      checks: { "sk-ant-exported": "accepted" },
+    });
+    expect(await modelKeyStep(h.deps)).toEqual({ check: "accepted", fromEnvironment: true });
+    expect(h.checked).toEqual([{ key: "sk-ant-exported", baseUrl: "" }]);
+    expect(h.asked).toEqual([]);
+    expect(h.saved).toEqual([]);
     expect(h.said()).toBe(KEY_CHECKING_SAVED);
   });
 });

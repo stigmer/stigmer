@@ -15,8 +15,8 @@
  * re-opens a follow waiting out its reconnect backoff; and a local
  * session keeps its runner worker attached while open.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act, waitFor, cleanup } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -197,6 +197,10 @@ function listing(...runs: Run[]): void {
 function open(sessionId: string | null = "session-1", org = "org") {
   return renderHook(() => useSessionConversation(sessionId, org), { wrapper });
 }
+
+// Vitest globals are off, so Testing Library cannot register cleanup itself.
+// Unmount each conversation before its live-run polling outlives the test.
+afterEach(cleanup);
 
 beforeEach(() => {
   events = sessionEventStream();

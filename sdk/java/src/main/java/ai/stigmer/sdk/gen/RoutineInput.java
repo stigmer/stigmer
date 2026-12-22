@@ -56,8 +56,10 @@ public final class RoutineInput {
         if (this.agent != null) {
             spec.setAgent(this.agent.toProto());
         }
-        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder()
-            .setName(this.name);
+        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder();
+        if (this.name != null) {
+            metaBuilder.setName(this.name);
+        }
         if (this.org != null) {
             metaBuilder.setOrg(this.org);
         }

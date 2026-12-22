@@ -423,24 +423,18 @@ export function extractPrimaryArgFromPreview(
   mcpServerSlug?: string,
   toolKind?: ToolKind,
 ): string | null {
-  if (!argsPreview) return null;
+  const parsed = parseArgsPreview(argsPreview);
+  if (!parsed) return null;
 
-  try {
-    const parsed = JSON.parse(argsPreview);
-    if (typeof parsed !== "object" || parsed === null) return null;
-
-    const info =
-      toolKind !== undefined
-        ? resolveToolCategoryFromKind(toolKind, toolName, mcpServerSlug)
-        : resolveToolCategory(toolName, mcpServerSlug);
-    return extractArgValue(
-      parsed as JsonObject,
-      info.primaryArgField,
-      info.fallbackArgFields,
-    );
-  } catch {
-    return null;
-  }
+  const info =
+    toolKind !== undefined
+      ? resolveToolCategoryFromKind(toolKind, toolName, mcpServerSlug)
+      : resolveToolCategory(toolName, mcpServerSlug);
+  return extractArgValue(
+    parsed as JsonObject,
+    info.primaryArgField,
+    info.fallbackArgFields,
+  );
 }
 
 /**
@@ -482,14 +476,10 @@ export function extractIntentFromPreview(
       : resolveToolCategory(toolName, mcpServerSlug);
   if (!info.intentArgField) return null;
 
-  try {
-    const parsed = JSON.parse(argsPreview);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const value = (parsed as Record<string, unknown>)[info.intentArgField];
-    return typeof value === "string" && value.length > 0 ? value : null;
-  } catch {
-    return null;
-  }
+  const parsed = parseArgsPreview(argsPreview);
+  if (!parsed) return null;
+  const value = parsed[info.intentArgField];
+  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 // Intent-title extraction lives in @stigmer/client's tool-view module — the
@@ -518,13 +508,9 @@ export function extractShellIntentFromPreview(
       : resolveToolKindByName(toolName, mcpServerSlug);
   if (kind !== "shell") return null;
 
-  try {
-    const parsed = JSON.parse(argsPreview);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    return shellIntentFromArgs(kind, parsed as JsonObject);
-  } catch {
-    return null;
-  }
+  const parsed = parseArgsPreview(argsPreview);
+  if (!parsed) return null;
+  return shellIntentFromArgs(kind, parsed as JsonObject);
 }
 
 /**
