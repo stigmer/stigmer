@@ -119,7 +119,7 @@ async function browseAndResumeSession(
   const { pickSession } = await import("../resources/picker/ink.js");
   const selected = await pickSession({ client: client.stigmer, initialQuery });
   if (selected === undefined) return;
-  const sessionId = selected.metadata?.id ?? "";
+  const sessionId = selected.id;
   if (sessionId === "") return;
   const { openSession } = await import("../resources/run/resume.js");
   await openSession({ client, sessionId, mode, outputMode, until, bell });

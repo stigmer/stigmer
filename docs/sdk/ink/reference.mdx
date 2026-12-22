@@ -518,10 +518,12 @@ Renders nothing for unspecified phases.
 
 Interactive picker for re-opening an existing session.
 
-Unlike agents, sessions are not search-indexed, so this composes
-`useSessionList` with client-side text filtering over the recent
-session list. The selected `Session` is returned via `onSelect`; use
-`session.metadata.id` to resume it.
+Calls `stigmer.activity.listRecentActivity({ pageSize, org: "" })` — the
+same server-filtered list of personal sessions across all organizations that
+the console's Recents sidebar shows, ordered most recently active first —
+and filters client-side by title and id. The selected
+`RecentActivityEntry` is returned via `onSelect`; use `entry.id` to
+resume it.
 
 **Props** — `SessionPickerProps`
 
@@ -529,7 +531,7 @@ session list. The selected `Session` is returned via `onSelect`; use
   type={{
     initialQuery: { type: "string", description: "Seeds the filter box (e.g. text the user already typed)." },
     onCancel: { type: "() => void", description: "Called when the user cancels (Esc / Ctrl+C).", required: true },
-    onSelect: { type: "(session: Session) => void", description: "Called with the chosen session on selection.", required: true },
+    onSelect: { type: "(entry: RecentActivityEntry) => void", description: "Called with the chosen entry on selection.", required: true },
     pageSize: { type: "number", description: "Maximum sessions to fetch. Defaults to 50." },
   }}
 />
@@ -539,7 +541,7 @@ import { render } from "ink";
 
 render(
   <InkStigmerProvider client={client}>
-    <SessionPicker onSelect={(session) => console.log(session.metadata?.id)} onCancel={() => process.exit(0)} />
+    <SessionPicker onSelect={(entry) => console.log(entry.id)} onCancel={() => process.exit(0)} />
   </InkStigmerProvider>,
 );
 ```
