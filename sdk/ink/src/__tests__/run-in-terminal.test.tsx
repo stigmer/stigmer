@@ -16,16 +16,19 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { Stigmer, Turn } from "@stigmer/client";
-import type { UseSessionConversationReturn } from "@stigmer/react-core";
+import type { UseSessionConversationReturn, UseSessionUsageReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { runInTerminal, TerminalRunError } from "../run/run-in-terminal.js";
 import { reviewSet } from "./session-events.js";
 
 const RUN = "run_terminal";
 
+const NO_USAGE = { hasUsage: false } as UseSessionUsageReturn;
+
 /** The scripted conversation the view renders, with the store's listeners. */
 const store = {
   state: {} as UseSessionConversationReturn,
+  usage: NO_USAGE,
   listeners: new Set<() => void>(),
   set(next: Partial<UseSessionConversationReturn>) {
     store.state = { ...store.state, ...next };
@@ -35,7 +38,7 @@ const store = {
 
 vi.mock("@stigmer/react-core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@stigmer/react-core")>();
-  const { useSyncExternalStore } = await import("react");
+  const { useEffect, useState, useSyncExternalStore } = await import("react");
   return {
     ...actual,
     useSessionConversation: () =>
@@ -46,7 +49,14 @@ vi.mock("@stigmer/react-core", async (importOriginal) => {
         },
         () => store.state,
       ),
-    useSessionUsage: () => ({ hasUsage: false }) as unknown as ReturnType<typeof actual.useSessionUsage>,
+    useSessionUsage: () => {
+      const [usage, setUsage] = useState(NO_USAGE);
+      useEffect(() => {
+        const timer = setTimeout(() => setUsage(store.usage), 10);
+        return () => clearTimeout(timer);
+      }, []);
+      return usage;
+    },
   };
 });
 
@@ -168,6 +178,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 afterEach(() => {
   store.listeners.clear();
+  store.usage = NO_USAGE;
 });
 
 describe("INK-06 runInTerminal returns when the turn ends", () => {
@@ -350,6 +361,17 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
     for (const { path } of EIGHT_FILES) expect(screen.split(path)).toHaveLength(2);
     expect(screen).not.toContain("more");
     expect(screen.includes("Come back with: mycli resume ses_1")).toBe(how === "the person leaves");
+  });
+
+  it("leaves the token usage line on the screen, though a line drawn afresh would have no count yet", async () => {
+    store.state = conversation([samples.turn({ runId: RUN, phase: "running", reply: "" })]);
+    store.usage = { hasUsage: true, totalTokens: 18_400, llmCallCount: 3, primaryModel: "m1" } as UseSessionUsageReturn;
+    const io = streams(true);
+    const run = runInTerminal(startsRun(), INPUT, io);
+    await vi.waitFor(() => expect(screenOf(io.stdout)).toContain("18.4k tokens · 3 calls · m1"));
+    store.set(eightChanged());
+    await run;
+    expect(screenOf(io.stdout).split("18.4k tokens · 3 calls · m1")).toHaveLength(2);
   });
 
   it("answers with the phase when the signal fired, whatever the turn does while the last frame is written", async () => {

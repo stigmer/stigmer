@@ -18,9 +18,9 @@
 //   - However the wait ends on a live terminal, the view is drawn once more
 //     with `finalizing` before it closes, as the `stigmer` CLI's chat does:
 //     what stays on the screen is the whole transcript, every changed file
-//     named, and, when the person left, the line on how to come back. The
-//     outcome is the turn's when the wait ended, whatever arrives while that
-//     frame is written.
+//     named, the token usage line and, when the person left, the line on how
+//     to come back. The outcome is the turn's when the wait ended, whatever
+//     arrives while that frame is written.
 //   - Shift+Enter starts a new line where the terminal reports it: Ink asks
 //     for the kitty keyboard protocol and goes on without it when the terminal
 //     does not answer.
