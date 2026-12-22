@@ -17,7 +17,8 @@ import java.util.function.Supplier;
  * <p>The key rule is the Go SDK's: only a plaintext connection, which is a
  * local server's, may go without a credential (an API key or a token
  * provider, never both), and then no {@code authorization} header is sent at
- * all. A TLS channel with neither is refused.
+ * all, and a call the server refuses as unauthenticated says how to pass one
+ * ({@link NoCredentialInterceptor}). A TLS channel with neither is refused.
  */
 public final class StigmerChannel {
 
@@ -58,6 +59,8 @@ public final class StigmerChannel {
         } else if (config.apiKey != null) {
             String apiKey = config.apiKey;
             builder.intercept(new BearerInterceptor(() -> apiKey));
+        } else {
+            builder.intercept(new NoCredentialInterceptor());
         }
 
         return builder.build();
