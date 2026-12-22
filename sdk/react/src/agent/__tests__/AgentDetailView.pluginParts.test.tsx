@@ -203,8 +203,9 @@ describe("AgentDetailView: what its plugins bring", () => {
         "Listed from another organization, which deleted it. Conversations run without it.",
       ),
     ).toBeTruthy();
+    // A deleted plugin is said from the first draw; a hidden one once its read answers.
     expect(
-      screen.getByText("Conversations you start fail when they reach it."),
+      await screen.findByText("Conversations you start fail when they reach it."),
     ).toBeTruthy();
     expect(
       await screen.findByText("Some people's conversations run without it."),

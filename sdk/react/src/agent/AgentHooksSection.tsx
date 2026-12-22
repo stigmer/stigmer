@@ -12,6 +12,7 @@
 
 import { ShieldCheck } from "lucide-react";
 import type { HookSource } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
+import { CodeBlock } from "../internal/CodeBlock.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { cn } from "@stigmer/design-tokens";
 import { Section } from "../resource-detail/Section.js";
@@ -70,9 +71,9 @@ export function AgentHooksSection({ hooks, pluginHooks = [] }: AgentHooksSection
                 <ShieldCheck aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
                 <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1">
                   <span className="stg:text-sm stg:font-medium stg:text-foreground">{`${hookRuleInWords(rule)}: runs your command`}</span>
-                  <pre className="stg:m-0 stg:overflow-x-auto stg:whitespace-pre-wrap stg:break-words stg:rounded-md stg:bg-muted stg:px-3 stg:py-2 stg:font-mono stg:text-xs stg:text-foreground">
+                  <CodeBlock box wrap>
                     {rule.command}
-                  </pre>
+                  </CodeBlock>
                   <span className="stg:font-mono stg:text-xs stg:text-muted-foreground">{tool !== "" && tool !== "*" ? `${rule.event} · ${tool}` : rule.event}</span>
                 </div>
               </li>

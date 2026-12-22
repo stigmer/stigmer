@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { EyeOff, Trash2 } from "lucide-react";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import { isDeletedReference } from "@stigmer/client";
 import { Button } from "../../button/Button.js";
 import {
   goneWords,
@@ -39,11 +40,16 @@ export function visibilityRank(
   }
 }
 
-/** The read of `ref` among `reads`, matched by the reference itself, never by place. */
+/**
+ * The read of `ref` among `reads`, matched by the reference itself, never by
+ * place. A deleted reference needs no read: it is deleted from the first
+ * draw, so its row never offers the part while the other reads are out.
+ */
 export function readOf<T>(
   reads: readonly PartRead<T>[],
   ref: ApiResourceReference,
 ): PartRead<T> | undefined {
+  if (isDeletedReference(ref)) return { state: "deleted", ref };
   return reads.find(
     (read) =>
       read.ref.org === ref.org &&

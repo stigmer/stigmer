@@ -349,8 +349,12 @@ describe("AgentDetailView rename", () => {
           agent: { getByReference: vi.fn(async () => parent), update: vi.fn(), rename },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
           grant: {
+            // Whoever may delete the agent may also see who has access, so the
+            // menu's Manage access, offered while its check is out (reading
+            // fails open), stays: the menu never empties and redraws mid-test.
             checkMyPermission: vi.fn(async (input: { relation: string }) => ({
-              isAuthorized: input.relation === "can_edit" || (allowed && input.relation === "can_delete"),
+              isAuthorized:
+                input.relation === "can_edit" || (allowed && (input.relation === "can_delete" || input.relation === "can_view_access")),
             })),
           },
         },
@@ -395,7 +399,10 @@ describe("AgentDetailView rename", () => {
 
     renderRenamable(true, false);
     await screen.findByText("Review pull requests.");
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
     expect(screen.queryByLabelText("Slug")).toBeNull();
+    // A read-only view keeps Manage access, and never offers Rename.
+    await openMenu(await screen.findByRole("button", { name: "More actions" }));
+    await screen.findByRole("menuitem", { name: "Manage access" });
+    expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
   });
 });

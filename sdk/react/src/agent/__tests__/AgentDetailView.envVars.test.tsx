@@ -77,7 +77,8 @@ describe("AgentDetailView environment variables (an editor)", () => {
     renderView(agentWith({ instructions: "Answer tickets.", env: { LOG_LEVEL: { isSecret: false, value: "info" } } }), true);
 
     expect(await screen.findByText("Setting · info")).toBeTruthy();
-    const pencil = screen.getByRole("button", { name: "Edit variables" });
+    // The pencil waits for the server's yes to editing, which may land after the row.
+    const pencil = await screen.findByRole("button", { name: "Edit variables" });
     expect(screen.queryByPlaceholderText("Variable name")).toBeNull();
     fireEvent.click(pencil);
     expect((await screen.findAllByPlaceholderText("Variable name")).length).toBeGreaterThan(0);
