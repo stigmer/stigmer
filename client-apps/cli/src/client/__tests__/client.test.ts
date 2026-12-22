@@ -192,6 +192,22 @@ describe("BackendClient — a local server on a different version (stigmer#3919)
     expect(warnings).toEqual([line]);
   });
 
+  it("writes the line to stderr when no warn is passed", async () => {
+    const server = serverAnsweringVersion("0.4.4", ServerEdition.oss);
+    const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      const client = createBackendClient({
+        config: { backend: {} },
+        transport: server.transport,
+        cliVersion: "0.4.5",
+      });
+      await client.connect();
+      expect(write).toHaveBeenCalledWith(`${line}\n`);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
   it("warns for a local address named by the environment override", async () => {
     process.env.STIGMER_SERVER_ADDRESS = "127.0.0.1:7234";
     const server = serverAnsweringVersion("0.4.4", ServerEdition.oss);

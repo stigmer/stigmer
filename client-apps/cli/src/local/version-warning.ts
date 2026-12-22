@@ -9,9 +9,10 @@
 // running stack names it in place of the bare "already running".
 //
 // The line is local-only and release-only. A remote server or Stigmer
-// Cloud is somebody else's version to manage, a development CLI
-// (`0.0.0-dev`) differs from every server by construction, and a server
-// that reports no version has said nothing to compare. In each of those
+// Cloud is somebody else's version to manage, a development build on
+// either side (`dev`, `0.0.0-dev`, `<version>-dev.<stamp>`) differs by
+// construction and a restart would bring the same server back, and a
+// server that reports no version has said nothing to compare. In each of those
 // cases, and whenever the version cannot be read at all, behaviour is
 // exactly what it was before: no line, no new error, no new wait. The
 // probe below races a one-second timer for that reason; it cannot cancel
@@ -25,7 +26,9 @@
 
 import { Stigmer } from "@stigmer/client";
 import { createNodeTransport } from "@stigmer/client/node";
-import { DEV_VERSION, VERSION } from "../version.js";
+import { isReleaseVersion } from "@stigmer/plugin-package/client";
+import { printableCell } from "../output/printable.js";
+import { VERSION } from "../version.js";
 import { SERVER_PORT } from "./constants.js";
 
 /** How long asking the running server its version may take, at most. */
@@ -45,20 +48,25 @@ export function isLocalStackAddress(address: string, source?: string): boolean {
 
 /**
  * The one line naming a version mismatch, or null when there is nothing
- * to say: the versions match, either side is a development build, or the
- * server reported no version. Any difference counts; which side is newer
- * is not judged, because either way the running server is not the one
- * this CLI shipped with.
+ * to say: the versions match, either side is not a release version (the
+ * shared `isReleaseVersion` rule, so a bare `dev` server and a
+ * `-dev.<stamp>` build on either side stay silent), or the server
+ * reported no version. Any difference counts; which side is newer is
+ * not judged, because either way the running server is not the one this
+ * CLI shipped with. The server's version is text from whatever answers
+ * on the local port, so it is printed through `printableCell` like other
+ * server text, even though the release pattern already admits no
+ * control characters.
  */
 export function versionMismatchLine(
   serverVersion: string | null,
   cliVersion: string = VERSION,
 ): string | null {
-  if (serverVersion === null || serverVersion === "" || serverVersion === DEV_VERSION) return null;
-  if (cliVersion === "" || cliVersion === DEV_VERSION) return null;
+  if (serverVersion === null || !isReleaseVersion(serverVersion)) return null;
+  if (!isReleaseVersion(cliVersion)) return null;
   if (serverVersion === cliVersion) return null;
   return (
-    `The local Stigmer server is ${serverVersion} and this CLI is ${cliVersion}. ` +
+    `The local Stigmer server is ${printableCell(serverVersion)} and this CLI is ${cliVersion}. ` +
     "Restart it to upgrade: stigmer down && stigmer up"
   );
 }
@@ -75,7 +83,6 @@ export async function probeLocalServerVersion(
 ): Promise<string | null> {
   const stigmer = new Stigmer({
     baseUrl: `http://localhost:${port}`,
-    getAccessToken: () => null,
     customTransport: createNodeTransport({ baseUrl: `http://localhost:${port}` }),
   });
   let timer: NodeJS.Timeout | undefined;
