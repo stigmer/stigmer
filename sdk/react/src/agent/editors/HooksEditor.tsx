@@ -424,9 +424,8 @@ function ActionSelect({
   const { tools, error, check: run } = check;
   useEffect(() => {
     void run();
-    // Asked once, when the server is picked.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Asked once, when the server is picked: `run` is the check of this mount.
+  }, [run]);
   const names = tools?.map((tool) => tool.name) ?? (action !== null ? [action] : []);
   return (
     <div className="stg:pl-6">

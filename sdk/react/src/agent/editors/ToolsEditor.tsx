@@ -18,7 +18,7 @@
  * Pinned by `__tests__/ToolsEditor.test.tsx`.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { PluginTool } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/io_pb";
 import { toolServerSegment } from "@stigmer/plugin-package";
@@ -106,6 +106,7 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
   const sources = useMemo(() => serverSources(agent, parts), [agent, parts]);
   const [answers, setAnswers] = useState<Readonly<Record<string, ServerAnswer>>>({});
   const [draft, setDraft] = useState<ToolsDraft>(() => readTools(stored, []));
+  const newToolId = useId();
 
   const onAnswer = useCallback(
     (segment: string, answer: ServerAnswer) => {
@@ -231,11 +232,11 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
         )}
       </div>
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <span id="tools-new-tool" className="stg:text-xs stg:font-medium stg:text-foreground">
+        <span id={newToolId} className="stg:text-xs stg:font-medium stg:text-foreground">
           When it gets a new tool
         </span>
         <ChoiceGroup
-          aria-labelledby="tools-new-tool"
+          aria-labelledby={newToolId}
           size="xs"
           value={draft.newTools}
           onChange={(value) => setDraft((d) => ({ ...d, newTools: value }))}
@@ -374,9 +375,8 @@ function Reported({
   const { tools, error, isChecking, check: run } = check;
   useEffect(() => {
     void run();
-    // Asked once, when the editor opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Asked once, when the editor opens: `run` is the check of this mount.
+  }, [run]);
   useEffect(() => {
     onAnswer(segment, { tools, error, checking: isChecking, retry: () => void run() });
   }, [segment, tools, error, isChecking, run, onAnswer]);
