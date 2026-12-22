@@ -36,9 +36,6 @@
  * only an id and a type, so the fold reads where it belongs from the id
  * the runner derived (`<run>.<scope>.m<index>`, `<run>.<scope>.t<index>`,
  * scope `root` or a sub-agent's segment; harness/events/ids.ts).
- * After an approval, a tool-only first row can precede a message whose
- * wire id starts over at m0. The fold exposes the row's place for both
- * previews and stored text, keeping the wire id for deltas and replays.
  * `stigmer.run.liveness` names what a working turn has open; the newest
  * one is the turn's `liveness` until the turn ends, less any operation
  * whose result the log already holds. A liveness for a run the log has
@@ -236,8 +233,6 @@ interface MutSet extends Node {
 interface MutTurn extends Node {
   readonly kind: "turn";
   readonly runId: string;
-  /** Only set when resumed text would otherwise reuse the initial tool row. */
-  nextResumedRow?: number;
   userMessage?: UserMessage;
   readonly items: MutItem[];
   readonly threads: Map<string, MutThread>;
@@ -812,10 +807,9 @@ export class SessionLog {
       return;
     }
     const owner = this.ownerOf(event.runId, event.threadId);
-    const id = kind === "message" ? messageRowId(owner, value.id) : value.id;
-    const item: MutText = { kind, rev: 0, id, text, live: false, processedAt: value.processedAt, owner };
+    const item: MutText = { kind, rev: 0, id: value.id, text, live: false, processedAt: value.processedAt, owner };
     owner.items.push(item);
-    this.items.set(value.id, item);
+    this.items.set(item.id, item);
     this.touch(item);
     this.release();
   }
@@ -874,8 +868,7 @@ export class SessionLog {
       return;
     }
     const owner = this.ownerOf(place.runId, place.threadId);
-    const rowId = kind === "message" ? messageRowId(owner, id) : id;
-    const item: MutText = { kind, rev: 0, id: rowId, text: "", live: true, processedAt: "", owner };
+    const item: MutText = { kind, rev: 0, id, text: "", live: true, processedAt: "", owner };
     owner.items.push(item);
     this.items.set(id, item);
     this.touch(item);
@@ -1139,32 +1132,6 @@ function durationMs(duration: Duration | undefined): number {
     return 0;
   }
   return Number(duration.seconds) * 1000 + Math.floor(duration.nanos / 1_000_000);
-}
-
-/**
- * Claude can resume with m0 after asking about one or more tools that
- * share row zero. Reserve that row once, for either answer to the ask.
- * Keep already-correct indices and leave other threads' numbering alone.
- * Called once per new item, including when it starts as a live preview.
- */
-function messageRowId(owner: MutThread | MutTurn, wireId: string): string {
-  if (owner.kind !== "turn") return wireId;
-  const prefix = `${owner.runId}.root.m`;
-  if (owner.nextResumedRow === undefined) {
-    if (wireId !== `${prefix}0`) return wireId;
-    const toolsOnly = owner.items.every((item) => item.kind === "tool_use");
-    const answered = owner.items.some(
-      (item) => item.kind === "tool_use" && !item.custom && item.ask && item.confirmation && item.result,
-    );
-    if (!toolsOnly || !answered) return wireId;
-    owner.nextResumedRow = 1;
-  }
-  if (!wireId.startsWith(prefix)) return wireId;
-  const suffix = wireId.slice(prefix.length);
-  if (!/^\d+$/.test(suffix)) return wireId;
-  const index = Math.max(Number(suffix), owner.nextResumedRow);
-  owner.nextResumedRow = index + 1;
-  return `${prefix}${index}`;
 }
 
 function textItemOf(item: MutText): TurnItem {

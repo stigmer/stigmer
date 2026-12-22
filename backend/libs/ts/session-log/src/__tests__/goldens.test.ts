@@ -27,7 +27,10 @@
  * resumed invocation numbers its items on from the highest place the log
  * already held, so there items and rows are matched by text (messages,
  * thinking) and by id (tool calls, the latest row of each call standing),
- * not by place. A single-turn golden is checked place for place, both ways.
+ * not by place. Claude goldens with a userToolConfirmation use the same
+ * comparison: the last invocation's rows include the resumed tool, but
+ * the next message's event id can start again at m0. Other single-turn
+ * goldens are checked place for place, both ways.
  * A golden that spans two runs (the turn that changed a file, then the
  * reconcile turn that put it back) holds the rows of the run that wrote
  * last, and its own block pins the outcome.
@@ -309,7 +312,7 @@ function equalJson(a: unknown, b: unknown): boolean {
 /**
  * Claude keeps all invocations in one log but only the last invocation's
  * rows, starting with the call it resumed. Check earlier root tools against
- * the recorded uses and results, keeping all text in the positional check.
+ * the recorded uses and results, leaving all text for checkScope.
  */
 function checkEarlierTools(events: readonly SessionEvent[], items: readonly TurnItem[]): readonly TurnItem[] {
   const answer = [...events].reverse().find(({ event, threadId }) => !threadId && event.case === "userToolConfirmation");
@@ -345,7 +348,9 @@ describe.each(ALL)("$harness $name", (golden) => {
   const chain = [...earlier.map(readRows), rows];
   const fold = foldSession(events);
   const runIds = [...new Set(events.map((event) => event.runId))];
-  const resumed = RESUMED.test(golden.name);
+  const resumed =
+    RESUMED.test(golden.name) ||
+    (golden.harness === "execute-claude" && events.some(({ event }) => event.case === "userToolConfirmation"));
   const placed = !resumed && runIds.length === 1;
   const label = `${golden.harness}/${golden.name}`;
 
