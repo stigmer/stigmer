@@ -1241,9 +1241,9 @@ its routine's, else its Agent's default, else its Organization's.
 - **Capitalize**: Yes, when naming the Stigmer resource ("an Environment", "the
   data-science Environment"). Lowercase in "environment variables" (an Agent's
   `env`, the variables its tools read) and the generic "the run's environment".
-  The console's Agent page has two sections side by side, **Environment** (the
-  resource) and **Environment Variables** (`env`); keep the two words apart in
-  prose too.
+  The console's Agent page shows the two in different places, **Environment**
+  (the resource, under **Where it works**) and **Variables** (`env`, under
+  **What it needs from you**); keep the two words apart in prose too.
 
 <!-- vale Stigmer.terms = YES -->
 
