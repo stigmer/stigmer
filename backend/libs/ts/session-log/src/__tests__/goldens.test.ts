@@ -1,6 +1,6 @@
 /**
- * The fold (../fold.ts) over every hermetic event golden of the Stigmer
- * harness (backend/services/runner/src/activities/execute-deep-agent/
+ * The fold (../fold.ts) over every hermetic event golden of both
+ * harnesses (backend/services/runner/src/activities/<harness>/
  * __tests__/hermetic/goldens): each golden's fold names the same items as
  * the rows golden the same turn wrote beside it. The runner writes its
  * events from those rows (harness/events/emitter.ts), so a client folding
@@ -27,7 +27,10 @@
  * resumed invocation numbers its items on from the highest place the log
  * already held, so there items and rows are matched by text (messages,
  * thinking) and by id (tool calls, the latest row of each call standing),
- * not by place. A single-turn golden is checked place for place, both ways.
+ * not by place. Claude goldens with a userToolConfirmation use the same
+ * comparison: the last invocation's rows include the resumed tool, but
+ * the next message's event id can start again at m0. Other single-turn
+ * goldens are checked place for place, both ways.
  * A golden that spans two runs (the turn that changed a file, then the
  * reconcile turn that put it back) holds the rows of the run that wrote
  * last, and its own block pins the outcome.
@@ -39,14 +42,14 @@ import { fileURLToPath } from "node:url";
 import { fromJson, type JsonValue } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { SessionEventSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
+import { type SessionEvent, SessionEventSchema } from "@stigmer/apis/ai/stigmer/agentic/session/v1/event_pb";
 
-import { foldSession } from "../fold.js";
+import { foldSession, textOf } from "../fold.js";
 import type { Thread, ToolUse, TurnItem } from "../types.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(here, "../../../../../services/runner/src/activities");
-const HARNESSES = ["execute-deep-agent"] as const;
+const HARNESSES = ["execute-deep-agent", "execute-claude"] as const;
 
 /** A tool call row, as protojson. */
 interface ToolCallJson {
@@ -306,6 +309,37 @@ function equalJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/**
+ * Claude keeps all invocations in one log but only the last invocation's
+ * rows, starting with the call it resumed. Check earlier root tools against
+ * the recorded uses and results, leaving all text for checkScope.
+ */
+function checkEarlierTools(events: readonly SessionEvent[], items: readonly TurnItem[]): readonly TurnItem[] {
+  const answer = [...events].reverse().find(({ event, threadId }) => !threadId && event.case === "userToolConfirmation");
+  if (answer?.event.case !== "userToolConfirmation") {
+    return items;
+  }
+  const resumedId = answer.event.value.toolUseId;
+  const start = events.findIndex(({ event }) => event.case === "agentToolUse" && event.value.id === resumedId);
+  expect(start, `resumed tool ${resumedId}`).toBeGreaterThanOrEqual(0);
+  const earlier = events.slice(0, start).filter(({ threadId }) => !threadId);
+  const prior = new Set<string>();
+  for (const { event } of earlier) {
+    if (event.case !== "agentToolUse") continue;
+    const { id, name } = event.value;
+    const result = earlier.find(({ event: e }) => e.case === "agentToolResult" && e.value.toolUseId === id);
+    if (result?.event.case !== "agentToolResult") {
+      throw new Error(`Missing earlier result for ${id}`);
+    }
+    const value = result.event.value;
+    expect(tools(items).filter((use) => use.id === id)).toMatchObject([
+      { id, name, result: { id: value.id, text: textOf(value.content), isError: value.isError } },
+    ]);
+    prior.add(id);
+  }
+  return items.filter((item) => item.kind !== "tool_use" || !prior.has(item.id));
+}
+
 describe.each(ALL)("$harness $name", (golden) => {
   const events = golden.rawEvents.map((json) => fromJson(SessionEventSchema, json));
   const rows = readRows(golden);
@@ -314,7 +348,9 @@ describe.each(ALL)("$harness $name", (golden) => {
   const chain = [...earlier.map(readRows), rows];
   const fold = foldSession(events);
   const runIds = [...new Set(events.map((event) => event.runId))];
-  const resumed = RESUMED.test(golden.name);
+  const resumed =
+    RESUMED.test(golden.name) ||
+    (golden.harness === "execute-claude" && events.some(({ event }) => event.case === "userToolConfirmation"));
   const placed = !resumed && runIds.length === 1;
   const label = `${golden.harness}/${golden.name}`;
 
@@ -329,7 +365,8 @@ describe.each(ALL)("$harness $name", (golden) => {
     const turn = fold.turns.at(-1) ?? emptyTurn;
     expect(fold.turns.length > 0 || writtenRows(rows) === 0, `${label}: a turn, or nothing to write`).toBe(true);
     const rootRows = chain.flatMap((invocation) => invocation.messages ?? []);
-    checkScope(label, turn.runId, "root", rootRows, turn.items, placed);
+    const current = golden.harness === "execute-claude" ? checkEarlierTools(events, turn.items) : turn.items;
+    checkScope(label, turn.runId, "root", rootRows, current, placed);
 
     const threads = new Map<string, Thread>();
     const collect = (items: ReadonlyArray<TurnItem>): void => {
@@ -397,8 +434,8 @@ describe("execute-deep-agent file-review-reconcile: an undo another turn put bac
 });
 
 describe("the corpus", () => {
-  it("covers the Stigmer harness's goldens", () => {
-    expect(new Set(ALL.map((golden) => golden.harness))).toEqual(new Set(HARNESSES));
-    expect(ALL.length).toBeGreaterThanOrEqual(28);
+  const minimum = { "execute-deep-agent": 28, "execute-claude": 16 } as const;
+  it.each(Object.entries(minimum))("covers the %s goldens", (harness, floor) => {
+    expect(ALL.filter((golden) => golden.harness === harness).length).toBeGreaterThanOrEqual(floor);
   });
 });
