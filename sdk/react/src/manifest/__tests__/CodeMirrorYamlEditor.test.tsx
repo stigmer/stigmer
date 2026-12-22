@@ -65,16 +65,50 @@ describe("CodeMirrorYamlEditor", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
-  it("follows a new value from outside, and reports the edits after it", () => {
+  it("ignores a late echo of an earlier edit when a second edit has already landed", () => {
     const onChange = vi.fn();
-    const { container, rerender } = render(<CodeMirrorYamlEditor value="kind: Agent" onChange={onChange} />);
+    const { container, rerender } = render(
+      <CodeMirrorYamlEditor value="kind: Agent" onChange={onChange} />,
+    );
+    const view = viewOf(container);
+    const dispatch = vi.spyOn(view, "dispatch");
 
-    rerender(<CodeMirrorYamlEditor value="kind: Skill" onChange={onChange} />);
+    // Put cursor in the middle and make two edits before the first value comes back.
+    view.dispatch({
+      changes: { from: 6, insert: "My" },
+      selection: { anchor: 8 },
+    });
+    expect(onChange).toHaveBeenLastCalledWith("kind: MyAgent");
 
-    expect(viewOf(container).state.doc.toString()).toBe("kind: Skill");
+    view.dispatch({
+      changes: { from: 8, insert: "Big" },
+      selection: { anchor: 11 },
+    });
+    expect(onChange).toHaveBeenLastCalledWith("kind: MyBigAgent");
+
+    // First edit echoes back late.
+    rerender(<CodeMirrorYamlEditor value="kind: MyAgent" onChange={onChange} />);
+
+    expect(view.state.doc.toString()).toBe("kind: MyBigAgent");
+    expect(view.state.selection.main.head).toBe(11);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows consecutive new values from outside, and reports the edits after them", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(<CodeMirrorYamlEditor value="a: 1" onChange={onChange} />);
+
+    rerender(<CodeMirrorYamlEditor value="b: 2" onChange={onChange} />);
+    expect(viewOf(container).state.doc.toString()).toBe("b: 2");
+
+    rerender(<CodeMirrorYamlEditor value="c: 3" onChange={onChange} />);
+    expect(viewOf(container).state.doc.toString()).toBe("c: 3");
+    expect(onChange).not.toHaveBeenCalled();
+
     const view = viewOf(container);
     view.dispatch({ changes: { from: 0, insert: "# " } });
-    expect(onChange).toHaveBeenLastCalledWith("# kind: Skill");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("# c: 3");
   });
 
   it("switches read-only with the prop", () => {
