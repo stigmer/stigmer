@@ -2,8 +2,9 @@
 
 // The agent page's Subagents section: the saved agents this agent may hand
 // work to (`AgentSpec.subagents`), each a reference the server pins to one
-// version of the listed agent when this agent is saved. A row reads the
-// listed agent to show what the pin is behind: when the agent has moved on
+// version of the listed agent when this agent is saved. A row takes the
+// listed agent as the overview read it (`overview/useAgentParts.ts`) to
+// show its line, whether the viewer can see it, and what the pin is behind: when the agent has moved on
 // since (its `status.versionHash` differs from the pin), the row says a newer
 // version exists and offers to update that one pin. Every edit is one save
 // that sends the whole list back: the other references keep their versions,
@@ -21,11 +22,15 @@ import { Tag } from "../internal/surface/Tag.js";
 import { Section } from "../resource-detail/Section.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { AgentPicker } from "./AgentPicker.js";
-import { useAgent } from "./useAgent.js";
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import type { PartRead } from "./overview/useAgentParts.js";
+import { PartStandingRow, readOf, standingOf } from "./overview/part-rows.js";
 import { keptReference } from "../internal/kept-reference.js";
 import { Button } from "../button/Button.js";
 import { IconButton } from "../button/IconButton.js";
 import { PlusGlyph } from "../internal/thread-card/glyphs.js";
+import { countedReferences } from "./overview/references.js";
 
 /** The most agents one agent may list; the server refuses more. */
 export const MAX_SUBAGENTS = 20;
@@ -53,6 +58,14 @@ export interface AgentSubagentsSectionProps {
   readonly onEditStart?: () => void;
   /** Called when a listed agent is selected. The host owns the route. */
   readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
+  /** Each listed agent as the overview read it; a row with no read yet shows its reference alone. */
+  readonly reads: readonly PartRead<Agent>[];
+  /** The agent's own visibility: a listed agent seen by fewer people is said so to an editor. */
+  readonly agentVisibility?: ApiResourceVisibility;
+  /** Open in the editor when it mounts: an empty part's Add, on the agent's overview, opened it. */
+  readonly startOpen?: boolean;
+  /** Called when the editor closes. */
+  readonly onClose?: () => void;
 }
 
 /** A stored reference sent back as it is: by its id, its pin included (internal/kept-reference.ts). */
@@ -74,17 +87,20 @@ export function AgentSubagentsSection({
   onSave,
   onEditStart,
   onAgentClick,
+  reads,
+  agentVisibility,
+  startOpen = false,
+  onClose,
 }: AgentSubagentsSectionProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [isPicking, setIsPicking] = useState(false);
+  const [isEditing, setIsEditing] = useState(startOpen);
+  const [isPicking, setIsPicking] = useState(startOpen);
 
   const toggleEditing = useCallback(() => {
-    setIsEditing((was) => {
-      if (!was) onEditStart?.();
-      return !was;
-    });
+    if (isEditing) onClose?.();
+    else onEditStart?.();
+    setIsEditing(!isEditing);
     setIsPicking(false);
-  }, [onEditStart]);
+  }, [isEditing, onEditStart, onClose]);
 
   const exclude = useMemo<ResourceRef[]>(
     () => [
@@ -124,14 +140,17 @@ export function AgentSubagentsSection({
   const canAdd = refs.length < MAX_SUBAGENTS;
 
   return (
-    <Section title="Subagents" count={refs.length} onEdit={editable ? toggleEditing : undefined} flush>
+    <Section title="Subagents" count={countedReferences(refs)} onEdit={editable ? toggleEditing : undefined} flush>
       <div className="stg:flex stg:flex-col">
         {refs.length > 0 ? (
-          <ul className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:divide-y stg:divide-border stg:p-0" aria-label="Subagents">
+          <ul className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-2 stg:p-0" aria-label="Subagents">
             {refs.map((ref, index) => (
               <SubagentRow
                 key={isDeletedReference(ref) ? `deleted/${index}` : `${ref.org || agentOrg}/${ref.slug}`}
                 reference={ref}
+                read={readOf(reads, ref)}
+                agentVisibility={agentVisibility}
+                editor={!!editable}
                 agentOrg={agentOrg}
                 canUpdate={!!editable && !!onSave}
                 canRemove={!!editable && isEditing}
@@ -199,6 +218,9 @@ export function AgentSubagentsSection({
 
 function SubagentRow({
   reference,
+  read,
+  agentVisibility,
+  editor,
   agentOrg,
   canUpdate,
   canRemove,
@@ -208,6 +230,9 @@ function SubagentRow({
   onAgentClick,
 }: {
   readonly reference: ApiResourceReference;
+  readonly read: PartRead<Agent> | undefined;
+  readonly agentVisibility?: ApiResourceVisibility;
+  readonly editor: boolean;
   readonly agentOrg: string;
   readonly canUpdate: boolean;
   readonly canRemove: boolean;
@@ -218,35 +243,44 @@ function SubagentRow({
 }) {
   const slugForOrg = useOrgSlugForId();
   const refOrg = reference.org || agentOrg;
-  // A listed agent deleted since it was listed comes back with no slug: it
-  // is named "deleted agent", read from nowhere and linked nowhere, and
-  // keeps its remove action.
+  // A listed agent deleted since it was listed comes back with no slug;
+  // one the viewer can't see answers not found; one seen by fewer people
+  // than this agent is said so to an editor. Each is a row of its own that
+  // says what it does to a conversation, with remove for an editor.
   const deleted = isDeletedReference(reference);
-  const { agent, isLoading, error } = useAgent(
-    deleted ? null : refOrg,
-    deleted ? null : reference.slug,
-  );
+  const standing = standingOf(read, agentVisibility, editor);
+  const agent = read?.state === "read" ? read.resource : null;
 
   const label = deleted
     ? "deleted agent"
     : reference.org && reference.org !== agentOrg
       ? `${slugForOrg(reference.org)}/${reference.slug}`
       : reference.slug;
+  if (standing.kind !== "fine") {
+    return (
+      <PartStandingRow
+        kind="agent"
+        standing={standing}
+        icon={<AgentIcon />}
+        name={label}
+        onRemove={editor && canUpdate ? onRemove : undefined}
+      />
+    );
+  }
   const pin = reference.version;
   const head = agent?.status?.versionHash ?? "";
   const isBehind = pin !== "" && head !== "" && head !== pin;
-  const isMissing = !deleted && !isLoading && !error && agent === null;
 
   const name = (
-    <span className="stg:flex stg:min-w-0 stg:items-center stg:gap-3">
+    <span className="stg:flex stg:min-w-0 stg:items-center stg:gap-2">
       <AgentIcon className="stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
       <span className="stg:truncate stg:text-sm stg:font-medium stg:text-foreground">{label}</span>
     </span>
   );
 
   return (
-    <li className="stg:flex stg:flex-col stg:gap-1 stg:px-3 stg:py-2">
-      <div className="stg:flex stg:items-center stg:gap-3">
+    <li className="stg:flex stg:flex-col stg:gap-0.5">
+      <div className="stg:flex stg:items-center stg:gap-2">
         {onAgentClick && !deleted ? (
           <button
             type="button"
@@ -298,12 +332,7 @@ function SubagentRow({
         </span>
       </div>
       {agent?.spec?.description && (
-        <p className="stg:pl-7 stg:text-xs stg:text-muted-foreground">{agent.spec.description}</p>
-      )}
-      {isMissing && (
-        <p className="stg:pl-7 stg:text-xs stg:text-muted-foreground">
-          This agent was not found, or you cannot see it.
-        </p>
+        <p className="stg:m-0 stg:pl-6 stg:text-xs stg:text-muted-foreground">{agent.spec.description}</p>
       )}
     </li>
   );
@@ -313,7 +342,7 @@ function SubagentRow({
 // Icons: inline SVGs, as the agent page draws them
 // ---------------------------------------------------------------------------
 
-function AgentIcon({ className }: { readonly className?: string }) {
+function AgentIcon({ className = "stg:size-4" }: { readonly className?: string }) {
   return (
     <svg
       className={className}

@@ -1,8 +1,8 @@
 /**
- * The agent page's profile header and its Channels tab read one list of
+ * The agent page's Channels tab and the count on its tab read one list of
  * the agent's channels: a chat link created on the tab, and one deleted
- * there, change the header's channel count as they change the tab's, so
- * the two never disagree. Pinned over a client whose channel reads answer
+ * there, change the tab's count as they change its list, so the two never
+ * disagree. Pinned over a client whose channel reads answer
  * a store the creates and deletes change, as the server's would.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -84,17 +84,17 @@ async function tabSays(text: string): Promise<void> {
   await within(await screen.findByRole("tabpanel")).findByText(text);
 }
 
-/** The channel fact in the profile header, or null when the agent has none. */
-function headerChannels(): string | null {
-  const facts = within(screen.getByRole("list", { name: "What the agent is made of" })).getAllByRole("listitem");
-  return facts.map((fact) => fact.textContent ?? "").find((text) => /channel/.test(text)) ?? null;
+/** The count on the Channels tab, as drawn ("" when it shows none). */
+function tabCount(): string {
+  const tab = screen.getAllByRole("tab").find((each) => (each.textContent ?? "").startsWith("Channels"));
+  return (tab?.textContent ?? "").slice("Channels".length);
 }
 
-describe("AgentDetailView: the header's channel count", () => {
+describe("AgentDetailView: the Channels tab's count", () => {
   it("follows a chat link created on the Channels tab, and one deleted there", async () => {
     renderView();
     await tabSays("1 channel");
-    await waitFor(() => expect(headerChannels()).toBe("1 channel"));
+    await waitFor(() => expect(tabCount()).toBe("1"));
 
     // Create a second chat link from the tab's Add menu.
     await openMenu(await screen.findByRole("button", { name: /add channel/i }));
@@ -104,7 +104,7 @@ describe("AgentDetailView: the header's channel count", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Done", hidden: true }));
 
     await tabSays("2 channels");
-    await waitFor(() => expect(headerChannels()).toBe("2 channels"));
+    await waitFor(() => expect(tabCount()).toBe("2"));
 
     // Delete the first one from its card's menu.
     await openMenu(screen.getAllByRole("button", { name: /^Actions for/ })[0]!);
@@ -113,6 +113,6 @@ describe("AgentDetailView: the header's channel count", () => {
     fireEvent.click(within(title.closest("dialog") as HTMLElement).getByRole("button", { name: "Delete", hidden: true }));
 
     await tabSays("1 channel");
-    await waitFor(() => expect(headerChannels()).toBe("1 channel"));
+    await waitFor(() => expect(tabCount()).toBe("1"));
   });
 });

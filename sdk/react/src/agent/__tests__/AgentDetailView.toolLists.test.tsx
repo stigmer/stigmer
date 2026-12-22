@@ -1,7 +1,8 @@
 /**
- * AgentDetailView shows an agent's two tool lists in plain words: "Only these
- * tools" for `tools`, "Never these tools" for `disallowedTools`, each entry
- * verbatim. An empty list is no restriction and shows nothing.
+ * AgentDetailView shows an agent's two tool lists under "What it can use":
+ * "Only these" for `tools`, "Never these" for `disallowedTools`, each entry
+ * in plain words beside its exact name. Neither list is no restriction: a
+ * reader reads that its every tool is on, in the group's folded line.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
@@ -54,28 +55,43 @@ describe("AgentDetailView tool lists", () => {
       }),
     );
 
-    const only = await screen.findByRole("group", { name: "Only these tools" });
+    const only = await screen.findByRole("group", { name: "Only these" });
+    expect(within(only).getByText("Read files")).toBeTruthy();
     expect(within(only).getByText("Read")).toBeTruthy();
+    expect(within(only).getByText("Search inside files")).toBeTruthy();
     expect(within(only).getByText("Grep")).toBeTruthy();
-    expect(within(only).getByText("mcp__zendesk")).toBeTruthy();
+    // An entry with no plain words is shown as it is, once.
+    expect(within(only).getAllByText("mcp__zendesk")).toHaveLength(1);
+    expect(screen.getByText("A new tool stays off until someone turns it on.")).toBeTruthy();
 
-    const never = screen.getByRole("group", { name: "Never these tools" });
+    const never = screen.getByRole("group", { name: "Never these" });
+    expect(within(never).getByText("Run commands matching git push *")).toBeTruthy();
     expect(within(never).getByText("Bash(git push *)")).toBeTruthy();
   });
 
   it("shows only the list that is set", async () => {
     renderView(agentWith({ instructions: "Answer tickets.", disallowedTools: ["Bash"] }));
 
-    expect(await screen.findByRole("group", { name: "Never these tools" })).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Only these tools" })).toBeNull();
+    const never = await screen.findByRole("group", { name: "Never these" });
+    expect(within(never).getByText("Run commands")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Only these" })).toBeNull();
+    expect(screen.getByText("Every other tool it has is allowed.")).toBeTruthy();
   });
 
-  it("shows no tool rows, and no Tools section, when neither list is set", async () => {
+  it("tells a reader that every tool is on, folded with the group's other empty parts, when neither list is set", async () => {
     renderView(agentWith({ instructions: "Answer tickets." }));
 
     expect(await screen.findByText("Answer tickets.")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Only these tools" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "Never these tools" })).toBeNull();
-    expect(screen.queryByText("Tools")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Only these" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Never these" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Tools" })).toBeNull();
+    expect(screen.getByText("Not used: plugins, MCP servers, subagents; every tool on.")).toBeTruthy();
+  });
+
+  it("tells an editor what an empty tool list means", async () => {
+    renderView(agentWith({ instructions: "Answer tickets." }), { editable: true });
+
+    expect(await screen.findByText("It can use every tool it has. Turn off any it must never use, such as running commands.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Tools" })).toBeTruthy();
   });
 });

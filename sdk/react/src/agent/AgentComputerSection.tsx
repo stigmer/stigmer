@@ -18,10 +18,11 @@
  * state the agent has.
  *
  * Without a computer, the server's warnings of the agent's last save
- * (`AgentStatus.warnings`: a skill whose scripts it can't run) follow the
- * sentence, one quiet line each, the skill's name set in mono. They are the
- * server's words, shown as they come; the switch on hides them, as a
- * computer runs the scripts.
+ * (`AgentStatus.warnings`) follow the sentence. A warning about a skill
+ * whose scripts it can't run is said in full on that skill's row, under
+ * Skills; here one line names those skills and points there. Any other
+ * warning is the server's words, one quiet line each. The switch on hides
+ * them, as a computer runs the scripts.
  *
  * Pinned by `__tests__/AgentDetailView.computer.test.tsx`.
  */
@@ -68,6 +69,9 @@ export function AgentComputerSection({ spec, warnings = [], editable, error, onS
   const locked = computerLocked(spec);
   const stored = agentHasComputer(spec);
   const checked = locked || (pending ?? stored);
+  // A skill's warning is said on its row under Skills; this part names it.
+  const skillWarnings = warnings.filter((warning) => warning.skill !== "");
+  const otherWarnings = warnings.filter((warning) => warning.skill === "");
 
   const change = async (next: boolean) => {
     onEditStart?.();
@@ -112,14 +116,17 @@ export function AgentComputerSection({ spec, warnings = [], editable, error, onS
             </p>
           </div>
         </div>
-        {!checked && warnings.length > 0 && (
+        {!checked && skillWarnings.length > 0 && (
+          <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+            {`${skillWarnings.length === 1 ? "1 skill has" : `${skillWarnings.length} skills have`} scripts it can't run without one: ${skillWarnings.map((warning) => warning.skill).join(", ")}, under Skills.`}
+          </p>
+        )}
+        {!checked && otherWarnings.length > 0 && (
           <ul className="stg:ml-11 stg:flex stg:list-none stg:flex-col stg:gap-1 stg:p-0" aria-label={COMPUTER_COPY.warningsLabel}>
-            {warnings.map((warning, index) => (
-              <li key={`${warning.kind}:${warning.skill}:${index}`} className="stg:flex stg:items-baseline stg:gap-2 stg:text-xs stg:text-muted-foreground">
+            {otherWarnings.map((warning, index) => (
+              <li key={`${warning.kind}:${index}`} className="stg:flex stg:items-baseline stg:gap-2 stg:text-xs stg:text-muted-foreground">
                 <CircleAlert aria-hidden className="stg:relative stg:top-px stg:size-3 stg:shrink-0" />
-                <span>
-                  {warning.skill ? <SkillNamed message={warning.message} skill={warning.skill} /> : warning.message}
-                </span>
+                <span>{warning.message}</span>
               </li>
             ))}
           </ul>
@@ -131,19 +138,5 @@ export function AgentComputerSection({ spec, warnings = [], editable, error, onS
         )}
       </div>
     </Section>
-  );
-}
-
-/** A warning's sentence with its skill's name, where the sentence quotes it, set in mono. */
-function SkillNamed({ message, skill }: { readonly message: string; readonly skill: string }) {
-  const quoted = `'${skill}'`;
-  const at = message.indexOf(quoted);
-  if (at === -1) return <>{message}</>;
-  return (
-    <>
-      {message.slice(0, at)}
-      <span className="stg:font-mono stg:text-foreground">{skill}</span>
-      {message.slice(at + quoted.length)}
-    </>
   );
 }

@@ -2,7 +2,8 @@
 
 /**
  * What a "Check tools" answered, below a server's row: the check's failure
- * in the server's own words, or each tool the server lists by name with
+ * as a failed notice (what happened, the server's own words, that nothing
+ * else changed, and Try again), or each tool the server lists by name with
  * what it does and whether the server marks it destructive. Nothing before
  * the first check. Shared by a plugin's server row (`PluginServerRow`) and
  * an agent's own server (`AgentMcpServersSection`); the kit's own, not
@@ -12,15 +13,22 @@
 import { cn } from "@stigmer/design-tokens";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
 import { Tag } from "../internal/surface/Tag.js";
+import { Notice } from "../internal/surface/Notice.js";
+import { serverSentence } from "../internal/server-words.js";
 import type { UseServerToolsReturn } from "./useToolsCheck.js";
 
 export function ServerToolsList({ serverName, tools }: { readonly serverName: string; readonly tools: UseServerToolsReturn }) {
   return (
     <>
       {tools.error && (
-        <p role="alert" className="stg:text-xs stg:text-destructive">
-          {tools.error.message}
-        </p>
+        <Notice
+          tone="failed"
+          headline="Couldn't list its tools."
+          act={{ label: "Try again", onClick: () => void tools.check(), busy: tools.isChecking }}
+          actSize="xs"
+        >
+          <p className="stg:m-0">{serverSentence(tools.error)} Its sign-in and the agent are unchanged.</p>
+        </Notice>
       )}
       {tools.tools !== null &&
         (tools.tools.length === 0 ? (

@@ -372,6 +372,14 @@ scrolls, which keeps its padding inside its scroll area).
 Used uniformly by AgentDetailView, PluginDetailView, SkillDetailView and
 the other detail views.
 
+Inside a `SectionSlots` group (the agent's overview, where one card
+holds several parts) a section is drawn as one row of that card instead:
+its title and count in a narrow first column, its content beside them,
+its acts in a last column, a rule above it. On a phone the content takes
+a row of its own under the title. The row is a group named by the title,
+as the card's section is by its heading. The same section then serves a
+page of cards and a card of rows, unchanged.
+
 **Props** — `SectionProps`
 
 <TypeTable

@@ -99,6 +99,11 @@ export type SceneId =
   | "dashboard-failures-failed"
   | `settings-${SettingsSceneName}`
   | "agent-profile-owner"
+  | "agent-profile-bare-owner"
+  | "agent-profile-bare-viewer"
+  | "agent-profile-gone-parts"
+  | "agent-profile-sign-in"
+  | "agent-profile-skill-warning"
   | "agent-profile-channels"
   | "agent-profile-evals-failed"
   | "agent-profile-versions"
@@ -1896,8 +1901,38 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
   },
   ...SETTINGS_SCENES,
-  { id: "agent-profile-owner", title: "Agent page: the ledger agent, as its owner sees it", widths: ["desktop", "narrow"] },
-  { id: "agent-profile-viewer", title: "Agent page: the ledger agent, as a person who may only read it sees it", widths: ["desktop"] },
+  {
+    id: "agent-profile-owner",
+    title: "Agent page: the ledger agent with every part, as its owner sees it: what it's told, knows and can use, where it works, what it needs and what watches it",
+    widths: ["desktop", "narrow"],
+  },
+  { id: "agent-profile-viewer", title: "Agent page: the ledger agent with every part, as a person who may only read it sees it", widths: ["desktop"] },
+  {
+    id: "agent-profile-bare-owner",
+    title: "Agent page: the ledger agent with its instructions alone, as its owner sees it: each empty part saying what it is for, with its Add",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-profile-bare-viewer",
+    title: "Agent page: the ledger agent with its instructions alone, as a reader sees it: each group's empty parts folded into one line",
+    widths: ["desktop"],
+  },
+  {
+    id: "agent-profile-gone-parts",
+    title: "Agent page: a deleted skill, a plugin another organization deleted, and a skill, a plugin and a subagent fewer people see than the agent, each saying what it means for a conversation",
+    widths: ["desktop"],
+  },
+  {
+    id: "agent-profile-sign-in",
+    title: "Agent page: MCP servers signed in, owed a sign-in, and not answering at the last save; Check tools refused, in the server's words",
+    widths: ["desktop"],
+    opens: [{ press: "Check tools", role: "button", first: true }, { see: "Couldn't list its tools." }],
+  },
+  {
+    id: "agent-profile-skill-warning",
+    title: "Agent page: the computer off and a skill whose scripts it can't run, the save's warning on that skill",
+    widths: ["desktop"],
+  },
   {
     id: "agent-profile-owner-long-instructions",
     title: "Agent page: instructions longer than the Overview shows, as the owner sees them (a fade and Show more)",
@@ -2116,12 +2151,12 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-make-it-yours",
-    title: "Agent page: the agent the first question made, open on Make it yours: its instructions, its own file, a skill",
+    title: "Agent page: the agent the first question made, its Overview led by Make it yours: change it in Instructions and Skills, try your own file, put it in your app",
     widths: ["desktop", "narrow"],
   },
   {
     id: "agent-make-it-yours-member",
-    title: "Agent page: Make it yours for an editor who may not make skills, told an admin adds them",
+    title: "Agent page: Make it yours for an editor who may not make skills, the empty Skills part saying an admin adds them",
     widths: ["desktop"],
   },
   {

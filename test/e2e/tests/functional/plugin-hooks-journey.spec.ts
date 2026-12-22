@@ -96,10 +96,11 @@ test.describe("Plugin hooks journey", () => {
     await expect(add.getByRole("status")).toContainText(`Added ${PLUGIN} to `, { timeout: 15_000 });
     await add.getByRole("button", { name: "Open agent" }).click();
 
-    // The agent's page lists the plugin; its hooks are read on the plugin's page, and none is written in the agent.
+    // The agent's page lists the plugin, and says its hooks come with it; none is written in the agent.
     await expect(page, "Open agent shows the agent that received the plugin").toHaveURL(new RegExp(`/library/agents/[^/]+/${testAgent.slug}$`), { timeout: 15_000 });
     await expect(page.getByRole("button", { name: PLUGIN, exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("list", { name: "Hook sources" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Hooks written in this agent" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Hooks" })).toContainText(`come with its plugins: ${PLUGIN}.`);
     const agentUrl = page.url();
     await page.screenshot({ path: testInfo.outputPath("agent-page.png"), fullPage: true });
 
@@ -116,7 +117,7 @@ test.describe("Plugin hooks journey", () => {
     await page.getByRole("button", { name: "Edit plugins" }).click();
     await page.getByRole("button", { name: `Remove ${PLUGIN}` }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("No plugins configured")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Add a plugin" })).toBeVisible({ timeout: 15_000 });
 
     await page.goto(pluginUrl);
     await removePlugin(page);

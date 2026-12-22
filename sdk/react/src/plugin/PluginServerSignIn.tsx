@@ -17,9 +17,12 @@
  * once inline, as removing any vault entry does, because the login cannot
  * be read back.
  *
- * While a sign-in waits, the cell offers Cancel beside the busy label: the
- * wait lasts until the server's ten-minute life of a sign-in, so a window
- * closed by mistake must never leave the row stuck.
+ * While a sign-in waits, the cell says so ("Waiting for you to finish
+ * signing in…") and offers Cancel beside it: the wait lasts until the
+ * server's ten-minute life of a sign-in, so a window closed by mistake must
+ * never leave the row stuck. {@link signInLine} is the sentence the agent's
+ * page writes under a server's address for the same state, so a row reads
+ * the cell and its reason from one sign-in.
  *
  * The owed sign-in's look is {@link SignInNeededCell}, which the
  * composer's row for a run that never reads My vault renders too (it saves
@@ -31,6 +34,7 @@ import { useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import type { McpServerEntry } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import { Button } from "../button/Button.js";
+import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { StatusBadge } from "../status/StatusBadge.js";
 import type { VaultSignInPhase } from "../vault/useVaultSignIn.js";
 import { type UsePluginServerSignInReturn, usePluginServerSignIn } from "./usePluginServerSignIn.js";
@@ -82,21 +86,48 @@ export function PluginServerSignIn({
   className,
 }: PluginServerSignInProps) {
   const signIn = usePluginServerSignIn(org, server, onSignedIn, { optionalSignIn });
-  return <PluginServerSignInView name={server.name} signIn={signIn} keysSavedBelow={keysSavedBelow} className={className} />;
+  return <PluginServerSignInCell name={server.name} signIn={signIn} keysSavedBelow={keysSavedBelow} className={className} />;
+}
+
+/**
+ * The sentence under an agent's own server, for the state its cell shows:
+ * why the cell reads as it does, and what to do. `answered` is whether the
+ * server answered the sign-in question when the agent was last saved
+ * (`status.server_sign_ins` holds a record at its address): one that did
+ * not is offered a sign-in because nobody knows yet whether it wants one.
+ * `null` when there is nothing to say.
+ */
+export function signInLine(signIn: Pick<UsePluginServerSignInReturn, "kind" | "isSigningIn">, answered: boolean): string | null {
+  if (signIn.isSigningIn) return "Finish in the window that opened. Cancel ends the wait.";
+  switch (signIn.kind) {
+    case "signed-in":
+      return "Your login is saved in My vault. If it stops working, sign in again: the server says so only when it is used.";
+    case "sign-in-needed":
+      return "Asks each person to sign in. You haven't yet, so conversations you start can't use it.";
+    case "sign-in-available":
+      return answered ? null : "Didn't answer when the agent was saved, so whether it wants a sign-in isn't known. Stigmer will ask again at the next save.";
+    default:
+      return null;
+  }
 }
 
 /** Every state of the cell sits in one right-aligned, wrapping row. */
 const CELL = "stg:flex stg:min-w-0 stg:flex-wrap stg:items-center stg:justify-end stg:gap-2 stg:text-xs";
 
-function PluginServerSignInView({
+/**
+ * The cell for one server's sign-in, from a sign-in its host already holds
+ * (`usePluginServerSignIn`), so a row can write {@link signInLine} from the
+ * same one. Internal to the kit.
+ */
+export function PluginServerSignInCell({
   name,
   signIn,
-  keysSavedBelow,
+  keysSavedBelow = false,
   className,
 }: {
   readonly name: string;
   readonly signIn: UsePluginServerSignInReturn;
-  readonly keysSavedBelow: boolean;
+  readonly keysSavedBelow?: boolean;
   readonly className?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -149,18 +180,15 @@ function PluginServerSignInView({
           <span className="stg:inline-flex" role="status">
             <StatusBadge phase="ready" label="Signed in" />
           </span>
-          {signIn.canSignInAgain && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={signIn.signInAgain}
-              disabled={signIn.isSigningIn}
-              aria-label={`Sign in again to ${name}`}
-            >
-              {signIn.isSigningIn ? phaseLabel(signIn.phase) : "Sign in again"}
-            </Button>
+          {signIn.isSigningIn ? (
+            <WaitingForSignIn name={name} phase={signIn.phase} onCancel={signIn.cancelSignIn} />
+          ) : (
+            signIn.canSignInAgain && (
+              <Button variant="ghost" size="xs" onClick={signIn.signInAgain} aria-label={`Sign in again to ${name}`}>
+                Sign in again
+              </Button>
+            )
           )}
-          {signIn.isSigningIn && <CancelSignIn name={name} onCancel={signIn.cancelSignIn} />}
           {signIn.connection !== null && !signIn.isSigningIn && (
             <Button variant="ghost" size="xs" onClick={() => setConfirming(true)} aria-label={`Sign out of ${name}`}>
               Sign out
@@ -185,11 +213,16 @@ function PluginServerSignInView({
       return (
         <span className={cn(root, "stg:text-muted-foreground")}>
           {failure}
-          <span>Sign in only if this server asks for one.</span>
-          <Button variant="ghost" size="xs" onClick={signIn.signIn} disabled={signIn.isSigningIn} aria-label={`Sign in to ${name}`}>
-            {signIn.isSigningIn ? phaseLabel(signIn.phase) : "Sign in"}
-          </Button>
-          {signIn.isSigningIn && <CancelSignIn name={name} onCancel={signIn.cancelSignIn} />}
+          {signIn.isSigningIn ? (
+            <WaitingForSignIn name={name} phase={signIn.phase} onCancel={signIn.cancelSignIn} />
+          ) : (
+            <>
+              <span>Sign in only if it asks</span>
+              <Button variant="outline" size="xs" onClick={signIn.signIn} aria-label={`Sign in to ${name}`}>
+                Sign in
+              </Button>
+            </>
+          )}
         </span>
       );
     case "api-key":
@@ -211,20 +244,29 @@ function PluginServerSignInView({
   }
 }
 
-/** Cancel beside a waiting sign-in: ends the wait and closes its window. */
-function CancelSignIn({ name, onCancel }: { readonly name: string; readonly onCancel: () => void }) {
+/**
+ * A sign-in that is under way: what it waits for, with a spinner, and
+ * Cancel, which ends the wait and closes its window.
+ */
+function WaitingForSignIn({ name, phase, onCancel }: { readonly name: string; readonly phase: VaultSignInPhase; readonly onCancel: () => void }) {
   return (
-    <Button variant="ghost" size="xs" onClick={onCancel} aria-label={`Cancel the sign-in to ${name}`}>
-      Cancel
-    </Button>
+    <>
+      <span className="stg:inline-flex stg:items-center stg:gap-1.5 stg:text-muted-foreground" role="status">
+        <SpinnerIcon size={14} />
+        {phase === "awaiting-callback" ? "Waiting for you to finish signing in…" : phaseLabel(phase)}
+      </span>
+      <Button variant="outline" size="xs" onClick={onCancel} aria-label={`Cancel the sign-in to ${name}`}>
+        Cancel
+      </Button>
+    </>
   );
 }
 
 /**
  * A sign-in that stands between a server and its first tool call: the
- * failure of the last try, "Not signed in", and Sign in (its phase while
- * one runs, with Cancel beside it). The one look for every owed sign-in,
- * wherever it saves.
+ * failure of the last try, "Not signed in", and Sign in (what it waits for
+ * while one runs, with Cancel beside it). The one look for every owed
+ * sign-in, wherever it saves.
  */
 export function SignInNeededCell({
   name,
@@ -254,11 +296,16 @@ export function SignInNeededCell({
           {error.message}
         </span>
       )}
-      {!isSigningIn && <StatusBadge phase="disabled" label="Not signed in" />}
-      <Button variant="primary" size="sm" onClick={onSignIn} disabled={isSigningIn} aria-label={`Sign in to ${name}`}>
-        {isSigningIn ? phaseLabel(phase) : "Sign in"}
-      </Button>
-      {isSigningIn && <CancelSignIn name={name} onCancel={onCancel} />}
+      {isSigningIn ? (
+        <WaitingForSignIn name={name} phase={phase} onCancel={onCancel} />
+      ) : (
+        <>
+          <StatusBadge phase="disabled" label="Not signed in" />
+          <Button variant="primary" size="sm" onClick={onSignIn} aria-label={`Sign in to ${name}`}>
+            Sign in
+          </Button>
+        </>
+      )}
     </span>
   );
 }

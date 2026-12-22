@@ -12,7 +12,8 @@ import { SINGLE_ORG_STACK } from "../../fixtures/single-org";
  *   before it (first in this file, so nothing has run on the stack yet);
  * - the journey reads the same: the dashboard's card "From first agent to
  *   your users" stands in the figures' place while nothing has run, and an
- *   example's agent offers its "Make it yours" tab, opened by its link;
+ *   example's agent offers its "Make it yours" strip on the Overview,
+ *   which the old tab's link opens;
  * - an agent's "In your app" tab hands over the chat for development, with
  *   no service account, sign-in switch or first-user row: a server that
  *   trusts every caller signs nobody in;
@@ -46,7 +47,7 @@ test.describe("the console on a server that holds one organization", () => {
     await expect(page.getByRole("button", { name: "Organization menu" })).toHaveCount(0);
   });
 
-  test("CON-08 the journey's card and the agent's Make it yours tab show as on every edition", async ({ page, stigmerClient }) => {
+  test("CON-08 the journey's card and the agent's Make it yours strip show as on every edition", async ({ page, stigmerClient }) => {
     await page.goto("/dashboard");
     const card = page.getByRole("region", { name: "From first agent to your users" });
     await expect(card).toBeVisible({ timeout: 15_000 });
@@ -62,10 +63,12 @@ test.describe("the console on a server that holds one organization", () => {
     });
     try {
       await page.goto(`/library/agents/${agent.metadata?.org ?? ""}/variance-reporter?tab=make-it-yours`);
-      await expect(page.getByRole("tab", { name: "Make it yours", selected: true })).toBeVisible({ timeout: 15_000 });
-      for (const act of ["Change what it does", "Try your own file", "Give it a skill"]) {
-        await expect(page.getByRole("region", { name: act })).toBeVisible();
-      }
+      await expect(page.getByRole("tab", { name: "Overview", selected: true })).toBeVisible({ timeout: 15_000 });
+      const strip = page.getByRole("region", { name: "Make it yours" });
+      await expect(strip).toBeVisible({ timeout: 15_000 });
+      await expect(strip.getByRole("link", { name: "Choose a file" })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Instructions" })).toContainText("Change what it does.");
+      await expect(page.getByRole("group", { name: "Skills" })).toContainText("Give it a skill.");
     } finally {
       await stigmerClient.agent.delete(agent.metadata?.id ?? "");
     }

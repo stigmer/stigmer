@@ -28,29 +28,20 @@
 // a person who may edit it (`AgentDetailView`'s `makeItYours`).
 
 import { useCallback, useState, type ReactNode } from "react";
-import { create } from "@bufbuild/protobuf";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { PushSkillRequestSchema } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/io_pb";
-import { isNotFound, type AgentInput, type ResourceRef } from "@stigmer/client";
-import { asSentence, serverSentence } from "../internal/server-words.js";
-import { EXAMPLES, skillById, type Example } from "@stigmer/examples";
+import type { AgentInput, ResourceRef } from "@stigmer/client";
+import { EXAMPLES, type Example } from "@stigmer/examples";
 import { cn } from "@stigmer/design-tokens";
-import { useStigmer } from "@stigmer/react-core";
-import { useFetch } from "@stigmer/react-core/internal";
 import { Button } from "../button/Button.js";
 import { LinkButton } from "../button/LinkButton.js";
-import { useCheckPermission } from "../grant/useCheckPermission.js";
 import { InlineEditTextarea } from "../inline-edit/InlineEditTextarea.js";
-import { keptReference } from "../internal/kept-reference.js";
+import { serverSentence } from "../internal/server-words.js";
+import { OFFERED_SKILL, useOfferedSkill } from "./useOfferedSkill.js";
 import { cardClasses } from "../internal/surface/Card.js";
 import type { LaunchMode } from "../session/launch.js";
 import { anchorLink, type RenderJourneyLink } from "./links.js";
 
-/** The ready-made skill the tab offers. */
-export const OFFERED_SKILL_ID = "spreadsheet-export";
-
-/** Its shipped SKILL.md; examples/scripts/generate.test.mjs holds this id in the catalogue. */
-const OFFERED_SKILL = skillById(OFFERED_SKILL_ID);
+export { OFFERED_SKILL_ID } from "./useOfferedSkill.js";
 
 /** Where the tab's acts lead, in the host's routing. */
 export interface MakeItYoursLinks {
@@ -191,27 +182,6 @@ function Card({ title, className, children }: { readonly title: string; readonly
   );
 }
 
-/** Whether the organization has the offered skill: `true`, `false`, or undefined while asking. */
-function useSkillExists(org: string, ask: boolean): { readonly exists: boolean | undefined; readonly error: Error | null; readonly recheck: () => void } {
-  const stigmer = useStigmer();
-  const { data, error, refetch } = useFetch<boolean | undefined>(
-    ask && org !== ""
-      ? async () => {
-          try {
-            await stigmer.skill.getByReference({ org, slug: OFFERED_SKILL_ID });
-            return true;
-          } catch (err) {
-            if (isNotFound(err)) return false;
-            throw err;
-          }
-        }
-      : null,
-    [stigmer, org, ask],
-    undefined,
-  );
-  return { exists: data, error, recheck: refetch };
-}
-
 function SkillCard({
   agent,
   saveField,
@@ -226,42 +196,10 @@ function SkillCard({
   /** Called once the agent has the skill, saved. */
   readonly onAdded: () => void;
 }) {
-  const stigmer = useStigmer();
   const skill = OFFERED_SKILL;
-  const org = agent.metadata?.org ?? "";
-  const refs = agent.spec?.skillRefs ?? [];
-  const has = refs.some((ref) => ref.slug === OFFERED_SKILL_ID);
-  const { exists, error: readError, recheck } = useSkillExists(org, !has);
-  // Making a skill is an act: asked only while the organization has none.
-  const createSkill = useCheckPermission(!has && exists === false ? { kind: "organization", id: org } : null, "can_create_skill", { fail: "closed" });
-  const [adding, setAdding] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  const add = useCallback(async (offered: NonNullable<typeof OFFERED_SKILL>) => {
-    setAdding(true);
-    setFailure(null);
-    try {
-      if (exists === false) {
-        const { strToU8, zipSync } = await import("fflate");
-        const artifact = zipSync({ "SKILL.md": strToU8(offered.text) });
-        await stigmer.skill.push(create(PushSkillRequestSchema, { org, artifact }));
-        // Made now: a retry after a failed save adds it, never pushes again.
-        recheck();
-      }
-      const kept = refs.map((ref) => keptReference({ org: ref.org || org, slug: ref.slug, ...(ref.id ? { id: ref.id } : {}), ...(ref.version ? { version: ref.version } : {}) }));
-      if (await saveField("skillRefs", [...kept, { org, slug: OFFERED_SKILL_ID }])) onAdded();
-    } catch (err) {
-      setFailure(`${offered.name} wasn't added. ${serverSentence(err)} Try again.`);
-    } finally {
-      setAdding(false);
-    }
-  }, [exists, stigmer, org, refs, saveField, recheck, onAdded]);
-
+  const { has, refused, ready, adding, add, readError, failure } = useOfferedSkill(agent, saveField, saveError, onAdded);
   /* v8 ignore next -- @preserve: examples/scripts/generate.test.mjs holds the id spreadsheet-export in the shipped catalogue */
   if (skill === undefined) return null;
-  const refused = exists === false && !createSkill.isLoading && !createSkill.allowed;
-  const ready = has || exists === true || (exists === false && createSkill.allowed);
-  const saveFailed = saveError?.field === "skillRefs" ? `${skill.name} wasn't added. ${asSentence(saveError.message)} Try again.` : null;
 
   return (
     <Card title="Give it a skill" className="stg:md:col-span-3 stg:lg:col-span-2">
@@ -279,7 +217,7 @@ function SkillCard({
             <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">An admin of this organization adds skills.</p>
           ) : (
             <div className="stg:mt-auto">
-              <Button variant="outline" size="xs" onClick={() => void add(skill)} disabled={!ready || adding || isSaving}>
+              <Button variant="outline" size="xs" onClick={() => void add()} disabled={!ready || adding || isSaving}>
                 {adding ? "Adding…" : "Add it"}
               </Button>
             </div>
@@ -290,9 +228,9 @@ function SkillCard({
               again.
             </p>
           )}
-          {(failure ?? saveFailed) !== null && (
+          {failure !== null && (
             <p role="alert" className="stg:m-0 stg:text-xs stg:text-destructive">
-              {failure ?? saveFailed}
+              {failure}
             </p>
           )}
         </>

@@ -162,11 +162,17 @@ async function chooseFromMenu(label: string): Promise<void> {
   fireEvent.click(screen.getByRole("menuitem", { name: label }));
 }
 
+/** The instructions part, where its text is shown. */
+async function instructions(): Promise<HTMLElement> {
+  return screen.findByRole("group", { name: "Instructions" });
+}
+
 async function saveInstructions(from: string, to: string): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: from }));
-  fireEvent.change(screen.getByPlaceholderText("Add instructions for the agent"), { target: { value: to } });
+  expect(await within(await instructions()).findByText(from)).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Edit instructions" }));
+  fireEvent.change(await screen.findByPlaceholderText("Add instructions for the agent"), { target: { value: to } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await screen.findByRole("button", { name: to });
+  await within(await instructions()).findByText(to);
 }
 
 async function openEditor(): Promise<HTMLTextAreaElement> {
@@ -198,7 +204,8 @@ describe("AgentDetailView YAML actions", () => {
     // Manage access joins the menu once the permission check answers, as the badge does.
     await screen.findByRole("button", { name: /visibility — manage access/ });
 
-    expect(await menuLabels()).toEqual(["Copy ID", "Copy slug", ...YAML_ITEMS, "Delete", "Manage access"]);
+    // Rename joins for whoever may delete the agent, as the server asks of a rename.
+    expect(await menuLabels()).toEqual(["Copy ID", "Copy slug", "Rename", ...YAML_ITEMS, "Delete", "Manage access"]);
   });
 
   it("follows the host's own order when it passes no destructive action", async () => {
@@ -218,8 +225,8 @@ describe("AgentDetailView YAML actions", () => {
     agent.metadata!.labels = { "stigmer.ai/plugin": "plg_1" };
     renderView({ yamlActions: true }, { agent, plugin: true });
 
-    // The instructions open for an inline edit only once the agent reads as editable.
-    await screen.findByRole("button", { name: "Answer tickets." });
+    // The instructions offer an edit only once the agent reads as editable.
+    await screen.findByRole("button", { name: "Edit instructions" });
     expect(await menuLabels()).toEqual(["Copy ID", "Copy slug", ...YAML_ITEMS, "Delete"]);
     expect(screen.queryByText(/Installed by the plugin/)).toBeNull();
   });
@@ -257,8 +264,8 @@ describe("AgentDetailView YAML actions", () => {
     await applyYaml((opened) => opened.replace("Answer tickets.", "Answer billing questions."));
 
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole("button", { name: "Answer billing questions." })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Answer tickets." })).toBeNull();
+    expect(await within(await instructions()).findByText("Answer billing questions.")).toBeTruthy();
+    expect(within(await instructions()).queryByText("Answer tickets.")).toBeNull();
   });
 
   it("reports the slug an apply renamed the agent to on onResourceLoad, not onRenamed", async () => {

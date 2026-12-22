@@ -170,13 +170,13 @@ describe("AgentDetailView's Channels tab", () => {
       ),
     });
     const tabs = await screen.findAllByRole("tab");
-    expect(tabs[1]?.textContent).toBe("Channels");
+    expect(tabs[1]?.textContent).toMatch(/^Channels/);
     expect(screen.queryByRole("tab", { name: "Shares" })).toBeNull();
 
     fireEvent.click(tabs[1]!);
     expect(await within(await screen.findByRole("tabpanel")).findByText("3 channels")).toBeDefined();
-    // The profile header counts the same list.
-    expect(within(screen.getByRole("list", { name: "What the agent is made of" })).getByText("3 channels")).toBeDefined();
+    // The tab carries how many channels the agent has, from the same list.
+    await waitFor(() => expect(screen.getAllByRole("tab")[1]?.textContent).toBe("Channels3"));
     expect(
       screen.getAllByRole("group").map((card) => card.getAttribute("aria-label")),
     ).toEqual(["Chat link: Website chat", "Slack: Support Slack", "WhatsApp: Support WhatsApp"]);
