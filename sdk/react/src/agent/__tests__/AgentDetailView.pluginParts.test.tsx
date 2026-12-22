@@ -48,6 +48,7 @@ function ledgerAgent(): Agent {
       { org: ACME_ID, kind: ApiResourceKind.plugin, id: "plg_ledger", slug: "ledger-tools" },
       { org: "org_other", kind: ApiResourceKind.plugin, id: "plg_gone", slug: "" },
       { org: ACME_ID, kind: ApiResourceKind.plugin, slug: "secret-plugin" },
+      { org: ACME_ID, kind: ApiResourceKind.plugin, slug: "bare-plugin" },
     ],
     env: { FISCAL_YEAR_START: { isSecret: false, value: "04-01" } },
   });
@@ -62,8 +63,19 @@ function ledgerTools() {
     skills: [{ name: "reconcile-bank-feed" }, { name: "accrual-check" }],
     mcpServers: [{ name: "erp" }],
     hooks: { groups: [{ event: "PreToolUse", handlers: [{ command: "./check.sh" }] }] },
-    env: { ERP_API_TOKEN: { isSecret: true, description: "Looks vendors up in the ERP." } },
+    env: {
+      FISCAL_YEAR_START: { isSecret: false, description: "Also the agent's own: listed once, as its own." },
+      ERP_API_TOKEN: { isSecret: true, description: "Looks vendors up in the ERP." },
+    },
   });
+  return plugin;
+}
+
+/** A plugin that brings nothing the overview counts. */
+function barePlugin() {
+  const plugin = samples.plugin({ name: "bare-plugin" });
+  plugin.metadata!.slug = "bare-plugin";
+  plugin.status = create(PluginStatusSchema, {});
   return plugin;
 }
 
@@ -81,6 +93,7 @@ function renderPage() {
         plugin: {
           getByReference: vi.fn(async (ref: { slug: string }) => {
             if (ref.slug === "ledger-tools") return ledgerTools();
+            if (ref.slug === "bare-plugin") return barePlugin();
             throw notFound();
           }),
         },
@@ -115,7 +128,9 @@ describe("AgentDetailView: what its plugins bring", () => {
     expect(within(group("MCP servers")).getByText("Its plugins add erp (ledger-tools).")).toBeTruthy();
     expect(within(group("Hooks")).getByText(/1 hook comes with its plugins: ledger-tools/)).toBeTruthy();
     expect(within(group("Variables")).getByText("ERP_API_TOKEN")).toBeTruthy();
-    expect(within(group("Variables")).getByText(/from ledger-tools/)).toBeTruthy();
+    expect(within(group("Variables")).getAllByText(/from ledger-tools/)).toHaveLength(1);
+    expect(within(group("Variables")).getAllByText("FISCAL_YEAR_START")).toHaveLength(1);
+    expect(within(group("Plugins")).getByText("bare-plugin")).toBeTruthy();
 
     const index = screen.getByRole("navigation", { name: "What it is made of" });
     expect(within(index).getByText("4 skills")).toBeTruthy();
@@ -139,7 +154,15 @@ describe("AgentDetailView: what its plugins bring", () => {
     expect(saved.spec?.plugins.map((ref) => ({ org: ref.org, slug: ref.slug, id: ref.id }))).toEqual([
       { org: ACME_ID, slug: "", id: "plg_ledger" },
       { org: ACME_ID, slug: "secret-plugin", id: "" },
+      { org: ACME_ID, slug: "bare-plugin", id: "" },
     ]);
+  });
+
+  it("removes a skill seen by fewer people than the agent, keeping the other", async () => {
+    const { update } = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove my-notes" }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0]![0].spec?.skillRefs.map((ref) => ref.slug)).toEqual(["chart-of-accounts"]);
   });
 
   it("leads from an index cell to its group", async () => {
