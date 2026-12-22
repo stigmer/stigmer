@@ -14,10 +14,15 @@
 // sends the person back to the browser. Either way the result ends saying
 // that Stigmer is in Beta (../../beta.ts), on every sign-in: a person who
 // signed up in the console meets the CLI as a newcomer too.
+//
+// `--standalone` ignores the config file, so there is nowhere to keep a sign-in:
+// the command refuses first, with the same refusal the `stigmer config` writes
+// give (../config/write.ts), before it contacts the server or opens a browser.
 
 import { ensureMyIdentityAccount } from "@stigmer/client";
 import type { LoginOptions, LoginOutcome } from "../../auth/index.js";
 import { BETA_HINT } from "../../beta.js";
+import { refuseStandaloneWrite } from "../config/write.js";
 import { DEFAULT_CLOUD_ENDPOINT } from "../../config/resolve.js";
 import { classify } from "../../errors/index.js";
 import { CommandResult } from "../../output/index.js";
@@ -65,6 +70,7 @@ export function loginResult(signedIn: SignedIn, setup: AccountSetup): CommandRes
 }
 
 export async function runLogin(options: LoginOptions = {}): Promise<CommandResult> {
+  refuseStandaloneWrite();
   const { login } = await import("../../auth/index.js");
   const outcome = await login(options);
   return loginResult(outcome, await ensureAccount());

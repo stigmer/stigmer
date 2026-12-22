@@ -19,6 +19,9 @@
 // terminal a missing or refused key is asked for before the daemon starts, so
 // the key entered reaches the runner in this start (local/model-key-step.ts).
 // Off a terminal nothing is asked, and the check runs beside the start.
+// Under `--standalone` the config file is ignored, so the key step never asks
+// for or saves a key: where it would ask, it points at ANTHROPIC_API_KEY
+// instead, and an exported key is still checked as it is today.
 //
 // The card ends saying that Stigmer is in Beta (../beta.ts), as a hint, so a
 // script reading the JSON form finds it in `hints` and nothing else moves.
@@ -33,6 +36,7 @@ import { SERVER_PORT } from "../local/constants.js";
 import type { UpReport } from "../local/daemon/launch.js";
 import type { KeyStepOutcome } from "../local/model-key-step.js";
 import { describeReach, type ProviderReach } from "../local/provider-reach.js";
+import { isStandalone } from "../runtime.js";
 import { addResultFlags, resultFormat } from "./shared.js";
 
 interface UpFlags extends OutputFlags {
@@ -137,6 +141,7 @@ async function runKeyStep(interactive: boolean): Promise<KeyStepOutcome | undefi
   return modelKeyStep({
     env: process.env,
     interactive,
+    standalone: isStandalone(),
     loadConfig: () => load(),
     saveConfig: (config) => save(config),
     promptSecret,
