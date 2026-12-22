@@ -240,28 +240,48 @@ describe("SessionPicker", () => {
     });
   });
 
-  it("ignores listRecentActivity resolution after unmount", async () => {
-    let resolveFetch!: (resp: { entries: ReturnType<typeof activityEntry>[] }) => void;
+  it("ignores a stale listRecentActivity response after pageSize changes", async () => {
+    const resolvers: Array<(resp: { entries: ReturnType<typeof activityEntry>[] }) => void> = [];
     const listRecentActivity = vi.fn(
       () =>
         new Promise<{ entries: ReturnType<typeof activityEntry>[] }>((resolve) => {
-          resolveFetch = resolve;
+          resolvers.push(resolve);
         }),
     );
     const client = fakeClient({
       activity: { listRecentActivity },
     });
-    const onSelect = vi.fn();
 
-    const { unmount } = render(
+    const { lastFrame, rerender } = render(
       <InkStigmerProvider client={client}>
-        <SessionPicker onSelect={onSelect} onCancel={vi.fn()} />
+        <SessionPicker pageSize={1} onSelect={vi.fn()} onCancel={vi.fn()} />
       </InkStigmerProvider>,
     );
 
-    unmount();
-    resolveFetch({ entries: [activityEntry("ses_late", "late session")] });
-    await Promise.resolve();
-    expect(onSelect).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(resolvers).toHaveLength(1);
+    });
+
+    rerender(
+      <InkStigmerProvider client={client}>
+        <SessionPicker pageSize={2} onSelect={vi.fn()} onCancel={vi.fn()} />
+      </InkStigmerProvider>,
+    );
+
+    await vi.waitFor(() => {
+      expect(resolvers).toHaveLength(2);
+    });
+
+    resolvers[1]({ entries: [activityEntry("ses_fresh", "fresh session")] });
+    await vi.waitFor(() => {
+      expect(lastFrame() ?? "").toContain("fresh session");
+    });
+
+    resolvers[0]({ entries: [activityEntry("ses_stale", "stale session")] });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const frame = lastFrame() ?? "";
+    expect(frame).toContain("fresh session");
+    expect(frame).not.toContain("stale session");
   });
 });

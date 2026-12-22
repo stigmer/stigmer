@@ -1,3 +1,9 @@
+// Pins `pickSession`, the CLI's in-process mount of the terminal kit's
+// SessionPicker: it passes the typed query on, resolves with the chosen entry
+// or with `undefined` on cancel, and unmounts once. Ink's `render` is replaced
+// by a stub that keeps the element, so the cases call the picker's callbacks
+// directly and draw nothing; the picker's own list, filter and keys are pinned
+// in `sdk/ink/src/__tests__/data-pickers.test.tsx`.
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { RecentActivityEntry } from "@stigmer/apis/ai/stigmer/activity/v1/io_pb";
