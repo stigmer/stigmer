@@ -1428,8 +1428,13 @@ function VariablesPart(props: PartProps) {
     setOpen(null);
     props.onClose();
   };
-  const save = (was: string | null, draft: VariableDraft | null) =>
-    props.saveField("env", envWith(env, was, draft));
+  // A refusal shows once, beside the act it answers: a Remove's above the
+  // form, the form's own save in its foot.
+  const [removing, setRemoving] = useState(false);
+  const save = (was: string | null, draft: VariableDraft | null) => {
+    setRemoving(draft === null);
+    return props.saveField("env", envWith(env, was, draft));
+  };
   const secrets = variables.some((variable) => variable.declaration.isSecret);
   const trouble = troubleFor(props, "env");
 
@@ -1499,9 +1504,7 @@ function VariablesPart(props: PartProps) {
       )}
       {open !== null ? (
         <>
-          {open.was === null && trouble && (
-            <VariableListTrouble trouble={trouble} />
-          )}
+          {removing && trouble && <VariableListTrouble trouble={trouble} />}
           <VariableForm
             key={open.was ?? "new"}
             org={agent.metadata?.org ?? ""}
@@ -1510,7 +1513,7 @@ function VariablesPart(props: PartProps) {
             taken={own.filter((name) => name !== open.was)}
             others={own.length}
             busy={props.isSaving}
-            trouble={trouble}
+            trouble={removing ? null : trouble}
             onSave={async (draft) => {
               const ok = await save(open.was, draft);
               if (ok) close();

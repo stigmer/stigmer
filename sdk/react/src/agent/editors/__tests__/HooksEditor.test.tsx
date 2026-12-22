@@ -4,7 +4,10 @@
  * and names only `spec.hooks`. A ready answer reads back as what it does,
  * with its reason. The pencil lists the rules, each with Edit, which opens
  * the same form filled, and Remove, each a save; a plugin's hook points to
- * its plugin. A command of one's own needs its words, and Give up after
+ * its plugin; a refused removal says why under the list, and Add a rule
+ * opens the form from it. Which tool names the agent's own servers, asks
+ * one for its actions when it is picked, and writes the action chosen.
+ * A command of one's own needs its words, and Give up after
  * becomes its timeout. On an agent with no computer the form says a rule
  * needs one, holds its save, and gives the agent one on its act.
  */
@@ -86,7 +89,13 @@ function renderView(agent: Agent) {
     {
       wrapper: orgWrapper(
         {
-          agent: { getByReference: vi.fn(async () => agent), update },
+          agent: {
+            getByReference: vi.fn(async () => agent),
+            update,
+            listServerTools: vi.fn(async () => ({
+              tools: [{ name: "list_entries" }, { name: "post_adjustment" }],
+            })),
+          },
           platform: {
             getServerInfo: vi.fn(async () => ({ singleOrg: false })),
           },
@@ -223,6 +232,56 @@ describe("HooksEditor", () => {
     const sent = sentUpdate<Agent>(update);
     expect(sent.paths).toEqual(["spec.hooks"]);
     expect(sent.resource.spec?.hooks).toEqual([]);
+  });
+
+  it("says a refused removal under the list, and adds another rule from it", async () => {
+    const { update } = renderView(agentWith({ hooks: [STOP_PUSH] }));
+    update.mockRejectedValueOnce(new Error("The ledger is closed for edits."));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit hooks" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove Before it runs a command: stops it",
+      }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The ledger is closed for edits.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add a rule" }));
+    expect(screen.getByRole("button", { name: "Add rule" })).toBeTruthy();
+  });
+
+  it("names the agent's own server under Which tool, asks it for its actions, and writes the one picked", async () => {
+    const { update } = renderView(
+      agentWith({
+        mcpServers: [
+          { name: "ledger", url: "https://ledger.acme.example/mcp" },
+        ],
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Add a rule" }));
+    fireEvent.click(screen.getByRole("button", { name: /Runs a command/ }));
+    const menu = screen.getByRole("group", { name: "Which tool" });
+    fireEvent.click(within(menu).getByRole("checkbox", { name: /Any tool/ }));
+    expect(screen.getByRole("button", { name: /^Any tool/ })).toBeTruthy();
+
+    fireEvent.click(
+      within(menu).getByRole("checkbox", { name: "Calls ledger" }),
+    );
+    expect(screen.getByRole("button", { name: /^ledger/ })).toBeTruthy();
+    const action = screen.getByRole("combobox", {
+      name: "Which action of ledger",
+    });
+    await within(action).findByRole("option", { name: "post_adjustment" });
+    fireEvent.change(action, { target: { value: "post_adjustment" } });
+    choose("Then", "Stop it");
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const source = sentUpdate<Agent>(update).resource.spec?.hooks[0]?.source;
+    expect(
+      source?.case === "inline" ? source.value.groups[0]?.matcher : "",
+    ).toBe("mcp__ledger__post_adjustment");
   });
 
   it("asks for a command of one's own after a tool, and saves Give up after as its timeout", async () => {

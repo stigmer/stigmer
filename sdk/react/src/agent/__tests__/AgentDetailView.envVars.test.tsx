@@ -5,6 +5,9 @@
  * description when it has one. A viewer who may not edit sees this list,
  * not the editor; an editor opens the editor from the part's pencil and
  * closes it with Cancel. An agent with none says what a variable is for.
+ * The Add form adds a secret through My vault or a setting on the agent,
+ * Edit changes one in the same form, Remove saves at once, and a refused
+ * removal says why once, above the form, never in its foot.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
@@ -171,6 +174,28 @@ describe("AgentDetailView environment variables (an editor)", () => {
     const env = sentUpdate<Agent>(update).resource.spec?.env ?? {};
     expect(env.REPORT_FORMAT).toMatchObject({ value: "xlsx", optional: true });
     expect(env.TOKEN).toMatchObject({ isSecret: true });
+  });
+
+  it("adds a setting once Kind is switched, its value written on the agent and none sent to My vault", async () => {
+    const { update, setSecrets } = renderView(agentWith({ instructions: "Answer tickets." }), true);
+    fireEvent.click(await screen.findByRole("button", { name: "Add a variable" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Setting" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "REPORT_FORMAT" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Value/ }), { target: { value: "csv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(setSecrets).not.toHaveBeenCalled();
+    expect(sentUpdate<Agent>(update).resource.spec?.env?.REPORT_FORMAT).toMatchObject({ isSecret: false, value: "csv" });
+  });
+
+  it("says a refused removal above the Add form", async () => {
+    const { update } = renderView(agentWith({ instructions: "Answer tickets.", env: { TOKEN: { isSecret: true } } }), true);
+    update.mockRejectedValueOnce(new Error("The agent is locked for edits."));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit variables" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove TOKEN" }));
+    expect(await screen.findByText("The agent is locked for edits.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add variable" })).toBeTruthy();
   });
 
   it("removes one variable at once", async () => {

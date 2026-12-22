@@ -7,7 +7,10 @@
  * and an editor removes the deleted one, every other plugin kept by its id.
  * A skill seen by fewer people than the agent says who misses it. The
  * index's cells lead to their group; the variables editor saves the
- * agent's own variables.
+ * agent's own variables. Behind the pencils: the plugin's hook leads to
+ * its plugin, its server is offered under a rule's Which tool and in the
+ * Tools editor with the actions the plugin reports, and Skills says a
+ * plugin's skills are not in its list.
  */
 import {
   afterEach,
@@ -119,7 +122,18 @@ function notFound(): StigmerError {
 function renderPage() {
   const agent = ledgerAgent();
   const update = vi.fn(async (input: Agent) => input);
-  render(<AgentDetailView org="acme" slug="ledger-reviewer" editable />, {
+  const onPluginClick = vi.fn();
+  const listTools = vi.fn(async () => ({
+    tools: [{ name: "find_vendor" }, { name: "post_invoice" }],
+  }));
+  render(
+    <AgentDetailView
+      org="acme"
+      slug="ledger-reviewer"
+      editable
+      onPluginClick={onPluginClick}
+    />,
+    {
     wrapper: orgWrapper(
       {
         agent: { getByReference: vi.fn(async () => agent), update },
@@ -129,8 +143,10 @@ function renderPage() {
             if (ref.slug === "bare-plugin") return barePlugin();
             throw notFound();
           }),
+          listTools,
         },
         skill: {
+          list: vi.fn(async () => ({ entries: [], nextPageToken: "" })),
           getByReference: vi.fn(async (ref: { slug: string }) => {
             const skill = samples.skill({ name: ref.slug });
             skill.metadata!.visibility =
@@ -148,8 +164,9 @@ function renderPage() {
       undefined,
       true,
     ),
-  });
-  return { update };
+    },
+  );
+  return { update, onPluginClick, listTools };
 }
 
 function group(name: string): HTMLElement {
@@ -257,6 +274,52 @@ describe("AgentDetailView: what its plugins bring", () => {
     });
     fireEvent.click(within(index).getByText("Watched by").closest("button")!);
     await waitFor(() => expect(scrolled).toHaveBeenCalled());
+  });
+
+  it("lists the plugin's hook behind the Hooks pencil, leading to its plugin", async () => {
+    const { onPluginClick } = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit hooks" }));
+    expect(await screen.findByText("A hook from ledger-tools")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open plugin" }));
+    expect(onPluginClick).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "ledger-tools" }),
+    );
+  });
+
+  it("names the plugin's server under a rule's Which tool, and asks the plugin for its actions", async () => {
+    const { listTools } = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit hooks" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a rule" }));
+    fireEvent.click(screen.getByRole("button", { name: /Runs a command/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Calls erp" }));
+    const action = screen.getByRole("combobox", { name: "Which action of erp" });
+    expect(
+      await within(action).findByRole("option", { name: "post_invoice" }),
+    ).toBeTruthy();
+    expect(listTools).toHaveBeenCalled();
+  });
+
+  it("lists the plugin's server's actions in the Tools editor, as the plugin reports them", async () => {
+    const { listTools } = renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose tools" }));
+    expect(
+      await screen.findByText("2 of 2 on · as the server lists them"),
+    ).toBeTruthy();
+    expect(listTools).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in the Skills editor that a plugin's skills aren't in its list, and closes on Done", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit skills" }));
+    expect(
+      await screen.findByText(
+        "Skills that come with a plugin are not listed here: they stay while the plugin does.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Edit skills" })).toBeTruthy(),
+    );
   });
 
   it("edits only the agent's own variables, never a plugin's", async () => {

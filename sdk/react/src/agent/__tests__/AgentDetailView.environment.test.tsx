@@ -11,6 +11,8 @@
  *   or with none when the standard sandbox is chosen;
  * - a server refusal shows under the section; a list that can't be read
  *   says so with Try again, and New environment still works;
+ * - New environment is a pop-up titled once; the one it makes is chosen
+ *   and listed before the list is read again; Cancel makes nothing;
  * - on an agent with no computer the editor says an Environment needs one,
  *   holds its save, and gives the agent one;
  * - on a server whose conversations run in no sandbox it starts, the
@@ -70,6 +72,10 @@ function renderAgent(
         },
         grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
         environment: {
+          create: vi.fn(async (input: { name: string }) => ({
+            metadata: { org: ACME_ID, slug: input.name, name: input.name },
+            spec: { description: "" },
+          })),
           list: vi.fn(async () => {
             if (opts.listFails) throw new Error("unavailable");
             return ENVIRONMENTS;
@@ -210,6 +216,36 @@ describe("AgentDetailView environment", () => {
     expect(within(dialog).getAllByText("New environment", { selector: "h1, h2, h3" })).toHaveLength(1);
     expect(within(dialog).getByText(/Once created, it is chosen for/)).toBeTruthy();
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toBeTruthy();
+  });
+
+  it("chooses the one it made, listed before the list is read again, and saves it", async () => {
+    const agent = agentWith({});
+    const update = vi.fn(async (resource: Agent, paths: string[]) => {
+      void paths;
+      return resource;
+    });
+    renderAgent(agent, { update });
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "month-end" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create environment" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("radio", { name: /month-end/ }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(sentUpdate<Agent>(update).resource.spec?.environmentRef).toMatchObject({ slug: "month-end" });
+  });
+
+  it("closes New environment on Cancel, making nothing", async () => {
+    renderAgent(agentWith({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("radio", { name: /month-end/ })).toBeNull();
   });
 
   it("on an agent with no computer, says an Environment needs one, holds the save, and gives it one", async () => {

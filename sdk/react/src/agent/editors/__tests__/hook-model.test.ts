@@ -77,6 +77,7 @@ describe("matcherOf and choicesOf", () => {
     expect(choicesOf("Notebook.*")).toBeNull();
     expect(choicesOf("Edit|mcp__ledger__.*")).toBeNull();
     expect(choicesOf("Write")).toBeNull();
+    expect(choicesOf("Bash|mcp__ledger__.*")).toBeNull();
   });
 
   it("offers a match for one built-in kind only", () => {
@@ -113,6 +114,13 @@ describe("ready answers", () => {
     expect(
       readyAnswerOf(
         `echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"deny"}}'`,
+      ),
+    ).toBeNull();
+    expect(readyAnswerOf(`echo 'null'`)).toBeNull();
+    expect(readyAnswerOf(`echo '42'`)).toBeNull();
+    expect(
+      readyAnswerOf(
+        `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"block"}}'`,
       ),
     ).toBeNull();
   });
@@ -234,6 +242,18 @@ describe("stored rules", () => {
         }),
       ),
     ).toBeNull();
+    expect(
+      draftOf(
+        create(HookGroupSchema, {
+          event: "PreToolUse",
+          matcher: "Bash",
+          handlers: [
+            { command: "./check.sh", condition: "Bash(git push *)" },
+            { command: "./check.sh", condition: "Bash(rm *)" },
+          ],
+        }),
+      ),
+    ).toBeNull();
   });
 
   it("replaces one rule and sends the other as stored", () => {
@@ -265,6 +285,9 @@ describe("stored rules", () => {
       }),
     ];
     expect(withRule(lone, { source: 0, group: 0 }, null)).toEqual([]);
+    expect(
+      withRule([create(HookSourceSchema, {}), ...lone], null, null),
+    ).toEqual(withRule(lone, null, null));
     expect(one).toHaveLength(1);
   });
 

@@ -170,11 +170,10 @@ export function serverOn(lists: ToolLists, segment: string): boolean {
   );
 }
 
-/** The server segment a stored MCP entry names, or `null` for `mcp__*` and a built-in. */
+/** The server segment a stored MCP entry names, or `null` for a built-in (`mcp__*` is the caller's to read first). */
 function segmentOf(entry: string): string | null {
   if (!entry.startsWith("mcp__")) return null;
   const rest = entry.slice(5);
-  if (rest === "*") return null;
   const sep = rest.indexOf("__");
   return sep === -1 ? rest : rest.slice(0, sep);
 }

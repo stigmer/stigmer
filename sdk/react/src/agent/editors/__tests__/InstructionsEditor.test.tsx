@@ -7,8 +7,9 @@
  * a new version with it, closing on success. A
  * stale save opens the review against the version read again, names who
  * saved it, and keeps the draft; a save that kept meeting other writes
- * offers Try again; a refused one says why. The pure parts: the sections
- * and the line-by-line change.
+ * offers Try again; a refused one says why. A narrow screen's Sections
+ * picker jumps as the list does; Escape closes it unless a save is out.
+ * The pure parts: the sections and the line-by-line change.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -104,6 +105,40 @@ describe("InstructionsEditor", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
+  });
+
+  it("jumps to a section from the narrow Sections picker", () => {
+    renderEditor();
+    fireEvent.change(screen.getByRole("combobox", { name: "Sections" }), {
+      target: { value: "1" },
+    });
+    expect(draftBox().getAttribute("data-reveal")).toBe("1");
+  });
+
+  it("closes on Escape while nothing is saving, and stays open while it is", () => {
+    const onClose = vi.fn();
+    const { view } = renderEditor({ onClose });
+    const escape = () =>
+      fireEvent(
+        screen.getByRole("dialog"),
+        new Event("cancel", { cancelable: true }),
+      );
+    escape();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    view.rerender(
+      <InstructionsEditor
+        open
+        agentName="Ledger Reviewer"
+        stored={STORED}
+        savedBy=""
+        busy
+        onSave={vi.fn(async () => true)}
+        onClose={onClose}
+      />,
+    );
+    escape();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("says how to start a section, and how to write it, when the draft has none", () => {

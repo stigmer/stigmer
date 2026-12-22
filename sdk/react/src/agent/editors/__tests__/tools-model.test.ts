@@ -70,6 +70,13 @@ describe("readTools", () => {
     ).toBe(true);
   });
 
+  it("reads another server's entry as saying nothing about this one", () => {
+    expect(
+      readTools({ tools: [], disallowedTools: ["mcp__payroll"] }, [LEDGER])
+        .actions.ledger,
+    ).toEqual({ list_entries: true, post_adjustment: true });
+  });
+
   it("says when the agent was written with both lists", () => {
     expect(hasBothLists({ tools: ["Read"], disallowedTools: ["Bash"] })).toBe(
       true,
@@ -187,6 +194,14 @@ describe("writeTools", () => {
     expect(writeTools(draft, stored, [SILENT], true).tools).toContain(
       "mcp__plugin_audit_trail",
     );
+  });
+
+  it("keeps an entry it neither shows nor reads as a server, as stored", () => {
+    const stored = { tools: [], disallowedTools: ["SlashCommand"] };
+    expect(
+      writeTools(readTools(stored, [LEDGER]), stored, [LEDGER], true)
+        .disallowedTools,
+    ).toContain("SlashCommand");
   });
 
   it("replaces every-server with each server on the agent", () => {

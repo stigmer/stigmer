@@ -19,7 +19,7 @@
  * for when it gets one, and the editor (`editors/EnvironmentEditor.tsx`)
  * says an Environment needs a computer and offers to give it one.
  *
- * Pinned by `__tests__/AgentEnvironmentSection.test.tsx`.
+ * Pinned by `__tests__/AgentDetailView.environment.test.tsx`.
  */
 
 import { Box } from "lucide-react";
@@ -50,7 +50,7 @@ export interface AgentEnvironmentSectionProps {
   /** The agent's name, for New environment's pop-up. */
   readonly agentName?: string;
   /** Gives the agent a computer: the editor offers it on an agent with none. */
-  readonly onGiveComputer?: () => void;
+  readonly onGiveComputer: () => void;
   /** Persist `spec.environment_ref` (`undefined` clears it); resolves `true` on success. */
   readonly onSave: (environmentRef: ResourceRef | undefined) => Promise<boolean>;
   /** Called when editing starts, so a stale error from an earlier attempt clears. */
@@ -71,6 +71,7 @@ export interface AgentEnvironmentSectionProps {
  *   agentOrg={agent.metadata.org}
  *   editable
  *   isSaving={isUpdating}
+ *   onGiveComputer={() => saveField("computer", Computer.REQUIRED)}
  *   onSave={(environmentRef) => saveFields("environmentRef", { environmentRef })}
  * />
  * ```
@@ -129,7 +130,7 @@ export function AgentEnvironmentSection({
           value={hasOwn ? { org: own.org || agentOrg, slug: own.slug } : undefined}
           defaultName={inherited.kind === "chosen" ? nameOf(inherited.environment) : undefined}
           computer={computer}
-          onGiveComputer={onGiveComputer ?? (() => undefined)}
+          onGiveComputer={onGiveComputer}
           busy={isSaving}
           trouble={trouble ?? (error !== undefined ? { kind: "refused", message: error } : null)}
           onSave={async (next) => {

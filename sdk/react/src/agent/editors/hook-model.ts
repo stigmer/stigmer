@@ -177,7 +177,7 @@ export function readyCommand(decision: HookDecision, why: string): string {
 export function readyAnswerOf(
   command: string,
 ): { readonly decision: HookDecision; readonly why: string } | null {
-  const quoted = /^echo '(.*)'$/s.exec(command.trim());
+  const quoted = /^echo '([\s\S]*)'$/.exec(command.trim());
   if (!quoted) return null;
   try {
     const parsed: unknown = JSON.parse(

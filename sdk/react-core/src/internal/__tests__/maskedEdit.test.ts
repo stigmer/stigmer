@@ -8,7 +8,9 @@
  *     and the save's arguments name none;
  *   - a key set to `undefined` is still named, so the update clears it;
  *   - a failed save reads as a reload notice for ETAG_MISMATCH, a nudge to
- *     try again for WRITE_CONFLICT, and the server's message otherwise.
+ *     try again for WRITE_CONFLICT, and the server's message otherwise;
+ *   - for an editor that answers each its own way, the same refusals read
+ *     as stale, conflict, or refused.
  */
 import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
@@ -18,7 +20,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { buildAgentProto } from "@stigmer/client";
 
-import { ETAG_MISMATCH, WRITE_CONFLICT, maskedEdit, saveErrorMessage } from "../maskedEdit";
+import { ETAG_MISMATCH, WRITE_CONFLICT, maskedEdit, saveErrorMessage, saveRefusalOf } from "../maskedEdit";
 
 const LOADED = create(AgentSchema, {
   metadata: { id: "agt_1", etag: "etag-at-load", name: "Reviewer", org: "org_acme", slug: "reviewer" },
@@ -81,5 +83,14 @@ describe("saveErrorMessage", () => {
       "[invalid_argument] instructions are too short",
     );
     expect(saveErrorMessage("plain failure", "agent")).toBe("plain failure");
+  });
+});
+
+describe("saveRefusalOf", () => {
+  it("reads a changed resource as stale, one that kept changing as a conflict, and anything else as refused", () => {
+    expect(saveRefusalOf(refusal(ETAG_MISMATCH))).toBe("stale");
+    expect(saveRefusalOf(refusal(WRITE_CONFLICT))).toBe("conflict");
+    expect(saveRefusalOf(new ConnectError("instructions are too short", Code.InvalidArgument))).toBe("refused");
+    expect(saveRefusalOf("plain failure")).toBe("refused");
   });
 });

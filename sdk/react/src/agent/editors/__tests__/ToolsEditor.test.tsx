@@ -227,6 +227,18 @@ describe("ToolsEditor", () => {
     ).toBe(true);
   });
 
+  it("opens the Hooks part's form from Add a rule, closing the Tools editor", async () => {
+    const { update } = renderView(agentWith({}));
+    const files = await openTools();
+    const tools = files.closest("section")!;
+    fireEvent.click(within(tools).getByRole("button", { name: "Add a rule" }));
+    expect(
+      await screen.findByRole("button", { name: "Add rule" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Files" })).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("closes on Cancel and saves nothing", async () => {
     const { update } = renderView(agentWith({}));
     await openTools();
