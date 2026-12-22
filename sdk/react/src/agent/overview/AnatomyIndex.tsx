@@ -14,7 +14,13 @@ import { useModelRegistry } from "../../models/useModelRegistry.js";
 import { agentHasComputer } from "../computer.js";
 import { agentHarnessOf } from "../run-defaults.js";
 import { agentHookRules } from "../AgentHooksSection.js";
-import { ANATOMY_GROUPS, failingWords, indexValue, type AnatomyCounts, type AnatomyGroupId } from "./anatomy-words.js";
+import {
+  ANATOMY_GROUPS,
+  failingWords,
+  indexValue,
+  type AnatomyCounts,
+  type AnatomyGroupId,
+} from "./anatomy-words.js";
 import { agentVariables, pluginHooksOf, skillCount } from "./AgentAnatomy.js";
 import { readOf, standingOf, standingWarns } from "./part-rows.js";
 import { countedReferences } from "./references.js";
@@ -31,41 +37,71 @@ export interface AnatomyIndexProps {
 }
 
 /** What the index counts, from the agent and its parts' reads. */
-export function useAnatomyCounts(agent: Agent, parts: AgentParts): AnatomyCounts {
+export function useAnatomyCounts(
+  agent: Agent,
+  parts: AgentParts,
+): AnatomyCounts {
   const spec = agent.spec;
   const { getModel } = useModelRegistry({ harness: agentHarnessOf(spec) });
   const modelName = spec?.runConfig?.modelName ?? "";
   const variables = agentVariables(agent, parts);
-  const secrets = variables.filter((variable) => variable.declaration.isSecret).length;
+  const secrets = variables.filter(
+    (variable) => variable.declaration.isSecret,
+  ).length;
   return {
     skills: skillCount(agent, parts),
     plugins: countedReferences(spec?.plugins ?? []),
     servers: spec?.mcpServers.length ?? 0,
     subagents: countedReferences(spec?.subagents ?? []),
-    toolLimits: (spec?.tools.length ?? 0) + (spec?.disallowedTools.length ?? 0) > 0,
-    model: modelName === "" ? undefined : (getModel(modelName)?.displayName ?? modelName),
-    runDefaults: agentHarnessOf(spec) !== undefined || spec?.runConfig !== undefined,
+    toolLimits:
+      (spec?.tools.length ?? 0) + (spec?.disallowedTools.length ?? 0) > 0,
+    model:
+      modelName === ""
+        ? undefined
+        : (getModel(modelName)?.displayName ?? modelName),
+    runDefaults:
+      agentHarnessOf(spec) !== undefined || spec?.runConfig !== undefined,
     computer: agentHasComputer(spec),
     secrets,
     settings: variables.length - secrets,
-    hooks: agentHookRules(spec?.hooks ?? []).length + pluginHooksOf(agent, parts).reduce((n, p) => n + p.count, 0),
+    hooks:
+      agentHookRules(spec?.hooks ?? []).length +
+      pluginHooksOf(agent, parts).reduce((n, p) => n + p.count, 0),
   };
 }
 
 /** How many plugins and subagents fail for someone: hidden from the viewer, or seen by fewer people than the agent. */
-export function failingParts(agent: Agent, parts: AgentParts, editable: boolean): number {
+export function failingParts(
+  agent: Agent,
+  parts: AgentParts,
+  editable: boolean,
+): number {
   const visibility = agent.metadata?.visibility;
-  const plugins = (agent.spec?.plugins ?? []).filter((ref) => standingWarns(standingOf(readOf(parts.plugins, ref), visibility, editable)));
-  const subagents = (agent.spec?.subagents ?? []).filter((ref) => standingWarns(standingOf(readOf(parts.subagents, ref), visibility, editable)));
+  const plugins = (agent.spec?.plugins ?? []).filter((ref) =>
+    standingWarns(standingOf(readOf(parts.plugins, ref), visibility, editable)),
+  );
+  const subagents = (agent.spec?.subagents ?? []).filter((ref) =>
+    standingWarns(
+      standingOf(readOf(parts.subagents, ref), visibility, editable),
+    ),
+  );
   return plugins.length + subagents.length;
 }
 
 /** The index of an agent's anatomy. */
-export function AnatomyIndex({ agent, parts, editable, onOpenGroup }: AnatomyIndexProps) {
+export function AnatomyIndex({
+  agent,
+  parts,
+  editable,
+  onOpenGroup,
+}: AnatomyIndexProps) {
   const counts = useAnatomyCounts(agent, parts);
   const failing = failingParts(agent, parts, editable);
   return (
-    <nav aria-label="What it is made of" className="stg:grid stg:grid-cols-2 stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:bg-card stg:sm:grid-cols-6">
+    <nav
+      aria-label="What it is made of"
+      className="stg:grid stg:grid-cols-2 stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:bg-card stg:sm:grid-cols-6"
+    >
       {ANATOMY_GROUPS.map((group, index) => {
         const { value, empty } = indexValue(group.id, counts);
         const alert = group.id === "uses" && failing > 0;
@@ -84,9 +120,22 @@ export function AnatomyIndex({ agent, parts, editable, onOpenGroup }: AnatomyInd
               alert && "stg:shadow-[inset_0_-2px_0_var(--stgm-status-failed)]",
             )}
           >
-            <span className="stg:text-xs stg:text-muted-foreground">{group.short}</span>
-            <span className={cn("stg:text-sm stg:font-medium", empty ? "stg:text-muted-foreground" : "stg:text-foreground")}>{value}</span>
-            {alert && <span className="stg:text-xs stg:font-medium stg:text-status-failed">{failingWords(failing, editable)}</span>}
+            <span className="stg:text-xs stg:text-muted-foreground">
+              {group.short}
+            </span>
+            <span
+              className={cn(
+                "stg:text-sm stg:font-medium",
+                empty ? "stg:text-muted-foreground" : "stg:text-foreground",
+              )}
+            >
+              {value}
+            </span>
+            {alert && (
+              <span className="stg:text-xs stg:font-medium stg:text-status-failed">
+                {failingWords(failing, editable)}
+              </span>
+            )}
           </button>
         );
       })}

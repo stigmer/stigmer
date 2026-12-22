@@ -11,24 +11,49 @@
  */
 import { clone, create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import { AgentMcpServerSchema, AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
-import { AgentStatusSchema, AgentWarningSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
-import { EnvironmentSchema, type Environment } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
+import {
+  AgentSchema,
+  type Agent,
+} from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import {
+  AgentMcpServerSchema,
+  AgentSpecSchema,
+} from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
+import {
+  AgentStatusSchema,
+  AgentWarningSchema,
+} from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
+import {
+  EnvironmentSchema,
+  type Environment,
+} from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import { PluginStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
-import { ServiceTier, ThinkingMode } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
+import {
+  ServiceTier,
+  ThinkingMode,
+} from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
+import {
+  Computer,
+  Harness,
+} from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
-import { VaultSchema, type Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
+import {
+  VaultSchema,
+  type Vault,
+} from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { VaultConnectionSource } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/spec_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { samples } from "@stigmer/react-sdk/test";
 import { LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
-import { agentProfileScene, type AgentPartReads, type AgentViewer } from "./agent.tsx";
+import {
+  agentProfileScene,
+  type AgentPartReads,
+  type AgentViewer,
+} from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
 
 /** The drawing's long instructions: five sections, as a person briefs a colleague. */
@@ -58,7 +83,8 @@ const LEDGER_INSTRUCTIONS = [
 ].join("\n");
 
 /** The command the after-edit hook runs: the summary must hold a Total line. */
-const SUMMARY_CHECK = 'if ! grep -q "Total" reports/summary.md; then\n  echo "The summary has no Total line. Add one." >&2\n  exit 2\nfi';
+const SUMMARY_CHECK =
+  'if ! grep -q "Total" reports/summary.md; then\n  echo "The summary has no Total line. Add one." >&2\n  exit 2\nfi';
 
 /** The sample organization's id, which every reference names. */
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
@@ -79,23 +105,62 @@ function loadedAgent(): Agent {
     instructions: LEDGER_INSTRUCTIONS,
     harness: Harness.CLAUDE,
     computer: Computer.REQUIRED,
-    runConfig: { modelName: "claude-sonnet-4.6", serviceTier: ServiceTier.STANDARD, thinkingMode: ThinkingMode.ENABLED, maxCostUsd: 2 },
-    skillRefs: ["chart-of-accounts", "month-end-close", "expense-policy", "capitalization-rules"].map((slug) => reference(ApiResourceKind.skill, slug)),
-    plugins: ["ledger-tools", "month-end", "audit-trail"].map((slug) => reference(ApiResourceKind.plugin, slug)),
+    runConfig: {
+      modelName: "claude-sonnet-4.6",
+      serviceTier: ServiceTier.STANDARD,
+      thinkingMode: ThinkingMode.ENABLED,
+      maxCostUsd: 2,
+    },
+    skillRefs: [
+      "chart-of-accounts",
+      "month-end-close",
+      "expense-policy",
+      "capitalization-rules",
+    ].map((slug) => reference(ApiResourceKind.skill, slug)),
+    plugins: ["ledger-tools", "month-end", "audit-trail"].map((slug) =>
+      reference(ApiResourceKind.plugin, slug),
+    ),
     mcpServers: [
       { name: "ledger", url: LEDGER_URL },
       { name: "banking", url: BANKING_URL },
     ],
-    subagents: ["receipt-matcher", "vendor-checker"].map((slug) => reference(ApiResourceKind.agent, slug)),
-    tools: ["Read", "Grep", "Glob", "Write", "mcp__ledger__*", "mcp__banking__get_balance", "mcp__banking__list_transactions", "mcp__plugin_ledger-tools_erp"],
+    subagents: ["receipt-matcher", "vendor-checker"].map((slug) =>
+      reference(ApiResourceKind.agent, slug),
+    ),
+    tools: [
+      "Read",
+      "Grep",
+      "Glob",
+      "Write",
+      "mcp__ledger__*",
+      "mcp__banking__get_balance",
+      "mcp__banking__list_transactions",
+      "mcp__plugin_ledger-tools_erp",
+    ],
     disallowedTools: ["mcp__ledger__post_adjustment"],
     environmentRef: reference(ApiResourceKind.environment, "finance-tools"),
     env: {
-      LEDGER_API_TOKEN: { isSecret: true, description: "Reads and proposes entries on the ledger server." },
-      BANK_CLIENT_SECRET: { isSecret: true, description: "Signs the banking server's read-only calls." },
-      FISCAL_YEAR_START: { value: "04-01", description: "The month and day the fiscal year begins." },
-      MATERIALITY_USD: { value: "500", description: "Adjustments under this are listed, not proposed." },
-      REPORT_FORMAT: { value: "markdown", description: "How the month's findings are handed back.", optional: true },
+      LEDGER_API_TOKEN: {
+        isSecret: true,
+        description: "Reads and proposes entries on the ledger server.",
+      },
+      BANK_CLIENT_SECRET: {
+        isSecret: true,
+        description: "Signs the banking server's read-only calls.",
+      },
+      FISCAL_YEAR_START: {
+        value: "04-01",
+        description: "The month and day the fiscal year begins.",
+      },
+      MATERIALITY_USD: {
+        value: "500",
+        description: "Adjustments under this are listed, not proposed.",
+      },
+      REPORT_FORMAT: {
+        value: "markdown",
+        description: "How the month's findings are handed back.",
+        optional: true,
+      },
     },
     hooks: [
       {
@@ -104,9 +169,31 @@ function loadedAgent(): Agent {
           value: {
             format: HookFormat.CLAUDE_CODE,
             groups: [
-              { event: "PreToolUse", matcher: "Write", handlers: [{ command: "./stop-closed-months.sh", condition: "Write(closed-months/**)" }] },
-              { event: "PreToolUse", matcher: "mcp__ledger__propose_adjustment", handlers: [{ command: "./ask-a-person.sh" }] },
-              { event: "PostToolUse", matcher: "Edit", handlers: [{ command: SUMMARY_CHECK, condition: "Edit(reports/summary.md)" }] },
+              {
+                event: "PreToolUse",
+                matcher: "Write",
+                handlers: [
+                  {
+                    command: "./stop-closed-months.sh",
+                    condition: "Write(closed-months/**)",
+                  },
+                ],
+              },
+              {
+                event: "PreToolUse",
+                matcher: "mcp__ledger__propose_adjustment",
+                handlers: [{ command: "./ask-a-person.sh" }],
+              },
+              {
+                event: "PostToolUse",
+                matcher: "Edit",
+                handlers: [
+                  {
+                    command: SUMMARY_CHECK,
+                    condition: "Edit(reports/summary.md)",
+                  },
+                ],
+              },
             ],
           },
         },
@@ -125,7 +212,10 @@ function loadedAgent(): Agent {
 }
 
 /** A skill of the organization's, seen by `visibility`. */
-function skill(slug: string, visibility = ApiResourceVisibility.visibility_org): Skill {
+function skill(
+  slug: string,
+  visibility = ApiResourceVisibility.visibility_org,
+): Skill {
   const made = samples.skill({ name: slug, slug, org: ORG_ID });
   if (made.metadata !== undefined) made.metadata.visibility = visibility;
   return made;
@@ -134,7 +224,13 @@ function skill(slug: string, visibility = ApiResourceVisibility.visibility_org):
 /** A plugin of the organization's and what it brings. */
 function plugin(
   slug: string,
-  brings: { skills?: readonly string[]; servers?: readonly string[]; hooks?: number; agents?: readonly string[]; secrets?: Readonly<Record<string, string>> },
+  brings: {
+    skills?: readonly string[];
+    servers?: readonly string[];
+    hooks?: number;
+    agents?: readonly string[];
+    secrets?: Readonly<Record<string, string>>;
+  },
   visibility = ApiResourceVisibility.visibility_org,
 ): Plugin {
   const made = samples.plugin({ name: slug, slug, org: ORG_ID });
@@ -143,41 +239,80 @@ function plugin(
     skills: (brings.skills ?? []).map((name) => ({ name })),
     mcpServers: (brings.servers ?? []).map((name) => ({ name })),
     agents: (brings.agents ?? []).map((name) => ({ name })),
-    hooks: { groups: Array.from({ length: brings.hooks ?? 0 }, () => ({ event: "PreToolUse", handlers: [{ command: "./check.sh" }] })) },
-    env: Object.fromEntries(Object.entries(brings.secrets ?? {}).map(([key, description]) => [key, { isSecret: true, description }])),
+    hooks: {
+      groups: Array.from({ length: brings.hooks ?? 0 }, () => ({
+        event: "PreToolUse",
+        handlers: [{ command: "./check.sh" }],
+      })),
+    },
+    env: Object.fromEntries(
+      Object.entries(brings.secrets ?? {}).map(([key, description]) => [
+        key,
+        { isSecret: true, description },
+      ]),
+    ),
   });
   return made;
 }
 
 /** A subagent the ledger agent lists, said in its description. */
-function subagent(slug: string, name: string, description: string, visibility = ApiResourceVisibility.visibility_org): Agent {
+function subagent(
+  slug: string,
+  name: string,
+  description: string,
+  visibility = ApiResourceVisibility.visibility_org,
+): Agent {
   const made = samples.agent({ name, slug, org: ORG_ID, description });
   if (made.metadata !== undefined) made.metadata.visibility = visibility;
   return made;
 }
 
-const SKILLS = ["chart-of-accounts", "month-end-close", "expense-policy", "capitalization-rules"].map((slug) => skill(slug));
+const SKILLS = [
+  "chart-of-accounts",
+  "month-end-close",
+  "expense-policy",
+  "capitalization-rules",
+].map((slug) => skill(slug));
 
 const PLUGINS = [
   plugin("ledger-tools", {
-    skills: ["reconcile-bank-feed", "accrual-check", "fx-revaluation", "vendor-lookup"],
+    skills: [
+      "reconcile-bank-feed",
+      "accrual-check",
+      "fx-revaluation",
+      "vendor-lookup",
+    ],
     servers: ["erp"],
     hooks: 1,
     secrets: { ERP_API_TOKEN: "Looks vendors up in the ERP." },
   }),
-  plugin("month-end", { skills: ["close-checklist", "flux-analysis", "journal-entry-format"], agents: ["close-coordinator"] }),
+  plugin("month-end", {
+    skills: ["close-checklist", "flux-analysis", "journal-entry-format"],
+    agents: ["close-coordinator"],
+  }),
   plugin("audit-trail", { skills: ["sox-evidence"], hooks: 1 }),
 ];
 
 const SUBAGENTS = [
-  subagent("receipt-matcher", "Receipt matcher", "Matches each card transaction to its receipt and flags the ones with none."),
-  subagent("vendor-checker", "Vendor checker", "Checks a new vendor against the approved list before the first payment."),
+  subagent(
+    "receipt-matcher",
+    "Receipt matcher",
+    "Matches each card transaction to its receipt and flags the ones with none.",
+  ),
+  subagent(
+    "vendor-checker",
+    "Vendor checker",
+    "Checks a new vendor against the approved list before the first payment.",
+  ),
 ];
 
 const ENVIRONMENTS: readonly Environment[] = [
   create(EnvironmentSchema, {
     metadata: { org: ORG_ID, slug: "finance-tools", name: "finance-tools" },
-    spec: { description: "Python 3.12 with pandas; may reach ledger.acme.example and bank.acme.example" },
+    spec: {
+      description:
+        "Python 3.12 with pandas; may reach ledger.acme.example and bank.acme.example",
+    },
   }),
 ];
 
@@ -187,7 +322,12 @@ function myVault(addresses: readonly string[]): Vault {
     metadata: { org: ORG_ID, slug: "my-vault", name: "My vault" },
     spec: {
       owner: { case: "person", value: "ia-ada" },
-      connections: Object.fromEntries(addresses.map((address) => [address, { source: VaultConnectionSource.sign_in }])),
+      connections: Object.fromEntries(
+        addresses.map((address) => [
+          address,
+          { source: VaultConnectionSource.sign_in },
+        ]),
+      ),
     },
   });
 }
@@ -203,7 +343,10 @@ const LOADED_READS: AgentPartReads = {
 
 /** The loaded ledger agent, as `viewer` sees it. */
 export function agentLoadedScene(viewer: AgentViewer): Drawing {
-  return agentProfileScene(viewer, { agent: loadedAgent(), parts: LOADED_READS });
+  return agentProfileScene(viewer, {
+    agent: loadedAgent(),
+    parts: LOADED_READS,
+  });
 }
 
 /** The ledger agent with its instructions and description alone, as `viewer` sees it: no computer, as a new agent starts, and every other part empty. */
@@ -226,17 +369,47 @@ export function agentBareScene(viewer: AgentViewer): Drawing {
 export function agentGonePartsScene(): Drawing {
   const agent = loadedAgent();
   // The server answers a deleted part's reference with its id and no slug.
-  agent.spec?.skillRefs.push(create(ApiResourceReferenceSchema, { org: ORG_ID, kind: ApiResourceKind.skill, id: "skl_deleted_since" }));
-  agent.spec?.plugins.push(create(ApiResourceReferenceSchema, { org: "org_northwind", kind: ApiResourceKind.plugin, id: "plg_deleted_elsewhere" }));
+  agent.spec?.skillRefs.push(
+    create(ApiResourceReferenceSchema, {
+      org: ORG_ID,
+      kind: ApiResourceKind.skill,
+      id: "skl_deleted_since",
+    }),
+  );
+  agent.spec?.plugins.push(
+    create(ApiResourceReferenceSchema, {
+      org: "org_northwind",
+      kind: ApiResourceKind.plugin,
+      id: "plg_deleted_elsewhere",
+    }),
+  );
   const reads: AgentPartReads = {
     ...LOADED_READS,
-    skills: SKILLS.map((candidate) => (candidate.metadata?.slug === "capitalization-rules" ? skill("capitalization-rules", ApiResourceVisibility.visibility_private) : candidate)),
+    skills: SKILLS.map((candidate) =>
+      candidate.metadata?.slug === "capitalization-rules"
+        ? skill(
+            "capitalization-rules",
+            ApiResourceVisibility.visibility_private,
+          )
+        : candidate,
+    ),
     plugins: PLUGINS.map((candidate) =>
-      candidate.metadata?.slug === "audit-trail" ? plugin("audit-trail", { skills: ["sox-evidence"], hooks: 1 }, ApiResourceVisibility.visibility_private) : candidate,
+      candidate.metadata?.slug === "audit-trail"
+        ? plugin(
+            "audit-trail",
+            { skills: ["sox-evidence"], hooks: 1 },
+            ApiResourceVisibility.visibility_private,
+          )
+        : candidate,
     ),
     subagents: SUBAGENTS.map((candidate) =>
       candidate.metadata?.slug === "vendor-checker"
-        ? subagent("vendor-checker", "Vendor checker", "Checks a new vendor against the approved list before the first payment.", ApiResourceVisibility.visibility_private)
+        ? subagent(
+            "vendor-checker",
+            "Vendor checker",
+            "Checks a new vendor against the approved list before the first payment.",
+            ApiResourceVisibility.visibility_private,
+          )
         : candidate,
     ),
   };
@@ -251,12 +424,17 @@ export function agentGonePartsScene(): Drawing {
  */
 export function agentSignInScene(): Drawing {
   const agent = loadedAgent();
-  agent.spec?.mcpServers.push(create(AgentMcpServerSchema, { name: "reports", url: REPORTS_URL }));
+  agent.spec?.mcpServers.push(
+    create(AgentMcpServerSchema, { name: "reports", url: REPORTS_URL }),
+  );
   return agentProfileScene("owner", {
     agent,
     parts: {
       ...LOADED_READS,
-      toolsRefusal: new ConnectError("ledger didn't answer within 30 seconds; it may be down", Code.DeadlineExceeded),
+      toolsRefusal: new ConnectError(
+        "ledger didn't answer within 30 seconds; it may be down",
+        Code.DeadlineExceeded,
+      ),
     },
   });
 }
@@ -275,7 +453,9 @@ export function agentSkillWarningScene(): Drawing {
     instructions: LEDGER_AGENT.spec?.instructions ?? "",
     computer: Computer.NONE,
     harness: Harness.STIGMER,
-    skillRefs: ["chart-of-accounts", "month-end-close"].map((slug) => reference(ApiResourceKind.skill, slug)),
+    skillRefs: ["chart-of-accounts", "month-end-close"].map((slug) =>
+      reference(ApiResourceKind.skill, slug),
+    ),
   });
   agent.status = create(AgentStatusSchema, {
     audit: agent.status?.audit,
@@ -283,7 +463,8 @@ export function agentSkillWarningScene(): Drawing {
       create(AgentWarningSchema, {
         kind: "skill-scripts",
         skill: "month-end-close",
-        message: "skill 'month-end-close' has scripts this agent can't run without a computer; it can still read them",
+        message:
+          "skill 'month-end-close' has scripts this agent can't run without a computer; it can still read them",
       }),
     ],
   });

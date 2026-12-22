@@ -5,7 +5,11 @@
 
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
-import { deletedReferenceLabel, isDeletedReference, type ResourceRef } from "@stigmer/client";
+import {
+  deletedReferenceLabel,
+  isDeletedReference,
+  type ResourceRef,
+} from "@stigmer/client";
 import { keptReference } from "../../internal/kept-reference.js";
 import type { ResourceRefRow } from "../../inline-edit/types.js";
 
@@ -21,11 +25,16 @@ export function referenceLabel(
   slugForOrg: (org: string) => string,
 ): string {
   if (isDeletedReference(ref)) return deletedReferenceLabel(kind);
-  return ref.org && ref.org !== agentOrg ? `${slugForOrg(ref.org)}/${ref.slug}` : ref.slug;
+  return ref.org && ref.org !== agentOrg
+    ? `${slugForOrg(ref.org)}/${ref.slug}`
+    : ref.slug;
 }
 
 /** Whether a reference names another organization's resource than the agent's. */
-export function isFromOtherOrg(ref: ApiResourceReference, agentOrg: string): boolean {
+export function isFromOtherOrg(
+  ref: ApiResourceReference,
+  agentOrg: string,
+): boolean {
   return ref.org !== "" && ref.org !== agentOrg;
 }
 
@@ -45,11 +54,16 @@ export function referenceRows(
 }
 
 /** How many of `refs` a count says: each one listed, a deleted one aside (it is listed, said gone, never counted). */
-export function countedReferences(refs: readonly ApiResourceReference[]): number {
+export function countedReferences(
+  refs: readonly ApiResourceReference[],
+): number {
   return refs.filter((ref) => !isDeletedReference(ref)).length;
 }
 
 /** The list sent back without the reference at `index`: every other one kept as stored, by its id. */
-export function withoutReference(refs: readonly ApiResourceReference[], index: number): ResourceRef[] {
+export function withoutReference(
+  refs: readonly ApiResourceReference[],
+  index: number,
+): ResourceRef[] {
   return refs.filter((_, i) => i !== index).map((ref) => keptReference(ref));
 }

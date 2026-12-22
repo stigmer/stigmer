@@ -23,7 +23,13 @@ export type AnatomyPart =
   | "hooks";
 
 /** The six groups of an agent's anatomy. */
-export type AnatomyGroupId = "told" | "knows" | "uses" | "works" | "needs" | "checks";
+export type AnatomyGroupId =
+  | "told"
+  | "knows"
+  | "uses"
+  | "works"
+  | "needs"
+  | "checks";
 
 /** One group: its index word, its title, what it is for, and its parts in order. */
 export interface AnatomyGroup {
@@ -37,8 +43,20 @@ export interface AnatomyGroup {
 
 /** The six groups, in the page's order. */
 export const ANATOMY_GROUPS: readonly AnatomyGroup[] = [
-  { id: "told", short: "Told", name: "What it's told", purpose: "The words it works from.", parts: ["instructions"] },
-  { id: "knows", short: "Knows", name: "What it knows", purpose: "Know-how it reads when a task calls for it.", parts: ["skills"] },
+  {
+    id: "told",
+    short: "Told",
+    name: "What it's told",
+    purpose: "The words it works from.",
+    parts: ["instructions"],
+  },
+  {
+    id: "knows",
+    short: "Knows",
+    name: "What it knows",
+    purpose: "Know-how it reads when a task calls for it.",
+    parts: ["skills"],
+  },
   {
     id: "uses",
     short: "Can use",
@@ -50,10 +68,17 @@ export const ANATOMY_GROUPS: readonly AnatomyGroup[] = [
     id: "works",
     short: "Works",
     name: "Where it works",
-    purpose: "The machine, the sandbox and the model a conversation starts with.",
+    purpose:
+      "The machine, the sandbox and the model a conversation starts with.",
     parts: ["computer", "environment", "run"],
   },
-  { id: "needs", short: "Needs", name: "What it needs from you", purpose: "Keys and settings a run must find before it starts.", parts: ["vars"] },
+  {
+    id: "needs",
+    short: "Needs",
+    name: "What it needs from you",
+    purpose: "Keys and settings a run must find before it starts.",
+    parts: ["vars"],
+  },
   {
     id: "checks",
     short: "Watched by",
@@ -81,39 +106,47 @@ export interface EmptyWordsContext {
 }
 
 /** What each part that can be empty says when it is. Instructions and Computer are never empty. */
-export function emptyPartWords(part: Exclude<AnatomyPart, "instructions" | "computer">, context: EmptyWordsContext): EmptyPartWords {
+export function emptyPartWords(
+  part: Exclude<AnatomyPart, "instructions" | "computer">,
+  context: EmptyWordsContext,
+): EmptyPartWords {
   switch (part) {
     case "skills":
       return {
-        owner: "No skills yet. A skill is know-how in a SKILL.md, such as your chart of accounts, that it reads when a task calls for it.",
+        owner:
+          "No skills yet. A skill is know-how in a SKILL.md, such as your chart of accounts, that it reads when a task calls for it.",
         add: "Add a skill",
         reader: "No skills: it works from its instructions alone.",
         foldWord: "skills",
       };
     case "plugins":
       return {
-        owner: "No plugins. A plugin brings skills, MCP servers, hooks and agents in one package, such as a Claude Code plugin your team already uses.",
+        owner:
+          "No plugins. A plugin brings skills, MCP servers, hooks and agents in one package, such as a Claude Code plugin your team already uses.",
         add: "Add a plugin",
         reader: "No plugins.",
         foldWord: "plugins",
       };
     case "servers":
       return {
-        owner: "No MCP servers. Every conversation with this agent dials the servers listed here, beside its plugins' servers.",
+        owner:
+          "No MCP servers. Every conversation with this agent dials the servers listed here, beside its plugins' servers.",
         add: "Add a server",
         reader: "No MCP servers of its own.",
         foldWord: "MCP servers",
       };
     case "subagents":
       return {
-        owner: "No subagents. An agent hands work to the saved agents listed here.",
+        owner:
+          "No subagents. An agent hands work to the saved agents listed here.",
         add: "Add a subagent",
         reader: "Hands no work to other agents.",
         foldWord: "subagents",
       };
     case "tools":
       return {
-        owner: "It can use every tool it has. Turn off any it must never use, such as running commands.",
+        owner:
+          "It can use every tool it has. Turn off any it must never use, such as running commands.",
         add: "Choose tools",
         reader: "It can use every tool it has.",
         foldWord: "every tool on",
@@ -124,7 +157,9 @@ export function emptyPartWords(part: Exclude<AnatomyPart, "instructions" | "comp
           ? "None: it runs in the standard sandbox. Pick an Environment to fix what is installed and the hosts it may reach."
           : "Applies once it has a computer. Then, pick an Environment to fix what is installed and the hosts it may reach.",
         add: "Choose one",
-        reader: context.computer ? "Runs in the standard sandbox." : "No computer, so no environment.",
+        reader: context.computer
+          ? "Runs in the standard sandbox."
+          : "No computer, so no environment.",
         foldWord: "environment",
       };
     case "run":
@@ -162,9 +197,15 @@ export type EmptiablePart = Exclude<AnatomyPart, "instructions" | "computer">;
  * part's own sentence; more, "Not used: …" naming them, tools last as
  * "every tool on".
  */
-export function foldLine(folded: readonly EmptiablePart[], context: EmptyWordsContext): string {
-  if (folded.length <= 2) return folded.map((part) => emptyPartWords(part, context).reader).join(" ");
-  const named = folded.filter((part) => part !== "tools").map((part) => emptyPartWords(part, context).foldWord);
+export function foldLine(
+  folded: readonly EmptiablePart[],
+  context: EmptyWordsContext,
+): string {
+  if (folded.length <= 2)
+    return folded.map((part) => emptyPartWords(part, context).reader).join(" ");
+  const named = folded
+    .filter((part) => part !== "tools")
+    .map((part) => emptyPartWords(part, context).foldWord);
   return `Not used: ${named.join(", ")}${folded.includes("tools") ? "; every tool on" : ""}.`;
 }
 
@@ -191,12 +232,17 @@ export interface AnatomyCounts {
 }
 
 /** A group's index value, and whether it reads as empty (muted). */
-export function indexValue(group: AnatomyGroupId, counts: AnatomyCounts): { readonly value: string; readonly empty: boolean } {
+export function indexValue(
+  group: AnatomyGroupId,
+  counts: AnatomyCounts,
+): { readonly value: string; readonly empty: boolean } {
   switch (group) {
     case "told":
       return { value: "Its instructions", empty: false };
     case "knows":
-      return counts.skills > 0 ? { value: plural(counts.skills, "skill"), empty: false } : { value: "No skills yet", empty: true };
+      return counts.skills > 0
+        ? { value: plural(counts.skills, "skill"), empty: false }
+        : { value: "No skills yet", empty: true };
     case "uses": {
       const parts = [
         counts.plugins > 0 ? plural(counts.plugins, "plugin") : "",
@@ -204,19 +250,35 @@ export function indexValue(group: AnatomyGroupId, counts: AnatomyCounts): { read
         counts.subagents > 0 ? plural(counts.subagents, "agent") : "",
       ].filter((part) => part !== "");
       if (parts.length > 0) return { value: parts.join(" · "), empty: false };
-      return counts.toolLimits ? { value: "Tool limits only", empty: false } : { value: "Nothing added", empty: true };
+      return counts.toolLimits
+        ? { value: "Tool limits only", empty: false }
+        : { value: "Nothing added", empty: true };
     }
     case "works":
-      if (counts.model !== undefined) return { value: `${counts.model.replace(/^Claude /, "")}${counts.computer ? " · computer" : ""}`, empty: false };
-      if (counts.computer) return { value: "Conversation's model · computer", empty: false };
+      if (counts.model !== undefined)
+        return {
+          value: `${counts.model.replace(/^Claude /, "")}${counts.computer ? " · computer" : ""}`,
+          empty: false,
+        };
+      if (counts.computer)
+        return { value: "Conversation's model · computer", empty: false };
       return { value: "No computer", empty: true };
     case "needs": {
-      if (counts.secrets + counts.settings === 0) return { value: "Nothing", empty: true };
-      const parts = [counts.secrets > 0 ? plural(counts.secrets, "secret") : "", counts.settings > 0 ? plural(counts.settings, "setting") : ""];
-      return { value: parts.filter((part) => part !== "").join(" · "), empty: false };
+      if (counts.secrets + counts.settings === 0)
+        return { value: "Nothing", empty: true };
+      const parts = [
+        counts.secrets > 0 ? plural(counts.secrets, "secret") : "",
+        counts.settings > 0 ? plural(counts.settings, "setting") : "",
+      ];
+      return {
+        value: parts.filter((part) => part !== "").join(" · "),
+        empty: false,
+      };
     }
     case "checks":
-      return counts.hooks > 0 ? { value: plural(counts.hooks, "hook"), empty: false } : { value: "No hooks", empty: true };
+      return counts.hooks > 0
+        ? { value: plural(counts.hooks, "hook"), empty: false }
+        : { value: "No hooks", empty: true };
   }
 }
 
@@ -240,12 +302,14 @@ const TOOL_WORDS: Readonly<Record<string, string>> = {
  */
 export function toolInPlainWords(entry: string): string {
   const pluginServer = /^mcp__plugin_(.+)_([a-z0-9-]+)$/.exec(entry);
-  if (pluginServer) return `Every ${pluginServer[2]} action (from ${pluginServer[1]})`;
+  if (pluginServer)
+    return `Every ${pluginServer[2]} action (from ${pluginServer[1]})`;
   const server = /^mcp__([a-z0-9-]+)__(.*)$/.exec(entry);
   if (server) {
     const [, name, action] = server as unknown as [string, string, string];
     if (action === "*" || action === ".*") return `Every ${name} action`;
-    if (action.endsWith("*")) return `${name} actions starting ${action.replace(/\*$/, "")}`;
+    if (action.endsWith("*"))
+      return `${name} actions starting ${action.replace(/\*$/, "")}`;
     return `${name}: ${action}`;
   }
   const pattern = /^([A-Za-z]+)\((.+)\)$/.exec(entry);
@@ -260,7 +324,11 @@ export function toolInPlainWords(entry: string): string {
 function hookToolInWords(tool: string): string {
   const server = /^mcp__([a-z0-9-]+)__(.*)$/.exec(tool);
   if (server) return `it calls ${server[1]}: ${server[2]}`;
-  const own: Readonly<Record<string, string>> = { Write: "it writes a new file", Edit: "it writes or changes a file", Bash: "it runs a command" };
+  const own: Readonly<Record<string, string>> = {
+    Write: "it writes a new file",
+    Edit: "it writes or changes a file",
+    Bash: "it runs a command",
+  };
   return own[tool] ?? toolInPlainWords(tool);
 }
 
@@ -281,9 +349,17 @@ export interface HookRule {
  * matches. Any other event says its own words.
  */
 export function hookRuleInWords(rule: HookRule): string {
-  const when = rule.event === "PreToolUse" ? "Before" : rule.event === "PostToolUse" ? "After" : null;
+  const when =
+    rule.event === "PreToolUse"
+      ? "Before"
+      : rule.event === "PostToolUse"
+        ? "After"
+        : null;
   if (when === null) return hookEventLabel(rule.event) ?? rule.event;
-  const tools = rule.matcher === "" || rule.matcher === "*" ? ["it uses any tool"] : rule.matcher.split("|").map((tool) => hookToolInWords(tool.trim()));
+  const tools =
+    rule.matcher === "" || rule.matcher === "*"
+      ? ["it uses any tool"]
+      : rule.matcher.split("|").map((tool) => hookToolInWords(tool.trim()));
   const match = /^[A-Za-z_]+\((.+)\)$/.exec(rule.condition);
   return `${when} ${tools.join(" or ")}${match ? `, matching ${match[1]}` : ""}`;
 }
@@ -292,10 +368,20 @@ export function hookRuleInWords(rule: HookRule): string {
 export type PartKind = "skill" | "plugin" | "agent";
 
 /** A part deleted since it was listed: its row's name and line. */
-export function goneWords(kind: PartKind, fromOtherOrg: boolean): { readonly name: string; readonly line: string } {
+export function goneWords(
+  kind: PartKind,
+  fromOtherOrg: boolean,
+): { readonly name: string; readonly line: string } {
   const name = `deleted ${kind}`;
-  if (kind === "plugin" && fromOtherOrg) return { name, line: "Listed from another organization, which deleted it. Conversations run without it." };
-  return { name, line: "Deleted since it was added. Conversations run without it." };
+  if (kind === "plugin" && fromOtherOrg)
+    return {
+      name,
+      line: "Listed from another organization, which deleted it. Conversations run without it.",
+    };
+  return {
+    name,
+    line: "Deleted since it was added. Conversations run without it.",
+  };
 }
 
 /** Who can see a resource, widest last; 0 when not known. */
@@ -306,10 +392,19 @@ export type VisibilityRank = 0 | 1 | 3 | 4;
  * is also the answer for one it may not see. A skill is left out of the
  * conversations; any other part makes them fail when they reach it.
  */
-export function hiddenWords(kind: PartKind): { readonly lead: string; readonly line: string } {
+export function hiddenWords(kind: PartKind): {
+  readonly lead: string;
+  readonly line: string;
+} {
   return kind === "skill"
-    ? { lead: "Your conversations run without it.", line: "Ask its owner to share it." }
-    : { lead: "Conversations you start fail when they reach it.", line: "Ask its owner to share it, or ask this agent's owner to remove it." };
+    ? {
+        lead: "Your conversations run without it.",
+        line: "Ask its owner to share it.",
+      }
+    : {
+        lead: "Conversations you start fail when they reach it.",
+        line: "Ask its owner to share it, or ask this agent's owner to remove it.",
+      };
 }
 
 /**
@@ -318,17 +413,37 @@ export function hiddenWords(kind: PartKind): { readonly lead: string; readonly l
  * `part` and `agent` are visibility ranks (private 1, organization 3, child
  * organizations 4).
  */
-export function narrowerWords(kind: PartKind, part: 1 | 3, agent: 3 | 4): { readonly lead: string; readonly line: string } {
-  const lead = kind === "skill" ? "Some people's conversations run without it." : "Fails for some people.";
-  const who = part === 1 ? "Private to you" : "Visible to your organization only";
-  const reach = agent === 3 ? "visible to your organization" : "visible to your organization's child organizations";
+export function narrowerWords(
+  kind: PartKind,
+  part: 1 | 3,
+  agent: 3 | 4,
+): { readonly lead: string; readonly line: string } {
+  const lead =
+    kind === "skill"
+      ? "Some people's conversations run without it."
+      : "Fails for some people.";
+  const who =
+    part === 1 ? "Private to you" : "Visible to your organization only";
+  const reach =
+    agent === 3
+      ? "visible to your organization"
+      : "visible to your organization's child organizations";
   const members = part === 1 ? "members it isn't shared with" : "their members";
-  const then = kind === "skill" ? "run it without this skill" : "have their conversations fail when they reach it";
-  return { lead, line: `${who}, but this agent is ${reach}: ${members} ${then}.` };
+  const then =
+    kind === "skill"
+      ? "run it without this skill"
+      : "have their conversations fail when they reach it";
+  return {
+    lead,
+    line: `${who}, but this agent is ${reach}: ${members} ${then}.`,
+  };
 }
 
 /** Whether a part seen at `part` reaches fewer people than an agent seen at `agent`. */
-export function isNarrower(part: VisibilityRank, agent: VisibilityRank): part is 1 | 3 {
+export function isNarrower(
+  part: VisibilityRank,
+  agent: VisibilityRank,
+): part is 1 | 3 {
   return part !== 0 && agent !== 0 && part < agent;
 }
 

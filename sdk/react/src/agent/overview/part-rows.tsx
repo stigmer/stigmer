@@ -13,11 +13,20 @@ import { EyeOff, Trash2 } from "lucide-react";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { Button } from "../../button/Button.js";
-import { goneWords, hiddenWords, isNarrower, narrowerWords, type PartKind, type VisibilityRank } from "./anatomy-words.js";
+import {
+  goneWords,
+  hiddenWords,
+  isNarrower,
+  narrowerWords,
+  type PartKind,
+  type VisibilityRank,
+} from "./anatomy-words.js";
 import type { PartRead } from "./useAgentParts.js";
 
 /** A visibility as a rank, widest last; 0 when it says nothing. */
-export function visibilityRank(visibility: ApiResourceVisibility | undefined): VisibilityRank {
+export function visibilityRank(
+  visibility: ApiResourceVisibility | undefined,
+): VisibilityRank {
   switch (visibility) {
     case ApiResourceVisibility.visibility_private:
       return 1;
@@ -31,8 +40,16 @@ export function visibilityRank(visibility: ApiResourceVisibility | undefined): V
 }
 
 /** The read of `ref` among `reads`, matched by the reference itself, never by place. */
-export function readOf<T>(reads: readonly PartRead<T>[], ref: ApiResourceReference): PartRead<T> | undefined {
-  return reads.find((read) => read.ref.org === ref.org && read.ref.slug === ref.slug && read.ref.id === ref.id);
+export function readOf<T>(
+  reads: readonly PartRead<T>[],
+  ref: ApiResourceReference,
+): PartRead<T> | undefined {
+  return reads.find(
+    (read) =>
+      read.ref.org === ref.org &&
+      read.ref.slug === ref.slug &&
+      read.ref.id === ref.id,
+  );
 }
 
 /** What a listed part's row says about who has it. */
@@ -48,7 +65,11 @@ export type PartStanding =
  * fine. A read still in flight, or one that failed, is fine: the row shows
  * the reference alone.
  */
-export function standingOf<T extends { readonly metadata?: { readonly visibility: ApiResourceVisibility } }>(
+export function standingOf<
+  T extends {
+    readonly metadata?: { readonly visibility: ApiResourceVisibility };
+  },
+>(
   read: PartRead<T> | undefined,
   agentVisibility: ApiResourceVisibility | undefined,
   editor: boolean,
@@ -59,7 +80,8 @@ export function standingOf<T extends { readonly metadata?: { readonly visibility
   if (read.state !== "read" || !editor) return { kind: "fine" };
   const part = visibilityRank(read.resource.metadata?.visibility);
   const agent = visibilityRank(agentVisibility);
-  if (!isNarrower(part, agent) || (agent !== 3 && agent !== 4)) return { kind: "fine" };
+  if (!isNarrower(part, agent) || (agent !== 3 && agent !== 4))
+    return { kind: "fine" };
   return { kind: "narrower", part, agent };
 }
 
@@ -68,16 +90,36 @@ export function standingWarns(standing: PartStanding): boolean {
   return standing.kind === "hidden" || standing.kind === "narrower";
 }
 
-function Row({ icon, name, children, onRemove }: { readonly icon: ReactNode; readonly name: string; readonly children: ReactNode; readonly onRemove?: () => void }) {
+function Row({
+  icon,
+  name,
+  children,
+  onRemove,
+}: {
+  readonly icon: ReactNode;
+  readonly name: string;
+  readonly children: ReactNode;
+  readonly onRemove?: () => void;
+}) {
   return (
     <li className="stg:flex stg:items-start stg:gap-2">
-      <span className="stg:mt-0.5 stg:shrink-0 stg:text-muted-foreground stg:[&_svg]:size-4">{icon}</span>
+      <span className="stg:mt-0.5 stg:shrink-0 stg:text-muted-foreground stg:[&_svg]:size-4">
+        {icon}
+      </span>
       <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
-        <span className="stg:text-sm stg:font-medium stg:text-foreground">{name}</span>
+        <span className="stg:text-sm stg:font-medium stg:text-foreground">
+          {name}
+        </span>
         {children}
       </div>
       {onRemove && (
-        <Button variant="outline" size="xs" icon={<Trash2 className="stg:size-3.5" />} onClick={onRemove} aria-label={`Remove ${name}`}>
+        <Button
+          variant="outline"
+          size="xs"
+          icon={<Trash2 className="stg:size-3.5" />}
+          onClick={onRemove}
+          aria-label={`Remove ${name}`}
+        >
           Remove
         </Button>
       )}
@@ -113,7 +155,9 @@ export function PartStandingRow({
       const words = goneWords(kind, fromOtherOrg);
       return (
         <Row icon={icon} name={words.name} onRemove={onRemove}>
-          <span className="stg:text-xs stg:text-muted-foreground">{words.line}</span>
+          <span className="stg:text-xs stg:text-muted-foreground">
+            {words.line}
+          </span>
         </Row>
       );
     }
@@ -122,7 +166,10 @@ export function PartStandingRow({
       return (
         <Row icon={<EyeOff />} name={name} onRemove={onRemove}>
           <span className="stg:text-xs">
-            <span className="stg:font-medium stg:text-status-failed">{words.lead}</span> <span className="stg:text-muted-foreground">{words.line}</span>
+            <span className="stg:font-medium stg:text-status-failed">
+              {words.lead}
+            </span>{" "}
+            <span className="stg:text-muted-foreground">{words.line}</span>
           </span>
         </Row>
       );
@@ -132,7 +179,10 @@ export function PartStandingRow({
       return (
         <Row icon={icon} name={name} onRemove={onRemove}>
           <span className="stg:text-xs">
-            <span className="stg:font-medium stg:text-status-failed">{words.lead}</span> <span className="stg:text-muted-foreground">{words.line}</span>
+            <span className="stg:font-medium stg:text-status-failed">
+              {words.lead}
+            </span>{" "}
+            <span className="stg:text-muted-foreground">{words.line}</span>
           </span>
         </Row>
       );

@@ -10,13 +10,29 @@ afterEach(cleanup);
 
 describe("PartStandingRow", () => {
   it("draws nothing for a part that is fine", () => {
-    const { container } = render(<PartStandingRow kind="skill" standing={{ kind: "fine" }} icon={null} name="refunds" />);
+    const { container } = render(
+      <PartStandingRow
+        kind="skill"
+        standing={{ kind: "fine" }}
+        icon={null}
+        name="refunds"
+      />,
+    );
     expect(container.childElementCount).toBe(0);
   });
 
   it("names a deleted part by its kind, with what it means", () => {
-    const { getByText } = render(<PartStandingRow kind="skill" standing={{ kind: "deleted" }} icon={null} name="" />);
+    const { getByText } = render(
+      <PartStandingRow
+        kind="skill"
+        standing={{ kind: "deleted" }}
+        icon={null}
+        name=""
+      />,
+    );
     expect(getByText("deleted skill")).toBeTruthy();
-    expect(getByText("Deleted since it was added. Conversations run without it.")).toBeTruthy();
+    expect(
+      getByText("Deleted since it was added. Conversations run without it."),
+    ).toBeTruthy();
   });
 });

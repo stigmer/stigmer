@@ -9,8 +9,23 @@
  * index's cells lead to their group; the variables editor saves the
  * agent's own variables.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { StigmerError } from "@stigmer/client";
@@ -45,8 +60,18 @@ function ledgerAgent(): Agent {
       { org: ACME_ID, kind: ApiResourceKind.skill, slug: "my-notes" },
     ],
     plugins: [
-      { org: ACME_ID, kind: ApiResourceKind.plugin, id: "plg_ledger", slug: "ledger-tools" },
-      { org: "org_other", kind: ApiResourceKind.plugin, id: "plg_gone", slug: "" },
+      {
+        org: ACME_ID,
+        kind: ApiResourceKind.plugin,
+        id: "plg_ledger",
+        slug: "ledger-tools",
+      },
+      {
+        org: "org_other",
+        kind: ApiResourceKind.plugin,
+        id: "plg_gone",
+        slug: "",
+      },
       { org: ACME_ID, kind: ApiResourceKind.plugin, slug: "secret-plugin" },
       { org: ACME_ID, kind: ApiResourceKind.plugin, slug: "bare-plugin" },
     ],
@@ -62,10 +87,18 @@ function ledgerTools() {
   plugin.status = create(PluginStatusSchema, {
     skills: [{ name: "reconcile-bank-feed" }, { name: "accrual-check" }],
     mcpServers: [{ name: "erp" }],
-    hooks: { groups: [{ event: "PreToolUse", handlers: [{ command: "./check.sh" }] }] },
+    hooks: {
+      groups: [{ event: "PreToolUse", handlers: [{ command: "./check.sh" }] }],
+    },
     env: {
-      FISCAL_YEAR_START: { isSecret: false, description: "Also the agent's own: listed once, as its own." },
-      ERP_API_TOKEN: { isSecret: true, description: "Looks vendors up in the ERP." },
+      FISCAL_YEAR_START: {
+        isSecret: false,
+        description: "Also the agent's own: listed once, as its own.",
+      },
+      ERP_API_TOKEN: {
+        isSecret: true,
+        description: "Looks vendors up in the ERP.",
+      },
     },
   });
   return plugin;
@@ -100,12 +133,17 @@ function renderPage() {
         skill: {
           getByReference: vi.fn(async (ref: { slug: string }) => {
             const skill = samples.skill({ name: ref.slug });
-            skill.metadata!.visibility = ref.slug === "my-notes" ? ApiResourceVisibility.visibility_private : ApiResourceVisibility.visibility_org;
+            skill.metadata!.visibility =
+              ref.slug === "my-notes"
+                ? ApiResourceVisibility.visibility_private
+                : ApiResourceVisibility.visibility_org;
             return skill;
           }),
         },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
-        grant: { checkMyPermission: vi.fn(async () => ({ isAuthorized: true })) },
+        grant: {
+          checkMyPermission: vi.fn(async () => ({ isAuthorized: true })),
+        },
       },
       undefined,
       true,
@@ -121,18 +159,38 @@ function group(name: string): HTMLElement {
 describe("AgentDetailView: what its plugins bring", () => {
   it("lists each plugin's skills, servers, hook and secret in their parts, and counts them in the index", async () => {
     renderPage();
-    expect(await screen.findByText("Brings 2 skills · 1 MCP server · 1 hook · needs 1 secret")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Brings 2 skills · 1 MCP server · 1 hook · needs 1 secret",
+      ),
+    ).toBeTruthy();
 
-    expect(within(group("Skills")).getByText("reconcile-bank-feed")).toBeTruthy();
+    expect(
+      within(group("Skills")).getByText("reconcile-bank-feed"),
+    ).toBeTruthy();
     expect(within(group("Skills")).getByText("accrual-check")).toBeTruthy();
-    expect(within(group("MCP servers")).getByText("Its plugins add erp (ledger-tools).")).toBeTruthy();
-    expect(within(group("Hooks")).getByText(/1 hook comes with its plugins: ledger-tools/)).toBeTruthy();
+    expect(
+      within(group("MCP servers")).getByText(
+        "Its plugins add erp (ledger-tools).",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(group("Hooks")).getByText(
+        /1 hook comes with its plugins: ledger-tools/,
+      ),
+    ).toBeTruthy();
     expect(within(group("Variables")).getByText("ERP_API_TOKEN")).toBeTruthy();
-    expect(within(group("Variables")).getAllByText(/from ledger-tools/)).toHaveLength(1);
-    expect(within(group("Variables")).getAllByText("FISCAL_YEAR_START")).toHaveLength(1);
+    expect(
+      within(group("Variables")).getAllByText(/from ledger-tools/),
+    ).toHaveLength(1);
+    expect(
+      within(group("Variables")).getAllByText("FISCAL_YEAR_START"),
+    ).toHaveLength(1);
     expect(within(group("Plugins")).getByText("bare-plugin")).toBeTruthy();
 
-    const index = screen.getByRole("navigation", { name: "What it is made of" });
+    const index = screen.getByRole("navigation", {
+      name: "What it is made of",
+    });
     expect(within(index).getByText("4 skills")).toBeTruthy();
     expect(within(index).getByText("1 hook")).toBeTruthy();
     expect(within(index).getByText("1 secret · 1 setting")).toBeTruthy();
@@ -140,18 +198,38 @@ describe("AgentDetailView: what its plugins bring", () => {
 
   it("says what a deleted and a hidden plugin mean, and who misses a narrower skill", async () => {
     renderPage();
-    expect(await screen.findByText("Listed from another organization, which deleted it. Conversations run without it.")).toBeTruthy();
-    expect(screen.getByText("Conversations you start fail when they reach it.")).toBeTruthy();
-    expect(await screen.findByText("Some people's conversations run without it.")).toBeTruthy();
-    expect(within(screen.getByRole("navigation", { name: "What it is made of" })).getByText("1 fails for some people")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Listed from another organization, which deleted it. Conversations run without it.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Conversations you start fail when they reach it."),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText("Some people's conversations run without it."),
+    ).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "What it is made of" }),
+      ).getByText("1 fails for some people"),
+    ).toBeTruthy();
   });
 
   it("removes the deleted plugin, keeping every other one by its id", async () => {
     const { update } = renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove deleted plugin" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove deleted plugin" }),
+    );
     await waitFor(() => expect(update).toHaveBeenCalled());
     const saved = update.mock.calls[0]![0];
-    expect(saved.spec?.plugins.map((ref) => ({ org: ref.org, slug: ref.slug, id: ref.id }))).toEqual([
+    expect(
+      saved.spec?.plugins.map((ref) => ({
+        org: ref.org,
+        slug: ref.slug,
+        id: ref.id,
+      })),
+    ).toEqual([
       { org: ACME_ID, slug: "", id: "plg_ledger" },
       { org: ACME_ID, slug: "secret-plugin", id: "" },
       { org: ACME_ID, slug: "bare-plugin", id: "" },
@@ -160,25 +238,37 @@ describe("AgentDetailView: what its plugins bring", () => {
 
   it("removes a skill seen by fewer people than the agent, keeping the other", async () => {
     const { update } = renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove my-notes" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove my-notes" }),
+    );
     await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(update.mock.calls[0]![0].spec?.skillRefs.map((ref) => ref.slug)).toEqual(["chart-of-accounts"]);
+    expect(
+      update.mock.calls[0]![0].spec?.skillRefs.map((ref) => ref.slug),
+    ).toEqual(["chart-of-accounts"]);
   });
 
   it("leads from an index cell to its group", async () => {
     renderPage();
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
-    const index = await screen.findByRole("navigation", { name: "What it is made of" });
+    const index = await screen.findByRole("navigation", {
+      name: "What it is made of",
+    });
     fireEvent.click(within(index).getByText("Watched by").closest("button")!);
     await waitFor(() => expect(scrolled).toHaveBeenCalled());
   });
 
   it("saves the agent's own variables from its editor", async () => {
     const { update } = renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit variables" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit variables" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save changes" }),
+    );
     await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(Object.keys(update.mock.calls[0]![0].spec?.env ?? {})).toEqual(["FISCAL_YEAR_START"]);
+    expect(Object.keys(update.mock.calls[0]![0].spec?.env ?? {})).toEqual([
+      "FISCAL_YEAR_START",
+    ]);
   });
 });

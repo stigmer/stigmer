@@ -21,8 +21,15 @@ import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apir
 
 /** What reading one listed reference found. */
 export type PartRead<T> =
-  | { readonly state: "read"; readonly ref: ApiResourceReference; readonly resource: T }
-  | { readonly state: "hidden" | "deleted" | "failed"; readonly ref: ApiResourceReference };
+  | {
+      readonly state: "read";
+      readonly ref: ApiResourceReference;
+      readonly resource: T;
+    }
+  | {
+      readonly state: "hidden" | "deleted" | "failed";
+      readonly ref: ApiResourceReference;
+    };
 
 /** Every plugin and skill an agent lists, each with what its read found. */
 export interface AgentParts {
@@ -48,7 +55,11 @@ async function readEach<T>(
     refs.map(async (ref): Promise<PartRead<T>> => {
       if (isDeletedReference(ref)) return { state: "deleted", ref };
       try {
-        return { state: "read", ref, resource: await read({ org: ref.org || agentOrg, slug: ref.slug }) };
+        return {
+          state: "read",
+          ref,
+          resource: await read({ org: ref.org || agentOrg, slug: ref.slug }),
+        };
       } catch (error) {
         return { state: isNotFound(error) ? "hidden" : "failed", ref };
       }
@@ -68,15 +79,26 @@ export function useAgentParts(agent: Agent | null): UseAgentPartsResult {
   const subagents = agent?.spec?.subagents ?? [];
   const any = plugins.length + skills.length + subagents.length > 0;
   // The lists' identity: a save that leaves them as they were reads nothing again.
-  const key = JSON.stringify([agentOrg, ...[plugins, skills, subagents].map((refs) => refs.map((ref) => [ref.org, ref.slug, ref.id, ref.version]))]);
+  const key = JSON.stringify([
+    agentOrg,
+    ...[plugins, skills, subagents].map((refs) =>
+      refs.map((ref) => [ref.org, ref.slug, ref.id, ref.version]),
+    ),
+  ]);
   const { data, isLoading } = useFetch<AgentParts>(
     agent === null || !any
       ? null
       : async () => {
           const [p, s, a] = await Promise.all([
-            readEach(plugins, agentOrg, (ref) => stigmer.plugin.getByReference(ref)),
-            readEach(skills, agentOrg, (ref) => stigmer.skill.getByReference(ref)),
-            readEach(subagents, agentOrg, (ref) => stigmer.agent.getByReference(ref)),
+            readEach(plugins, agentOrg, (ref) =>
+              stigmer.plugin.getByReference(ref),
+            ),
+            readEach(skills, agentOrg, (ref) =>
+              stigmer.skill.getByReference(ref),
+            ),
+            readEach(subagents, agentOrg, (ref) =>
+              stigmer.agent.getByReference(ref),
+            ),
           ]);
           return { plugins: p, skills: s, subagents: a };
         },

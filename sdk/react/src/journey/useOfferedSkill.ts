@@ -29,7 +29,10 @@ export const OFFERED_SKILL_ID = "spreadsheet-export";
 export const OFFERED_SKILL = skillById(OFFERED_SKILL_ID);
 
 /** The page's own field save, so an add shows everywhere on the page at once. */
-export type SaveAgentField = <K extends keyof AgentInput>(field: K, value: AgentInput[K]) => Promise<boolean>;
+export type SaveAgentField = <K extends keyof AgentInput>(
+  field: K,
+  value: AgentInput[K],
+) => Promise<boolean>;
 
 /** What {@link useOfferedSkill} returns. */
 export interface OfferedSkill {
@@ -49,7 +52,14 @@ export interface OfferedSkill {
 }
 
 /** Whether the organization has the offered skill: `true`, `false`, or undefined while asking. */
-function useSkillExists(org: string, ask: boolean): { readonly exists: boolean | undefined; readonly error: Error | null; readonly recheck: () => void } {
+function useSkillExists(
+  org: string,
+  ask: boolean,
+): {
+  readonly exists: boolean | undefined;
+  readonly error: Error | null;
+  readonly recheck: () => void;
+} {
   const stigmer = useStigmer();
   const { data, error, refetch } = useFetch<boolean | undefined>(
     ask && org !== ""
@@ -85,7 +95,11 @@ export function useOfferedSkill(
   const has = refs.some((ref) => ref.slug === OFFERED_SKILL_ID);
   const { exists, error: readError, recheck } = useSkillExists(org, !has);
   // Making a skill is an act: asked only while the organization has none.
-  const createSkill = useCheckPermission(!has && exists === false ? { kind: "organization", id: org } : null, "can_create_skill", { fail: "closed" });
+  const createSkill = useCheckPermission(
+    !has && exists === false ? { kind: "organization", id: org } : null,
+    "can_create_skill",
+    { fail: "closed" },
+  );
   const [adding, setAdding] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const name = OFFERED_SKILL?.name ?? OFFERED_SKILL_ID;
@@ -99,12 +113,24 @@ export function useOfferedSkill(
       if (exists === false) {
         const { strToU8, zipSync } = await import("fflate");
         const artifact = zipSync({ "SKILL.md": strToU8(OFFERED_SKILL.text) });
-        await stigmer.skill.push(create(PushSkillRequestSchema, { org, artifact }));
+        await stigmer.skill.push(
+          create(PushSkillRequestSchema, { org, artifact }),
+        );
         // Made now: a retry after a failed save adds it, never pushes again.
         recheck();
       }
-      const kept = refs.map((ref) => keptReference({ org: ref.org || org, slug: ref.slug, ...(ref.id ? { id: ref.id } : {}), ...(ref.version ? { version: ref.version } : {}) }));
-      if (await saveField("skillRefs", [...kept, { org, slug: OFFERED_SKILL_ID }])) onAdded();
+      const kept = refs.map((ref) =>
+        keptReference({
+          org: ref.org || org,
+          slug: ref.slug,
+          ...(ref.id ? { id: ref.id } : {}),
+          ...(ref.version ? { version: ref.version } : {}),
+        }),
+      );
+      if (
+        await saveField("skillRefs", [...kept, { org, slug: OFFERED_SKILL_ID }])
+      )
+        onAdded();
     } catch (err) {
       setFailure(`${name} wasn't added. ${serverSentence(err)} Try again.`);
     } finally {
@@ -112,7 +138,10 @@ export function useOfferedSkill(
     }
   }, [exists, stigmer, org, refs, saveField, recheck, onAdded, name]);
 
-  const saveFailed = saveError?.field === "skillRefs" ? `${name} wasn't added. ${asSentence(saveError.message)} Try again.` : null;
+  const saveFailed =
+    saveError?.field === "skillRefs"
+      ? `${name} wasn't added. ${asSentence(saveError.message)} Try again.`
+      : null;
   return {
     has,
     refused: exists === false && !createSkill.isLoading && !createSkill.allowed,

@@ -45,13 +45,24 @@ import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
 import { PluginIcon } from "../../plugin/PluginIcon.js";
 import { Section, SectionSlots } from "../../resource-detail/Section.js";
 import { useSectionHeadingLevel } from "../../resource-detail/headingLevel.js";
-import { OFFERED_SKILL, useOfferedSkill, type SaveAgentField } from "../../journey/useOfferedSkill.js";
+import {
+  OFFERED_SKILL,
+  useOfferedSkill,
+  type SaveAgentField,
+} from "../../journey/useOfferedSkill.js";
 import { serverSentence } from "../../internal/server-words.js";
 import { AgentComputerSection } from "../AgentComputerSection.js";
 import { AgentEnvironmentSection } from "../AgentEnvironmentSection.js";
-import { AgentHooksSection, agentHookRules, type PluginHooks } from "../AgentHooksSection.js";
+import {
+  AgentHooksSection,
+  agentHookRules,
+  type PluginHooks,
+} from "../AgentHooksSection.js";
 import { AgentMcpServersSection } from "../AgentMcpServersSection.js";
-import { AgentRunDefaultsSection, type AgentRunDefaultsSave } from "../AgentRunDefaultsSection.js";
+import {
+  AgentRunDefaultsSection,
+  type AgentRunDefaultsSave,
+} from "../AgentRunDefaultsSection.js";
 import { AgentSubagentsSection } from "../AgentSubagentsSection.js";
 import { agentHasComputer } from "../computer.js";
 import { agentHarnessOf } from "../run-defaults.js";
@@ -65,7 +76,13 @@ import {
   type EmptiablePart,
 } from "./anatomy-words.js";
 import { PartStandingRow, readOf, standingOf } from "./part-rows.js";
-import { countedReferences, isFromOtherOrg, referenceLabel, referenceRows, withoutReference } from "./references.js";
+import {
+  countedReferences,
+  isFromOtherOrg,
+  referenceLabel,
+  referenceRows,
+  withoutReference,
+} from "./references.js";
 import type { AgentParts } from "./useAgentParts.js";
 
 /** The scroll target of a group's card: the index's links and the page's reveals land there. */
@@ -90,7 +107,10 @@ export interface AgentAnatomyProps {
   readonly saveField: SaveAgentField;
   readonly saveRunDefaults: (save: AgentRunDefaultsSave) => Promise<boolean>;
   /** The page's last failed save, attributed to its field: shown under that part only. */
-  readonly saveError: { readonly field: string; readonly message: string } | null;
+  readonly saveError: {
+    readonly field: string;
+    readonly message: string;
+  } | null;
   readonly clearSaveError: () => void;
   readonly onSkillClick?: (ref: { org: string; slug: string }) => void;
   readonly onPluginClick?: (ref: { org: string; slug: string }) => void;
@@ -98,17 +118,27 @@ export interface AgentAnatomyProps {
   /** The journey's strip, drawn above the groups for the owner of an agent the journey made. */
   readonly strip?: ReactNode;
   /** For the owner of a journey agent: the change made on this visit, and its setter. */
-  readonly journey?: { readonly change: JourneyChange; readonly onChange: (change: Exclude<JourneyChange, null>) => void; readonly versionCount?: number };
+  readonly journey?: {
+    readonly change: JourneyChange;
+    readonly onChange: (change: Exclude<JourneyChange, null>) => void;
+    readonly versionCount?: number;
+  };
 }
 
 /** One plugin's read status, or undefined while it is read or when it can't be. */
-function pluginOf(parts: AgentParts, ref: ApiResourceReference): Plugin | undefined {
+function pluginOf(
+  parts: AgentParts,
+  ref: ApiResourceReference,
+): Plugin | undefined {
   const read = readOf(parts.plugins, ref);
   return read?.state === "read" ? read.resource : undefined;
 }
 
 /** The plugins read so far, each with its name as the agent's rows say it. */
-function readPlugins(agent: Agent, parts: AgentParts): readonly { readonly name: string; readonly plugin: Plugin }[] {
+function readPlugins(
+  agent: Agent,
+  parts: AgentParts,
+): readonly { readonly name: string; readonly plugin: Plugin }[] {
   return (agent.spec?.plugins ?? []).flatMap((ref) => {
     const plugin = pluginOf(parts, ref);
     return plugin ? [{ name: plugin.metadata?.slug || ref.slug, plugin }] : [];
@@ -117,11 +147,23 @@ function readPlugins(agent: Agent, parts: AgentParts): readonly { readonly name:
 
 /** Commands one plugin's hooks run. */
 function hookCount(plugin: Plugin): number {
-  return plugin.status?.hooks?.groups.reduce((n, group) => n + group.handlers.length, 0) ?? 0;
+  return (
+    plugin.status?.hooks?.groups.reduce(
+      (n, group) => n + group.handlers.length,
+      0,
+    ) ?? 0
+  );
 }
 
 /** Every variable the agent asks for, secrets first: its own, then each plugin's not already its own, named by plugin. */
-export function agentVariables(agent: Agent, parts: AgentParts): readonly { readonly key: string; readonly declaration: EnvVarDeclaration; readonly from?: string }[] {
+export function agentVariables(
+  agent: Agent,
+  parts: AgentParts,
+): readonly {
+  readonly key: string;
+  readonly declaration: EnvVarDeclaration;
+  readonly from?: string;
+}[] {
   const own = Object.entries(agent.spec?.env ?? {})
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, declaration]) => ({ key, declaration }));
@@ -139,11 +181,17 @@ export function agentVariables(agent: Agent, parts: AgentParts): readonly { read
   // Secrets first, then settings, as the index counts them; each group keeps
   // the agent's own before its plugins'.
   const all = [...own, ...fromPlugins];
-  return [...all.filter((v) => v.declaration.isSecret), ...all.filter((v) => !v.declaration.isSecret)];
+  return [
+    ...all.filter((v) => v.declaration.isSecret),
+    ...all.filter((v) => !v.declaration.isSecret),
+  ];
 }
 
 /** The hooks each read plugin brings, in the agent's plugin order. */
-export function pluginHooksOf(agent: Agent, parts: AgentParts): readonly PluginHooks[] {
+export function pluginHooksOf(
+  agent: Agent,
+  parts: AgentParts,
+): readonly PluginHooks[] {
   return readPlugins(agent, parts)
     .map(({ name, plugin }) => ({ plugin: name, count: hookCount(plugin) }))
     .filter((p) => p.count > 0);
@@ -151,7 +199,13 @@ export function pluginHooksOf(agent: Agent, parts: AgentParts): readonly PluginH
 
 /** How many skills the agent reads: its own references and every read plugin's. */
 export function skillCount(agent: Agent, parts: AgentParts): number {
-  return countedReferences(agent.spec?.skillRefs ?? []) + readPlugins(agent, parts).reduce((n, { plugin }) => n + (plugin.status?.skills.length ?? 0), 0);
+  return (
+    countedReferences(agent.spec?.skillRefs ?? []) +
+    readPlugins(agent, parts).reduce(
+      (n, { plugin }) => n + (plugin.status?.skills.length ?? 0),
+      0,
+    )
+  );
 }
 
 /** Shows an agent's anatomy: the strip, then its six groups. */
@@ -162,10 +216,17 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
   const agentOrg = agent.metadata?.org ?? "";
   // An environment counts as set when the organization's default applies, so
   // the empty words never say "the standard sandbox" when it doesn't.
-  const ownEnvironment = !!spec?.environmentRef && (spec.environmentRef.slug !== "" || spec.environmentRef.id !== "");
-  const { organization } = useOrganization(!ownEnvironment && agentOrg !== "" ? agentOrg : null);
+  const ownEnvironment =
+    !!spec?.environmentRef &&
+    (spec.environmentRef.slug !== "" || spec.environmentRef.id !== "");
+  const { organization } = useOrganization(
+    !ownEnvironment && agentOrg !== "" ? agentOrg : null,
+  );
   const orgEnvironment = organization?.spec?.preferences?.defaultEnvironmentRef;
-  const hasEnvironment = ownEnvironment || (!!orgEnvironment && (orgEnvironment.slug !== "" || orgEnvironment.id !== ""));
+  const hasEnvironment =
+    ownEnvironment ||
+    (!!orgEnvironment &&
+      (orgEnvironment.slug !== "" || orgEnvironment.id !== ""));
   const variables = agentVariables(agent, parts);
   const pluginHooks = pluginHooksOf(agent, parts);
 
@@ -173,13 +234,19 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
   const empty: Readonly<Record<EmptiablePart, boolean>> = {
     skills: skillCount(agent, parts) === 0,
     plugins: (spec?.plugins.length ?? 0) === 0,
-    servers: (spec?.mcpServers.length ?? 0) === 0 && pluginServersOf(agent, parts).length === 0,
+    servers:
+      (spec?.mcpServers.length ?? 0) === 0 &&
+      pluginServersOf(agent, parts).length === 0,
     subagents: (spec?.subagents.length ?? 0) === 0,
-    tools: (spec?.tools.length ?? 0) === 0 && (spec?.disallowedTools.length ?? 0) === 0,
+    tools:
+      (spec?.tools.length ?? 0) === 0 &&
+      (spec?.disallowedTools.length ?? 0) === 0,
     environment: !hasEnvironment,
     run: agentHarnessOf(spec) === undefined && spec?.runConfig === undefined,
     vars: variables.length === 0,
-    hooks: agentHookRules(spec?.hooks ?? []).length === 0 && pluginHooks.length === 0,
+    hooks:
+      agentHookRules(spec?.hooks ?? []).length === 0 &&
+      pluginHooks.length === 0,
   };
 
   // An empty part an editor chose to add to: its editor is open in its place.
@@ -190,11 +257,26 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
     <div className="stg:flex stg:flex-col stg:gap-4">
       {strip}
       {ANATOMY_GROUPS.map((group) => {
-        const folded = editable ? [] : group.parts.filter((part): part is EmptiablePart => part !== "instructions" && part !== "computer" && empty[part]);
+        const folded = editable
+          ? []
+          : group.parts.filter(
+              (part): part is EmptiablePart =>
+                part !== "instructions" && part !== "computer" && empty[part],
+            );
         return (
-          <GroupCard key={group.id} group={group} fold={folded.length > 0 ? foldLine(folded, { computer }) : null}>
+          <GroupCard
+            key={group.id}
+            group={group}
+            fold={folded.length > 0 ? foldLine(folded, { computer }) : null}
+          >
             {group.parts.map((part) => {
-              if (part !== "instructions" && part !== "computer" && empty[part] && !editable) return null;
+              if (
+                part !== "instructions" &&
+                part !== "computer" &&
+                empty[part] &&
+                !editable
+              )
+                return null;
               return (
                 <Part
                   key={part}
@@ -202,11 +284,20 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
                   {...props}
                   variables={variables}
                   pluginHooks={pluginHooks}
-                  isEmpty={part !== "instructions" && part !== "computer" && empty[part] && adding !== part}
+                  isEmpty={
+                    part !== "instructions" &&
+                    part !== "computer" &&
+                    empty[part] &&
+                    adding !== part
+                  }
                   startOpen={adding === part}
                   onAdd={() => {
                     props.clearSaveError();
-                    setAdding(part === "instructions" || part === "computer" ? null : part);
+                    setAdding(
+                      part === "instructions" || part === "computer"
+                        ? null
+                        : part,
+                    );
                   }}
                   onClose={done}
                 />
@@ -219,22 +310,43 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
   );
 }
 
-function GroupCard({ group, fold, children }: { readonly group: AnatomyGroup; readonly fold: string | null; readonly children: ReactNode }) {
+function GroupCard({
+  group,
+  fold,
+  children,
+}: {
+  readonly group: AnatomyGroup;
+  readonly fold: string | null;
+  readonly children: ReactNode;
+}) {
   const level = useSectionHeadingLevel();
   const Heading = level === 2 ? "h2" : "h3";
   const headingId = `${groupScrollTarget(group.id)}-title`;
   return (
-    <section className={cardClasses({ flush: true })} data-scroll-target={groupScrollTarget(group.id)} aria-labelledby={headingId}>
+    <section
+      className={cardClasses({ flush: true })}
+      data-scroll-target={groupScrollTarget(group.id)}
+      aria-labelledby={headingId}
+    >
       <div className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-3 stg:gap-y-1 stg:border-b stg:border-border stg:px-4 stg:py-3">
-        <Heading id={headingId} className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground">
+        <Heading
+          id={headingId}
+          className="stg:m-0 stg:text-sm stg:font-semibold stg:text-foreground"
+        >
           {group.name}
         </Heading>
-        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{group.purpose}</p>
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+          {group.purpose}
+        </p>
       </div>
       <SectionSlots>
         <div>
           {children}
-          {fold !== null && <p className="stg:m-0 stg:border-t stg:border-border stg:px-4 stg:py-3 stg:text-sm stg:text-muted-foreground stg:first:border-t-0">{fold}</p>}
+          {fold !== null && (
+            <p className="stg:m-0 stg:border-t stg:border-border stg:px-4 stg:py-3 stg:text-sm stg:text-muted-foreground stg:first:border-t-0">
+              {fold}
+            </p>
+          )}
         </div>
       </SectionSlots>
     </section>
@@ -257,7 +369,15 @@ const PART_LABELS: Readonly<Record<AnatomyGroup["parts"][number], string>> = {
 };
 
 /** Parts whose editor exists today: their empty state offers Add. */
-const ADDABLE: ReadonlySet<EmptiablePart> = new Set(["skills", "plugins", "servers", "subagents", "environment", "run", "vars"]);
+const ADDABLE: ReadonlySet<EmptiablePart> = new Set([
+  "skills",
+  "plugins",
+  "servers",
+  "subagents",
+  "environment",
+  "run",
+  "vars",
+]);
 
 interface PartProps extends AgentAnatomyProps {
   readonly part: AnatomyGroup["parts"][number];
@@ -277,21 +397,48 @@ interface PartProps extends AgentAnatomyProps {
  * server asks `can_create_plugin` of a new server), so another editor
  * reads that instead of an Add that could only be refused.
  */
-function EmptyPart({ part, agent, onAdd }: { readonly part: EmptiablePart; readonly agent: Agent; readonly onAdd: () => void }) {
+function EmptyPart({
+  part,
+  agent,
+  onAdd,
+}: {
+  readonly part: EmptiablePart;
+  readonly agent: Agent;
+  readonly onAdd: () => void;
+}) {
   const computer = agentHasComputer(agent.spec);
   const words = emptyPartWords(part, { computer });
-  const admin = useCanCreatePlugin(part === "servers" ? (agent.metadata?.org ?? null) : null);
-  const serversRefused = part === "servers" && !admin.isLoading && !admin.allowed;
-  const canAdd = ADDABLE.has(part) && !(part === "environment" && !computer) && (part !== "servers" || admin.allowed);
+  const admin = useCanCreatePlugin(
+    part === "servers" ? (agent.metadata?.org ?? null) : null,
+  );
+  const serversRefused =
+    part === "servers" && !admin.isLoading && !admin.allowed;
+  const canAdd =
+    ADDABLE.has(part) &&
+    !(part === "environment" && !computer) &&
+    (part !== "servers" || admin.allowed);
   return (
-    <Section title={PART_LABELS[part]} scrollTarget={part === "plugins" ? PLUGINS_SCROLL_TARGET : undefined}>
+    <Section
+      title={PART_LABELS[part]}
+      scrollTarget={part === "plugins" ? PLUGINS_SCROLL_TARGET : undefined}
+    >
       <div className="stg:flex stg:flex-col stg:items-start stg:gap-2">
-        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{words.owner}</p>
+        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+          {words.owner}
+        </p>
         {serversRefused && (
-          <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">Only an organization&apos;s admins add or change an agent&apos;s MCP servers.</p>
+          <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+            Only an organization&apos;s admins add or change an agent&apos;s MCP
+            servers.
+          </p>
         )}
         {canAdd && (
-          <Button variant="outline" size="xs" icon={<Plus className="stg:size-3.5" />} onClick={onAdd}>
+          <Button
+            variant="outline"
+            size="xs"
+            icon={<Plus className="stg:size-3.5" />}
+            onClick={onAdd}
+          >
             {words.add}
           </Button>
         )}
@@ -301,14 +448,23 @@ function EmptyPart({ part, agent, onAdd }: { readonly part: EmptiablePart; reado
 }
 
 /** The MCP servers the agent's plugins bring, each with the plugin it comes from. */
-function pluginServersOf(agent: Agent, parts: AgentParts): { readonly server: string; readonly plugin: string }[] {
-  return readPlugins(agent, parts).flatMap(({ name, plugin }) => (plugin.status?.mcpServers ?? []).map((server) => ({ server: server.name, plugin: name })));
+function pluginServersOf(
+  agent: Agent,
+  parts: AgentParts,
+): { readonly server: string; readonly plugin: string }[] {
+  return readPlugins(agent, parts).flatMap(({ name, plugin }) =>
+    (plugin.status?.mcpServers ?? []).map((server) => ({
+      server: server.name,
+      plugin: name,
+    })),
+  );
 }
 
 function Part(props: PartProps) {
   const { part, agent, editable, isEmpty, journey } = props;
   if (isEmpty && part !== "instructions" && part !== "computer") {
-    if (part === "skills" && journey && editable) return <JourneySkillsEmpty {...props} />;
+    if (part === "skills" && journey && editable)
+      return <JourneySkillsEmpty {...props} />;
     return <EmptyPart part={part} agent={agent} onAdd={props.onAdd} />;
   }
   switch (part) {
@@ -323,7 +479,12 @@ function Part(props: PartProps) {
     case "vars":
       return <VariablesPart {...props} />;
     case "hooks":
-      return <AgentHooksSection hooks={agent.spec?.hooks ?? []} pluginHooks={props.pluginHooks} />;
+      return (
+        <AgentHooksSection
+          hooks={agent.spec?.hooks ?? []}
+          pluginHooks={props.pluginHooks}
+        />
+      );
     case "servers":
       return (
         <AgentMcpServersSection
@@ -348,7 +509,10 @@ function Part(props: PartProps) {
           reads={props.parts.subagents}
           agentVisibility={agent.metadata?.visibility}
           agentOrg={agent.metadata?.org ?? ""}
-          self={{ org: agent.metadata?.org ?? "", slug: agent.metadata?.slug ?? "" }}
+          self={{
+            org: agent.metadata?.org ?? "",
+            slug: agent.metadata?.slug ?? "",
+          }}
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "subagents")}
@@ -378,7 +542,9 @@ function Part(props: PartProps) {
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "environmentRef")}
-          onSave={(environmentRef) => props.saveField("environmentRef", environmentRef)}
+          onSave={(environmentRef) =>
+            props.saveField("environmentRef", environmentRef)
+          }
           onEditStart={props.clearSaveError}
           startOpen={props.startOpen}
           onClose={props.onClose}
@@ -401,7 +567,10 @@ function Part(props: PartProps) {
 }
 
 /** The page's last failed save, when it was this field's. */
-function errorFor(props: AgentAnatomyProps, field: keyof AgentInput): string | undefined {
+function errorFor(
+  props: AgentAnatomyProps,
+  field: keyof AgentInput,
+): string | undefined {
   return props.saveError?.field === field ? props.saveError.message : undefined;
 }
 
@@ -415,7 +584,10 @@ export function InstructionsText({ text }: { readonly text: string }) {
     <>
       {text.split("\n").map((line, index) =>
         line.startsWith("## ") ? (
-          <p key={index} className="stg:m-0 stg:mt-2 stg:text-base stg:font-semibold stg:text-foreground stg:first:mt-0">
+          <p
+            key={index}
+            className="stg:m-0 stg:mt-2 stg:text-base stg:font-semibold stg:text-foreground stg:first:mt-0"
+          >
             {line.slice(3)}
           </p>
         ) : line === "" ? (
@@ -470,7 +642,10 @@ function InstructionsPart(props: PartProps) {
   );
 
   const count = journey?.versionCount;
-  const versionWords = count !== undefined && countBefore !== undefined && count > countBefore ? `Saved as version ${count}.` : "Saved as a new version.";
+  const versionWords =
+    count !== undefined && countBefore !== undefined && count > countBefore
+      ? `Saved as version ${count}.`
+      : "Saved as a new version.";
   return (
     <Section
       title="Instructions"
@@ -485,13 +660,26 @@ function InstructionsPart(props: PartProps) {
     >
       {journey && editable && journey.change === null && (
         <p className="stg:m-0 stg:border-l-2 stg:border-foreground stg:pl-2.5 stg:text-sm">
-          <span className="stg:font-medium stg:text-foreground">Change what it does.</span>{" "}
-          <span className="stg:text-muted-foreground">A threshold, the shape of what it hands back, or what it should never do. Every save is kept under Versions.</span>
+          <span className="stg:font-medium stg:text-foreground">
+            Change what it does.
+          </span>{" "}
+          <span className="stg:text-muted-foreground">
+            A threshold, the shape of what it hands back, or what it should
+            never do. Every save is kept under Versions.
+          </span>
         </p>
       )}
       {journey && editable && journey.change === "instructions" && (
-        <p className="stg:m-0 stg:border-l-2 stg:border-foreground stg:pl-2.5 stg:text-sm" role="status">
-          <span className="stg:font-medium stg:text-foreground">{versionWords}</span> <span className="stg:text-muted-foreground">Every save is kept under Versions.</span>
+        <p
+          className="stg:m-0 stg:border-l-2 stg:border-foreground stg:pl-2.5 stg:text-sm"
+          role="status"
+        >
+          <span className="stg:font-medium stg:text-foreground">
+            {versionWords}
+          </span>{" "}
+          <span className="stg:text-muted-foreground">
+            Every save is kept under Versions.
+          </span>
         </p>
       )}
       {editing ? (
@@ -506,7 +694,9 @@ function InstructionsPart(props: PartProps) {
           onClose={() => setEditing(false)}
         />
       ) : text === "" ? (
-        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">No instructions yet.</p>
+        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+          No instructions yet.
+        </p>
       ) : (
         <InstructionsRead text={text} />
       )}
@@ -518,10 +708,27 @@ function InstructionsPart(props: PartProps) {
 // What it knows
 // ---------------------------------------------------------------------------
 
-function Pill({ children, onClick, label }: { readonly children: ReactNode; readonly onClick?: () => void; readonly label?: string }) {
-  const look = "stg:inline-flex stg:max-w-full stg:flex-wrap stg:items-center stg:gap-1.5 stg:rounded-md stg:border stg:border-border stg:px-2 stg:py-px stg:text-sm stg:text-foreground";
+function Pill({
+  children,
+  onClick,
+  label,
+}: {
+  readonly children: ReactNode;
+  readonly onClick?: () => void;
+  readonly label?: string;
+}) {
+  const look =
+    "stg:inline-flex stg:max-w-full stg:flex-wrap stg:items-center stg:gap-1.5 stg:rounded-md stg:border stg:border-border stg:px-2 stg:py-px stg:text-sm stg:text-foreground";
   return onClick ? (
-    <button type="button" onClick={onClick} aria-label={label} className={cn(look, "stg:hover:bg-accent-hover stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring")}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={cn(
+        look,
+        "stg:hover:bg-accent-hover stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring",
+      )}
+    >
       {children}
     </button>
   ) : (
@@ -529,9 +736,19 @@ function Pill({ children, onClick, label }: { readonly children: ReactNode; read
   );
 }
 
-function Pills({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+function Pills({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: ReactNode;
+}) {
   return (
-    <div className="stg:flex stg:flex-col stg:gap-1.5" role="group" aria-label={label}>
+    <div
+      className="stg:flex stg:flex-col stg:gap-1.5"
+      role="group"
+      aria-label={label}
+    >
       <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{label}</p>
       <div className="stg:flex stg:flex-wrap stg:gap-1.5">{children}</div>
     </div>
@@ -544,9 +761,20 @@ function SkillsPart(props: PartProps) {
   const agentOrg = agent.metadata?.org ?? "";
   const refs = agent.spec?.skillRefs ?? [];
   const computer = agentHasComputer(agent.spec);
-  const warned = new Set((agent.status?.warnings ?? []).map((warning) => warning.skill).filter((skill) => skill !== ""));
+  const warned = new Set(
+    (agent.status?.warnings ?? [])
+      .map((warning) => warning.skill)
+      .filter((skill) => skill !== ""),
+  );
   const [editing, setEditing] = useState(props.startOpen);
-  const standings = refs.map((ref) => ({ ref, standing: standingOf(readOf(parts.skills, ref), agent.metadata?.visibility, editable) }));
+  const standings = refs.map((ref) => ({
+    ref,
+    standing: standingOf(
+      readOf(parts.skills, ref),
+      agent.metadata?.visibility,
+      editable,
+    ),
+  }));
   const own = standings.filter(({ standing }) => standing.kind === "fine");
   const gone = standings.filter(({ standing }) => standing.kind !== "fine");
   const editingChange = (next: boolean) => {
@@ -556,11 +784,22 @@ function SkillsPart(props: PartProps) {
   };
 
   return (
-    <Section title="Skills" count={skillCount(agent, parts)} onEdit={editable && !editing ? () => editingChange(true) : undefined}>
+    <Section
+      title="Skills"
+      count={skillCount(agent, parts)}
+      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+    >
       {editing ? (
         <InlineEditResourceList
-          value={referenceRows(ApiResourceKind.skill, refs, agentOrg, slugForOrg)}
-          onSave={(rows: ResourceRefRow[]) => props.saveField("skillRefs", rows.map(keptReference))}
+          value={referenceRows(
+            ApiResourceKind.skill,
+            refs,
+            agentOrg,
+            slugForOrg,
+          )}
+          onSave={(rows: ResourceRefRow[]) =>
+            props.saveField("skillRefs", rows.map(keptReference))
+          }
           isSaving={props.isSaving}
           error={errorFor(props, "skillRefs")}
           editing
@@ -574,12 +813,37 @@ function SkillsPart(props: PartProps) {
           {own.length > 0 && (
             <Pills label="Its own">
               {own.map(({ ref }) => {
-                const name = referenceLabel(ApiResourceKind.skill, ref, agentOrg, slugForOrg);
+                const name = referenceLabel(
+                  ApiResourceKind.skill,
+                  ref,
+                  agentOrg,
+                  slugForOrg,
+                );
                 return (
-                  <Pill key={`${ref.org}/${ref.slug}`} onClick={onSkillClick ? () => onSkillClick({ org: ref.org || agentOrg, slug: ref.slug }) : undefined}>
-                    <Zap aria-hidden className="stg:size-3.5 stg:text-muted-foreground" />
+                  <Pill
+                    key={`${ref.org}/${ref.slug}`}
+                    onClick={
+                      onSkillClick
+                        ? () =>
+                            onSkillClick({
+                              org: ref.org || agentOrg,
+                              slug: ref.slug,
+                            })
+                        : undefined
+                    }
+                  >
+                    <Zap
+                      aria-hidden
+                      className="stg:size-3.5 stg:text-muted-foreground"
+                    />
                     {name}
-                    {warned.has(ref.slug) && !computer && <span className="stg:size-2 stg:rounded-full stg:bg-status-degraded" role="img" aria-label="has a warning" />}
+                    {warned.has(ref.slug) && !computer && (
+                      <span
+                        className="stg:size-2 stg:rounded-full stg:bg-status-degraded"
+                        role="img"
+                        aria-label="has a warning"
+                      />
+                    )}
                   </Pill>
                 );
               })}
@@ -587,25 +851,55 @@ function SkillsPart(props: PartProps) {
           )}
           {!computer &&
             [...warned].map((skill) => (
-              <div key={skill} className="stg:flex stg:items-start stg:gap-2 stg:rounded-xl stg:border stg:border-border stg:bg-card stg:px-4 stg:py-3" role="note">
-                <TriangleAlert aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-status-degraded" />
+              <div
+                key={skill}
+                className="stg:flex stg:items-start stg:gap-2 stg:rounded-xl stg:border stg:border-border stg:bg-card stg:px-4 stg:py-3"
+                role="note"
+              >
+                <TriangleAlert
+                  aria-hidden
+                  className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-status-degraded"
+                />
                 <p className="stg:m-0 stg:text-sm">
                   <span className="stg:font-medium stg:text-foreground">{`${skill}: its scripts won't run,`}</span>{" "}
-                  <span className="stg:text-muted-foreground">because this agent has no computer. It can still read the skill. Give it a computer under Where it works, if it needs them.</span>
+                  <span className="stg:text-muted-foreground">
+                    because this agent has no computer. It can still read the
+                    skill. Give it a computer under Where it works, if it needs
+                    them.
+                  </span>
                 </p>
               </div>
             ))}
           {gone.length > 0 && (
-            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2 stg:border-t stg:border-dashed stg:border-border stg:pt-2")} aria-label="Skills not there for everyone">
+            <ul
+              className={cn(
+                UNSTYLED_LIST,
+                "stg:flex stg:flex-col stg:gap-2 stg:border-t stg:border-dashed stg:border-border stg:pt-2",
+              )}
+              aria-label="Skills not there for everyone"
+            >
               {gone.map(({ ref, standing }) => (
                 <PartStandingRow
                   key={`${ref.org}/${ref.slug}/${ref.id}`}
                   kind="skill"
                   standing={standing}
                   icon={<Zap />}
-                  name={referenceLabel(ApiResourceKind.skill, ref, agentOrg, slugForOrg)}
+                  name={referenceLabel(
+                    ApiResourceKind.skill,
+                    ref,
+                    agentOrg,
+                    slugForOrg,
+                  )}
                   fromOtherOrg={isFromOtherOrg(ref, agentOrg)}
-                  onRemove={editable ? () => void props.saveField("skillRefs", withoutReference(refs, refs.indexOf(ref))) : undefined}
+                  onRemove={
+                    editable
+                      ? () =>
+                          void props.saveField(
+                            "skillRefs",
+                            withoutReference(refs, refs.indexOf(ref)),
+                          )
+                      : undefined
+                  }
                 />
               ))}
             </ul>
@@ -616,14 +910,20 @@ function SkillsPart(props: PartProps) {
               <Pills key={name} label={`From ${name}`}>
                 {plugin.status?.skills.map((skill) => (
                   <Pill key={skill.name}>
-                    <Zap aria-hidden className="stg:size-3.5 stg:text-muted-foreground" />
+                    <Zap
+                      aria-hidden
+                      className="stg:size-3.5 stg:text-muted-foreground"
+                    />
                     {skill.name}
                   </Pill>
                 ))}
               </Pills>
             ))}
           {errorFor(props, "skillRefs") && (
-            <p className="stg:m-0 stg:text-xs stg:text-destructive" role="alert">
+            <p
+              className="stg:m-0 stg:text-xs stg:text-destructive"
+              role="alert"
+            >
               {errorFor(props, "skillRefs")}
             </p>
           )}
@@ -637,30 +937,52 @@ function SkillsPart(props: PartProps) {
 function JourneySkillsEmpty(props: PartProps) {
   const { agent, journey } = props;
   const onAdded = useCallback(() => journey?.onChange("skill"), [journey]);
-  const offered = useOfferedSkill(agent, props.saveField, props.saveError, onAdded);
-  const words = emptyPartWords("skills", { computer: agentHasComputer(agent.spec) });
+  const offered = useOfferedSkill(
+    agent,
+    props.saveField,
+    props.saveError,
+    onAdded,
+  );
+  const words = emptyPartWords("skills", {
+    computer: agentHasComputer(agent.spec),
+  });
   /* v8 ignore next -- @preserve: examples/scripts/generate.test.mjs holds the id spreadsheet-export in the shipped catalogue */
   const name = OFFERED_SKILL?.name ?? "Spreadsheet export";
   return (
     <Section title="Skills">
       <div className="stg:flex stg:flex-col stg:items-start stg:gap-2">
         <p className="stg:m-0 stg:border-l-2 stg:border-foreground stg:pl-2.5 stg:text-sm">
-          <span className="stg:font-medium stg:text-foreground">Give it a skill.</span>{" "}
+          <span className="stg:font-medium stg:text-foreground">
+            Give it a skill.
+          </span>{" "}
           <span className="stg:text-muted-foreground">
-            <span className="stg:font-medium stg:text-foreground">{name}</span> also hands back the table as a .csv file your users can open in any spreadsheet.
+            <span className="stg:font-medium stg:text-foreground">{name}</span>{" "}
+            also hands back the table as a .csv file your users can open in any
+            spreadsheet.
           </span>
         </p>
         {offered.refused ? (
-          <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">An admin of this organization adds skills.</p>
+          <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+            An admin of this organization adds skills.
+          </p>
         ) : (
-          <Button variant="outline" size="xs" icon={<Plus className="stg:size-3.5" />} onClick={() => void offered.add()} disabled={!offered.ready || offered.adding || props.isSaving}>
+          <Button
+            variant="outline"
+            size="xs"
+            icon={<Plus className="stg:size-3.5" />}
+            onClick={() => void offered.add()}
+            disabled={!offered.ready || offered.adding || props.isSaving}
+          >
             {offered.adding ? "Adding…" : "Add it"}
           </Button>
         )}
-        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{words.owner}</p>
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+          {words.owner}
+        </p>
         {offered.readError !== null && (
           <p role="alert" className="stg:m-0 stg:text-xs stg:text-destructive">
-            Stigmer couldn&apos;t check whether {name} is in this organization. {serverSentence(offered.readError)} Reload the page to try again.
+            Stigmer couldn&apos;t check whether {name} is in this organization.{" "}
+            {serverSentence(offered.readError)} Reload the page to try again.
           </p>
         )}
         {offered.failure !== null && (
@@ -681,14 +1003,25 @@ function JourneySkillsEmpty(props: PartProps) {
 export function pluginBrings(plugin: Plugin): string | null {
   const status = plugin.status;
   const parts = [
-    status && status.skills.length > 0 ? plural(status.skills.length, "skill") : "",
-    status && status.mcpServers.length > 0 ? plural(status.mcpServers.length, "MCP server") : "",
+    status && status.skills.length > 0
+      ? plural(status.skills.length, "skill")
+      : "",
+    status && status.mcpServers.length > 0
+      ? plural(status.mcpServers.length, "MCP server")
+      : "",
     hookCount(plugin) > 0 ? plural(hookCount(plugin), "hook") : "",
-    status && status.agents.length > 0 ? plural(status.agents.length, "agent") : "",
+    status && status.agents.length > 0
+      ? plural(status.agents.length, "agent")
+      : "",
   ].filter((part) => part !== "");
-  const secrets = Object.values(status?.env ?? {}).filter((declaration) => declaration.isSecret).length;
+  const secrets = Object.values(status?.env ?? {}).filter(
+    (declaration) => declaration.isSecret,
+  ).length;
   if (parts.length === 0 && secrets === 0) return null;
-  return `Brings ${parts.join(" · ")}${secrets > 0 ? `${parts.length > 0 ? " · " : ""}needs ${plural(secrets, "secret")}` : ""}`.replace(/^Brings needs/, "Needs");
+  return `Brings ${parts.join(" · ")}${secrets > 0 ? `${parts.length > 0 ? " · " : ""}needs ${plural(secrets, "secret")}` : ""}`.replace(
+    /^Brings needs/,
+    "Needs",
+  );
 }
 
 function PluginsPart(props: PartProps) {
@@ -697,7 +1030,14 @@ function PluginsPart(props: PartProps) {
   const agentOrg = agent.metadata?.org ?? "";
   const refs = agent.spec?.plugins ?? [];
   const [editing, setEditing] = useState(props.startOpen);
-  const standings = refs.map((ref) => ({ ref, standing: standingOf(readOf(parts.plugins, ref), agent.metadata?.visibility, editable) }));
+  const standings = refs.map((ref) => ({
+    ref,
+    standing: standingOf(
+      readOf(parts.plugins, ref),
+      agent.metadata?.visibility,
+      editable,
+    ),
+  }));
   const fine = standings.filter(({ standing }) => standing.kind === "fine");
   const gone = standings.filter(({ standing }) => standing.kind !== "fine");
   const editingChange = (next: boolean) => {
@@ -707,11 +1047,23 @@ function PluginsPart(props: PartProps) {
   };
 
   return (
-    <Section title="Plugins" count={countedReferences(refs)} scrollTarget={PLUGINS_SCROLL_TARGET} onEdit={editable && !editing ? () => editingChange(true) : undefined}>
+    <Section
+      title="Plugins"
+      count={countedReferences(refs)}
+      scrollTarget={PLUGINS_SCROLL_TARGET}
+      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+    >
       {editing ? (
         <InlineEditResourceList
-          value={referenceRows(ApiResourceKind.plugin, refs, agentOrg, slugForOrg)}
-          onSave={(rows: ResourceRefRow[]) => props.saveField("plugins", rows.map(keptReference))}
+          value={referenceRows(
+            ApiResourceKind.plugin,
+            refs,
+            agentOrg,
+            slugForOrg,
+          )}
+          onSave={(rows: ResourceRefRow[]) =>
+            props.saveField("plugins", rows.map(keptReference))
+          }
           isSaving={props.isSaving}
           error={errorFor(props, "plugins")}
           editing
@@ -723,27 +1075,52 @@ function PluginsPart(props: PartProps) {
       ) : (
         <>
           {fine.length > 0 && (
-            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2")} aria-label="Plugins">
+            <ul
+              className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2")}
+              aria-label="Plugins"
+            >
               {fine.map(({ ref }) => {
-                const name = referenceLabel(ApiResourceKind.plugin, ref, agentOrg, slugForOrg);
+                const name = referenceLabel(
+                  ApiResourceKind.plugin,
+                  ref,
+                  agentOrg,
+                  slugForOrg,
+                );
                 const plugin = pluginOf(parts, ref);
                 const brings = plugin ? pluginBrings(plugin) : null;
                 return (
-                  <li key={`${ref.org}/${ref.slug}`} className="stg:flex stg:items-start stg:gap-2">
-                    <Puzzle aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
+                  <li
+                    key={`${ref.org}/${ref.slug}`}
+                    className="stg:flex stg:items-start stg:gap-2"
+                  >
+                    <Puzzle
+                      aria-hidden
+                      className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground"
+                    />
                     <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
                       {onPluginClick ? (
                         <button
                           type="button"
-                          onClick={() => onPluginClick({ org: ref.org || agentOrg, slug: ref.slug })}
+                          onClick={() =>
+                            onPluginClick({
+                              org: ref.org || agentOrg,
+                              slug: ref.slug,
+                            })
+                          }
                           className="stg:self-start stg:p-0 stg:text-left stg:text-sm stg:font-medium stg:text-foreground stg:hover:underline stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-ring"
                         >
                           {name}
                         </button>
                       ) : (
-                        <span className="stg:text-sm stg:font-medium stg:text-foreground">{name}</span>
+                        <span className="stg:text-sm stg:font-medium stg:text-foreground">
+                          {name}
+                        </span>
                       )}
-                      {brings !== null && <span className="stg:text-xs stg:text-muted-foreground">{brings}</span>}
+                      {brings !== null && (
+                        <span className="stg:text-xs stg:text-muted-foreground">
+                          {brings}
+                        </span>
+                      )}
                     </div>
                   </li>
                 );
@@ -751,22 +1128,49 @@ function PluginsPart(props: PartProps) {
             </ul>
           )}
           {gone.length > 0 && (
-            <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:gap-2 stg:border-t stg:border-dashed stg:border-border stg:pt-2")} aria-label="Plugins not there for everyone">
+            <ul
+              className={cn(
+                UNSTYLED_LIST,
+                "stg:flex stg:flex-col stg:gap-2 stg:border-t stg:border-dashed stg:border-border stg:pt-2",
+              )}
+              aria-label="Plugins not there for everyone"
+            >
               {gone.map(({ ref, standing }) => (
                 <PartStandingRow
                   key={`${ref.org}/${ref.slug}/${ref.id}`}
                   kind="plugin"
                   standing={standing}
                   icon={<Puzzle />}
-                  name={referenceLabel(ApiResourceKind.plugin, ref, agentOrg, slugForOrg)}
-                  fromOtherOrg={isFromOtherOrg(ref, agentOrg) || (isDeletedReference(ref) && ref.org !== "" && ref.org !== agentOrg)}
-                  onRemove={editable ? () => void props.saveField("plugins", withoutReference(refs, refs.indexOf(ref))) : undefined}
+                  name={referenceLabel(
+                    ApiResourceKind.plugin,
+                    ref,
+                    agentOrg,
+                    slugForOrg,
+                  )}
+                  fromOtherOrg={
+                    isFromOtherOrg(ref, agentOrg) ||
+                    (isDeletedReference(ref) &&
+                      ref.org !== "" &&
+                      ref.org !== agentOrg)
+                  }
+                  onRemove={
+                    editable
+                      ? () =>
+                          void props.saveField(
+                            "plugins",
+                            withoutReference(refs, refs.indexOf(ref)),
+                          )
+                      : undefined
+                  }
                 />
               ))}
             </ul>
           )}
           {errorFor(props, "plugins") && (
-            <p className="stg:m-0 stg:text-xs stg:text-destructive" role="alert">
+            <p
+              className="stg:m-0 stg:text-xs stg:text-destructive"
+              role="alert"
+            >
               {errorFor(props, "plugins")}
             </p>
           )}
@@ -781,7 +1185,11 @@ function ToolPill({ entry }: { readonly entry: string }) {
   return (
     <Pill>
       {words}
-      {words !== entry && <code className="stg:font-mono stg:text-xs stg:text-muted-foreground">{entry}</code>}
+      {words !== entry && (
+        <code className="stg:font-mono stg:text-xs stg:text-muted-foreground">
+          {entry}
+        </code>
+      )}
     </Pill>
   );
 }
@@ -798,7 +1206,9 @@ function ToolsPart({ agent }: PartProps) {
           ))}
         </Pills>
       ) : (
-        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">Every other tool it has is allowed.</p>
+        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+          Every other tool it has is allowed.
+        </p>
       )}
       {never.length > 0 && (
         <Pills label="Never these">
@@ -807,7 +1217,11 @@ function ToolsPart({ agent }: PartProps) {
           ))}
         </Pills>
       )}
-      {only.length > 0 && <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">A new tool stays off until someone turns it on.</p>}
+      {only.length > 0 && (
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+          A new tool stays off until someone turns it on.
+        </p>
+      )}
     </Section>
   );
 }
@@ -828,23 +1242,44 @@ function VariablesPart(props: PartProps) {
     () =>
       Object.entries(agent.spec?.env ?? {})
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, declaration]) => ({ key, value: "", isSecret: declaration.isSecret, description: declaration.description, optional: declaration.optional })),
+        .map(([key, declaration]) => ({
+          key,
+          value: "",
+          isSecret: declaration.isSecret,
+          description: declaration.description,
+          optional: declaration.optional,
+        })),
     [agent.spec?.env],
   );
   const save = useCallback(
     async (next: KeyValueRow[]) => {
-      const env: Record<string, { isSecret?: boolean; description?: string; optional?: boolean }> = {};
+      const env: Record<
+        string,
+        { isSecret?: boolean; description?: string; optional?: boolean }
+      > = {};
       for (const row of next) {
-        if (row.key.trim()) env[row.key.trim()] = { isSecret: row.isSecret || undefined, description: row.description || undefined, optional: row.optional || undefined };
+        if (row.key.trim())
+          env[row.key.trim()] = {
+            isSecret: row.isSecret || undefined,
+            description: row.description || undefined,
+            optional: row.optional || undefined,
+          };
       }
-      return props.saveField("env", Object.keys(env).length > 0 ? env : undefined);
+      return props.saveField(
+        "env",
+        Object.keys(env).length > 0 ? env : undefined,
+      );
     },
     [props],
   );
   const secrets = variables.some((variable) => variable.declaration.isSecret);
 
   return (
-    <Section title="Variables" count={variables.length} onEdit={editable && !editing ? () => editingChange(true) : undefined}>
+    <Section
+      title="Variables"
+      count={variables.length}
+      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+    >
       {editing ? (
         <InlineEditKeyValue
           value={rows}
@@ -860,25 +1295,44 @@ function VariablesPart(props: PartProps) {
         />
       ) : (
         <>
-          <ul className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")} aria-label="Variables">
+          <ul
+            className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")}
+            aria-label="Variables"
+          >
             {variables.map(({ key, declaration, from }) => (
-              <li key={key} className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]">
+              <li
+                key={key}
+                className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
+              >
                 <div className="stg:flex stg:items-start stg:gap-2">
                   <VariableIcon secret={declaration.isSecret} />
                   <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
-                    <code className="stg:break-all stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">{key}</code>
+                    <code className="stg:break-all stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">
+                      {key}
+                    </code>
                     <span className="stg:text-xs stg:text-muted-foreground">
-                      {declaration.isSecret ? "Secret, from a vault" : `Setting${declaration.value !== "" ? ` · ${declaration.value}` : ""}`}
+                      {declaration.isSecret
+                        ? "Secret, from a vault"
+                        : `Setting${declaration.value !== "" ? ` · ${declaration.value}` : ""}`}
                       {declaration.optional ? " · optional" : ""}
                       {from !== undefined ? ` · from ${from}` : ""}
                     </span>
                   </div>
                 </div>
-                {declaration.description !== "" && <span className="stg:text-sm stg:text-muted-foreground">{declaration.description}</span>}
+                {declaration.description !== "" && (
+                  <span className="stg:text-sm stg:text-muted-foreground">
+                    {declaration.description}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
-          {secrets && <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">Whether each secret is in your vault is checked when a run starts; this page shows what it asks for.</p>}
+          {secrets && (
+            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+              Whether each secret is in your vault is checked when a run starts;
+              this page shows what it asks for.
+            </p>
+          )}
         </>
       )}
     </Section>
@@ -887,8 +1341,22 @@ function VariablesPart(props: PartProps) {
 
 function VariableIcon({ secret }: { readonly secret: boolean }) {
   return (
-    <svg className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-label={secret ? "Secret" : "Setting"} role="img">
-      {secret ? <path d="M10 2.5a3.5 3.5 0 1 1-2.6 5.85L3 12.75V14.5H1.5v-1.75l4.4-4.4A3.5 3.5 0 0 1 10 2.5ZM10.5 5.5h.01" /> : <path d="M10.5 1.75a3.25 3.25 0 0 0-3.1 4.25L2 11.4V14h2.6l5.4-5.4a3.25 3.25 0 0 0 4.25-3.1l-1.9 1.9-2.25-.6-.6-2.25 1.9-1.9a3.2 3.2 0 0 0-.9-.1Z" />}
+    <svg
+      className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-label={secret ? "Secret" : "Setting"}
+      role="img"
+    >
+      {secret ? (
+        <path d="M10 2.5a3.5 3.5 0 1 1-2.6 5.85L3 12.75V14.5H1.5v-1.75l4.4-4.4A3.5 3.5 0 0 1 10 2.5ZM10.5 5.5h.01" />
+      ) : (
+        <path d="M10.5 1.75a3.25 3.25 0 0 0-3.1 4.25L2 11.4V14h2.6l5.4-5.4a3.25 3.25 0 0 0 4.25-3.1l-1.9 1.9-2.25-.6-.6-2.25 1.9-1.9a3.2 3.2 0 0 0-.9-.1Z" />
+      )}
     </svg>
   );
 }
