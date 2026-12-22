@@ -266,7 +266,8 @@ describe("parsePluginTarget", () => {
   it("refuses a version that is not a full digest, and no plugin at all, with exit 1", () => {
     const short = refusal(() => parsePluginTarget("thermos@abc123"));
     expect(short.exitCode).toBe(1);
-    expect(short.message).toContain("64-character digest");
+    expect(short.message).toContain("full 64-character digest");
+    expect(short.message).toContain("status.digest in `stigmer get plugin thermos --json`");
     expect(refusal(() => parsePluginTarget(`@${digest}`)).message).toContain("--plugin names a plugin");
   });
 });
