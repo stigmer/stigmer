@@ -11,7 +11,10 @@
  * refusal in place (the dialog's own behaviour is pinned beside it); here
  * the stand-in records the failure the dialog would show. Upload skill is offered only to someone the server lets
  * upload one. New agent is offered only to
- * someone the server lets create one. The plugins list offers the
+ * someone the server lets create one; the agents list offers no Apply YAML
+ * (the Library home and an agent's page keep theirs), says it lists newest
+ * first, and its empty words say what a new agent can do, or who makes
+ * agents, by the organization's name. The plugins list offers the
  * Marketplace, an upload and Add MCP server (open on arrival when the host
  * asks, CON-01 for who may install and remove), and opens a plugin once it
  * is added. Routines and environments open Apply YAML in the active org and
@@ -22,7 +25,10 @@
  * own modules and stand in here to capture their props.
  */
 import type { ReactNode } from "react";
+import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/spec_pb";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -56,6 +62,9 @@ const page = vi.hoisted(() => ({
   confirmAnswer: false,
   // What a confirm dialog said after its act failed: its headline and the error.
   dialogFailures: [] as Array<{ title: string | undefined; message: string }>,
+  activeOrg: { activeOrg: { metadata: { name: "Acme" } } } as unknown,
+  refusals: [] as Array<{ title: string; description: string; content?: ReactNode } | null>,
+  byReference: {} as Record<string, string>,
   deleted: [] as string[],
   deleteFailure: undefined as unknown,
   toasts: [] as Array<[string, string]>,
@@ -133,7 +142,13 @@ vi.mock("../../resource-detail/useConfirmAction.js", () => ({
     confirmState: null,
     // As the real hook: an act given to the dialog runs on confirm, and a
     // failure stays in the dialog; the stand-in person then cancels.
-    confirm: async (options: { title: string; description: string; action?: () => Promise<void>; failureTitle?: string }) => {
+    confirm: async (options: {
+      title: string;
+      description: string;
+      action?: () => Promise<void>;
+      failureTitle?: string;
+      refusal?: (error: Error) => { title: string; description: string; content?: ReactNode } | null;
+    }) => {
       page.confirms.push(options);
       if (!page.confirmAnswer || !options.action) return page.confirmAnswer;
       try {
@@ -141,6 +156,7 @@ vi.mock("../../resource-detail/useConfirmAction.js", () => ({
         return true;
       } catch (error) {
         page.dialogFailures.push({ title: options.failureTitle, message: error instanceof Error ? error.message : String(error) });
+        if (options.refusal) page.refusals.push(options.refusal(error as Error));
         return false;
       }
     },
@@ -175,6 +191,7 @@ vi.mock("../../file/useCanCreateFile.js", () => ({ useCanCreateFile: () => page.
 vi.mock("../../organization/OrgProvider.js", async () => ({
   ...(await vi.importActual<typeof import("../../organization/OrgProvider.js")>("../../organization/OrgProvider.js")),
   useActiveOrgId: () => "org_acme",
+  useOptionalOrg: () => page.activeOrg,
 }));
 vi.mock("../../organization/useOrgRefs.js", async () => ({
   ...(await vi.importActual<typeof import("../../organization/useOrgRefs.js")>("../../organization/useOrgRefs.js")),
@@ -232,6 +249,11 @@ vi.mock("@stigmer/react-core", async () => {
       if (page.deleteFailure !== undefined) throw page.deleteFailure;
       page.deleted.push(id);
     },
+    getByReference: async ({ slug }: { org: string; slug: string }) => {
+      const name = page.byReference[slug];
+      if (name === undefined) throw new Error("not readable");
+      return { metadata: { name } };
+    },
   };
   return {
     ...(await vi.importActual<typeof import("@stigmer/react-core")>("@stigmer/react-core")),
@@ -271,6 +293,9 @@ beforeEach(() => {
   page.confirms.length = 0;
   page.confirmAnswer = false;
   page.dialogFailures.length = 0;
+  page.refusals.length = 0;
+  page.activeOrg = { activeOrg: { metadata: { name: "Acme" } } };
+  page.byReference = {};
   page.deleted.length = 0;
   page.deleteFailure = undefined;
   page.toasts.length = 0;
@@ -384,17 +409,76 @@ describe("LibraryAgentsSection delete, once asked", () => {
   });
 });
 
-describe("LibraryAgentsSection Apply YAML", () => {
-  it("opens the apply dialog in the active org, and an apply reads the list again", () => {
+describe("LibraryAgentsSection delete, refused while other agents list it", () => {
+  it("names each agent that hands work to it, with a link, by name where it can be read and by slug where it can't", async () => {
+    page.confirmAnswer = true;
+    page.deleteFailure = new ConnectError("agent 'triage' is still used by agent 'alpha', agent 'zeta'", Code.FailedPrecondition, undefined, [
+      {
+        desc: ErrorInfoSchema,
+        value: create(ErrorInfoSchema, { reason: "STILL_LISTED", domain: "stigmer.ai", metadata: { listed_by: "org_acme/alpha,org_acme/zeta" } }),
+      },
+    ]);
+    page.byReference = { alpha: "Alpha reviewer" };
     render(<LibraryAgentsSection onOpen={onOpen} />);
-    expect(page.applyDialog.at(-1)).toMatchObject({ open: false, org: "org_acme" });
-    const before = workbench().refetchToken;
 
-    fireEvent.click(screen.getByRole("button", { name: "Apply YAML" }));
-    expect(page.applyDialog.at(-1)?.open).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
-    act(() => (page.applyDialog.at(-1)?.onApplied as () => void)());
-    expect(workbench().refetchToken).not.toBe(before);
+    await waitFor(() => expect(page.refusals).toHaveLength(1));
+    const refusal = page.refusals[0]!;
+    expect(refusal.title).toBe("Triage is still in use.");
+    expect(refusal.description).toBe(
+      "Two agents hand work to it. Open each one, remove it under Subagents, then delete it here. Nothing was deleted.",
+    );
+    cleanup();
+    render(<>{refusal.content}</>);
+    expect(screen.getByRole("link", { name: "Alpha reviewer" }).getAttribute("href")).toBe("/library/agents/acme/alpha");
+    expect(screen.getByRole("link", { name: "zeta" }).getAttribute("href")).toBe("/library/agents/acme/zeta");
+    expect(screen.getAllByRole("link", { name: "Open" })).toHaveLength(2);
+    expect(page.deleted).toEqual([]);
+  });
+
+  it("says any other refusal as a failure, with no agents named", async () => {
+    page.confirmAnswer = true;
+    page.deleteFailure = new Error("refused");
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(page.refusals).toEqual([null]));
+  });
+});
+
+describe("LibraryAgentsSection header and empty list", () => {
+  it("offers no Apply YAML, and says the list is newest first", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(screen.queryByRole("button", { name: "Apply YAML" })).toBeNull();
+    expect(page.applyDialog).toEqual([]);
+    expect(workbench().orderLabel).toBe("Newest first");
+  });
+
+  it("says a search that matches no agent in the drawn words, naming what was searched", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    const noMatch = workbench().noMatch as { title: (query: string) => string; description: string };
+    expect(noMatch.title("ledgr")).toBe("No agent matches \u201cledgr\u201d.");
+    expect(noMatch.description).toBe("Search looks in names and in what each agent does. Check the spelling, or see them all.");
+  });
+
+  it("tells someone who may create agents what a new one can do, and promises no sandbox", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(workbench().emptyDescription).toBe(
+      "Write what it should do, and it starts working. It can talk, read files and use online tools; give it a computer later if it needs to run commands.",
+    );
+  });
+
+  it("tells someone who may not who makes agents, by the organization's name, else its slug", () => {
+    page.canCreateAgent = { allowed: false, isLoading: false };
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(workbench().emptyDescription).toBe("Admins of Acme make agents. Once one does, it shows here and you can start a session with it.");
+    cleanup();
+
+    page.activeOrg = null;
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    expect(workbench().emptyDescription).toBe("Admins of acme make agents. Once one does, it shows here and you can start a session with it.");
   });
 });
 
@@ -412,13 +496,13 @@ describe("LibraryAgentsSection: who may create agents", () => {
     expect(links[0]!.getAttribute("href")).toBe("/library/agents/new");
   });
 
-  it("offers no New agent to someone the server would refuse, and keeps Apply YAML", () => {
+  it("offers no New agent to someone the server would refuse, and no Apply YAML in its place", () => {
     page.canCreateAgent = { allowed: false, isLoading: false };
     render(<LibraryAgentsSection onOpen={onOpen} />);
 
     expect(screen.queryByRole("link", { name: "New agent" })).toBeNull();
     expect(workbench().emptyAction).toBeUndefined();
-    expect(screen.getByRole("button", { name: "Apply YAML" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Apply YAML" })).toBeNull();
   });
 
   it("draws its links with the host's link component", () => {

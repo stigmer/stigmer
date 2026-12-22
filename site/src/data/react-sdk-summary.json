@@ -19,7 +19,7 @@
       "title": "Agent",
       "description": "Hooks and components for agent definitions, search, setup orchestration, and detail views.",
       "hooks": 13,
-      "components": 9
+      "components": 10
     },
     {
       "slug": "agent-chat",

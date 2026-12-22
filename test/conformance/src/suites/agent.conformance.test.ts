@@ -47,6 +47,7 @@ import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/e
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { expectGrpcCode } from "../contract/errors";
 import { assertResourceParity } from "../contract/parity";
@@ -812,7 +813,7 @@ describe("Agent conformance — subagents, judged at save", () => {
     );
   });
 
-  it("[rpc:AgentCommandController.delete] an agent another agent lists is refused deletion, naming that agent, and is deleted once none does", async () => {
+  it("[rpc:AgentCommandController.delete] an agent another agent lists is refused deletion, naming that agent in words and as data, and is deleted once none does", async () => {
     const { org } = await target.provisionTenancy();
     const [sub] = await createSubagents(clients, fixtures, org, [{ name: uniqueName("helper") }]);
     const parent = await createAgent(org, uniqueName("parent"));
@@ -826,6 +827,9 @@ describe("Agent conformance — subagents, judged at save", () => {
     expect(err.rawMessage).toContain(
       `agent '${sub!.metadata!.slug}' is still used by agent '${listing.metadata!.slug}'; remove it from their subagents first`,
     );
+    const [info] = err.findDetails(ErrorInfoSchema);
+    expect(info?.reason).toBe("STILL_LISTED");
+    expect(info?.metadata).toEqual({ listed_by: `${listing.metadata!.org}/${listing.metadata!.slug}` });
     await clients.agentQuery.get({ value: sub!.metadata!.id });
 
     await saveAgain(parent, {});

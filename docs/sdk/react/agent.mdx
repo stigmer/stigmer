@@ -577,47 +577,42 @@ function DescribeAsReviewer({ agent }: { agent: Agent }) {
 
 ### AgentCreationDenied
 
-What a person who may not create agents sees where the create flow would
-be: who can, and the setting that lets them. Rendered by
-[`AgentCreationWizard`](#agentcreationwizard) on its own, and by a host's new-agent page in
-place of its creation picker.
+What a person who may not create agents sees where New agent would be:
+who can, the two ways an admin can help, and the way back. Rendered by
+[`AgentCreationWizard`](#agentcreationwizard) on its own.
 
 **Props** — `AgentCreationDeniedProps`
 
 <TypeTable
   type={{
+    backHref: { type: "string", description: "The agents list: \"Back to agents\" goes there. No way back drawn when omitted." },
     className: { type: "string", description: "Additional CSS class names for the root container." },
+    renderLink: { type: "RenderLink", description: "Draws that link; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
   }}
 />
 
 
 ### AgentCreationWizard
 
-Multi-step wizard for creating a new agent blueprint.
+New agent, one page: what it should do, the examples it can start from,
+its name (its web address and one-line description fill themselves in),
+who can use it, and what it starts with beside them. It asks only what
+an agent can't do without; the rest is added on the agent's page.
 
-Three condensed steps:
-1. **Name and instructions** — name, slug, description, icon, system prompt
-2. **What it can use** — plugins, skills, env var declarations (all optional)
-3. **Review** — YAML preview + submission
-
-Uses the shared `WizardShell` layout and `useWizardState` hook for
-navigation. Form data accumulates in the wizard state; on the final
-step the user reviews and confirms creation.
-
-This component is an SDK-first, embeddable wizard with zero Console
-dependencies. Platform builders can mount it anywhere.
-
-`onComplete` receives the organization by id; the URL carries the slug.
-
-A name the organization already has is refused and nothing existing
-changes: the wizard returns to its first step with everything kept, says
-so under the name (or the slug, when the person wrote one) and links to
-the agent that has it (`agentHref`).
+Create makes the agent with create, never apply, so nothing that exists
+is written over: a name the organization already has names the agent
+that has it, with a way to open it (`agentHref`), when the viewer can
+see it, and says only that the address is taken when they can't. A
+refusal says nothing was made; no answer says it may have been, and that
+pressing Create again can't make a second one.
 
 It asks the server first whether the viewer may create an agent in
-`org` ([`useCanCreateAgent`](#usecancreateagent)); someone who may not sees
-[`AgentCreationDenied`](#agentcreationdenied) instead of a form whose create would be
-refused.
+`org` ([`useCanCreateAgent`](#usecancreateagent)), drawing the page's outline meanwhile;
+someone who may not sees [`AgentCreationDenied`](#agentcreationdenied) instead of a form
+whose create would be refused.
+
+`onComplete` receives the organization by id; the URL carries the slug.
+The name is kept for the embedders that mount it; it no longer has steps.
 
 **Props** — `AgentCreationWizardProps`
 
@@ -625,11 +620,13 @@ refused.
   type={{
     agentHref: { type: "(ref: ResourceRef) => string", description: "The address of an agent of this organization, in the host's routing: when the name is already taken, \"Open it\" links there. `ref.org` is `org` as given. No link when omitted." },
     className: { type: "string", description: "Additional CSS classes for the root container." },
-    initialData: { type: "Partial<AgentWizardData>", description: "Optional partial data to pre-fill the wizard with.  Merged with defaults via `{ ...createInitialWizardData(), ...initialData }`. Use this for template-based creation, resource duplication, or any flow that starts the wizard with pre-populated fields. A name given without a slug starts with the slug it makes." },
-    onCancel: { type: "() => void", description: "Called when the user cancels the wizard." },
+    examples: { type: "readonly AgentExample[]", description: "The examples it offers to start from." },
+    initialData: { type: "Partial<AgentWizardData>", description: "What the page starts with, read once at mount and merged over the defaults: a template's name, line, brief and rule on tools, or an embedder's plugins, skills, MCP servers and variables, each listed under \"What it starts with\". A name given without a slug keeps making its address as it changes." },
+    listHref: { type: "string", description: "The agents list, in the host's routing: \"your agents\" when Stigmer didn't answer, and \"Back to agents\" for someone who may not create one." },
+    onCancel: { type: "() => void", description: "Leaves the page; asked first when something was written. No Cancel when absent." },
     onComplete: { type: "(result: AgentCreationResult) => void", description: "Called after the agent is successfully created.", required: true },
     org: { type: "string", description: "Organization to create the agent in.", required: true },
-    renderLink: { type: "RenderLink", description: "Draws that link; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
+    renderLink: { type: "RenderLink", description: "Draws those links; a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
   }}
 />
 
@@ -640,6 +637,7 @@ function NewAgent({ onOpen }: { onOpen: (href: string) => void }) {
     <AgentCreationWizard
       org="acme"
       agentHref={({ org, slug }) => `/agents/${slugForOrg(org)}/${slug}`}
+      listHref="/agents"
       onComplete={({ org, slug }) => onOpen(`/agents/${slugForOrg(org)}/${slug}`)}
       onCancel={() => onOpen("/agents")}
     />
@@ -952,6 +950,43 @@ function History({ agent }: { agent: Agent }) {
 ```
 
 
+### NewAgentPage
+
+New agent as a whole page: the header, "Have it as a file?", and the one
+page that makes the agent ([`AgentCreationWizard`](#agentcreationwizard)).
+
+**Props** — `NewAgentPageProps`
+
+<TypeTable
+  type={{
+    agentHref: { type: "(ref: ResourceRef) => string", description: "An agent's address, for \"Open it\" on a taken name." },
+    examples: { type: "readonly AgentExample[]", description: "The examples it offers." },
+    initialData: { type: "Partial<AgentWizardData>", description: "What the page starts with (a template, an embedder's parts); read once." },
+    listHref: { type: "string", description: "The agents list's address." },
+    onCancel: { type: "() => void", description: "Goes back to the agents list: Cancel (asked first when something was written), or a file that made anything but one agent.", required: true },
+    onComplete: { type: "(result: AgentCreationResult) => void", description: "Opens the agent just made, by the form or by a file that made exactly one.", required: true },
+    org: { type: "string", description: "Organization to create the agent in, by id.", required: true },
+    renderLink: { type: "RenderLink", description: "", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
+  }}
+/>
+
+```tsx
+function Page({ org, go }: { org: string; go: (href: string) => void }) {
+  const slugForOrg = useOrgSlugForId();
+  const agentHref = ({ org: owner, slug }: { org: string; slug: string }) => `/library/agents/${slugForOrg(owner)}/${slug}`;
+  return (
+    <NewAgentPage
+      org={org}
+      agentHref={agentHref}
+      listHref="/library/agents"
+      onComplete={({ org: owner, slug }) => go(agentHref({ org: owner, slug }))}
+      onCancel={() => go("/library/agents")}
+    />
+  );
+}
+```
+
+
 ## Types
 
 ### AgentCreationResult
@@ -1123,15 +1158,14 @@ function RunVersion({ run }: { run: Run }) {
 
 ### AgentWizardData
 
-Accumulated form state for the agent creation wizard.
-
-Each field corresponds to a property on `AgentInput`. The wizard
-builds this incrementally across steps, then transforms it into
-an `AgentInput` for submission on the final step.
+What New agent holds while it is written ([`AgentCreationWizard`](#agentcreationwizard)):
+each field a property of the create's `AgentInput`. A template's or an
+embedder's `initialData` is a part of it.
 
 <TypeTable
   type={{
     description: { type: "string", description: "Short description (optional).", required: true },
+    disallowedTools: { type: "readonly string[]", description: "Tools the agent starts without, in Claude Code's names (an example's rule: never run commands).", required: true },
     env: { type: "EnvVarEntry[]", description: "Environment variable declarations.", required: true },
     iconUrl: { type: "string", description: "Icon URL (optional).", required: true },
     instructions: { type: "string", description: "System prompt / instructions (the agent's core content).", required: true },
@@ -1141,6 +1175,7 @@ an `AgentInput` for submission on the final step.
     skillRefs: { type: "ResourceRef[]", description: "Skill references.", required: true },
     slug: { type: "string", description: "URL-friendly slug (auto-derived from name, editable).", required: true },
     slugTouched: { type: "boolean", description: "Whether the slug has been manually edited by the user.", required: true },
+    visibility: { type: "ApiResourceVisibility", description: "Who can use it, sent with the create so an unfinished agent is never open to everyone for a moment: everyone in the organization, or only the person who made it until they share it.", required: true },
   }}
 />
 

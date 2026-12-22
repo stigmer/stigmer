@@ -280,8 +280,12 @@ public final class PluginCommandControllerGrpc {
      * <pre>
      * Delete a plugin, its evals included.
      * Refused while an agent of the organization lists it; the error names the
-     * agents. Refused while one of its evals is pending or running: cancel that
-     * eval first.
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their plugins.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
+     * Refused while one of its evals is pending or running: cancel that eval
+     * first.
      * </pre>
      */
     default void delete(ai.stigmer.agentic.plugin.v1.PluginId request,
@@ -390,8 +394,12 @@ public final class PluginCommandControllerGrpc {
      * <pre>
      * Delete a plugin, its evals included.
      * Refused while an agent of the organization lists it; the error names the
-     * agents. Refused while one of its evals is pending or running: cancel that
-     * eval first.
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their plugins.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
+     * Refused while one of its evals is pending or running: cancel that eval
+     * first.
      * </pre>
      */
     public void delete(ai.stigmer.agentic.plugin.v1.PluginId request,
@@ -485,8 +493,12 @@ public final class PluginCommandControllerGrpc {
      * <pre>
      * Delete a plugin, its evals included.
      * Refused while an agent of the organization lists it; the error names the
-     * agents. Refused while one of its evals is pending or running: cancel that
-     * eval first.
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their plugins.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
+     * Refused while one of its evals is pending or running: cancel that eval
+     * first.
      * </pre>
      */
     public ai.stigmer.agentic.plugin.v1.Plugin delete(ai.stigmer.agentic.plugin.v1.PluginId request) throws io.grpc.StatusException {
@@ -578,8 +590,12 @@ public final class PluginCommandControllerGrpc {
      * <pre>
      * Delete a plugin, its evals included.
      * Refused while an agent of the organization lists it; the error names the
-     * agents. Refused while one of its evals is pending or running: cancel that
-     * eval first.
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their plugins.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
+     * Refused while one of its evals is pending or running: cancel that eval
+     * first.
      * </pre>
      */
     public ai.stigmer.agentic.plugin.v1.Plugin delete(ai.stigmer.agentic.plugin.v1.PluginId request) {
@@ -674,8 +690,12 @@ public final class PluginCommandControllerGrpc {
      * <pre>
      * Delete a plugin, its evals included.
      * Refused while an agent of the organization lists it; the error names the
-     * agents. Refused while one of its evals is pending or running: cancel that
-     * eval first.
+     * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their plugins.
+     *     Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
+     * Refused while one of its evals is pending or running: cancel that eval
+     * first.
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.plugin.v1.Plugin> delete(

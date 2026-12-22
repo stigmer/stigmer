@@ -69,8 +69,14 @@ export const PluginCommandController: GenService<{
   /**
    * Delete a plugin, its evals included.
    * Refused while an agent of the organization lists it; the error names the
-   * agents. Refused while one of its evals is pending or running: cancel that
-   * eval first.
+   * agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+   *
+   *   - STILL_LISTED — agents of the organization list it in their plugins.
+   *     Metadata: listed_by (each such agent as "<org>/<slug>",
+   *     comma-separated, sorted).
+   *
+   * Refused while one of its evals is pending or running: cancel that eval
+   * first.
    *
    * @generated from rpc ai.stigmer.agentic.plugin.v1.PluginCommandController.delete
    */

@@ -110,6 +110,14 @@ type AgentCommandControllerClient interface {
 	// that fails refuses the delete and keeps the agent and that channel, so
 	// a retry finishes it. Sessions on the agent are not deleted: their next
 	// message fails, naming the agent.
+	//
+	// Refused while another agent of the organization lists it as a subagent,
+	// with FAILED_PRECONDITION naming those agents and carrying a
+	// google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+	//
+	//   - STILL_LISTED — agents of the organization list it in their
+	//     subagents. Metadata: listed_by (each such agent as "<org>/<slug>",
+	//     comma-separated, sorted).
 	Delete(ctx context.Context, in *AgentId, opts ...grpc.CallOption) (*Agent, error)
 	// Assign or move a tag to a specific agent version.
 	//
@@ -302,6 +310,14 @@ type AgentCommandControllerServer interface {
 	// that fails refuses the delete and keeps the agent and that channel, so
 	// a retry finishes it. Sessions on the agent are not deleted: their next
 	// message fails, naming the agent.
+	//
+	// Refused while another agent of the organization lists it as a subagent,
+	// with FAILED_PRECONDITION naming those agents and carrying a
+	// google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+	//
+	//   - STILL_LISTED — agents of the organization list it in their
+	//     subagents. Metadata: listed_by (each such agent as "<org>/<slug>",
+	//     comma-separated, sorted).
 	Delete(context.Context, *AgentId) (*Agent, error)
 	// Assign or move a tag to a specific agent version.
 	//
