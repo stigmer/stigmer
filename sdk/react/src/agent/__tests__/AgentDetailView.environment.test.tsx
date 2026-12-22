@@ -172,7 +172,7 @@ describe("AgentDetailView environment", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit environment" }));
     const list = await screen.findByRole("radiogroup", { name: "Environment" });
-    expect(within(list).getByRole("radio", { name: /Data science/ }).getAttribute("aria-checked")).toBe("true");
+    expect((await within(list).findByRole("radio", { name: /Data science/ })).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(within(list).getByRole("radio", { name: /Standard sandbox/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -215,7 +215,7 @@ describe("AgentDetailView environment", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getAllByText("New environment", { selector: "h1, h2, h3" })).toHaveLength(1);
     expect(within(dialog).getByText(/Once created, it is chosen for/)).toBeTruthy();
-    expect(within(dialog).getByRole("textbox", { name: "Name" })).toBeTruthy();
+    expect(await within(dialog).findByRole("textbox", { name: "Name" })).toBeTruthy();
   });
 
   it("chooses the one it made, listed before the list is read again, and saves it", async () => {
@@ -228,7 +228,7 @@ describe("AgentDetailView environment", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
     fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "month-end" } });
+    fireEvent.change(await within(dialog).findByRole("textbox", { name: "Name" }), { target: { value: "month-end" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Create environment" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
