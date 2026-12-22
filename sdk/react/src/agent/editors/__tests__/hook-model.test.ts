@@ -11,7 +11,10 @@
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { HookSourceSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
-import { HookFormat, HookGroupSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
+import {
+  HookFormat,
+  HookGroupSchema,
+} from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import {
   canMatch,
   choicesOf,
@@ -29,20 +32,40 @@ import {
 describe("matcherOf and choicesOf", () => {
   it("writes names as an exact list, any tool as empty", () => {
     expect(matcherOf([])).toBe("");
-    expect(matcherOf([{ kind: "write" }, { kind: "command" }])).toBe("Write|Edit|Bash");
-    expect(matcherOf([{ kind: "server", segment: "ledger", action: "post_adjustment" }])).toBe("mcp__ledger__post_adjustment");
+    expect(matcherOf([{ kind: "write" }, { kind: "command" }])).toBe(
+      "Write|Edit|Bash",
+    );
+    expect(
+      matcherOf([
+        { kind: "server", segment: "ledger", action: "post_adjustment" },
+      ]),
+    ).toBe("mcp__ledger__post_adjustment");
   });
 
   it("anchors a list that holds a whole server, and leaves a lone server pattern bare", () => {
-    expect(matcherOf([{ kind: "server", segment: "ledger", action: null }])).toBe("mcp__ledger__.*");
-    expect(matcherOf([{ kind: "write" }, { kind: "server", segment: "ledger", action: null }])).toBe("^(?:Write|Edit|mcp__ledger__.*)$");
+    expect(
+      matcherOf([{ kind: "server", segment: "ledger", action: null }]),
+    ).toBe("mcp__ledger__.*");
+    expect(
+      matcherOf([
+        { kind: "write" },
+        { kind: "server", segment: "ledger", action: null },
+      ]),
+    ).toBe("^(?:Write|Edit|mcp__ledger__.*)$");
   });
 
   it("reads back what it writes", () => {
     for (const choices of [
       [],
       [{ kind: "web" as const }],
-      [{ kind: "write" as const }, { kind: "server" as const, segment: "plugin_audit_trail", action: null }],
+      [
+        { kind: "write" as const },
+        {
+          kind: "server" as const,
+          segment: "plugin_audit_trail",
+          action: null,
+        },
+      ],
       [{ kind: "server" as const, segment: "ledger", action: "list_entries" }],
     ]) {
       expect(choicesOf(matcherOf(choices))).toEqual(choices);
@@ -59,7 +82,9 @@ describe("matcherOf and choicesOf", () => {
   it("offers a match for one built-in kind only", () => {
     expect(canMatch([{ kind: "command" }])).toBe(true);
     expect(canMatch([{ kind: "command" }, { kind: "read" }])).toBe(false);
-    expect(canMatch([{ kind: "server", segment: "ledger", action: null }])).toBe(false);
+    expect(
+      canMatch([{ kind: "server", segment: "ledger", action: null }]),
+    ).toBe(false);
     expect(canMatch([])).toBe(false);
     expect(canMatch(null)).toBe(false);
   });
@@ -71,85 +96,186 @@ describe("ready answers", () => {
     expect(command).toBe(
       `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"It'\\''s after the 5th."}}'`,
     );
-    expect(readyAnswerOf(command)).toEqual({ decision: "deny", why: "It's after the 5th." });
-    expect(readyAnswerOf(readyCommand("allow", ""))).toEqual({ decision: "allow", why: "" });
+    expect(readyAnswerOf(command)).toEqual({
+      decision: "deny",
+      why: "It's after the 5th.",
+    });
+    expect(readyAnswerOf(readyCommand("allow", ""))).toEqual({
+      decision: "allow",
+      why: "",
+    });
   });
 
   it("reads any other command as someone's own", () => {
     expect(readyAnswerOf("./deny-push.sh")).toBeNull();
     expect(readyAnswerOf(`echo '{"decision":"block"}'`)).toBeNull();
     expect(readyAnswerOf(`echo 'not json'`)).toBeNull();
-    expect(readyAnswerOf(`echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"deny"}}'`)).toBeNull();
+    expect(
+      readyAnswerOf(
+        `echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","permissionDecision":"deny"}}'`,
+      ),
+    ).toBeNull();
   });
 });
 
 describe("groupOf", () => {
   it("writes a ready answer before a command, matching what was typed", () => {
-    const group = groupOf({ ...NEW_RULE, match: "git push *", why: "Pushing code needs a person." });
+    const group = groupOf({
+      ...NEW_RULE,
+      match: "git push *",
+      why: "Pushing code needs a person.",
+    });
     expect(group.event).toBe("PreToolUse");
     expect(group.matcher).toBe("Bash");
-    expect(group.handlers).toEqual([{ command: readyCommand("ask", "Pushing code needs a person."), condition: "Bash(git push *)" }]);
+    expect(group.handlers).toEqual([
+      {
+        command: readyCommand("ask", "Pushing code needs a person."),
+        condition: "Bash(git push *)",
+      },
+    ]);
   });
 
   it("writes one condition per tool name, and a command of one's own with its timeout", () => {
-    const group = groupOf({ ...NEW_RULE, when: "after", tools: [{ kind: "write" }], match: "reports/summary.md", command: "./check.sh", timeout: "30" });
+    const group = groupOf({
+      ...NEW_RULE,
+      when: "after",
+      tools: [{ kind: "write" }],
+      match: "reports/summary.md",
+      command: "./check.sh",
+      timeout: "30",
+    });
     expect(group.event).toBe("PostToolUse");
     expect(group.handlers).toEqual([
-      { command: "./check.sh", timeoutSeconds: 30, condition: "Write(reports/summary.md)" },
-      { command: "./check.sh", timeoutSeconds: 30, condition: "Edit(reports/summary.md)" },
+      {
+        command: "./check.sh",
+        timeoutSeconds: 30,
+        condition: "Write(reports/summary.md)",
+      },
+      {
+        command: "./check.sh",
+        timeoutSeconds: 30,
+        condition: "Edit(reports/summary.md)",
+      },
     ]);
   });
 
   it("keeps a matcher the form couldn't read", () => {
-    expect(groupOf({ ...NEW_RULE, tools: null, rawMatcher: "Notebook.*", then: "deny" }).matcher).toBe("Notebook.*");
+    expect(
+      groupOf({
+        ...NEW_RULE,
+        tools: null,
+        rawMatcher: "Notebook.*",
+        then: "deny",
+      }).matcher,
+    ).toBe("Notebook.*");
   });
 
   it("says what stops a save", () => {
-    expect(ruleProblem({ ...NEW_RULE, then: "command" })).toBe("Write the command it runs.");
+    expect(ruleProblem({ ...NEW_RULE, then: "command" })).toBe(
+      "Write the command it runs.",
+    );
     // After a tool the rule always runs a command of one's own.
-    expect(ruleProblem({ ...NEW_RULE, when: "after" })).toBe("Write the command it runs.");
-    expect(ruleProblem({ ...NEW_RULE, then: "command", command: "x", timeout: "0" })).toBe("Give up after takes a whole number of seconds.");
+    expect(ruleProblem({ ...NEW_RULE, when: "after" })).toBe(
+      "Write the command it runs.",
+    );
+    expect(
+      ruleProblem({ ...NEW_RULE, then: "command", command: "x", timeout: "0" }),
+    ).toBe("Give up after takes a whole number of seconds.");
     expect(ruleProblem(NEW_RULE)).toBeNull();
   });
 });
 
 const GROUPS = [
-  create(HookGroupSchema, { event: "PreToolUse", matcher: "Bash", handlers: [{ command: readyCommand("deny", "No pushes."), condition: "Bash(git push *)" }] }),
-  create(HookGroupSchema, { event: "PostToolUse", matcher: "Write|Edit", handlers: [{ command: "./a.sh", timeoutSeconds: 10 }, { command: "./b.sh" }] }),
+  create(HookGroupSchema, {
+    event: "PreToolUse",
+    matcher: "Bash",
+    handlers: [
+      {
+        command: readyCommand("deny", "No pushes."),
+        condition: "Bash(git push *)",
+      },
+    ],
+  }),
+  create(HookGroupSchema, {
+    event: "PostToolUse",
+    matcher: "Write|Edit",
+    handlers: [
+      { command: "./a.sh", timeoutSeconds: 10 },
+      { command: "./b.sh" },
+    ],
+  }),
 ];
 const HOOKS = [
-  create(HookSourceSchema, { source: { case: "inline", value: { format: HookFormat.CLAUDE_CODE, groups: GROUPS } } }),
+  create(HookSourceSchema, {
+    source: {
+      case: "inline",
+      value: { format: HookFormat.CLAUDE_CODE, groups: GROUPS },
+    },
+  }),
 ];
 
 describe("stored rules", () => {
   it("reads a rule into the form, and one with several commands as removable only", () => {
     const rules = storedRules(HOOKS);
     expect(rules).toHaveLength(2);
-    expect(rules[0]?.draft).toMatchObject({ when: "before", tools: [{ kind: "command" }], match: "git push *", then: "deny", why: "No pushes." });
+    expect(rules[0]?.draft).toMatchObject({
+      when: "before",
+      tools: [{ kind: "command" }],
+      match: "git push *",
+      then: "deny",
+      why: "No pushes.",
+    });
     expect(rules[1]?.draft).toBeNull();
-    expect(draftOf(create(HookGroupSchema, { event: "SessionStart", handlers: [{ command: "x" }] }))).toBeNull();
+    expect(
+      draftOf(
+        create(HookGroupSchema, {
+          event: "SessionStart",
+          handlers: [{ command: "x" }],
+        }),
+      ),
+    ).toBeNull();
   });
 
   it("replaces one rule and sends the other as stored", () => {
     const next = withRule(HOOKS, { source: 0, group: 0 }, groupOf(NEW_RULE));
-    expect(next[0]?.inline?.groups?.[0]?.handlers?.[0]?.command).toBe(readyCommand("ask", ""));
+    expect(next[0]?.inline?.groups?.[0]?.handlers?.[0]?.command).toBe(
+      readyCommand("ask", ""),
+    );
     expect(next[0]?.inline?.groups?.[1]).toEqual({
       event: "PostToolUse",
       matcher: "Write|Edit",
-      handlers: [{ command: "./a.sh", timeoutSeconds: 10 }, { command: "./b.sh" }],
+      handlers: [
+        { command: "./a.sh", timeoutSeconds: 10 },
+        { command: "./b.sh" },
+      ],
     });
   });
 
   it("removes a rule, and a source left empty with it", () => {
-    expect(withRule(HOOKS, { source: 0, group: 1 }, null)[0]?.inline?.groups).toHaveLength(1);
+    expect(
+      withRule(HOOKS, { source: 0, group: 1 }, null)[0]?.inline?.groups,
+    ).toHaveLength(1);
     const one = withRule(HOOKS, { source: 0, group: 1 }, null);
-    const lone = [create(HookSourceSchema, { source: { case: "inline", value: { format: HookFormat.CLAUDE_CODE, groups: [GROUPS[0]!] } } })];
+    const lone = [
+      create(HookSourceSchema, {
+        source: {
+          case: "inline",
+          value: { format: HookFormat.CLAUDE_CODE, groups: [GROUPS[0]!] },
+        },
+      }),
+    ];
     expect(withRule(lone, { source: 0, group: 0 }, null)).toEqual([]);
     expect(one).toHaveLength(1);
   });
 
   it("adds a rule after the rest, or in a new source", () => {
-    expect(withRule(HOOKS, null, groupOf(NEW_RULE))[0]?.inline?.groups).toHaveLength(3);
-    expect(withRule([], null, groupOf(NEW_RULE))).toEqual([{ inline: { format: HookFormat.CLAUDE_CODE, groups: [groupOf(NEW_RULE)] } }]);
+    expect(
+      withRule(HOOKS, null, groupOf(NEW_RULE))[0]?.inline?.groups,
+    ).toHaveLength(3);
+    expect(withRule([], null, groupOf(NEW_RULE))).toEqual([
+      {
+        inline: { format: HookFormat.CLAUDE_CODE, groups: [groupOf(NEW_RULE)] },
+      },
+    ]);
   });
 });

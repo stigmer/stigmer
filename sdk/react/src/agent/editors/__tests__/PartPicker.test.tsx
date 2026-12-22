@@ -7,21 +7,53 @@
  * keeps the server's sentence.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
-import { SearchResultSchema, type SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
+import {
+  SearchResultSchema,
+  type SearchResult,
+} from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import type { UseResourceSearchReturn } from "@stigmer/react-core";
 import { PartPicker, type PartPickerProps } from "../PartPicker";
 
 afterEach(cleanup);
 
 const RESULTS = [
-  create(SearchResultSchema, { id: "a", org: "o", slug: "alpha", name: "Alpha", description: "First." }),
-  create(SearchResultSchema, { id: "b", org: "o", slug: "beta", name: "Beta", description: "" }),
+  create(SearchResultSchema, {
+    id: "a",
+    org: "o",
+    slug: "alpha",
+    name: "Alpha",
+    description: "First.",
+  }),
+  create(SearchResultSchema, {
+    id: "b",
+    org: "o",
+    slug: "beta",
+    name: "Beta",
+    description: "",
+  }),
 ];
 
-function search(overrides: Partial<UseResourceSearchReturn> = {}): UseResourceSearchReturn {
-  return { results: RESULTS, isLoading: false, isRefetching: false, error: null, query: "", setQuery: vi.fn(), refetch: vi.fn(), ...overrides };
+function search(
+  overrides: Partial<UseResourceSearchReturn> = {},
+): UseResourceSearchReturn {
+  return {
+    results: RESULTS,
+    isLoading: false,
+    isRefetching: false,
+    error: null,
+    query: "",
+    setQuery: vi.fn(),
+    refetch: vi.fn(),
+    ...overrides,
+  };
 }
 
 function renderPicker(props: Partial<PartPickerProps> = {}) {
@@ -57,23 +89,40 @@ describe("PartPicker", () => {
 
   it("searches as the person types", () => {
     const { search: s } = renderPicker();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search your organization's skills" }), { target: { value: "al" } });
+    fireEvent.change(
+      screen.getByRole("searchbox", {
+        name: "Search your organization's skills",
+      }),
+      { target: { value: "al" } },
+    );
     expect(s.setQuery).toHaveBeenCalledWith("al");
   });
 
   it("never offers a hidden row, and holds Add at a limit, saying why", () => {
-    renderPicker({ hide: (result) => result.id === "b", full: "An agent lists at most 20 subagents." });
+    renderPicker({
+      hide: (result) => result.id === "b",
+      full: "An agent lists at most 20 subagents.",
+    });
     expect(screen.queryByText("Beta")).toBeNull();
-    expect((screen.getByRole("button", { name: "Add Alpha" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("An agent lists at most 20 subagents.")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add Alpha" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      screen.getByText("An agent lists at most 20 subagents."),
+    ).toBeTruthy();
   });
 
   it("says while the list reads, when the organization has none, and when nothing matches", () => {
     renderPicker({ search: search({ results: [], isLoading: true }) });
-    expect(screen.getByText("Reading your organization's skills…")).toBeTruthy();
+    expect(
+      screen.getByText("Reading your organization's skills…"),
+    ).toBeTruthy();
     cleanup();
     renderPicker({ search: search({ results: [] }) });
-    expect(screen.getByText("Your organization has no skills yet.")).toBeTruthy();
+    expect(
+      screen.getByText("Your organization has no skills yet."),
+    ).toBeTruthy();
     cleanup();
     renderPicker({ search: search({ results: [], query: "zeta " }) });
     expect(screen.getByText('No skills match "zeta".')).toBeTruthy();
@@ -87,7 +136,9 @@ describe("PartPicker", () => {
   });
 
   it("keeps a refused pick's sentence under the list", () => {
-    renderPicker({ trouble: { kind: "refused", message: "skill 'alpha' is private" } });
+    renderPicker({
+      trouble: { kind: "refused", message: "skill 'alpha' is private" },
+    });
     expect(screen.getByText("skill 'alpha' is private")).toBeTruthy();
   });
 });

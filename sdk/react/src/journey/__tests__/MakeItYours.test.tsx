@@ -51,7 +51,10 @@ import type { MakeItYoursLinks } from "../MakeItYoursTab";
 
 // The instructions pop-up's writing surface, as a plain box (CodeMirror is the brief editor's own tests').
 vi.mock("../../agent/brief/BriefEditor.js", () => ({
-  BriefEditor: (props: { value: string; onChange: (value: string) => void }) => (
+  BriefEditor: (props: {
+    value: string;
+    onChange: (value: string) => void;
+  }) => (
     <textarea
       aria-label="Instructions draft"
       value={props.value}
@@ -278,7 +281,7 @@ async function skillListed(): Promise<void> {
 }
 
 /** Saves new instructions through the Instructions part's pencil. */
-async function saveInstructions(to: string): Promise<void> {
+async function saveInstructions(to: string, note = ""): Promise<void> {
   fireEvent.click(
     await screen.findByRole("button", { name: "Edit instructions" }),
   );
@@ -287,7 +290,14 @@ async function saveInstructions(to: string): Promise<void> {
     { target: { value: to } },
   );
   fireEvent.click(screen.getByRole("button", { name: "Review change" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
+  if (note !== "")
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /What did you change\?/ }),
+      { target: { value: note } },
+    );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save as a new version" }),
+  );
   await within(await part("Instructions")).findByText(to);
 }
 
@@ -362,7 +372,10 @@ describe("CON-08 after the first job, the console says what comes next and leads
     expect(runRow()).toBeNull();
 
     const changed = INSTRUCTIONS.replace("10%", "5%");
-    await saveInstructions(changed);
+    const note = "It now flags accounts more than 5% over or under budget.";
+    await saveInstructions(changed, note);
+    // The note rides the same save, as the version's message.
+    expect(update.mock.calls.at(-1)?.[0].metadata?.version?.message).toBe(note);
 
     // The strip says it, beside the one run on the sample.
     const row = await waitFor(() => {
@@ -384,12 +397,13 @@ describe("CON-08 after the first job, the console says what comes next and leads
       `/?agent=${ACME_ID}/variance-reporter&example=variance-report&with=sample`,
     );
     expect(store.agent.spec?.instructions).toContain("5%");
-    // The Instructions say which version the save made once the count has it, and where every save is kept.
+    // The Instructions say which version the save made once the count has it, and the note it carried.
     expect(
       await within(await part("Instructions")).findByText(
         "Saved as version 2.",
       ),
     ).toBeTruthy();
+    expect(within(await part("Instructions")).getByText(note)).toBeTruthy();
     expect(screen.queryByText("Change what it does.")).toBeNull();
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /Versions/ }).textContent).toBe(

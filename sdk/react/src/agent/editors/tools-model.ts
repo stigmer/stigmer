@@ -25,7 +25,10 @@
 import { builtinToolOf, type ClaudeTool } from "@stigmer/tool-vocabulary";
 
 /** The built-in tools the editor shows, in its groups, each in plain words. */
-export const TOOL_GROUPS: readonly { readonly group: string; readonly tools: readonly (readonly [ClaudeTool, string])[] }[] = [
+export const TOOL_GROUPS: readonly {
+  readonly group: string;
+  readonly tools: readonly (readonly [ClaudeTool, string])[];
+}[] = [
   {
     group: "Files",
     tools: [
@@ -54,7 +57,9 @@ export const TOOL_GROUPS: readonly { readonly group: string; readonly tools: rea
   },
 ];
 
-const SHOWN: ReadonlySet<ClaudeTool> = new Set(TOOL_GROUPS.flatMap(({ tools }) => tools.map(([tool]) => tool)));
+const SHOWN: ReadonlySet<ClaudeTool> = new Set(
+  TOOL_GROUPS.flatMap(({ tools }) => tools.map(([tool]) => tool)),
+);
 
 /** One MCP server the agent can use: its own, or one a plugin brings. */
 export interface ToolServer {
@@ -81,7 +86,13 @@ export interface ToolLists {
   readonly disallowedTools: readonly string[];
 }
 
-type Subject = { readonly kind: "builtin"; readonly tool: ClaudeTool } | { readonly kind: "mcp"; readonly server: string; readonly action: string | null };
+type Subject =
+  | { readonly kind: "builtin"; readonly tool: ClaudeTool }
+  | {
+      readonly kind: "mcp";
+      readonly server: string;
+      readonly action: string | null;
+    };
 
 /** Whether a stored entry speaks to `subject`, by the runner's rule. */
 function matches(entry: string, subject: Subject): boolean {
@@ -101,8 +112,12 @@ function matches(entry: string, subject: Subject): boolean {
 
 /** Whether the stored lists leave `subject` on. */
 function storedOn(lists: ToolLists, subject: Subject): boolean {
-  if (lists.disallowedTools.some((entry) => matches(entry, subject))) return false;
-  return lists.tools.length === 0 || lists.tools.some((entry) => matches(entry, subject));
+  if (lists.disallowedTools.some((entry) => matches(entry, subject)))
+    return false;
+  return (
+    lists.tools.length === 0 ||
+    lists.tools.some((entry) => matches(entry, subject))
+  );
 }
 
 /** Whether the agent was written with both lists: the editor says saving writes one. */
@@ -111,23 +126,48 @@ export function hasBothLists(lists: ToolLists): boolean {
 }
 
 /** The draft the stored lists read as, for these servers. */
-export function readTools(lists: ToolLists, servers: readonly ToolServer[]): ToolsDraft {
+export function readTools(
+  lists: ToolLists,
+  servers: readonly ToolServer[],
+): ToolsDraft {
   const builtin: Partial<Record<ClaudeTool, boolean>> = {};
-  for (const tool of SHOWN) builtin[tool] = storedOn(lists, { kind: "builtin", tool });
+  for (const tool of SHOWN)
+    builtin[tool] = storedOn(lists, { kind: "builtin", tool });
   const actions: Record<string, Record<string, boolean>> = {};
   for (const server of servers) {
     if (server.actions === null) continue;
     actions[server.segment] = Object.fromEntries(
-      server.actions.map((action) => [action, storedOn(lists, { kind: "mcp", server: server.segment, action })]),
+      server.actions.map((action) => [
+        action,
+        storedOn(lists, { kind: "mcp", server: server.segment, action }),
+      ]),
     );
   }
-  return { newTools: lists.tools.length > 0 ? "off" : "on", builtin, actions, wholeServers: {} };
+  return {
+    newTools: lists.tools.length > 0 ? "off" : "on",
+    builtin,
+    actions,
+    wholeServers: {},
+  };
 }
 
 /** Whether a server that hasn't answered reads as on: nothing turns it off, and an only-these list names it. */
 export function serverOn(lists: ToolLists, segment: string): boolean {
-  if (lists.disallowedTools.some((entry) => matches(entry, { kind: "mcp", server: segment, action: null }))) return false;
-  return lists.tools.length === 0 || lists.tools.some((entry) => entry === "mcp__*" || entry === `mcp__${segment}` || entry.startsWith(`mcp__${segment}__`));
+  if (
+    lists.disallowedTools.some((entry) =>
+      matches(entry, { kind: "mcp", server: segment, action: null }),
+    )
+  )
+    return false;
+  return (
+    lists.tools.length === 0 ||
+    lists.tools.some(
+      (entry) =>
+        entry === "mcp__*" ||
+        entry === `mcp__${segment}` ||
+        entry.startsWith(`mcp__${segment}__`),
+    )
+  );
 }
 
 /** The server segment a stored MCP entry names, or `null` for `mcp__*` and a built-in. */
@@ -140,11 +180,17 @@ function segmentOf(entry: string): string | null {
 }
 
 /** The two lists the draft writes. */
-export function writeTools(draft: ToolsDraft, stored: ToolLists, servers: readonly ToolServer[], computer: boolean): ToolLists {
+export function writeTools(
+  draft: ToolsDraft,
+  stored: ToolLists,
+  servers: readonly ToolServer[],
+  computer: boolean,
+): ToolLists {
   const onAgent = new Set(servers.map((server) => server.segment));
   const answered = new Set(Object.keys(draft.actions));
   const touched = new Set(Object.keys(draft.wholeServers));
-  const modeChanged = draft.newTools !== (stored.tools.length > 0 ? "off" : "on");
+  const modeChanged =
+    draft.newTools !== (stored.tools.length > 0 ? "off" : "on");
   const star = [...stored.tools, ...stored.disallowedTools].includes("mcp__*");
   // A server that hasn't answered keeps its stored entries exactly, while
   // nothing about it or the question changed; otherwise it is written whole.
@@ -162,8 +208,12 @@ export function writeTools(draft: ToolsDraft, stored: ToolLists, servers: readon
   const isShell = (entry: string): boolean => builtinToolOf(entry) === "Bash";
   // Without a computer the shell is off whatever the lists say: a "never"
   // entry for it is kept, and it is never listed among "only these".
-  const keptTools = stored.tools.filter((entry) => !rewritten(entry) && !(isShell(entry) && !computer));
-  const keptNever = stored.disallowedTools.filter((entry) => !rewritten(entry) || (isShell(entry) && !computer));
+  const keptTools = stored.tools.filter(
+    (entry) => !rewritten(entry) && !(isShell(entry) && !computer),
+  );
+  const keptNever = stored.disallowedTools.filter(
+    (entry) => !rewritten(entry) || (isShell(entry) && !computer),
+  );
 
   const wanted = draft.newTools === "off";
   const written: string[] = [];
@@ -176,9 +226,12 @@ export function writeTools(draft: ToolsDraft, stored: ToolLists, servers: readon
   for (const server of servers) {
     const acts = draft.actions[server.segment];
     if (acts !== undefined) {
-      for (const [action, on] of Object.entries(acts)) if (on === wanted) written.push(`mcp__${server.segment}__${action}`);
+      for (const [action, on] of Object.entries(acts))
+        if (on === wanted) written.push(`mcp__${server.segment}__${action}`);
     } else if (!keptExactly(server.segment)) {
-      const on = touched.has(server.segment) ? draft.wholeServers[server.segment] : serverOn(stored, server.segment);
+      const on = touched.has(server.segment)
+        ? draft.wholeServers[server.segment]
+        : serverOn(stored, server.segment);
       if (on === wanted) written.push(`mcp__${server.segment}`);
     }
   }

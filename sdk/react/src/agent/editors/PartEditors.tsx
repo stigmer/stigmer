@@ -30,7 +30,11 @@ import type { ResourceRef } from "@stigmer/client";
 import { useAgentSearch } from "@stigmer/react-core";
 import { Button } from "../../button/Button.js";
 import { LinkButton, type RenderLink } from "../../button/LinkButton.js";
-import { DialogBody, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
+import {
+  DialogBody,
+  DialogHeader,
+  DialogShell,
+} from "../../internal/DialogShell.js";
 import { keptReference } from "../../internal/kept-reference.js";
 import { useOrganization } from "../../organization/useOrganization.js";
 import { PluginUploader } from "../../plugin/PluginUploader.js";
@@ -60,32 +64,57 @@ export interface PartEditorProps {
 }
 
 /** Whether a stored reference names this search result: by id, else by organization and slug. */
-export function refersTo(ref: ApiResourceReference, result: SearchResult, agentOrg: string): boolean {
+export function refersTo(
+  ref: ApiResourceReference,
+  result: SearchResult,
+  agentOrg: string,
+): boolean {
   if (ref.id !== "" && result.id !== "") return ref.id === result.id;
   return ref.slug === result.slug && (ref.org || agentOrg) === result.org;
 }
 
 /** The list's three writes: the stored list, plus one, or less one. */
-function listWrites(props: PartEditorProps, pinNew: (ref: ResourceRef) => ResourceRef = (ref) => ref) {
+function listWrites(
+  props: PartEditorProps,
+  pinNew: (ref: ResourceRef) => ResourceRef = (ref) => ref,
+) {
   const kept = () => props.refs.map((ref) => keptReference(ref));
   return {
-    isOn: (result: SearchResult) => props.refs.some((ref) => refersTo(ref, result, props.org)),
-    add: (target: { readonly org: string; readonly slug: string; readonly id: string }) =>
-      props.save([...kept(), pinNew(keptReference(target))]),
+    isOn: (result: SearchResult) =>
+      props.refs.some((ref) => refersTo(ref, result, props.org)),
+    add: (target: {
+      readonly org: string;
+      readonly slug: string;
+      readonly id: string;
+    }) => props.save([...kept(), pinNew(keptReference(target))]),
     remove: (result: SearchResult) =>
-      props.save(props.refs.filter((ref) => !refersTo(ref, result, props.org)).map((ref) => keptReference(ref))),
+      props.save(
+        props.refs
+          .filter((ref) => !refersTo(ref, result, props.org))
+          .map((ref) => keptReference(ref)),
+      ),
   };
 }
 
 /** The "Not in the list?" line under a list, and its acts. */
-function NotInList({ words, children }: { readonly words: string; readonly children: ReactNode }) {
+function NotInList({
+  words,
+  children,
+}: {
+  readonly words: string;
+  readonly children: ReactNode;
+}) {
   return (
     <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2 stg:border-t stg:border-border stg:pt-3">
       <p className="stg:m-0 stg:min-w-0 stg:flex-1 stg:text-sm">
-        <span className="stg:font-medium stg:text-foreground">Not in the list?</span>{" "}
+        <span className="stg:font-medium stg:text-foreground">
+          Not in the list?
+        </span>{" "}
         <span className="stg:text-muted-foreground">{words}</span>
       </p>
-      <div className="stg:flex stg:shrink-0 stg:flex-wrap stg:gap-2">{children}</div>
+      <div className="stg:flex stg:shrink-0 stg:flex-wrap stg:gap-2">
+        {children}
+      </div>
     </div>
   );
 }
@@ -111,14 +140,20 @@ export interface SkillsEditorProps extends PartEditorProps {
 export function SkillsEditor(props: SkillsEditorProps) {
   const search = useSkillSearch(props.org);
   const writes = listWrites(props);
-  const canUpload = useCanCreateSkill(props.org !== "" ? props.org : null).allowed;
+  const canUpload = useCanCreateSkill(
+    props.org !== "" ? props.org : null,
+  ).allowed;
   const [uploading, setUploading] = useState(false);
   const orgName = useOrgName(props.org);
   const down = search.error !== null;
 
   const uploaded = (skill: Skill) => {
     setUploading(false);
-    void writes.add({ org: skill.metadata?.org ?? props.org, slug: skill.metadata?.slug ?? "", id: skill.metadata?.id ?? "" });
+    void writes.add({
+      org: skill.metadata?.org ?? props.org,
+      slug: skill.metadata?.slug ?? "",
+      id: skill.metadata?.id ?? "",
+    });
   };
 
   return (
@@ -141,21 +176,36 @@ export function SkillsEditor(props: SkillsEditorProps) {
                 : "Upload a skill: a .zip with a SKILL.md inside. It joins your organization's skills, so any agent can use it."
             }
           >
-            <Button variant="outline" size="xs" icon={<Plus className="stg:size-3.5" />} onClick={() => setUploading(true)}>
+            <Button
+              variant="outline"
+              size="xs"
+              icon={<Plus className="stg:size-3.5" />}
+              onClick={() => setUploading(true)}
+            >
               Upload a skill
             </Button>
           </NotInList>
         )}
         {props.pluginsBringSkills && !down && (
           <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-            Skills that come with a plugin are not listed here: they stay while the plugin does.
+            Skills that come with a plugin are not listed here: they stay while
+            the plugin does.
           </p>
         )}
       </PartPicker>
       <DialogShell open={uploading} onOpenChange={setUploading} width="2xl">
-        <DialogHeader title="Upload a skill" description={`The skill joins ${orgName} skills, then is added to ${props.agentName}.`} />
+        <DialogHeader
+          title="Upload a skill"
+          description={`The skill joins ${orgName} skills, then is added to ${props.agentName}.`}
+        />
         <DialogBody className="stg:pb-5">
-          {uploading && <SkillUploader org={props.org} onComplete={uploaded} onCancel={() => setUploading(false)} />}
+          {uploading && (
+            <SkillUploader
+              org={props.org}
+              onComplete={uploaded}
+              onCancel={() => setUploading(false)}
+            />
+          )}
         </DialogBody>
       </DialogShell>
     </>
@@ -185,7 +235,11 @@ export function PluginsEditor(props: PluginsEditorProps) {
 
   const installed = ({ plugin }: InstallPluginOutcome) => {
     setUploading(false);
-    void writes.add({ org: plugin.metadata?.org ?? props.org, slug: plugin.metadata?.slug ?? "", id: plugin.metadata?.id ?? "" });
+    void writes.add({
+      org: plugin.metadata?.org ?? props.org,
+      slug: plugin.metadata?.slug ?? "",
+      id: plugin.metadata?.id ?? "",
+    });
   };
 
   return (
@@ -212,11 +266,21 @@ export function PluginsEditor(props: PluginsEditorProps) {
                   : "Upload a plugin folder or .zip (Claude Code, Cursor or Codex). It joins your organization's plugins. Only admins see this."
             }
           >
-            <Button variant="outline" size="xs" icon={<Plus className="stg:size-3.5" />} onClick={() => setUploading(true)}>
+            <Button
+              variant="outline"
+              size="xs"
+              icon={<Plus className="stg:size-3.5" />}
+              onClick={() => setUploading(true)}
+            >
               Upload a plugin
             </Button>
             {props.marketplaceHref !== undefined && (
-              <LinkButton href={props.marketplaceHref} variant="outline" size="xs" renderLink={props.renderLink}>
+              <LinkButton
+                href={props.marketplaceHref}
+                variant="outline"
+                size="xs"
+                renderLink={props.renderLink}
+              >
                 Marketplace
               </LinkButton>
             )}
@@ -224,9 +288,18 @@ export function PluginsEditor(props: PluginsEditorProps) {
         )}
       </PartPicker>
       <DialogShell open={uploading} onOpenChange={setUploading} width="2xl">
-        <DialogHeader title="Upload a plugin" description={`The plugin joins ${orgName} plugins, then is added to ${props.agentName}.`} />
+        <DialogHeader
+          title="Upload a plugin"
+          description={`The plugin joins ${orgName} plugins, then is added to ${props.agentName}.`}
+        />
         <DialogBody className="stg:pb-5">
-          {uploading && <PluginUploader org={props.org} onComplete={installed} onCancel={() => setUploading(false)} />}
+          {uploading && (
+            <PluginUploader
+              org={props.org}
+              onComplete={installed}
+              onCancel={() => setUploading(false)}
+            />
+          )}
         </DialogBody>
       </DialogShell>
     </>
@@ -248,13 +321,18 @@ export function SubagentsEditor(props: SubagentsEditorProps) {
   const search = useAgentSearch(props.org);
   // An added agent goes with no pin: the server pins it to that agent's latest.
   const writes = listWrites(props, ({ version: _pin, ...ref }) => ref);
-  const full = props.refs.length >= MAX_SUBAGENTS ? `An agent lists at most ${MAX_SUBAGENTS} subagents.` : undefined;
+  const full =
+    props.refs.length >= MAX_SUBAGENTS
+      ? `An agent lists at most ${MAX_SUBAGENTS} subagents.`
+      : undefined;
   return (
     <PartPicker
       what="agents"
       search={search}
       isOn={writes.isOn}
-      hide={(result) => result.org === props.self.org && result.slug === props.self.slug}
+      hide={(result) =>
+        result.org === props.self.org && result.slug === props.self.slug
+      }
       onAdd={(result) => writes.add(result)}
       onRemove={writes.remove}
       full={full}
@@ -263,7 +341,8 @@ export function SubagentsEditor(props: SubagentsEditorProps) {
       onDone={props.onDone}
     >
       <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-        It hands a task to one of these and reads the answer back. Up to {MAX_SUBAGENTS}.
+        It hands a task to one of these and reads the answer back. Up to{" "}
+        {MAX_SUBAGENTS}.
       </p>
     </PartPicker>
   );

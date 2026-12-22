@@ -28,7 +28,9 @@ import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks
 import type { HookSourceInput } from "@stigmer/client";
 
 /** One hook group as a save takes it. */
-export type HookGroupInput = NonNullable<NonNullable<HookSourceInput["inline"]>["groups"]>[number];
+export type HookGroupInput = NonNullable<
+  NonNullable<HookSourceInput["inline"]>["groups"]
+>[number];
 
 /** A built-in kind of tool the form names, and the Claude tool names it covers. */
 export const HOOK_TOOL_KINDS = {
@@ -44,7 +46,11 @@ export type HookToolKind = keyof typeof HOOK_TOOL_KINDS;
 /** One choice in Which tool: a built-in kind, or an MCP server (every action, or one). */
 export type HookToolChoice =
   | { readonly kind: HookToolKind }
-  | { readonly kind: "server"; readonly segment: string; readonly action: string | null };
+  | {
+      readonly kind: "server";
+      readonly segment: string;
+      readonly action: string | null;
+    };
 
 /** What a ready answer decides. */
 export type HookDecision = "deny" | "ask" | "allow";
@@ -85,7 +91,12 @@ export const DEFAULT_HOOK_TIMEOUT_SECONDS = 600;
 const EXACT = /^[A-Za-z0-9_-]+$/;
 
 function choiceNames(choice: HookToolChoice): readonly string[] {
-  if (choice.kind === "server") return [choice.action === null ? `mcp__${choice.segment}__.*` : `mcp__${choice.segment}__${choice.action}`];
+  if (choice.kind === "server")
+    return [
+      choice.action === null
+        ? `mcp__${choice.segment}__.*`
+        : `mcp__${choice.segment}__${choice.action}`,
+    ];
   return HOOK_TOOL_KINDS[choice.kind].names;
 }
 
@@ -102,7 +113,9 @@ export function choicesOf(matcher: string): HookToolChoice[] | null {
   const trimmed = matcher.trim();
   if (trimmed === "" || trimmed === "*") return [];
   const anchored = /^\^\(\?:(.*)\)\$$/.exec(trimmed);
-  const parts = (anchored ? (anchored[1] ?? "") : trimmed).split("|").map((part) => part.trim());
+  const parts = (anchored ? (anchored[1] ?? "") : trimmed)
+    .split("|")
+    .map((part) => part.trim());
   const left = new Set(parts);
   const choices: HookToolChoice[] = [];
   for (const kind of Object.keys(HOOK_TOOL_KINDS) as HookToolKind[]) {
@@ -115,14 +128,27 @@ export function choicesOf(matcher: string): HookToolChoice[] | null {
   for (const part of [...left]) {
     const whole = /^mcp__([A-Za-z0-9_-]+?)__\.\*$/.exec(part);
     const one = /^mcp__([A-Za-z0-9_-]+?)__([A-Za-z0-9_-]+)$/.exec(part);
-    if (whole) choices.push({ kind: "server", segment: whole[1] ?? "", action: null });
-    else if (one) choices.push({ kind: "server", segment: one[1] ?? "", action: one[2] ?? "" });
+    if (whole)
+      choices.push({ kind: "server", segment: whole[1] ?? "", action: null });
+    else if (one)
+      choices.push({
+        kind: "server",
+        segment: one[1] ?? "",
+        action: one[2] ?? "",
+      });
     else return null;
     left.delete(part);
   }
   // A pattern unanchored, or a server pattern beside names unanchored, means
   // more than the form would write: kept as written.
-  if (!anchored && choices.some((choice) => choice.kind === "server" && choice.action === null) && parts.length > 1) return null;
+  if (
+    !anchored &&
+    choices.some(
+      (choice) => choice.kind === "server" && choice.action === null,
+    ) &&
+    parts.length > 1
+  )
+    return null;
   return choices;
 }
 
@@ -148,18 +174,35 @@ export function readyCommand(decision: HookDecision, why: string): string {
 }
 
 /** The ready answer a command is, with its reason, or `null` for a command of someone's own. */
-export function readyAnswerOf(command: string): { readonly decision: HookDecision; readonly why: string } | null {
+export function readyAnswerOf(
+  command: string,
+): { readonly decision: HookDecision; readonly why: string } | null {
   const quoted = /^echo '(.*)'$/s.exec(command.trim());
   if (!quoted) return null;
   try {
-    const parsed: unknown = JSON.parse((quoted[1] ?? "").replace(/'\\''/g, "'"));
+    const parsed: unknown = JSON.parse(
+      (quoted[1] ?? "").replace(/'\\''/g, "'"),
+    );
     if (typeof parsed !== "object" || parsed === null) return null;
-    const specific = (parsed as { hookSpecificOutput?: unknown }).hookSpecificOutput;
+    const specific = (parsed as { hookSpecificOutput?: unknown })
+      .hookSpecificOutput;
     if (typeof specific !== "object" || specific === null) return null;
-    const { hookEventName, permissionDecision, permissionDecisionReason } = specific as Record<string, unknown>;
+    const { hookEventName, permissionDecision, permissionDecisionReason } =
+      specific as Record<string, unknown>;
     if (hookEventName !== "PreToolUse") return null;
-    if (permissionDecision !== "deny" && permissionDecision !== "ask" && permissionDecision !== "allow") return null;
-    return { decision: permissionDecision, why: typeof permissionDecisionReason === "string" ? permissionDecisionReason : "" };
+    if (
+      permissionDecision !== "deny" &&
+      permissionDecision !== "ask" &&
+      permissionDecision !== "allow"
+    )
+      return null;
+    return {
+      decision: permissionDecision,
+      why:
+        typeof permissionDecisionReason === "string"
+          ? permissionDecisionReason
+          : "",
+    };
   } catch {
     return null;
   }
@@ -176,20 +219,36 @@ export const DECISION_WORDS: Readonly<Record<HookDecision, string>> = {
 export function ruleProblem(draft: RuleDraft): string | null {
   const own = draft.when === "after" || draft.then === "command";
   if (own && draft.command.trim() === "") return "Write the command it runs.";
-  if (draft.timeout.trim() !== "" && !/^[1-9][0-9]*$/.test(draft.timeout.trim())) return "Give up after takes a whole number of seconds.";
+  if (
+    draft.timeout.trim() !== "" &&
+    !/^[1-9][0-9]*$/.test(draft.timeout.trim())
+  )
+    return "Give up after takes a whole number of seconds.";
   return null;
 }
 
 /** The hook group the form writes. */
 export function groupOf(draft: RuleDraft): HookGroupInput {
   const own = draft.when === "after" || draft.then === "command";
-  const command = own ? draft.command : readyCommand(draft.then as HookDecision, draft.why);
-  const timeout = own && draft.timeout.trim() !== "" ? Number.parseInt(draft.timeout.trim(), 10) : 0;
-  const matcher = draft.tools === null ? draft.rawMatcher : matcherOf(draft.tools);
+  const command = own
+    ? draft.command
+    : readyCommand(draft.then as HookDecision, draft.why);
+  const timeout =
+    own && draft.timeout.trim() !== ""
+      ? Number.parseInt(draft.timeout.trim(), 10)
+      : 0;
+  const matcher =
+    draft.tools === null ? draft.rawMatcher : matcherOf(draft.tools);
   const picked = draft.tools?.[0];
-  const names = canMatch(draft.tools) && picked !== undefined && picked.kind !== "server" ? HOOK_TOOL_KINDS[picked.kind].names : [];
+  const names =
+    canMatch(draft.tools) && picked !== undefined && picked.kind !== "server"
+      ? HOOK_TOOL_KINDS[picked.kind].names
+      : [];
   const match = draft.match.trim();
-  const conditions = match !== "" && names.length > 0 ? names.map((name) => `${name}(${match})`) : [""];
+  const conditions =
+    match !== "" && names.length > 0
+      ? names.map((name) => `${name}(${match})`)
+      : [""];
   return {
     event: draft.when === "before" ? "PreToolUse" : "PostToolUse",
     matcher,
@@ -212,11 +271,29 @@ export interface StoredRule {
 
 /** The form a stored group reads as, or `null`. */
 export function draftOf(group: HookGroup): RuleDraft | null {
-  const when = group.event === "PreToolUse" ? "before" : group.event === "PostToolUse" ? "after" : null;
+  const when =
+    group.event === "PreToolUse"
+      ? "before"
+      : group.event === "PostToolUse"
+        ? "after"
+        : null;
   const first = group.handlers[0];
-  if (when === null || first === undefined || first.args.length > 0) return null;
-  if (group.handlers.some((handler) => handler.command !== first.command || handler.timeoutSeconds !== first.timeoutSeconds || handler.args.length > 0)) return null;
-  const specs = group.handlers.map((handler) => /^[A-Za-z_]+\((.*)\)$/.exec(handler.condition)?.[1] ?? (handler.condition === "" ? "" : null));
+  if (when === null || first === undefined || first.args.length > 0)
+    return null;
+  if (
+    group.handlers.some(
+      (handler) =>
+        handler.command !== first.command ||
+        handler.timeoutSeconds !== first.timeoutSeconds ||
+        handler.args.length > 0,
+    )
+  )
+    return null;
+  const specs = group.handlers.map(
+    (handler) =>
+      /^[A-Za-z_]+\((.*)\)$/.exec(handler.condition)?.[1] ??
+      (handler.condition === "" ? "" : null),
+  );
   if (specs.some((spec) => spec === null || spec !== specs[0])) return null;
   const tools = choicesOf(group.matcher);
   const ready = when === "before" ? readyAnswerOf(first.command) : null;
@@ -236,7 +313,12 @@ export function draftOf(group: HookGroup): RuleDraft | null {
 export function storedRules(hooks: readonly HookSource[]): StoredRule[] {
   return hooks.flatMap((source, sourceIndex) =>
     source.source.case === "inline"
-      ? source.source.value.groups.map((group, groupIndex) => ({ source: sourceIndex, group: groupIndex, stored: group, draft: draftOf(group) }))
+      ? source.source.value.groups.map((group, groupIndex) => ({
+          source: sourceIndex,
+          group: groupIndex,
+          stored: group,
+          draft: draftOf(group),
+        }))
       : [],
   );
 }
@@ -248,7 +330,9 @@ function groupInput(group: HookGroup): HookGroupInput {
     handlers: group.handlers.map((handler) => ({
       command: handler.command,
       ...(handler.args.length > 0 ? { args: [...handler.args] } : {}),
-      ...(handler.timeoutSeconds > 0 ? { timeoutSeconds: handler.timeoutSeconds } : {}),
+      ...(handler.timeoutSeconds > 0
+        ? { timeoutSeconds: handler.timeoutSeconds }
+        : {}),
       ...(handler.condition !== "" ? { condition: handler.condition } : {}),
       ...(handler.failClosed ? { failClosed: true } : {}),
     })),
@@ -269,17 +353,29 @@ export function withRule(
   const sources = hooks.map((source, sourceIndex) => {
     if (source.source.case !== "inline") return null;
     const config = source.source.value;
-    const groups = config.groups.flatMap((stored, groupIndex): HookGroupInput[] => {
-      if (at === null || at.source !== sourceIndex || at.group !== groupIndex) return [groupInput(stored)];
-      return group === null ? [] : [group];
-    });
+    const groups = config.groups.flatMap(
+      (stored, groupIndex): HookGroupInput[] => {
+        if (at === null || at.source !== sourceIndex || at.group !== groupIndex)
+          return [groupInput(stored)];
+        return group === null ? [] : [group];
+      },
+    );
     return { inline: { format: config.format, groups } };
   });
-  const kept = sources.filter((source): source is { inline: { format: HookFormat; groups: HookGroupInput[] } } => source !== null && source.inline.groups.length > 0);
+  const kept = sources.filter(
+    (
+      source,
+    ): source is { inline: { format: HookFormat; groups: HookGroupInput[] } } =>
+      source !== null && source.inline.groups.length > 0,
+  );
   if (at === null && group !== null) {
     const last = kept.at(-1);
-    if (last !== undefined && last.inline.format === HookFormat.CLAUDE_CODE) last.inline.groups.push(group);
-    else kept.push({ inline: { format: HookFormat.CLAUDE_CODE, groups: [group] } });
+    if (last !== undefined && last.inline.format === HookFormat.CLAUDE_CODE)
+      last.inline.groups.push(group);
+    else
+      kept.push({
+        inline: { format: HookFormat.CLAUDE_CODE, groups: [group] },
+      });
   }
   return kept;
 }

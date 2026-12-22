@@ -141,10 +141,15 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (!view || reveal === undefined) return;
-    const line = view.state.doc.line(Math.min(reveal.line + 1, view.state.doc.lines));
+    const line = view.state.doc.line(
+      Math.min(reveal.line + 1, view.state.doc.lines),
+    );
     view.dispatch({
       selection: { anchor: line.from },
-      effects: EditorView.scrollIntoView(line.from, { y: "start", yMargin: 16 }),
+      effects: EditorView.scrollIntoView(line.from, {
+        y: "start",
+        yMargin: 16,
+      }),
     });
     view.focus();
   }, [revealTurn]);

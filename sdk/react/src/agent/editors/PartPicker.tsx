@@ -55,9 +55,24 @@ export interface PartPickerProps {
 }
 
 /** The list of what the organization has, to add to the agent or take off it. */
-export function PartPicker({ what, search, isOn, hide, onAdd, onRemove, full, busy, trouble, children, onDone }: PartPickerProps) {
+export function PartPicker({
+  what,
+  search,
+  isOn,
+  hide,
+  onAdd,
+  onRemove,
+  full,
+  busy,
+  trouble,
+  children,
+  onDone,
+}: PartPickerProps) {
   // The last pick, so a save that met another save can be tried again.
-  const [last, setLast] = useState<{ readonly act: "add" | "remove"; readonly result: SearchResult } | null>(null);
+  const [last, setLast] = useState<{
+    readonly act: "add" | "remove";
+    readonly result: SearchResult;
+  } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
 
   const act = async (kind: "add" | "remove", result: SearchResult) => {
@@ -87,25 +102,38 @@ export function PartPicker({ what, search, isOn, hide, onAdd, onRemove, full, bu
         <Notice
           tone="failed"
           headline={`Couldn't read your organization's ${what}.`}
-          act={{ label: "Try again", icon: <RotateCw className="stg:size-3.5" />, onClick: search.refetch }}
+          act={{
+            label: "Try again",
+            icon: <RotateCw className="stg:size-3.5" />,
+            onClick: search.refetch,
+          }}
           actSize="xs"
         >
-          <p className="stg:m-0 stg:text-muted-foreground">
-            Stigmer didn&apos;t answer. What this agent already has is unchanged.
+          <p className="stg:m-0">
+            Stigmer didn&apos;t answer. What this agent already has is
+            unchanged.
           </p>
         </Notice>
       ) : search.isLoading && shown.length === 0 ? (
-        <p className="stg:m-0 stg:flex stg:items-center stg:gap-2 stg:text-sm stg:text-muted-foreground" role="status">
+        <p
+          className="stg:m-0 stg:flex stg:items-center stg:gap-2 stg:text-sm stg:text-muted-foreground"
+          role="status"
+        >
           <SpinnerIcon size={14} />
           {`Reading your organization's ${what}…`}
         </p>
       ) : shown.length === 0 ? (
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-          {search.query.trim() === "" ? `Your organization has no ${what} yet.` : `No ${what} match "${search.query.trim()}".`}
+          {search.query.trim() === ""
+            ? `Your organization has no ${what} yet.`
+            : `No ${what} match "${search.query.trim()}".`}
         </p>
       ) : (
         <ul
-          className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col stg:divide-y stg:divide-border stg:rounded-lg stg:border stg:border-border")}
+          className={cn(
+            UNSTYLED_LIST,
+            "stg:flex stg:flex-col stg:divide-y stg:divide-border stg:rounded-lg stg:border stg:border-border",
+          )}
           aria-label={`Your organization's ${what}`}
         >
           {shown.map((result) => {
@@ -113,11 +141,18 @@ export function PartPicker({ what, search, isOn, hide, onAdd, onRemove, full, bu
             const on = isOn(result);
             const waiting = pending === result.id;
             return (
-              <li key={result.id || `${result.org}/${result.slug}`} className="stg:flex stg:items-center stg:gap-3 stg:px-3 stg:py-2">
+              <li
+                key={result.id || `${result.org}/${result.slug}`}
+                className="stg:flex stg:items-center stg:gap-3 stg:px-3 stg:py-2"
+              >
                 <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
-                  <span className="stg:truncate stg:text-sm stg:font-medium stg:text-foreground">{name}</span>
+                  <span className="stg:truncate stg:text-sm stg:font-medium stg:text-foreground">
+                    {name}
+                  </span>
                   {result.description !== "" && (
-                    <span className="stg:text-xs stg:text-muted-foreground">{result.description}</span>
+                    <span className="stg:text-xs stg:text-muted-foreground">
+                      {result.description}
+                    </span>
                   )}
                 </div>
                 {on ? (
@@ -143,7 +178,13 @@ export function PartPicker({ what, search, isOn, hide, onAdd, onRemove, full, bu
                     size="xs"
                     onClick={() => void act("add", result)}
                     disabled={busy || full !== undefined}
-                    icon={waiting ? <SpinnerIcon size={14} /> : <Plus className="stg:size-3.5" />}
+                    icon={
+                      waiting ? (
+                        <SpinnerIcon size={14} />
+                      ) : (
+                        <Plus className="stg:size-3.5" />
+                      )
+                    }
                     aria-label={`Add ${name}`}
                   >
                     Add
@@ -154,11 +195,21 @@ export function PartPicker({ what, search, isOn, hide, onAdd, onRemove, full, bu
           })}
         </ul>
       )}
-      {full !== undefined && <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{full}</p>}
+      {full !== undefined && (
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{full}</p>
+      )}
       {children}
-      <PickTrouble trouble={trouble} retry={last ? () => void act(last.act, last.result) : undefined} busy={busy} />
+      <PickTrouble
+        trouble={trouble}
+        retry={last ? () => void act(last.act, last.result) : undefined}
+        busy={busy}
+      />
       <div className="stg:flex stg:flex-col stg:items-end stg:gap-1">
-        {busy && <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">Saving…</p>}
+        {busy && (
+          <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+            Saving…
+          </p>
+        )}
         <Button size="sm" onClick={onDone}>
           Done
         </Button>
@@ -168,23 +219,45 @@ export function PartPicker({ what, search, isOn, hide, onAdd, onRemove, full, bu
 }
 
 /** What the last pick's save answered, when it failed. */
-function PickTrouble({ trouble, retry, busy }: { readonly trouble?: SaveTrouble | null; readonly retry?: () => void; readonly busy: boolean }) {
+function PickTrouble({
+  trouble,
+  retry,
+  busy,
+}: {
+  readonly trouble?: SaveTrouble | null;
+  readonly retry?: () => void;
+  readonly busy: boolean;
+}) {
   if (!trouble) return null;
-  if (trouble.kind === "refused") return <FieldError>{trouble.message}</FieldError>;
+  if (trouble.kind === "refused")
+    return <FieldError>{trouble.message}</FieldError>;
   if (trouble.kind === "stale")
     return (
-      <Notice tone="failed" headline="Not saved: this agent changed since you opened it." actSize="xs">
-        <p className="stg:m-0 stg:text-muted-foreground">It has been read again. Pick again.</p>
+      <Notice
+        tone="failed"
+        headline="Not saved: this agent changed since you opened it."
+        actSize="xs"
+      >
+        <p className="stg:m-0">It has been read again. Pick again.</p>
       </Notice>
     );
   return (
     <Notice
       tone="failed"
       headline="Not saved: this agent kept changing while your edit was saved."
-      act={retry ? { label: "Try again", icon: <RotateCw className="stg:size-3.5" />, onClick: retry, busy } : undefined}
+      act={
+        retry
+          ? {
+              label: "Try again",
+              icon: <RotateCw className="stg:size-3.5" />,
+              onClick: retry,
+              busy,
+            }
+          : undefined
+      }
       actSize="xs"
     >
-      <p className="stg:m-0 stg:text-muted-foreground">Try again saves the same pick.</p>
+      <p className="stg:m-0">Try again saves the same pick.</p>
     </Notice>
   );
 }

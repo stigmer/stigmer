@@ -80,14 +80,15 @@ export function AgentHooksSection({ hooks, pluginHooks = [], onEdit, editor }: A
                 <ShieldCheck aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
                 <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1">
                   <span className="stg:text-sm stg:font-medium stg:text-foreground">{`${hookRuleInWords(rule)}: ${ready ? DECISION_WORDS[ready.decision] : "runs your command"}`}</span>
-                  {ready ? (
-                    ready.why !== "" && <span className="stg:text-xs stg:text-muted-foreground">{`"${ready.why}"`}</span>
-                  ) : (
+                  {!ready && (
                     <CodeBlock box wrap>
                       {rule.command}
                     </CodeBlock>
                   )}
-                  <span className="stg:font-mono stg:text-xs stg:text-muted-foreground">{tool !== "" && tool !== "*" ? `${rule.event} · ${tool}` : rule.event}</span>
+                  <span className="stg:text-xs stg:text-muted-foreground">
+                    {ready && ready.why !== "" ? `"${ready.why}" ` : ""}
+                    <span className="stg:font-mono">{tool !== "" && tool !== "*" ? `${rule.event} · ${tool}` : rule.event}</span>
+                  </span>
                 </div>
               </li>
             );

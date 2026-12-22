@@ -52,27 +52,50 @@ export interface EditorFootProps {
 }
 
 /** The line a running save shows: the page is not held. */
-export const SAVING_LINE = "Saving. You can keep reading and using the rest of the page.";
+export const SAVING_LINE =
+  "Saving. You can keep reading and using the rest of the page.";
 
 /** An editor's acts, with what its save answered above them. */
-export function EditorFoot({ submitLabel, onSubmit, onCancel, busy = false, submitDisabled, trouble, note }: EditorFootProps) {
+export function EditorFoot({
+  submitLabel,
+  onSubmit,
+  onCancel,
+  busy = false,
+  submitDisabled,
+  trouble,
+  note,
+}: EditorFootProps) {
   const conflict = trouble?.kind === "conflict";
   return (
     <div className="stg:flex stg:flex-col stg:gap-2">
       {conflict && (
-        <Notice tone="failed" headline="Not saved: this agent kept changing while your edit was saved.">
-          <p className="stg:m-0 stg:text-muted-foreground">Your choices are still here. Try again saves them.</p>
+        <Notice
+          tone="failed"
+          headline="Not saved: this agent kept changing while your edit was saved."
+        >
+          <p className="stg:m-0">
+            Your choices are still here. Try again saves them.
+          </p>
         </Notice>
       )}
       {trouble?.kind === "stale" && (
-        <Notice tone="failed" headline="Not saved: this agent changed since you opened it.">
-          <p className="stg:m-0 stg:text-muted-foreground">It has been read again. Pick again, then save.</p>
+        <Notice
+          tone="failed"
+          headline="Not saved: this agent changed since you opened it."
+        >
+          <p className="stg:m-0">
+            It has been read again. Pick again, then save.
+          </p>
         </Notice>
       )}
       {busy ? (
-        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{SAVING_LINE}</p>
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+          {SAVING_LINE}
+        </p>
       ) : (
-        note !== undefined && <div className="stg:text-xs stg:text-muted-foreground">{note}</div>
+        note !== undefined && (
+          <div className="stg:text-xs stg:text-muted-foreground">{note}</div>
+        )
       )}
       <FormFooter
         submitType="button"
@@ -83,7 +106,9 @@ export function EditorFoot({ submitLabel, onSubmit, onCancel, busy = false, subm
         submitDisabled={submitDisabled}
         align="end"
       />
-      {trouble?.kind === "refused" && <FieldError>{trouble.message}</FieldError>}
+      {trouble?.kind === "refused" && (
+        <FieldError>{trouble.message}</FieldError>
+      )}
     </div>
   );
 }

@@ -9,7 +9,14 @@
  * tool; Add a rule opens the Hooks part's form.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
@@ -18,24 +25,46 @@ import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../../AgentDetailView";
 import { sentUpdate } from "../../../internal/__tests__/sent-update";
-import { ACME_ID, orgWrapper } from "../../../organization/__tests__/org-fixture";
+import {
+  ACME_ID,
+  orgWrapper,
+} from "../../../organization/__tests__/org-fixture";
 
 afterEach(cleanup);
 beforeEach(() => localStorage.clear());
 
 function agentWith(spec: MessageInitShape<typeof AgentSpecSchema>): Agent {
-  const agent = samples.agent({ name: "Ledger Reviewer", slug: "ledger-reviewer", org: ACME_ID });
-  agent.spec = create(AgentSpecSchema, { instructions: "Review the ledger.", computer: Computer.REQUIRED, ...spec });
+  const agent = samples.agent({
+    name: "Ledger Reviewer",
+    slug: "ledger-reviewer",
+    org: ACME_ID,
+  });
+  agent.spec = create(AgentSpecSchema, {
+    instructions: "Review the ledger.",
+    computer: Computer.REQUIRED,
+    ...spec,
+  });
   return agent;
 }
 
 const LEDGER = { name: "ledger", url: "https://ledger.acme.example/mcp" };
 const LEDGER_TOOLS = [
-  { name: "list_entries", description: "Lists the month's entries.", destructive: false },
-  { name: "post_adjustment", description: "Posts an adjustment to the ledger.", destructive: true },
+  {
+    name: "list_entries",
+    description: "Lists the month's entries.",
+    destructive: false,
+  },
+  {
+    name: "post_adjustment",
+    description: "Posts an adjustment to the ledger.",
+    destructive: true,
+  },
 ];
 
-function renderView(agent: Agent, listed: readonly unknown[] | Error = LEDGER_TOOLS) {
+function renderView(
+  agent: Agent,
+  listed: readonly unknown[] | Error = LEDGER_TOOLS,
+) {
   const update = vi.fn(async (resource: Agent, paths: string[]) => {
     void resource;
     void paths;
@@ -48,9 +77,17 @@ function renderView(agent: Agent, listed: readonly unknown[] | Error = LEDGER_TO
   render(<AgentDetailView org="acme" slug="ledger-reviewer" editable />, {
     wrapper: orgWrapper(
       {
-        agent: { getByReference: vi.fn(async () => agent), update, listServerTools },
+        agent: {
+          getByReference: vi.fn(async () => agent),
+          update,
+          listServerTools,
+        },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
-        grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
+        grant: {
+          checkMyPermission: vi.fn(async (input: { relation: string }) => ({
+            isAuthorized: input.relation === "can_edit",
+          })),
+        },
       },
       undefined,
       true,
@@ -65,14 +102,22 @@ async function openTools(name: "Choose tools" | "Edit tools" = "Choose tools") {
 }
 
 function choose(group: string, option: "On" | "Off") {
-  fireEvent.click(within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", { name: option }));
+  fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", {
+      name: option,
+    }),
+  );
 }
 
 describe("ToolsEditor", () => {
   it("turns one tool off and saves both lists as one edit", async () => {
     const { update } = renderView(agentWith({}));
     await openTools();
-    expect(screen.getByText("Tools are the actions it can take while it works. Turn off what it must never do.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Tools are the actions it can take while it works. Turn off what it must never do.",
+      ),
+    ).toBeTruthy();
     choose("Search the web", "Off");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -86,7 +131,11 @@ describe("ToolsEditor", () => {
   it("writes what is on when new tools wait", async () => {
     const { update } = renderView(agentWith({ disallowedTools: ["Bash"] }));
     await openTools("Edit tools");
-    fireEvent.click(screen.getByRole("radio", { name: "Leave it off until someone turns it on" }));
+    fireEvent.click(
+      screen.getByRole("radio", {
+        name: "Leave it off until someone turns it on",
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
@@ -105,23 +154,41 @@ describe("ToolsEditor", () => {
   });
 
   it("tells an agent written with both lists that saving writes one", async () => {
-    renderView(agentWith({ tools: ["Read", "Grep"], disallowedTools: ["Grep"] }));
+    renderView(
+      agentWith({ tools: ["Read", "Grep"], disallowedTools: ["Grep"] }),
+    );
     await openTools("Edit tools");
-    expect(screen.getByText("This agent was written with two lists: only some tools, and never others.")).toBeTruthy();
-    expect(within(screen.getByRole("radiogroup", { name: "Search inside files" })).getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByText(
+        "This agent was written with two lists: only some tools, and never others.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Search inside files" }))
+        .getByRole("radio", { name: "Off" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
   });
 
   it("lists each server's actions when it opens, and saves one turned off by name", async () => {
-    const { update, listServerTools } = renderView(agentWith({ mcpServers: [LEDGER] }));
+    const { update, listServerTools } = renderView(
+      agentWith({ mcpServers: [LEDGER] }),
+    );
     await openTools();
-    expect(await screen.findByText("2 of 2 on · as the server lists them")).toBeTruthy();
+    expect(
+      await screen.findByText("2 of 2 on · as the server lists them"),
+    ).toBeTruthy();
     expect(listServerTools).toHaveBeenCalledTimes(1);
     choose("ledger post_adjustment", "Off");
-    expect(screen.getByText("1 of 2 on · as the server lists them")).toBeTruthy();
+    expect(
+      screen.getByText("1 of 2 on · as the server lists them"),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
-    expect(sentUpdate<Agent>(update).resource.spec?.disallowedTools).toEqual(["mcp__ledger__post_adjustment"]);
+    expect(sentUpdate<Agent>(update).resource.spec?.disallowedTools).toEqual([
+      "mcp__ledger__post_adjustment",
+    ]);
   });
 
   it("says when a server can't list its actions, with Try again and one switch for all of them", async () => {
@@ -131,22 +198,33 @@ describe("ToolsEditor", () => {
     );
     await openTools();
     expect(await screen.findByText("Couldn't list its tools.")).toBeTruthy();
-    expect(screen.getByText("Every action, as one switch until it lists them.")).toBeTruthy();
+    expect(
+      screen.getByText("Every action, as one switch until it lists them."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(listServerTools).toHaveBeenCalledTimes(2));
 
     choose("Every action of ledger", "Off");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
-    expect(sentUpdate<Agent>(update).resource.spec?.disallowedTools).toEqual(["mcp__ledger"]);
+    expect(sentUpdate<Agent>(update).resource.spec?.disallowedTools).toEqual([
+      "mcp__ledger",
+    ]);
   });
 
   it("holds Save when nothing would be on and new tools wait", async () => {
     renderView(agentWith({ tools: ["Read"] }));
     await openTools("Edit tools");
     choose("Read files", "Off");
-    expect(screen.getByText("Turn on at least one tool, or let a new tool turn on: a list of nothing means every tool.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      screen.getByText(
+        "Turn on at least one tool, or let a new tool turn on: a list of nothing means every tool.",
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 
   it("closes on Cancel and saves nothing", async () => {

@@ -22,7 +22,13 @@
 import { useId, useState } from "react";
 import type { EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import { Button } from "../../button/Button.js";
-import { Checkbox, ChoiceGroup, Field, FieldError, TextInput } from "../../internal/form/index.js";
+import {
+  Checkbox,
+  ChoiceGroup,
+  Field,
+  FieldError,
+  TextInput,
+} from "../../internal/form/index.js";
 import { serverSentence } from "../../internal/server-words.js";
 import { useMyVault } from "../../vault/useMyVault.js";
 import { EditorFoot, type SaveTrouble } from "./EditorFoot.js";
@@ -45,10 +51,19 @@ export interface VariableWrite {
   readonly value?: string;
 }
 
-export const NEW_VARIABLE: VariableDraft = { name: "", description: "", secret: true, value: "", optional: false };
+export const NEW_VARIABLE: VariableDraft = {
+  name: "",
+  description: "",
+  secret: true,
+  value: "",
+  optional: false,
+};
 
 /** The draft a stored declaration opens as. A secret's value is never read back. */
-export function variableDraftOf(name: string, declaration: EnvVarDeclaration): VariableDraft {
+export function variableDraftOf(
+  name: string,
+  declaration: EnvVarDeclaration,
+): VariableDraft {
   return {
     name,
     description: declaration.description,
@@ -59,12 +74,21 @@ export function variableDraftOf(name: string, declaration: EnvVarDeclaration): V
 }
 
 /** A declaration as written, its empty fields left out. */
-function writeOf(declaration: { isSecret: boolean; description: string; optional: boolean; value: string }): VariableWrite {
+function writeOf(declaration: {
+  isSecret: boolean;
+  description: string;
+  optional: boolean;
+  value: string;
+}): VariableWrite {
   return {
     ...(declaration.isSecret ? { isSecret: true } : {}),
-    ...(declaration.description !== "" ? { description: declaration.description } : {}),
+    ...(declaration.description !== ""
+      ? { description: declaration.description }
+      : {}),
     ...(declaration.optional ? { optional: true } : {}),
-    ...(!declaration.isSecret && declaration.value !== "" ? { value: declaration.value } : {}),
+    ...(!declaration.isSecret && declaration.value !== ""
+      ? { value: declaration.value }
+      : {}),
   };
 }
 
@@ -94,11 +118,16 @@ export function envWith(
 }
 
 /** What's wrong with the name, or `null`. */
-export function variableNameProblem(name: string, taken: readonly string[]): string | null {
+export function variableNameProblem(
+  name: string,
+  taken: readonly string[],
+): string | null {
   const trimmed = name.trim();
   if (trimmed === "") return "Give it a name.";
-  if (!/^[A-Z_][A-Z0-9_]*$/.test(trimmed)) return "Use capitals, digits and underscores, starting with a capital or an underscore.";
-  if (taken.includes(trimmed)) return `This agent already has a variable named ${trimmed}.`;
+  if (!/^[A-Z_][A-Z0-9_]*$/.test(trimmed))
+    return "Use capitals, digits and underscores, starting with a capital or an underscore.";
+  if (taken.includes(trimmed))
+    return `This agent already has a variable named ${trimmed}.`;
   return null;
 }
 
@@ -121,13 +150,26 @@ export interface VariableFormProps {
 }
 
 /** The Add variable form, or the same form filled to change one. */
-export function VariableForm({ org, initial, editing, taken, others, busy, trouble, onSave, onCancel }: VariableFormProps) {
+export function VariableForm({
+  org,
+  initial,
+  editing,
+  taken,
+  others,
+  busy,
+  trouble,
+  onSave,
+  onCancel,
+}: VariableFormProps) {
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
   const [vaultFailed, setVaultFailed] = useState<string | null>(null);
-  const { secretNames, setSecrets, isMutating } = useMyVault(org !== "" ? org : null);
+  const { secretNames, setSecrets, isMutating } = useMyVault(
+    org !== "" ? org : null,
+  );
   const kindId = useId();
-  const set = (patch: Partial<VariableDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<VariableDraft>) =>
+    setDraft((d) => ({ ...d, ...patch }));
   const problem = variableNameProblem(draft.name, taken);
   const held = secretNames.has(draft.name.trim());
   const working = busy || isMutating;
@@ -138,7 +180,14 @@ export function VariableForm({ org, initial, editing, taken, others, busy, troub
     setVaultFailed(null);
     if (draft.secret && draft.value !== "") {
       try {
-        await setSecrets({ [draft.name.trim()]: { value: draft.value, ...(draft.description.trim() !== "" ? { description: draft.description.trim() } : {}) } });
+        await setSecrets({
+          [draft.name.trim()]: {
+            value: draft.value,
+            ...(draft.description.trim() !== ""
+              ? { description: draft.description.trim() }
+              : {}),
+          },
+        });
       } catch (err) {
         setVaultFailed(serverSentence(err));
         return;
@@ -152,14 +201,30 @@ export function VariableForm({ org, initial, editing, taken, others, busy, troub
       {editing === null && others > 0 && (
         <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{`${others} ${others === 1 ? "variable" : "variables"} above stay as they are.`}</p>
       )}
-      <Field label="Name" hint="Capitals and underscores, as a program reads it." error={tried ? (problem ?? undefined) : undefined}>
-        <TextInput value={draft.name} onChange={(event) => set({ name: event.target.value })} className="stg:font-mono" spellCheck={false} autoCapitalize="characters" />
+      <Field
+        label="Name"
+        hint="Capitals and underscores, as a program reads it."
+        error={tried ? (problem ?? undefined) : undefined}
+      >
+        <TextInput
+          value={draft.name}
+          onChange={(event) => set({ name: event.target.value })}
+          className="stg:font-mono"
+          spellCheck={false}
+          autoCapitalize="characters"
+        />
       </Field>
       <Field label="What it's for" hint="Shown to whoever is asked for it.">
-        <TextInput value={draft.description} onChange={(event) => set({ description: event.target.value })} />
+        <TextInput
+          value={draft.description}
+          onChange={(event) => set({ description: event.target.value })}
+        />
       </Field>
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <span id={kindId} className="stg:text-xs stg:font-medium stg:text-foreground">
+        <span
+          id={kindId}
+          className="stg:text-xs stg:font-medium stg:text-foreground"
+        >
           Kind
         </span>
         <ChoiceGroup
@@ -174,7 +239,8 @@ export function VariableForm({ org, initial, editing, taken, others, busy, troub
           className="stg:self-start"
         />
         <span className="stg:text-xs stg:text-muted-foreground">
-          A secret is never kept on the agent. A setting is a fixed value written here, such as a report format.
+          A secret is never kept on the agent. A setting is a fixed value
+          written here, such as a report format.
         </span>
       </div>
       {draft.secret ? (
@@ -182,32 +248,76 @@ export function VariableForm({ org, initial, editing, taken, others, busy, troub
           label="Your value"
           optional
           hint="Saved in your My vault under this name, so your conversations find it. Each teammate who runs it adds their own, or a conversation names a shared vault."
-          error={vaultFailed !== null ? `Couldn't save it in your My vault. ${vaultFailed} Nothing was saved.` : undefined}
+          error={
+            vaultFailed !== null
+              ? `Couldn't save it in your My vault. ${vaultFailed} Nothing was saved.`
+              : undefined
+          }
         >
-          <TextInput type="password" autoComplete="off" value={draft.value} onChange={(event) => set({ value: event.target.value })} placeholder={held ? "Already in your My vault" : undefined} />
+          <TextInput
+            type="password"
+            autoComplete="off"
+            value={draft.value}
+            onChange={(event) => set({ value: event.target.value })}
+            placeholder={held ? "Already in your My vault" : undefined}
+          />
         </Field>
       ) : (
         <Field label="Value" optional>
-          <TextInput value={draft.value} onChange={(event) => set({ value: event.target.value })} />
+          <TextInput
+            value={draft.value}
+            onChange={(event) => set({ value: event.target.value })}
+          />
         </Field>
       )}
       <label className="stg:flex stg:items-center stg:gap-2 stg:text-sm stg:text-foreground">
-        <Checkbox checked={draft.optional} onChange={(event) => set({ optional: event.target.checked })} />
+        <Checkbox
+          checked={draft.optional}
+          onChange={(event) => set({ optional: event.target.checked })}
+        />
         It can run without this
       </label>
-      <EditorFoot submitLabel={editing === null ? "Add variable" : "Save variable"} onSubmit={() => void submit()} onCancel={onCancel} busy={working} trouble={trouble} />
+      <EditorFoot
+        submitLabel={editing === null ? "Add variable" : "Save variable"}
+        onSubmit={() => void submit()}
+        onCancel={onCancel}
+        busy={working}
+        trouble={trouble}
+      />
     </div>
   );
 }
 
 /** The row acts while the editor is open: Edit and Remove. */
-export function VariableActs({ name, onEdit, onRemove, busy }: { readonly name: string; readonly onEdit: () => void; readonly onRemove: () => void; readonly busy: boolean }) {
+export function VariableActs({
+  name,
+  onEdit,
+  onRemove,
+  busy,
+}: {
+  readonly name: string;
+  readonly onEdit: () => void;
+  readonly onRemove: () => void;
+  readonly busy: boolean;
+}) {
   return (
     <div className="stg:flex stg:shrink-0 stg:gap-2">
-      <Button variant="outline" size="xs" onClick={onEdit} disabled={busy} aria-label={`Edit ${name}`}>
+      <Button
+        variant="outline"
+        size="xs"
+        onClick={onEdit}
+        disabled={busy}
+        aria-label={`Edit ${name}`}
+      >
         Edit
       </Button>
-      <Button variant="ghost" size="xs" onClick={onRemove} disabled={busy} aria-label={`Remove ${name}`}>
+      <Button
+        variant="ghost"
+        size="xs"
+        onClick={onRemove}
+        disabled={busy}
+        aria-label={`Remove ${name}`}
+      >
         Remove
       </Button>
     </div>
@@ -215,7 +325,11 @@ export function VariableActs({ name, onEdit, onRemove, busy }: { readonly name: 
 }
 
 /** A removal the server refused, under the list. */
-export function VariableListTrouble({ trouble }: { readonly trouble: SaveTrouble }) {
+export function VariableListTrouble({
+  trouble,
+}: {
+  readonly trouble: SaveTrouble;
+}) {
   return (
     <FieldError>
       {trouble.kind === "stale"

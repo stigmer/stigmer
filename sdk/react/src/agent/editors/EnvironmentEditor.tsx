@@ -23,7 +23,11 @@ import type { ResourceRef } from "@stigmer/client";
 import { Button } from "../../button/Button.js";
 import type { RenderLink } from "../../button/LinkButton.js";
 import { ChoiceGroup } from "../../internal/form/index.js";
-import { DialogBody, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
+import {
+  DialogBody,
+  DialogHeader,
+  DialogShell,
+} from "../../internal/DialogShell.js";
 import { Notice } from "../../internal/surface/Notice.js";
 import { SpinnerIcon } from "../../internal/SpinnerIcon.js";
 import { EnvironmentForm } from "../../environment/EnvironmentForm.js";
@@ -68,21 +72,33 @@ export function EnvironmentEditor({
   environmentHref,
   renderLink,
 }: EnvironmentEditorProps) {
-  const { environments, isLoading, error, refetch } = useEnvironmentList(org !== "" ? org : null);
+  const { environments, isLoading, error, refetch } = useEnvironmentList(
+    org !== "" ? org : null,
+  );
   const [chosen, setChosen] = useState<string>(value?.slug ?? STANDARD);
   const [creating, setCreating] = useState(false);
   // One made here, listed before the list is read again.
   const [made, setMade] = useState<Environment | null>(null);
 
   const listed = [...environments];
-  if (made !== null && !listed.some((environment) => environment.metadata?.slug === made.metadata?.slug)) listed.push(made);
+  if (
+    made !== null &&
+    !listed.some(
+      (environment) => environment.metadata?.slug === made.metadata?.slug,
+    )
+  )
+    listed.push(made);
   const rows = listed.map((environment) => ({
     value: environment.metadata?.slug ?? "",
     label: environment.metadata?.name || (environment.metadata?.slug ?? ""),
     description: environment.spec?.description ?? "",
   }));
   // A stored choice the list doesn't hold (out of view, or the list is down) stays choosable by its name.
-  if (value !== undefined && value.slug !== "" && !rows.some((row) => row.value === value.slug)) {
+  if (
+    value !== undefined &&
+    value.slug !== "" &&
+    !rows.some((row) => row.value === value.slug)
+  ) {
     rows.push({ value: value.slug, label: value.slug, description: "" });
   }
   const options = [
@@ -94,17 +110,29 @@ export function EnvironmentEditor({
           ? `What every agent gets when none is chosen: the organization's default, ${defaultName}.`
           : "What every agent gets when none is chosen: the organization's default.",
     },
-    ...rows.map((row) => ({ value: row.value, label: row.label, description: row.description || undefined })),
+    ...rows.map((row) => ({
+      value: row.value,
+      label: row.label,
+      description: row.description || undefined,
+    })),
   ];
   const refOf = (slug: string): ResourceRef | undefined => {
     if (slug === STANDARD) return undefined;
-    const environment = listed.find((candidate) => candidate.metadata?.slug === slug);
+    const environment = listed.find(
+      (candidate) => candidate.metadata?.slug === slug,
+    );
     return { org: environment?.metadata?.org || value?.org || org, slug };
   };
 
   return (
     <div className="stg:flex stg:flex-col stg:gap-3">
-      {!computer && <ComputerNeeded what="An environment" onGive={onGiveComputer} busy={busy} />}
+      {!computer && (
+        <ComputerNeeded
+          what="An environment"
+          onGive={onGiveComputer}
+          busy={busy}
+        />
+      )}
       <ChoiceGroup
         variant="list"
         aria-label="Environment"
@@ -118,26 +146,44 @@ export function EnvironmentEditor({
         <Notice
           tone="failed"
           headline="Couldn't read your organization's environments."
-          act={{ label: "Try again", icon: <RotateCw className="stg:size-3.5" />, onClick: refetch }}
+          act={{
+            label: "Try again",
+            icon: <RotateCw className="stg:size-3.5" />,
+            onClick: refetch,
+          }}
           actSize="xs"
         >
-          <p className="stg:m-0 stg:text-muted-foreground">Stigmer didn&apos;t answer. What this agent already has is unchanged.</p>
+          <p className="stg:m-0">
+            Stigmer didn&apos;t answer. What this agent already has is
+            unchanged.
+          </p>
         </Notice>
       ) : (
         isLoading &&
         environments.length === 0 && (
-          <p className="stg:m-0 stg:flex stg:items-center stg:gap-2 stg:text-sm stg:text-muted-foreground" role="status">
+          <p
+            className="stg:m-0 stg:flex stg:items-center stg:gap-2 stg:text-sm stg:text-muted-foreground"
+            role="status"
+          >
             <SpinnerIcon size={14} />
             Reading your organization&apos;s environments…
           </p>
         )
       )}
       <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
-        <Button variant="outline" size="xs" icon={<Plus className="stg:size-3.5" />} onClick={() => setCreating(true)} disabled={busy || !computer}>
+        <Button
+          variant="outline"
+          size="xs"
+          icon={<Plus className="stg:size-3.5" />}
+          onClick={() => setCreating(true)}
+          disabled={busy || !computer}
+        >
           New environment
         </Button>
         <span className="stg:text-xs stg:text-muted-foreground">
-          {error !== null ? "Making one still works while the list is down." : "Set one up here; other agents can use it too."}
+          {error !== null
+            ? "Making one still works while the list is down."
+            : "Set one up here; other agents can use it too."}
         </span>
       </div>
       <EditorFoot
@@ -158,6 +204,7 @@ export function EnvironmentEditor({
           {creating && (
             <EnvironmentForm
               org={org}
+              heading={false}
               onCreated={(environment) => {
                 setMade(environment);
                 setChosen(environment.metadata?.slug ?? STANDARD);

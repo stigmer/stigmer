@@ -33,7 +33,7 @@ export function ComputerNeeded({ what, onGive, busy }: ComputerNeededProps) {
       act={{ label: "Give it a computer", onClick: onGive, busy }}
       actSize="xs"
     >
-      <p className="stg:m-0 stg:text-muted-foreground">Give it one and this can be saved.</p>
+      <p className="stg:m-0">Give it one and this can be saved.</p>
     </Notice>
   );
 }

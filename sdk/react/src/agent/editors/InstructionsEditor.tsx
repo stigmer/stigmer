@@ -10,8 +10,9 @@
  * is. Cancel and Review change stay in view in the bar.
  *
  * Review the change: the instructions the agent holds against the draft,
- * line by line, and how many lines each way, before Save makes a new
- * version; Back to editing keeps the draft. When someone else saved while
+ * line by line, and how many lines each way, and an optional note of what
+ * changed, kept as the version's message (`metadata.version.message`),
+ * before Save makes a new version; Back to editing keeps the draft. When someone else saved while
  * this was open (the save answered `ETAG_MISMATCH`, and the page read the
  * agent again), it opens here against their version, says who, and keeps
  * the draft, so a line of theirs the draft lacks shows as removed. A save
@@ -28,8 +29,17 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { computeDiff } from "@stigmer/react-core";
 import { cn } from "@stigmer/design-tokens";
 import { Button } from "../../button/Button.js";
-import { DialogBody, DialogHeader, DialogShell } from "../../internal/DialogShell.js";
-import { FieldError, Select } from "../../internal/form/index.js";
+import {
+  DialogBody,
+  DialogHeader,
+  DialogShell,
+} from "../../internal/DialogShell.js";
+import {
+  Field,
+  FieldError,
+  Select,
+  TextInput,
+} from "../../internal/form/index.js";
 import { Notice } from "../../internal/surface/Notice.js";
 import { SpinnerIcon } from "../../internal/SpinnerIcon.js";
 import { BriefEditor } from "../brief/BriefEditor.js";
@@ -45,8 +55,8 @@ export interface InstructionsEditorProps {
   readonly savedBy: string;
   readonly busy: boolean;
   readonly trouble?: SaveTrouble | null;
-  /** Saves the draft; resolves `true` when it saved. */
-  readonly onSave: (text: string) => Promise<boolean>;
+  /** Saves the draft with its note (empty when none was written); resolves `true` when it saved. */
+  readonly onSave: (text: string, note: string) => Promise<boolean>;
   readonly onClose: () => void;
 }
 
@@ -58,13 +68,22 @@ interface Section {
 
 /** The draft's sections, in order. */
 export function sectionsOf(text: string): Section[] {
-  return text.split("\n").flatMap((line, index) => (/^## \S/.test(line) ? [{ title: line.slice(3).trim(), line: index }] : []));
+  return text
+    .split("\n")
+    .flatMap((line, index) =>
+      /^## \S/.test(line) ? [{ title: line.slice(3).trim(), line: index }] : [],
+    );
 }
 
 /** The whole draft against what the agent holds, as lines: one hunk with every line in it. */
 export function changeLines(stored: string, draft: string) {
-  const ending = (text: string) => (text === "" || text.endsWith("\n") ? text : `${text}\n`);
-  const hunks = computeDiff(ending(stored), ending(draft), Number.MAX_SAFE_INTEGER);
+  const ending = (text: string) =>
+    text === "" || text.endsWith("\n") ? text : `${text}\n`;
+  const hunks = computeDiff(
+    ending(stored),
+    ending(draft),
+    Number.MAX_SAFE_INTEGER,
+  );
   const lines = hunks.flatMap((hunk) => hunk.lines);
   return {
     lines,
@@ -73,20 +92,35 @@ export function changeLines(stored: string, draft: string) {
   };
 }
 
-const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n: number, word: string) =>
+  `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
 
 /** The instructions pop-up. */
-export function InstructionsEditor({ open, agentName, stored, savedBy, busy, trouble, onSave, onClose }: InstructionsEditorProps) {
+export function InstructionsEditor({
+  open,
+  agentName,
+  stored,
+  savedBy,
+  busy,
+  trouble,
+  onSave,
+  onClose,
+}: InstructionsEditorProps) {
   const [draft, setDraft] = useState(stored);
   const [reviewing, setReviewing] = useState(false);
-  const [reveal, setReveal] = useState<{ line: number; turn: number } | undefined>(undefined);
+  const [note, setNote] = useState("");
+  const [reveal, setReveal] = useState<
+    { line: number; turn: number } | undefined
+  >(undefined);
   const titleId = useId();
+  const draftLabelId = useId();
   const stale = trouble?.kind === "stale";
 
   // A fresh draft each time it opens.
   useEffect(() => {
     if (open) {
       setDraft(stored);
+      setNote("");
       setReviewing(false);
     }
     // The stored text when it opens; a re-read while open keeps the draft.
@@ -98,9 +132,10 @@ export function InstructionsEditor({ open, agentName, stored, savedBy, busy, tro
 
   const sections = useMemo(() => sectionsOf(draft), [draft]);
   const edited = draft !== stored;
-  const jump = (line: number) => setReveal((r) => ({ line, turn: (r?.turn ?? 0) + 1 }));
+  const jump = (line: number) =>
+    setReveal((r) => ({ line, turn: (r?.turn ?? 0) + 1 }));
   const save = async () => {
-    if (await onSave(draft)) onClose();
+    if (await onSave(draft, note.trim())) onClose();
   };
 
   return (
@@ -115,7 +150,9 @@ export function InstructionsEditor({ open, agentName, stored, savedBy, busy, tro
         id={titleId}
         title={
           <>
-            <span className="stg:block stg:text-xs stg:font-normal stg:text-muted-foreground">{agentName}</span>
+            <span className="stg:block stg:text-xs stg:font-normal stg:text-muted-foreground">
+              {agentName}
+            </span>
             {reviewing ? "Review the change" : "Edit instructions"}
           </>
         }
@@ -123,19 +160,40 @@ export function InstructionsEditor({ open, agentName, stored, savedBy, busy, tro
         actions={
           reviewing ? (
             <>
-              <Button variant="outline" size="xs" onClick={() => setReviewing(false)} disabled={busy}>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setReviewing(false)}
+                disabled={busy}
+              >
                 Back to editing
               </Button>
-              <Button size="xs" onClick={() => void save()} disabled={busy || !edited} icon={busy ? <SpinnerIcon size={14} /> : undefined}>
-                {trouble?.kind === "conflict" ? "Try again" : "Save as a new version"}
+              <Button
+                size="xs"
+                onClick={() => void save()}
+                disabled={busy || !edited}
+                icon={busy ? <SpinnerIcon size={14} /> : undefined}
+              >
+                {trouble?.kind === "conflict"
+                  ? "Try again"
+                  : "Save as a new version"}
               </Button>
             </>
           ) : (
             <>
-              <Button variant="outline" size="xs" onClick={onClose} disabled={busy}>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={onClose}
+                disabled={busy}
+              >
                 Cancel
               </Button>
-              <Button size="xs" onClick={() => setReviewing(true)} disabled={!edited}>
+              <Button
+                size="xs"
+                onClick={() => setReviewing(true)}
+                disabled={!edited}
+              >
                 Review change
               </Button>
             </>
@@ -146,18 +204,40 @@ export function InstructionsEditor({ open, agentName, stored, savedBy, busy, tro
       {open && (
         <DialogBody className="stg:min-h-0 stg:flex-1 stg:pb-6">
           {reviewing ? (
-            <Review stored={stored} draft={draft} stale={stale} savedBy={savedBy} busy={busy} trouble={trouble} />
+            <Review
+              stored={stored}
+              draft={draft}
+              note={note}
+              onNote={setNote}
+              stale={stale}
+              savedBy={savedBy}
+              busy={busy}
+              trouble={trouble}
+            />
           ) : (
             <div className="stg:flex stg:min-h-0 stg:flex-1 stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:gap-6">
               <Outline sections={sections} onJump={jump} />
               <div className="stg:flex stg:min-h-0 stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-2">
                 {sections.length === 0 && (
                   <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-                    Write it as you would brief a new colleague: their job, how they work, the rules, and when to ask first.
+                    Write it as you would brief a new colleague: their job, how
+                    they work, the rules, and when to ask first.
                   </p>
                 )}
-                <BriefEditor value={draft} onChange={setDraft} labelledBy={titleId} reveal={reveal} className="stg:min-h-60 stg:flex-1" />
-                <p className="stg:m-0 stg:text-xs stg:text-muted-foreground" aria-live="polite">
+                <span id={draftLabelId} className="stg:sr-only">
+                  Instructions draft
+                </span>
+                <BriefEditor
+                  value={draft}
+                  onChange={setDraft}
+                  labelledBy={draftLabelId}
+                  reveal={reveal}
+                  className="stg:min-h-60 stg:flex-1"
+                />
+                <p
+                  className="stg:m-0 stg:text-xs stg:text-muted-foreground"
+                  aria-live="polite"
+                >
                   {`${edited ? "Edited, not saved" : "Not changed yet"} · ${plural(draft.length, "character")}`}
                 </p>
               </div>
@@ -170,12 +250,25 @@ export function InstructionsEditor({ open, agentName, stored, savedBy, busy, tro
 }
 
 /** The sections, beside the text on a wide screen and a picker on a phone. */
-function Outline({ sections, onJump }: { readonly sections: readonly Section[]; readonly onJump: (line: number) => void }) {
+function Outline({
+  sections,
+  onJump,
+}: {
+  readonly sections: readonly Section[];
+  readonly onJump: (line: number) => void;
+}) {
   return (
     <>
       {sections.length > 0 && (
         <div className="stg:sm:hidden">
-          <Select aria-label="Sections" value="" onChange={(event) => event.target.value !== "" && onJump(Number(event.target.value))} size="sm">
+          <Select
+            aria-label="Sections"
+            value=""
+            onChange={(event) =>
+              event.target.value !== "" && onJump(Number(event.target.value))
+            }
+            size="sm"
+          >
             <option value="">Sections</option>
             {sections.map((section) => (
               <option key={section.line} value={section.line}>
@@ -185,10 +278,17 @@ function Outline({ sections, onJump }: { readonly sections: readonly Section[]; 
           </Select>
         </div>
       )}
-      <nav aria-label="Sections" className="stg:hidden stg:w-48 stg:shrink-0 stg:flex-col stg:gap-2 stg:sm:flex">
-        <span className="stg:text-xs stg:font-medium stg:text-muted-foreground">Sections</span>
+      <nav
+        aria-label="Sections"
+        className="stg:hidden stg:w-48 stg:shrink-0 stg:flex-col stg:gap-2 stg:sm:flex"
+      >
+        <span className="stg:text-xs stg:font-medium stg:text-muted-foreground">
+          Sections
+        </span>
         {sections.length === 0 ? (
-          <span className="stg:text-xs stg:text-muted-foreground">No sections yet. A line that starts with ## starts one.</span>
+          <span className="stg:text-xs stg:text-muted-foreground">
+            No sections yet. A line that starts with ## starts one.
+          </span>
         ) : (
           <ul className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-0.5 stg:p-0">
             {sections.map((section) => (
@@ -213,6 +313,8 @@ function Outline({ sections, onJump }: { readonly sections: readonly Section[]; 
 function Review({
   stored,
   draft,
+  note,
+  onNote,
   stale,
   savedBy,
   busy,
@@ -220,33 +322,59 @@ function Review({
 }: {
   readonly stored: string;
   readonly draft: string;
+  readonly note: string;
+  readonly onNote: (note: string) => void;
   readonly stale: boolean;
   readonly savedBy: string;
   readonly busy: boolean;
   readonly trouble?: SaveTrouble | null;
 }) {
-  const { lines, added, removed } = useMemo(() => changeLines(stored, draft), [stored, draft]);
+  const { lines, added, removed } = useMemo(
+    () => changeLines(stored, draft),
+    [stored, draft],
+  );
   const who = savedBy !== "" ? savedBy : "Someone";
   const theirs = savedBy !== "" ? `${savedBy}'s` : "their";
   return (
     <div className="stg:flex stg:w-full stg:max-w-3xl stg:flex-col stg:gap-3">
       {stale && (
-        <Notice tone="failed" headline={`${who} saved a new version while you were editing.`}>
-          <p className="stg:m-0 stg:text-muted-foreground">
+        <Notice
+          tone="failed"
+          headline={`${who} saved a new version while you were editing.`}
+        >
+          <p className="stg:m-0">
             {`Nothing of yours was saved, and your draft is still here. Below, your draft against ${theirs} version: a line marked − is in theirs and not in yours, so saving would remove it. To keep it, go back to editing and add it.`}
           </p>
         </Notice>
       )}
       {trouble?.kind === "conflict" && (
-        <Notice tone="failed" headline="Not saved: this agent kept changing while your edit was saved.">
-          <p className="stg:m-0 stg:text-muted-foreground">Your draft is still here. Try again saves it.</p>
+        <Notice
+          tone="failed"
+          headline="Not saved: this agent kept changing while your edit was saved."
+        >
+          <p className="stg:m-0">
+            Your draft is still here. Try again saves it.
+          </p>
         </Notice>
       )}
       <p className="stg:m-0 stg:text-sm">
-        <span className="stg:font-medium stg:text-foreground">What changes:</span>{" "}
+        <span className="stg:font-medium stg:text-foreground">
+          What changes:
+        </span>{" "}
         <span className="stg:text-muted-foreground">{`${plural(added, "line")} added, ${plural(removed, "line")} removed. The current version stays under Versions.`}</span>
       </p>
-      <div className="stg:flex stg:flex-col stg:py-2 stg:text-sm" role="list" aria-label="The change, line by line">
+      <Field label="What did you change?" optional>
+        <TextInput
+          value={note}
+          onChange={(event) => onNote(event.target.value)}
+          disabled={busy}
+        />
+      </Field>
+      <div
+        className="stg:flex stg:flex-col stg:py-2 stg:text-sm"
+        role="list"
+        aria-label="The change, line by line"
+      >
         {lines.map((line, index) => (
           <div
             key={index}
@@ -257,16 +385,33 @@ function Review({
               line.type === "removed" && "stg:bg-diff-removed-bg",
             )}
           >
-            <span aria-hidden className="stg:w-3 stg:shrink-0 stg:select-none stg:font-mono stg:text-muted-foreground">
+            <span
+              aria-hidden
+              className="stg:w-3 stg:shrink-0 stg:select-none stg:font-mono stg:text-muted-foreground"
+            >
               {line.type === "added" ? "+" : line.type === "removed" ? "−" : ""}
             </span>
-            <span className="stg:sr-only">{line.type === "added" ? "Added: " : line.type === "removed" ? "Removed: " : ""}</span>
-            <span className="stg:min-w-0 stg:whitespace-pre-wrap stg:break-words">{line.content === "" ? " " : line.content}</span>
+            <span className="stg:sr-only">
+              {line.type === "added"
+                ? "Added: "
+                : line.type === "removed"
+                  ? "Removed: "
+                  : ""}
+            </span>
+            <span className="stg:min-w-0 stg:whitespace-pre-wrap stg:break-words">
+              {line.content === "" ? " " : line.content}
+            </span>
           </div>
         ))}
       </div>
-      {busy && <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{SAVING_LINE}</p>}
-      {trouble?.kind === "refused" && <FieldError>{trouble.message}</FieldError>}
+      {busy && (
+        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+          {SAVING_LINE}
+        </p>
+      )}
+      {trouble?.kind === "refused" && (
+        <FieldError>{trouble.message}</FieldError>
+      )}
     </div>
   );
 }

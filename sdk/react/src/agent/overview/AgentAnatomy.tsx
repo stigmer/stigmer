@@ -63,7 +63,11 @@ import {
 import { AgentSubagentsSection } from "../AgentSubagentsSection.js";
 import { agentHasComputer } from "../computer.js";
 import type { SaveTrouble } from "../editors/EditorFoot.js";
-import { PluginsEditor, SkillsEditor, SubagentsEditor } from "../editors/PartEditors.js";
+import {
+  PluginsEditor,
+  SkillsEditor,
+  SubagentsEditor,
+} from "../editors/PartEditors.js";
 import { serverSources, ToolsEditor } from "../editors/ToolsEditor.js";
 import { InstructionsEditor } from "../editors/InstructionsEditor.js";
 import {
@@ -125,7 +129,10 @@ export interface AgentAnatomyProps {
   readonly saveField: SaveAgentField;
   readonly saveRunDefaults: (save: AgentRunDefaultsSave) => Promise<boolean>;
   /** Saves several fields as one edit; a failure is attributed to `field`. */
-  readonly saveFields: (field: keyof AgentInput, patch: Partial<AgentInput>) => Promise<boolean>;
+  readonly saveFields: (
+    field: keyof AgentInput,
+    patch: Partial<AgentInput>,
+  ) => Promise<boolean>;
   /** The page's last failed save, attributed to its field: shown under that part only. */
   readonly saveError: {
     readonly field: string;
@@ -447,9 +454,7 @@ function EmptyPart({
   );
   const serversRefused =
     part === "servers" && !admin.isLoading && !admin.allowed;
-  const canAdd =
-    ADDABLE.has(part) &&
-    (part !== "servers" || admin.allowed);
+  const canAdd = ADDABLE.has(part) && (part !== "servers" || admin.allowed);
   return (
     <Section
       title={PART_LABELS[part]}
@@ -570,7 +575,9 @@ function Part(props: PartProps) {
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "environmentRef")}
-          trouble={troubleFor(props, "environmentRef") ?? troubleFor(props, "computer")}
+          trouble={
+            troubleFor(props, "environmentRef") ?? troubleFor(props, "computer")
+          }
           agentName={agent.metadata?.name ?? ""}
           onGiveComputer={() =>
             void props.saveField("computer", Computer.REQUIRED)
@@ -614,7 +621,9 @@ function troubleFor(
   field: keyof AgentInput,
 ): SaveTrouble | null {
   const error = props.saveError;
-  return error?.field === field ? { kind: error.kind, message: error.message } : null;
+  return error?.field === field
+    ? { kind: error.kind, message: error.message }
+    : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -670,13 +679,19 @@ function InstructionsPart(props: PartProps) {
   // version is named by number only once the count has grown past it, so
   // the hint never names the version before it while the count re-reads.
   const [countBefore, setCountBefore] = useState<number | undefined>(undefined);
+  // The note the last save on this visit carried, said beside "Saved as".
+  const [savedNote, setSavedNote] = useState("");
 
   const save = useCallback(
-    async (value: string) => {
+    async (value: string, note: string) => {
       const before = journey?.versionCount;
-      const ok = await props.saveField("instructions", value || undefined);
+      const ok = await props.saveFields("instructions", {
+        instructions: value || undefined,
+        ...(note !== "" && { versionMessage: note }),
+      });
       if (ok) {
         setCountBefore(before);
+        setSavedNote(note);
         journey?.onChange("instructions");
       }
       return ok;
@@ -723,7 +738,9 @@ function InstructionsPart(props: PartProps) {
             {versionWords}
           </span>{" "}
           <span className="stg:text-muted-foreground">
-            Every save is kept under Versions.
+            {savedNote !== ""
+              ? savedNote
+              : "Every save is kept under Versions."}
           </span>
         </p>
       )}
@@ -1313,7 +1330,8 @@ function HooksPart(props: PartProps) {
   useEffect(() => {
     if (props.startOpen) setOpen({ kind: "form", at: null, initial: NEW_RULE });
   }, [props.startOpen]);
-  const hasRules = storedRules(hooks).length > 0 || props.pluginHooks.length > 0;
+  const hasRules =
+    storedRules(hooks).length > 0 || props.pluginHooks.length > 0;
   const close = () => {
     setOpen(null);
     props.onClose();
@@ -1430,58 +1448,60 @@ function VariablesPart(props: PartProps) {
     >
       {variables.length > 0 && (
         <ul
-            className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")}
-            aria-label="Variables"
-          >
-            {variables.map(({ key, declaration, from }) => (
-              <li
-                key={key}
-                className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
-              >
-                <div className="stg:flex stg:items-start stg:gap-2">
-                  <VariableIcon secret={declaration.isSecret} />
-                  <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
-                    <code className="stg:break-all stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">
-                      {key}
-                    </code>
-                    <span className="stg:text-xs stg:text-muted-foreground">
-                      {declaration.isSecret
-                        ? "Secret, from a vault"
-                        : `Setting${declaration.value !== "" ? ` · ${declaration.value}` : ""}`}
-                      {declaration.optional ? " · optional" : ""}
-                      {from !== undefined ? ` · from ${from}` : ""}
-                    </span>
-                  </div>
+          className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")}
+          aria-label="Variables"
+        >
+          {variables.map(({ key, declaration, from }) => (
+            <li
+              key={key}
+              className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
+            >
+              <div className="stg:flex stg:items-start stg:gap-2">
+                <VariableIcon secret={declaration.isSecret} />
+                <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
+                  <code className="stg:break-all stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">
+                    {key}
+                  </code>
+                  <span className="stg:text-xs stg:text-muted-foreground">
+                    {declaration.isSecret
+                      ? "Secret, from a vault"
+                      : `Setting${declaration.value !== "" ? ` · ${declaration.value}` : ""}`}
+                    {declaration.optional ? " · optional" : ""}
+                    {from !== undefined ? ` · from ${from}` : ""}
+                  </span>
                 </div>
-                <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
-                  {declaration.description !== "" ? (
-                    <span className="stg:text-sm stg:text-muted-foreground">
-                      {declaration.description}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  {open !== null && from === undefined && (
-                    <VariableActs
-                      name={key}
-                      busy={props.isSaving}
-                      onEdit={() =>
-                        setOpen({
-                          was: key,
-                          initial: variableDraftOf(key, declaration),
-                        })
-                      }
-                      onRemove={() => void save(key, null)}
-                    />
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+              </div>
+              <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
+                {declaration.description !== "" ? (
+                  <span className="stg:text-sm stg:text-muted-foreground">
+                    {declaration.description}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {open !== null && from === undefined && (
+                  <VariableActs
+                    name={key}
+                    busy={props.isSaving}
+                    onEdit={() =>
+                      setOpen({
+                        was: key,
+                        initial: variableDraftOf(key, declaration),
+                      })
+                    }
+                    onRemove={() => void save(key, null)}
+                  />
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
       {open !== null ? (
         <>
-          {open.was === null && trouble && <VariableListTrouble trouble={trouble} />}
+          {open.was === null && trouble && (
+            <VariableListTrouble trouble={trouble} />
+          )}
           <VariableForm
             key={open.was ?? "new"}
             org={agent.metadata?.org ?? ""}

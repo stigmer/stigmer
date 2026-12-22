@@ -44,10 +44,22 @@ describe("BriefEditor — CodeMirror can't load", () => {
 
   it("puts the cursor at the start of a revealed line in the plain box", async () => {
     const text = "Intro\n## Rules\nRound.";
-    const view = render(<BriefEditor value={text} onChange={() => undefined} reveal={{ line: 1, turn: 1 }} />);
+    const view = render(
+      <BriefEditor
+        value={text}
+        onChange={() => undefined}
+        reveal={{ line: 1, turn: 1 }}
+      />,
+    );
     await settle();
     const box = view.container.querySelector("textarea")!;
-    view.rerender(<BriefEditor value={text} onChange={() => undefined} reveal={{ line: 1, turn: 2 }} />);
+    view.rerender(
+      <BriefEditor
+        value={text}
+        onChange={() => undefined}
+        reveal={{ line: 1, turn: 2 }}
+      />,
+    );
     expect(box.selectionStart).toBe(text.indexOf("## Rules"));
     expect(lineStart(text, 9)).toBe(text.length);
   });

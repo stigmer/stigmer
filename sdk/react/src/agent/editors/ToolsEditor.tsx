@@ -49,7 +49,9 @@ export interface ServerSource {
   readonly name: string;
   /** The plugin that brings it; absent for one of the agent's own. */
   readonly from?: string;
-  readonly ask: { readonly kind: "agent"; readonly agentId: string } | { readonly kind: "plugin"; readonly pluginId: string };
+  readonly ask:
+    | { readonly kind: "agent"; readonly agentId: string }
+    | { readonly kind: "plugin"; readonly pluginId: string };
 }
 
 /** What one server answered: its actions, or why it didn't. */
@@ -77,7 +79,11 @@ export interface ToolsEditorProps {
 export function serverSources(agent: Agent, parts: AgentParts): ServerSource[] {
   const agentId = agent.metadata?.id ?? "";
   const own = (agent.spec?.mcpServers ?? []).map(
-    (server): ServerSource => ({ segment: server.name, name: server.name, ask: { kind: "agent", agentId } }),
+    (server): ServerSource => ({
+      segment: server.name,
+      name: server.name,
+      ask: { kind: "agent", agentId },
+    }),
   );
   const brought = parts.plugins.flatMap((read) => {
     if (read.state !== "read") return [];
@@ -96,15 +102,28 @@ export function serverSources(agent: Agent, parts: AgentParts): ServerSource[] {
 }
 
 /** The Tools editor. */
-export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onAddRule }: ToolsEditorProps) {
+export function ToolsEditor({
+  agent,
+  parts,
+  busy,
+  trouble,
+  onSave,
+  onCancel,
+  onAddRule,
+}: ToolsEditorProps) {
   const org = agent.metadata?.org ?? "";
   const computer = agentHasComputer(agent.spec);
   const stored = useMemo<ToolLists>(
-    () => ({ tools: agent.spec?.tools ?? [], disallowedTools: agent.spec?.disallowedTools ?? [] }),
+    () => ({
+      tools: agent.spec?.tools ?? [],
+      disallowedTools: agent.spec?.disallowedTools ?? [],
+    }),
     [agent.spec?.tools, agent.spec?.disallowedTools],
   );
   const sources = useMemo(() => serverSources(agent, parts), [agent, parts]);
-  const [answers, setAnswers] = useState<Readonly<Record<string, ServerAnswer>>>({});
+  const [answers, setAnswers] = useState<
+    Readonly<Record<string, ServerAnswer>>
+  >({});
   const [draft, setDraft] = useState<ToolsDraft>(() => readTools(stored, []));
   const newToolId = useId();
 
@@ -117,7 +136,16 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
         setDraft((current) =>
           current.actions[segment] !== undefined
             ? current
-            : { ...current, actions: { ...current.actions, [segment]: readTools(stored, [{ segment, actions }]).actions[segment] ?? {} } },
+            : {
+                ...current,
+                actions: {
+                  ...current.actions,
+                  [segment]:
+                    readTools(stored, [{ segment, actions }]).actions[
+                      segment
+                    ] ?? {},
+                },
+              },
         );
       }
     },
@@ -132,22 +160,47 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
   // An empty "only these" means every tool: with nothing on, there is nothing to save.
   const nothingOn = draft.newTools === "off" && next.tools.length === 0;
 
-  const setBuiltin = (tool: string, on: boolean) => setDraft((d) => ({ ...d, builtin: { ...d.builtin, [tool]: on } }));
+  const setBuiltin = (tool: string, on: boolean) =>
+    setDraft((d) => ({ ...d, builtin: { ...d.builtin, [tool]: on } }));
   const setAction = (segment: string, action: string, on: boolean) =>
-    setDraft((d) => ({ ...d, actions: { ...d.actions, [segment]: { ...d.actions[segment], [action]: on } } }));
-  const setWhole = (segment: string, on: boolean) => setDraft((d) => ({ ...d, wholeServers: { ...d.wholeServers, [segment]: on } }));
+    setDraft((d) => ({
+      ...d,
+      actions: {
+        ...d.actions,
+        [segment]: { ...d.actions[segment], [action]: on },
+      },
+    }));
+  const setWhole = (segment: string, on: boolean) =>
+    setDraft((d) => ({
+      ...d,
+      wholeServers: { ...d.wholeServers, [segment]: on },
+    }));
 
   return (
     <div className="stg:flex stg:flex-col stg:gap-3">
       {sources.map((source) => (
-        <ServerAsk key={source.segment} source={source} org={org} onAnswer={onAnswer} />
+        <ServerAsk
+          key={source.segment}
+          source={source}
+          org={org}
+          onAnswer={onAnswer}
+        />
       ))}
       <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-        Tools are the actions it can take while it works. Turn off what it must never do.
+        Tools are the actions it can take while it works. Turn off what it must
+        never do.
       </p>
       {hasBothLists(stored) && (
-        <Notice tone="plain" headline="This agent was written with two lists: only some tools, and never others." actSize="xs" role="note">
-          <p className="stg:m-0 stg:text-muted-foreground">What you see below is what they add up to. Saving writes it as one list.</p>
+        <Notice
+          tone="plain"
+          headline="This agent was written with two lists: only some tools, and never others."
+          actSize="xs"
+          role="note"
+        >
+          <p className="stg:m-0">
+            What you see below is what they add up to. Saving writes it as one
+            list.
+          </p>
         </Notice>
       )}
       <div className="stg:flex stg:flex-col stg:rounded-lg stg:border stg:border-border">
@@ -157,9 +210,16 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
             {tools.map(([tool, words]) => (
               <ToolRow key={tool} words={words} name={tool}>
                 {tool === "Bash" && !computer ? (
-                  <span className="stg:text-xs stg:text-muted-foreground">Needs a computer</span>
+                  <span className="stg:text-xs stg:text-muted-foreground">
+                    Needs a computer
+                  </span>
                 ) : (
-                  <OnOff label={words} on={draft.builtin[tool] ?? true} onChange={(on) => setBuiltin(tool, on)} disabled={busy} />
+                  <OnOff
+                    label={words}
+                    on={draft.builtin[tool] ?? true}
+                    onChange={(on) => setBuiltin(tool, on)}
+                    disabled={busy}
+                  />
                 )}
               </ToolRow>
             ))}
@@ -175,23 +235,39 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
               const title = (
                 <span className="stg:text-sm stg:font-medium stg:text-foreground">
                   {source.name}
-                  {source.from !== undefined && <span className="stg:text-xs stg:font-normal stg:text-muted-foreground">{` from ${source.from}`}</span>}
+                  {source.from !== undefined && (
+                    <span className="stg:text-xs stg:font-normal stg:text-muted-foreground">{` from ${source.from}`}</span>
+                  )}
                 </span>
               );
               if (tools !== null && acts !== undefined) {
-                const on = tools.filter((tool) => acts[tool.name] ?? true).length;
+                const on = tools.filter(
+                  (tool) => acts[tool.name] ?? true,
+                ).length;
                 return (
-                  <div key={source.segment} role="group" aria-label={source.name}>
+                  <div
+                    key={source.segment}
+                    role="group"
+                    aria-label={source.name}
+                  >
                     <div className="stg:flex stg:flex-col stg:gap-0.5 stg:border-t stg:border-border stg:px-3 stg:py-2">
                       {title}
                       <span className="stg:text-xs stg:text-muted-foreground">{`${on} of ${tools.length} on · as the server lists them`}</span>
                     </div>
                     {tools.map((tool) => (
-                      <ToolRow key={tool.name} words={tool.description} name={tool.name} nested mono>
+                      <ToolRow
+                        key={tool.name}
+                        words={tool.description}
+                        name={tool.name}
+                        nested
+                        mono
+                      >
                         <OnOff
                           label={`${source.name} ${tool.name}`}
                           on={acts[tool.name] ?? true}
-                          onChange={(value) => setAction(source.segment, tool.name, value)}
+                          onChange={(value) =>
+                            setAction(source.segment, tool.name, value)
+                          }
                           disabled={busy}
                         />
                       </ToolRow>
@@ -200,17 +276,25 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
                 );
               }
               return (
-                <div key={source.segment} className="stg:flex stg:flex-col stg:gap-2 stg:border-t stg:border-border stg:px-3 stg:py-2">
+                <div
+                  key={source.segment}
+                  className="stg:flex stg:flex-col stg:gap-2 stg:border-t stg:border-border stg:px-3 stg:py-2"
+                >
                   <div className="stg:flex stg:items-center stg:gap-3">
                     <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
                       {title}
                       <span className="stg:text-xs stg:text-muted-foreground">
-                        {answer?.error ? "Every action, as one switch until it lists them." : "Asking it for its actions…"}
+                        {answer?.error
+                          ? "Every action, as one switch until it lists them."
+                          : "Asking it for its actions…"}
                       </span>
                     </div>
                     <OnOff
                       label={`Every action of ${source.name}`}
-                      on={draft.wholeServers[source.segment] ?? serverOn(stored, source.segment)}
+                      on={
+                        draft.wholeServers[source.segment] ??
+                        serverOn(stored, source.segment)
+                      }
                       onChange={(value) => setWhole(source.segment, value)}
                       disabled={busy}
                     />
@@ -219,10 +303,17 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
                     <Notice
                       tone="failed"
                       headline="Couldn't list its tools."
-                      act={{ label: "Try again", onClick: answer.retry, busy: answer.checking }}
+                      act={{
+                        label: "Try again",
+                        onClick: answer.retry,
+                        busy: answer.checking,
+                      }}
                       actSize="xs"
                     >
-                      <p className="stg:m-0">{serverSentence(answer.error)} Its sign-in and the agent are unchanged.</p>
+                      <p className="stg:m-0">
+                        {serverSentence(answer.error)} Its sign-in and the agent
+                        are unchanged.
+                      </p>
                     </Notice>
                   )}
                 </div>
@@ -232,7 +323,10 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
         )}
       </div>
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <span id={newToolId} className="stg:text-xs stg:font-medium stg:text-foreground">
+        <span
+          id={newToolId}
+          className="stg:text-xs stg:font-medium stg:text-foreground"
+        >
           When it gets a new tool
         </span>
         <ChoiceGroup
@@ -248,14 +342,20 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
           className="stg:self-start"
         />
         <span className="stg:text-xs stg:text-muted-foreground">
-          A new tool comes with a new MCP server or plugin, or when a server adds an action.
+          A new tool comes with a new MCP server or plugin, or when a server
+          adds an action.
         </span>
       </div>
       {onAddRule !== undefined && (
         <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2 stg:border-t stg:border-border stg:pt-3">
           <p className="stg:m-0 stg:min-w-0 stg:flex-1 stg:text-sm">
-            <span className="stg:font-medium stg:text-foreground">Stop one command, or ask a person first?</span>{" "}
-            <span className="stg:text-muted-foreground">Such as git push, while other commands run. A rule under Hooks does that.</span>
+            <span className="stg:font-medium stg:text-foreground">
+              Stop one command, or ask a person first?
+            </span>{" "}
+            <span className="stg:text-muted-foreground">
+              Such as git push, while other commands run. A rule under Hooks
+              does that.
+            </span>
           </p>
           <Button variant="outline" size="xs" onClick={onAddRule}>
             Add a rule
@@ -269,7 +369,11 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
         busy={busy}
         trouble={trouble}
         submitDisabled={nothingOn}
-        note={nothingOn ? "Turn on at least one tool, or let a new tool turn on: a list of nothing means every tool." : undefined}
+        note={
+          nothingOn
+            ? "Turn on at least one tool, or let a new tool turn on: a list of nothing means every tool."
+            : undefined
+        }
       />
     </div>
   );
@@ -278,7 +382,9 @@ export function ToolsEditor({ agent, parts, busy, trouble, onSave, onCancel, onA
 function GroupHeading({ children }: { readonly children: React.ReactNode }) {
   return (
     <div className="stg:border-t stg:border-border stg:bg-muted-subtle stg:px-3 stg:py-1.5 stg:first:border-t-0">
-      <span className="stg:text-xs stg:font-medium stg:text-foreground">{children}</span>
+      <span className="stg:text-xs stg:font-medium stg:text-foreground">
+        {children}
+      </span>
     </div>
   );
 }
@@ -297,17 +403,30 @@ function ToolRow({
   readonly children: React.ReactNode;
 }) {
   return (
-    <div className={cn("stg:flex stg:items-center stg:gap-3 stg:border-t stg:border-border stg:px-3 stg:py-2", nested && "stg:pl-6")}>
+    <div
+      className={cn(
+        "stg:flex stg:items-center stg:gap-3 stg:border-t stg:border-border stg:px-3 stg:py-2",
+        nested && "stg:pl-6",
+      )}
+    >
       <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-0.5">
         {mono ? (
           <>
-            <span className="stg:font-mono stg:text-sm stg:text-foreground">{name}</span>
-            {words !== "" && <span className="stg:text-xs stg:text-muted-foreground">{words}</span>}
+            <span className="stg:font-mono stg:text-sm stg:text-foreground">
+              {name}
+            </span>
+            {words !== "" && (
+              <span className="stg:text-xs stg:text-muted-foreground">
+                {words}
+              </span>
+            )}
           </>
         ) : (
           <>
             <span className="stg:text-sm stg:text-foreground">{words}</span>
-            <span className="stg:font-mono stg:text-xs stg:text-muted-foreground">{name}</span>
+            <span className="stg:font-mono stg:text-xs stg:text-muted-foreground">
+              {name}
+            </span>
           </>
         )}
       </div>
@@ -316,7 +435,17 @@ function ToolRow({
   );
 }
 
-function OnOff({ label, on, onChange, disabled }: { readonly label: string; readonly on: boolean; readonly onChange: (on: boolean) => void; readonly disabled: boolean }) {
+function OnOff({
+  label,
+  on,
+  onChange,
+  disabled,
+}: {
+  readonly label: string;
+  readonly on: boolean;
+  readonly onChange: (on: boolean) => void;
+  readonly disabled: boolean;
+}) {
   return (
     <ChoiceGroup
       aria-label={label}
@@ -343,9 +472,21 @@ function ServerAsk({
   readonly onAnswer: (segment: string, answer: ServerAnswer) => void;
 }) {
   return source.ask.kind === "agent" ? (
-    <AgentServerAsk segment={source.segment} agentId={source.ask.agentId} server={source.name} org={org} onAnswer={onAnswer} />
+    <AgentServerAsk
+      segment={source.segment}
+      agentId={source.ask.agentId}
+      server={source.name}
+      org={org}
+      onAnswer={onAnswer}
+    />
   ) : (
-    <PluginServerAsk segment={source.segment} pluginId={source.ask.pluginId} server={source.name} org={org} onAnswer={onAnswer} />
+    <PluginServerAsk
+      segment={source.segment}
+      pluginId={source.ask.pluginId}
+      server={source.name}
+      org={org}
+      onAnswer={onAnswer}
+    />
   );
 }
 
@@ -356,12 +497,28 @@ interface AskProps {
   readonly onAnswer: (segment: string, answer: ServerAnswer) => void;
 }
 
-function AgentServerAsk({ agentId, ...props }: AskProps & { readonly agentId: string }) {
-  return <Reported {...props} check={useAgentServerTools(agentId, props.server, props.org)} />;
+function AgentServerAsk({
+  agentId,
+  ...props
+}: AskProps & { readonly agentId: string }) {
+  return (
+    <Reported
+      {...props}
+      check={useAgentServerTools(agentId, props.server, props.org)}
+    />
+  );
 }
 
-function PluginServerAsk({ pluginId, ...props }: AskProps & { readonly pluginId: string }) {
-  return <Reported {...props} check={usePluginTools(pluginId, props.server, props.org)} />;
+function PluginServerAsk({
+  pluginId,
+  ...props
+}: AskProps & { readonly pluginId: string }) {
+  return (
+    <Reported
+      {...props}
+      check={usePluginTools(pluginId, props.server, props.org)}
+    />
+  );
 }
 
 /** Starts the check once, and reports each change of its answer. */
@@ -370,7 +527,12 @@ function Reported({
   onAnswer,
   check,
 }: AskProps & {
-  readonly check: { readonly tools: readonly PluginTool[] | null; readonly error: Error | null; readonly isChecking: boolean; readonly check: () => Promise<void> };
+  readonly check: {
+    readonly tools: readonly PluginTool[] | null;
+    readonly error: Error | null;
+    readonly isChecking: boolean;
+    readonly check: () => Promise<void>;
+  };
 }) {
   const { tools, error, isChecking, check: run } = check;
   useEffect(() => {
@@ -378,7 +540,12 @@ function Reported({
     // Asked once, when the editor opens: `run` is the check of this mount.
   }, [run]);
   useEffect(() => {
-    onAnswer(segment, { tools, error, checking: isChecking, retry: () => void run() });
+    onAnswer(segment, {
+      tools,
+      error,
+      checking: isChecking,
+      retry: () => void run(),
+    });
   }, [segment, tools, error, isChecking, run, onAnswer]);
   return null;
 }

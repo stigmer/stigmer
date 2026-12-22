@@ -202,6 +202,16 @@ describe("AgentDetailView environment", () => {
     expect((screen.getByRole("button", { name: "New environment" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("makes a new one in a pop-up titled once, saying the agent gets it", async () => {
+    renderAgent(agentWith({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByText("New environment", { selector: "h1, h2, h3" })).toHaveLength(1);
+    expect(within(dialog).getByText(/Once created, it is chosen for/)).toBeTruthy();
+    expect(within(dialog).getByRole("textbox", { name: "Name" })).toBeTruthy();
+  });
+
   it("on an agent with no computer, says an Environment needs one, holds the save, and gives it one", async () => {
     const agent = agentWith({ computer: Computer.NONE });
     const update = vi.fn(async (resource: Agent, paths: string[]) => {
