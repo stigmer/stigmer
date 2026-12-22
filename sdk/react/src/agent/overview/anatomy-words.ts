@@ -165,9 +165,9 @@ export function emptyPartWords(
     case "run":
       return {
         owner:
-          "The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.",
+          "The conversation's choices: whoever starts one picks the engine and model. Set them here to fix them for every conversation, with a cost cap.",
         add: "Set defaults",
-        reader: "Uses the harness and model each conversation picks.",
+        reader: "Uses the engine and model each conversation picks.",
         foldWord: "run defaults",
       };
     case "vars":

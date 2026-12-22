@@ -807,6 +807,10 @@ Agent SDK. A person picks it beside the model, and the model list follows it.
   harness is built on (the `deepagents` package, the runner's
   `execute-deep-agent` adapter and its `ExecuteDeepAgent` activity) are
   implementation names, not the harness's.
+- **In the console**: a row or picker that names the concept says **Engine**:
+  "Engine: Claude Agent" on an Agent's run defaults, "for each engine" on the
+  Models page. Docs and the CLI keep "harness"; a console screen not yet moved
+  to "Engine" moves when its page is redesigned.
 - **API surface**: `SessionSpec.harness`, enum `Harness` (values: `STIGMER`,
   `CLAUDE`). proto: `session/v1/spec.proto`.
 - **Immutability**: A Session's Harness cannot change after its first run. It
@@ -826,12 +830,12 @@ Agent SDK. A person picks it beside the model, and the model list follows it.
 
 **Bad examples**:
 
-| Context    | Copy                                                    | Problem                                                                                             |
-| ---------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Sales site | "Configure the SessionSpec.harness field."              | API-level detail in a business context.                                                             |
-| Quickstart | "The Claude harness uses a TypeScript Temporal worker." | Internal architecture. The quickstart should say "pick a harness."                                  |
-| Console    | "Execution engine: Native"                              | "Engine" is not the concept's word, and "Native" says nothing; the picker reads "Harness: Stigmer". |
-| Docs       | "Runs on Claude Code"                                   | Anthropic's terms do not permit it; say "Claude Agent".                                             |
+| Context    | Copy                                                    | Problem                                                                               |
+| ---------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Sales site | "Configure the SessionSpec.harness field."              | API-level detail in a business context.                                               |
+| Quickstart | "The Claude harness uses a TypeScript Temporal worker." | Internal architecture. The quickstart should say "pick a harness."                    |
+| Console    | "Execution engine: Native"                              | "Native" says nothing, and "Execution" adds nothing; the row reads "Engine: Stigmer". |
+| Docs       | "Runs on Claude Code"                                   | Anthropic's terms do not permit it; say "Claude Agent".                               |
 
 ---
 

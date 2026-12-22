@@ -143,10 +143,10 @@ function RunDefaultsSummary({ spec }: { readonly spec: AgentSpec | undefined }) 
   return (
     <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-4 stg:gap-y-1.5 stg:text-sm">
       <SummaryRow label="Engine">
-        {engine ? HARNESS_META[engine].label : "None (the conversation's harness)"}
+        {engine ? HARNESS_META[engine].label : "None (the conversation's engine)"}
       </SummaryRow>
       <SummaryRow label="Model">
-        {modelName !== "" ? (model?.displayName ?? modelName) : "None (the harness's default)"}
+        {modelName !== "" ? (model?.displayName ?? modelName) : "None (the engine's default)"}
       </SummaryRow>
       {modelName !== "" && (
         <>
@@ -260,7 +260,7 @@ function RunDefaultsEditor({
   return (
     <div className="stg:flex stg:flex-col stg:gap-3">
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <span className="stg:text-xs stg:font-medium stg:text-foreground">Harness and model</span>
+        <span className="stg:text-xs stg:font-medium stg:text-foreground">Engine and model</span>
         {engine === undefined ? (
           <div>
             <Button
@@ -292,7 +292,7 @@ function RunDefaultsEditor({
               onServiceTierChange={modelName !== "" ? setServiceTier : undefined}
               thinkingMode={thinkingMode}
               onThinkingModeChange={modelName !== "" ? setThinkingMode : undefined}
-              placeholderLabel="Harness default model"
+              placeholderLabel="Engine default model"
               disabled={isSaving}
             />
             {modelName !== "" && (

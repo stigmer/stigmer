@@ -1304,7 +1304,10 @@
         "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Show all": "The owner's ruling, 2026-12-22: the kit's one bound for long text keeps \"Show more\" on every screen; one word for one act.",
+        "word Waiting for your sign-in": "The owner's ruling, 2026-12-22: a server reads the same words wherever it is shown (the sign-in drawing's Not signed in, and why), on the agent page, the plugin page and the composer alike.",
+        "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -2614,7 +2617,10 @@
         "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Show all": "The owner's ruling, 2026-12-22: the kit's one bound for long text keeps \"Show more\" on every screen; one word for one act.",
+        "word Waiting for your sign-in": "The owner's ruling, 2026-12-22: a server reads the same words wherever it is shown (the sign-in drawing's Not signed in, and why), on the agent page, the plugin page and the composer alike.",
+        "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -3924,7 +3930,10 @@
         "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Show all": "The owner's ruling, 2026-12-22: the kit's one bound for long text keeps \"Show more\" on every screen; one word for one act.",
+        "word Waiting for your sign-in": "The owner's ruling, 2026-12-22: a server reads the same words wherever it is shown (the sign-in drawing's Not signed in, and why), on the agent page, the plugin page and the composer alike.",
+        "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -6904,7 +6913,10 @@
         "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Remove": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Show all": "The owner's ruling, 2026-12-22: the kit's one bound for long text keeps \"Show more\" on every screen; one word for one act.",
+        "word Waiting for your sign-in": "The owner's ruling, 2026-12-22: a server reads the same words wherever it is shown (the sign-in drawing's Not signed in, and why), on the agent page, the plugin page and the composer alike.",
+        "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -8373,7 +8385,9 @@
         "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Sign in again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Sign out": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Show all": "The owner's ruling, 2026-12-22: the kit's one bound for long text keeps \"Show more\" on every screen; one word for one act.",
+        "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -9813,7 +9827,9 @@
         "button Sign in": "The drawing shows the loaded agent with its computer off, which no save accepts: its hooks, Environment and Claude harness need one. The scene is an agent a save does accept, with two skills and the warning on month-end-close; the warning, its line under Computer and the empty parts are held."
       },
       "ruled": {
-        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word Show all": "The owner's ruling, 2026-12-22: the kit's one bound for long text keeps \"Show more\" on every screen; one word for one act.",
+        "word Waiting for your sign-in": "The owner's ruling, 2026-12-22: a server reads the same words wherever it is shown (the sign-in drawing's Not signed in, and why), on the agent page, the plugin page and the composer alike."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
