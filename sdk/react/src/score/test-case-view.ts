@@ -1,18 +1,20 @@
 /**
  * Pure view logic for "Make a test case": the name a case gets and what it
- * is called, the agent's own eval, the eval a case is saved to, a refusal
- * said as who may do the act, and an eval run's one case read as tries, a
- * mark per try while it runs, and a verdict with its first reason.
+ * is called, whether a conversation's test may join its agent's cases, a
+ * refusal said as who may do the act, and an eval run's one case read as
+ * tries, a mark per try while it runs, and a verdict with its first reason.
  *
- * The case name mirrors the server's suggestion
- * (`backend/services/stigmer-server/src/domain/eval/case-from-run.ts`,
- * `suggestCaseName`), so the panel names the case it sends and can run
- * exactly that case afterwards; the server checks the name again.
+ * The case name is the server's suggestion, from the one rule every
+ * surface names a case by (`@stigmer/plugin-package`, `suggestCaseName`,
+ * with the run's builder's fallback), so the panel names the case it sends
+ * and can run exactly that case afterwards; the server checks the name
+ * again.
  *
  * Pinned by `__tests__/test-case-view.test.ts`.
  */
 
 import { isPermissionDenied, resolvedSubject, StigmerError } from "@stigmer/client";
+import { suggestCaseName as suggestCaseNameFrom } from "@stigmer/plugin-package";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import {
   EvalRunPhase,
@@ -21,40 +23,17 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/status_pb";
 import { failureReasonOf } from "../eval-run/eval-view.js";
 
-/** The longest case name the server suggests. */
-const MAX_CASE_NAME = 48;
 /** The longest slug a resource holds (`commons/apiresource/metadata.proto`). */
 const MAX_SLUG = 63;
-/** What the agent's own eval appends to the agent's slug. */
-const OWN_EVAL_SUFFIX = "-evals";
-/** The name of a case whose request has no letters or digits. */
+/** The name of a case from a run whose request has no letters or digits, as the server's builder names it. */
 const DEFAULT_CASE_NAME = "case-from-run";
-/** Names a suite's root keeps for itself; a case so named gains "-case". */
-const RESERVED_CASE_NAMES: ReadonlySet<string> = new Set(["mocks", "results"]);
 
 /** The cost limit of a "Run it now", in US dollars. */
 export const RUN_IT_NOW_MAX_COST_USD = 2;
 
-/** A case name from a request, as the server suggests one. */
+/** A case name from a request, as the server's builder suggests one. */
 export function suggestCaseName(request: string): string {
-  const words = request
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .split(" ")
-    .filter((word) => word !== "");
-  let name = "";
-  for (const word of words) {
-    const next = name === "" ? word : `${name}-${word}`;
-    if (next.length > MAX_CASE_NAME) break;
-    name = next;
-  }
-  const suggested =
-    name !== ""
-      ? name
-      : (words[0]?.slice(0, MAX_CASE_NAME) ?? DEFAULT_CASE_NAME);
-  return RESERVED_CASE_NAMES.has(suggested) ? `${suggested}-case` : suggested;
+  return suggestCaseNameFrom(request, DEFAULT_CASE_NAME);
 }
 
 /**
@@ -91,26 +70,33 @@ export function caseNameAttempt(base: string, attempt: number): string {
   return `${base.slice(0, MAX_SLUG - suffix.length).replace(/[-.]+$/, "")}${suffix}`;
 }
 
-/** The agent's own eval, `<agent slug>-evals`, the slug cut so the name fits a slug. */
-export function ownEvalSlug(agentSlug: string): string {
-  const room = MAX_SLUG - OWN_EVAL_SUFFIX.length;
-  const base = agentSlug.slice(0, room).replace(/-+$/, "");
-  return `${base}${OWN_EVAL_SUFFIX}`;
+/**
+ * Why a conversation's test can only be downloaded, never saved to its
+ * agent's cases, in words; `null` when it may be saved. A test joins the
+ * cases of the agent the conversation ran, and only from a conversation in
+ * that agent's own organization: a conversation that ran no agent has none
+ * to join, and a customer organization's conversation with a parent's
+ * shared agent never joins the parent's cases. `agentOrg` is empty while
+ * the agent is read, or when it could not be.
+ */
+export function downloadOnlyReason(
+  agentId: string,
+  runOrg: string,
+  agentOrg: string,
+): string | null {
+  if (agentId === "")
+    return "This conversation ran no agent, so the test has no agent's cases to join. Download it as a folder to keep it.";
+  if (agentOrg !== "" && runOrg !== "" && agentOrg !== runOrg)
+    return "This conversation ran in another organization than the agent's, so the test cannot join the agent's cases. Download it as a folder to keep it.";
+  return null;
 }
 
 /** What a save was refused for, in words that say who may do it. */
-export function saveRefusalText(
-  error: Error,
-  evalSlug: string,
-  makesEval: boolean,
-): string {
-  if (isPermissionDenied(error)) {
-    return makesEval
-      ? "Only people who may create agents in this organization can make an eval."
-      : `Only editors of ${evalSlug} can add to it.`;
-  }
+export function saveRefusalText(error: Error, agentSlug: string): string {
+  if (isPermissionDenied(error))
+    return `Only editors of ${agentSlug} can add tests to it.`;
   if (error instanceof StigmerError && error.code === "already-exists")
-    return `${evalSlug} already holds a case of that name.`;
+    return "This agent's cases already hold one of that name.";
   return `The test could not be saved: ${error.message}`;
 }
 

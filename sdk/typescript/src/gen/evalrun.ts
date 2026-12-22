@@ -9,7 +9,7 @@ import { EvalRunSchema, type EvalRun } from "@stigmer/apis/ai/stigmer/agentic/ev
 import { EvalRunCommandController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/command_pb";
 import { EvalRunIdSchema, ListEvalRunsByAgentRequestSchema, EvalRunListSchema, ListEvalRunsByPluginRequestSchema, type ListEvalRunsByAgentRequest, type EvalRunList, type ListEvalRunsByPluginRequest } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/io_pb";
 import { EvalRunQueryController } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/query_pb";
-import { EvalRunSpecSchema, EvalRunAblation, EvalRunCaseSourceSchema, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
+import { EvalRunSpecSchema, EvalRunAblation, AgentEvalsCaseSourceSchema, EvalRunCaseSourceSchema, EvalRunTargetSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
@@ -129,7 +129,12 @@ export interface EvalRunInput {
 /** SDK input type for EvalRunCaseSource. */
 export interface EvalRunCaseSourceInput {
   plugin?: ResourceRef;
-  eval?: ResourceRef;
+  agentEvals?: AgentEvalsCaseSourceInput;
+}
+
+/** SDK input type for AgentEvalsCaseSource. */
+export interface AgentEvalsCaseSourceInput {
+  version?: string;
 }
 
 /** SDK input type for EvalRunTarget. */
@@ -138,12 +143,18 @@ export interface EvalRunTargetInput {
   modelName?: string;
 }
 
+function buildAgentEvalsCaseSourceProto(input: AgentEvalsCaseSourceInput) {
+  return Object.assign(create(AgentEvalsCaseSourceSchema), stripUndefined({
+    version: input.version,
+  }));
+}
+
 function buildEvalRunCaseSourceProto(input: EvalRunCaseSourceInput) {
   const msg = create(EvalRunCaseSourceSchema);
   if (input.plugin) {
     msg.source = { case: "plugin", value: create(ApiResourceReferenceSchema, { ...input.plugin, kind: 58 }) };
-  } else if (input.eval) {
-    msg.source = { case: "eval", value: create(ApiResourceReferenceSchema, { ...input.eval, kind: 66 }) };
+  } else if (input.agentEvals) {
+    msg.source = { case: "agentEvals", value: buildAgentEvalsCaseSourceProto(input.agentEvals) };
   }
   return msg;
 }

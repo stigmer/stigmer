@@ -111,7 +111,6 @@ export function agentEvalRunWith(
   const evalBlocks = (opts.evals ?? []).map((source, index) => ({
     ...sourceOf(source),
     evalId: `evs_${index + 1}`,
-    evalSlug: source.slug,
     evalDigest: source.digest ?? digestOf(`${index + 1}e5`),
   }));
   const comparedIndex = plugins.findIndex((plugin) => plugin.slug === opts.compared);

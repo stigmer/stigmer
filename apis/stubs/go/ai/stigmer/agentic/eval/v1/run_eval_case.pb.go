@@ -75,9 +75,11 @@ const file_ai_stigmer_agentic_eval_v1_run_eval_case_proto_rawDesc = "" +
 	"\n" +
 	".ai/stigmer/agentic/eval/v1/run_eval_case.proto\x12\x1aai.stigmer.agentic.eval.v1\x1a#ai/stigmer/agentic/eval/v1/io.proto\x1a+ai/stigmer/commons/rpc/method_options.proto\x1a\x1bbuf/validate/validate.proto\"<\n" +
 	"\x1aGetRunEvalCaseArchiveInput\x12\x1e\n" +
-	"\x06run_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05runId2\xa7\x01\n" +
+	"\x06run_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x05runId2\xa0\x02\n" +
 	"\x15RunEvalCaseController\x12\x8d\x01\n" +
-	"\x15getArchiveDownloadUrl\x126.ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput\x1a2.ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl\"\bи\x18\x01ظ\x18\x01B\x8d\x02\n" +
+	"\x15getArchiveDownloadUrl\x126.ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput\x1a2.ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl\"\bи\x18\x01ظ\x18\x01\x12w\n" +
+	"\n" +
+	"getArchive\x126.ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput\x1a'.ai.stigmer.agentic.eval.v1.EvalArchive\"\bи\x18\x01ظ\x18\x01B\x8d\x02\n" +
 	"\x1ecom.ai.stigmer.agentic.eval.v1B\x10RunEvalCaseProtoP\x01ZJgithub.com/stigmer/stigmer/apis/stubs/go/ai/stigmer/agentic/eval/v1;evalv1\xa2\x02\x04ASAE\xaa\x02\x1aAi.Stigmer.Agentic.Eval.V1\xca\x02\x1bAi\\Stigmer\\Agentic\\Eval_\\V1\xe2\x02'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBMetadata\xea\x02\x1eAi::Stigmer::Agentic::Eval::V1b\x06proto3"
 
 var (
@@ -96,12 +98,15 @@ var file_ai_stigmer_agentic_eval_v1_run_eval_case_proto_msgTypes = make([]protoi
 var file_ai_stigmer_agentic_eval_v1_run_eval_case_proto_goTypes = []any{
 	(*GetRunEvalCaseArchiveInput)(nil), // 0: ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput
 	(*EvalArchiveDownloadUrl)(nil),     // 1: ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
+	(*EvalArchive)(nil),                // 2: ai.stigmer.agentic.eval.v1.EvalArchive
 }
 var file_ai_stigmer_agentic_eval_v1_run_eval_case_proto_depIdxs = []int32{
 	0, // 0: ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchiveDownloadUrl:input_type -> ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput
-	1, // 1: ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchiveDownloadUrl:output_type -> ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	0, // 1: ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchive:input_type -> ai.stigmer.agentic.eval.v1.GetRunEvalCaseArchiveInput
+	1, // 2: ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchiveDownloadUrl:output_type -> ai.stigmer.agentic.eval.v1.EvalArchiveDownloadUrl
+	2, // 3: ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchive:output_type -> ai.stigmer.agentic.eval.v1.EvalArchive
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

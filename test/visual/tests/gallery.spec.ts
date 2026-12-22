@@ -22,8 +22,8 @@ import { draw } from "./draw.ts";
 
 /** The rules each scene fails today, in each mode, against the issue that tracks each. */
 const KNOWN_VIOLATIONS: Readonly<Partial<Record<`${SceneId} ${Mode}`, readonly KnownViolation[]>>> = {
-  "library-agents-apply-yaml light": [{ rule: "aria-input-field-name", issue: "stigmer#3196" }],
-  "library-agents-apply-yaml dark": [{ rule: "aria-input-field-name", issue: "stigmer#3196" }],
+  "agent-new-file light": [{ rule: "aria-input-field-name", issue: "stigmer#3196" }],
+  "agent-new-file dark": [{ rule: "aria-input-field-name", issue: "stigmer#3196" }],
 };
 
 const SCREENSHOTS = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
@@ -54,8 +54,8 @@ test("agent-profile-variance-reporter-evals-first keeps the command's slug whole
   if (scene === undefined) throw new Error("Missing first-eval scene");
   await draw(page, scene, "light", WIDTHS.narrow);
 
-  const slug = "variance-reporter-evals";
-  const command = `stigmer push eval evals --name ${slug}`;
+  const slug = "variance-reporter";
+  const command = `stigmer push eval evals --agent ${slug}`;
   const code = page.locator("code").filter({ hasText: command });
   await expect(code).toBeVisible();
   expect(await code.textContent()).toBe(command);

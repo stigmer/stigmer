@@ -23,14 +23,17 @@ import { readMarketplaceTree } from "../read.js";
 import { parseInstallRef } from "../ref.js";
 
 let root: string;
+let tempDir: string;
 
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "stigmer-marketplace-install-"));
+  tempDir = mkdtempSync(join(tmpdir(), "stigmer-marketplace-temp-"));
   writeCursorMarketplace(root);
 });
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
+  rmSync(tempDir, { recursive: true, force: true });
 });
 
 describe("prepareEntry", () => {
@@ -227,6 +230,7 @@ describe("locateEntry", () => {
     await expect(
       locateEntry(parseInstallRef("warmer"), listing(local, remote), {
         fetchImpl: servingZipOf(remoteFiles),
+        tempDir,
       }),
     ).rejects.toThrow(
       /offered by more than one marketplace: acme-plugins, remote\n\nName the one you mean: acme-plugins\/warmer or remote\/warmer/,
@@ -277,6 +281,7 @@ describe("locateEntry", () => {
             plugins: [{ name: "ghost", source: "./ghost" }],
           }),
         }),
+        tempDir,
       }),
     ).rejects.toThrow(/no configured marketplace offers a plugin named 'ghost'/);
     expect(countTempTrees()).toBe(before);
@@ -302,7 +307,7 @@ describe("locateEntry", () => {
 
 /** The temp trees `openMarketplace` creates (`stigmer-marketplace-` plus mkdtemp's suffix and nothing else). */
 function countTempTrees(): number {
-  return readdirSync(tmpdir()).filter((name) =>
+  return readdirSync(tempDir).filter((name) =>
     /^stigmer-marketplace-[A-Za-z0-9]+$/.test(name),
   ).length;
 }

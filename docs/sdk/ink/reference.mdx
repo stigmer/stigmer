@@ -189,7 +189,7 @@ Esc goes back.
 
 <TypeTable
   type={{
-    isActive: { type: "boolean", description: "Whether this prompt owns the keyboard. Defaults to `true`. When `false` the prompt renders inert (no `useInput`, no selection cursor, options dimmed) so exactly one decision surface is interactive at a time.  This is the terminal's single-active-decision-surface rule: stdin is delivered to *every* mounted `useInput`, so several live `ApprovalPrompt`s would each consume the same keystroke and settle at once. The caller (MessageThread) marks only the first waiting tool use active; the file-review prompt in turn yields to any waiting one (`FileReviewPrompt.isActive = asks.length === 0` in `SessionView`), so the order is: first ask → else the file-review prompt." },
+    isActive: { type: "boolean", description: "Whether this prompt owns the keyboard. Defaults to `true`. When `false` the prompt renders inert (no `useInput`, no selection cursor, options dimmed) so exactly one decision surface is interactive at a time.  This is the terminal's single-active-decision-surface rule: stdin is delivered to *every* mounted `useInput`, so several live `ApprovalPrompt`s would each consume the same keystroke and settle at once. MessageThread activates only the first waiting tool use. In `SessionView`, pending approvals take priority over file review. Once they are resolved, press Ctrl+F to focus an offered review." },
     isSubmitting: { type: "boolean", description: "Disables input while an answer is in flight." },
     onAnswer: { type: "(answer: ToolUseAnswer, denyMessage?: string) => void", description: "Called with the person's answer (and, for a deny, the reason they typed, if any).", required: true },
     toolUse: { type: "ToolUse", description: "The tool use that waits; its `ask` says why and carries the sanitized preview.", required: true },
@@ -290,9 +290,14 @@ whole-set keep unless every file is complete. Decisions carry the same
 digests (the set's aggregate digest / the file's digest) and the
 acknowledgement semantics as the web.
 
-Keyboard: `a` approve/keep all · `r` reject all · `f` per-file mode; in
-per-file mode ↑/↓ move, `k` keep, `d` discard, `esc` back. Input is gated by
-`isActive` so only one decision surface owns the keyboard at a time.
+When active, press `a` to approve or keep all, `r` to reject all or `f` to
+review individual files. Use ↑/↓ to move, `k` to keep and `d` to discard.
+In a standalone prompt, Esc returns to the bulk options.
+
+In `SessionView`, press Ctrl+F to focus an offered review. Esc or Ctrl+C
+returns to the draft from either view. A bulk decision returns to the
+draft immediately. A single-file decision moves to the next undecided
+file. Once the set is complete, focus returns to the draft.
 
 **Props** — `FileReviewPromptProps`
 
@@ -302,8 +307,9 @@ per-file mode ↑/↓ move, `k` keep, `d` discard, `esc` back. Input is gated by
     decisionErrors: { type: "ReadonlyMap<string, Error>", description: "Per-decision failures, keyed via `fileDecisionKey`." },
     fileReviewSet: { type: "FileReviewSet", description: "The set with files still undecided this prompt decides (`Turn.fileReview`).", required: true },
     finalizing: { type: "boolean", description: "Show the pending filenames and errors without controls in the final transcript." },
-    isActive: { type: "boolean", description: "Whether this prompt owns the keyboard. False renders a read-only view (no `useInput`) so exactly one decision surface is interactive at a time. Defaults to `true`." },
+    isActive: { type: "boolean", description: "Whether this prompt owns the keyboard. Defaults to `true`. When `false`, the prompt ignores input and hides the options and per-file view. The summary, submission status and errors remain visible. The host supplies any hint explaining why review is unavailable, such as a pending approval." },
     onSubmit: { type: "(changeSetId: string, action: FileReviewAction, options: ReviewFileChangesOptions) => void", description: "Submit a decision for this set (or one file within it), bound to the session by the caller (`useSessionConversation().reviewFileChanges`).", required: true },
+    perFileEscapeHint: { type: "string", description: "Text after `[esc]` in the per-file list. Defaults to \"back to options\". Override it when the host handles Esc. This changes only the hint." },
     submittingDecisionKeys: { type: "ReadonlySet<string>", description: "Keys (via `fileDecisionKey`) currently being submitted — drives busy state." },
   }}
 />
@@ -349,7 +355,7 @@ Up and Down recall earlier messages; Ctrl+C clears a draft.
     hint: { type: "string", description: "The hint line under the composer, in place of the default." },
     isSubmitting: { type: "boolean", description: "Shows a \"sending\" indicator; the draft stays." },
     mode: { type: "\"agent\" | \"plan\"", description: "Current interaction mode. Shown in the default hint line." },
-    onDraftChange: { type: "(hasDraft: boolean) => void", description: "Told whether the composer holds a draft, so Ctrl+C on an empty one can mean leave." },
+    onDraftChange: { type: "(hasDraft: boolean) => void", description: "Reports whether the composer has a draft or an open history search that consumes Ctrl+C." },
     onSubmit: { type: "(message: string, attach?: CompletionAttachment) => void", description: "Called with the message the person sends, and what its completions attach.", required: true },
     placeholder: { type: "string", description: "Placeholder text. Default: \"Reply...\"" },
   }}

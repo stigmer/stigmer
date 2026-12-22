@@ -10,6 +10,7 @@
 // the server allows: the owner every act and the inline edits, the reader
 // Start session, the copies and the exports, on a read-only page.
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { ChannelQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/query_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
@@ -118,9 +119,9 @@ export interface AgentPage {
   readonly takesVisibility?: boolean;
 }
 
-/** What the Evals tab's Run evals form offers: the organization's evals and plugins; and the agent's eval runs, none unless a scene names them. */
+/** What the Evals tab's Run evals form offers: the agent's own evals (`null` when it has none) and the organization's plugins; and the agent's eval runs, none unless a scene names them. */
 export interface AgentEvals {
-  readonly evals: readonly Eval[];
+  readonly evals: Eval | null;
   readonly plugins: readonly Plugin[];
   readonly evalRuns?: readonly EvalRun[];
 }
@@ -188,7 +189,17 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       });
     }
     if (evals !== undefined) {
-      router.service(EvalQueryController, { list: () => ({ entries: [...evals.evals], nextPageToken: "" }) });
+      router.service(EvalQueryController, {
+        getByAgent: () => {
+          // As the server refuses it: the reason tells an agent with no evals from one that is gone.
+          if (evals.evals === null) {
+            throw new ConnectError("the agent has no evals yet", Code.NotFound, undefined, [
+              { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "AGENT_HAS_NO_EVALS" } },
+            ]);
+          }
+          return evals.evals;
+        },
+      });
       router.service(PluginQueryController, { list: () => ({ entries: [...evals.plugins], nextPageToken: "" }) });
       if (quality === undefined) {
         const evalRuns = evals.evalRuns ?? [];
@@ -263,9 +274,11 @@ const LONG_INSTRUCTIONS = Array.from({ length: 30 }, (_, i) =>
  * it doesn't apply, and no subagent (one with a computer couldn't be
  * listed). `refused` is the owner turning the computer off on an agent
  * whose save the server refuses: the switch springs back on, the server's
- * sentence under it.
+ * sentence under it. `reread` is the same switch saved, then the page's read
+ * of the saved agent failing: the page keeps the agent it held and says so
+ * under its header.
  */
-export function agentComputerScene(state: "off" | "refused"): Drawing {
+export function agentComputerScene(state: "off" | "refused" | "reread"): Drawing {
   const agent = clone(AgentSchema, LEDGER_AGENT);
   agent.spec!.subagents = [];
   agent.spec!.harness = Harness.STIGMER;
@@ -277,6 +290,25 @@ export function agentComputerScene(state: "off" | "refused"): Drawing {
     inOrganization: true,
     routes: (router) => {
       routes(router);
+      if (state === "reread") {
+        let reads = 0;
+        router.service(AgentQueryController, {
+          getByReference: () => {
+            reads += 1;
+            if (reads > 1) throw new ConnectError("the agent store did not answer", Code.Unavailable);
+            return agent;
+          },
+          get: () => agent,
+          listVersions: () => LEDGER_AGENT_VERSIONS,
+        });
+        router.service(AgentCommandController, {
+          update: (input) => {
+            if (input.resource === undefined) throw new ConnectError("no agent to save", Code.InvalidArgument);
+            return input.resource;
+          },
+        });
+        return;
+      }
       router.service(AgentCommandController, {
         update: () => {
           throw new ConnectError(

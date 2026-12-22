@@ -3,8 +3,8 @@ import { createTestAgent, type TestAgentResult } from "../../fixtures/seed-helpe
 
 /**
  * The agent library pages its list by token: a page holds 20 agents,
- * newest first, "Next page" follows the server's token to the older ones
- * and "Previous page" returns, and the pager says which page is shown
+ * newest first, "Next" follows the server's token to the older ones
+ * and "Previous" returns, and the pager says which page is shown
  * with no total ("Page 2", never "of N" or a result count). The case
  * seeds 21 agents into an organization of its own (`freshOrg`), so the
  * second page holds exactly the first one seeded.
@@ -37,16 +37,16 @@ test.describe("Library paging: agents", () => {
       await expect(page.getByText(/\d+ results?$/)).toHaveCount(0);
       await expect(cards.filter({ hasText: oldest.slug })).toHaveCount(0);
 
-      await page.getByRole("button", { name: "Next page" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(cards).toHaveCount(1, { timeout: 15_000 });
       await expect(cards).toContainText(oldest.slug);
       await expect(page.getByText("Page 2", { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
 
-      await page.getByRole("button", { name: "Previous page" }).click();
+      await page.getByRole("button", { name: "Previous", exact: true }).click();
       await expect(cards).toHaveCount(20, { timeout: 15_000 });
       await expect(page.getByText("Page 1", { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Previous page" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Previous", exact: true })).toBeDisabled();
     } finally {
       await Promise.all(seeded.map((agent) => agent.cleanup()));
     }

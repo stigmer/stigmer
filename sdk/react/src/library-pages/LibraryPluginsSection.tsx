@@ -183,7 +183,7 @@ export function LibraryPluginsSection({
         renderRow={(item) => (
           <LibraryRow
             icon={<Blocks />}
-            name={libraryNameLink({ kind: "plugins", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, renderLink)}
+            name={libraryNameLink({ kind: "plugins", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}

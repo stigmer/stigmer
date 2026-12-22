@@ -52,6 +52,16 @@ const FORKS_ONLY = [
 const COVERAGE_FLAGS = new Set(["--coverage", "--coverage=true", "--coverage.enabled", "--coverage.enabled=true"]);
 const COVERAGE_RUN = process.argv.some((arg) => COVERAGE_FLAGS.has(arg));
 
+/**
+ * The reader every test writes for: American English, on every machine. The
+ * kit writes a date in the reader's own locale (`src/internal/format-date.ts`),
+ * so an expected "Mar 1, 2027" holds only when the reader is fixed, and a
+ * developer whose machine reads en-AU would otherwise see "1 Mar 2027". The
+ * worker processes take their default locale from this environment when they
+ * start; a test about another reader stands in for it (`format-date.test.ts`).
+ */
+process.env.LC_ALL = "en_US.UTF-8";
+
 export default defineConfig({
   test: {
     // Measured only when a run asks for it (`--coverage.enabled`), so a

@@ -99,3 +99,85 @@ class AuthInterceptor(
             _with_auth_metadata(client_call_details, self._bearer()),
             request,
         )
+
+
+_NO_CREDENTIAL_HINT = (
+    "This client has no credential: pass api_key= with an API key (keys start"
+    ' stk_, for example os.environ["STIGMER_API_KEY"]), or get_access_token=.'
+)
+
+
+class _NoCredentialError(grpc.RpcError):
+    """An unauthenticated refusal whose ``details()`` also says how to fix it.
+
+    Everything else (code, trailing metadata) is the original error's.
+    """
+
+    def __init__(self, err: Any) -> None:
+        message = err.details()
+        super().__init__(
+            f"{message}. {_NO_CREDENTIAL_HINT}" if message else _NO_CREDENTIAL_HINT
+        )
+        self._err = err
+
+    def details(self) -> str:
+        return str(self)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._err, name)
+
+
+class _NoCredentialCall:
+    """A call that adds the hint where its refusal is raised.
+
+    A single call raises from ``result()``, a stream from its first read.
+    Everything else is the original call's.
+    """
+
+    def __init__(self, call: Any) -> None:
+        self._call = call
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._call, name)
+
+    def _hinted(self, read: Callable[[], Any]) -> Any:
+        try:
+            return read()
+        except grpc.RpcError as err:
+            if err.code() is grpc.StatusCode.UNAUTHENTICATED:
+                raise _NoCredentialError(err) from err
+            raise
+
+    def result(self, timeout: float | None = None) -> Any:
+        return self._hinted(lambda: self._call.result(timeout))
+
+    def __iter__(self) -> _NoCredentialCall:
+        return self
+
+    def __next__(self) -> Any:
+        return self._hinted(lambda: next(self._call))
+
+
+class NoCredentialInterceptor(
+    grpc.UnaryUnaryClientInterceptor,  # type: ignore[misc]
+    grpc.UnaryStreamClientInterceptor,  # type: ignore[misc]
+):
+    """Says how to pass a credential when a client without one is refused.
+
+    A call that carries its own ``authorization`` metadata is left alone: it
+    has a credential, so the hint would point away from the real cause.
+    """
+
+    def _intercept(
+        self,
+        continuation: Any,
+        client_call_details: grpc.ClientCallDetails,
+        request: Any,
+    ) -> Any:
+        call = continuation(client_call_details, request)
+        if any(key == "authorization" for key, _ in client_call_details.metadata or ()):
+            return call
+        return _NoCredentialCall(call)
+
+    intercept_unary_unary = _intercept
+    intercept_unary_stream = _intercept

@@ -10,6 +10,7 @@ import { userEvent } from "@vitest/browser/context";
 import { afterEach, expect, it } from "vitest";
 import { StigmerProvider } from "../../provider.js";
 import { EvalRunsTab } from "../EvalRunsTab.js";
+import { agentHasNoEvals } from "../../eval/__tests__/no-evals.js";
 
 afterEach(cleanup);
 
@@ -22,7 +23,11 @@ it("lets the keyboard scroll the first-eval command for a long slug at 390 px", 
   const client = {
     baseUrl: "https://example.test",
     getAuthCredential: async () => null,
-    eval: { list: emptyPage },
+    eval: {
+      getByAgent: async () => {
+        throw agentHasNoEvals();
+      },
+    },
     evalrun: { listByAgent: emptyPage },
     agent: { listVersions: emptyPage },
     grant: { checkMyPermission: async () => ({ isAuthorized: false }) },
@@ -36,7 +41,7 @@ it("lets the keyboard scroll the first-eval command for a long slug at 390 px", 
     </div>,
   );
 
-  const command = `stigmer push eval evals --name ${slug}-evals`;
+  const command = `stigmer push eval evals --agent ${slug}`;
   const code = await screen.findByText((_, element) => element?.textContent === command, { selector: "code" });
   expect(code.scrollWidth).toBeGreaterThan(code.clientWidth);
   expect(code.scrollLeft).toBe(0);

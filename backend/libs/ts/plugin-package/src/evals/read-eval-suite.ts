@@ -90,6 +90,7 @@ import {
   unknownKeys,
   wrong,
 } from "./fields.js";
+import { RESERVED_CASE_NAMES } from "./case-name.js";
 import { DEFAULT_EVAL_DIR, type EvalDirResolution, resolveEvalDir } from "./eval-dir.js";
 import { readGrader } from "./graders.js";
 import { type MockServerRule, readCaseMocks } from "./mocks.js";
@@ -349,7 +350,7 @@ function findCaseDirs(index: PluginFileIndex, root: string, findings: EvalSuiteF
   const found: string[] = [];
   const visit = (dir: string, depth: number): void => {
     for (const child of index.childDirectories(dir)) {
-      if (depth === 0 && (child === "results" || child === "mocks")) continue;
+      if (depth === 0 && RESERVED_CASE_NAMES.has(child)) continue;
       const path = joinPath(dir, child);
       if (index.has(`${path}/${PROMPT_FILE}`) || index.has(`${path}/${CASE_FILE}`)) found.push(path);
       else if (depth + 1 < EVAL_MAX_CASE_DEPTH) visit(path, depth + 1);

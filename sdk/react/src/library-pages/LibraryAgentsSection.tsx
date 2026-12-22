@@ -1,27 +1,31 @@
 "use client";
 
 // The Library's Agents list: the organization's agents as rows, newest first
-// until a search, with Apply YAML and New agent in the header. Create
-// agent shows only to someone the server lets create one (admins, and
-// members while the organization lets members create agents). A row opens
+// until a search, with New agent in the header. New agent shows only to
+// someone the server lets create one (admins, and members while the
+// organization lets members create agents). YAML is applied from the
+// Library home and New agent's "Have it as a file?", and an agent's own is
+// edited on its page. A row opens
 // the agent; its acts copy its reference and, only on the server's yes for
-// that agent, delete it after a confirmation in the agent page's words.
+// that agent, delete it after a confirmation in the agent page's words. A
+// delete refused because other agents list it as a subagent names each of
+// them with a link (agentStillInUse.tsx), reading their names once, only
+// after that refusal.
 
-import { useCallback, useMemo, useState } from "react";
-import { Bot, Plus, Upload } from "lucide-react";
+import { useCallback, useMemo, useRef } from "react";
+import { Bot, Plus } from "lucide-react";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
 import { createLibraryListFn, useStigmer } from "@stigmer/react-core";
-import { IconButton } from "../button/IconButton.js";
 import { LinkButton } from "../button/LinkButton.js";
-import { ApplyManifestDialog } from "../manifest/ApplyManifestDialog.js";
 import { ResourceWorkbench } from "../resource-workbench/components/ResourceWorkbench.js";
-import { useActiveOrgId } from "../organization/OrgProvider.js";
+import { useActiveOrgId, useOptionalOrg } from "../organization/OrgProvider.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { useCanCreateAgent } from "../agent/useCanCreateAgent.js";
 import { useConfirmAction } from "../resource-detail/useConfirmAction.js";
 import { ConfirmDialog } from "../resource-detail/ConfirmDialog.js";
 import { AGENT_DELETE_DESCRIPTION } from "./agentDeleteDescription.js";
+import { agentStillInUse, stillListedBy, type ListingAgent } from "./agentStillInUse.js";
 import { toast } from "../feedback/toast.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
 import {
@@ -41,9 +45,15 @@ export interface LibraryAgentsSectionProps extends LibrarySectionNavigation {
   readonly createHref?: string;
 }
 
+/** A search that matches no agent, in the drawn words. */
+const NO_MATCH = {
+  title: (query: string) => `No agent matches \u201c${query}\u201d.`,
+  description: "Search looks in names and in what each agent does. Check the spelling, or see them all.",
+};
+
 /**
- * The Library's Agents page: the active organization's agents as rows, with
- * Apply YAML and, for someone the server lets create one, New agent.
+ * The Library's Agents page: the active organization's agents as rows,
+ * newest first, with New agent for someone the server lets create one.
  *
  * @example
  * ```tsx
@@ -54,12 +64,18 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
   const org = useActiveOrgId();
   const { allowed: canCreateAgent } = useCanCreateAgent(org || null);
   const slugForOrg = useOrgSlugForId();
+  const orgName = useOptionalOrg()?.activeOrg?.metadata?.name || slugForOrg(org ?? "");
   const stigmer = useStigmer();
   const { confirmState, confirm, handleConfirm, handleCancel } = useConfirmAction();
-  const [importOpen, setImportOpen] = useState(false);
   const [refetchToken, refreshList] = useRefetchToken();
 
   const open = useCallback((item: SearchResult) => onOpen({ kind: "agents", org: item.org, slug: item.slug }), [onOpen]);
+  // The names of the agents a refused delete names, read once after the refusal.
+  const listers = useRef<readonly ListingAgent[]>([]);
+  const agentHref = useCallback(
+    (agent: ListingAgent) => `${LIBRARY_HREFS.agents}/${encodeURIComponent(slugForOrg(agent.org))}/${encodeURIComponent(agent.slug)}`,
+    [slugForOrg],
+  );
 
   const handleDeleteItem = useCallback(
     async (item: SearchResult) => {
@@ -71,15 +87,35 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         confirmLabel: "Delete",
         variant: "destructive",
         action: async () => {
-          await stigmer.agent.delete(item.id);
+          try {
+            await stigmer.agent.delete(item.id);
+          } catch (error) {
+            const named = stillListedBy(error);
+            if (named !== null) {
+              // Each agent by its name where it can be read; by its slug where it can't.
+              listers.current = await Promise.all(
+                named.map(async (agent) => {
+                  try {
+                    const found = await stigmer.agent.getByReference({ org: agent.org, slug: agent.slug });
+                    return { ...agent, name: found.metadata?.name };
+                  } catch {
+                    return agent;
+                  }
+                }),
+              );
+            }
+            throw error;
+          }
         },
         failureTitle: `Couldn't delete ${name}.`,
+        refusal: (error) =>
+          stillListedBy(error) === null ? null : agentStillInUse(name, listers.current, agentHref, renderLink),
       });
       if (!deleted) return;
       toast.success(`${name} deleted`);
       refreshList();
     },
-    [confirm, stigmer, refreshList],
+    [confirm, stigmer, refreshList, agentHref, renderLink],
   );
 
   // The organization's agents, newest first, while the search box is
@@ -96,17 +132,7 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
     <LibrarySectionFrame
       title="Agents"
       description="Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach."
-      actions={
-        <>
-          <IconButton
-            variant="outline"
-            label="Apply YAML"
-            icon={<Upload className="stg:size-3.5" aria-hidden="true" />}
-            onClick={() => setImportOpen(true)}
-          />
-          {canCreateAgent && createAgent}
-        </>
-      }
+      actions={canCreateAgent ? createAgent : undefined}
     >
       <ResourceWorkbench
         refetchToken={refetchToken}
@@ -116,20 +142,22 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         defaultViewMode="list"
         viewModes={["list"]}
         itemsLabel="agents"
+        orderLabel="Newest first"
+        noMatch={NO_MATCH}
         searchPlaceholder="Search agents"
         emptyIcon={<Bot className="stg:size-10" aria-hidden="true" />}
         emptyTitle="No agents yet"
         emptyDescription={
           canCreateAgent
-            ? "Create an agent to hand off a job: write what it should do, and it runs in its own sandbox."
-            : `Admins of ${slugForOrg(org ?? "")} create agents here. Once one does, you can start a session with it.`
+            ? "Write what it should do, and it starts working. It can talk, read files and use online tools; give it a computer later if it needs to run commands."
+            : `Admins of ${orgName} make agents. Once one does, it shows here and you can start a session with it.`
         }
         emptyAction={canCreateAgent ? createAgent : undefined}
         onItemClick={open}
         renderRow={(item) => (
           <LibraryRow
             icon={<Bot />}
-            name={libraryNameLink({ kind: "agents", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, renderLink)}
+            name={libraryNameLink({ kind: "agents", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}
@@ -145,8 +173,6 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         )}
         aria-label="Agent workbench"
       />
-
-      <ApplyManifestDialog open={importOpen} onOpenChange={setImportOpen} org={org ?? ""} onApplied={refreshList} />
 
       <ConfirmDialog state={confirmState} onConfirm={handleConfirm} onCancel={handleCancel} />
     </LibrarySectionFrame>

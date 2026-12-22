@@ -61,8 +61,12 @@ tester.run("require-loading-region", rule, {
     { code: '<div hidden aria-busy="true" aria-label="Loading" />' },
     { code: '<div aria-hidden="true" aria-busy="true" aria-label="Loading" />' },
     { code: '<div aria-hidden={true} aria-busy="true" aria-label="Loading" />' },
+    // Leave a computed hidden value to the browser audit.
+    { code: '<div hidden={!loading} aria-busy="true" aria-label="Loading" />' },
     // A label React does not render.
     { code: '<div aria-busy="true" aria-label={null} />' },
+    { code: '<div aria-busy="true" aria-label={undefined} />' },
+    { code: '<div aria-busy="true" aria-labelledby={undefined} />' },
     // Elements whose verdict depends on context, and elements axe skips.
     ...Object.keys(markup.elementsLeftToAxe).map((tag) => ({ code: busy(tag) })),
     ...Object.keys(markup.elementsAxeSkips).map((tag) => ({ code: busy(tag) })),
@@ -76,12 +80,16 @@ tester.run("require-loading-region", rule, {
     { code: busy("div", ""), errors: reported },
     { code: busy("span", "  "), errors: reported },
     { code: '<div role={""} aria-busy="true" aria-label="Loading" />', errors: reported },
-    // No role rendered: React drops a null or boolean role.
+    // No role rendered: React drops a null, undefined or boolean role.
     { code: '<div role={null} aria-busy="true" aria-label="Loading" />', errors: reported },
+    { code: '<div role={undefined} aria-busy="true" aria-label="Loading" />', errors: reported },
     { code: '<div role={false} aria-busy="true" aria-label="Loading" />', errors: reported },
     { code: '<div role={true} aria-busy="true" aria-label="Loading" />', errors: reported },
     // Not hidden: a hidden React drops, or aria-hidden false.
     { code: '<div hidden={false} aria-busy="true" aria-label="Loading" />', errors: reported },
+    { code: '<div hidden="" aria-busy="true" aria-label="Loading" />', errors: reported },
+    { code: '<div hidden={0} aria-busy="true" aria-label="Loading" />', errors: reported },
+    { code: '<div hidden={undefined} aria-busy="true" aria-label="Loading" />', errors: reported },
     { code: '<div aria-hidden="false" aria-busy="true" aria-label="Loading" />', errors: reported },
     { code: '<div aria-busy="true" aria-label={null} aria-labelledby="loading-title" />', errors: reported },
     // The console's reserved role, written exactly, on any element.

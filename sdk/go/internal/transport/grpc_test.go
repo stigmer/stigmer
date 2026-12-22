@@ -12,7 +12,9 @@ import (
 
 	skillv1 "go.stigmer.ai/sdk/proto/ai/stigmer/agentic/skill/v1"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 )
 
@@ -174,5 +176,61 @@ func TestStreamAuthInterceptor_SendsTheBearerOnAStream(t *testing.T) {
 	}
 	if want := []string{"Bearer tok"}; !slices.Equal(sent, want) {
 		t.Errorf("sent = %v, want %v", sent, want)
+	}
+}
+
+// TestDial_NoCredentialHintOnUnauthenticated: a client with no credential
+// whose call is refused as unauthenticated gets the fix appended to the
+// server's message, on a single call and on a stream, with the code intact;
+// a client with a credential, or another code, gets the message unchanged.
+func TestDial_NoCredentialHintOnUnauthenticated(t *testing.T) {
+	const serverMsg = "authentication token missing"
+	for name, tc := range map[string]struct {
+		cfg      Config
+		code     codes.Code
+		wantHint bool
+	}{
+		"no credential":        {Config{}, codes.Unauthenticated, true},
+		"with token":           {Config{BearerToken: "tok"}, codes.Unauthenticated, false},
+		"no credential, other": {Config{}, codes.PermissionDenied, false},
+	} {
+		lis := bufconn.Listen(1024 * 1024)
+		server := grpc.NewServer(grpc.UnknownServiceHandler(func(any, grpc.ServerStream) error {
+			return status.Error(tc.code, serverMsg)
+		}))
+		go func() { _ = server.Serve(lis) }()
+		t.Cleanup(server.Stop)
+
+		tc.cfg.Target = "passthrough:///bufnet"
+		tc.cfg.Insecure = true
+		tc.cfg.DialOptions = []grpc.DialOption{grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			return lis.DialContext(ctx)
+		})}
+		conn, err := Dial(tc.cfg)
+		if err != nil {
+			t.Fatalf("%s: Dial: %v", name, err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+
+		want := serverMsg
+		if tc.wantHint {
+			want += `. This client has no credential: pass stigmer.WithAPIKey with an API key (keys start stk_, for example os.Getenv("STIGMER_API_KEY")), or stigmer.WithToken.`
+		}
+		check := func(kind string, err error) {
+			st, _ := status.FromError(err)
+			if st.Code() != tc.code || st.Message() != want {
+				t.Errorf("%s %s: got %v %q, want %v %q", name, kind, st.Code(), st.Message(), tc.code, want)
+			}
+		}
+		check("unary", conn.Invoke(t.Context(), "/x/y", &skillv1.GetArtifactRequest{}, &skillv1.GetArtifactResponse{}))
+
+		stream, err := grpc.NewClientStream(t.Context(), &grpc.StreamDesc{ServerStreams: true}, conn, "/x/y")
+		if err == nil {
+			if err = stream.SendMsg(&skillv1.GetArtifactRequest{}); err == nil {
+				_ = stream.CloseSend()
+				err = stream.RecvMsg(&skillv1.GetArtifactResponse{})
+			}
+		}
+		check("stream", err)
 	}
 }

@@ -28,7 +28,9 @@ export interface ConfirmDialogProps {
  * spinner and Cancel, the close button and Escape are held; a failure is
  * said in the dialog (the kit's `ErrorMessage`, with `failureComfort`
  * under it when given) with the confirm button reading "Try again"; the
- * dialog closes once the act succeeds.
+ * dialog closes once the act succeeds. A failure the confirmation's
+ * `refusal` names is said as that answer instead (its title, sentence and
+ * content), with Close as the only act.
  *
  * @example
  * ```tsx
@@ -73,6 +75,21 @@ export function ConfirmDialog({
 
   const isDestructive = state.variant === "destructive";
   const failure = !busy && state.error ? state.error : null;
+  const refusal = failure && state.refusal ? state.refusal(failure) : null;
+
+  if (refusal) {
+    return (
+      <DialogShell open onOpenChange={handleOpenChange} width="sm">
+        <DialogHeader title={refusal.title} description={refusal.description} onClose={onCancel} />
+        {refusal.content != null && <DialogBody>{refusal.content}</DialogBody>}
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel} data-autofocus="">
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogShell>
+    );
+  }
 
   return (
     <DialogShell open onOpenChange={handleOpenChange} width="sm">

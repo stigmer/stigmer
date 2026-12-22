@@ -18,16 +18,15 @@
       "oneofGroup": "source"
     },
     {
-      "name": "Eval",
-      "jsonName": "eval",
-      "protoField": "eval",
+      "name": "AgentEvals",
+      "jsonName": "agentEvals",
+      "protoField": "agent_evals",
       "type": {
         "kind": "message",
-        "messageType": "ApiResourceReference"
+        "messageType": "AgentEvalsCaseSource"
       },
-      "description": "An Eval of the agent's organization whose cases run on the agent: its\n current version, or the tag or digest the reference's version names.\n The caller must be able to view it.",
+      "description": "The agent's own evals: their current version, or the tag or digest\n the source's version names. The agent must have evals.",
       "required": false,
-      "referenceKind": 66,
       "oneofGroup": "source"
     }
   ]

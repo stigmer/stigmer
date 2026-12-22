@@ -118,14 +118,15 @@ export function newCoreKindPurges(deps: CoreKindPurgeDeps): CoreKindPurges {
       newChannelPurge(deps),
       newScoringRulePurge(deps),
       // Eval runs before the agents and plugins they are about; their tries
-      // went with the sessions above.
+      // went with the sessions above. An agent's evals beside them, while
+      // the agent still links them to the organization.
       newEvalRunPurge(deps),
+      newEvalPurge(deps),
       newChannelAppPurge(deps),
       newMemoryPurge(deps),
       newAgentPurge(deps),
       newSkillPurge(deps),
       newPluginPurge(deps),
-      newEvalPurge(deps),
       // What sessions, routines, agents and the organization's preferences
       // name, once they are gone.
       newEnvironmentPurge(deps),

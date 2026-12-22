@@ -13,7 +13,7 @@
 // the moment the daemon gives up; and a server port
 // another program holds is refused before anything starts, naming the holder.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo, type Server } from "node:net";
 import { tmpdir } from "node:os";
@@ -27,6 +27,7 @@ import { HEALTH_STATE_FILE } from "../../constants.js";
 import { type HealthState, writeHealthState } from "../../state/health-state.js";
 import { writePidFile } from "../../state/pidfile.js";
 import { isProcessAlive } from "../../state/proc.js";
+import { log } from "../../../logger.js";
 import { loadStartupConfig } from "../../state/startup-config.js";
 import { DaemonEnvVar } from "../env.js";
 import { type UpReport, down, isRunning, startupFailure, upForeground, waitForStack } from "../launch.js";
@@ -591,12 +592,28 @@ describe("down (records naming other programs now)", () => {
     expect(isProcessAlive(holder.pid)).toBe(true);
   });
 
-  it("with no daemon on record, stops a Stigmer process holding the server port", async () => {
+  it("explains how to check a busy port without lsof and leaves the listener alone", async () => {
+    const holder = await listener(["stigmer-server"]);
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
+    vi.stubEnv("PATH", tempDir("stigmer-no-lsof-"));
+    try {
+      expect(await down(tempDir("stigmer-left-home-"), await freePort())).toBe(false);
+      expect(warn).not.toHaveBeenCalled();
+      expect(await down(tempDir("stigmer-left-home-"), holder.port)).toBe(false);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`port ${holder.port}. Install lsof`));
+      expect(isProcessAlive(holder.pid)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      warn.mockRestore();
+    }
+  });
+
+  it("with no daemon on record, checks a Stigmer process holding the server port", async () => {
+    const missing = (spawnSync("lsof", ["-v"]).error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
     const holder = await listener(["stigmer-server"]);
 
-    expect(await down(tempDir("stigmer-left-home-"), holder.port)).toBe(true);
-
-    expect(isProcessAlive(holder.pid)).toBe(false);
+    expect(await down(tempDir("stigmer-left-home-"), holder.port)).toBe(!missing);
+    expect(isProcessAlive(holder.pid)).toBe(missing);
   });
 
   it("with no daemon on record and nothing on the server port, reports nothing running", async () => {

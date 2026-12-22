@@ -18,6 +18,7 @@ import {
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
 import { getPluginChatUrl } from "@/domain/session/session-url";
 import { useRunNavigation } from "@/domain/runs/run-navigation";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 interface PluginDetailPageInnerProps {
   readonly org: string;
@@ -97,6 +98,8 @@ export function PluginDetailPageInner({ org, slug }: PluginDetailPageInnerProps)
   return (
     <>
       <PluginDetailView headingLevel={1}
+        listHref="/library/plugins"
+        renderLink={renderJourneyLink}
         org={org}
         slug={slug}
         onResourceLoad={handleResourceLoad}

@@ -9,6 +9,9 @@
  * always has: it closes on confirm and resolves true before anything runs.
  * While the act runs, Escape, a second confirm and a cancel are held; an
  * act that settles after its confirmation was replaced touches nothing.
+ * A failure the confirmation's `refusal` names is said as that answer (its
+ * title, sentence and content) with Close as the only act; any other
+ * failure stays the usual failure.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -227,5 +230,43 @@ describe("useConfirmAction while an act runs", () => {
     await act(async () => second.reject(new Error("refused")));
     expect(result.current.confirmState?.title).toBe("Fourth?");
     expect(result.current.confirmState?.error).toBeUndefined();
+  });
+});
+
+describe("ConfirmDialog with a refusal the page names", () => {
+  const REFUSED = new ConnectError("still used", Code.FailedPrecondition);
+  const refusal = (error: Error) =>
+    error === REFUSED
+      ? { title: "Grace Hopper is still in use.", description: "Two agents hand work to her. Nothing was deleted.", content: <a href="/a">Ledger reviewer</a> }
+      : null;
+
+  it("says the refusal as its own answer, with Close as the only act", async () => {
+    const answers: boolean[] = [];
+    render(<Page options={{ ...BASE, action: () => Promise.reject(REFUSED), refusal }} answers={answers} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Grace" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+
+    expect(await screen.findByText("Grace Hopper is still in use.")).toBeTruthy();
+    expect(screen.getByText("Two agents hand work to her. Nothing was deleted.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ledger reviewer" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // The footer's Close (the header's close button shares the name).
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
+    await waitFor(() => expect(answers).toEqual([false]));
+  });
+
+  it("keeps any other failure the usual failure", async () => {
+    render(<Page options={{ ...BASE, action: () => Promise.reject(new ConnectError("down", Code.Unavailable)), refusal }} answers={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Grace" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByText("Grace Hopper is still in use.")).toBeNull();
   });
 });

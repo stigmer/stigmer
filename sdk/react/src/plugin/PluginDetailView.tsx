@@ -49,8 +49,6 @@ import { HOOK_WARNING_KINDS, toolServerSegment } from "@stigmer/plugin-package";
 import { DIALECT_LABELS } from "@stigmer/plugin-package/client";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { UNSTYLED_LIST } from "../internal/element-resets.js";
-import { EmptyState } from "../empty-state/EmptyState.js";
-import { ErrorMessage } from "../error/ErrorMessage.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { ResourceDetailShell } from "../resource-detail/ResourceDetailShell.js";
 import { Section } from "../resource-detail/Section.js";
@@ -71,14 +69,21 @@ import { useCanCreatePlugin } from "./useCanCreatePlugin.js";
 import { useOneServerPlugin } from "./useOneServerPlugin.js";
 import { usePlugin } from "./usePlugin.js";
 import { usePluginVersions } from "./usePluginVersions.js";
-import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { EvalRunsTab } from "../eval-run/EvalRunsTab.js";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
 import { SubHeading } from "../resource-detail/headingLevel.js";
+import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
+import type { RenderLink } from "../button/LinkButton.js";
 
 const OVERVIEW_TAB: TabItem = { id: "overview", label: "Overview" };
 const EVALS_TAB: TabItem = { id: "evals", label: "Evals" };
 const VERSIONS_TAB: TabItem = { id: "versions", label: "Versions" };
+
+const PLUGIN_NOUN: DetailNoun = { one: "plugin", many: "plugins" };
+/** The page's tabs, as the outline draws them while it loads. */
+const PLUGIN_OUTLINE_TABS = [OVERVIEW_TAB, EVALS_TAB, VERSIONS_TAB].map((tab) => tab.label);
+/** The first tab's sections, in its order. */
+const PLUGIN_OUTLINE_SECTIONS = ["Use this plugin", "MCP servers", "Skills"];
 
 /** Props for {@link PluginDetailView}. */
 export interface PluginDetailViewProps {
@@ -127,6 +132,14 @@ export interface PluginDetailViewProps {
    */
   readonly headingLevel?: 1 | 2;
   /** Additional CSS classes for the root container. */
+  /**
+   * Where the host lists plugins (the console passes `/library/plugins`), for
+   * the not-here page's "Back to plugins". Absent, that page offers no way
+   * back of its own.
+   */
+  readonly listHref?: string;
+  /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   readonly className?: string;
 }
 
@@ -162,6 +175,8 @@ export function PluginDetailView({
   activeTab,
   onTabChange,
   defaultTab,
+  listHref,
+  renderLink,
   className,
   headingLevel,
 }: PluginDetailViewProps) {
@@ -222,9 +237,18 @@ export function PluginDetailView({
     [onStartChat, pluginOrg, pluginSlug],
   );
 
-  if (isLoading) return <LoadingSkeleton className={className} />;
-  if (error) return <ErrorMessage error={error} retry={refetch} className={className} />;
-  if (!plugin) return <NotFoundState className={className} />;
+  if (plugin === null)
+    return (
+      <DetailUnread
+        noun={PLUGIN_NOUN}
+        isLoading={isLoading}
+        error={error}
+        retry={refetch}
+        outline={{ tabs: PLUGIN_OUTLINE_TABS, sections: PLUGIN_OUTLINE_SECTIONS }}
+        notHere={{ icon: <PluginIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
+        className={className}
+      />
+    );
 
   const meta = plugin.metadata;
   const status = plugin.status;
@@ -283,6 +307,7 @@ export function PluginDetailView({
         tabs={effectiveTabs}
         activeTab={effectiveTabs ? effectiveActiveTab : undefined}
         onTabChange={effectiveTabs ? effectiveOnTabChange : undefined}
+        notice={error !== null ? <DetailRereadNotice noun={PLUGIN_NOUN} error={error} retry={refetch} /> : undefined}
         tabsAriaLabel="Plugin detail sections"
         className={className}
       >
@@ -609,31 +634,4 @@ function dialectLabel(dialect: PluginDialect): string {
       return String(exhaustive);
     }
   }
-}
-
-function LoadingSkeleton({ className }: { readonly className?: string }) {
-  return (
-    <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-6", className)} label="Loading plugin details">
-      <div className="stg:flex stg:items-start stg:gap-3">
-        <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
-          <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
-        </div>
-      </div>
-      <div className="stg:h-24 stg:animate-pulse stg:rounded-lg stg:bg-muted" />
-    </LoadingRegion>
-  );
-}
-
-function NotFoundState({ className }: { readonly className?: string }) {
-  return (
-    <EmptyState
-      variant="first-use"
-      icon={<PluginIcon />}
-      title="This plugin isn't installed"
-      description="No plugin with this name is installed in the organization."
-      className={className}
-    />
-  );
 }

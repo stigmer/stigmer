@@ -1,7 +1,8 @@
 /**
  * Pins the pure rules of "Make a test case": the case name follows the
- * server's suggestion and steps past a taken one within a slug; the
- * agent's own eval is `<slug>-evals` within a slug; refusals read as who
+ * server's suggestion and steps past a taken one within a slug; a test
+ * from a conversation that ran no agent, or ran in another organization
+ * than its agent's, is download only, and says why; refusals read as who
  * may; what went wrong prefers the person's own thumbs-down note over the
  * judge; an eval run's one case reads as running, ended or not run, each
  * try with its reason. The case is named after the conversation's title
@@ -21,8 +22,8 @@ import {
   defaultCaseNameOf,
   caseRunViewOf,
   firstReasonOf,
+  downloadOnlyReason,
   oneLine,
-  ownEvalSlug,
   runRefusalText,
   saveRefusalText,
   suggestCaseName,
@@ -59,31 +60,36 @@ describe("the case's name", () => {
   });
 });
 
-describe("the agent's own eval", () => {
-  it("is the agent's slug and -evals, cut to fit a slug", () => {
-    expect(ownEvalSlug("variance-reporter")).toBe("variance-reporter-evals");
-    expect(ownEvalSlug("a".repeat(63))).toBe(`${"a".repeat(57)}-evals`);
-    expect(ownEvalSlug(`${"a".repeat(56)}-b`)).toBe(`${"a".repeat(56)}-evals`);
+describe("where a test may be saved", () => {
+  it("joins the agent's cases from a conversation in the agent's own organization", () => {
+    expect(downloadOnlyReason("agt_1", "org_acme", "org_acme")).toBeNull();
+  });
+
+  it("is download only from a conversation that ran no agent", () => {
+    expect(downloadOnlyReason("", "org_acme", "")).toMatch(/^This conversation ran no agent/);
+  });
+
+  it("is download only from a conversation in another organization than the agent's", () => {
+    expect(downloadOnlyReason("agt_1", "org_customer", "org_acme")).toMatch(
+      /^This conversation ran in another organization than the agent's/,
+    );
+  });
+
+  it("waits on the agent's organization while it is unknown, and leaves the refusal to the permission check", () => {
+    expect(downloadOnlyReason("agt_1", "org_acme", "")).toBeNull();
   });
 });
 
 describe("refusals", () => {
   it("say who may", () => {
     const denied = new StigmerError("permission-denied", "no", 7);
-    expect(saveRefusalText(denied, "x-evals", true)).toBe(
-      "Only people who may create agents in this organization can make an eval.",
-    );
-    expect(saveRefusalText(denied, "x-evals", false)).toBe(
-      "Only editors of x-evals can add to it.",
+    expect(saveRefusalText(denied, "x")).toBe(
+      "Only editors of x can add tests to it.",
     );
     expect(
-      saveRefusalText(
-        new StigmerError("already-exists", "taken", 6),
-        "x-evals",
-        false,
-      ),
-    ).toBe("x-evals already holds a case of that name.");
-    expect(saveRefusalText(new Error("offline"), "x-evals", false)).toBe(
+      saveRefusalText(new StigmerError("already-exists", "taken", 6), "x"),
+    ).toBe("This agent's cases already hold one of that name.");
+    expect(saveRefusalText(new Error("offline"), "x")).toBe(
       "The test could not be saved: offline",
     );
     expect(runRefusalText(denied, "x")).toBe(

@@ -269,7 +269,9 @@ Tool calls run in a controlled sandbox:
 
 - **Input validation** — Arguments are checked against the tool's input schema
   before execution
-- **Isolated execution** — Each tool call runs in its own sandbox
+- **Isolated execution** — On [sandbox-backed runners](/docs/runners), each
+  conversation has its own sandbox. Its tool calls share files across turns,
+  isolated from other conversations.
 - **Result capture** — Tool outputs are captured and returned to the Agent as
   structured data
 

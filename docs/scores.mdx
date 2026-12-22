@@ -21,8 +21,8 @@ A run carries up to four kinds of score:
   completes. It asks no AI model, so it costs nothing.
 - **AI grading**: an AI judge's verdict on whether the run did its task and made
   nothing up, for Agents whose maintainers switch it on.
-- **Eval**: the checks written for one test case, in a plugin or an eval, on one
-  try of an eval run.
+- **Eval**: the checks written for one test case, in a plugin or in an Agent's
+  own evals, on one try of an eval run.
 
 ## Feedback
 
@@ -123,8 +123,8 @@ look closer, not a final verdict.
 
 ## Eval runs
 
-Test cases live in a plugin's `evals/` folder or in an eval, an `evals/` folder
-pushed on its own, in Claude Code's plugin-eval format. An
+Test cases live in a plugin's `evals/` folder or in an Agent's own evals, an
+`evals/` folder kept with the Agent, in Claude Code's plugin-eval format. An
 [eval run](/docs/guides/evals/test-with-evals) runs each case several times, on
 an Agent or a plugin, and each of those tries is an ordinary run that records
 one score: metric `eval`, source `eval`. The score has one criterion per grader

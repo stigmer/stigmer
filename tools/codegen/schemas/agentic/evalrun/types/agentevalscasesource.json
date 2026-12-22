@@ -1,0 +1,21 @@
+{
+  "name": "AgentEvalsCaseSource",
+  "description": "AgentEvalsCaseSource names the version of the agent's own evals an eval\n run runs.",
+  "protoType": "ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource",
+  "protoFile": "apis/ai/stigmer/agentic/evalrun/v1/spec.proto",
+  "fields": [
+    {
+      "name": "Version",
+      "jsonName": "version",
+      "protoField": "version",
+      "type": {
+        "kind": "string"
+      },
+      "description": "A tag such as \"stable\", a digest (64 hex characters), or empty or\n \"latest\" for the current version.",
+      "required": false,
+      "validation": {
+        "maxLength": 128
+      }
+    }
+  ]
+}

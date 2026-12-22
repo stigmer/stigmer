@@ -52,8 +52,14 @@ type PluginCommandControllerClient interface {
 	UpdateVisibility(ctx context.Context, in *apiresource.UpdateVisibilityInput, opts ...grpc.CallOption) (*Plugin, error)
 	// Delete a plugin, its evals included.
 	// Refused while an agent of the organization lists it; the error names the
-	// agents. Refused while one of its evals is pending or running: cancel that
-	// eval first.
+	// agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+	//
+	//   - STILL_LISTED — agents of the organization list it in their plugins.
+	//     Metadata: listed_by (each such agent as "<org>/<slug>",
+	//     comma-separated, sorted).
+	//
+	// Refused while one of its evals is pending or running: cancel that eval
+	// first.
 	Delete(ctx context.Context, in *PluginId, opts ...grpc.CallOption) (*Plugin, error)
 	// List the tools one of a plugin's MCP servers offers now, signed in as
 	// the caller. Nothing is stored.
@@ -155,8 +161,14 @@ type PluginCommandControllerServer interface {
 	UpdateVisibility(context.Context, *apiresource.UpdateVisibilityInput) (*Plugin, error)
 	// Delete a plugin, its evals included.
 	// Refused while an agent of the organization lists it; the error names the
-	// agents. Refused while one of its evals is pending or running: cancel that
-	// eval first.
+	// agents and carries a google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+	//
+	//   - STILL_LISTED — agents of the organization list it in their plugins.
+	//     Metadata: listed_by (each such agent as "<org>/<slug>",
+	//     comma-separated, sorted).
+	//
+	// Refused while one of its evals is pending or running: cancel that eval
+	// first.
 	Delete(context.Context, *PluginId) (*Plugin, error)
 	// List the tools one of a plugin's MCP servers offers now, signed in as
 	// the caller. Nothing is stored.

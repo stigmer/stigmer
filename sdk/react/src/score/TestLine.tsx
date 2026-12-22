@@ -7,13 +7,13 @@
  * once per thread by RunScoresContext.tsx), so the line outlives a reload
  * and reads the same on another device:
  *
- *   - no eval run yet: "Test saved · Overall Budget Status Check, in
- *     variance-reporter-evals", and Run it now;
- *   - not read yet: "Test · <name>, in <eval>", never "running" for a test
- *     that may have ended; a read refused: "The test's run could not be
+ *   - no eval run yet: "Test saved · Overall Budget Status Check", and Run
+ *     it now;
+ *   - not read yet: "Test · <name>", never "running" for a test that may
+ *     have ended; a read refused: "The test's run could not be
  *     read", with why;
  *   - running: "Test running: 2 of 3 tries done", one mark per try;
- *   - ended: "Test failed on 3 of 3 tries · <name>, in <eval>" (or passed),
+ *   - ended: "Test failed on 3 of 3 tries · <name>" (or passed),
  *     the first failing check's reason under its own name, then See the
  *     run (when the host has a route for an eval run) and Run it again;
  *   - not run: why, in words, and Run it again.
@@ -69,7 +69,7 @@ export function TestLine({ test, org, agentId, title, onStarted, onOpenEvalRun }
   // Only the run this line follows is read: never another's, still in hand while the next loads.
   const read = evalRun !== null && evalRun.metadata?.id === evalRunId ? evalRun : null;
   const view: CaseRunView | null = read !== null && evalRunId !== "" ? caseRunViewOf(read, test.caseName) : null;
-  const named = `${testNameOf(title, test.caseName)}, in ${test.evalSlug}`;
+  const named = testNameOf(title, test.caseName);
   const mayRun = agentId !== "" && start.mayRun.allowed;
   const seeTheRun =
     onOpenEvalRun !== undefined && agentId !== "" && evalRunId !== "" ? () => onOpenEvalRun(agentId, evalRunId) : undefined;

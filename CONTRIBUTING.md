@@ -40,7 +40,7 @@ From your fork, with `Fixes #<issue>` in its description.
 - Within two business days you get one review, with each point on the line it is about. Claude reviews for the maintainers, and the review is posted under a maintainer's name. Anything that must change is asked of you; nobody pushes to your branch. Minor points are suggestions.
 - To answer, reply under the point, accept the suggested edit when there is one, or push a commit. If you think a point is wrong, say why there: a maintainer reads it and answers.
 - Your next push is checked, and each point is answered where it was made. What is still open after it usually becomes a follow-up issue and your pull request merges; a security problem, a weakened test gate or something that must not be public has to be fixed first.
-- When it merges, a maintainer thanks you and asks once whether we may name you in [CONTRIBUTORS.md](CONTRIBUTORS.md) and the release notes ([Recognition](#recognition)).
+- When it merges, a maintainer thanks you on the pull request.
 
 ### Stuck?
 
@@ -176,17 +176,9 @@ The docs live in `docs/` and are published at [stigmer.ai/docs](https://stigmer.
 
 ## Recognition
 
-Any help that makes Stigmer better is named, with your yes. When your pull
-request merges or your report is fixed, a maintainer asks you once, on that
-thread, whether we may name you. A yes means:
-
-- your line in [CONTRIBUTORS.md](CONTRIBUTORS.md), whatever the help: code,
-  docs, a bug found, a test task finished, a self-hosted install, an idea;
-- a thank-you by name in the notes of the release that ships your work,
-  including "found by" for a bug you reported.
-
-A security report is credited in its advisory, published with the fix
-([SECURITY.md](SECURITY.md)). For substantial work, ask
+Your merged work carries your name in the project's history and on GitHub's
+contributor list. A security report is credited in its advisory, published with
+the fix ([SECURITY.md](SECURITY.md)). For substantial work, ask
 [@whysosuresh](https://github.com/whysosuresh) for a LinkedIn recommendation.
 
 ## License

@@ -6,8 +6,11 @@
 //   - INK-09: a host's slash command runs with its context instead of being
 //     sent, a `/word` no command names is sent as written, a completion's
 //     `attach` reaches the message, and an open menu owns Esc;
-//   - the history walk, the paste label and the menu matching as plain logic.
+//   - reverse search claims the keys, recalls a match for editing, and leaves
+//     the draft intact on cancellation;
+//   - the history walk and matches, paste labels and menus as plain logic.
 import React from "react";
+import { stripVTControlCharacters } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, cleanup } from "ink-testing-library";
 import { Text } from "ink";
@@ -22,12 +25,14 @@ import {
   attachmentsOf,
   expandPastes,
   matchCommands,
+  matchHistory,
   menuQuery,
   parseCommand,
   pasteInsert,
   stepHistory,
 } from "../input/composer-logic.js";
 import { bufferOf } from "../input/text-buffer.js";
+import { renderOnTerminal } from "./fake-terminal.js";
 
 afterEach(() => {
   cleanup();
@@ -48,6 +53,7 @@ const ENTER = "\r";
 const ESC = "\u001b";
 const UP = "\u001b[A";
 const DOWN = "\u001b[B";
+const CTRL_R = "\u0012";
 const paste = (text: string) => `\u001b[200~${text}\u001b[201~`;
 
 function context(overrides: Partial<ComposerContext> = {}): ComposerContext {
@@ -98,6 +104,118 @@ describe("INK-08 the composer takes several lines, paste, and history", () => {
     expect(lastFrame()).toContain("❯ first");
     await type(stdin, DOWN, DOWN, DOWN);
     expect(lastFrame()).toContain("❯ draft");
+  });
+
+  it("searches newest first and recalls an older match for editing without sending", async () => {
+    const onSubmit = vi.fn();
+    const history: PromptHistory = {
+      load: () => ["old billing test", "unrelated", "new billing test"],
+      append: vi.fn(),
+    };
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={onSubmit} composer={{ history }} />);
+    await type(stdin, "draft", CTRL_R);
+    expect(lastFrame()).toContain("(reverse search) '':");
+    expect(lastFrame()).not.toContain("new billing test");
+    await type(stdin, "BILLING");
+    expect(lastFrame()).toContain("(reverse search) 'BILLING': new billing test");
+    await type(stdin, CTRL_R, CTRL_R);
+    expect(lastFrame()).toContain("(reverse search) 'BILLING': old billing test");
+    await type(stdin, ENTER);
+    expect(lastFrame()).toContain("❯ old billing test");
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(history.append).not.toHaveBeenCalled();
+    await type(stdin, DOWN, UP);
+    expect(lastFrame()).toContain("❯ old billing test");
+    await type(stdin, DOWN, DOWN, DOWN);
+    expect(lastFrame()).toContain("❯ draft");
+    await type(stdin, CTRL_R, "billing", ENTER, "!", ENTER);
+    expect(onSubmit).toHaveBeenCalledWith("new billing test!", undefined);
+  });
+
+  it.each([ESC, ENTER, "\u0003"])("keeps the draft and releases the keys when search closes with %j", async (cancel) => {
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(
+      <KeyOwnerProvider><FollowUpInput onSubmit={onSubmit} /><FreeProbe /></KeyOwnerProvider>,
+    );
+    await type(stdin, "draft", "\u001b[D", CTRL_R, "xyz", UP, "\t");
+    expect(lastFrame()).toContain("(reverse search) 'xyz': no match");
+    expect(lastFrame()).toContain("keys:claimed");
+    await type(stdin, cancel, "!");
+    expect(lastFrame()).not.toContain("reverse search");
+    expect(lastFrame()).toContain("❯ draf!t");
+    expect(lastFrame()).toContain("keys:free");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("takes literal question marks, Backspace and paste in the search query", async () => {
+    const history: PromptHistory = { load: () => ["answer? two lines\nnext row"], append: vi.fn() };
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={vi.fn()} composer={{ history }} />);
+    await type(stdin, CTRL_R, "?", paste(" two\r\nlines"), "x");
+    expect(lastFrame()).toContain("(reverse search) '? two linesx': no match");
+    await type(stdin, "\u001b\u007f");
+    expect(lastFrame()).toContain("(reverse search) '? two linesx': no match");
+    await type(stdin, "\u007f");
+    expect(lastFrame()).toContain("(reverse search) '? two lines': answer? two lines…");
+    expect(lastFrame()).not.toContain("next row");
+    expect(lastFrame()).not.toContain("clear the message");
+    expect(lastFrame()).toContain("Reply...");
+  });
+
+  it("recalls a match when the query and Enter arrive together", async () => {
+    const history: PromptHistory = { load: () => ["billing test", "other"], append: vi.fn() };
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={onSubmit} composer={{ history }} />);
+    await type(stdin, CTRL_R, "billing\r");
+    expect(lastFrame()).toContain("❯ billing test");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("takes unbracketed pasted lines as spaces and ignores a standalone line feed", async () => {
+    const history: PromptHistory = { load: () => ["two lines"], append: vi.fn() };
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={vi.fn()} composer={{ history }} />);
+    await type(stdin, CTRL_R, "two\nlines", "\n");
+    expect(lastFrame()).toContain("(reverse search) 'two lines': two lines");
+  });
+
+  it("does not submit a recalled message on Kitty's Enter release", async () => {
+    const onSubmit = vi.fn();
+    const history: PromptHistory = { load: () => ["old draft"], append: vi.fn() };
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={onSubmit} composer={{ history }} />);
+    await type(stdin, CTRL_R, "old", "\u001b[13;1:1u", "\u001b[13;1:3u");
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(lastFrame()).toContain("❯ old draft");
+  });
+
+  it("does not clear the restored draft on Kitty's Ctrl+C release", async () => {
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={vi.fn()} />);
+    await type(stdin, "draft", CTRL_R, "q", "\u001b[99;5:1u", "\u001b[99;5:3u");
+    expect(lastFrame()).not.toContain("(reverse search)");
+    expect(lastFrame()).toContain("❯ draft");
+  });
+
+  it("lets Down restore the draft after recalling a slash command", async () => {
+    const history: PromptHistory = { load: () => ["/help"], append: vi.fn() };
+    const commands = [{ name: "help", description: "List keys", run: vi.fn() }];
+    const { stdin, lastFrame } = render(<FollowUpInput onSubmit={vi.fn()} composer={{ history, commands }} />);
+    await type(stdin, "draft", CTRL_R, "help", ENTER);
+    expect(lastFrame()).toContain("❯ /help");
+    await type(stdin, DOWN);
+    expect(lastFrame()).toContain("❯ draft");
+    expect(commands[0]?.run).not.toHaveBeenCalled();
+  });
+
+  it("keeps a long search preview on one terminal row", async () => {
+    const history: PromptHistory = { load: () => [`test ${"界".repeat(30)} hidden-tail`], append: vi.fn() };
+    const { instance, stdin, stdout } = renderOnTerminal(<FollowUpInput onSubmit={vi.fn()} composer={{ history }} />, 40);
+    try {
+      await settle();
+      await type(stdin, CTRL_R, "test");
+      const screen = stripVTControlCharacters(stdout.output());
+      expect(screen).toMatch(/\(reverse search\) 'test': test 界+…\n\s*❯/);
+      expect(screen).not.toContain("hidden-tail");
+    } finally {
+      instance.unmount();
+    }
   });
 
   it("loads and keeps the host's history, one entry per message, repeats kept once", async () => {
@@ -186,6 +304,8 @@ describe("INK-08 the composer takes several lines, paste, and history", () => {
     const { stdin, lastFrame } = render(<FollowUpInput onSubmit={vi.fn()} composer={{ commands }} />);
     await type(stdin, "?");
     expect(lastFrame()).toContain("Esc");
+    expect(lastFrame()).toMatch(/Ctrl\+R\s+search earlier messages/);
+    expect(lastFrame()).toMatch(/Ctrl\+F\s+review files/);
     expect(lastFrame()).toMatch(/\/deploy\s+Ship it/);
     await type(stdin, "?");
     expect(lastFrame()).not.toContain("Ship it");
@@ -333,6 +453,13 @@ describe("a one-line field", () => {
 });
 
 describe("the composer's logic", () => {
+  it("returns original indices for unique substring matches, newest first", () => {
+    const entries = ["retry billing", "skip", "REVIEW BILLING", "retry billing"];
+    expect(matchHistory(entries, "BiLlInG")).toEqual([3, 2]);
+    expect(matchHistory(entries, "")).toEqual([]);
+    expect(matchHistory(entries, "missing")).toEqual([]);
+  });
+
   it("walks history back to the oldest and forward to the draft", () => {
     const entries = ["one", "two"];
     const back = stepHistory(entries, NO_WALK, "draft", "back")!;

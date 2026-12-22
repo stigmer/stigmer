@@ -59,7 +59,7 @@ const PINNED: Readonly<
     revision: 1,
     fingerprint: "scoring_rule{agent=field:spec.agent_id}",
   },
-  eval: { revision: 1, fingerprint: "eval{}" },
+  eval: { revision: 2, fingerprint: "eval{agent=field:spec.agent_id}" },
   eval_run: {
     revision: 1,
     fingerprint: "eval_run{agent=field:spec.agent_id,plugin=field:spec.plugin_id}",

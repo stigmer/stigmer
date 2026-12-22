@@ -13,6 +13,7 @@ import {
 } from "@stigmer/react-sdk";
 import { useRouteDetailYieldsToOverlay } from "@/domain/library/library-navigation";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 interface SkillDetailPageInnerProps {
   readonly org: string;
@@ -87,6 +88,8 @@ export function SkillDetailPageInner({ org, slug }: SkillDetailPageInnerProps) {
   return (
     <>
       <SkillDetailView headingLevel={1}
+        listHref="/library/skills"
+        renderLink={renderJourneyLink}
         org={org}
         slug={slug}
         editable

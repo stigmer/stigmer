@@ -166,13 +166,15 @@ describe("PluginPicker", () => {
     // A new query drops the focus.
     expect(search.getAttribute("aria-activedescendant")).toBeNull();
     await waitFor(() => expect(screen.queryByRole("option", { name: /Notion/ })).toBeNull());
-    expect(query).toHaveBeenLastCalledWith({
-      kinds: [ApiResourceKind.plugin],
-      org: ACME_ID,
-      query: "lin",
-      pageSize: 30,
-      pageToken: "",
-    });
+    await waitFor(() =>
+      expect(query).toHaveBeenLastCalledWith({
+        kinds: [ApiResourceKind.plugin],
+        org: ACME_ID,
+        query: "lin",
+        pageSize: 30,
+        pageToken: "",
+      }),
+    );
     // The new query's results replace the last one's once they arrive;
     // until then the list shows none of the previous query's.
     const [only, ...others] = await screen.findAllByRole("option");

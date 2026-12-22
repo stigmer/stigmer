@@ -73,14 +73,15 @@ export function killProcessGroup(pid: number, signal: NodeJS.Signals = "SIGTERM"
  * Find the PID of the process listening on a TCP port via `lsof`. Returns null
  * if nothing is listening or `lsof` is unavailable. POSIX-only fallback.
  */
-export function findProcessByPort(port: number): number | null {
+export function findProcessByPort(port: number, onMissingLsof?: () => void): number | null {
   let output: string;
   try {
     output = execFileSync("lsof", ["-t", "-i", `:${port}`, "-sTCP:LISTEN"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     });
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") onMissingLsof?.();
     return null;
   }
   const firstLine = output.split("\n").find((line) => line.trim() !== "");

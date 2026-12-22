@@ -9,7 +9,7 @@
 // and acts, not a copy of this.
 
 import { anchorLink, type RenderLink } from "../button/LinkButton.js";
-import type { LibraryResourceRef } from "./navigation.js";
+import { isPlainClick, type LibraryResourceRef } from "./navigation.js";
 import { useCallback, useReducer, type ReactNode } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
@@ -47,18 +47,31 @@ export function LibrarySectionFrame({ title, description, actions, children }: L
   );
 }
 
-/** Keep the host router's native link behavior on a row's name. */
+/** Open in place like the rest of the row, keeping the host's link for a new tab. */
 export function libraryNameLink(
   { kind, org, slug }: LibraryResourceRef,
   children: ReactNode,
+  open: () => void,
   renderLink: RenderLink = anchorLink,
 ) {
   if (!org || !slug) return children;
-  return renderLink({
-    href: `/library/${kind}/${encodeURIComponent(org)}/${encodeURIComponent(slug)}`,
-    className: "stg:hover:underline stg:focus-visible:underline",
-    children,
-  });
+  // Capture before the host router handles the link. The console's overlay
+  // keeps the list mounted so Back restores the search and scroll position.
+  return (
+    <span
+      onClickCapture={(e) => {
+        if (e.defaultPrevented || !isPlainClick(e)) return;
+        e.preventDefault();
+        open();
+      }}
+    >
+      {renderLink({
+        href: `/library/${kind}/${encodeURIComponent(org)}/${encodeURIComponent(slug)}`,
+        className: "stg:hover:underline stg:focus-visible:underline",
+        children,
+      })}
+    </span>
+  );
 }
 
 /** Both the table and ColumnsAsRow read the name from this cell. */

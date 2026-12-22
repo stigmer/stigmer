@@ -39,8 +39,10 @@ public final class ChannelAppInput {
         if (this.slack != null) {
             spec.setSlack(this.slack.toProto());
         }
-        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder()
-            .setName(this.name);
+        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder();
+        if (this.name != null) {
+            metaBuilder.setName(this.name);
+        }
         if (this.org != null) {
             metaBuilder.setOrg(this.org);
         }

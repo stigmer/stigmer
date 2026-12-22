@@ -12,8 +12,6 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { isDeletedReference, type ResourceRef } from "@stigmer/client";
 import { formatRelativeTime } from "../activity/format-relative-time.js";
-import { EmptyState } from "../empty-state/EmptyState.js";
-import { ErrorMessage } from "../error/ErrorMessage.js";
 import { InlineEditTextarea } from "../inline-edit/InlineEditTextarea.js";
 import { EditResourceYamlDialog } from "../manifest/EditResourceYamlDialog.js";
 import { useManageAccess } from "../access/useManageAccess.js";
@@ -74,7 +72,6 @@ import { useUpdateRoutineSpec } from "./useUpdateRoutineSpec.js";
 import { RoutineApiPanel } from "./RoutineApiPanel.js";
 import { RunRoutineDialog } from "./RunRoutineDialog.js";
 import { SpinnerIcon } from "../internal/SpinnerIcon.js";
-import { LoadingRegion } from "../internal/LoadingRegion.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { keptReference } from "../internal/kept-reference.js";
 import { ResourceSlugField } from "../resource-detail/RenameSlugField.js";
@@ -82,6 +79,14 @@ import { describeEnvironmentChoice } from "../environment/copy.js";
 import { RoutineEnvironmentField, useRoutineEnvironmentDefault } from "./RoutineEnvironmentField.js";
 import { Button } from "../button/Button.js";
 import { FIELD_LABEL_CLASSES, FieldError, TextInput } from "../internal/form/index.js";
+import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
+import type { RenderLink } from "../button/LinkButton.js";
+
+const ROUTINE_NOUN: DetailNoun = { one: "routine", many: "routines" };
+/** The page's tabs, as the outline draws them while it loads. */
+const ROUTINE_OUTLINE_TABS = ["Overview", "History", "API"];
+/** The first tab's sections, in its order. */
+const ROUTINE_OUTLINE_SECTIONS = ["Definition", "Status"];
 
 /** Props for {@link RoutineDetailView}. */
 export interface RoutineDetailViewProps {
@@ -149,6 +154,14 @@ export interface RoutineDetailViewProps {
    */
   readonly headingLevel?: 1 | 2;
   /** Additional CSS classes for the root container. */
+  /**
+   * Where the host lists routines (the console passes `/library/routines`), for
+   * the not-here page's "Back to routines". Absent, that page offers no way
+   * back of its own.
+   */
+  readonly listHref?: string;
+  /** Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   readonly className?: string;
 }
 
@@ -204,6 +217,8 @@ export function RoutineDetailView({
   defaultTab,
   now,
   serviceAccountsHref,
+  listHref,
+  renderLink,
   className,
   headingLevel,
 }: RoutineDetailViewProps) {
@@ -336,10 +351,18 @@ export function RoutineDetailView({
     if (routine) onResourceLoad?.(routine);
   }, [routine, onResourceLoad]);
 
-  if (isLoading) return <LoadingSkeleton className={className} />;
-  if (error)
-    return <ErrorMessage error={error} retry={refetch} className={className} />;
-  if (!routine) return <NotFoundState className={className} />;
+  if (routine === null)
+    return (
+      <DetailUnread
+        noun={ROUTINE_NOUN}
+        isLoading={isLoading}
+        error={error}
+        retry={refetch}
+        outline={{ tabs: ROUTINE_OUTLINE_TABS, sections: ROUTINE_OUTLINE_SECTIONS }}
+        notHere={{ icon: <RoutineIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
+        className={className}
+      />
+    );
 
   const meta = routine.metadata;
   const spec = routine.spec;
@@ -834,6 +857,7 @@ export function RoutineDetailView({
         tabs={effectiveTabs}
         activeTab={effectiveTabs ? effectiveActiveTab : undefined}
         onTabChange={effectiveTabs ? effectiveOnTabChange : undefined}
+        notice={error !== null ? <DetailRereadNotice noun={ROUTINE_NOUN} error={error} retry={refetch} /> : undefined}
         tabsAriaLabel="Routine detail sections"
         className={className}
       >
@@ -1757,53 +1781,6 @@ function ReferenceLink({
     >
       {label}
     </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Non-happy states
-// ---------------------------------------------------------------------------
-
-function LoadingSkeleton({ className }: { readonly className?: string }) {
-  return (
-    <LoadingRegion
-      className={cn("stg:flex stg:flex-col stg:gap-6", className)}
-      label="Loading routine details"
-    >
-      <div className="stg:flex stg:items-start stg:gap-3">
-        <div className="stg:mt-1 stg:size-6 stg:shrink-0 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div className="stg:flex-1 stg:flex stg:flex-col stg:gap-2">
-          <div className="stg:h-5 stg:w-48 stg:animate-pulse stg:rounded stg:bg-muted" />
-          <div className="stg:h-3 stg:w-64 stg:animate-pulse stg:rounded stg:bg-muted" />
-        </div>
-      </div>
-      <div className="stg:flex stg:flex-col stg:gap-2">
-        <div className="stg:h-3 stg:w-28 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div
-          className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"
-          style={{ height: "160px" }}
-        />
-      </div>
-      <div className="stg:flex stg:flex-col stg:gap-2">
-        <div className="stg:h-3 stg:w-20 stg:animate-pulse stg:rounded stg:bg-muted" />
-        <div
-          className="stg:animate-pulse stg:rounded-lg stg:border stg:border-border stg:bg-muted-faint"
-          style={{ height: "160px" }}
-        />
-      </div>
-    </LoadingRegion>
-  );
-}
-
-function NotFoundState({ className }: { readonly className?: string }) {
-  return (
-    <EmptyState
-      variant="first-use"
-      icon={<RoutineIcon />}
-      title="This routine isn't here"
-      description="It may have been deleted, or it belongs to an organization you're not in."
-      className={className}
-    />
   );
 }
 

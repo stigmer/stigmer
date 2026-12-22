@@ -325,16 +325,6 @@ public enum IamPermission
   can_mint_user_tokens(57),
   /**
    * <pre>
-   * Organization-level permission to create an eval: push an evals/ folder
-   * under a slug no eval of the organization holds. Whoever may create
-   * agents may create their tests.
-   * </pre>
-   *
-   * <code>can_create_eval = 58;</code>
-   */
-  can_create_eval(58),
-  /**
-   * <pre>
    * Whether the caller may fire a routine: start a run of it now, with an
    * optional note. Its owner and the Participants the owner granted.
    * </pre>
@@ -685,16 +675,6 @@ public enum IamPermission
   public static final int can_mint_user_tokens_VALUE = 57;
   /**
    * <pre>
-   * Organization-level permission to create an eval: push an evals/ folder
-   * under a slug no eval of the organization holds. Whoever may create
-   * agents may create their tests.
-   * </pre>
-   *
-   * <code>can_create_eval = 58;</code>
-   */
-  public static final int can_create_eval_VALUE = 58;
-  /**
-   * <pre>
    * Whether the caller may fire a routine: start a run of it now, with an
    * optional note. Its owner and the Participants the owner granted.
    * </pre>
@@ -795,7 +775,6 @@ public enum IamPermission
       case 55: return can_manage_keys;
       case 56: return can_view_access_history;
       case 57: return can_mint_user_tokens;
-      case 58: return can_create_eval;
       case 59: return can_fire;
       case 60: return can_create_environment;
       case 61: return can_create_file;

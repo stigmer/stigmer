@@ -54,7 +54,7 @@
           "inputFullType": "ai.stigmer.agentic.agent.v1.AgentId",
           "outputType": "Agent",
           "outputFullType": "ai.stigmer.agentic.agent.v1.Agent",
-          "description": "Delete an agent.\n\n Deletion also removes the agent's version history and every channel in\n the agent's own organization that serves it (its chat links and its\n Slack and WhatsApp connections, whose installs are torn down first), so\n a later agent created at the same org/slug starts clean. A teardown\n that fails refuses the delete and keeps the agent and that channel, so\n a retry finishes it. Sessions on the agent are not deleted: their next\n message fails, naming the agent."
+          "description": "Delete an agent.\n\n Deletion also removes the agent's version history and every channel in\n the agent's own organization that serves it (its chat links and its\n Slack and WhatsApp connections, whose installs are torn down first), so\n a later agent created at the same org/slug starts clean. A teardown\n that fails refuses the delete and keeps the agent and that channel, so\n a retry finishes it. Sessions on the agent are not deleted: their next\n message fails, naming the agent.\n\n Refused while another agent of the organization lists it as a subagent,\n with FAILED_PRECONDITION naming those agents and carrying a\n google.rpc.ErrorInfo detail (domain \"stigmer.ai\"):\n\n   - STILL_LISTED — agents of the organization list it in their\n     subagents. Metadata: listed_by (each such agent as \"\u003corg\u003e/\u003cslug\u003e\",\n     comma-separated, sorted)."
         },
         {
           "name": "TagVersion",
@@ -972,7 +972,7 @@
         {
           "name": "eval",
           "number": 66,
-          "description": "A set of test cases for an agent: an evals/ folder in Claude Code's\n plugin-eval format, pushed whole."
+          "description": "An agent's test cases: an evals/ folder in Claude Code's plugin-eval\n format, pushed whole. Every agent keeps one set, reached through it."
         },
         {
           "name": "environment",

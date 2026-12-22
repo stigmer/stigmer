@@ -17,6 +17,7 @@ import { PlanLifecycle } from "@stigmer/apis/ai/stigmer/billing/plan/v1/status_p
 import { EntitlementsSchema, Feature, type Entitlements } from "@stigmer/apis/ai/stigmer/platform/v1/entitlement_pb";
 import { FEATURE_COPY, isNamedFeature, type NamedFeature } from "../internal/features.js";
 import { formatPrice } from "./format.js";
+import { formatDate } from "../internal/format-date.js";
 
 // BigInt(0), not a literal: the docs site compiles this source for a
 // target below ES2020, which has no BigInt literal syntax.
@@ -218,8 +219,6 @@ export function formatAgentHours(seconds: bigint): string {
   return `${tenths / BigInt(10)}.${tenths % BigInt(10)} h`;
 }
 
-const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-
 /**
  * A period boundary as a UTC calendar day, e.g. "Feb 28, 2027". Periods
  * run anniversary to anniversary in UTC, the rule the invoice follows.
@@ -230,5 +229,5 @@ export function formatPeriodDay(timestamp: Timestamp | undefined): string {
 
 /** An instant as its UTC calendar day, the way {@link formatPeriodDay} shows a period boundary. */
 export function formatDay(date: Date): string {
-  return DAY.format(date);
+  return formatDate(date, { utc: true });
 }

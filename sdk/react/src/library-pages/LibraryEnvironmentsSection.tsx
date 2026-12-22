@@ -103,7 +103,12 @@ export function LibraryEnvironmentsSection({
         renderRow={(item) => (
           <LibraryRow
             icon={<Box />}
-            name={libraryNameLink({ kind: "environments", org: slugForOrg(item.metadata?.org ?? ""), slug: item.metadata?.slug ?? "" }, item.metadata?.name || item.metadata?.slug || "", renderLink)}
+            name={libraryNameLink(
+              { kind: "environments", org: slugForOrg(item.metadata?.org ?? ""), slug: item.metadata?.slug ?? "" },
+              item.metadata?.name || item.metadata?.slug || "",
+              () => open(item),
+              renderLink,
+            )}
             tags={[networkTag(item), ...visibilityTag(item.metadata?.visibility)]}
             description={item.spec?.description || describePackagesShort(item)}
           />

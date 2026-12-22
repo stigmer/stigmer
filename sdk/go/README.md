@@ -69,6 +69,8 @@ It is `examples/quickstart/main.go`. In a new folder, run `go mod init quickstar
 
 `SendAndWait` sends the message and waits for the agent's answer, reconnecting if the stream drops. A turn that waits for a person's approval returns with `Phase` `waiting` and its `Asks`; answer them with `client.Session.ConfirmToolUse` and call `client.WaitForTurn` with the outcome's `LastSeq`.
 
+`SendAndWait` and `WaitForTurn` return the newest structured output from this run in `turn.StructuredOutput`, or `nil` if the run produced none.
+
 ### On Stigmer Cloud
 
 Make two changes: connect with an API key, `stigmer.NewClient(stigmer.WithAPIKey(os.Getenv("STIGMER_API_KEY")))` (keys read `stk_…`), and use your own organization, `os.Getenv("STIGMER_ORG")`, where the program says `"stigmer"`.

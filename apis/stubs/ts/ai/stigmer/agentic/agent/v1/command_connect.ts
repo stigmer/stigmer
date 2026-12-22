@@ -138,6 +138,14 @@ export const AgentCommandController = {
      * a retry finishes it. Sessions on the agent are not deleted: their next
      * message fails, naming the agent.
      *
+     * Refused while another agent of the organization lists it as a subagent,
+     * with FAILED_PRECONDITION naming those agents and carrying a
+     * google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *
+     *   - STILL_LISTED — agents of the organization list it in their
+     *     subagents. Metadata: listed_by (each such agent as "<org>/<slug>",
+     *     comma-separated, sorted).
+     *
      * @generated from rpc ai.stigmer.agentic.agent.v1.AgentCommandController.delete
      */
     delete: {

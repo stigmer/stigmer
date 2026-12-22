@@ -3,7 +3,13 @@
 // addresses (`/library/<kind>/...`); a host routes them its own way (the web
 // console's Library overlay, the desktop app's hash router).
 
+import type { MouseEvent } from "react";
 import type { RenderLink } from "../button/LinkButton.js";
+
+/** A primary click or Enter follows the list's navigation. The browser handles other clicks. */
+export function isPlainClick(e: MouseEvent): boolean {
+  return !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+}
 
 /** A Library kind that has a page of its own, as its address names it. */
 export type LibraryResourceKind = "agents" | "skills" | "routines" | "plugins" | "environments";

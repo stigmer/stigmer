@@ -1638,7 +1638,7 @@ describe("an Eval's case on its agent", () => {
         spec: { subject: { case: "agentId", value: AGENT_ID }, agentVersion: AGENT_HASH, runs: 1, maxCostUsd: 5 },
         status: {
           plugins: [{ pluginId: PLUGIN_ID, pluginSlug: "thermos", pluginDigest: DIGEST, attached: true, notRunReason: "not selected" }],
-          evals: [{ evalId: "evs_1", evalSlug: "support", evalDigest: DIGEST }],
+          evals: [{ evalId: "evs_1", evalDigest: DIGEST }],
         },
       }),
     );

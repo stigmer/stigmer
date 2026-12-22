@@ -46,13 +46,13 @@ export function LibraryRoutinesSection({ onOpen, renderLink, createHref = LIBRAR
 
   const listFn = useMemo(() => createRoutineListFn(stigmer), [stigmer]);
   const slugForOrg = useOrgSlugForId();
-  const columns = useMemo(() => withNameControl(createRoutineColumns(), (item, name) =>
-    libraryNameLink({ kind: "routines", org: slugForOrg(item.metadata?.org ?? ""), slug: item.metadata?.slug ?? "" }, name, renderLink),
-  ), [renderLink, slugForOrg]);
   const open = useCallback(
     (item: Routine) => onOpen({ kind: "routines", org: item.metadata?.org ?? "", slug: item.metadata?.slug ?? "" }),
     [onOpen],
   );
+  const columns = useMemo(() => withNameControl(createRoutineColumns(), (item, name) =>
+    libraryNameLink({ kind: "routines", org: slugForOrg(item.metadata?.org ?? ""), slug: item.metadata?.slug ?? "" }, name, () => open(item), renderLink),
+  ), [open, renderLink, slugForOrg]);
 
   // Form-based creation is the primary path; Apply YAML stays as the
   // secondary, declarative/GitOps path.

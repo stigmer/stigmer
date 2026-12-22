@@ -100,29 +100,31 @@ message EvalRunPlugin {
   EvalRunAggregates aggregates = 8;
 }
 
-// EvalRunEval is one Eval whose cases an eval run runs, as it ran them.
+// EvalRunEval is the agent's own evals as an eval run ran them.
 message EvalRunEval {
-  // The Eval's ID and slug.
-  string eval_id = 1;
-  string eval_slug = 2;
+  reserved 2;
+  reserved "eval_slug";
 
-  // The Eval version (archive digest) every try runs: the one the case
-  // source named, or the current one when the eval run was created.
+  // ID of the agent's evals.
+  string eval_id = 1;
+
+  // The version (archive digest) every try runs: the one the case source
+  // named, or the current one when the eval run was created.
   string eval_digest = 3;
 
-  // Why none of the Eval's cases run, as in "no eval cases at this
-  // version"; empty when its cases run.
+  // Why none of the cases run, as in "no eval cases at this version";
+  // empty when they run.
   string not_run_reason = 4;
 
-  // The Eval's cases, in directory order, each with its results.
+  // The cases, in directory order, each with its results.
   repeated EvalRunCase cases = 5;
 
-  // This Eval's totals.
+  // The totals of the agent's own cases.
   EvalRunAggregates aggregates = 6;
 
-  // Whether the Eval's cases are granted every built-in tool their own
+  // Whether the cases are granted every built-in tool their own
   // allowed_tools lists: true when the eval run's creator may edit the
-  // Eval, so a case's tools reach only the tries of a person who could
+  // agent, so a case's tools reach only the tries of a person who could
   // have changed them. False, a case is granted only its read-only tools,
   // as a plugin's case is, and the rest come from allow_tools; each case's
   // notes say which.

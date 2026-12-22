@@ -8,8 +8,8 @@ import { test, expect } from "../../fixtures";
  * resource that had it, every field, and the page said it succeeded. Each
  * journey here starts from an existing one somebody has worked on, creates
  * another under its name the way a person would, and reads the first back
- * from the server: unchanged. The page says the name is taken where the
- * person is looking, and its link opens the one that has it.
+ * from the server: unchanged. The page names the agent that has the name
+ * where the person is looking, and its link opens it.
  *
  * The kit's tests pin the sentence and the forms against a scripted server;
  * what only a live one proves is that the refusal is the server's own and
@@ -26,16 +26,15 @@ test.describe("A name that is taken", () => {
     });
     try {
       await page.goto("/library/agents/new");
-      await page.getByRole("button", { name: "Browse templates" }).click({ timeout: 15_000 });
-      await page.getByRole("button", { name: /Variance report/i }).click();
+      await page.getByRole("button", { name: /^Variance report/i }).click({ timeout: 15_000 });
 
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Variance Reporter");
-      await expect(page.getByLabel("Slug")).toHaveValue("variance-reporter");
-      await page.getByRole("button", { name: "Next", exact: true }).click();
-      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(page.getByText(`${freshOrg.slug}/variance-reporter`)).toBeVisible();
       await page.getByRole("button", { name: "Create agent", exact: true }).click();
 
-      await expect(page.getByText(`${freshOrg.slug} already has an agent named variance-reporter.`)).toBeInViewport();
+      const taken = page.getByRole("alert").filter({ hasText: "already has Variance Reporter." });
+      await expect(taken).toBeInViewport();
+      await expect(taken).toContainText("Nothing about it changed.");
       await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Variance Reporter");
 

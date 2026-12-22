@@ -19,7 +19,7 @@
       "title": "Agent",
       "description": "Hooks and components for agent definitions, search, setup orchestration, and detail views.",
       "hooks": 13,
-      "components": 9
+      "components": 10
     },
     {
       "slug": "agent-chat",
@@ -134,10 +134,17 @@
       "components": 2
     },
     {
+      "slug": "eval",
+      "title": "eval",
+      "description": "",
+      "hooks": 7,
+      "components": 0
+    },
+    {
       "slug": "eval-run",
       "title": "eval-run",
       "description": "",
-      "hooks": 5,
+      "hooks": 4,
       "components": 2
     },
     {

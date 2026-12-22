@@ -128,7 +128,7 @@ export function LibrarySkillsSection({ onOpen, renderLink, createHref = LIBRARY_
         renderRow={(item) => (
           <LibraryRow
             icon={<Sparkles />}
-            name={libraryNameLink({ kind: "skills", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, renderLink)}
+            name={libraryNameLink({ kind: "skills", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}

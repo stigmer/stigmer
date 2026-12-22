@@ -8,6 +8,7 @@ import {
   useOrgSlugForId,
 } from "@stigmer/react-sdk";
 import { useCanonicalDetailSlug } from "./canonical-slug";
+import { renderJourneyLink } from "../../journey/journey-links";
 
 /**
  * Thin shell around the SDK's `RoutineDetailView` (which owns the full
@@ -52,6 +53,8 @@ export default function RoutineDetailPage() {
 
   return (
     <RoutineDetailView headingLevel={1}
+      listHref="/library/routines"
+      renderLink={renderJourneyLink}
       org={org}
       slug={slug}
       editable

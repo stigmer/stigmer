@@ -444,12 +444,12 @@ pages:
     fate: keep
     diataxis: how-to
     teaches:
-      Keep an agent's test cases as an eval and push its versions; run evals and
-      the cases of the plugins an agent uses on the agent, from the console or
-      the CLI; compare the agent with and without a plugin, and test a plugin on
-      its own; read the table, the exit codes and the result file; know what
-      runs, what differs from Claude Code, who sees an eval run and who pays;
-      and turn a conversation that went wrong into a case.
+      Keep an agent's test cases with the agent and push their versions; run
+      its own cases and the cases of the plugins it uses on the agent, from the
+      console or the CLI; compare the agent with and without a plugin, and test
+      a plugin on its own; read the table, the exit codes and the result file;
+      know what runs, what differs from Claude Code, who sees an eval run and
+      who pays; and turn a conversation that went wrong into a case.
     medium: screenshot-journey
     why:
       Two of its procedures are console forms the reader fills, Make a test

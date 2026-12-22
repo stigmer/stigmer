@@ -882,9 +882,10 @@ declares, what the push warned about, and its versions.
     actions: { type: "readonly DetailAction[]", description: "Secondary actions rendered in the kebab overflow menu (remove lives here, declaring `requires: \"can_delete\"`, so it is offered only on the server's yes for this plugin)." },
     activeTab: { type: "string", description: "" },
     additionalTabs: { type: "readonly AdditionalTab[]", description: "Additional tabs beside the built-in Overview, Evals and Versions." },
-    className: { type: "string", description: "Additional CSS classes for the root container." },
+    className: { type: "string", description: "" },
     defaultTab: { type: "string", description: "" },
     headingLevel: { type: "1 | 2", description: "The level of the page's title: 1 where the view is the page's main content (the console's and the desktop app's detail pages), 2 (the default) where it sits under a heading of the host's." },
+    listHref: { type: "string", description: "Where the host lists plugins (the console passes `/library/plugins`), for the not-here page's \"Back to plugins\". Absent, that page offers no way back of its own." },
     onAgentClick: { type: "(ref: ResourceRef) => void", description: "Called from \"Open agent\" after the plugin was added to one; the host owns the route." },
     onNavigateToRun: { type: "(runId: string) => void", description: "Called with a run id when the user opens one of an eval's tries from the Evals tab; the host owns the route. Tries are listed without links when omitted." },
     onResourceLoad: { type: "(meta: { id: string; name: string }) => void", description: "Called once when the plugin has been fetched, for breadcrumbs and titles. Not called on error or not-found." },
@@ -892,6 +893,7 @@ declares, what the push warned about, and its versions.
     onTabChange: { type: "(tabId: string) => void", description: "" },
     onUploadNewVersion: { type: "() => void", description: "Called from \"upload the new version\" in the \"Change or remove\" section of a plugin pushed from a folder; the host opens its upload page. The section shows the push command alone when omitted." },
     org: { type: "string", description: "Id of the organization the plugin is installed in (a slug is also accepted).", required: true },
+    renderLink: { type: "RenderLink", description: "Draws the page's links (Next's `Link`, react-router's); a plain `<a>` when omitted.", typeDescriptionLink: "/docs/sdk/react/button#renderlink" },
     slug: { type: "string", description: "Plugin slug (the plugin's name).", required: true },
   }}
 />

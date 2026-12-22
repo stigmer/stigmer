@@ -65,6 +65,7 @@ def test_reader_holds_the_shared_turn_case(path: Path) -> None:
         "lastSeq": str(outcome.last_seq),
     } == {k: expect[k] for k in ("phase", "answer", "stopCause", "error", "asks", "customToolUses", "lastSeq")}, case["description"]
     assert outcome.run_id == case["runId"]
+    assert outcome.structured_output == expect.get("structuredOutput"), case["description"]
 
 
 # ── The driver, against a served fake ─────────────────────────────────────

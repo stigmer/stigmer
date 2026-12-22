@@ -21,7 +21,7 @@ import {
 export function createStigmerTransport(config: StigmerConfig): Transport {
   const tokenProvider: TokenProvider = config.apiKey
     ? () => config.apiKey!
-    : config.getAccessToken!;
+    : (config.getAccessToken ?? (() => null));
 
   const interceptors: Interceptor[] = [
     createAuthInterceptor(tokenProvider),

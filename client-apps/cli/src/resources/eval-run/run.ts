@@ -17,6 +17,15 @@
 // plugins a try loads. Vault slugs use the subject's organization. Every
 // read is part of the start: its refusal exits 1, as create's does.
 //
+// The agent's own cases (its evals) run by default. Naming no source sends
+// none, which runs them beside the default plugins. Naming plugins with
+// `--cases-from` would run those alone, so the agent's evals are read
+// (getByAgent) and, when it has them, named too. `--evals-version` names
+// them at that version. `--without-agent-evals` leaves them out: with no
+// `--cases-from` and evals to leave out, the default plugins are named
+// instead (the compared plugin, else every plugin the agent's version
+// attaches), and none to name is refused, since nothing would run.
+//
 // The eval run is sent with no name: the server names it by its id, which
 // is short and unique, and a person tells eval runs apart by subject and
 // start time.
@@ -30,6 +39,7 @@
 // `stillRunning: true` when the command could not cancel an eval run it
 // stopped following.
 
+import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { EvalRun } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import type { PluginWarning } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
@@ -43,12 +53,14 @@ import {
   type Stigmer,
 } from "@stigmer/client";
 import { requireOrganization } from "../../client/single-org.js";
+import { classify, ExitCode, UsageError } from "../../errors/index.js";
 import { CommandResult } from "../../output/command-result.js";
 import { resolveAgent } from "../agent/resolve.js";
 import { idPrefixOf, parseReference } from "../reference.js";
+import { getAgentAtVersion } from "../version.js";
 import { resolveRunVaults } from "../run/vaults.js";
 import { asStartRefusal, runEval, type EvalIo } from "./follow.js";
-import type { EvalRunOptions, EvalTarget } from "./options.js";
+import type { EvalRunOptions, EvalRunSubjectTarget } from "./options.js";
 import { evalExitCode, oneLine, renderEvalReport, type EvalExit } from "./report.js";
 
 export { CALL_DEADLINE_MS, POLL_INTERVAL_MS, POLL_RETRY_BUDGET_MS } from "./follow.js";
@@ -167,12 +179,63 @@ async function resolveSubject(client: Stigmer, org: string, options: EvalRunOpti
       agentId: agent.metadata?.id ?? "",
       agentVersion: subject.agent.version,
       comparedPluginId: compared?.metadata?.id ?? "",
-      cases: [
-        ...subject.casesFrom.map((ref) => caseSourceOf(ref, agentOrg)),
-        ...subject.evals.map((target) => evalSourceOf(target, agentOrg)),
-      ],
+      cases: await caseSourcesOf(client, agent, subject, compared),
     },
   };
+}
+
+/** The agent subject, as options.ts reads it. */
+type AgentSubject = Extract<EvalRunSubjectTarget, { readonly kind: "agent" }>;
+
+/** Whose cases the create names (the module header): none for the server's default, else each source. */
+async function caseSourcesOf(
+  client: Stigmer,
+  agent: Agent,
+  subject: AgentSubject,
+  compared: Plugin | undefined,
+): Promise<EvalRunCaseSourceInput[]> {
+  const agentOrg = agent.metadata?.org ?? "";
+  const agentId = agent.metadata?.id ?? "";
+  const plugins = subject.casesFrom.map((ref) => caseSourceOf(ref, agentOrg));
+  const choice = subject.agentEvals;
+  if (choice.kind === "version") {
+    return [...plugins, { agentEvals: { version: choice.version } }];
+  }
+  if (choice.kind === "default") {
+    if (plugins.length === 0) return [];
+    return (await hasAgentEvals(client, agentId)) ? [...plugins, { agentEvals: {} }] : plugins;
+  }
+  if (plugins.length > 0 || !(await hasAgentEvals(client, agentId))) return plugins;
+  const defaults =
+    compared !== undefined
+      ? [{ plugin: { org: "", slug: "", id: compared.metadata?.id ?? "" } }]
+      : (await agentAtVersion(client, agent, subject.agent.version)).spec?.plugins.map((ref) => ({
+          plugin: { org: ref.org, slug: ref.slug, id: ref.id },
+        })) ?? [];
+  if (defaults.length === 0) {
+    throw new UsageError(
+      "--without-agent-evals leaves nothing to run: the agent attaches no plugin with cases of its own. " +
+        "Compare one with --plugin, or drop --without-agent-evals",
+    );
+  }
+  return defaults;
+}
+
+/** Whether the agent keeps evals: getByAgent answers NotFound when it has none. */
+async function hasAgentEvals(client: Stigmer, agentId: string): Promise<boolean> {
+  try {
+    await client.eval.getByAgent({ agent: { id: agentId } });
+    return true;
+  } catch (error) {
+    if (classify(error)?.exitCode === ExitCode.NotFound) return false;
+    throw error;
+  }
+}
+
+/** The agent at the eval run's version, whose plugins a try loads; the one read when no version is named. */
+async function agentAtVersion(client: Stigmer, agent: Agent, version: string): Promise<Agent> {
+  if (version === "") return agent;
+  return getAgentAtVersion(client, agent.metadata?.org ?? "", agent.metadata?.slug ?? "", version);
 }
 
 async function resolvePlugin(client: Stigmer, ref: string, org: string): Promise<Plugin> {
@@ -190,14 +253,6 @@ function caseSourceOf(ref: string, agentOrg: string): EvalRunCaseSourceInput {
   return parsed.kind === "id"
     ? { plugin: { org: "", slug: "", id: parsed.id } }
     : { plugin: { org: parsed.org, slug: parsed.slug } };
-}
-
-/** An `--eval` reference as the create's case source: by id, or by slug in its organization, at its version. */
-function evalSourceOf(target: EvalTarget, agentOrg: string): EvalRunCaseSourceInput {
-  const parsed = parseReference(target.ref, agentOrg, idPrefixOf(ApiResourceKind.eval));
-  const ref =
-    parsed.kind === "id" ? { org: "", slug: "", id: parsed.id } : { org: parsed.org, slug: parsed.slug };
-  return { eval: { ...ref, ...(target.version !== "" && { version: target.version }) } };
 }
 
 async function startEvalRun(client: Stigmer, subject: ResolvedSubject, options: EvalRunOptions): Promise<EvalRun> {

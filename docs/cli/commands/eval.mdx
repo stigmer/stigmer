@@ -12,38 +12,41 @@ Run test cases on an agent, or a plugin's own test cases on the built-in
 assistant, with and without a plugin, and score them.
 
 `stigmer eval run` starts an eval run. The cases are those in a plugin's
-`evals/` folder or in an eval pushed with `stigmer push eval`, written in Claude
-Code's plugin-eval format. Each case runs several times on every harness and
-model you name, and gets a score and whether every try passed (`PASS^k`); when
-the eval run compares a plugin, each case also runs without it, and gets a score
-without it and the difference (`Δ`). Every try is a conversation: in Stigmer
-Cloud the subject's viewers open it, read-only; in open source only the eval
-run's creator does.
+`evals/` folder or in an agent's own evals, pushed with
+`stigmer push eval --agent`, written in Claude Code's plugin-eval format. Each
+case runs several times on every harness and model you name, and gets a score
+and whether every try passed (`PASS^k`); when the eval run compares a plugin,
+each case also runs without it, and gets a score without it and the difference
+(`Δ`). Every try is a conversation: in Stigmer Cloud the subject's viewers open
+it, read-only; in open source only the eval run's creator does.
 
 - `--plugin thermos` alone runs the plugin's own cases on the built-in
   assistant, with and without the plugin, the way `claude plugin eval` runs them
   in Claude Code. It runs the plugin's installed version; `thermos@<digest>` is
   refused unless the digest is the installed version's.
-- `--agent variance-reporter` runs the cases of every plugin the agent uses on
-  the agent itself, with its own instructions, Skills and subagents, at its
-  current version or `variance-reporter@<version>` (a tag or version hash). The
-  eval run is stamped with the agent's version, so two versions' results compare
-  case by case.
-- `--agent variance-reporter --eval variance-reporter-evals` runs an eval's
-  cases on the agent, at its current version or
-  `variance-reporter-evals@<digest|tag>`; its mocks stand in for the agent's own
-  servers and its plugins' by the names a conversation gives them. An agent that
-  uses no plugin runs evals alone.
+- `--agent variance-reporter` runs the agent's own cases and those of every
+  plugin the agent uses on the agent itself, with its own instructions, Skills
+  and subagents, at its current version or `variance-reporter@<version>` (a tag
+  or version hash). The eval run is stamped with the agent's version, so two
+  versions' results compare case by case. The agent's own cases run at their
+  current version; their mocks stand in for the agent's own servers and its
+  plugins' by the names a conversation gives them.
+- `--agent variance-reporter --evals-version stable` runs the agent's own cases
+  alone, at the version a tag or digest names; beside `--cases-from`, those
+  plugins' cases run with them. `--without-agent-evals` leaves the agent's own
+  cases out.
 - `--agent variance-reporter --plugin payroll` runs the plugin's cases on the
   agent with the plugin and without it, whether the agent uses it or not: does
   the agent do better with it? Without it, the plugin is left out of the whole
   turn, the agent's subagents included.
 
-`--eval` and `--cases-from` choose whose cases run on an agent: an eval, a
-plugin the agent uses, or the one `--plugin` names. With no `--model`, each case
-runs on an agent as it runs: its own harness, model and settings. The eval run
-runs on the server: the command starts it, prints a line as each try finishes,
-then the table. Closing the terminal leaves it running; Ctrl+C cancels it.
+`--cases-from`, `--evals-version` and `--without-agent-evals` choose whose cases
+run on an agent: its own, a plugin the agent uses, or the one `--plugin` names;
+the agent's own cases run beside the plugins' unless `--without-agent-evals`
+leaves them out. With no `--model`, each case runs on an agent as it runs: its
+own harness, model and settings. The eval run runs on the server: the command
+starts it, prints a line as each try finishes, then the table. Closing the
+terminal leaves it running; Ctrl+C cancels it.
 
 ## Usage
 
@@ -57,11 +60,14 @@ stigmer eval
 # Run a plugin's cases three times with and without it, on the default model
 stigmer eval run --plugin thermos
 
-# Run every plugin's cases on an agent as it runs
+# Run the agent's own cases and every plugin's on the agent as it runs
 stigmer eval run --agent variance-reporter
 
-# Run an eval's cases on the agent, at the version tagged stable
-stigmer eval run --agent variance-reporter --eval variance-reporter-evals@stable
+# Run the agent's own cases alone, at their version tagged stable
+stigmer eval run --agent variance-reporter --evals-version stable
+
+# Run one plugin's cases, leaving the agent's own out
+stigmer eval run --agent variance-reporter --cases-from ledger --without-agent-evals
 
 # Does the agent do better with a plugin than without it?
 stigmer eval run --agent variance-reporter --plugin payroll
@@ -93,10 +99,11 @@ stigmer eval cancel evr_01abc123
 ### Output and exit codes
 
 The command prints a line as each try finishes, then one table per plugin and
-model, then one per eval and model, headed by the plugin's or eval's slug and
-version digest and the model (on an agent, by the agent's slug and version hash
-first, the compared plugin marked `(compared)`). A plugin whose cases did not
-run is listed under its heading with the reason.
+model, then one for the agent's own cases and each model, headed by the plugin's
+slug (or "this agent's cases") and version digest and the model (on an agent, by
+the agent's slug and version hash first, the compared plugin marked
+`(compared)`). A plugin whose cases did not run is listed under its heading with
+the reason.
 
 | Code | Meaning                                                                                                                                                                                                                                                                                                                                                        |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,31 +156,32 @@ and score them
 stigmer eval run [flags]
 ```
 
-| Flag                   | Type          | Default | Description                                                                                                                                                                                          |
-| ---------------------- | ------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--ablation`           | `string`      |         | with --plugin: with-without also runs each case without the plugin; none runs one arm                                                                                                                |
-| `--agent`              | `string`      |         | the agent to run cases on (name, org/name or id), at its current version; `<agent>`@`<version>` runs a version hash or tag                                                                           |
-| `--allow-real-servers` | `bool`        |         | also start the plugins' real MCP servers that no mock answers                                                                                                                                        |
-| `--allow-tools`        | `stringArray` |         | tools every try may use beyond its case's own, in Claude Code's names (on an agent, name its working tools, as Skill and Agent)                                                                      |
-| `--case`               | `string`      |         | run only the cases whose name matches this glob                                                                                                                                                      |
-| `--cases-from`         | `string`      |         | with --agent, run this plugin's cases: one the agent attaches or the one --plugin names (repeatable; default: --plugin's, else every attached plugin's)                                              |
-| `--concurrency`, `-j`  | `string`      |         | tries running at once, 1 to 8 (default 1)                                                                                                                                                            |
-| `--eval`               | `string`      |         | with --agent, run this Eval's cases on the agent: `<eval>`[@\<digest\|tag>], its current version without a suffix (repeatable, one version of each Eval)                                             |
-| `--json`               | `string`      |         | print the result document, or write it to a path ending in .json; no progress or table                                                                                                               |
-| `--judge-model`        | `string`      |         | the model AI-graded checks use (default: the platform's judge model)                                                                                                                                 |
-| `--max-cost-usd`       | `string`      |         | the most the eval run may spend, in estimated US dollars (default 5)                                                                                                                                 |
-| `--mocks`              | `string`      |         | record answers MCP calls from the suites' mocks (the default); off runs every server for real                                                                                                        |
-| `--model`              | `string`      |         | a harness and model to run on: stigmer/`<model>` for "stigmer" or claude/`<model>` for "claude" (Claude Agent), as stigmer/claude-sonnet-4-6 (repeatable, up to 6)                                   |
-| `--no-scaffold`        | `bool`        |         | skip each case's scaffold script, listing such a case as not run                                                                                                                                     |
-| `--no-wait`            | `bool`        |         | start the eval run, print its id, and return                                                                                                                                                         |
-| `--output`, `-o`       | `string`      |         | output format: table (progress and the scores) or json (the result document)                                                                                                                         |
-| `--plugin`             | `string`      |         | alone: the plugin whose own cases run on the built-in assistant, with and without it (`<plugin>`@`<digest>` must be its installed version); with --agent: the plugin each case runs with and without |
-| `--real-mcp-servers`   | `bool`        |         | the same as --mocks off                                                                                                                                                                              |
-| `--runs`               | `string`      |         | tries per case, arm and model, 1 to 50 (default: each case's runs, else 3)                                                                                                                           |
-| `--scaffold`           | `bool`        |         | accepted for Claude Code's command lines; a scaffold always runs, in the try's own sandbox                                                                                                           |
-| `--tag`                | `stringArray` |         | run only the cases with any of these tags (repeatable)                                                                                                                                               |
-| `--threshold`          | `string`      |         | the score from 0 to 1 a case needs to pass (default 1)                                                                                                                                               |
-| `--vault`              | `string`      |         | shared vault to use (ID, org/slug or slug in the subject's organization; repeatable, up to 20)                                                                                                       |
+| Flag                    | Type          | Default | Description                                                                                                                                                                                          |
+| ----------------------- | ------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ablation`            | `string`      |         | with --plugin: with-without also runs each case without the plugin; none runs one arm                                                                                                                |
+| `--agent`               | `string`      |         | the agent to run cases on (name, org/name or id), at its current version; `<agent>`@`<version>` runs a version hash or tag                                                                           |
+| `--allow-real-servers`  | `bool`        |         | also start the plugins' real MCP servers that no mock answers                                                                                                                                        |
+| `--allow-tools`         | `stringArray` |         | tools every try may use beyond its case's own, in Claude Code's names (on an agent, name its working tools, as Skill and Agent)                                                                      |
+| `--case`                | `string`      |         | run only the cases whose name matches this glob                                                                                                                                                      |
+| `--cases-from`          | `string`      |         | with --agent, run this plugin's cases: one the agent attaches or the one --plugin names (repeatable; default: --plugin's, else every attached plugin's), beside the agent's own                      |
+| `--concurrency`, `-j`   | `string`      |         | tries running at once, 1 to 8 (default 1)                                                                                                                                                            |
+| `--evals-version`       | `string`      |         | with --agent, run the agent's own cases at this version; beside no --cases-from, they run alone                                                                                                      |
+| `--json`                | `string`      |         | print the result document, or write it to a path ending in .json; no progress or table                                                                                                               |
+| `--judge-model`         | `string`      |         | the model AI-graded checks use (default: the platform's judge model)                                                                                                                                 |
+| `--max-cost-usd`        | `string`      |         | the most the eval run may spend, in estimated US dollars (default 5)                                                                                                                                 |
+| `--mocks`               | `string`      |         | record answers MCP calls from the suites' mocks (the default); off runs every server for real                                                                                                        |
+| `--model`               | `string`      |         | a harness and model to run on: stigmer/`<model>` for "stigmer" or claude/`<model>` for "claude" (Claude Agent), as stigmer/claude-sonnet-4-6 (repeatable, up to 6)                                   |
+| `--no-scaffold`         | `bool`        |         | skip each case's scaffold script, listing such a case as not run                                                                                                                                     |
+| `--no-wait`             | `bool`        |         | start the eval run, print its id, and return                                                                                                                                                         |
+| `--output`, `-o`        | `string`      |         | output format: table (progress and the scores) or json (the result document)                                                                                                                         |
+| `--plugin`              | `string`      |         | alone: the plugin whose own cases run on the built-in assistant, with and without it (`<plugin>`@`<digest>` must be its installed version); with --agent: the plugin each case runs with and without |
+| `--real-mcp-servers`    | `bool`        |         | the same as --mocks off                                                                                                                                                                              |
+| `--runs`                | `string`      |         | tries per case, arm and model, 1 to 50 (default: each case's runs, else 3)                                                                                                                           |
+| `--scaffold`            | `bool`        |         | accepted for Claude Code's command lines; a scaffold always runs, in the try's own sandbox                                                                                                           |
+| `--tag`                 | `stringArray` |         | run only the cases with any of these tags (repeatable)                                                                                                                                               |
+| `--threshold`           | `string`      |         | the score from 0 to 1 a case needs to pass (default 1)                                                                                                                                               |
+| `--vault`               | `string`      |         | shared vault to use (ID, org/slug or slug in the subject's organization; repeatable, up to 20)                                                                                                       |
+| `--without-agent-evals` | `bool`        |         | with --agent, leave the agent's own cases (its evals) out                                                                                                                                            |
 
 ## Global Flags
 

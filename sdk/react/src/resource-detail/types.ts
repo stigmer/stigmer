@@ -178,6 +178,25 @@ export interface ConfirmOptions {
    * When omitted, the failure says only what went wrong.
    */
   readonly failureComfort?: string;
+  /**
+   * A failure the act can't get past by trying again, said as its own
+   * answer: given the failure, return what the dialog says instead (its
+   * title, its sentence, and what to do, such as links to the agents that
+   * still use the one being deleted), or `null` for any other failure. A
+   * refusal replaces the confirm button with Close, since the act stays
+   * refused until something else changes.
+   */
+  readonly refusal?: (error: Error) => ConfirmRefusal | null;
+}
+
+/** What a confirmation says when its act is refused for a reason the page names (see `ConfirmOptions.refusal`). */
+export interface ConfirmRefusal {
+  /** The dialog's title in place of the question ("Receipt matcher is still in use."). */
+  readonly title: string;
+  /** What happened and what to do, ending with what didn't change ("Nothing was deleted."). */
+  readonly description: string;
+  /** Drawn under the sentence: the things to act on, such as each agent with a link. */
+  readonly content?: ReactNode;
 }
 
 /** Internal state of a pending confirmation. */
@@ -233,6 +252,13 @@ export interface ResourceDetailShellProps {
    * header from `header`.
    */
   readonly identity?: ReactNode;
+
+  /**
+   * A one-line note drawn under the header, above the tabs: what the page
+   * needs the reader to know about what it shows, such as a read after an
+   * edit that failed (the page keeps what it held and says so).
+   */
+  readonly notice?: ReactNode;
 
   /**
    * Primary action rendered as a visible button in the header area.
