@@ -65,6 +65,35 @@ describe("CodeMirrorYamlEditor", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores a late echo of an earlier edit when a second edit has already landed", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <CodeMirrorYamlEditor value="kind: Agent" onChange={onChange} />,
+    );
+    const view = viewOf(container);
+    const dispatch = vi.spyOn(view, "dispatch");
+
+    // Put cursor in the middle and make two edits before the first value comes back.
+    view.dispatch({
+      changes: { from: 6, insert: "My" },
+      selection: { anchor: 8 },
+    });
+    expect(onChange).toHaveBeenLastCalledWith("kind: MyAgent");
+
+    view.dispatch({
+      changes: { from: 8, insert: "Big" },
+      selection: { anchor: 11 },
+    });
+    expect(onChange).toHaveBeenLastCalledWith("kind: MyBigAgent");
+
+    // First edit echoes back late.
+    rerender(<CodeMirrorYamlEditor value="kind: MyAgent" onChange={onChange} />);
+
+    expect(view.state.doc.toString()).toBe("kind: MyBigAgent");
+    expect(view.state.selection.main.head).toBe(11);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
   it("follows consecutive new values from outside, and reports the edits after them", () => {
     const onChange = vi.fn();
     const { container, rerender } = render(<CodeMirrorYamlEditor value="a: 1" onChange={onChange} />);

@@ -36,6 +36,7 @@ export const CodeMirrorYamlEditor = memo(function CodeMirrorYamlEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
+  const pendingValuesRef = useRef<string[]>([]);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -48,7 +49,9 @@ export const CodeMirrorYamlEditor = memo(function CodeMirrorYamlEditor({
         update.docChanged &&
         !update.transactions.some((tr) => tr.annotation(externalValueUpdate))
       ) {
-        onChangeRef.current?.(update.state.doc.toString());
+        const next = update.state.doc.toString();
+        pendingValuesRef.current.push(next);
+        onChangeRef.current?.(next);
       }
     });
 
@@ -92,6 +95,14 @@ export const CodeMirrorYamlEditor = memo(function CodeMirrorYamlEditor({
     const view = viewRef.current;
     /* v8 ignore next -- @preserve: the first effect creates the view before this one runs, and the cleanup that clears it runs only on unmount */
     if (!view) return;
+
+    const pending = pendingValuesRef.current;
+    const idx = pending.indexOf(value);
+    if (idx !== -1) {
+      pending.splice(0, idx + 1);
+      return;
+    }
+    pendingValuesRef.current = [];
 
     const currentDoc = view.state.doc.toString();
     if (currentDoc !== value) {
