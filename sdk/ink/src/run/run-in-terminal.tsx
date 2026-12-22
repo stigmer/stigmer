@@ -15,6 +15,12 @@
 //     the wait with `signal`. Either way control returns with the turn's phase
 //     at that moment and exit code 130, and the run goes on on the server.
 //     Esc stops the turn, which then ends cancelled.
+//   - However the wait ends on a live terminal, the view is drawn once more
+//     with `finalizing` before it closes, as the `stigmer` CLI's chat does:
+//     what stays on the screen is the whole transcript, every changed file
+//     named, and, when the person left, the line on how to come back. The
+//     outcome is the turn's when the wait ended, whatever arrives while that
+//     frame is written.
 //   - Shift+Enter starts a new line where the terminal reports it: Ink asks
 //     for the kitty keyboard protocol and goes on without it when the terminal
 //     does not answer.
@@ -31,7 +37,7 @@
 // Proven by __tests__/run-in-terminal.test.tsx.
 
 import React, { useMemo } from "react";
-import { render, useApp } from "ink";
+import { render } from "ink";
 import {
   startTurn,
   turnOutcomeOf,
@@ -129,27 +135,28 @@ interface TerminalRunProps {
   readonly composer: ComposerExtensions | undefined;
   readonly leaveHint: string | undefined;
   readonly bell: boolean | undefined;
+  readonly finalizing: boolean;
   readonly onTurn: (turn: Turn) => void;
   readonly onLoadError: (error: Error) => void;
+  readonly onClose: () => void;
 }
 
 /** The view, watching its own conversation for this run's turn. */
-function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDefault, approveSetting, mode, composer, leaveHint, bell, onTurn, onLoadError }: TerminalRunProps) {
-  const { exit } = useApp();
+function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDefault, approveSetting, mode, composer, leaveHint, bell, finalizing, onTurn, onLoadError, onClose }: TerminalRunProps) {
   const watch = useMemo<TurnWatch>(
     () => ({
       onTurns: (turns) => {
         const turn = turns.find((t) => t.runId === runId);
         if (turn === undefined) return;
         onTurn(turn);
-        if (until === "turn" && turn.status !== undefined && turn.ended) exit();
+        if (until === "turn" && turn.status !== undefined && turn.ended) onClose();
       },
       onLoadError: (error) => {
         onLoadError(error);
-        exit();
+        onClose();
       },
     }),
-    [runId, until, onTurn, onLoadError, exit],
+    [runId, until, onTurn, onLoadError, onClose],
   );
   return (
     <TurnWatchContext.Provider value={watch}>
@@ -164,6 +171,8 @@ function TerminalRun({ sessionId, org, runId, until, live, canAnswer, approveDef
         composer={composer}
         leaveHint={leaveHint}
         bell={bell}
+        finalizing={finalizing}
+        onLeave={onClose}
       />
     </TurnWatchContext.Provider>
   );
@@ -206,7 +215,22 @@ export async function runInTerminal(
 
   let latest: Turn | undefined;
   let loadError: Error | undefined;
-  const instance = render(
+  let closing = false;
+  let close = () => {};
+  const closed = new Promise<true>((resolve) => {
+    close = () => {
+      closing = true;
+      resolve(true);
+    };
+  });
+  const onTurn = (turn: Turn) => {
+    if (!closing) latest = turn;
+  };
+  const onLoadError = (error: Error) => {
+    if (!closing) loadError = error;
+  };
+  const leaveHint = options.leaveHint?.(started.sessionId);
+  const view = (finalizing: boolean) => (
     <InkStigmerProvider client={client} theme={options.theme} background={background}>
       <TerminalRun
         sessionId={started.sessionId}
@@ -219,25 +243,38 @@ export async function runInTerminal(
         approveSetting={options.approveSetting}
         mode={options.mode}
         composer={options.composer}
-        leaveHint={options.leaveHint?.(started.sessionId)}
+        leaveHint={leaveHint}
         bell={options.bell}
-        onTurn={(turn) => {
-          latest = turn;
-        }}
-        onLoadError={(error) => {
-          loadError = error;
-        }}
+        finalizing={finalizing}
+        onTurn={onTurn}
+        onLoadError={onLoadError}
+        onClose={close}
       />
-    </InkStigmerProvider>,
-    { stdin, stdout, stderr, interactive: live, exitOnCtrlC: false, patchConsole: false, kittyKeyboard: { mode: "auto" } },
+    </InkStigmerProvider>
   );
+  const instance = render(view(false), {
+    stdin,
+    stdout,
+    stderr,
+    interactive: live,
+    exitOnCtrlC: false,
+    patchConsole: false,
+    kittyKeyboard: { mode: "auto" },
+  });
 
-  const stop = () => instance.unmount();
-  options.signal?.addEventListener("abort", stop, { once: true });
-  if (options.signal?.aborted === true) stop();
-  // The view never exits with an error, so the wait only resolves.
-  await instance.waitUntilExit();
-  options.signal?.removeEventListener("abort", stop);
+  options.signal?.addEventListener("abort", close, { once: true });
+  if (options.signal?.aborted === true) close();
+  const exited = instance.waitUntilExit();
+  try {
+    if ((await Promise.race([closed, exited])) === true && live) {
+      instance.rerender(view(true));
+      await instance.waitUntilRenderFlush();
+    }
+  } finally {
+    options.signal?.removeEventListener("abort", close);
+    instance.unmount();
+  }
+  await exited;
 
   if (loadError !== undefined) {
     const failure = describeConnectionFailure(loadError, client.baseUrl, "load");

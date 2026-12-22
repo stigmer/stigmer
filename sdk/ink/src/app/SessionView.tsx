@@ -116,7 +116,11 @@ export interface SessionViewProps {
   readonly leaveHint?: string;
   /** Invoked when the person leaves. Defaults to exiting Ink. */
   readonly onLeave?: () => void;
-  /** Finish the live transcript and suspend input before the host clears the frame. */
+  /**
+   * Finish the live transcript and suspend input before the host closes the
+   * view. Only the line said on leaving stays in the live frame, for the host
+   * to clear or leave on the screen.
+   */
   readonly finalizing?: boolean;
   /** The host's slash commands, completions and prompt history for the composer. */
   readonly composer?: ComposerExtensions;
@@ -544,7 +548,7 @@ function SessionViewBody({
         />
       )}
 
-      {!finalizing && leaveArmed && (
+      {leaveArmed && (
         <Box paddingLeft={1}>
           <Text {...role.warning}>{leaveLine(conv.activePhase, leaveHint)}</Text>
         </Box>

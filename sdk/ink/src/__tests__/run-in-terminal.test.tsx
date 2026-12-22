@@ -3,8 +3,10 @@
 // failed, cancelled or terminated 1); `signal` and Ctrl+C return at once with
 // the phase at that moment and 130; `until: "exit"` keeps the conversation
 // open on a terminal until the person quits, and returns at the turn's end off
-// one; the bell is opt-in and rings on a live terminal; a start failure is written for a person and rejects with its exit code
-// (3 with no server), and so does a session that cannot load. The view's
+// one; however it ends on a live terminal, what stays on the screen names
+// every file the turn changed; the bell is opt-in and rings on a live
+// terminal; a start failure is written for a person and rejects with its exit
+// code (3 with no server), and so does a session that cannot load. The view's
 // conversation is a scripted store; the client is a double that creates the
 // run; the streams are fakes with the TTY flags under test.
 import React from "react";
@@ -17,6 +19,7 @@ import type { Stigmer, Turn } from "@stigmer/client";
 import type { UseSessionConversationReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { runInTerminal, TerminalRunError } from "../run/run-in-terminal.js";
+import { reviewSet } from "./session-events.js";
 
 const RUN = "run_terminal";
 
@@ -138,6 +141,27 @@ const startsRun = () =>
   clientThat(async () => create(RunSchema, { metadata: { id: RUN }, spec: { target: { case: "sessionId", value: "ses_1" } } }));
 
 const INPUT = { org: "acme", sessionSpec: { agentRef: { org: "acme", slug: "reviewer" } }, message: "Review this diff" };
+
+function screenOf(stdout: NodeJS.WriteStream): string {
+  const lines = [""];
+  let row = 0;
+  let column = 0;
+  for (const [token, count, move] of (stdout as unknown as FakeStdout).frames.join("").matchAll(/\u001b\[\??([\d;]*)([A-Za-z])|\n|[^\u001b\n]+/g)) {
+    if (token === "\n") {
+      row += 1;
+      column = 0;
+      lines[row] ??= "";
+    } else if (move === undefined) {
+      lines[row] = lines[row]!.slice(0, column).padEnd(column) + token + lines[row]!.slice(column + token.length);
+      column += token.length;
+    } else if (move === "A") row -= Number(count || 1);
+    else if (move === "B") row = Math.min(row + Number(count || 1), lines.length - 1);
+    else if (move === "G") column = Number(count || 1) - 1;
+    else if (move === "K") lines[row] = "";
+    else if (!"mhlu".includes(move)) throw new Error(`screenOf does not know ${JSON.stringify(token)}`);
+  }
+  return lines.map((line) => line.trimEnd()).join("\n");
+}
 
 /** Lets the view render and its effects run. */
 const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -282,6 +306,62 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
     expect(await run).toMatchObject({ phase: "completed", exitCode: 0 });
   });
 
+  const EIGHT_FILES = Array.from({ length: 8 }, (_, index) => ({ id: `f${index}`, path: `src/file-${index}.ts` }));
+  const eightChanged = () => ({
+    turns: [samples.turn({ runId: RUN, phase: "completed", reply: "Rounded once, at the total." })],
+    fileReviewSets: [reviewSet(EIGHT_FILES)],
+  });
+
+  it("leaves a screen that names every file the turn changed when the turn ends", async () => {
+    store.state = conversation([samples.turn({ runId: RUN, phase: "running", reply: "" })]);
+    const io = streams(true);
+    const run = runInTerminal(startsRun(), INPUT, io);
+    await tick();
+    store.set(eightChanged());
+    expect(await run).toMatchObject({ phase: "completed", exitCode: 0, answer: "Rounded once, at the total." });
+    const screen = screenOf(io.stdout);
+    for (const { path } of EIGHT_FILES) expect(screen.split(path)).toHaveLength(2);
+    expect(screen).toContain("8 files changed");
+    expect(screen).not.toContain("more");
+    expect(screen.split("Rounded once, at the total.")).toHaveLength(2);
+  });
+
+  it.each(["the person leaves", "the host's signal fires"] as const)("shows five files at a time until %s, then every one", async (how) => {
+    store.state = conversation([], eightChanged());
+    const io = streams(true);
+    const controller = new AbortController();
+    const run = runInTerminal(startsRun(), INPUT, {
+      ...io,
+      until: "exit",
+      signal: controller.signal,
+      leaveHint: (id) => `Come back with: mycli resume ${id}`,
+    });
+    await tick();
+    expect(screenOf(io.stdout)).toContain("… and 3 more");
+    expect(screenOf(io.stdout)).not.toContain("file-5.ts");
+    if (how === "the host's signal fires") controller.abort();
+    else {
+      (io.stdin as unknown as FakeStdin).press("\u0003");
+      await tick();
+      (io.stdin as unknown as FakeStdin).press("\u0003");
+    }
+    expect(await run).toMatchObject({ phase: "completed", exitCode: 0 });
+    const screen = screenOf(io.stdout);
+    for (const { path } of EIGHT_FILES) expect(screen.split(path)).toHaveLength(2);
+    expect(screen).not.toContain("more");
+    expect(screen.includes("Come back with: mycli resume ses_1")).toBe(how === "the person leaves");
+  });
+
+  it("answers with the phase when the signal fired, whatever the turn does while the last frame is written", async () => {
+    store.state = conversation([samples.turn({ runId: RUN, phase: "running" })]);
+    const controller = new AbortController();
+    const run = runInTerminal(startsRun(), INPUT, { ...streams(true), signal: controller.signal });
+    await tick();
+    controller.abort();
+    store.set({ turns: [samples.turn({ runId: RUN, phase: "completed" })] });
+    expect(await run).toMatchObject({ phase: "running", exitCode: 130 });
+  });
+
   it("off a terminal returns at the turn's end even with until exit, writing the final frame", async () => {
     const io = streams(false);
     store.state = conversation(
@@ -342,6 +422,13 @@ describe("INK-06 runInTerminal returns when the turn ends", () => {
     const error = await runInTerminal(startsRun(), INPUT, streams(false)).catch((e: unknown) => e);
     expect((error as TerminalRunError).exitCode).toBe(5);
     expect((error as TerminalRunError).message).toMatch(/^Could not load the session from http:\/\/localhost:7234\. /);
+  });
+
+  it("a session that cannot load leaves the failure on a live terminal's screen, once", async () => {
+    store.state = conversation([], { loadError: new ConnectError("no such session", Code.NotFound) });
+    const io = streams(true);
+    await expect(runInTerminal(startsRun(), INPUT, io)).rejects.toMatchObject({ exitCode: 5 });
+    expect(screenOf(io.stdout).split("Could not load the session from http://localhost:7234.")).toHaveLength(2);
   });
 
   it("a wait stopped before the turn's first event returns pending with 130", async () => {
