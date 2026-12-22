@@ -36,6 +36,16 @@ Use `stigmer up server` to start only the control plane (Temporal and
 `stigmer-server`) when you manage your own runners — for example, the desktop
 app with an embedded runner, your own customer code, or cloud sandboxes.
 
+## Ports
+
+`stigmer up` uses three local ports:
+
+| Port | Service | If already in use |
+|------|---------|-------------------|
+| `7234` | Stigmer server and web console | Checked before anything starts. `stigmer up` refuses and names the program holding it; stop it with `stigmer down` if it is an earlier Stigmer stack, or stop that program and re-run `stigmer up`. |
+| `7233` | Temporal workflow engine | Reused if a healthy Temporal is already answering there. |
+| `8233` | Temporal web UI | Served by the managed Temporal dev server. |
+
 {/* AUTO_USAGE */}
 
 ### Common patterns
