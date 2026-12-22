@@ -22,6 +22,9 @@
  * Versions are not numbered on the wire yet, so the words name "a new
  * version" and "the current version" where the drawing has numbers.
  *
+ * Closed, it draws nothing inside its shell, its title included: the
+ * title names the agent, and the agent page holds its heading once.
+ *
  * Pinned by `__tests__/InstructionsEditor.test.tsx`.
  */
 
@@ -146,104 +149,106 @@ export function InstructionsEditor({
       aria-labelledby={titleId}
       className="stg:h-dvh stg:max-h-dvh stg:max-w-none stg:rounded-none stg:sm:h-[90vh] stg:sm:max-w-6xl stg:sm:rounded-xl"
     >
-      <DialogHeader
-        id={titleId}
-        title={
-          <>
-            <span className="stg:block stg:text-xs stg:font-normal stg:text-muted-foreground">
-              {agentName}
-            </span>
-            {reviewing ? "Review the change" : "Edit instructions"}
-          </>
-        }
-        hideClose
-        actions={
-          reviewing ? (
-            <>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => setReviewing(false)}
-                disabled={busy}
-              >
-                Back to editing
-              </Button>
-              <Button
-                size="xs"
-                onClick={() => void save()}
-                disabled={busy || !edited}
-                icon={busy ? <SpinnerIcon size={14} /> : undefined}
-              >
-                {trouble?.kind === "conflict"
-                  ? "Try again"
-                  : "Save as a new version"}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={onClose}
-                disabled={busy}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="xs"
-                onClick={() => setReviewing(true)}
-                disabled={!edited}
-              >
-                Review change
-              </Button>
-            </>
-          )
-        }
-        className="stg:border-b stg:border-border stg:pb-4"
-      />
       {open && (
-        <DialogBody className="stg:min-h-0 stg:flex-1 stg:pb-6">
-          {reviewing ? (
-            <Review
-              stored={stored}
-              draft={draft}
-              note={note}
-              onNote={setNote}
-              stale={stale}
-              savedBy={savedBy}
-              busy={busy}
-              trouble={trouble}
-            />
-          ) : (
-            <div className="stg:flex stg:min-h-0 stg:flex-1 stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:gap-6">
-              <Outline sections={sections} onJump={jump} />
-              <div className="stg:flex stg:min-h-0 stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-2">
-                {sections.length === 0 && (
-                  <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-                    Write it as you would brief a new colleague: their job, how
-                    they work, the rules, and when to ask first.
-                  </p>
-                )}
-                <span id={draftLabelId} className="stg:sr-only">
-                  Instructions draft
+        <>
+          <DialogHeader
+            id={titleId}
+            title={
+              <>
+                <span className="stg:block stg:text-xs stg:font-normal stg:text-muted-foreground">
+                  {agentName}
                 </span>
-                <BriefEditor
-                  value={draft}
-                  onChange={setDraft}
-                  labelledBy={draftLabelId}
-                  reveal={reveal}
-                  className="stg:min-h-60 stg:flex-1"
-                />
-                <p
-                  className="stg:m-0 stg:text-xs stg:text-muted-foreground"
-                  aria-live="polite"
-                >
-                  {`${edited ? "Edited, not saved" : "Not changed yet"} · ${plural(draft.length, "character")}`}
-                </p>
+                {reviewing ? "Review the change" : "Edit instructions"}
+              </>
+            }
+            hideClose
+            actions={
+              reviewing ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setReviewing(false)}
+                    disabled={busy}
+                  >
+                    Back to editing
+                  </Button>
+                  <Button
+                    size="xs"
+                    onClick={() => void save()}
+                    disabled={busy || !edited}
+                    icon={busy ? <SpinnerIcon size={14} /> : undefined}
+                  >
+                    {trouble?.kind === "conflict"
+                      ? "Try again"
+                      : "Save as a new version"}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={onClose}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="xs"
+                    onClick={() => setReviewing(true)}
+                    disabled={!edited}
+                  >
+                    Review change
+                  </Button>
+                </>
+              )
+            }
+            className="stg:border-b stg:border-border stg:pb-4"
+          />
+          <DialogBody className="stg:min-h-0 stg:flex-1 stg:pb-6">
+            {reviewing ? (
+              <Review
+                stored={stored}
+                draft={draft}
+                note={note}
+                onNote={setNote}
+                stale={stale}
+                savedBy={savedBy}
+                busy={busy}
+                trouble={trouble}
+              />
+            ) : (
+              <div className="stg:flex stg:min-h-0 stg:flex-1 stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:gap-6">
+                <Outline sections={sections} onJump={jump} />
+                <div className="stg:flex stg:min-h-0 stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-2">
+                  {sections.length === 0 && (
+                    <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+                      Write it as you would brief a new colleague: their job,
+                      how they work, the rules, and when to ask first.
+                    </p>
+                  )}
+                  <span id={draftLabelId} className="stg:sr-only">
+                    Instructions draft
+                  </span>
+                  <BriefEditor
+                    value={draft}
+                    onChange={setDraft}
+                    labelledBy={draftLabelId}
+                    reveal={reveal}
+                    className="stg:min-h-60 stg:flex-1"
+                  />
+                  <p
+                    className="stg:m-0 stg:text-xs stg:text-muted-foreground"
+                    aria-live="polite"
+                  >
+                    {`${edited ? "Edited, not saved" : "Not changed yet"} · ${plural(draft.length, "character")}`}
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
-        </DialogBody>
+            )}
+          </DialogBody>
+        </>
       )}
     </DialogShell>
   );

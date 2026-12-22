@@ -7,7 +7,8 @@
  * a new version with it, closing on success. A
  * stale save opens the review against the version read again, names who
  * saved it, and keeps the draft; a save that kept meeting other writes
- * offers Try again; a refused one says why. A narrow screen's Sections
+ * offers Try again; a refused one says why. Closed, it draws no title,
+ * which names the agent. A narrow screen's Sections
  * picker jumps as the list does; Escape closes it unless a save is out.
  * The pure parts: the sections and the line-by-line change.
  */
@@ -105,6 +106,12 @@ describe("InstructionsEditor", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
+  });
+
+  it("draws no title while closed, so the agent's name is not a second heading on its page", () => {
+    renderEditor({ open: false });
+    expect(screen.queryByText("Ledger Reviewer")).toBeNull();
+    expect(document.querySelectorAll("h1, h2")).toHaveLength(0);
   });
 
   it("jumps to a section from the narrow Sections picker", () => {
