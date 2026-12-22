@@ -6,7 +6,7 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { useAgent } from "./useAgent.js";
 import { useUpdateAgent } from "./useUpdateAgent.js";
 import { buildAgentProto } from "@stigmer/client";
-import { maskedEdit, saveErrorMessage } from "@stigmer/react-core/internal";
+import { maskedEdit, saveErrorMessage, saveRefusalOf, type SaveRefusal } from "@stigmer/react-core/internal";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -371,6 +371,7 @@ export function AgentDetailView({
   // messages.
   const [saveError, setSaveError] = useState<{
     field: string;
+    kind: SaveRefusal;
     message: string;
   } | null>(null);
 
@@ -387,7 +388,11 @@ export function AgentDetailView({
         refetch();
         return true;
       } catch (err) {
-        setSaveError({ field, message: saveErrorMessage(err, "agent") });
+        const kind = saveRefusalOf(err);
+        setSaveError({ field, kind, message: saveErrorMessage(err, "agent") });
+        // Changed since the page read it: read it again, so the editor
+        // that asked offers the new version to pick from.
+        if (kind === "stale") refetch();
         return false;
       }
     },

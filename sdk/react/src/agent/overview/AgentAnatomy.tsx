@@ -31,15 +31,15 @@ import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apir
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { isDeletedReference, type AgentInput } from "@stigmer/client";
 import { Button } from "../../button/Button.js";
+import type { RenderLink } from "../../button/LinkButton.js";
+import type { SaveRefusal } from "@stigmer/react-core/internal";
 import { InlineEditKeyValue } from "../../inline-edit/InlineEditKeyValue.js";
-import { InlineEditResourceList } from "../../inline-edit/InlineEditResourceList.js";
 import { InlineEditTextarea } from "../../inline-edit/InlineEditTextarea.js";
-import type { KeyValueRow, ResourceRefRow } from "../../inline-edit/types.js";
+import type { KeyValueRow } from "../../inline-edit/types.js";
 import { cardClasses } from "../../internal/surface/Card.js";
 import { BoundedContent } from "../../internal/BoundedContent.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
-import { keptReference } from "../../internal/kept-reference.js";
 import { useOrganization } from "../../organization/useOrganization.js";
 import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
 import { PluginIcon } from "../../plugin/PluginIcon.js";
@@ -65,6 +65,8 @@ import {
 } from "../AgentRunDefaultsSection.js";
 import { AgentSubagentsSection } from "../AgentSubagentsSection.js";
 import { agentHasComputer } from "../computer.js";
+import type { SaveTrouble } from "../editors/EditorFoot.js";
+import { PluginsEditor, SkillsEditor, SubagentsEditor } from "../editors/PartEditors.js";
 import { agentHarnessOf } from "../run-defaults.js";
 import {
   ANATOMY_GROUPS,
@@ -80,7 +82,6 @@ import {
   countedReferences,
   isFromOtherOrg,
   referenceLabel,
-  referenceRows,
   withoutReference,
 } from "./references.js";
 import type { AgentParts } from "./useAgentParts.js";
@@ -109,12 +110,18 @@ export interface AgentAnatomyProps {
   /** The page's last failed save, attributed to its field: shown under that part only. */
   readonly saveError: {
     readonly field: string;
+    /** Stale (changed since the page read it), a conflict, or another refusal. */
+    readonly kind: SaveRefusal;
     readonly message: string;
   } | null;
   readonly clearSaveError: () => void;
   readonly onSkillClick?: (ref: { org: string; slug: string }) => void;
   readonly onPluginClick?: (ref: { org: string; slug: string }) => void;
   readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
+  /** Where the host's Marketplace is, for the Plugins editor; no Marketplace without it. */
+  readonly marketplaceHref?: string;
+  /** Draws the editors' links (the Marketplace); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   /** The journey's strip, drawn above the groups for the owner of an agent the journey made. */
   readonly strip?: ReactNode;
   /** For the owner of a journey agent: the change made on this visit, and its setter. */
@@ -574,6 +581,15 @@ function errorFor(
   return props.saveError?.field === field ? props.saveError.message : undefined;
 }
 
+/** The page's last failed save, with its kind, when it was this field's. */
+function troubleFor(
+  props: AgentAnatomyProps,
+  field: keyof AgentInput,
+): SaveTrouble | null {
+  const error = props.saveError;
+  return error?.field === field ? { kind: error.kind, message: error.message } : null;
+}
+
 // ---------------------------------------------------------------------------
 // What it's told
 // ---------------------------------------------------------------------------
@@ -790,23 +806,17 @@ function SkillsPart(props: PartProps) {
       onEdit={editable && !editing ? () => editingChange(true) : undefined}
     >
       {editing ? (
-        <InlineEditResourceList
-          value={referenceRows(
-            ApiResourceKind.skill,
-            refs,
-            agentOrg,
-            slugForOrg,
+        <SkillsEditor
+          org={agentOrg}
+          agentName={agent.metadata?.name ?? ""}
+          refs={refs}
+          save={(next) => props.saveField("skillRefs", next)}
+          busy={props.isSaving}
+          trouble={troubleFor(props, "skillRefs")}
+          onDone={() => editingChange(false)}
+          pluginsBringSkills={readPlugins(agent, parts).some(
+            ({ plugin }) => (plugin.status?.skills.length ?? 0) > 0,
           )}
-          onSave={(rows: ResourceRefRow[]) =>
-            props.saveField("skillRefs", rows.map(keptReference))
-          }
-          isSaving={props.isSaving}
-          error={errorFor(props, "skillRefs")}
-          editing
-          onEditingChange={editingChange}
-          itemIcon={<Zap className="stg:size-4" />}
-          resourceLabel="skill"
-          defaultOrg={agentOrg}
         />
       ) : (
         <>
@@ -1054,23 +1064,16 @@ function PluginsPart(props: PartProps) {
       onEdit={editable && !editing ? () => editingChange(true) : undefined}
     >
       {editing ? (
-        <InlineEditResourceList
-          value={referenceRows(
-            ApiResourceKind.plugin,
-            refs,
-            agentOrg,
-            slugForOrg,
-          )}
-          onSave={(rows: ResourceRefRow[]) =>
-            props.saveField("plugins", rows.map(keptReference))
-          }
-          isSaving={props.isSaving}
-          error={errorFor(props, "plugins")}
-          editing
-          onEditingChange={editingChange}
-          itemIcon={<PluginIcon className="stg:size-4" />}
-          resourceLabel="plugin"
-          defaultOrg={agentOrg}
+        <PluginsEditor
+          org={agentOrg}
+          agentName={agent.metadata?.name ?? ""}
+          refs={refs}
+          save={(next) => props.saveField("plugins", next)}
+          busy={props.isSaving}
+          trouble={troubleFor(props, "plugins")}
+          onDone={() => editingChange(false)}
+          marketplaceHref={props.marketplaceHref}
+          renderLink={props.renderLink}
         />
       ) : (
         <>

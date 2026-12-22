@@ -25,7 +25,7 @@ export { useStreamRate } from "./internal/dev/use-stream-rate.js";
 export type { StreamRateTracker } from "./internal/dev/use-stream-rate.js";
 export { LIST_PAGE_MAX, readEveryPage, readWholeList } from "./internal/everyPage.js";
 export { FetchCache } from "./internal/fetch-cache.js";
-export { maskedEdit, saveErrorMessage } from "./internal/maskedEdit.js";
+export { maskedEdit, saveErrorMessage, saveRefusalOf, type SaveRefusal } from "./internal/maskedEdit.js";
 export { ConversationStore, useConversationStoreRef } from "./internal/store/conversation-store.js";
 export { toError } from "./internal/toError.js";
 export { useCursorPages } from "./internal/useCursorPages.js";

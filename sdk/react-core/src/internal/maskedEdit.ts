@@ -83,6 +83,26 @@ export function saveErrorMessage(err: unknown, noun: string): string {
   }
 }
 
+/**
+ * What kind of refusal a failed save was, for an editor that answers each
+ * its own way: `stale` when the resource changed since it was opened (the
+ * page reads it again), `conflict` when it kept changing while the edit was
+ * saved (Try again), and `refused` for anything else, in the server's words.
+ */
+export type SaveRefusal = "stale" | "conflict" | "refused";
+
+/** The {@link SaveRefusal} a failed save's error names. */
+export function saveRefusalOf(err: unknown): SaveRefusal {
+  switch (getErrorReason(err)?.reason) {
+    case ETAG_MISMATCH:
+      return "stale";
+    case WRITE_CONFLICT:
+      return "conflict";
+    default:
+      return "refused";
+  }
+}
+
 function snakeCase(key: string): string {
   return key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
