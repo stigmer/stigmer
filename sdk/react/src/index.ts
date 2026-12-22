@@ -334,6 +334,7 @@ export {
   AgentEnvForm,
   AgentCreationWizard,
   AgentCreationDenied,
+  NewAgentPage,
   AgentMcpServersSection,
 } from "./agent/index.js";
 export type {
@@ -344,6 +345,7 @@ export type {
   AgentEnvFormProps,
   AgentCreationWizardProps,
   AgentCreationDeniedProps,
+  NewAgentPageProps,
   AgentMcpServersSectionProps,
 } from "./agent/index.js";
 
@@ -675,7 +677,7 @@ export type {
 
 // Error — structured error display with classification, retry, and contextual guidance
 export { ErrorMessage, SecretFlowErrorGuide } from "./error/index.js";
-export type { ErrorMessageProps, SecretFlowErrorGuideProps } from "./error/index.js";
+export type { ErrorMessageLink, ErrorMessageProps, SecretFlowErrorGuideProps } from "./error/index.js";
 
 // Library — cross-resource UI components, resource detection, apply flow, browsing, and visibility management
 export {
@@ -798,6 +800,7 @@ export type {
   ResourceSlugFieldProps,
   ResourceActionBarProps,
   ConfirmDialogProps,
+  ConfirmRefusal,
 } from "./resource-detail/index.js";
 
 // Resource Creation — shared wizard infrastructure for multi-step creation flows

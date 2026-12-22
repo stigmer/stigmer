@@ -1,0 +1,22 @@
+
+Variance Reporter's evals  acme/variance-reporter
+
+  Version:  5e4c00000000
+  Tag:      stable
+  Message:  Cover the quarter-end close
+  Cases:    3
+  Mocks:    ledger
+
+Cases
+  over-budget    [smoke]
+  quarter-close  close/quarter-close [smoke, close]
+  currency-mix   not run yet: a grader of type python
+
+Findings
+  - broken: the case has no graders
+
+Versions
+  5e4c00000000 (current)  stable  2026-10-30 08:15 UTC  Priya Raman       Cover the
+                                                                          quarter-end close
+  91ab00000000                    2026-10-29 09:15 UTC  ops@acme.example  First cases
+  The newest 20 versions are shown.

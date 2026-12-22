@@ -1002,7 +1002,7 @@
         {
           "name": "eval",
           "number": 66,
-          "description": "A set of test cases for an agent: an evals/ folder in Claude Code's\n plugin-eval format, pushed whole."
+          "description": "An agent's test cases: an evals/ folder in Claude Code's plugin-eval\n format, pushed whole. Every agent keeps one set, reached through it."
         },
         {
           "name": "environment",

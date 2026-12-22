@@ -6,6 +6,7 @@ import type { Environment } from "@stigmer/apis/ai/stigmer/agentic/environment/v
 import { EnvironmentDetailView, useBreadcrumbOverride } from "@stigmer/react-sdk";
 import { useLibraryNavigation, useRouteDetailYieldsToOverlay } from "@/domain/library/library-navigation";
 import { useStaticRouteParam } from "@/domain/_shared/hooks/useStaticRouteParam";
+import { renderJourneyLink } from "@/domain/journey/journey-links";
 
 interface EnvironmentDetailPageInnerProps {
   readonly org: string;
@@ -36,6 +37,8 @@ export function EnvironmentDetailPageInner({ org, slug }: EnvironmentDetailPageI
 
   return (
     <EnvironmentDetailView headingLevel={1}
+      listHref="/library/environments"
+      renderLink={renderJourneyLink}
       org={org}
       slug={slug}
       onResourceLoad={handleResourceLoad}

@@ -71,7 +71,7 @@ test.describe("Plugin hooks journey", () => {
     await install.click();
 
     // The plugin's page: every command its hooks run, and the hooks Stigmer does not run.
-    await page.waitForURL(new RegExp(`/library/plugins/[^/]+/${PLUGIN}$`), { timeout: 30_000 });
+    await expect(page, "Install opens the new plugin").toHaveURL(new RegExp(`/library/plugins/[^/]+/${PLUGIN}$`), { timeout: 30_000 });
     const pluginUrl = page.url();
     const hooks = page.getByRole("list", { name: "Hooks (Claude Code format)" });
     await expect(hooks).toBeVisible({ timeout: 15_000 });
@@ -97,7 +97,7 @@ test.describe("Plugin hooks journey", () => {
     await add.getByRole("button", { name: "Open agent" }).click();
 
     // The agent's page lists the plugin; its hooks are read on the plugin's page, and none is written in the agent.
-    await page.waitForURL(new RegExp(`/library/agents/[^/]+/${testAgent.slug}$`), { timeout: 15_000 });
+    await expect(page, "Open agent shows the agent that received the plugin").toHaveURL(new RegExp(`/library/agents/[^/]+/${testAgent.slug}$`), { timeout: 15_000 });
     await expect(page.getByRole("button", { name: PLUGIN, exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("list", { name: "Hook sources" })).toHaveCount(0);
     const agentUrl = page.url();
@@ -120,7 +120,7 @@ test.describe("Plugin hooks journey", () => {
 
     await page.goto(pluginUrl);
     await removePlugin(page);
-    await page.waitForURL(/\/library\/plugins$/, { timeout: 15_000 });
+    await expect(page, "Removing the plugin returns to the plugin list").toHaveURL(/\/library\/plugins$/, { timeout: 15_000 });
   });
 });
 

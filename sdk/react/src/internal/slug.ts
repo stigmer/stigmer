@@ -25,12 +25,15 @@
  * ```
  */
 export function generateSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[ .]/g, "-")
-    .replace(/[^a-z0-9-]/g, "")
-    .replace(/-{2,}/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return (
+    name
+      .toLowerCase()
+      .replace(/[ .]/g, "-")
+      .replace(/[^a-z0-9-]/g, "")
+      .replace(/-{2,}/g, "-")
+      // Runs are one hyphen by now, so one at each end is all there is to trim (and a run-matching pattern here backtracks).
+      .replace(/^-|-$/g, "")
+  );
 }
 
 /**

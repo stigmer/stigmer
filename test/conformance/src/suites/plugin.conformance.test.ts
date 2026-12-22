@@ -35,6 +35,7 @@
 // (suites-execution/plugin-tools.conformance.test.ts), and what a turn does
 // with a listed plugin (the execution class).
 import { Code } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
@@ -456,6 +457,7 @@ describe("[rpc:PluginCommandController.delete] Plugin conformance — delete", (
     expect(error.rawMessage).toContain(
       `plugin '${name}' is still used by agent '${mine.metadata!.slug}'; remove it from their plugins first`,
     );
+    expect(error.findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({ listed_by: `${mine.metadata!.org}/${mine.metadata!.slug}` });
     await clients.pluginQuery.get({ value: plugin.metadata!.id });
 
     mine.spec!.plugins = [];

@@ -4,6 +4,7 @@ export type {
   DetailAction,
   ResourceHeaderMeta,
   ConfirmOptions,
+  ConfirmRefusal,
   ConfirmState,
   ResourceDetailShellProps,
 } from "./types.js";

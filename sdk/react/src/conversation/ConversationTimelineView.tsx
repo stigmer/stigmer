@@ -29,6 +29,7 @@ import {
   sendAttemptOf,
   type ConversationAuthorKind,
 } from "./conversationPresentation.js";
+import { formatTime, formatDay } from "../internal/format-date.js";
 
 /** Props for {@link ConversationTimelineView}. */
 export interface ConversationTimelineViewProps {
@@ -349,10 +350,7 @@ function StatusHint({
 function ItemFooter({ item }: { readonly item: ConversationTimelineItem }) {
   const attempt = sendAttemptOf(item);
   const time = item.at
-    ? timestampDate(item.at).toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+    ? formatTime(timestampDate(item.at))
     : "";
 
   return (
@@ -509,10 +507,5 @@ function dayLabel(date: Date, ref: Date): string {
   const yesterday = new Date(ref);
   yesterday.setDate(ref.getDate() - 1);
   if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return date.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    ...(date.getFullYear() === ref.getFullYear() ? {} : { year: "numeric" }),
-  });
+  return formatDay(date, { now: ref, weekday: true });
 }

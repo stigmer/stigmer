@@ -134,7 +134,8 @@ describe("VisitorChat", () => {
     setProfileState({ error: new Error("network down"), refetch });
     render(<VisitorChat channelId={CHANNEL_ID} />);
 
-    expect(screen.getByText("Something went wrong")).toBeTruthy();
+    expect(screen.getByText("Something went wrong.")).toBeTruthy();
+    expect(screen.getByText("network down")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });

@@ -2,17 +2,14 @@
 
 import { wrapError } from "./errors.js";
 import { stripUndefined } from "./proto-utils.js";
-import { type ResourceRef } from "./types.js";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { createClient, type Client, type Transport } from "@connectrpc/connect";
 import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
-import { EvalIdSchema, PushEvalRequestSchema, AddEvalCaseFromRunRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, ListEvalsRequestSchema, EvalListSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema, EvalArchiveSchema, EvalArchiveDownloadUrlSchema, BuildEvalCaseFromRunRequestSchema, EvalCaseArchiveSchema, ListEvalCasesBySessionRequestSchema, EvalCaseSourceListSchema, type PushEvalRequest, type AddEvalCaseFromRunRequest, type CreateEvalArtifactUploadUrlRequest, type EvalArtifactUploadUrl, type ListEvalsRequest, type EvalList, type ListEvalVersionsInput, type ListEvalVersionsResponse, type EvalArchive, type EvalArchiveDownloadUrl, type BuildEvalCaseFromRunRequest, type EvalCaseArchive, type ListEvalCasesBySessionRequest, type EvalCaseSourceList } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
+import { EvalIdSchema, PushEvalRequestSchema, AddEvalCaseFromRunRequestSchema, AddEvalCaseRequestSchema, RemoveEvalCaseRequestSchema, CreateEvalArtifactUploadUrlRequestSchema, EvalArtifactUploadUrlSchema, AgentEvalsRefSchema, ListEvalVersionsInputSchema, ListEvalVersionsResponseSchema, EvalArchiveSchema, EvalArchiveDownloadUrlSchema, BuildEvalCaseFromRunRequestSchema, EvalCaseArchiveSchema, ListEvalCasesBySessionRequestSchema, EvalCaseSourceListSchema, type PushEvalRequest, type AddEvalCaseFromRunRequest, type AddEvalCaseRequest, type RemoveEvalCaseRequest, type CreateEvalArtifactUploadUrlRequest, type EvalArtifactUploadUrl, type AgentEvalsRef, type ListEvalVersionsInput, type ListEvalVersionsResponse, type EvalArchive, type EvalArchiveDownloadUrl, type BuildEvalCaseFromRunRequest, type EvalCaseArchive, type ListEvalCasesBySessionRequest, type EvalCaseSourceList } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { EvalSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/spec_pb";
-import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
-import { ApiResourceReferenceSchema, type UpdateVisibilityInput, type RenameInput, type UpdateVisibilityInputSchema, type RenameInputSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { ApiResourceMetadataSchema, ApiResourceMetadataVersionSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/metadata_pb";
 
 /** Provides operations on eval resources. */
@@ -37,27 +34,21 @@ export class EvalClient {
     } catch (e) { throw wrapError(e); }
   }
 
+  async addCase(input: MessageInitShape<typeof AddEvalCaseRequestSchema>): Promise<Eval> {
+    try {
+      return await this.command.addCase(input);
+    } catch (e) { throw wrapError(e); }
+  }
+
+  async removeCase(input: MessageInitShape<typeof RemoveEvalCaseRequestSchema>): Promise<Eval> {
+    try {
+      return await this.command.removeCase(input);
+    } catch (e) { throw wrapError(e); }
+  }
+
   async createArtifactUploadUrl(input: MessageInitShape<typeof CreateEvalArtifactUploadUrlRequestSchema>): Promise<EvalArtifactUploadUrl> {
     try {
       return await this.command.createArtifactUploadUrl(input);
-    } catch (e) { throw wrapError(e); }
-  }
-
-  async updateVisibility(input: MessageInitShape<typeof UpdateVisibilityInputSchema>): Promise<Eval> {
-    try {
-      return await this.command.updateVisibility(input);
-    } catch (e) { throw wrapError(e); }
-  }
-
-  async rename(input: MessageInitShape<typeof RenameInputSchema>): Promise<Eval> {
-    try {
-      return await this.command.rename(input);
-    } catch (e) { throw wrapError(e); }
-  }
-
-  async delete(id: string): Promise<Eval> {
-    try {
-      return await this.command.delete(create(EvalIdSchema, { value: id }));
     } catch (e) { throw wrapError(e); }
   }
 
@@ -67,30 +58,10 @@ export class EvalClient {
     } catch (e) { throw wrapError(e); }
   }
 
-  async getByReference(ref: ResourceRef): Promise<Eval> {
+  async getByAgent(input: MessageInitShape<typeof AgentEvalsRefSchema>): Promise<Eval> {
     try {
-      return await this.query.getByReference(create(ApiResourceReferenceSchema, { ...ref, kind: ApiResourceKind.eval }));
+      return await this.query.getByAgent(input);
     } catch (e) { throw wrapError(e); }
-  }
-
-  async list(input: MessageInitShape<typeof ListEvalsRequestSchema>): Promise<EvalList> {
-    try {
-      return await this.query.list(input);
-    } catch (e) { throw wrapError(e); }
-  }
-
-  /**
-   * Every entry of `list`, page after page: follows `nextPageToken`
-   * until the list ends. Breaking out of the loop stops the reads.
-   */
-  async *listAll(input: MessageInitShape<typeof ListEvalsRequestSchema>): AsyncGenerator<EvalList["entries"][number]> {
-    let pageToken = input.pageToken ?? "";
-    for (;;) {
-      const page = await this.list(create(ListEvalsRequestSchema, { ...input, pageToken }));
-      yield* page.entries;
-      if (page.nextPageToken === "") return;
-      pageToken = page.nextPageToken;
-    }
   }
 
   async listVersions(input: MessageInitShape<typeof ListEvalVersionsInputSchema>): Promise<ListEvalVersionsResponse> {
@@ -113,15 +84,15 @@ export class EvalClient {
     }
   }
 
-  async download(ref: ResourceRef): Promise<EvalArchive> {
+  async download(input: MessageInitShape<typeof AgentEvalsRefSchema>): Promise<EvalArchive> {
     try {
-      return await this.query.download(create(ApiResourceReferenceSchema, { ...ref, kind: ApiResourceKind.eval }));
+      return await this.query.download(input);
     } catch (e) { throw wrapError(e); }
   }
 
-  async getDownloadUrl(ref: ResourceRef): Promise<EvalArchiveDownloadUrl> {
+  async getDownloadUrl(input: MessageInitShape<typeof AgentEvalsRefSchema>): Promise<EvalArchiveDownloadUrl> {
     try {
-      return await this.query.getDownloadUrl(create(ApiResourceReferenceSchema, { ...ref, kind: ApiResourceKind.eval }));
+      return await this.query.getDownloadUrl(input);
     } catch (e) { throw wrapError(e); }
   }
 
@@ -154,6 +125,7 @@ export interface EvalInput {
   visibility?: ApiResourceVisibility;
   versionMessage?: string;
   tag?: string;
+  agentId?: string;
 }
 
 export function buildEvalProto(input: EvalInput): Eval {
@@ -171,6 +143,7 @@ export function buildEvalProto(input: EvalInput): Eval {
     }),
     spec: Object.assign(create(EvalSpecSchema), stripUndefined({
       tag: input.tag,
+      agentId: input.agentId,
     })),
   }) as Eval;
 }

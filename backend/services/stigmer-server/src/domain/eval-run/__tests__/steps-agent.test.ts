@@ -10,6 +10,12 @@
  *     an allow_tools entry naming an attached plugin's own MCP server is
  *     kept as written, the version is stamped as its hash and the id is
  *     minted;
+ *   - the agent's own evals run by default when the creator may view
+ *     them, and are left out when not; named, they are refused in one
+ *     sentence when the agent has none or the creator may not view them,
+ *     and at a version they do not hold; their cases' own tools are
+ *     granted only to an editor of them; a fault reading them is
+ *     INTERNAL;
  *   - a target naming a model the catalog does not run on its engine is
  *     refused, naming the target;
  *   - a Claude-engine target on an agent version without a computer is
@@ -97,7 +103,8 @@ import {
   EVAL_RUN_WORKFLOW_ENDED_ERROR,
   evalRunCaseGlobMessage,
   evalRunTooLargeMessage,
-  evalRunUnreadableEvalMessage,
+  EVAL_RUN_NO_AGENT_EVALS_MESSAGE,
+  evalRunAgentEvalsVersionMessage,
 } from "../constants.js";
 import type { EvalSuiteSource } from "../suite.js";
 import { EvalRunEngineUnavailableError } from "../workflows.js";
@@ -306,19 +313,19 @@ describe("ResolveEvalRunDefaults on an agent", () => {
   it("refuses a request that names no organization, or carries no spec", async () => {
     const noOrg = evalRow("", EvalRunPhase.unspecified);
     noOrg.metadata!.org = "";
-    const orgRefusal = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(evaluated(noOrg)));
+    const orgRefusal = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(evaluated(noOrg)));
     expect(orgRefusal.code).toBe(Code.InvalidArgument);
     expect(orgRefusal.rawMessage).toBe("metadata.org is required for an eval run");
 
     const noMetadata = evalRow("", EvalRunPhase.unspecified);
     noMetadata.metadata = undefined;
-    expect((await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(evaluated(noMetadata)))).rawMessage).toBe(
+    expect((await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(evaluated(noMetadata)))).rawMessage).toBe(
       "metadata.org is required for an eval run",
     );
 
     const noSpec = evalRow("", EvalRunPhase.unspecified);
     noSpec.spec = undefined;
-    const specRefusal = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(evaluated(noSpec)));
+    const specRefusal = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(evaluated(noSpec)));
     expect(specRefusal.code).toBe(Code.InvalidArgument);
     expect(specRefusal.rawMessage).toBe("spec is required for an eval run");
   });
@@ -327,7 +334,7 @@ describe("ResolveEvalRunDefaults on an agent", () => {
     const row = evalRow("", EvalRunPhase.unspecified);
     row.spec!.allowRealServers = true;
     row.spec!.realMcpServers = true;
-    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(evaluated(row)));
+    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(evaluated(row)));
     expect(refused.code).toBe(Code.InvalidArgument);
     expect(refused.rawMessage).toBe(EVAL_RUN_REAL_SERVERS_CONFLICT_MESSAGE);
   });
@@ -340,11 +347,11 @@ describe("ResolveEvalRunDefaults on an agent", () => {
     const kept = evalRow("", EvalRunPhase.unspecified);
     kept.spec!.allowTools = ["mcp__zendesk__search", "mcp__plugin_thermos_github__*"];
     const ctx = evaluated(kept);
-    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx);
     expect(ctx.newState.spec?.allowTools).toEqual(["mcp__zendesk__search", "mcp__plugin_thermos_github__*"]);
     const other = evalRow("", EvalRunPhase.unspecified);
     other.spec!.allowTools = ["mcp__github__*"];
-    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(evaluated(other)));
+    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(evaluated(other)));
     expect(refused.code).toBe(Code.InvalidArgument);
     expect(refused.rawMessage).toBe(
       "allow_tools entry 'mcp__github__*' names MCP server 'github', which is none of the servers the agent or its subagents write",
@@ -358,7 +365,7 @@ describe("ResolveEvalRunDefaults on an agent", () => {
     const tools = ["Read", "mcp__plugin_thermos_github__search_issues"];
     row.spec!.allowTools = [...tools];
     const ctx = evaluated(row);
-    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx);
     expect(ctx.newState.spec?.allowTools).toEqual(tools);
     expect(ctx.newState.spec?.agentVersion).toBe(AGENT_HASH);
     expect(ctx.newState.metadata?.id).toMatch(/^evr_/);
@@ -395,7 +402,7 @@ describe("ResolveEvalRunDefaults with a compared plugin", () => {
       },
     };
     const ctx = comparing("plg_candidate");
-    await newResolveEvalRunDefaultsStep(temp.store, viewing).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, viewing, silentLogger).execute(ctx);
     expect(asked).toEqual(["can_view plg_candidate"]);
     const load = ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad;
     expect(load.plugins.map((entry) => [entry.plugin.metadata?.id, entry.digest, entry.attached, entry.compared])).toEqual([
@@ -410,11 +417,11 @@ describe("ResolveEvalRunDefaults with a compared plugin", () => {
     await temp.store.saveResource(ApiResourceKind.plugin, "plg_1", PluginSchema, THERMOS);
     await temp.store.saveResource(ApiResourceKind.plugin, "plg_candidate", PluginSchema, CANDIDATE);
     const deny: Authorizer = { authorize: () => Promise.resolve({ kind: "deny", reason: "not a viewer" }) };
-    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, deny).execute(comparing("plg_candidate")));
+    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, deny, silentLogger).execute(comparing("plg_candidate")));
     expect(refused.code).toBe(Code.PermissionDenied);
     expect(refused.rawMessage).toBe(EVAL_RUN_COMPARED_DENIED_MESSAGE);
     const down: Authorizer = { authorize: () => Promise.resolve({ kind: "unavailable", cause: new Error("engine down") }) };
-    const fault = await failure(() => newResolveEvalRunDefaultsStep(temp.store, down).execute(comparing("plg_candidate")));
+    const fault = await failure(() => newResolveEvalRunDefaultsStep(temp.store, down, silentLogger).execute(comparing("plg_candidate")));
     expect(fault.code).toBe(Code.Internal);
   });
 
@@ -423,9 +430,9 @@ describe("ResolveEvalRunDefaults with a compared plugin", () => {
     await temp.store.saveResource(ApiResourceKind.plugin, "plg_1", PluginSchema, THERMOS);
     const deny: Authorizer = { authorize: () => Promise.resolve({ kind: "deny", reason: "" }) };
     const ctx = comparing("plg_1");
-    await newResolveEvalRunDefaultsStep(temp.store, deny).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, deny, silentLogger).execute(ctx);
     expect((ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad).plugins.map((entry) => entry.compared)).toEqual([true]);
-    const missing = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(comparing("plg_gone")));
+    const missing = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(comparing("plg_gone")));
     expect(missing.code).toBe(Code.NotFound);
   });
 });
@@ -488,24 +495,24 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
       return ctx;
     };
     const ctx = bySlug("thermos");
-    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx);
     expect([...(ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad).selected]).toEqual(["plg_1"]);
-    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(bySlug("elsewhere")));
+    const refused = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(bySlug("elsewhere")));
     expect(refused.rawMessage).toBe(evalRunUnloadedCaseSourceMessage("elsewhere"));
   });
 
   it("matches a case source named by id, and passes over one that names no source", async () => {
     const ctx = withSources([undefined, "plg_1"]);
-    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(ctx);
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx);
     expect([...(ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad).selected]).toEqual(["plg_1"]);
   });
 
   it("refuses an id the try would not load, naming the plugin by the slug its row holds, else by the id", async () => {
     await temp.store.saveResource(ApiResourceKind.plugin, "plg_candidate", PluginSchema, CANDIDATE);
-    const named = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(withSources(["plg_candidate"])));
+    const named = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(withSources(["plg_candidate"])));
     expect(named.code).toBe(Code.InvalidArgument);
     expect(named.rawMessage).toBe(evalRunUnloadedCaseSourceMessage("candidate"));
-    const gone = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(withSources(["plg_gone"])));
+    const gone = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(withSources(["plg_gone"])));
     expect(gone.rawMessage).toBe(evalRunUnloadedCaseSourceMessage("plg_gone"));
   });
 
@@ -519,30 +526,39 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
       },
     };
     const hidden = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, viewerOfNothing).execute(withSources(["plg_candidate"])),
+      newResolveEvalRunDefaultsStep(temp.store, viewerOfNothing, silentLogger).execute(withSources(["plg_candidate"])),
     );
     expect(hidden.code).toBe(Code.InvalidArgument);
     expect(hidden.rawMessage).toBe(evalRunUnloadedCaseSourceMessage("plg_candidate"));
     expect(asked).toEqual(["plugin:plg_candidate"]);
     const down: Authorizer = { authorize: () => Promise.resolve({ kind: "unavailable", cause: new Error("engine down") }) };
-    const fault = await failure(() => newResolveEvalRunDefaultsStep(temp.store, down).execute(withSources(["plg_candidate"])));
+    const fault = await failure(() => newResolveEvalRunDefaultsStep(temp.store, down, silentLogger).execute(withSources(["plg_candidate"])));
     expect(fault.code).toBe(Code.Internal);
   });
 
-  /** A create naming Eval evs_support by id, its row saved. */
-  async function namingAnEval() {
+  /** Saves the agent's evals, evs_support, at OTHER_DIGEST. */
+  async function saveAgentEvals(): Promise<void> {
     await temp.store.saveResource(
       ApiResourceKind.eval,
       "evs_support",
       EvalSchema,
-      create(EvalSchema, { metadata: { id: "evs_support", org: ORG, slug: "support", name: "support" }, status: { digest: OTHER_DIGEST } }),
+      create(EvalSchema, {
+        metadata: { id: "evs_support", org: ORG, slug: "agt-support", name: "Evals" },
+        spec: { agentId: AGENT_ID },
+        status: { digest: OTHER_DIGEST },
+      }),
     );
+  }
+
+  /** A create naming the agent's own evals at a version, the evals saved. */
+  async function namingAgentEvals(version = "") {
+    await saveAgentEvals();
     const ctx = withSources([]);
-    ctx.newState.spec!.cases = [create(EvalRunCaseSourceSchema, { source: { case: "eval", value: { kind: ApiResourceKind.eval, id: "evs_support" } } })];
+    ctx.newState.spec!.cases = [create(EvalRunCaseSourceSchema, { source: { case: "agentEvals", value: { version } } })];
     return ctx;
   }
 
-  it("refuses an Eval the creator may not view as unreadable, and is INTERNAL when the authorizer cannot answer", async () => {
+  it("leaves the agent's evals out of a default run when the creator may not view them, and refuses naming them", async () => {
     const asked: string[] = [];
     const deny: Authorizer = {
       authorize: (_caller, check) => {
@@ -550,20 +566,57 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
         return Promise.resolve({ kind: "deny", reason: "" });
       },
     };
-    const hidden = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, deny).execute(await namingAnEval()));
+    const hidden = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, deny, silentLogger).execute(await namingAgentEvals()));
     expect(hidden.code).toBe(Code.InvalidArgument);
-    expect(hidden.rawMessage).toBe(evalRunUnreadableEvalMessage("evs_support"));
+    expect(hidden.rawMessage).toBe(EVAL_RUN_NO_AGENT_EVALS_MESSAGE);
     expect(asked).toEqual(["can_view eval:evs_support"]);
+
+    await temp.store.saveResource(ApiResourceKind.plugin, "plg_1", PluginSchema, THERMOS);
+    const byDefault = withSources([]);
+    await newResolveEvalRunDefaultsStep(temp.store, deny, silentLogger).execute(byDefault);
+    expect((byDefault.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad).evals).toEqual([]);
+
     const down: Authorizer = { authorize: () => Promise.resolve({ kind: "unavailable", cause: new Error("engine down") }) };
-    const fault = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, down).execute(await namingAnEval()));
+    const fault = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, down, silentLogger).execute(await namingAgentEvals()));
     expect(fault.code).toBe(Code.Internal);
-    expect(fault.rawMessage).toBe("failed to authorize an eval case source");
+    expect(fault.rawMessage).toBe("failed to authorize the agent's evals");
   });
 
-  it("asks can_edit on an Eval the creator may view, and grants its cases' own tools only to an editor", async () => {
-    // A try runs with auto_approve_all: an Eval's write and shell tools must
-    // reach only the tries of a person who could have changed the Eval, not
-    // another person who may only view it (try-run.ts caseGrants).
+  it("refuses naming the evals of an agent that has none, in the sentence it refuses hidden ones with", async () => {
+    const ctx = withSources([]);
+    ctx.newState.spec!.cases = [create(EvalRunCaseSourceSchema, { source: { case: "agentEvals", value: {} } })];
+    const none = await failure(() => newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx));
+    expect(none.code).toBe(Code.InvalidArgument);
+    expect(none.rawMessage).toBe(EVAL_RUN_NO_AGENT_EVALS_MESSAGE);
+  });
+
+  it("runs the agent's own evals by default, beside the plugins it runs today", async () => {
+    await temp.store.saveResource(ApiResourceKind.plugin, "plg_1", PluginSchema, THERMOS);
+    await saveAgentEvals();
+    const ctx = withSources([]);
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(ctx);
+    const load = ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad;
+    expect(load.evals.map((entry) => [entry.eval.metadata?.id, entry.digest])).toEqual([["evs_support", OTHER_DIGEST]]);
+    expect(load.selected.size).toBe(load.plugins.length);
+  });
+
+  it("refuses the agent's evals named at a version they do not hold, and stamps them once when named twice at one version", async () => {
+    const missing = await failure(async () =>
+      newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(await namingAgentEvals("beta")),
+    );
+    expect(missing.code).toBe(Code.InvalidArgument);
+    expect(missing.rawMessage).toBe(evalRunAgentEvalsVersionMessage("beta"));
+
+    const twice = await namingAgentEvals();
+    twice.newState.spec!.cases.push(create(EvalRunCaseSourceSchema, { source: { case: "agentEvals", value: { version: OTHER_DIGEST } } }));
+    await newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(twice);
+    expect((twice.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad).evals).toHaveLength(1);
+  });
+
+  it("asks can_edit on the agent's evals the creator may view, and grants their cases' own tools only to an editor", async () => {
+    // A try runs with auto_approve_all: the evals' write and shell tools
+    // must reach only the tries of a person who could have changed them,
+    // not another person who may only view them (try-run.ts caseGrants).
     const grantedTo = async (canEdit: boolean) => {
       const asked: string[] = [];
       const authorizer: Authorizer = {
@@ -572,8 +625,8 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
           return Promise.resolve(check.permission === IamPermission.can_edit && !canEdit ? { kind: "deny", reason: "" } : { kind: "allow" });
         },
       };
-      const ctx = await namingAnEval();
-      await newResolveEvalRunDefaultsStep(temp.store, authorizer).execute(ctx);
+      const ctx = await namingAgentEvals();
+      await newResolveEvalRunDefaultsStep(temp.store, authorizer, silentLogger).execute(ctx);
       const load = ctx.get(EVAL_RUN_LOAD_KEY) as EvaluatedLoad;
       return { asked, granted: load.evals.map((entry) => [entry.eval.metadata?.id, entry.caseToolsGranted]) };
     };
@@ -587,49 +640,28 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
     const editDown: Authorizer = {
       authorize: () => Promise.resolve(calls++ === 0 ? { kind: "allow" } : { kind: "unavailable", cause: new Error("engine down") }),
     };
-    const fault = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, editDown).execute(await namingAnEval()));
+    const fault = await failure(async () => newResolveEvalRunDefaultsStep(temp.store, editDown, silentLogger).execute(await namingAgentEvals()));
     expect(fault.code).toBe(Code.Internal);
-    expect(fault.rawMessage).toBe("failed to authorize an eval case source");
+    expect(fault.rawMessage).toBe("failed to authorize the agent's evals");
   });
 
-  it("names a source the caller sent by slug by that slug, never the id it resolved to, whether hidden or missing", async () => {
+  it("names a plugin source the caller sent by slug by that slug, never the id it resolved to", async () => {
     await temp.store.saveResource(ApiResourceKind.plugin, "plg_candidate", PluginSchema, CANDIDATE);
-    await temp.store.saveResource(
-      ApiResourceKind.eval,
-      "evs_private",
-      EvalSchema,
-      create(EvalSchema, { metadata: { id: "evs_private", org: ORG, slug: "private-tests", name: "private-tests" }, status: { digest: OTHER_DIGEST } }),
-    );
     // As sent: by slug. As NormalizeReferences leaves it: the id, the slug
-    // cleared, when the slug resolves; as sent when it does not.
-    const sentBySlug = (kind: "plugin" | "eval", slug: string, resolvedId: string) => {
-      const row = evalRow("", EvalRunPhase.unspecified);
-      const value = { kind: kind === "plugin" ? ApiResourceKind.plugin : ApiResourceKind.eval, org: ORG, slug };
-      row.spec!.cases = [create(EvalRunCaseSourceSchema, { source: { case: kind, value } })];
-      const ctx = createCtx(row);
-      if (resolvedId !== "") {
-        ctx.newState.spec!.cases = [
-          create(EvalRunCaseSourceSchema, { source: { case: kind, value: { ...value, slug: "", id: resolvedId } } }),
-        ];
-      }
-      ctx.set(EVAL_RUN_SUBJECT_KEY, { kind: "agent", org: ORG, row: AGENT } satisfies LoadedSubject);
-      return ctx;
-    };
+    // cleared.
+    const row = evalRow("", EvalRunPhase.unspecified);
+    const value = { kind: ApiResourceKind.plugin, org: ORG, slug: "candidate" };
+    row.spec!.cases = [create(EvalRunCaseSourceSchema, { source: { case: "plugin", value } })];
+    const ctx = createCtx(row);
+    ctx.newState.spec!.cases = [create(EvalRunCaseSourceSchema, { source: { case: "plugin", value: { ...value, slug: "", id: "plg_candidate" } } })];
+    ctx.set(EVAL_RUN_SUBJECT_KEY, { kind: "agent", org: ORG, row: AGENT } satisfies LoadedSubject);
     const deny: Authorizer = { authorize: () => Promise.resolve({ kind: "deny", reason: "" }) };
-
-    const hiddenEval = await failure(() => newResolveEvalRunDefaultsStep(temp.store, deny).execute(sentBySlug("eval", "private-tests", "evs_private")));
-    const missingEval = await failure(() => newResolveEvalRunDefaultsStep(temp.store, deny).execute(sentBySlug("eval", "no-such-tests", "")));
-    expect([hiddenEval.rawMessage, missingEval.rawMessage]).toEqual([
-      evalRunUnreadableEvalMessage("private-tests"),
-      evalRunUnreadableEvalMessage("no-such-tests"),
-    ]);
-
-    const hiddenPlugin = await failure(() => newResolveEvalRunDefaultsStep(temp.store, deny).execute(sentBySlug("plugin", "candidate", "plg_candidate")));
+    const hiddenPlugin = await failure(() => newResolveEvalRunDefaultsStep(temp.store, deny, silentLogger).execute(ctx));
     expect(hiddenPlugin.rawMessage).toBe(evalRunUnloadedCaseSourceMessage("candidate"));
   });
 
-  it("passes a store fault reading an Eval's head through, never as a missing Eval", async () => {
-    const ctx = await namingAnEval();
+  it("is INTERNAL when the store cannot read the agent's evals", async () => {
+    const ctx = await namingAgentEvals();
     const broken = new Proxy(temp.store, {
       get(target, property, receiver) {
         const value: unknown = Reflect.get(target, property, receiver);
@@ -637,24 +669,24 @@ describe("ResolveEvalRunDefaults' case sources and store faults", () => {
           return value;
         }
         return (...args: unknown[]) =>
-          args[0] === ApiResourceKind.eval
+          property === "queryResources"
             ? Promise.reject(new Error("disk unavailable"))
             : (value as (...a: unknown[]) => unknown).apply(target, args);
       },
     });
-    const fault = await failure(() => newResolveEvalRunDefaultsStep(broken, ALLOW_ALL).execute(ctx));
+    const fault = await failure(() => newResolveEvalRunDefaultsStep(broken, ALLOW_ALL, silentLogger).execute(ctx));
     expect(fault.code).toBe(Code.Internal);
-    expect(fault.rawMessage).toBe("failed to read a referenced resource");
+    expect(fault.rawMessage).toBe("failed to read the agent's evals");
   });
 
   it("is INTERNAL when the store cannot read a refused case source, or the compared plugin", async () => {
     const source = await failure(() =>
-      newResolveEvalRunDefaultsStep(failingRead("plg_broken"), ALLOW_ALL).execute(withSources(["plg_broken"])),
+      newResolveEvalRunDefaultsStep(failingRead("plg_broken"), ALLOW_ALL, silentLogger).execute(withSources(["plg_broken"])),
     );
     expect(source.code).toBe(Code.Internal);
     expect(source.rawMessage).toBe("failed to read a case source plugin");
     const compared = await failure(() =>
-      newResolveEvalRunDefaultsStep(failingRead("plg_candidate"), ALLOW_ALL).execute(withSources([], "plg_candidate")),
+      newResolveEvalRunDefaultsStep(failingRead("plg_candidate"), ALLOW_ALL, silentLogger).execute(withSources([], "plg_candidate")),
     );
     expect(compared.code).toBe(Code.Internal);
     expect(compared.rawMessage).toBe("failed to load the compared plugin");
@@ -838,8 +870,8 @@ describe("PlanEvalRun on an agent", () => {
     await newPlanEvalRunStep(kinds, catalog).execute(ctx);
     expect(reads).toEqual(["plugin", "eval"]);
     const status = ctx.newState.status;
-    expect(status?.evals.map((entry) => [entry.evalId, entry.evalSlug, entry.evalDigest, entry.notRunReason, entry.caseToolsGranted])).toEqual([
-      ["evs_1", "support", OTHER_DIGEST, "", true],
+    expect(status?.evals.map((entry) => [entry.evalId, entry.evalDigest, entry.notRunReason, entry.caseToolsGranted])).toEqual([
+      ["evs_1", OTHER_DIGEST, "", true],
     ]);
     expect(status?.triesTotal).toBe(5);
   });
@@ -1243,7 +1275,7 @@ describe("ListEvalRunsByAgent", () => {
 describe("a chain built wrong", () => {
   it("fails loudly when the agent, the version, the cancel's target or the delete's row was never stashed", async () => {
     const noAgent = await failure(() =>
-      newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL).execute(createCtx(evalRow("", EvalRunPhase.unspecified))),
+      newResolveEvalRunDefaultsStep(temp.store, ALLOW_ALL, silentLogger).execute(createCtx(evalRow("", EvalRunPhase.unspecified))),
     );
     expect(noAgent.code).toBe(Code.Internal);
     expect(noAgent.rawMessage).toBe("eval run subject not found in context");

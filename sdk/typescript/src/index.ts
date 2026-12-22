@@ -601,6 +601,8 @@ export { EvalClient, type EvalInput } from "./gen/eval.js";
 export {
   RoutedEvalClient,
   downloadEvalArchive,
+  type AgentEvalsReference,
+  type DownloadEvalArchiveOptions,
   type DownloadedEvalArchive,
   type EvalArchiveReader,
 } from "./eval.js";

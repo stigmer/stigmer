@@ -31,6 +31,7 @@ import { presentationOf } from "../provider-presentation.js";
 import type { ModelReadiness, ProviderAvailability, ProviderReadiness } from "../readiness.js";
 import { ProviderKeyForm } from "./ProviderKeyForm.js";
 import { ProviderMark } from "./ProviderMark.js";
+import { formatDay } from "../../internal/format-date.js";
 
 /**
  * A model's readiness with the name the registry gives it, and whether the
@@ -509,9 +510,9 @@ function detailLine(
   if (key.baseUrl !== "") parts.push(`on ${endpointHost(key.baseUrl)}`);
   if (key.inheritedFromOrg === "" && key.updatedAt !== undefined) {
     const saver = key.savedBy?.displayName || key.savedBy?.email || "";
-    parts.push(`saved ${formatDay(timestampDate(key.updatedAt))}${saver ? ` by ${saver}` : ""}`);
+    parts.push(`saved ${formatDay(timestampDate(key.updatedAt), { utc: true })}${saver ? ` by ${saver}` : ""}`);
   }
-  parts.push(key.lastUsedAt === undefined ? "not used yet" : `last used ${formatDay(timestampDate(key.lastUsedAt))}`);
+  parts.push(key.lastUsedAt === undefined ? "not used yet" : `last used ${formatDay(timestampDate(key.lastUsedAt), { utc: true })}`);
   return parts.join(" · ");
 }
 
@@ -521,8 +522,4 @@ function endpointHost(baseUrl: string): string {
   } catch {
     return baseUrl;
   }
-}
-
-function formatDay(date: Date): string {
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }

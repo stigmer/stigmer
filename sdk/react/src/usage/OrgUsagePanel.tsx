@@ -42,6 +42,7 @@ import { Table, type TableColumn } from "../internal/surface/Table.js";
 import { ChoiceGroup } from "../internal/form/index.js";
 import { Section } from "../resource-detail/Section.js";
 import { EmptyState } from "../empty-state/EmptyState.js";
+import { formatDay } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -328,13 +329,10 @@ function NoUsageYet() {
 // ---------------------------------------------------------------------------
 
 /**
- * Format a YYYY-MM-DD date for chart axis labels (e.g. "Apr 02").
+ * Format a YYYY-MM-DD date for chart axis labels, as the kit writes a day (e.g. "Apr 2").
  */
 function formatChartDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   const date = new Date(y, m - 1, d);
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "2-digit",
-  }).format(date);
+  return formatDay(date);
 }

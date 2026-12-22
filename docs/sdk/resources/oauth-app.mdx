@@ -599,7 +599,7 @@ The changes an update makes to an OAuth app: the fields update_mask names, taken
 <TypeTable
   type={{
     resource: { type: "OAuthAppInput", description: "The OAuth app carrying the new values, named by metadata.id.", typeDescriptionLink: "#oauthappinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

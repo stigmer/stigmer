@@ -45,7 +45,8 @@ export function cliCommands(): readonly SlashCommand[] {
           [
             ...commands.map((command) => `/${command.name}${command.args ? ` ${command.args}` : ""}  ${command.description}`),
             "@<path>  mention a file in the session's folder",
-            "Esc stops the agent · Ctrl+C twice leaves (the agent keeps working) · ↑ earlier messages · ? keys",
+            "Esc stops the agent · Ctrl+C twice leaves (the agent keeps working)",
+            "↑ earlier messages · Ctrl+R search earlier messages · ? keys",
           ].join("\n"),
         ),
     },

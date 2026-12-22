@@ -73,9 +73,9 @@ run is recorded as the person who started it.
 
 A runner that is absent is noticed only when a run has nobody to take it. A run
 waits five minutes for a runner and then fails with a message that names the
-runner as the likely cause. A runner that stops in the middle of an Agent turn
-is detected through the heartbeat it sends Temporal every 30 seconds, and the
-turn resumes from the runner's checkpoint once a runner is back.
+runner as the likely cause. If Temporal receives no heartbeat for two minutes
+during an Agent turn, it detects the lost runner. The turn resumes from the
+runner's checkpoint once a runner is back.
 
 ## What's next
 

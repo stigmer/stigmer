@@ -31,6 +31,7 @@ import type { PoolClient } from "pg";
 import { NOOP_STORE_LOGGER } from "../logger.js";
 import type { StoreLogger } from "../logger.js";
 import { currentSchemaVersion, runSchemaChain } from "./schema-chain.js";
+import { linkEvalsToAgentsPostgres } from "../migrate/eval-agents.js";
 import type { PostgresSchemaMigration } from "./schema-chain.js";
 
 /** The schema this chain owns. */
@@ -353,6 +354,26 @@ export const POSTGRES_MIGRATIONS: ReadonlyArray<PostgresSchemaMigration> = [
       // release never reads the column (an agent's listing it cannot start).
       `ALTER TABLE connect_attempt ADD COLUMN agent_id TEXT NOT NULL DEFAULT ''`,
     ],
+  },
+  {
+    version: 5,
+    // Evals pushed before EvalSpec.agent_id existed are linked to the agent
+    // they belong to, by name or by their eval runs; none is deleted, and
+    // the ones no agent claims are named in one warning
+    // (../migrate/eval-agents.ts). Rows only: the previous release reads a
+    // linked row's new field as an unknown one.
+    statements: [],
+    rewrite: linkEvalsToAgentsPostgres,
+  },
+  {
+    version: 6,
+    // The same link, once more, for evals the previous release made after
+    // the step above ran: from this version on every eval is made with its
+    // agent, so none is made without one again. A database that runs both
+    // steps at once hears the warning about the evals no agent claims once
+    // from each. Rows only, as above.
+    statements: [],
+    rewrite: linkEvalsToAgentsPostgres,
   },
 ];
 

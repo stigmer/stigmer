@@ -1,5 +1,6 @@
 package ai.stigmer.sdk;
 
+import com.google.protobuf.Struct;
 import java.util.List;
 
 /**
@@ -25,6 +26,7 @@ import java.util.List;
  *                  its answer, when the phase is {@link #WAITING}; empty once
  *                  the turn ended. They are never asks: an approval does not
  *                  answer one
+ * @param structuredOutput the turn's newest structured output, or {@code null} if there was none
  */
 public record TurnOutcome(
         String runId,
@@ -35,7 +37,8 @@ public record TurnOutcome(
         String error,
         List<TurnAsk> asks,
         long lastSeq,
-        List<TurnCustomToolUse> customToolUses) {
+        List<TurnCustomToolUse> customToolUses,
+        Struct structuredOutput) {
 
     /** The phase of a turn that waits for an answer: a person's to its asks, or the host app's to its custom tool uses. */
     public static final String WAITING = "waiting";
@@ -43,6 +46,12 @@ public record TurnOutcome(
     public TurnOutcome {
         asks = List.copyOf(asks);
         customToolUses = List.copyOf(customToolUses);
+    }
+
+    /** The previous form, for callers that build an outcome without structured output. */
+    public TurnOutcome(String runId, String sessionId, String phase, String answer, String stopCause, String error,
+            List<TurnAsk> asks, long lastSeq, List<TurnCustomToolUse> customToolUses) {
+        this(runId, sessionId, phase, answer, stopCause, error, asks, lastSeq, customToolUses, null);
     }
 
     /**

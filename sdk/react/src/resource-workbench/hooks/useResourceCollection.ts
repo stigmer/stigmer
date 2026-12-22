@@ -85,6 +85,8 @@ export interface UseResourceCollectionReturn<TData = SearchResult> {
   readonly nextPage: () => void;
   /** Show the page before. */
   readonly previousPage: () => void;
+  /** Show the first page again. No-op on the first page. */
+  readonly firstPage: () => void;
   /** `true` during the initial data fetch (no data yet). */
   readonly isLoading: boolean;
   /** `true` during a background refetch while stale data is shown. */
@@ -242,6 +244,7 @@ export function useResourceCollection<TData = SearchResult>(
     hasPreviousPage: pages.hasPrevious,
     nextPage: pages.next,
     previousPage: pages.previous,
+    firstPage: pages.first,
     isLoading,
     isRefetching,
     error,

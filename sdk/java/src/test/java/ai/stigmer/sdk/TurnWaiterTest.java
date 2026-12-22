@@ -98,6 +98,8 @@ class TurnWaiterTest {
                 return;
             }
             TurnOutcome outcome = reader.outcome("ses_1");
+            assertEquals(expect.get("structuredOutput"), outcome.structuredOutput() == null
+                    ? null : JsonParser.parseString(JsonFormat.printer().print(outcome.structuredOutput())), description);
             List<TurnAsk> asks = new ArrayList<>();
             for (JsonElement ask : expect.getAsJsonArray("asks")) {
                 asks.add(new TurnAsk(ask.getAsJsonObject().get("id").getAsString(), ask.getAsJsonObject().get("name").getAsString()));

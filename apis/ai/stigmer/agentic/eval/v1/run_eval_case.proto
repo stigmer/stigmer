@@ -7,8 +7,8 @@ import "ai/stigmer/commons/rpc/method_options.proto";
 import "buf/validate/validate.proto";
 
 // RunEvalCaseController is a runner's door to the eval case its run tries:
-// it hands the turn a link to the archive of the Eval version the run's
-// case names, signed for the runner's address.
+// it hands the turn the archive of the evals version the run's case names,
+// as a link signed for the runner's address or inline.
 //
 // @internal
 // A service of its own, apart from the Eval's queries, as RunFileController
@@ -34,6 +34,18 @@ service RunEvalCaseController {
   // Eval case (none, or a plugin's) is FAILED_PRECONDITION; a missing Eval,
   // version or archive is NOT_FOUND, as on EvalQueryController.
   rpc getArchiveDownloadUrl(GetRunEvalCaseArchiveInput) returns (EvalArchiveDownloadUrl) {
+    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+    option (ai.stigmer.commons.rpc.is_runner_only) = true;
+  }
+
+  // The archive of the Eval version a run's case names, inline: for a
+  // server with no transfer lane, where getArchiveDownloadUrl answers
+  // FAILED_PRECONDITION.
+  //
+  // @internal
+  // Runner-only, gated exactly as getArchiveDownloadUrl; bounded by the
+  // gRPC message-size cap, as the person's download is.
+  rpc getArchive(GetRunEvalCaseArchiveInput) returns (EvalArchive) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
     option (ai.stigmer.commons.rpc.is_runner_only) = true;
   }

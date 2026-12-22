@@ -25,6 +25,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, afterEach, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "apt-cache.sh");
@@ -159,13 +160,18 @@ function resolve(mode, { timeoutExit } = {}) {
 
 const STALLED = /resolve: apt-get update did not finish in 1 s: Ubuntu's mirror stalled \(#1702\)\. Nothing was installed; rerun the job\./;
 
-test("a hung index refresh is stopped at the deadline with its whole process group, and says the mirror stalled", NEEDS_LINUX, () => {
+test("a hung index refresh is stopped at the deadline with its whole process group, and says the mirror stalled", NEEDS_LINUX, async () => {
   const run = resolve("hang");
   assert.equal(run.error, undefined, `the script itself was stopped by the case's bound after ${run.elapsedMs} ms`);
   assert.equal(run.status, 1);
   assert.match(run.stderr, STALLED);
   assert.ok(run.elapsedMs < 5_000, `stopped promptly after the 1 s deadline (took ${run.elapsedMs} ms)`);
   const [fake, child] = run.pids();
+  // The timeout can exit before the kernel finishes stopping both processes.
+  const deadline = performance.now() + 500;
+  while ((alive(fake) || alive(child)) && performance.now() < deadline) {
+    await delay(10);
+  }
   assert.ok(!alive(fake) && !alive(child), "neither the fake apt-get nor its child is left running");
   assert.equal(existsSync(run.manifest), false, "no manifest is written for an index that never arrived");
   assert.equal(run.outputs(), "", "no cache key is output");

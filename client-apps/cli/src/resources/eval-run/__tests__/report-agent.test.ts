@@ -7,9 +7,10 @@
 // plugin not run as its heading and reason; the cases a plugin did not run
 // under `Not run:`; the summary with no mean Δ; and the exit code over
 // every plugin's cases (0, 1 for a case below the threshold or none run,
-// 130 when cancelled); an Eval's cases after the plugins, in a block headed
-// `eval <slug>@<digest>` and progress lines named `<eval>/<case>`, an Eval
-// not run as its heading and reason, and its cases counted in the exit code.
+// 130 when cancelled); the agent's own cases after the plugins, in a block
+// headed `this agent's cases@<digest>` and progress lines named
+// `evals/<case>`, its evals not run as their heading and reason, and their
+// cases counted in the exit code.
 
 import { EvalRunAblation } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/spec_pb";
 import { clone, create } from "@bufbuild/protobuf";
@@ -65,38 +66,41 @@ describe("renderEvalTables about an agent", () => {
   });
 });
 
-describe("an Eval's cases about an agent", () => {
+describe("the agent's own cases about an agent", () => {
   function withEvals() {
     const evalRun = finishedEvalRunOnAgent();
     const [refund] = evalRun.status!.plugins;
     evalRun.status!.evals = [
       create(EvalRunEvalSchema, {
         evalId: "evs_support",
-        evalSlug: "support-evals",
         evalDigest: "5e".padEnd(64, "4"),
         cases: refund!.cases.map((evalCase) => clone(EvalRunCaseSchema, evalCase)),
       }),
-      create(EvalRunEvalSchema, { evalId: "evs_empty", evalSlug: "empty-evals", notRunReason: "no eval cases at this version" }),
     ];
     return evalRun;
   }
 
-  it("prints each Eval after the plugins, headed by its slug and short digest, and one not run with its reason", () => {
+  it("prints them after the plugins, headed as this agent's cases and their short digest", () => {
     const tables = renderEvalTables(withEvals(), "support-desk");
-    expect(tables).toContain("support-desk@0123456789ab · eval support-evals@5e4444444444 · stigmer/claude-sonnet-4-6");
-    expect(tables.indexOf("eval support-evals@")).toBeGreaterThan(tables.indexOf("notes@"));
-    expect(tables).toContain("support-desk@0123456789ab · eval empty-evals\n  not run: no eval cases at this version");
+    expect(tables).toContain("support-desk@0123456789ab · this agent's cases@5e4444444444 · stigmer/claude-sonnet-4-6");
+    expect(tables.indexOf("this agent's cases@")).toBeGreaterThan(tables.indexOf("notes@"));
   });
 
-  it("names an Eval's tries by the Eval, keyed apart from a plugin's same-named case", () => {
-    const tries = finishedTries(withEvals());
-    expect(tries.map((attempt) => attempt.line)).toContain(
-      "support-evals/refund-window · stigmer/claude-sonnet-4-6 · with · try 1/1 · 1.00",
+  it("prints them not run with their reason", () => {
+    const evalRun = finishedEvalRunOnAgent();
+    evalRun.status!.evals = [create(EvalRunEvalSchema, { evalId: "evs_empty", notRunReason: "no eval cases at this version" })];
+    expect(renderEvalTables(evalRun, "support-desk")).toContain(
+      "support-desk@0123456789ab · this agent's cases\n  not run: no eval cases at this version",
     );
+  });
+
+  it("names their tries under evals/, keyed apart from a plugin's same-named case", () => {
+    const tries = finishedTries(withEvals());
+    expect(tries.map((attempt) => attempt.line)).toContain("evals/refund-window · stigmer/claude-sonnet-4-6 · with · try 1/1 · 1.00");
     expect(new Set(tries.map((attempt) => attempt.key)).size).toBe(tries.length);
   });
 
-  it("counts an Eval's cases in the exit code", () => {
+  it("counts their cases in the exit code", () => {
     const evalRun = withEvals();
     expect(evalExitCode(evalRun, { interrupted: false, loadFindings: 0 })).toBe(EvalExit.Passed);
     const target = evalRun.status!.evals[0]!.cases[0]!.targets[0]!;

@@ -117,10 +117,10 @@ refuses to tag until every one names the new version: the compose stack's
 `STIGMER_VERSION` in `docker-compose.yml` and `.env.example` (the stack a fresh
 clone runs), `version` and `appVersion` in
 `deploy/helm/stigmer-operator/Chart.yaml` (the Kubernetes operator's image tag
-is the app version, and that operator runs every Stigmer image at it), and the
-two upgrade examples on `docs/guides/self-hosting/operations.mdx` (the version a
-reader copies into `.env` and into `helm upgrade stigmer-operator --version`;
-the page went stale once when nothing owned it).
+is the app version, and that operator runs every Stigmer image at it), the
+release tag a reader clones on `docs/guides/self-hosting/docker-compose.mdx`,
+and the Compose and Helm upgrade examples on
+`docs/guides/self-hosting/operations.mdx`.
 
 Nothing reaches `main` but through a pull request and its required checks, so
 the pins go in a pull request of their own:
@@ -153,13 +153,11 @@ paragraph per capability worth upgrading for, in the vocabulary the docs use.
 When an operator must act, or a behaviour they rely on changes (a permission, a
 default, a version they must move in step), an Upgrading section follows
 Highlights and says so in one bullet each; omit the section when nothing changes
-for them. A Thanks section follows, naming the people outside the team whose
-work the release ships (below); omit it when nobody listed shipped anything.
-Then the changes grouped by Conventional Commit type, imperative, one line each,
-scope in bold, empty groups omitted, merge commits and maintenance noise skipped
-(repository tooling and agent guidance are chores, whatever their commit type).
-Blank lines are paragraph breaks and reach the release page as written; keep
-them.
+for them. Then the changes grouped by Conventional Commit type, imperative, one
+line each, scope in bold, empty groups omitted, merge commits and maintenance
+noise skipped (repository tooling and agent guidance are chores, whatever their
+commit type). Blank lines are paragraph breaks and reach the release page as
+written; keep them.
 
 ```text
 Release v<X.Y.Z>
@@ -171,11 +169,6 @@ Release v<X.Y.Z>
 ## Upgrading
 
 - <what an operator must do or will see change; omit the section when nothing changes for them>
-
-## Thanks
-
-- @<login>: <what their pull request does> (#<PR>) (new contributor)
-- Found by @<login>: <the bug> (#<issue>)
 
 ## What's Changed
 
@@ -196,24 +189,6 @@ Release v<X.Y.Z>
 
 The line's first release has no previous tag; its notes end with
 `**Full Changelog**: https://github.com/stigmer/stigmer/commits/v0.1.0` instead.
-
-The Thanks section reads `CONTRIBUTORS.md`, never the list of authors: a line
-there is the person's yes (`.agents/skills/credit-a-contributor/SKILL.md`), and
-nobody else is named, however much they shipped. Over the release's range:
-
-- each pull request whose author has a line in the file:
-  `@<login>: <what it does> (#<PR>)`;
-- each issue a pull request in the range closed
-  (`gh pr view <n> --json closingIssuesReferences`) whose reporter has a line:
-  `Found by @<login>: <the bug> (#<issue>)`;
-- `(new contributor)` after a person's first entry when the first item on their
-  line is in this range.
-
-It sits after Upgrading on purpose: the site's releases page shows only
-Highlights and Upgrading (`site/src/lib/releases.ts`), so names stay on GitHub's
-release page, where contributors look. Someone who says yes after their release
-shipped is thanked on that release's page by the credit skill; the tag is never
-rewritten.
 
 ## 5. Tag and push
 

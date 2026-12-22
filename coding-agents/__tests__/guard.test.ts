@@ -213,9 +213,10 @@ describe("reasonFor, the one decision both coding agents' sides read", () => {
   });
 
   it("says what --force does on a push: it pushes past the refusal, and the dropped cases stay in the earlier version", () => {
-    const reason = guard.reasonFor({ kind: "shell", command: "stigmer push eval evals --name support --force" });
+    const reason = guard.reasonFor({ kind: "shell", command: "stigmer push eval evals --agent support --force" });
     expect(reason).toMatch(/pushes past the CLI's refusal with --force/);
-    expect(reason).toMatch(/earlier version/);
+    expect(reason).toMatch(/someone changed them after the version the folder came from/);
+    expect(reason).toMatch(/earlier version \(`stigmer download eval --agent <agent> --version <digest>`\)/);
     expect(reason).not.toMatch(/can't be undone/);
   });
 

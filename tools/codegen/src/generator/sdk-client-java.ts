@@ -1220,11 +1220,15 @@ function emitJavaToProto(buf: string[], cfg: SdkResourceConfig, spec: SpecSchema
     emitJavaToProtoField(buf, f, "        ");
   }
 
-  buf.push("        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder()\n");
-  buf.push("            .setName(this.name);\n");
-  // An org-less kind (Organization, License, Plan) leaves org unset, and an
-  // org-scoped one may leave it to the server's single-organization fill;
-  // protobuf-java refuses a null string, so a null org is never set.
+  // protobuf-java refuses a null string, so each field below is set only when
+  // the caller gave it; one left out reaches the server unset and gets the
+  // server's own answer. An org-less kind (Organization, License, Plan) leaves
+  // org unset, and an org-scoped one may leave it to the server's
+  // single-organization fill.
+  buf.push("        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder();\n");
+  buf.push("        if (this.name != null) {\n");
+  buf.push("            metaBuilder.setName(this.name);\n");
+  buf.push("        }\n");
   buf.push("        if (this.org != null) {\n");
   buf.push("            metaBuilder.setOrg(this.org);\n");
   buf.push("        }\n");

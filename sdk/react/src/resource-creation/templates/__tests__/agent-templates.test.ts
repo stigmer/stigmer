@@ -9,26 +9,31 @@ import { TEMPLATE_CATEGORY_LABELS } from "../types";
  * A template that named a plugin, Skill, MCP server or variable would seed
  * the wizard with a reference most organizations cannot resolve, so the
  * agent would fail to save or to run for them. Each template therefore
- * fills the name, the description and the instructions, and nothing else.
+ * fills the name, the description, the instructions and the tools its
+ * example rules out (a rule names nothing to resolve, so everyone keeps it),
+ * and nothing else.
  * Each is filed under a category the gallery has a label for, and the ids
  * are distinct, since the gallery keys its cards by id. The templates are
  * Stigmer's example jobs, one for one, so "Create a new agent" and the
  * launcher's first question offer the same list.
  */
 describe("AGENT_TEMPLATES", () => {
-  it("fills only the name, description and instructions", () => {
+  it("fills only the name, description, instructions and the tools it rules out", () => {
     for (const template of AGENT_TEMPLATES) {
+      const { disallowedTools, ...words } = template.data;
       expect(Object.keys(template.data).sort(), template.id).toEqual([
         "description",
+        "disallowedTools",
         "instructions",
         "name",
       ]);
-      for (const value of Object.values(template.data)) {
+      for (const value of Object.values(words)) {
         expect(
           typeof value === "string" && value.trim().length > 0,
           template.id,
         ).toBe(true);
       }
+      expect(Array.isArray(disallowedTools), template.id).toBe(true);
     }
   });
 
@@ -48,6 +53,7 @@ describe("AGENT_TEMPLATES", () => {
       const example = EXAMPLES[index];
       expect(template.data.name, template.id).toBe(example?.agent.name);
       expect(template.data.instructions, template.id).toBe(example?.agent.instructions);
+      expect(template.data.disallowedTools, template.id).toEqual(example?.agent.disallowedTools);
     }
   });
 });

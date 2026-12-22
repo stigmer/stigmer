@@ -23,7 +23,7 @@
 // organization in the person's list.
 import { Code, ConnectError, type ConnectRouter, type HandlerContext } from "@connectrpc/connect";
 import { clone, create, type MessageInitShape } from "@bufbuild/protobuf";
-import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { File as StigmerFile } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
@@ -39,7 +39,7 @@ import { WorkspaceWriteBackPhase, WorkspaceWriteBackSchema } from "@stigmer/apis
 import { ScoreQueryController } from "@stigmer/apis/ai/stigmer/agentic/score/v1/query_pb";
 import { ScoreSchema, type Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import { ScoreSource, ScoreState } from "@stigmer/apis/ai/stigmer/agentic/score/v1/enum_pb";
-import { EvalSchema, type Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { SessionEvalCaseSchema, type SessionEvalCase } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
@@ -204,14 +204,12 @@ export interface Answering {
    * for both (`Drawing.uncounted`).
    */
   readonly stream?: "held" | "drops";
-  /** The organization's evals, as "Make a test case" lists them; none when omitted. */
-  readonly evals?: readonly Eval[];
   /** The conversation's scores, as the answers' ratings read them; none when omitted. */
   readonly scores?: readonly Score[];
   /**
-   * "Make a test case" saved and run: a save answers with the eval it named
-   * (made when the organization had none of that name), and the one-case
-   * eval run it starts reads as `evalRun` every time.
+   * "Make a test case" saved and run: a save answers with the agent's evals
+   * it joined, and the one-case eval run it starts reads as `evalRun` every
+   * time.
    */
   readonly testCase?: { readonly evalRun: EvalRun };
   /**
@@ -223,7 +221,7 @@ export interface Answering {
 }
 
 /** The calls the viewer makes for `scenario`, answered as for the session's owner. */
-export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, evals = [], testCase, scores = [], tests }: Answering = {}) {
+export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent(), others = [], live, refused = [], attachments = [], sendRefusal, usage, stream, testCase, scores = [], tests }: Answering = {}) {
   const replays = [scenario, ...others];
   // With one conversation every call is answered from it, whatever id it
   // names, as the scenes always have; with more, from the one it names.
@@ -299,21 +297,14 @@ export function sessionRoutes(scenario: SessionReplay, { agent = samples.agent()
     }
     router.service(ScoreQueryController, { listBySession: () => ({ entries: [...scores] }) });
     router.service(EvalQueryController, {
-      list: () => ({ entries: [...evals], nextPageToken: "" }),
-      // The agent's own eval is asked for by its slug: held when the scene lists it.
-      getByReference: (request) => {
-        const held = evals.find((entry) => entry.metadata?.slug === request.slug);
-        if (held === undefined) throw new ConnectError(`no eval ${request.slug}`, Code.NotFound);
-        return held;
-      },
       ...(tests === undefined ? {} : { listCasesBySession: () => ({ entries: [...tests] }) }),
     });
     if (testCase !== undefined) {
       router.service(EvalCommandController, {
-        addCaseFromRun: (request) =>
-          evals.find((entry) => entry.metadata?.id === request.eval?.id) ??
+        addCaseFromRun: () =>
           create(EvalSchema, {
-            metadata: { id: "evl_00000000000000000000000095", slug: request.eval?.slug ?? "", org: request.eval?.org ?? "" },
+            metadata: { id: "evl_00000000000000000000000095", org: agent.metadata?.org ?? "" },
+            spec: { agentId: agent.metadata?.id ?? "" },
           }),
       });
       router.service(EvalRunCommandController, {
@@ -344,18 +335,21 @@ export function sessionScene(name: ScenarioName, framing: Framing = {}): Drawing
 
 /**
  * The finished turn with "Make a test case" pressed: the panel open under
- * the answer's scores, over an organization with no evals, or with two
- * (`evals`).
+ * the answer's scores, saving to the cases of `agent`, the agent the
+ * conversation ran, answered in the conversation's own organization (a
+ * test joins only the cases of an agent of its conversation's organization).
  */
-export function sessionTestCaseScene(evals: readonly Eval[] = [], agent: Agent = samples.agent()): Drawing {
-  return sessionDrawing(scenarios.finished, { inspector: true }, { evals, agent });
+export function sessionTestCaseScene(agent: Agent = samples.agent()): Drawing {
+  const own = clone(AgentSchema, agent);
+  if (own.metadata !== undefined) own.metadata.org = scenarios.finished.runs[0]?.metadata?.org ?? own.metadata.org;
+  return sessionDrawing(scenarios.finished, { inspector: true }, { agent: own });
 }
 
 /** How a scene's one-case eval run of "Make a test case" stands: its three tries running, or ended. */
 export type TestCaseRun = "running" | "passed" | "failed";
 
 /**
- * "Make a test case" saved to the agent's own eval and run at once: the
+ * "Make a test case" saved to the agent's cases and run at once: the
  * three tries `run` names, read in place under the answer; `links` gives
  * the console's routes (See the run, each try).
  */
@@ -382,7 +376,6 @@ export function sessionTestAfterReloadScene(run: TestCaseRun | "saved", links = 
   const evalRun = testCaseEvalRun(run === "saved" ? "running" : run);
   const test = create(SessionEvalCaseSchema, {
     evalId: "evl_00000000000000000000000095",
-    evalSlug: "variance-reporter-evals",
     caseName: TEST_CASE_NAME,
     runId: finished.runs.at(-1)?.metadata?.id ?? "",
     latestEvalRunId: run === "saved" ? "" : (evalRun.metadata?.id ?? ""),

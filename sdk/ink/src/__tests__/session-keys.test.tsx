@@ -7,6 +7,7 @@
 //   - INK-17: Ctrl+C on an empty composer says the agent keeps working and how
 //     to come back, a second press within the window leaves, and a draft is
 //     cleared first; a host command's context sends, stops, notes and leaves.
+//   - Reverse search owns Esc and Ctrl+C even on a working turn or empty draft.
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, cleanup } from "ink-testing-library";
@@ -50,6 +51,7 @@ async function type(stdin: { write: (data: string) => void }, ...chunks: string[
 
 const ESC = "\u001b";
 const CTRL_C = "\u0003";
+const CTRL_R = "\u0012";
 
 /** A scenario's conversation, with a stop that records each ask. */
 function working(name: "busy" | "approval" | "completed", overrides: Partial<UseSessionConversationReturn> = {}) {
@@ -59,6 +61,21 @@ function working(name: "busy" | "approval" | "completed", overrides: Partial<Use
 }
 
 describe("INK-07 Esc stops a running turn and leaves the session usable", () => {
+  it("keeps session shortcuts in reverse search while a turn is running", async () => {
+    const stop = working("busy");
+    const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="demo" canAnswer />);
+    await type(stdin, "draft", CTRL_R, "xyz", "\u000f", "\u0014", "\u001b[Z");
+    expect(lastFrame()).toContain("(reverse search) 'xyz': no match");
+    expect(lastFrame()).toContain("Agent mode");
+    expect(lastFrame()).toContain("▶ 4 tool calls");
+    await type(stdin, "\u001b[27;1:1u", "\u001b[27;1:3u");
+    expect(lastFrame()).not.toContain("(reverse search)");
+    expect(lastFrame()).toContain("❯ draft");
+    expect(stop).not.toHaveBeenCalled();
+    await type(stdin, ESC);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
   it("stops the working turn, asks again on a second Esc, and keeps the composer and its draft", async () => {
     const stop = working("busy");
     const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="demo" canAnswer />);
@@ -122,6 +139,21 @@ describe("INK-07 Esc stops a running turn and leaves the session usable", () => 
 });
 
 describe("INK-17 leaving a session says the agent keeps working and how to come back", () => {
+  it("uses Ctrl+C to cancel search on an empty draft without arming leave", async () => {
+    working("busy");
+    const onLeave = vi.fn();
+    const { stdin, lastFrame } = render(<SessionView sessionId="ses_1" org="demo" canAnswer onLeave={onLeave} />);
+    await type(stdin, CTRL_R, "xyz");
+    expect(lastFrame()).toContain("(reverse search) 'xyz': no match");
+    await type(stdin, "\u001b[99;5:1u", "\u001b[99;5:3u");
+    expect(lastFrame()).not.toContain("(reverse search)");
+    expect(lastFrame()).not.toContain("Press Ctrl+C again");
+    expect(onLeave).not.toHaveBeenCalled();
+    await type(stdin, CTRL_C);
+    expect(lastFrame()).toContain("Press Ctrl+C again");
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
   it("words the leave line by the turn's phase, with the host's way back", () => {
     expect(leaveLine("running", "Come back with `stigmer resume ses_1`")).toBe("Press Ctrl+C again to leave. The agent keeps working. Come back with `stigmer resume ses_1`");
     expect(leaveLine(null)).toBe("Press Ctrl+C again to leave.");

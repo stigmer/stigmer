@@ -2,8 +2,7 @@
 // don't reach: the parts' rarer branches (a hint or a group label drawn on
 // its own, a frameless multi-line box, a key the choice group ignores, a list
 // choice clicked or moved by key, a file dragged over and away) and the
-// sweep's call sites (the agent wizard's error line, the select editor while
-// it saves, the sources dialog's name field, the selection checkbox, Apply
+// sweep's call sites (the select editor while it saves, the sources dialog's name field, the selection checkbox, Apply
 // YAML's Choose a file).
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -14,8 +13,6 @@ import { FieldHint, FieldLegend } from "../Field.js";
 import { Checkbox, Radio } from "../controls.js";
 import { areaControlClasses } from "../fieldClasses.js";
 import { FileDrop } from "../FileDrop.js";
-import { IdentityStep } from "../../../agent/steps/IdentityStep.js";
-import { createInitialWizardData } from "../../../agent/steps/types.js";
 import { InlineEditSelect } from "../../../inline-edit/InlineEditSelect.js";
 import { SelectionCheckbox } from "../../../resource-workbench/components/SelectionCheckbox.js";
 import { ManageSourcesDialog } from "../../../plugin/ManageSourcesDialog.js";
@@ -152,17 +149,6 @@ describe("the parts' rarer branches", () => {
 });
 
 describe("the sweep's call sites", () => {
-  it("shows the agent wizard's error under its fields", () => {
-    render(
-      <IdentityStep
-        data={createInitialWizardData()}
-        updateData={() => {}}
-        validationError="Name is required"
-      />,
-    );
-    expect(screen.getByRole("alert").textContent).toBe("Name is required");
-  });
-
   it("saves a choice from the select editor, and while it saves says so and holds the choices", () => {
     const OPTIONS = [
       { value: "org", label: "Organization" },

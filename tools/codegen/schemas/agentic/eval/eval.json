@@ -1,6 +1,6 @@
 {
   "name": "EvalSpec",
-  "description": "EvalSpec holds what a push says about the eval's current version.",
+  "description": "EvalSpec holds what an agent's evals are for and what their current\n version says.",
   "protoType": "ai.stigmer.agentic.eval.v1.EvalSpec",
   "protoFile": "apis/ai/stigmer/agentic/eval/v1/spec.proto",
   "fields": [
@@ -16,6 +16,19 @@
       "validation": {
         "maxLength": 128,
         "pattern": "^$|^[a-zA-Z0-9._-]+$"
+      }
+    },
+    {
+      "name": "AgentId",
+      "jsonName": "agentId",
+      "protoField": "agent_id",
+      "type": {
+        "kind": "string"
+      },
+      "description": "ID of the agent these evals belong to: each agent keeps one set of\n evals, reached through it. Set when the evals are made and never\n changed after; the evals are deleted with the agent.",
+      "required": false,
+      "validation": {
+        "maxLength": 128
       }
     }
   ]

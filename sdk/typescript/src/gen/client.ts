@@ -107,7 +107,7 @@ export { type EnvironmentInput, type EnvironmentNetworkingInput, type Environmen
 export { EvalClient } from "./eval.js";
 export { type EvalInput } from "./eval.js";
 export { EvalRunClient } from "./evalrun.js";
-export { type EvalRunInput, type EvalRunCaseSourceInput, type EvalRunTargetInput } from "./evalrun.js";
+export { type EvalRunInput, type EvalRunCaseSourceInput, type AgentEvalsCaseSourceInput, type EvalRunTargetInput } from "./evalrun.js";
 export { FederationIssuerClient } from "./federationissuer.js";
 export { type FederationIssuerInput } from "./federationissuer.js";
 export { FileClient } from "./file.js";

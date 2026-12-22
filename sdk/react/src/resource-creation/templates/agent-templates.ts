@@ -9,9 +9,10 @@ import type { ResourceTemplate } from "./types.js";
  * Each template is a job done for a product's users, with a file in and a
  * file out: a variance report from a ledger, a drafted reply to each open
  * ticket, a contract's risky clauses, an invoice matched against its
- * purchase order. A template pre-fills only the name, description and
- * instructions, since a plugin, Skill or MCP server it named would be
- * missing for most users; every field can be changed after selection.
+ * purchase order. A template pre-fills the name, description and
+ * instructions, and keeps the example's own rule on tools (it never runs
+ * commands); a plugin, Skill or MCP server it named would be missing for
+ * most users, so it names none. Every field can be changed after selection.
  *
  * Platform builders pass their own template arrays to `CreationPicker`
  * or `TemplateGallery` for the jobs of their own product; these are the
@@ -27,5 +28,6 @@ export const AGENT_TEMPLATES: readonly ResourceTemplate<AgentWizardData>[] = EXA
     name: example.agent.name,
     description: example.agent.description,
     instructions: example.agent.instructions,
+    disallowedTools: [...example.agent.disallowedTools],
   },
 }));

@@ -27,11 +27,14 @@
  * the list opens; one whose read fails shows the error; Compare asks for
  * two different eval runs when both pickers name one, shows a side whose
  * read failed, and says why a plugin's cases did not run on a side.
- * Evals: the organization's Evals the caller may view are offered after
- * the plugins, a picked one sent as an `eval` source; an agent with no
- * plugins in an organization with Evals is not told its cases live in
- * plugins and runs an Eval alone; an eval run's Evals show a section each
- * after the plugins, marked as an Eval. In the Quality tab's words: an
+ * This agent's cases: an agent with evals is offered "This agent's cases
+ * (N)" before the plugins, on by default, sent as no case source with
+ * every plugin (what the default runs), and left out by naming the plugins
+ * once it is cleared; an agent with no plugins but cases of its own is not
+ * told its cases live in plugins and runs them alone; an agent's evals
+ * that could not be read keep the usual layout; an eval run's own cases
+ * show one section after the plugins, "This agent's cases". The first
+ * block's command pushes a folder with `--agent`. In the Quality tab's words: an
  * eval run names its agent version as that tab does (its tag, else
  * "applied" and its day) and when it started in UTC; the case column reads
  * "Passed every try"; with runs to show, the tab opens on the newest run's
@@ -59,6 +62,7 @@ import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 import { EvalRunsTab } from "../EvalRunsTab";
 import { agentEvalRunWith, digestOf } from "./eval-fixture.agent";
 import { evalRunOf, pending } from "./eval-fixture.reasons";
+import { agentHasNoEvals } from "../../eval/__tests__/no-evals";
 
 const download = vi.hoisted(() => ({
   files: [] as Array<{ content: string; filename: string; mimeType: string }>,
@@ -109,8 +113,8 @@ function client(
     canEdit?: boolean;
     started?: EvalRun;
     check?: "pending" | "fails";
-    /** The slugs of the organization's Evals the caller may view. */
-    evals?: readonly string[];
+    /** How many cases the agent's own evals hold; the agent has none when omitted. */
+    ownCases?: number;
     /** The agent's applied versions, newest first, as `agent.listVersions` lists them. */
     versions?: readonly { versionHash: string; tag: string; appliedAt?: { seconds: bigint; nanos: number } }[];
   } = {},
@@ -125,12 +129,14 @@ function client(
       cancel: vi.fn(async (id: string) => byId.get(id)),
     },
     eval: {
-      list: vi.fn(async () => ({
-        entries: (opts.evals ?? []).map((slug, index) =>
-          create(EvalSchema, { metadata: { id: `evs_${index + 1}`, org: "org_acme", slug } }),
-        ),
-        nextPageToken: "",
-      })),
+      getByAgent: vi.fn(async () => {
+        if (opts.ownCases === undefined) throw agentHasNoEvals();
+        return create(EvalSchema, {
+          metadata: { id: "evs_1", org: "org_acme" },
+          spec: { agentId: "agt_1" },
+          status: { caseCount: opts.ownCases },
+        });
+      }),
     },
     agent: {
       listVersions: vi.fn(async () => ({ entries: opts.versions ?? [], nextPageToken: "" })),
@@ -226,7 +232,7 @@ describe("EvalRunsTab on an agent", () => {
     expect(steps[1]).toMatch(/^2From a plugin that carries tests/);
     expect(steps[2]).toMatch(/^3From tests you keep in git/);
     expect(within(first).getByText(
-      (_, element) => element?.textContent === "stigmer push eval evals --name reviewer-evals",
+      (_, element) => element?.textContent === "stigmer push eval evals --agent reviewer",
       { selector: "code" },
     )).toBeDefined();
     expect(within(first).getByRole("link", { name: "How to write test cases" }).getAttribute("href")).toBe(
@@ -238,7 +244,7 @@ describe("EvalRunsTab on an agent", () => {
     expect(onOpenConversations).toHaveBeenCalled();
     await permissionSettled(mock);
     expect(screen.queryByRole("button", { name: "Run evals" })).toBeNull();
-    expect(screen.queryByText("Pick at least one plugin or eval whose cases run.")).toBeNull();
+    expect(screen.queryByText("Pick this agent's cases or at least one plugin whose cases run.")).toBeNull();
     expect(screen.queryByText("No eval runs yet.")).toBeNull();
     expect(screen.queryByRole("heading", { name: "About eval runs" })).toBeNull();
   });
@@ -293,81 +299,88 @@ describe("EvalRunsTab on an agent", () => {
   });
 
   it("does not announce a field's problem as it is typed; only the pick message Run brings", async () => {
-    const mock = client([], { evals: ["support-evals"] });
+    const mock = client([], { ownCases: 3 });
     render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
-    await screen.findByRole("checkbox", { name: "Eval support-evals" });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Eval support-evals" }));
+    await screen.findByRole("checkbox", { name: "This agent's cases (3)" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "This agent's cases (3)" }));
     fireEvent.change(screen.getByLabelText("Cost limit (USD)"), { target: { value: "-1" } });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("keeps its usual layout when the organization's Evals could not be read", async () => {
+  it("keeps its usual layout when this agent's cases could not be read", async () => {
     const mock = client([]);
-    mock.eval.list.mockRejectedValue(new Error("evals unavailable"));
+    mock.eval.getByAgent.mockRejectedValue(new Error("evals unavailable"));
     render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
-    await vi.waitFor(() => expect(mock.eval.list).toHaveBeenCalled());
+    await vi.waitFor(() => expect(mock.eval.getByAgent).toHaveBeenCalled());
     expect(await screen.findByRole("heading", { name: "About eval runs" })).toBeDefined();
     expect(screen.queryByRole("heading", { name: "No tests for reviewer yet" })).toBeNull();
   });
 
-  it("offers the organization's Evals after the plugins and sends a picked one as an eval source", async () => {
+  it("offers this agent's cases before the plugins, on by default, sent as the default until one is cleared", async () => {
     const started = agentEvalRunWith([], { id: "evr_9" });
-    const mock = client([], { started, evals: ["support-evals", "refunds"] });
+    const mock = client([], { started, ownCases: 2 });
     render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(mock) });
-    expect(await screen.findByText(/pushed to the organization with stigmer push eval/)).toBeDefined();
-    const support = await screen.findByRole("checkbox", { name: "Eval support-evals" });
-    const boxes = screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label") ?? box.closest("label")?.textContent);
-    expect(boxes).toEqual(["thermos", "Eval support-evals", "Eval refunds"]);
-    expect(mock.eval.list).toHaveBeenCalledWith(expect.objectContaining({ org: "org_acme" }));
-    fireEvent.click(support);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Eval refunds" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Eval refunds" }));
-    fireEvent.click(screen.getByRole("button", { name: "Run evals" }));
-    await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalled());
-    expect(mock.evalrun.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        cases: [
-          { plugin: { org: "org_acme", slug: "thermos" } },
-          { eval: { org: "org_acme", slug: "support-evals" } },
-        ],
-      }),
+    expect(await screen.findByText(/pushed with stigmer push eval --agent/)).toBeDefined();
+    const own = (await screen.findByRole("checkbox", { name: "This agent's cases (2)" })) as HTMLInputElement;
+    expect(own.checked).toBe(true);
+    const boxes = screen.getAllByRole("checkbox").map((box) => box.closest("label")?.textContent);
+    expect(boxes).toEqual(["This agent's cases (2)", "thermos"]);
+    expect(mock.eval.getByAgent).toHaveBeenCalledWith(
+      expect.objectContaining({ agent: expect.objectContaining({ id: "agt_1" }) }),
+    );
+    // Each start is sent once the last has answered and the form is free again.
+    const runOnce = async (times: number): Promise<void> => {
+      const run = (await screen.findByRole("button", { name: "Run evals" })) as HTMLButtonElement;
+      await vi.waitFor(() => expect(run.disabled).toBe(false));
+      fireEvent.click(run);
+      await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalledTimes(times));
+      await vi.waitFor(() => expect((screen.getByRole("checkbox", { name: "thermos" }) as HTMLInputElement).disabled).toBe(false));
+    };
+    await runOnce(1);
+    expect(mock.evalrun.create).toHaveBeenLastCalledWith(expect.objectContaining({ cases: [] }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "thermos" }));
+    await runOnce(2);
+    expect(mock.evalrun.create).toHaveBeenLastCalledWith(expect.objectContaining({ cases: [{ agentEvals: {} }] }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "thermos" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "This agent's cases (2)" }));
+    await runOnce(3);
+    expect(mock.evalrun.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cases: [{ plugin: { org: "org_acme", slug: "thermos" } }] }),
     );
   });
 
-  it("runs an Eval alone on an agent with no plugins, never saying its cases live only in plugins", async () => {
+  it("runs this agent's cases alone on an agent with no plugins, never saying its cases live only in plugins", async () => {
     const started = agentEvalRunWith([], { id: "evr_9" });
-    const mock = client([], { started, evals: ["support-evals"] });
+    const mock = client([], { started, ownCases: 1 });
     render(<EvalRunsTab agent={agentWith([])} />, { wrapper: wrap(mock) });
-    const support = await screen.findByRole("checkbox", { name: "Eval support-evals" });
+    const own = await screen.findByRole("checkbox", { name: "This agent's cases (1)" });
     expect(screen.queryByRole("heading", { name: "No tests for reviewer yet" })).toBeNull();
     const run = screen.getByRole("button", { name: "Run evals" }) as HTMLButtonElement;
-    // Nothing picked is where the form starts: said once Run is pressed, never at rest.
-    expect(screen.queryByText("Pick at least one plugin or eval whose cases run.")).toBeNull();
+    fireEvent.click(own);
+    // Nothing picked is said once Run is pressed, never at rest.
+    expect(screen.queryByText("Pick this agent's cases or at least one plugin whose cases run.")).toBeNull();
     expect(run.disabled).toBe(false);
     fireEvent.click(run);
-    expect((await screen.findByRole("alert")).textContent).toBe("Pick at least one plugin or eval whose cases run.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Pick this agent's cases or at least one plugin whose cases run.");
     expect(mock.evalrun.create).not.toHaveBeenCalled();
-    fireEvent.click(support);
-    expect(screen.queryByText("Pick at least one plugin or eval whose cases run.")).toBeNull();
+    fireEvent.click(own);
+    expect(screen.queryByText("Pick this agent's cases or at least one plugin whose cases run.")).toBeNull();
     fireEvent.click(run);
     await vi.waitFor(() => expect(mock.evalrun.create).toHaveBeenCalled());
-    expect(mock.evalrun.create).toHaveBeenCalledWith(
-      expect.objectContaining({ cases: [{ eval: { org: "org_acme", slug: "support-evals" } }] }),
-    );
+    expect(mock.evalrun.create).toHaveBeenCalledWith(expect.objectContaining({ cases: [] }));
   });
 
-  it("shows an Eval's cases in a section of its own after the plugins, marked as an Eval", async () => {
+  it("shows this agent's cases in a section of their own after the plugins", async () => {
     const withEval = agentEvalRunWith([{ slug: "thermos", cases: [{ name: "review-fires", score: 1 }] }], {
       id: "evr_4",
-      evals: [{ slug: "support-evals", digest: digestOf("5e4444"), cases: [{ name: "refund-window", score: 0 }] }],
+      evals: [{ slug: "own", digest: digestOf("5e4444"), cases: [{ name: "refund-window", score: 0 }] }],
     });
     render(<EvalRunsTab agent={agentWith(["thermos"])} />, { wrapper: wrap(client([withEval])) });
-    const section = await screen.findByRole("region", { name: "Eval support-evals" });
+    const section = await screen.findByRole("region", { name: "This agent's cases" });
     expect(within(section).queryByText(/5e4444/)).toBeNull();
-    expect(within(section).getByText("eval")).toBeDefined();
     expect(within(section).getByRole("button", { name: "refund-window" })).toBeDefined();
     const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
-    expect(regions.indexOf("Plugin thermos")).toBeLessThan(regions.indexOf("Eval support-evals"));
+    expect(regions.indexOf("Plugin thermos")).toBeLessThan(regions.indexOf("This agent's cases"));
   });
 
   it("compares a plugin the agent attaches: its cases by default, the comparison switch as the ablation", async () => {

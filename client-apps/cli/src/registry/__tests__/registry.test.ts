@@ -256,6 +256,10 @@ describe("registry — verb/dispatch conformance", () => {
           ApiResourceKind.organization,
           "fetchOrganization in resources/get.ts (not org-scoped; a slug resolves via listMine)",
         ],
+        [
+          ApiResourceKind.eval,
+          "runGetEval in commands/get.ts (an agent's evals, named by --agent and read with getByAgent)",
+        ],
       ]),
     },
     {

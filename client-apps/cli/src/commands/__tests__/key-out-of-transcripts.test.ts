@@ -57,7 +57,8 @@ describe("apikey create --save-to-env", () => {
     expect(() => refuseEnvFileThatSetsTheKey(path)).toThrow(/cannot be written: .* is missing or not writable/);
   });
 
-  it("refuses, before a key is made, a file it may not write", () => {
+  // Root can write a mode 0400 file even when its owner cannot.
+  it.skipIf(process.getuid?.() === 0)("refuses, before a key is made, a file it may not write", () => {
     const path = join(mkdtempSync(join(tmpdir(), "stigmer-env-")), ".env");
     writeFileSync(path, "A=1\n", { mode: 0o400 });
     expect(() => refuseEnvFileThatSetsTheKey(path)).toThrow(/is not writable/);

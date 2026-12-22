@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../internal/tooltip.js"
 import { StatusBadge } from "../status/StatusBadge.js";
 import type { VersionTimelineEntryProps } from "./types.js";
 import { formatRelativeTime } from "../activity/format-relative-time.js";
+import { formatDateTime } from "../internal/format-date.js";
 
 /**
  * A single row in a version timeline.
@@ -122,7 +123,7 @@ export function VersionTimelineEntry({
               {formatRelativeTime(entry.timestamp)}
             </TooltipTrigger>
             <TooltipContent side="top">
-              {entry.timestamp.toLocaleString()}
+              {formatDateTime(entry.timestamp)}
             </TooltipContent>
           </Tooltip>
 

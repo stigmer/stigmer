@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv1";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv1";
-import type { EvalArchiveDownloadUrlSchema } from "./io_pb.js";
+import type { EvalArchiveDownloadUrlSchema, EvalArchiveSchema } from "./io_pb.js";
 import { file_ai_stigmer_agentic_eval_v1_io } from "./io_pb.js";
 import { file_ai_stigmer_commons_rpc_method_options } from "../../../commons/rpc/method_options_pb.js";
 import { file_buf_validate_validate } from "../../../../../buf/validate/validate_pb.js";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/eval/v1/run_eval_case.proto.
  */
 export const file_ai_stigmer_agentic_eval_v1_run_eval_case: GenFile = /*@__PURE__*/
-  fileDesc("Ci5haS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9ydW5fZXZhbF9jYXNlLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MSI1ChpHZXRSdW5FdmFsQ2FzZUFyY2hpdmVJbnB1dBIXCgZydW5faWQYASABKAlCB7pIBHICEAEypwEKFVJ1bkV2YWxDYXNlQ29udHJvbGxlchKNAQoVZ2V0QXJjaGl2ZURvd25sb2FkVXJsEjYuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuR2V0UnVuRXZhbENhc2VBcmNoaXZlSW5wdXQaMi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQXJjaGl2ZURvd25sb2FkVXJsIgjQuBgB2LgYAWIGcHJvdG8z", [file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_rpc_method_options, file_buf_validate_validate]);
+  fileDesc("Ci5haS9zdGlnbWVyL2FnZW50aWMvZXZhbC92MS9ydW5fZXZhbF9jYXNlLnByb3RvEhphaS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MSI1ChpHZXRSdW5FdmFsQ2FzZUFyY2hpdmVJbnB1dBIXCgZydW5faWQYASABKAlCB7pIBHICEAEyoAIKFVJ1bkV2YWxDYXNlQ29udHJvbGxlchKNAQoVZ2V0QXJjaGl2ZURvd25sb2FkVXJsEjYuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuR2V0UnVuRXZhbENhc2VBcmNoaXZlSW5wdXQaMi5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQXJjaGl2ZURvd25sb2FkVXJsIgjQuBgB2LgYARJ3CgpnZXRBcmNoaXZlEjYuYWkuc3RpZ21lci5hZ2VudGljLmV2YWwudjEuR2V0UnVuRXZhbENhc2VBcmNoaXZlSW5wdXQaJy5haS5zdGlnbWVyLmFnZW50aWMuZXZhbC52MS5FdmFsQXJjaGl2ZSII0LgYAdi4GAFiBnByb3RvMw", [file_ai_stigmer_agentic_eval_v1_io, file_ai_stigmer_commons_rpc_method_options, file_buf_validate_validate]);
 
 /**
  * Which run's eval case to fetch.
@@ -39,8 +39,8 @@ export const GetRunEvalCaseArchiveInputSchema: GenMessage<GetRunEvalCaseArchiveI
 
 /**
  * RunEvalCaseController is a runner's door to the eval case its run tries:
- * it hands the turn a link to the archive of the Eval version the run's
- * case names, signed for the runner's address.
+ * it hands the turn the archive of the evals version the run's case names,
+ * as a link signed for the runner's address or inline.
  *
  * @generated from service ai.stigmer.agentic.eval.v1.RunEvalCaseController
  */
@@ -55,6 +55,18 @@ export const RunEvalCaseController: GenService<{
     methodKind: "unary";
     input: typeof GetRunEvalCaseArchiveInputSchema;
     output: typeof EvalArchiveDownloadUrlSchema;
+  },
+  /**
+   * The archive of the Eval version a run's case names, inline: for a
+   * server with no transfer lane, where getArchiveDownloadUrl answers
+   * FAILED_PRECONDITION.
+   *
+   * @generated from rpc ai.stigmer.agentic.eval.v1.RunEvalCaseController.getArchive
+   */
+  getArchive: {
+    methodKind: "unary";
+    input: typeof GetRunEvalCaseArchiveInputSchema;
+    output: typeof EvalArchiveSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_ai_stigmer_agentic_eval_v1_run_eval_case, 0);

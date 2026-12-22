@@ -433,6 +433,12 @@ public final class AgentCommandControllerGrpc {
      * that fails refuses the delete and keeps the agent and that channel, so
      * a retry finishes it. Sessions on the agent are not deleted: their next
      * message fails, naming the agent.
+     * Refused while another agent of the organization lists it as a subagent,
+     * with FAILED_PRECONDITION naming those agents and carrying a
+     * google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their
+     *     subagents. Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     default void delete(ai.stigmer.agentic.agent.v1.AgentId request,
@@ -616,6 +622,12 @@ public final class AgentCommandControllerGrpc {
      * that fails refuses the delete and keeps the agent and that channel, so
      * a retry finishes it. Sessions on the agent are not deleted: their next
      * message fails, naming the agent.
+     * Refused while another agent of the organization lists it as a subagent,
+     * with FAILED_PRECONDITION naming those agents and carrying a
+     * google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their
+     *     subagents. Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public void delete(ai.stigmer.agentic.agent.v1.AgentId request,
@@ -783,6 +795,12 @@ public final class AgentCommandControllerGrpc {
      * that fails refuses the delete and keeps the agent and that channel, so
      * a retry finishes it. Sessions on the agent are not deleted: their next
      * message fails, naming the agent.
+     * Refused while another agent of the organization lists it as a subagent,
+     * with FAILED_PRECONDITION naming those agents and carrying a
+     * google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their
+     *     subagents. Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public ai.stigmer.agentic.agent.v1.Agent delete(ai.stigmer.agentic.agent.v1.AgentId request) throws io.grpc.StatusException {
@@ -947,6 +965,12 @@ public final class AgentCommandControllerGrpc {
      * that fails refuses the delete and keeps the agent and that channel, so
      * a retry finishes it. Sessions on the agent are not deleted: their next
      * message fails, naming the agent.
+     * Refused while another agent of the organization lists it as a subagent,
+     * with FAILED_PRECONDITION naming those agents and carrying a
+     * google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their
+     *     subagents. Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public ai.stigmer.agentic.agent.v1.Agent delete(ai.stigmer.agentic.agent.v1.AgentId request) {
@@ -1116,6 +1140,12 @@ public final class AgentCommandControllerGrpc {
      * that fails refuses the delete and keeps the agent and that channel, so
      * a retry finishes it. Sessions on the agent are not deleted: their next
      * message fails, naming the agent.
+     * Refused while another agent of the organization lists it as a subagent,
+     * with FAILED_PRECONDITION naming those agents and carrying a
+     * google.rpc.ErrorInfo detail (domain "stigmer.ai"):
+     *   - STILL_LISTED — agents of the organization list it in their
+     *     subagents. Metadata: listed_by (each such agent as "&lt;org&gt;/&lt;slug&gt;",
+     *     comma-separated, sorted).
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.agent.v1.Agent> delete(

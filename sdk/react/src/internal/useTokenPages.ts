@@ -38,6 +38,8 @@ export interface UseTokenPagesReturn<T, P extends CursorPage<T> = CursorPage<T>>
   readonly next: () => void;
   /** Show the page before. No-op on the first page. */
   readonly previous: () => void;
+  /** Show the first page again (a later page that failed: "Back to page 1"). No-op on the first page. */
+  readonly first: () => void;
   /** `true` only during the first load of the list. */
   readonly isLoading: boolean;
   /** `true` while a page is being read and the previous one is shown. */
@@ -91,6 +93,10 @@ export function useTokenPages<T, P extends CursorPage<T> = CursorPage<T>>(
     if (stack.length <= 1) return;
     setNav({ epoch, stack: stack.slice(0, -1) });
   }, [epoch, stack]);
+  const first = useCallback(() => {
+    if (stack.length <= 1) return;
+    setNav({ epoch, stack: FIRST_PAGE });
+  }, [epoch, stack]);
 
   return useMemo(
     () => ({
@@ -101,11 +107,12 @@ export function useTokenPages<T, P extends CursorPage<T> = CursorPage<T>>(
       hasPrevious: stack.length > 1,
       next,
       previous,
+      first,
       isLoading,
       isRefetching,
       error,
       refetch,
     }),
-    [page, stack, nextToken, next, previous, isLoading, isRefetching, error, refetch],
+    [page, stack, nextToken, next, previous, first, isLoading, isRefetching, error, refetch],
   );
 }

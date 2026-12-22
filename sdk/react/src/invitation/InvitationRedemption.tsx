@@ -14,6 +14,7 @@ import { ErrorMessage } from "../error/ErrorMessage.js";
 import { Tag } from "../internal/surface/Tag.js";
 import { ScreenWait } from "../standalone-screen/StandaloneScreen.js";
 import { ScreenColumn, type ScreenColumnProps } from "../internal/ScreenColumn.js";
+import { formatDate } from "../internal/format-date.js";
 
 // ---------------------------------------------------------------------------
 // The invited person's line
@@ -309,9 +310,5 @@ function formatExpiry(date: Date): string {
   if (days === 1) return "Expires tomorrow";
   if (days <= 30) return `Expires in ${days} days`;
 
-  return `Expires ${date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  })}`;
+  return `Expires ${formatDate(date)}`;
 }

@@ -1,17 +1,15 @@
 "use client";
 
 // The list of MCP servers an agent writes itself, and, while editing, the
-// form that adds or changes one. Two hosts render it and must read alike:
-// the agent page's "MCP servers" section, where each change is a save, and
-// the new-agent wizard, where each change updates the draft. Either way a
-// change hands the host the whole list, untouched servers as they were, so
-// the server's admin check sees them as echoes. A row shows the server's
+// form that adds or changes one: the agent page's "MCP servers" section,
+// where each change is a save. A change hands the host the whole list,
+// untouched servers as they were, so the server's admin check sees them as
+// echoes. A row shows the server's
 // name, its URL, the headers it is sent with (a value that only names keys
 // shown, any other read as "set": `agentMcpServers.ts`) and whatever the
 // host puts beside it. The form checks what the console can see before it
 // hands the list on (`agentMcpServerProblem`); the host shows a refusal.
-// Pinned by `__tests__/AgentDetailView.mcpServers.test.tsx` and
-// `steps/__tests__/CapabilitiesStep.test.tsx`.
+// Pinned by `__tests__/AgentDetailView.mcpServers.test.tsx`.
 
 import { type ReactNode, useCallback, useId, useState } from "react";
 import { Button } from "../button/Button.js";

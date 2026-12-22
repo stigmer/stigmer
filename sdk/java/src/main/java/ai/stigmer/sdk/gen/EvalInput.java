@@ -18,6 +18,7 @@ public final class EvalInput {
     private final ApiResourceVisibility visibility;
     private final String versionMessage;
     private final String tag;
+    private final String agentId;
 
     private EvalInput(Builder builder) {
         this.id = builder.id;
@@ -28,6 +29,7 @@ public final class EvalInput {
         this.visibility = builder.visibility;
         this.versionMessage = builder.versionMessage;
         this.tag = builder.tag;
+        this.agentId = builder.agentId;
     }
 
     Eval toProto() {
@@ -35,8 +37,13 @@ public final class EvalInput {
         if (this.tag != null) {
             spec.setTag(this.tag);
         }
-        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder()
-            .setName(this.name);
+        if (this.agentId != null) {
+            spec.setAgentId(this.agentId);
+        }
+        ApiResourceMetadata.Builder metaBuilder = ApiResourceMetadata.newBuilder();
+        if (this.name != null) {
+            metaBuilder.setName(this.name);
+        }
         if (this.org != null) {
             metaBuilder.setOrg(this.org);
         }
@@ -76,6 +83,7 @@ public final class EvalInput {
         private ApiResourceVisibility visibility;
         private String versionMessage;
         private String tag;
+        private String agentId;
 
         private Builder() {}
 
@@ -92,6 +100,7 @@ public final class EvalInput {
         public Builder visibility(ApiResourceVisibility visibility) { this.visibility = visibility; return this; }
         public Builder versionMessage(String versionMessage) { this.versionMessage = versionMessage; return this; }
         public Builder tag(String tag) { this.tag = tag; return this; }
+        public Builder agentId(String agentId) { this.agentId = agentId; return this; }
 
         public EvalInput build() { return new EvalInput(this); }
     }

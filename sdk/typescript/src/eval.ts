@@ -1,26 +1,26 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import type { Transport } from "@connectrpc/connect";
 import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import {
   CreateEvalArtifactUploadUrlRequestSchema,
   PushEvalRequestSchema,
+  type AgentEvalsRefSchema,
   type PushEvalRequest,
 } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { pushRoutedArtifact } from "./artifact-routing.js";
 import type { ArtifactRoute } from "./artifact-routing.js";
 import { StigmerError } from "./gen/errors.js";
 import { EvalClient } from "./gen/eval.js";
-import type { ResourceRef } from "./gen/types.js";
 
 /**
  * Eval client with transport-aware push routing: the eval binding of
  * `artifact-routing.ts`. An evals/ folder's archive travels inline when it
  * fits the gRPC message cap and is staged over HTTP via
- * `createArtifactUploadUrl` when it does not. The mint names the slug the
- * push names, because the server asks the same question of both: create
- * in the organization for a new eval, edit on the one the slug holds.
- * Every other method is the generated client's, inherited unchanged.
+ * `createArtifactUploadUrl` when it does not. The mint names the agent the
+ * push names, because the server asks the same question of both: edit on
+ * the agent whose evals these are. Every other method is the generated
+ * client's, inherited unchanged.
  */
 export class RoutedEvalClient extends EvalClient {
   private readonly fetchImpl: typeof globalThis.fetch | undefined;
@@ -47,8 +47,7 @@ export class RoutedEvalClient extends EvalClient {
       mintUploadUrl: (request, sizeBytes) =>
         super.createArtifactUploadUrl(
           create(CreateEvalArtifactUploadUrlRequestSchema, {
-            org: request.org,
-            slug: request.slug,
+            agent: request.agent,
             sizeBytes,
           }),
         ),
@@ -62,7 +61,7 @@ export class RoutedEvalClient extends EvalClient {
   }
 }
 
-/** One version of an eval as it was pushed: the archive and its digest. */
+/** One version of an agent's evals as it was pushed: the archive and its digest. */
 export interface DownloadedEvalArchive {
   readonly bytes: Uint8Array;
   /** SHA-256 of `bytes`, lowercase hex: the version's digest, checked. */
@@ -72,34 +71,48 @@ export interface DownloadedEvalArchive {
 /** The two downloads `downloadEvalArchive` reads through. */
 export type EvalArchiveReader = Pick<EvalClient, "download" | "getDownloadUrl">;
 
+/** An agent's evals at a version: the agent by id or by organization and slug, and a tag or digest (none is the current version). */
+export type AgentEvalsReference = MessageInitShape<typeof AgentEvalsRefSchema>;
+
+/** What a caller may hear of a download that left its link for the inline read. */
+export interface DownloadEvalArchiveOptions {
+  /**
+   * Called when the download link was minted but could not be fetched (the
+   * browser refused it, as a cross-origin store without CORS does, or the
+   * store answered an error) and the archive is read inline instead, with
+   * why the link failed. The helper prints nothing; a console warns, a CLI
+   * may say nothing.
+   */
+  readonly onLinkFailed?: (reason: string) => void;
+}
+
 /**
- * Download one version of an eval: the reference's version picks it (none
- * is the current version, a tag or a digest an older one). The URL lane
- * comes first, since an archive may be above the gRPC message cap; a
- * server without the lane (UNIMPLEMENTED, or FAILED_PRECONDITION when it
- * is not configured) is read inline instead. The bytes are checked against
- * the digest the server names, so a truncated or substituted download is
- * refused rather than written.
+ * Download one version of an agent's evals: the reference's version picks
+ * it (none is the current version, a tag or a digest an older one). The
+ * link lane comes first, since an archive may be above the gRPC message
+ * cap:
+ *
+ * 1. The mint. A server without the lane (UNIMPLEMENTED, or
+ *    FAILED_PRECONDITION when it is not configured) is read inline, at the
+ *    version the reference names. Any other refusal is the answer.
+ * 2. The fetch. A link that cannot be fetched (a thrown fetch, as a
+ *    browser's CORS refusal is, or an HTTP error) is read inline too, at
+ *    the digest the mint answered, never at "current": a push landing in
+ *    between would otherwise hand back another version than the link
+ *    stood for. `onLinkFailed` hears why. When the inline read is refused
+ *    as well (an archive past the message cap), the error names both.
+ *
+ * The bytes are checked against the digest the server names on either
+ * lane, so a truncated or substituted download is refused rather than
+ * written.
  */
 export async function downloadEvalArchive(
   client: EvalArchiveReader,
-  ref: ResourceRef,
+  ref: AgentEvalsReference,
   fetchImpl?: typeof globalThis.fetch,
+  options: DownloadEvalArchiveOptions = {},
 ): Promise<DownloadedEvalArchive> {
-  let bytes: Uint8Array;
-  let digest: string;
-  try {
-    const minted = await client.getDownloadUrl(ref);
-    digest = minted.digest;
-    bytes = await fetchArchive(minted.url, fetchImpl);
-  } catch (err) {
-    if (!laneAbsent(err)) {
-      throw err;
-    }
-    const inline = await client.download(ref);
-    digest = inline.digest;
-    bytes = inline.artifact;
-  }
+  const { bytes, digest } = await readArchive(client, ref, fetchImpl, options);
   const actual = await sha256Hex(bytes);
   if (actual !== digest) {
     throw new StigmerError(
@@ -109,6 +122,51 @@ export async function downloadEvalArchive(
     );
   }
   return { bytes, digest };
+}
+
+/** The archive's bytes and the digest they must match, through the link or inline (downloadEvalArchive's steps). */
+async function readArchive(
+  client: EvalArchiveReader,
+  ref: AgentEvalsReference,
+  fetchImpl: typeof globalThis.fetch | undefined,
+  options: DownloadEvalArchiveOptions,
+): Promise<{ readonly bytes: Uint8Array; readonly digest: string }> {
+  let minted: { readonly url: string; readonly digest: string };
+  try {
+    minted = await client.getDownloadUrl(ref);
+  } catch (err) {
+    if (!laneAbsent(err)) {
+      throw err;
+    }
+    const inline = await client.download(ref);
+    return { bytes: inline.artifact, digest: inline.digest };
+  }
+  let linkFailure: unknown;
+  try {
+    return { bytes: await fetchArchive(minted.url, fetchImpl), digest: minted.digest };
+  } catch (err) {
+    linkFailure = err;
+  }
+  const linkReason = reasonOf(linkFailure);
+  options.onLinkFailed?.(linkReason);
+  try {
+    const inline = await client.download({ ...ref, version: minted.digest });
+    return { bytes: inline.artifact, digest: inline.digest };
+  } catch (err) {
+    const inlineCode = err instanceof StigmerError ? err.code : "unknown";
+    const inlineConnectCode = err instanceof StigmerError ? err.connectCode : Code.Unknown;
+    throw new StigmerError(
+      inlineCode,
+      `eval archive download failed: its link could not be fetched (${linkReason}), and reading it inline was refused too: ${reasonOf(err)}`,
+      inlineConnectCode,
+      { cause: err },
+    );
+  }
+}
+
+/** A failure's message, for a sentence that names it. */
+function reasonOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 /** Whether a getDownloadUrl failure means "this server has no URL lane", so the inline read applies. */

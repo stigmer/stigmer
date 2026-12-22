@@ -11,7 +11,6 @@ import { EnvironmentSchema } from "@stigmer/apis/ai/stigmer/agentic/environment/
 import { FileSchema } from "@stigmer/apis/ai/stigmer/agentic/file/v1/api_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { RoutineSchema } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/api_pb";
-import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalRunSchema } from "@stigmer/apis/ai/stigmer/agentic/evalrun/v1/api_pb";
 import { ScoringRuleSchema } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
 import { ScoreSchema } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
@@ -77,10 +76,6 @@ export const GET_BINDINGS: ReadonlyMap<ApiResourceKind, Getter> = new Map([
   [
     ApiResourceKind.plugin,
     refGetter(ApiResourceKind.plugin, PluginSchema, (c) => c.plugin),
-  ],
-  [
-    ApiResourceKind.eval,
-    refGetter(ApiResourceKind.eval, EvalSchema, (c) => c.eval),
   ],
   [
     ApiResourceKind.api_key,

@@ -1,11 +1,11 @@
 {
   "screen": "G08",
   "title": "Agents",
-  "source": "the Library page, version 5",
+  "source": "the Agents page, version 1797852704-c883",
   "reader": "bf8cb5c94919",
   "drawings": [
     {
-      "caption": "Agents: Full",
+      "caption": "Agents: Eight agents",
       "narrow": false,
       "built": [
         {
@@ -23,19 +23,19 @@
           ]
         },
         {
-          "text": "Create agent",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
           "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
           "type": [
             14,
             20,
             400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
           ]
         },
         {
@@ -47,7 +47,15 @@
           ]
         },
         {
-          "text": "Variance reporter",
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
           "type": [
             14,
             20,
@@ -55,7 +63,7 @@
           ]
         },
         {
-          "text": "Reads the ledger each morning and reports every account that moved more than its threshold.",
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
           "type": [
             12,
             16,
@@ -63,7 +71,7 @@
           ]
         },
         {
-          "text": "2h",
+          "text": "Made by Ada Lovelace, 3 days ago",
           "type": [
             12,
             16,
@@ -71,7 +79,7 @@
           ]
         },
         {
-          "text": "Receipts matcher",
+          "text": "Refund checker",
           "type": [
             14,
             20,
@@ -79,7 +87,7 @@
           ]
         },
         {
-          "text": "Matches card receipts to the statement and lists what is missing.",
+          "text": "Checks each refund against the policy and drafts the reply.",
           "type": [
             12,
             16,
@@ -87,7 +95,7 @@
           ]
         },
         {
-          "text": "1d",
+          "text": "Made by Grace Hopper, 5 days ago",
           "type": [
             12,
             16,
@@ -95,7 +103,55 @@
           ]
         },
         {
-          "text": "Payroll reconciler",
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
           "type": [
             14,
             20,
@@ -111,7 +167,7 @@
           ]
         },
         {
-          "text": "Reconciles the payroll clearing account against the bank feed.",
+          "text": "Keeps a private list of what each contract promised.",
           "type": [
             12,
             16,
@@ -119,7 +175,7 @@
           ]
         },
         {
-          "text": "3d",
+          "text": "Made by Ada Lovelace, Jul 2",
           "type": [
             12,
             16,
@@ -127,7 +183,7 @@
           ]
         },
         {
-          "text": "Invoice auditor",
+          "text": "Data analyst",
           "type": [
             14,
             20,
@@ -135,7 +191,7 @@
           ]
         },
         {
-          "text": "Audits last month's invoices for rounding errors and fixes what it finds.",
+          "text": "You answer the data team's questions from its reports and its API.",
           "type": [
             12,
             16,
@@ -143,7 +199,7 @@
           ]
         },
         {
-          "text": "Jul 12",
+          "text": "Made by Katherine Johnson, Jun 29",
           "type": [
             12,
             16,
@@ -151,7 +207,7 @@
           ]
         },
         {
-          "text": "Vendor onboarding",
+          "text": "Receipt matcher",
           "type": [
             14,
             20,
@@ -159,7 +215,7 @@
           ]
         },
         {
-          "text": "Collects a new vendor's tax forms and bank details and files them.",
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
           "type": [
             12,
             16,
@@ -167,7 +223,31 @@
           ]
         },
         {
-          "text": "Jul 9",
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
           "type": [
             12,
             16,
@@ -177,69 +257,42 @@
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Actions for Variance reporter",
-          "height": 28
-        },
-        {
-          "name": "Actions for Receipts matcher",
-          "height": 28
-        },
-        {
-          "name": "Actions for Payroll reconciler",
-          "height": 28
-        },
-        {
-          "name": "Actions for Invoice auditor",
-          "height": 28
-        },
-        {
-          "name": "Actions for Vendor onboarding",
-          "height": 28
+          "name": "New agent",
+          "height": 34
         }
       ],
       "sample": {
-        "word Variance reporter": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Reads the ledger each morning and reports every account that moved more than its threshold.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word 2h": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Receipts matcher": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Matches card receipts to the statement and lists what is missing.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Payroll reconciler": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Private": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Reconciles the payroll clearing account against the bank feed.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word 3d": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Invoice auditor": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Audits last month's invoices for rounding errors and fixes what it finds.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Jul 12": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Vendor onboarding": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Collects a new vendor's tax forms and bank details and files them.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Jul 9": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Variance reporter": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Receipts matcher": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Payroll reconciler": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Invoice auditor": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Vendor onboarding": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's"
       },
       "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {}
+      "pending": {
+        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
     },
     {
-      "caption": "Agents: A row's acts, for someone who may delete it (someone who may not sees Copy slug only)",
-      "narrow": false,
+      "caption": "Agents: Eight agents, at 390 wide",
+      "narrow": true,
       "built": [
         {
-          "scene": "library-agents-acts",
-          "width": "desktop"
+          "scene": "library-agents",
+          "width": "narrow"
         }
       ],
       "words": [
@@ -252,7 +305,7 @@
           ]
         },
         {
-          "text": "Create agent",
+          "text": "New agent",
           "type": [
             14,
             20,
@@ -276,15 +329,7 @@
           ]
         },
         {
-          "text": "Variance reporter",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Reads the ledger each morning and reports every account that moved more than its threshold.",
+          "text": "Newest first",
           "type": [
             12,
             16,
@@ -292,10 +337,1613 @@
           ]
         },
         {
-          "text": "2h",
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
           "type": [
             12,
             16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 5 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Private",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 2",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 29",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        },
+        {
+          "name": "Start session",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's"
+      },
+      "ruled": {
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Start session": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
+    },
+    {
+      "caption": "Agents: Eight agents, for a member",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-member",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 5 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Private",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 2",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 29",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [],
+      "sample": {
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's"
+      },
+      "ruled": {},
+      "pending": {
+        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
+    },
+    {
+      "caption": "Agents: The first agent",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-first",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "my-first-agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You are a helpful assistant. Answer questions clearly and concisely. When you don't know something, say so.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 1 minute ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Made by Ada Lovelace, 1 minute ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
+    },
+    {
+      "caption": "Agents: 24 agents, page 1",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-many",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 5 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Private",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 2",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 29",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Invoice Matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches an invoice against its purchase order and lists every line that differs.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, May 17",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Vendor checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a new vendor against the approved list before the first payment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 13",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Policy answers",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Answers staff questions about the expense policy.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, May 9",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Onboarding guide",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Walks a new hire through their first week.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, May 5",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Meeting notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a transcript into decisions and who does what.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 1",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Tax code finder",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Finds the tax code for a line by country.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Apr 27",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Churn watcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Lists the accounts whose use fell this month.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Apr 23",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Press summary",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Sums up the day's mentions of Acme.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Apr 19",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Bug sorter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Groups new bug reports by the part they touch.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Apr 15",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Price checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Compares list prices with last quarter's.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Apr 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Travel approver",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks a trip against the travel policy.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Apr 7",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Standup digest",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Sums up each team's standup in five lines.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Apr 3",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Previous",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Page 1",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Next",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Previous",
+          "height": 22
+        },
+        {
+          "name": "Next",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Invoice Matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches an invoice against its purchase order and lists every line that differs.": "The drawing's agents; the scene lists the gallery's",
+        "word Vendor checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks a new vendor against the approved list before the first payment.": "The drawing's agents; the scene lists the gallery's",
+        "word Policy answers": "The drawing's agents; the scene lists the gallery's",
+        "word Answers staff questions about the expense policy.": "The drawing's agents; the scene lists the gallery's",
+        "word Onboarding guide": "The drawing's agents; the scene lists the gallery's",
+        "word Walks a new hire through their first week.": "The drawing's agents; the scene lists the gallery's",
+        "word Meeting notes": "The drawing's agents; the scene lists the gallery's",
+        "word Turns a transcript into decisions and who does what.": "The drawing's agents; the scene lists the gallery's",
+        "word Tax code finder": "The drawing's agents; the scene lists the gallery's",
+        "word Finds the tax code for a line by country.": "The drawing's agents; the scene lists the gallery's",
+        "word Churn watcher": "The drawing's agents; the scene lists the gallery's",
+        "word Lists the accounts whose use fell this month.": "The drawing's agents; the scene lists the gallery's",
+        "word Press summary": "The drawing's agents; the scene lists the gallery's",
+        "word Sums up the day's mentions of Acme.": "The drawing's agents; the scene lists the gallery's",
+        "word Bug sorter": "The drawing's agents; the scene lists the gallery's",
+        "word Groups new bug reports by the part they touch.": "The drawing's agents; the scene lists the gallery's",
+        "word Price checker": "The drawing's agents; the scene lists the gallery's",
+        "word Compares list prices with last quarter's.": "The drawing's agents; the scene lists the gallery's",
+        "word Travel approver": "The drawing's agents; the scene lists the gallery's",
+        "word Checks a trip against the travel policy.": "The drawing's agents; the scene lists the gallery's",
+        "word Standup digest": "The drawing's agents; the scene lists the gallery's",
+        "word Sums up each team's standup in five lines.": "The drawing's agents; the scene lists the gallery's"
+      },
+      "ruled": {
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Previous": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Next": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, May 17": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 13": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, May 9": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, May 5": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 1": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Apr 27": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Apr 23": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Apr 19": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Apr 15": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Apr 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Apr 7": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Apr 3": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
+    },
+    {
+      "caption": "Agents: 24 agents, page 2",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-page-two",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Lease reader",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Pulls dates and rent steps out of a lease.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Mar 30",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Survey reader",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Groups survey answers by what they ask for.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Mar 26",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Payroll checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Flags a pay run that moved more than 5%.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Mar 22",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Docs helper",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Answers questions from the product docs.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Mar 18",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Previous",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Page 2",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Next",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Previous",
+          "height": 22
+        },
+        {
+          "name": "Next",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Lease reader": "The drawing's agents; the scene lists the gallery's",
+        "word Pulls dates and rent steps out of a lease.": "The drawing's agents; the scene lists the gallery's",
+        "word Survey reader": "The drawing's agents; the scene lists the gallery's",
+        "word Groups survey answers by what they ask for.": "The drawing's agents; the scene lists the gallery's",
+        "word Payroll checker": "The drawing's agents; the scene lists the gallery's",
+        "word Flags a pay run that moved more than 5%.": "The drawing's agents; the scene lists the gallery's",
+        "word Docs helper": "The drawing's agents; the scene lists the gallery's",
+        "word Answers questions from the product docs.": "The drawing's agents; the scene lists the gallery's"
+      },
+      "ruled": {
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Previous": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Next": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Made by Ada Lovelace, Mar 30": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Mar 26": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Mar 22": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Mar 18": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
+    },
+    {
+      "caption": "Agents: A row's menu",
+      "narrow": false,
+      "built": [],
+      "unbuilt": "Waits on the row's redesign: each agent by its own picture, its line and who made it and when, with Start session and Copy slug in its menu (stigmer#3907, stigmer#3892).",
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Start session",
+          "type": [
+            14,
+            20,
             400
           ]
         },
@@ -316,7 +1964,7 @@
           ]
         },
         {
-          "text": "Receipts matcher",
+          "text": "Refund checker",
           "type": [
             14,
             20,
@@ -324,7 +1972,7 @@
           ]
         },
         {
-          "text": "Matches card receipts to the statement and lists what is missing.",
+          "text": "Checks each refund against the policy and drafts the reply.",
           "type": [
             12,
             16,
@@ -332,7 +1980,7 @@
           ]
         },
         {
-          "text": "1d",
+          "text": "Made by Grace Hopper, 5 days ago",
           "type": [
             12,
             16,
@@ -340,7 +1988,55 @@
           ]
         },
         {
-          "text": "Payroll reconciler",
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
           "type": [
             14,
             20,
@@ -356,7 +2052,7 @@
           ]
         },
         {
-          "text": "Reconciles the payroll clearing account against the bank feed.",
+          "text": "Keeps a private list of what each contract promised.",
           "type": [
             12,
             16,
@@ -364,7 +2060,7 @@
           ]
         },
         {
-          "text": "3d",
+          "text": "Made by Ada Lovelace, Jul 2",
           "type": [
             12,
             16,
@@ -372,7 +2068,7 @@
           ]
         },
         {
-          "text": "Invoice auditor",
+          "text": "Data analyst",
           "type": [
             14,
             20,
@@ -380,7 +2076,7 @@
           ]
         },
         {
-          "text": "Audits last month's invoices for rounding errors and fixes what it finds.",
+          "text": "You answer the data team's questions from its reports and its API.",
           "type": [
             12,
             16,
@@ -388,7 +2084,7 @@
           ]
         },
         {
-          "text": "Jul 12",
+          "text": "Made by Katherine Johnson, Jun 29",
           "type": [
             12,
             16,
@@ -396,7 +2092,7 @@
           ]
         },
         {
-          "text": "Vendor onboarding",
+          "text": "Receipt matcher",
           "type": [
             14,
             20,
@@ -404,7 +2100,7 @@
           ]
         },
         {
-          "text": "Collects a new vendor's tax forms and bank details and files them.",
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
           "type": [
             12,
             16,
@@ -412,7 +2108,31 @@
           ]
         },
         {
-          "text": "Jul 9",
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
           "type": [
             12,
             16,
@@ -422,64 +2142,201 @@
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
-          "height": 32
+          "name": "New agent",
+          "height": 34
         },
         {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Actions for Variance reporter",
-          "height": 28
-        },
-        {
-          "name": "Actions for Receipts matcher",
-          "height": 28
-        },
-        {
-          "name": "Actions for Payroll reconciler",
-          "height": 28
-        },
-        {
-          "name": "Actions for Invoice auditor",
-          "height": 28
-        },
-        {
-          "name": "Actions for Vendor onboarding",
-          "height": 28
+          "name": "Start session",
+          "height": 22
         }
       ],
-      "sample": {
-        "word Variance reporter": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Reads the ledger each morning and reports every account that moved more than its threshold.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word 2h": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Receipts matcher": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Matches card receipts to the statement and lists what is missing.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Payroll reconciler": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Private": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Reconciles the payroll clearing account against the bank feed.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word 3d": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Invoice auditor": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Audits last month's invoices for rounding errors and fixes what it finds.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Jul 12": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Vendor onboarding": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Collects a new vendor's tax forms and bank details and files them.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Jul 9": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Variance reporter": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Receipts matcher": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Payroll reconciler": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Invoice auditor": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Vendor onboarding": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
-      },
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "Agents: Searching",
+      "narrow": false,
+      "built": [],
+      "unbuilt": "Waits on the row's redesign: each agent by its own picture, its line and who made it and when, with Start session and Copy slug in its menu (stigmer#3907, stigmer#3892).",
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "ledger",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        }
+      ],
+      "sample": {},
+      "ruled": {},
+      "pending": {}
+    },
+    {
+      "caption": "Agents: Nothing matches",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-no-match",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "ledgr",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "No agent matches \"ledgr\".",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Search looks in names and in what each agent does. Check the spelling, or see them all.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Clear search",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Clear search",
+          "height": 22
+        }
+      ],
+      "sample": {},
       "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Clear search": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "Agents: None yet, for someone who may add one",
+      "caption": "Agents: None yet",
       "narrow": false,
       "built": [
         {
@@ -497,7 +2354,15 @@
           ]
         },
         {
-          "text": "Create agent",
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
           "type": [
             14,
             20,
@@ -505,7 +2370,7 @@
           ]
         },
         {
-          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "text": "Search agents",
           "type": [
             14,
             20,
@@ -515,13 +2380,13 @@
         {
           "text": "No agents yet",
           "type": [
-            14,
-            20,
+            16,
+            24,
             600
           ]
         },
         {
-          "text": "Create an agent to hand off a job: write what it should do, and it runs in its own sandbox.",
+          "text": "Write what it should do, and it starts working. It can talk, read files and use online tools; give it a computer later if it needs to run commands.",
           "type": [
             14,
             20,
@@ -529,7 +2394,7 @@
           ]
         },
         {
-          "text": "Create agent",
+          "text": "New agent",
           "type": [
             14,
             20,
@@ -539,27 +2404,23 @@
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
-          "height": 32
+          "name": "New agent",
+          "height": 34
         },
         {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Create agent",
-          "height": 32
+          "name": "New agent",
+          "height": 34
         }
       ],
       "sample": {},
       "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
+        "type No agents yet": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "Agents: None yet, for a member who may not add one",
+      "caption": "Agents: None yet, for a member",
       "narrow": false,
       "built": [
         {
@@ -585,212 +2446,36 @@
           ]
         },
         {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
           "text": "No agents yet",
           "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "Admins of acme create agents here. Once one does, you can start a session with it.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        }
-      ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
-    },
-    {
-      "caption": "Agents: A search that matches nothing",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "library-agents-no-match",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "Agents",
-          "type": [
-            20,
-            28,
-            600
-          ]
-        },
-        {
-          "text": "Create agent",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "ledgr",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "No agents match “ledgr”.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Clear search",
-          "type": [
-            12,
             16,
-            500
-          ]
-        }
-      ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Clear search",
-          "height": 28
-        }
-      ],
-      "sample": {},
-      "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
-      },
-      "pending": {}
-    },
-    {
-      "caption": "Agents: Didn't load",
-      "narrow": false,
-      "built": [
-        {
-          "scene": "library-agents-failed",
-          "width": "desktop"
-        }
-      ],
-      "words": [
-        {
-          "text": "Agents",
-          "type": [
-            20,
-            28,
+            24,
             600
           ]
         },
         {
-          "text": "Create agent",
+          "text": "Admins of Acme make agents. Once one does, it shows here and you can start a session with it.",
           "type": [
             14,
             20,
-            500
-          ]
-        },
-        {
-          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Couldn't load the agents.",
-          "type": [
-            14,
-            20,
-            600
-          ]
-        },
-        {
-          "text": "the server did not answer in time",
-          "type": [
-            14,
-            20,
-            400
-          ]
-        },
-        {
-          "text": "Try again",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
-          "text": "Copy details",
-          "type": [
-            12,
-            16,
-            500
-          ]
-        },
-        {
-          "text": "Stuck? Ask IT on Slack",
-          "type": [
-            12,
-            16,
             400
           ]
         }
       ],
-      "buttons": [
-        {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Create agent",
-          "height": 32
-        },
-        {
-          "name": "Try again",
-          "height": 32
-        },
-        {
-          "name": "Copy details",
-          "height": 28
-        }
-      ],
+      "buttons": [],
       "sample": {
-        "word the server did not answer in time": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Stuck? Ask IT on Slack": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
+        "word Admins of Acme make agents. Once one does, it shows here and you can start a session with it.": "The drawing's agents; the scene lists the gallery's"
       },
       "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
+        "type No agents yet": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
@@ -813,19 +2498,19 @@
           ]
         },
         {
-          "text": "Create agent",
-          "type": [
-            14,
-            20,
-            500
-          ]
-        },
-        {
           "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
           "type": [
             14,
             20,
             400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
           ]
         },
         {
@@ -839,27 +2524,257 @@
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
-          "height": 32
-        },
-        {
-          "name": "Create agent",
-          "height": 32
+          "name": "New agent",
+          "height": 34
         }
       ],
       "sample": {},
       "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {}
     },
     {
-      "caption": "Agents: At 390 wide",
+      "caption": "Agents: Couldn't load",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-failed",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Couldn't load your agents.",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Stigmer didn't answer: the library service did not answer.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing about your agents changed; only this list's read failed.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Copy details",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Stuck? Ask IT on Slack",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Copy details",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Stigmer didn't answer: the library service did not answer.": "The scene's server says its failure without the closing period",
+        "word Stuck? Ask IT on Slack": "The drawing's server announces a help line; the gallery's server announces none, so the kit draws none"
+      },
+      "ruled": {
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Copy details": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Agents: Page 2 couldn't load",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-page-two-failed",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Couldn't load page 2.",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Stigmer didn't answer: the library service did not answer.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing about your agents changed. Page 1 is still there.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Back to page 1",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Stuck? Ask IT on Slack",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Back to page 1",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Stigmer didn't answer: the library service did not answer.": "The scene's server says its failure without the closing period",
+        "word Stuck? Ask IT on Slack": "The drawing's server announces a help line; the gallery's server announces none, so the kit draws none"
+      },
+      "ruled": {
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Back to page 1": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to page 1": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Agents: Page 2 couldn't load, at 390 wide",
       "narrow": true,
       "built": [
         {
-          "scene": "library-agents",
+          "scene": "library-agents-page-two-failed",
           "width": "narrow"
         }
       ],
@@ -873,7 +2788,7 @@
           ]
         },
         {
-          "text": "Create agent",
+          "text": "New agent",
           "type": [
             14,
             20,
@@ -897,7 +2812,109 @@
           ]
         },
         {
-          "text": "Variance reporter",
+          "text": "Couldn't load page 2.",
+          "type": [
+            14,
+            20,
+            600
+          ]
+        },
+        {
+          "text": "Stigmer didn't answer: the library service did not answer.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Nothing about your agents changed. Page 1 is still there.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Try again",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Back to page 1",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Stuck? Ask IT on Slack",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Try again",
+          "height": 22
+        },
+        {
+          "name": "Back to page 1",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Stigmer didn't answer: the library service did not answer.": "The scene's server says its failure without the closing period",
+        "word Stuck? Ask IT on Slack": "The drawing's server announces a help line; the gallery's server announces none, so the kit draws none"
+      },
+      "ruled": {
+        "type Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Back to page 1": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Back to page 1": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {}
+    },
+    {
+      "caption": "Agents: Delete, asking first",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-delete",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
           "type": [
             14,
             20,
@@ -905,7 +2922,15 @@
           ]
         },
         {
-          "text": "Reads the ledger each morning and reports every account that moved more than its threshold.",
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
           "type": [
             12,
             16,
@@ -913,7 +2938,7 @@
           ]
         },
         {
-          "text": "Receipts matcher",
+          "text": "Ledger reviewer",
           "type": [
             14,
             20,
@@ -921,7 +2946,7 @@
           ]
         },
         {
-          "text": "Matches card receipts to the statement and lists what is missing.",
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
           "type": [
             12,
             16,
@@ -929,7 +2954,87 @@
           ]
         },
         {
-          "text": "Payroll reconciler",
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 5 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
           "type": [
             14,
             20,
@@ -945,7 +3050,7 @@
           ]
         },
         {
-          "text": "Reconciles the payroll clearing account against the bank feed.",
+          "text": "Keeps a private list of what each contract promised.",
           "type": [
             12,
             16,
@@ -953,7 +3058,15 @@
           ]
         },
         {
-          "text": "Invoice auditor",
+          "text": "Made by Ada Lovelace, Jul 2",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
           "type": [
             14,
             20,
@@ -961,7 +3074,7 @@
           ]
         },
         {
-          "text": "Audits last month's invoices for rounding errors and fixes what it finds.",
+          "text": "You answer the data team's questions from its reports and its API.",
           "type": [
             12,
             16,
@@ -969,7 +3082,15 @@
           ]
         },
         {
-          "text": "Vendor onboarding",
+          "text": "Made by Katherine Johnson, Jun 29",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
           "type": [
             14,
             20,
@@ -977,67 +3098,475 @@
           ]
         },
         {
-          "text": "Collects a new vendor's tax forms and bank details and files them.",
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
           "type": [
             12,
             16,
             400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Delete Receipt matcher?",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "This permanently removes the agent. Past sessions and runs are preserved, but conversations on it cannot continue. This action cannot be undone.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Cancel",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Delete",
+          "type": [
+            12,
+            16,
+            500
           ]
         }
       ],
       "buttons": [
         {
-          "name": "Apply YAML",
-          "height": 32
+          "name": "New agent",
+          "height": 34
         },
         {
-          "name": "Create agent",
-          "height": 32
+          "name": "Cancel",
+          "height": 22
         },
         {
-          "name": "Actions for Variance reporter",
-          "height": 28
-        },
-        {
-          "name": "Actions for Receipts matcher",
-          "height": 28
-        },
-        {
-          "name": "Actions for Payroll reconciler",
-          "height": 28
-        },
-        {
-          "name": "Actions for Invoice auditor",
-          "height": 28
-        },
-        {
-          "name": "Actions for Vendor onboarding",
-          "height": 28
+          "name": "Delete",
+          "height": 22
         }
       ],
       "sample": {
-        "word Variance reporter": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Reads the ledger each morning and reports every account that moved more than its threshold.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Receipts matcher": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Matches card receipts to the statement and lists what is missing.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Payroll reconciler": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Private": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Reconciles the payroll clearing account against the bank feed.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Invoice auditor": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Audits last month's invoices for rounding errors and fixes what it finds.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Vendor onboarding": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "word Collects a new vendor's tax forms and bank details and files them.": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Variance reporter": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Receipts matcher": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Payroll reconciler": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Invoice auditor": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
-        "button Actions for Vendor onboarding": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Delete Receipt matcher?": "The drawing deletes Receipt matcher; the scene deletes the variance reporter, and asks in the same words"
       },
       "ruled": {
-        "word Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create",
-        "button Create agent": "His last look, 2026-11-19, as recommended: \"New agent\", as every other list says; a form's submit says Create"
+        "type Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Delete": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Cancel": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Delete": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
-      "pending": {}
+      "pending": {
+        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
+    },
+    {
+      "caption": "Agents: Delete refused",
+      "narrow": false,
+      "built": [
+        {
+          "scene": "library-agents-delete-refused",
+          "width": "desktop"
+        }
+      ],
+      "words": [
+        {
+          "text": "Agents",
+          "type": [
+            20,
+            28,
+            600
+          ]
+        },
+        {
+          "text": "Each agent is a job you hand off: what it should do, the model it uses, and the skills and tools it can reach.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "New agent",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Search agents",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Newest first",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads the month's ledger, finds miscoded expenses and asks before it posts an adjustment.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, 3 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Checks each refund against the policy and drafts the reply.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, 5 days ago",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Variance Reporter",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a customer's ledger into a variance report.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 11",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Support triage",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Reads each new support ticket, labels it, and drafts a first reply for a person to send.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, Jul 6",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Contract notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Private",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Keeps a private list of what each contract promised.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Ada Lovelace, Jul 2",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Data analyst",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "You answer the data team's questions from its reports and its API.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 29",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Matches each card transaction to its receipt and flags the ones with none.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Katherine Johnson, Jun 16",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Release notes",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Turns a week's merged pull requests into release notes in the team's voice.",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Made by Grace Hopper, May 21",
+          "type": [
+            12,
+            16,
+            400
+          ]
+        },
+        {
+          "text": "Receipt matcher is still in use.",
+          "type": [
+            16,
+            24,
+            600
+          ]
+        },
+        {
+          "text": "Two agents hand work to it. Open each one, remove it under Subagents, then delete it here. Nothing was deleted.",
+          "type": [
+            14,
+            20,
+            400
+          ]
+        },
+        {
+          "text": "Ledger reviewer",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Open",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Refund checker",
+          "type": [
+            14,
+            20,
+            500
+          ]
+        },
+        {
+          "text": "Open",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        },
+        {
+          "text": "Close",
+          "type": [
+            12,
+            16,
+            500
+          ]
+        }
+      ],
+      "buttons": [
+        {
+          "name": "New agent",
+          "height": 34
+        },
+        {
+          "name": "Open",
+          "height": 22
+        },
+        {
+          "name": "Open",
+          "height": 22
+        },
+        {
+          "name": "Close",
+          "height": 22
+        }
+      ],
+      "sample": {
+        "word Refund checker": "The drawing's agents; the scene lists the gallery's",
+        "word Checks each refund against the policy and drafts the reply.": "The drawing's agents; the scene lists the gallery's",
+        "word Variance Reporter": "The drawing's agents; the scene lists the gallery's",
+        "word Contract notes": "The drawing's agents; the scene lists the gallery's",
+        "word Keeps a private list of what each contract promised.": "The drawing's agents; the scene lists the gallery's",
+        "word Data analyst": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher": "The drawing's agents; the scene lists the gallery's",
+        "word Matches each card transaction to its receipt and flags the ones with none.": "The drawing's agents; the scene lists the gallery's",
+        "word Receipt matcher is still in use.": "The drawing deletes Receipt matcher; the scene deletes the variance reporter, and says so in the same words"
+      },
+      "ruled": {
+        "type Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button New agent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Open": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Close": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Made by Ada Lovelace, 3 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, 5 days ago": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 11": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, Jul 6": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Private": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Ada Lovelace, Jul 2": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 29": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Katherine Johnson, Jun 16": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892).",
+        "word Made by Grace Hopper, May 21": "When its page is redesigned: each row says who made it and when, marks a private agent, and shows Start session at its end (stigmer#3907, stigmer#3892)."
+      }
     }
   ]
 }

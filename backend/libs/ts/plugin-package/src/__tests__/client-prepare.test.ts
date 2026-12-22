@@ -6,7 +6,9 @@
  * `client-select-archive.test.ts`); it reads only the ignore files and the
  * selected entries, never an ignored file's bytes; an over-cap selection is
  * refused before any selected byte is read; a reader refusal is returned
- * with the reader's findings. `isReleaseVersion`'s cases: a pre-release
+ * with the reader's findings. `selectTreeFromCandidates`' selection answers
+ * for the files it selected, and refuses to read one the ignore rules left
+ * out, whose bytes were never fetched. `isReleaseVersion`'s cases: a pre-release
  * is a release, the bare `dev` is not, and neither is a local build's
  * stamp (stigmer#1867).
  * `rerootSingleDirectory` on the shapes a zip takes. The built-in sources'
@@ -19,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { BUILT_IN_MARKETPLACES, isBuiltInMarketplaceName } from "../client/builtin.js";
-import { type LazyCandidate, preparePluginFromTree } from "../client/prepare.js";
+import { type LazyCandidate, preparePluginFromTree, selectTreeFromCandidates } from "../client/prepare.js";
 import { OFFICIAL_MARKETPLACE_NAME } from "../client/refs.js";
 import { isReleaseVersion } from "../client/release.js";
 import { rerootSingleDirectory, stripDirectoryPrefix } from "../client/reroot.js";
@@ -118,6 +120,17 @@ describe("preparePluginFromTree", () => {
     expect(outcome.ok).toBe(false);
     if (outcome.ok || outcome.kind !== "refused") throw new Error("expected the reader's refusal");
     expect(outcome.errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe("selectTreeFromCandidates", () => {
+  it("answers for a selected file, and refuses one the ignore rules left out, whose bytes it never fetched", async () => {
+    const tree = lazyMemory({ ".stigmerignore": "draft.md\n", "kept.md": "kept", "draft.md": "draft" });
+    const outcome = await selectTreeFromCandidates(tree.candidates, { respectGitignore: true });
+    if (!outcome.ok) throw new Error(`expected a selection, got ${outcome.kind}`);
+    expect(new TextDecoder().decode(outcome.selection.files.read("kept.md"))).toBe("kept");
+    expect(() => outcome.selection.files.read("draft.md")).toThrow("file 'draft.md' was not read before selection asked for it");
+    expect(tree.reads).not.toContain("draft.md");
   });
 });
 

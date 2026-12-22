@@ -52,7 +52,9 @@ export interface Title {
  * the terminal's (undefined piped). The rest is what a view's `related`
  * loader read beyond the resource: `runs`, the session's run list, newest
  * first; `myVault`, the caller's My vault a plugin's servers and keys are
- * judged by (null when they have none yet; undefined when it was not read).
+ * judged by (null when they have none yet; undefined when it was not read);
+ * `evalAgent` and `evalVersions`, an agent's evals' agent and their newest
+ * versions (one page, and whether more follow), each undefined when not read.
  */
 export interface ViewContext {
   readonly hideOrg: boolean;
@@ -62,10 +64,12 @@ export interface ViewContext {
   readonly now: number;
   readonly runs?: readonly JsonObject[];
   readonly myVault?: Vault | null;
+  readonly evalAgent?: JsonObject;
+  readonly evalVersions?: { readonly entries: readonly JsonObject[]; readonly more: boolean };
 }
 
 /** What a view's loader adds to its context. */
-export type Related = Pick<ViewContext, "runs" | "myVault">;
+export type Related = Pick<ViewContext, "runs" | "myVault" | "evalAgent" | "evalVersions">;
 
 /** A kind's designed view. */
 export interface KindView {
