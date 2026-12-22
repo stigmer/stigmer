@@ -4,126 +4,125 @@ package ai.stigmer.agentic.eval.v1;
 
 import "ai/stigmer/agentic/eval/v1/api.proto";
 import "ai/stigmer/agentic/eval/v1/io.proto";
-import "ai/stigmer/commons/apiresource/io.proto";
 import "ai/stigmer/commons/apiresource/rpc_service_options.proto";
 import "ai/stigmer/commons/rpc/method_options.proto";
 
-// EvalCommandController handles write operations for evals.
+// EvalCommandController handles write operations for an agent's evals:
+// every agent keeps one set, made by its first push or case and deleted
+// with the agent.
 service EvalCommandController {
   option (ai.stigmer.commons.apiresource.api_resource_kind) = eval;
 
-  // Push an evals/ folder as an eval's new version.
-  // Creates the eval if the organization has none with the slug, or adds a
-  // version to the one it has; pushing the folder the eval already holds
-  // changes nothing, and with a new tag only moves the tag. The response's
-  // status lists the cases and what could not be read.
+  // Push an evals/ folder as an agent's evals, replacing every case they
+  // held: a new version. Makes the agent's evals when it has none; pushing
+  // the folder they already hold changes nothing, and with a new tag only
+  // moves the tag. The response's status lists the cases and what could
+  // not be read.
   //
   // Error Cases:
   //
   // - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
   //   case in it loads; the error lists the problems
-  // - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-  // - PERMISSION_DENIED: the caller may not create evals in the
-  //   organization, or may not edit the eval with this slug
+  // - NOT_FOUND: no such agent
+  // - FAILED_PRECONDITION: replaces is not the current version, with the
+  //   reason EVALS_CHANGED and metadata `current`, the current digest
+  //   (empty when the agent has none); push again from it, or with force
+  // - PERMISSION_DENIED: the caller may not edit the agent
   //
   // @internal
-  // Authorization in-handler, as agent apply: a push that creates asks
-  // can_create_eval on the organization, one that adds a version asks
-  // can_edit on the eval the slug names. The backend reads the folder,
-  // stores the archive (deduplicated by digest), stores the eval and
-  // archives the version.
+  // Authorization in-handler: can_edit on the agent's evals, or on the
+  // agent when it has none yet (the same set: the evals' can_edit is the
+  // agent's). The backend reads the folder, stores the archive
+  // (deduplicated by digest), stores the evals and archives the version.
   rpc push(PushEvalRequest) returns (Eval) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
-  // Add a case built from a run (as buildCaseFromRun builds it) to an
-  // eval, as a new version holding the current version's files and the
-  // case. An eval named by a slug the run's organization does not hold is
-  // made, holding the case alone, as a push of a new slug makes one.
+  // Add a case built from a run (as buildCaseFromRun builds it) to the
+  // evals of the agent the run's conversation ran, as a new version
+  // holding the current version's files and the case. Makes the agent's
+  // evals when this is their first case.
   //
   // Error Cases:
   //
-  // - NOT_FOUND: no such run, or no eval of that id
-  // - PERMISSION_DENIED: the caller may not view the run, may not edit
-  //   the eval, or may not create evals in the organization when the slug
-  //   names none
-  // - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-  //   run's organization
-  // - ALREADY_EXISTS: the eval already holds a case of that name
+  // - NOT_FOUND: no such run, or its agent is gone
+  // - PERMISSION_DENIED: the caller may not view the run, or may not edit
+  //   its agent
+  // - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+  //   agent, or ran in another organization than the agent's
+  // - ALREADY_EXISTS: the evals already hold a case of that name
   //
   // @internal
-  // Authorization in-handler: can_view on the run, then the push's own
-  // question, can_edit on the eval, or can_create_eval on the organization
-  // for a slug it holds no eval under. The eval's current version is read
-  // and the new archive built inside each attempt of the guarded write, so
-  // a push landing meanwhile is kept; an attempt that makes the eval is
-  // held to there being none, so two adds racing to one new slug keep both
-  // cases.
+  // Authorization in-handler: can_view on the run, then can_edit on the
+  // agent's evals, or on the agent when it has none. The current version
+  // is read and the new archive built inside each attempt of the guarded
+  // write, so a push landing meanwhile is kept; an attempt that makes the
+  // evals is held to there being none, so two adds racing to an agent's
+  // first case keep both.
   rpc addCaseFromRun(AddEvalCaseFromRunRequest) returns (Eval) {
+    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+  }
+
+  // Add a case written from fields, as a person types one: what someone
+  // asks, what a good answer does and, optionally, what it must not do. It
+  // becomes `<case>/prompt.md` (the question, behind an empty frontmatter
+  // block, so the case lists no tools and a try grants it none) and
+  // `<case>/graders/criteria.md` (an `llm` rubric of the PASS line and the
+  // FAIL line), added to the agent's evals as a new version holding the
+  // current version's files and the case. Makes the agent's evals when this
+  // is their first case.
+  //
+  // Error Cases:
+  //
+  // - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+  //   the suite's root keeps for itself (`mocks`, `results`)
+  // - NOT_FOUND: no such agent
+  // - PERMISSION_DENIED: the caller may not edit the agent
+  // - ALREADY_EXISTS: the evals already hold a case of that name
+  //
+  // @internal
+  // Authorization in-handler: can_edit on the agent's evals, or on the
+  // agent when it has none. Built as addCaseFromRun is: the current version
+  // is read and the case added inside each attempt of the guarded write, so
+  // a push landing meanwhile is kept, and two first cases racing keep both.
+  // No case source is recorded: a written case comes from no conversation.
+  rpc addCase(AddEvalCaseRequest) returns (Eval) {
+    option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
+  }
+
+  // Remove one case from an agent's evals, as a new version holding every
+  // other case and file. Removing the last case leaves a version with no
+  // cases; the history is kept.
+  //
+  // Error Cases:
+  //
+  // - NOT_FOUND: no such agent, the agent has no evals (the reason
+  //   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+  //   of that name
+  // - PERMISSION_DENIED: the caller may not edit the agent
+  //
+  // @internal
+  // Authorization in-handler: can_edit on the agent's evals. Built as
+  // addCaseFromRun is: the current version is read and the case's folder
+  // dropped inside each attempt of the guarded write, so a push landing
+  // meanwhile is kept.
+  rpc removeCase(RemoveEvalCaseRequest) returns (Eval) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
   }
 
   // Mint a short-lived, single-use upload URL for staging an eval archive
   // that exceeds the gRPC message-size cap (10MB). Flow:
   //
-  // 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+  // 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
   // 2. HTTP PUT the ZIP bytes to url
-  // 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+  // 3. push(PushEvalRequest{ agent, artifact_upload_ref })
   //
   // @internal
-  // Authorization in-handler, exactly as push asks for the same slug: the
+  // Authorization in-handler, exactly as push asks for the same agent: the
   // URL is a capability to stage bytes, so minting one requires what
   // consuming it requires. The slots are the skill transfer lane's, one
   // upload surface for every archive.
   rpc createArtifactUploadUrl(CreateEvalArtifactUploadUrlRequest) returns (EvalArtifactUploadUrl) {
     option (ai.stigmer.commons.rpc.is_skip_authorization) = true;
-  }
-
-  // Update the visibility of an eval: the whole organization, or its owner
-  // alone. Only modifies metadata.visibility.
-  //
-  // @internal
-  // Authorization: can_manage_audience on the eval for every transition.
-  // Visibility decides who reaches the resource, so it is the owner's
-  // decision and not an edit. The level is checked against the eval's
-  // VisibilityConfig (organization and private only).
-  rpc updateVisibility(ai.stigmer.commons.apiresource.UpdateVisibilityInput) returns (Eval) {
-    option (ai.stigmer.commons.rpc.config).resource_kind = eval;
-    option (ai.stigmer.commons.rpc.config).permission = can_manage_audience;
-    option (ai.stigmer.commons.rpc.config).field_path = "resource_id";
-    option (ai.stigmer.commons.rpc.config).error_msg = "unauthorized to update eval visibility";
-  }
-
-  // Rename an eval: change its slug.
-  //
-  // The eval keeps its id, its versions and its grants, and every answer
-  // names it by the new slug. The old slug keeps leading to the eval for
-  // reading for 30 days, during which no other eval of the organization can
-  // take it and this one can take it back; then it is released. A push that
-  // names the old slug is refused with SLUG_RENAMED. A slug another eval
-  // holds is refused with ALREADY_EXISTS, and one another eval was recently
-  // renamed away from with SLUG_RESERVED.
-  //
-  // @internal
-  // Authorization: Requires can_delete permission on the eval: whoever may
-  // delete it may rename it.
-  rpc rename(ai.stigmer.commons.apiresource.RenameInput) returns (Eval) {
-    option (ai.stigmer.commons.rpc.config).resource_kind = eval;
-    option (ai.stigmer.commons.rpc.config).permission = can_delete;
-    option (ai.stigmer.commons.rpc.config).field_path = "resource_id";
-    option (ai.stigmer.commons.rpc.config).error_msg = "unauthorized to rename eval";
-  }
-
-  // Delete an eval and every version of it.
-  //
-  // @internal
-  // Removes the eval, its version history, its names and its grants. The
-  // stored archives stay, content-addressed and shared by digest, as every
-  // archive kind's do.
-  rpc delete(EvalId) returns (Eval) {
-    option (ai.stigmer.commons.rpc.config).resource_kind = eval;
-    option (ai.stigmer.commons.rpc.config).permission = can_delete;
-    option (ai.stigmer.commons.rpc.config).field_path = "value";
-    option (ai.stigmer.commons.rpc.config).error_msg = "unauthorized to delete eval";
   }
 }

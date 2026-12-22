@@ -12,73 +12,30 @@ public interface PushEvalRequestOrBuilder extends
 
   /**
    * <pre>
-   * Organization the eval belongs to.
+   * The agent whose evals these are, by id or by organization and slug.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return Whether the agent field is set.
    */
-  java.lang.String getOrg();
+  boolean hasAgent();
   /**
    * <pre>
-   * Organization the eval belongs to.
+   * The agent whose evals these are, by id or by organization and slug.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return The agent.
    */
-  com.google.protobuf.ByteString
-      getOrgBytes();
-
+  ai.stigmer.commons.apiresource.ApiResourceReference getAgent();
   /**
    * <pre>
-   * The eval's slug, unique within the organization: the eval this push
-   * creates or adds a version to.
-   *
-   * A slug an eval of the organization was renamed away from in the last 30
-   * days is refused with SLUG_RENAMED: push to its new slug.
+   * The agent whose evals these are, by id or by organization and slug.
    * </pre>
    *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The slug.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
    */
-  java.lang.String getSlug();
-  /**
-   * <pre>
-   * The eval's slug, unique within the organization: the eval this push
-   * creates or adds a version to.
-   *
-   * A slug an eval of the organization was renamed away from in the last 30
-   * days is refused with SLUG_RENAMED: push to its new slug.
-   * </pre>
-   *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for slug.
-   */
-  com.google.protobuf.ByteString
-      getSlugBytes();
-
-  /**
-   * <pre>
-   * The eval's display name. Empty keeps the stored one, or is the slug when
-   * the push creates the eval.
-   * </pre>
-   *
-   * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The name.
-   */
-  java.lang.String getName();
-  /**
-   * <pre>
-   * The eval's display name. Empty keeps the stored one, or is the slug when
-   * the push creates the eval.
-   * </pre>
-   *
-   * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for name.
-   */
-  com.google.protobuf.ByteString
-      getNameBytes();
+  ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getAgentOrBuilder();
 
   /**
    * <pre>
@@ -119,29 +76,6 @@ public interface PushEvalRequestOrBuilder extends
 
   /**
    * <pre>
-   * Visibility for the eval: the whole organization or its owner alone.
-   * Unspecified keeps the stored level, or is the organization when the push
-   * creates the eval.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-   * @return The enum numeric value on the wire for visibility.
-   */
-  int getVisibilityValue();
-  /**
-   * <pre>
-   * Visibility for the eval: the whole organization or its owner alone.
-   * Unspecified keeps the stored level, or is the organization when the push
-   * creates the eval.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-   * @return The visibility.
-   */
-  ai.stigmer.commons.apiresource.ApiResourceVisibility getVisibility();
-
-  /**
-   * <pre>
    * Optional human-readable message describing this version, such as the
    * commit it was pushed from, kept in metadata.version.message for the
    * version history.
@@ -167,7 +101,7 @@ public interface PushEvalRequestOrBuilder extends
   /**
    * <pre>
    * Optional tag to move to this version, such as "stable". A push with a
-   * tag onto the folder the eval already holds moves the tag and adds no
+   * tag onto the folder the evals already hold moves the tag and adds no
    * version. "latest" is refused: it always names the current version.
    * </pre>
    *
@@ -178,7 +112,7 @@ public interface PushEvalRequestOrBuilder extends
   /**
    * <pre>
    * Optional tag to move to this version, such as "stable". A push with a
-   * tag onto the folder the eval already holds moves the tag and adds no
+   * tag onto the folder the evals already hold moves the tag and adds no
    * version. "latest" is refused: it always names the current version.
    * </pre>
    *
@@ -187,4 +121,40 @@ public interface PushEvalRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTagBytes();
+
+  /**
+   * <pre>
+   * The digest of the version this push was prepared against, as
+   * status.digest gave it; empty when the agent had no evals. A push whose
+   * replaces is not the current version is refused with
+   * FAILED_PRECONDITION naming the current one, unless force is set.
+   * </pre>
+   *
+   * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+   * @return The replaces.
+   */
+  java.lang.String getReplaces();
+  /**
+   * <pre>
+   * The digest of the version this push was prepared against, as
+   * status.digest gave it; empty when the agent had no evals. A push whose
+   * replaces is not the current version is refused with
+   * FAILED_PRECONDITION naming the current one, unless force is set.
+   * </pre>
+   *
+   * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for replaces.
+   */
+  com.google.protobuf.ByteString
+      getReplacesBytes();
+
+  /**
+   * <pre>
+   * Push over whatever version is current, ignoring replaces.
+   * </pre>
+   *
+   * <code>bool force = 11 [json_name = "force"];</code>
+   * @return The force.
+   */
+  boolean getForce();
 }

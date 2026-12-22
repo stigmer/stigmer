@@ -97,20 +97,20 @@ Rows read `| Service.method | <field>, <field>, … |`.
 
 | Method | Organization fields |
 |---|---|
-| EvalCommandController.addCaseFromRun | `eval.org` |
-| EvalCommandController.createArtifactUploadUrl | `org` |
-| EvalCommandController.push | `org` |
-| EvalQueryController.download | `org` |
-| EvalQueryController.getByReference | `org` |
-| EvalQueryController.getDownloadUrl | `org` |
-| EvalQueryController.list | `org` |
-| EvalQueryController.listVersions | `org` |
+| EvalCommandController.addCase | `agent.org` |
+| EvalCommandController.createArtifactUploadUrl | `agent.org` |
+| EvalCommandController.push | `agent.org` |
+| EvalCommandController.removeCase | `agent.org` |
+| EvalQueryController.download | `agent.org` |
+| EvalQueryController.getByAgent | `agent.org` |
+| EvalQueryController.getDownloadUrl | `agent.org` |
+| EvalQueryController.listVersions | `agent.org` |
 
 ## `ai.stigmer.agentic.evalrun.v1`
 
 | Method | Organization fields |
 |---|---|
-| EvalRunCommandController.create | `metadata.org`, `spec.cases.plugin.org`, `spec.cases.eval.org`, `spec.vaults.org` |
+| EvalRunCommandController.create | `metadata.org`, `spec.cases.plugin.org`, `spec.vaults.org` |
 
 ## `ai.stigmer.agentic.file.v1`
 

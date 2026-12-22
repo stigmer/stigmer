@@ -1,19 +1,17 @@
 "use client";
 
 // The list of MCP servers an agent writes itself, and, while editing, the
-// form that adds or changes one. Two hosts render it and must read alike:
-// the agent page's "MCP servers" section, where each change is a save, and
-// the new-agent wizard, where each change updates the draft. Either way a
-// change hands the host the whole list, untouched servers as they were, so
-// the server's admin check sees them as echoes. A row shows the server's
+// form that adds or changes one: the agent page's "MCP servers" section,
+// where each change is a save. A change hands the host the whole list,
+// untouched servers as they were, so the server's admin check sees them as
+// echoes. A row shows the server's
 // name, its URL, the headers it is sent with (a value that only names keys
 // shown, any other read as "set": `agentMcpServers.ts`) and whatever the
-// host puts beside it. The form checks what the console can see before it
+// host puts beside it and under its address. The form checks what the console can see before it
 // hands the list on (`agentMcpServerProblem`); the host shows a refusal.
-// Pinned by `__tests__/AgentDetailView.mcpServers.test.tsx` and
-// `steps/__tests__/CapabilitiesStep.test.tsx`.
+// Pinned by `__tests__/AgentDetailView.mcpServers.test.tsx`.
 
-import { type ReactNode, useCallback, useId, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useId, useState } from "react";
 import { Button } from "../button/Button.js";
 import { McpServerIcon } from "../plugin/McpServerIcon.js";
 import { type HeaderRow, HeaderRowsEditor, headerRowsOf } from "../plugin/HeaderRowsEditor.js";
@@ -30,16 +28,28 @@ export interface AgentMcpServerListProps {
   readonly isSaving?: boolean;
   /** Hands the host the whole list after a change. Resolves to whether it was kept; a form closes only then. */
   readonly onChange: (servers: AgentMcpServerValue[]) => Promise<boolean> | boolean;
-  /** What the host shows beside a row's name (the agent page: the viewer's login at its address). */
-  readonly renderStatus?: (server: AgentMcpServerValue) => ReactNode;
-  /** What the host shows below a row's address and headers (the agent page: Check tools and what it listed). */
-  readonly renderBelow?: (server: AgentMcpServerValue) => ReactNode;
+  /**
+   * The host's parts of a row: it is handed the server and `row`, and
+   * returns `row` called with what goes beside the name (`status`: the
+   * agent page's login at its address), under the address (`line`: why that
+   * login reads as it does) and below the headers (`below`: Check tools).
+   * One call per server, so the host can render a component of its own that
+   * holds the state its parts share.
+   */
+  readonly renderRow: (server: AgentMcpServerValue, row: (slots: ServerRowSlots) => ReactNode) => ReactNode;
   /** The words shown when there is no server. */
   readonly emptyText: string;
 }
 
+/** What a host puts in one server's row (see {@link AgentMcpServerListProps.renderRow}). */
+export interface ServerRowSlots {
+  readonly status?: ReactNode;
+  readonly line?: ReactNode;
+  readonly below?: ReactNode;
+}
+
 /** Lists an agent's own MCP servers and, while editing, adds, changes and removes them. */
-export function AgentMcpServerList({ servers, editing, isSaving, onChange, renderStatus, renderBelow, emptyText }: AgentMcpServerListProps) {
+export function AgentMcpServerList({ servers, editing, isSaving, onChange, renderRow, emptyText }: AgentMcpServerListProps) {
   // The form open: a new server, or the row at an index being changed.
   const [open, setOpen] = useState<"new" | number | null>(null);
   const isOpen = editing ? open : null;
@@ -68,16 +78,18 @@ export function AgentMcpServerList({ servers, editing, isSaving, onChange, rende
                 />
               </li>
             ) : (
-              <ServerRow
-                key={server.name}
-                server={server}
-                status={renderStatus?.(server)}
-                below={renderBelow?.(server)}
-                canEdit={editing && isOpen === null}
-                isSaving={isSaving}
-                onEdit={() => setOpen(index)}
-                onRemove={() => void save(servers.filter((_, i) => i !== index))}
-              />
+              <Fragment key={server.name}>
+                {renderRow(server, (slots) => (
+                  <ServerRow
+                    server={server}
+                    {...slots}
+                    canEdit={editing && isOpen === null}
+                    isSaving={isSaving}
+                    onEdit={() => setOpen(index)}
+                    onRemove={() => void save(servers.filter((_, i) => i !== index))}
+                  />
+                ))}
+              </Fragment>
             ),
           )}
         </ul>
@@ -121,6 +133,7 @@ export function AgentMcpServerList({ servers, editing, isSaving, onChange, rende
 function ServerRow({
   server,
   status,
+  line,
   below,
   canEdit,
   isSaving,
@@ -128,8 +141,9 @@ function ServerRow({
   onRemove,
 }: {
   readonly server: AgentMcpServerValue;
-  readonly status: ReactNode;
-  readonly below: ReactNode;
+  readonly status?: ReactNode;
+  readonly line?: ReactNode;
+  readonly below?: ReactNode;
   readonly canEdit: boolean;
   readonly isSaving?: boolean;
   readonly onEdit: () => void;
@@ -163,6 +177,7 @@ function ServerRow({
         </span>
       </div>
       <p className="stg:break-all stg:pl-7 stg:font-mono stg:text-xs stg:text-muted-foreground">{server.url}</p>
+      {line !== undefined && line !== null && <p className="stg:m-0 stg:pl-7 stg:text-xs stg:text-muted-foreground">{line}</p>}
       {headers.length > 0 && (
         <dl className="stg:m-0 stg:flex stg:flex-col stg:gap-0.5 stg:pl-7 stg:text-xs" aria-label={`Headers ${server.name} is sent with`}>
           {headers.map(([header, value]) => (

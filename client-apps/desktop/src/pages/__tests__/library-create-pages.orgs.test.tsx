@@ -5,8 +5,8 @@
  * organization's slug, and on completion the page opens the new resource at
  * a URL carrying the slug of the organization the server put it in; a name
  * that is taken links to the resource that has it at the same URL. The
- * creators are pinned in @stigmer/react-sdk, the uploader's own gate
- * included: the upload route, reached directly, draws no upload control of
+ * creators are pinned in @stigmer/react-sdk, New agent's and the
+ * uploader's own gates included: the upload route, reached directly, draws no upload control of
  * its own (CON-01), so a person the server would refuse sees the kit's
  * notice that an admin installs plugins.
  */
@@ -16,8 +16,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 const page = vi.hoisted(() => ({
-  // The server's answer to "may this person create an agent here?".
-  canCreate: { allowed: true, isLoading: false },
+  org: "org_acme" as string | null,
   canCreateSkill: { allowed: true, isLoading: false },
   props: {} as Record<string, Record<string, unknown>[]>,
 }));
@@ -29,7 +28,7 @@ vi.mock("@stigmer/react-sdk", () => {
   };
   const noop = () => undefined;
   return {
-    AgentCreationWizard: capture("AgentCreationWizard"),
+    NewAgentPage: capture("NewAgentPage"),
     CreationPicker: capture("CreationPicker"),
     RoutineForm: capture("RoutineForm"),
     SkillUploader: capture("SkillUploader"),
@@ -42,14 +41,11 @@ vi.mock("@stigmer/react-sdk", () => {
       </header>
     ),
     ApplyManifestDialog: () => null,
-    AGENT_TEMPLATES: [],
     toast: { success: noop, error: noop },
     useBreadcrumbOverride: () => ({ setLabel: noop }),
-    useActiveOrgId: () => "org_acme",
-    useCanCreateAgent: () => page.canCreate,
+    useActiveOrgId: () => page.org,
     useCanCreateSkill: () => page.canCreateSkill,
     SkillCreationDenied: () => <p>only admins upload skills</p>,
-    AgentCreationDenied: () => <p>only admins create agents</p>,
     useActiveOrgSlug: () => "acme",
     // The person's organizations: the active one and a second one, so a
     // completion proves it resolves the created resource's own org.
@@ -122,7 +118,7 @@ type MetadataResult = { metadata?: { org?: string; slug?: string } };
 const SHARED = { org: "org_shared", slug: "made" };
 
 beforeEach(() => {
-  page.canCreate = { allowed: true, isLoading: false };
+  page.org = "org_acme";
   page.canCreateSkill = { allowed: true, isLoading: false };
   page.props = {};
 });
@@ -131,21 +127,33 @@ describe("desktop AgentNewPage — organizations", () => {
   it("creates in the active org by id and opens the agent at its org's slug", () => {
     renderPage(AgentNewPage, "/library/agents/new");
 
-    act(() => last<{ onSelect: (path: { kind: string }) => void }>("CreationPicker").onSelect({ kind: "scratch" }));
-    const wizard = last<Creator<{ org: string; slug: string }>>("AgentCreationWizard");
-    expect(wizard.org).toBe("org_acme");
+    const newAgent = last<Creator<{ org: string; slug: string }> & { listHref: string }>("NewAgentPage");
+    expect(newAgent.org).toBe("org_acme");
+    expect(newAgent.listHref).toBe("/library/agents");
 
-    act(() => wizard.onComplete(SHARED));
+    act(() => newAgent.onComplete(SHARED));
 
     expect(location()).toBe("/library/agents/shared-team/made");
   });
 
   it("links a taken name to the agent that has it, at its org's slug", () => {
     renderPage(AgentNewPage, "/library/agents/new");
-    act(() => last<{ onSelect: (path: { kind: string }) => void }>("CreationPicker").onSelect({ kind: "scratch" }));
 
-    const wizard = last<TakenLink>("AgentCreationWizard");
-    expect(follow(wizard, wizard.agentHref!(SHARED))).toBe("/library/agents/shared-team/made");
+    const newAgent = last<TakenLink>("NewAgentPage");
+    expect(follow(newAgent, newAgent.agentHref!(SHARED))).toBe("/library/agents/shared-team/made");
+  });
+
+  it("draws nothing until an organization is active", () => {
+    page.org = null;
+    renderPage(AgentNewPage, "/library/agents/new");
+
+    expect(page.props.NewAgentPage).toBeUndefined();
+  });
+
+  it("returns to the agent list on cancel", () => {
+    renderPage(AgentNewPage, "/library/agents/new");
+    act(() => last<{ onCancel: () => void }>("NewAgentPage").onCancel());
+    expect(location()).toBe("/library/agents");
   });
 });
 
@@ -244,24 +252,5 @@ describe("desktop MarketplacePage — organizations", () => {
     act(() => catalog.onInstalled({ plugin: { metadata: SHARED } }));
 
     expect(location()).toBe("/library/plugins/shared-team/made");
-  });
-});
-
-describe("desktop AgentNewPage — who may create agents", () => {
-  it("shows who can create agents instead of the wizard to someone the server would refuse", () => {
-    page.canCreate = { allowed: false, isLoading: false };
-    renderPage(AgentNewPage, "/library/agents/new");
-
-    expect(screen.getByText("only admins create agents")).toBeTruthy();
-    expect(page.props.AgentCreationWizard).toBeUndefined();
-    expect(page.props.CreationPicker).toBeUndefined();
-  });
-
-  it("shows nothing while the answer is pending", () => {
-    page.canCreate = { allowed: false, isLoading: true };
-    renderPage(AgentNewPage, "/library/agents/new");
-
-    expect(screen.queryByText("only admins create agents")).toBeNull();
-    expect(page.props.AgentCreationWizard).toBeUndefined();
   });
 });

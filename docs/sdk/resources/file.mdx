@@ -584,7 +584,7 @@ Input for updating a File's labels and tags: the only things about a File that c
 <TypeTable
   type={{
     resource: { type: "FileInput", description: "The File carrying the new values, named by metadata.id.", typeDescriptionLink: "#fileinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes: metadata.labels, metadata.tags, or \"*\" for both.", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes: metadata.labels, metadata.tags, or \"*\" for both.", required: true },
   }}
 />
 

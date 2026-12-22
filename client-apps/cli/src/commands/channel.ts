@@ -18,7 +18,6 @@
 
 import type { Command } from "commander";
 import {
-  activeBackend,
   ensureAuthenticated,
   resolveConsoleURL,
   resolveOrganization,
@@ -126,13 +125,27 @@ async function runChannelLink(
     throw new UsageError("--name needs a slug\n\nOmit it for the agent's own chat link.");
   }
 
+  // Only Stigmer Cloud serves visitors who aren't signed in, so a public
+  // link on any other edition gets a warning line. Ask the server which
+  // edition it is — the config file can't say: a cloud server reached
+  // through STIGMER_SERVER_ADDRESS has no saved backend, and a saved
+  // backend can be self-hosted. If the server doesn't answer, print the
+  // link without the line rather than failing the command. An org link
+  // and turning the link off never get the line, so don't ask then.
+  const warnPublicLinkUnserved =
+    enabled && audience !== "org"
+      ? await client
+          .serverInfo()
+          .then((info) => info.deploymentMode !== "cloud", () => false)
+      : false;
+
   const result = await linkAgent(client.stigmer, ref, org, {
     enabled,
     ...(audience !== undefined ? { audience } : {}),
     ...(options.name !== undefined ? { name: options.name } : {}),
     resetLink,
     appOrigin,
-    isLocal: activeBackend(client.config).entry === undefined,
+    warnPublicLinkUnserved,
   });
   renderResult(result, format);
 

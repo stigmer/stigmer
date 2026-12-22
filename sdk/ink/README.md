@@ -50,10 +50,12 @@ On a terminal, the session takes the keys a person expects from a terminal agent
 | Enter | Send the message |
 | `\` then Enter, Ctrl+J, Alt+Enter | Start a new line (Shift+Enter too, where the terminal reports it) |
 | Up, Down | Move between the message's lines, then through earlier messages |
+| Ctrl+R | Search earlier messages. Press again for an older match, Enter to edit, or Esc or Ctrl+C to cancel |
 | Esc | Stop the agent's turn; a second Esc while it stops ends it now |
 | Ctrl+C | Clear the message; on an empty one, it says the agent keeps working and how to come back, and a second press within two seconds leaves |
 | Shift+Tab, Ctrl+T | Switch plan and agent mode |
 | Ctrl+O | Expand tool calls and thinking |
+| Ctrl+F | Pick from the files the last turn changed: Up and Down move, `u` undoes the picked file, `U` undoes them all. Esc, Ctrl+C or undoing the last file returns you to your draft |
 | `?` | List the keys and your commands |
 
 A paste over 800 characters or three lines shows as `[Pasted text #1 +42 lines]` and is sent whole. Leaving is not stopping: the agent works on the server, so pass `leaveHint` to say how to come back, such as `(id) => \`Come back with: mycli resume ${id}\``.
@@ -112,7 +114,7 @@ The same table as the `stigmer` CLI (`ExitCode`, `exitCodeOf`):
 
 `terminalMode` decides two things before anything renders. The screen is live when stdout is a terminal, `TERM` is not `dumb` and the process is not in CI. A person can answer when the screen is live and stdin is a terminal too.
 
-Off a terminal (a pipe, a CI log), the view is read-only: nothing reads keys, Ink writes the final frame once when the turn ends, and each approval is settled by `approveDefault`. Unset, it is denied, as the `stigmer` CLI does, and the view says so. Pass `approveDefault: "approve"` only for an agent you trust to run unattended. A file review waits for a terminal.
+Off a terminal (a pipe, a CI log), the view is read-only: nothing reads keys, Ink writes the final frame once when the turn ends, and each approval is settled by `approveDefault`. Unset, it is denied, as the `stigmer` CLI does, and the view says so. Pass `approveDefault: "approve"` only for an agent you trust to run unattended. The files a turn changed are listed; undoing one needs a terminal.
 
 ## The bin, for any language
 

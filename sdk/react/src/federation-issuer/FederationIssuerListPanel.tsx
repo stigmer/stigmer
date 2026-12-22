@@ -16,6 +16,7 @@ import { useConfirmAction } from "../resource-detail/useConfirmAction.js";
 import { IconButton } from "../button/IconButton.js";
 import { List, ListRow } from "../internal/surface/List.js";
 import { Tag } from "../internal/surface/Tag.js";
+import { formatDate } from "../internal/format-date.js";
 
 /** Props for {@link FederationIssuerListPanel}. */
 export interface FederationIssuerListPanelProps {
@@ -185,7 +186,7 @@ function IssuerRow({
                 <TooltipTrigger
                   render={<time dateTime={timestampDate(createdAt).toISOString()} />}
                 >
-                  {formatShortDate(timestampDate(createdAt))}
+                  {formatDate(timestampDate(createdAt))}
                 </TooltipTrigger>
                 <TooltipContent side="top">
                   {`Created ${timestampDate(createdAt).toISOString()}`}
@@ -227,14 +228,6 @@ function IssuerRow({
 // ---------------------------------------------------------------------------
 // Formatting helpers
 // ---------------------------------------------------------------------------
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Icons

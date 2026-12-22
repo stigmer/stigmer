@@ -10,7 +10,8 @@
  * Edit YAML and no pencil.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { sentUpdate } from "../../internal/__tests__/sent-update";
 import { create } from "@bufbuild/protobuf";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { samples } from "@stigmer/react-core/test";
@@ -34,13 +35,14 @@ type Viewer = "owner" | "reader" | "asking";
 function renderView(viewer: Viewer) {
   const agent = samples.agent({ name: "Support Bot", org: ACME_ID });
   agent.spec = create(AgentSpecSchema, { instructions: "Answer tickets.", plugins: [{ org: ACME_ID, slug: "linear" }] });
+  const update = vi.fn(async (resource: typeof agent) => resource);
   const checkMyPermission = vi.fn((input: { relation: string; resource?: { kind: string; id: string } }) =>
     viewer === "asking" ? new Promise<never>(() => {}) : Promise.resolve({ isAuthorized: viewer === "owner" }),
   );
   render(<AgentDetailView org="acme" slug="support-bot" editable yamlActions primaryAction={START_SESSION} actions={HOST_ACTS} />, {
     wrapper: orgWrapper(
       {
-        agent: { getByReference: vi.fn(async () => agent), update: vi.fn() },
+        agent: { getByReference: vi.fn(async () => agent), update },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
         grant: { checkMyPermission },
       },
@@ -48,7 +50,7 @@ function renderView(viewer: Viewer) {
       true,
     ),
   });
-  return { agent, checkMyPermission };
+  return { agent, checkMyPermission, update };
 }
 
 describe("AgentDetailView: the acts each person is offered", () => {
@@ -69,7 +71,9 @@ describe("AgentDetailView: the acts each person is offered", () => {
   it("CON-01 offers a reader Start session and Copy ID, and a read-only page", async () => {
     renderView("reader");
 
-    expect(await screen.findByRole("button", { name: "Start session" })).toBeTruthy();
+    // The page, not its loading outline (whose Start session is drawn disabled).
+    expect(await screen.findByText("linear")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start session" })).toBeTruthy();
     await openMenu(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByRole("menuitem", { name: "Copy ID" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Export YAML" })).toBeTruthy();
@@ -82,11 +86,24 @@ describe("AgentDetailView: the acts each person is offered", () => {
   it("CON-01 is read-only from the first frame, with no Delete, while the server has not answered", async () => {
     renderView("asking");
 
-    expect(await screen.findByRole("button", { name: "Start session" })).toBeTruthy();
+    // The page, not its loading outline (whose Start session is drawn disabled).
+    expect(await screen.findByText("linear")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start session" })).toBeTruthy();
     expect(screen.getByText("linear")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit plugins" })).toBeNull();
     await openMenu(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Edit YAML" })).toBeNull();
+  });
+
+  it("saves the owner's description through the page's own save", async () => {
+    const { update } = renderView("owner");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit description" }));
+    fireEvent.change(screen.getByPlaceholderText("Say in a sentence what it does"), { target: { value: "Answers support tickets." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledOnce());
+    const sent = sentUpdate<{ metadata?: { id?: string }; spec?: { description?: string } }>(update);
+    expect(sent.paths).toEqual(["spec.description"]);
+    expect(sent.resource.spec?.description).toBe("Answers support tickets.");
   });
 });

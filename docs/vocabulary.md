@@ -405,8 +405,8 @@ is not a resource of its own.
   and list its tools). Not to be confused with `stigmer mcp-server`, which
   starts Stigmer's own MCP server for IDEs. Console: Library > Plugins > "Add
   MCP server"; a plugin's page shows "Sign in" and "Check tools" per server; an
-  Agent's page and the new-Agent wizard's Capabilities step show "MCP servers"
-  to admins.
+  Agent's page shows "MCP servers" to admins, who add them there once the Agent
+  is made.
 - **YAML fields**: an Agent or Session lists plugins in `spec.plugins`; an Agent
   writes its own servers in `spec.mcp_servers`. The Agent narrows a server's
   tools with `spec.tools` and `spec.disallowed_tools`: a plugin's server as
@@ -807,6 +807,10 @@ Agent SDK. A person picks it beside the model, and the model list follows it.
   harness is built on (the `deepagents` package, the runner's
   `execute-deep-agent` adapter and its `ExecuteDeepAgent` activity) are
   implementation names, not the harness's.
+- **In the console**: a row or picker that names the concept says **Engine**:
+  "Engine: Claude Agent" on an Agent's run defaults, "for each engine" on the
+  Models page. Docs and the CLI keep "harness"; a console screen not yet moved
+  to "Engine" moves when its page is redesigned.
 - **API surface**: `SessionSpec.harness`, enum `Harness` (values: `STIGMER`,
   `CLAUDE`). proto: `session/v1/spec.proto`.
 - **Immutability**: A Session's Harness cannot change after its first run. It
@@ -826,12 +830,12 @@ Agent SDK. A person picks it beside the model, and the model list follows it.
 
 **Bad examples**:
 
-| Context    | Copy                                                    | Problem                                                                                             |
-| ---------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Sales site | "Configure the SessionSpec.harness field."              | API-level detail in a business context.                                                             |
-| Quickstart | "The Claude harness uses a TypeScript Temporal worker." | Internal architecture. The quickstart should say "pick a harness."                                  |
-| Console    | "Execution engine: Native"                              | "Engine" is not the concept's word, and "Native" says nothing; the picker reads "Harness: Stigmer". |
-| Docs       | "Runs on Claude Code"                                   | Anthropic's terms do not permit it; say "Claude Agent".                                             |
+| Context    | Copy                                                    | Problem                                                                               |
+| ---------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Sales site | "Configure the SessionSpec.harness field."              | API-level detail in a business context.                                               |
+| Quickstart | "The Claude harness uses a TypeScript Temporal worker." | Internal architecture. The quickstart should say "pick a harness."                    |
+| Console    | "Execution engine: Native"                              | "Native" says nothing, and "Execution" adds nothing; the row reads "Engine: Stigmer". |
+| Docs       | "Runs on Claude Code"                                   | Anthropic's terms do not permit it; say "Claude Agent".                               |
 
 ---
 
@@ -1241,9 +1245,9 @@ its routine's, else its Agent's default, else its Organization's.
 - **Capitalize**: Yes, when naming the Stigmer resource ("an Environment", "the
   data-science Environment"). Lowercase in "environment variables" (an Agent's
   `env`, the variables its tools read) and the generic "the run's environment".
-  The console's Agent page has two sections side by side, **Environment** (the
-  resource) and **Environment Variables** (`env`); keep the two words apart in
-  prose too.
+  The console's Agent page shows the two in different places, **Environment**
+  (the resource, under **Where it works**) and **Variables** (`env`, under
+  **What it needs from you**); keep the two words apart in prose too.
 
 <!-- vale Stigmer.terms = YES -->
 
@@ -1839,11 +1843,11 @@ the monthly spending limit, and the judge's model.
 
 #### Eval
 
-A set of test cases for an Agent: an evals/ folder in Claude Code's plugin-eval
-format, pushed whole and kept with every version. Pushing the same folder again
-changes nothing; a changed folder is a new version, reachable by its digest or
-by a tag. An eval run on an Agent runs an eval's cases, its mocks standing in
-for the Agent's own servers and its plugins'.
+An Agent's test cases: an evals/ folder in Claude Code's plugin-eval format,
+kept with the Agent, one set per Agent, with every version. Pushing the same
+folder again changes nothing; a changed folder is a new version, reachable by
+its digest or by a tag. An eval run on an Agent runs its own cases by default,
+their mocks standing in for the Agent's own servers and its plugins'.
 
 - **User-facing alternative**: "eval" in prose ("push the eval", "the support
   agent's evals"); its contents are "test cases". Never "eval suite" for the
@@ -1851,16 +1855,16 @@ for the Agent's own servers and its plugins'.
 - **Capitalize**: As the resource name in labels and reference pages
   (`kind: Eval`, display name "Eval"). In prose say "eval" in lower case.
 - **API surface**: `kind: Eval`, prefix `evs`. proto:
-  `agentic/eval/v1/spec.proto`. Pushed as a folder; there is no `apply` and no
-  manifest. Visible to its whole organization by default, or private to its
-  owner. CLI:
+  `agentic/eval/v1/spec.proto`. Reached through its Agent (`spec.agent_id`);
+  pushed as a folder, with no `apply` and no manifest. Whoever may edit the
+  Agent may change them, its own organization's viewers may read them, and they
+  go with the Agent. CLI:
 
   ```bash
-  stigmer push eval <folder> --name <slug> [--tag <tag>] [-m <message>]
-  stigmer get eval <slug>
-  stigmer list evals
-  stigmer download eval <slug>[@<digest|tag>] [--output-dir <dir>]
-  stigmer delete eval <slug>
+  stigmer push eval <folder> --agent <agent> [--tag <tag>] [-m <message>] [--force]
+  stigmer get eval --agent <agent> [--version <digest|tag>]
+  stigmer download eval --agent <agent> [--version <digest|tag>] [--output-dir <dir>]
+  stigmer runs to-eval-case <run-id> --add
   ```
 
 - **Key fields**: `spec.tag` (the tag the current version holds), and the
@@ -1871,16 +1875,15 @@ for the Agent's own servers and its plugins'.
 
 #### Eval Run
 
-One run of test cases: on an Agent, the cases of the plugins it uses or of the
-evals it names, tried several times on the Agent itself; or on a plugin, the
-plugin's own cases, tried on the built-in assistant. Comparing a plugin tries
-each case with the plugin and without it and records the difference it makes. An
-eval run on an Agent is stamped with the Agent's version, so two versions
-compare side by side.
+One run of test cases: on an Agent, its own cases and those of the plugins it
+uses, tried several times on the Agent itself; or on a plugin, the plugin's own
+cases, tried on the built-in assistant. Comparing a plugin tries each case with
+the plugin and without it and records the difference it makes. An eval run on an
+Agent is stamped with the Agent's version, so two versions compare side by side.
 
 - **User-facing alternative**: "eval run" in prose ("start an eval run", "the
   Agent's eval runs"); "evals" for the feature and the tab. The cases are a
-  plugin's or an eval's "test cases".
+  plugin's or the Agent's own "test cases".
 - **Capitalize**: As the resource name in labels and reference pages
   (`kind: EvalRun`, display name "Eval Run"). In prose say "eval run" in lower
   case.
@@ -1890,7 +1893,7 @@ compare side by side.
   update and no manifest. CLI:
 
   ```bash
-  stigmer eval run --agent <agent>[@version] [--plugin <plugin>] [--cases-from <plugin>]... [--eval <eval>[@<digest|tag>]]...
+  stigmer eval run --agent <agent>[@version] [--plugin <plugin>] [--cases-from <plugin>]... [--evals-version <digest|tag> | --without-agent-evals]
   stigmer eval run --plugin <plugin>[@digest]
   stigmer eval cancel <id>
   stigmer get eval-run <id>

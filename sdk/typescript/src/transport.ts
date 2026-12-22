@@ -7,6 +7,7 @@ import {
   rpcMetadataInterceptor,
   errorStripInterceptor,
   createAuthRedirectInterceptor,
+  noCredentialHintInterceptor,
 } from "./internal/interceptors.js";
 
 /**
@@ -17,11 +18,12 @@ import {
  * 2. RPC metadata — annotates errors with method name and service path
  * 3. Error-strip — removes gRPC status-code prefixes from messages
  * 4. Auth redirect — calls `onUnauthenticated` on code 16 (if configured)
+ * 5. No-credential hint — explains how to pass credentials on code 16 (if neither `apiKey` nor `getAccessToken` is set)
  */
 export function createStigmerTransport(config: StigmerConfig): Transport {
   const tokenProvider: TokenProvider = config.apiKey
     ? () => config.apiKey!
-    : config.getAccessToken!;
+    : (config.getAccessToken ?? (() => null));
 
   const interceptors: Interceptor[] = [
     createAuthInterceptor(tokenProvider),
@@ -31,6 +33,10 @@ export function createStigmerTransport(config: StigmerConfig): Transport {
 
   if (config.onUnauthenticated) {
     interceptors.push(createAuthRedirectInterceptor(config.onUnauthenticated));
+  }
+
+  if (!config.apiKey && !config.getAccessToken) {
+    interceptors.push(noCredentialHintInterceptor);
   }
 
   const transportFactory =

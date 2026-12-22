@@ -4,7 +4,9 @@ import static io.grpc.MethodDescriptor.generateFullMethodName;
 
 /**
  * <pre>
- * EvalCommandController handles write operations for evals.
+ * EvalCommandController handles write operations for an agent's evals:
+ * every agent keeps one set, made by its first push or case and deleted
+ * with the agent.
  * </pre>
  */
 @io.grpc.stub.annotations.GrpcGenerated
@@ -77,6 +79,68 @@ public final class EvalCommandControllerGrpc {
     return getAddCaseFromRunMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest,
+      ai.stigmer.agentic.eval.v1.Eval> getAddCaseMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "addCase",
+      requestType = ai.stigmer.agentic.eval.v1.AddEvalCaseRequest.class,
+      responseType = ai.stigmer.agentic.eval.v1.Eval.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest,
+      ai.stigmer.agentic.eval.v1.Eval> getAddCaseMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest, ai.stigmer.agentic.eval.v1.Eval> getAddCaseMethod;
+    if ((getAddCaseMethod = EvalCommandControllerGrpc.getAddCaseMethod) == null) {
+      synchronized (EvalCommandControllerGrpc.class) {
+        if ((getAddCaseMethod = EvalCommandControllerGrpc.getAddCaseMethod) == null) {
+          EvalCommandControllerGrpc.getAddCaseMethod = getAddCaseMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.AddEvalCaseRequest, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "addCase"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.AddEvalCaseRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
+              .setSchemaDescriptor(new EvalCommandControllerMethodDescriptorSupplier("addCase"))
+              .build();
+        }
+      }
+    }
+    return getAddCaseMethod;
+  }
+
+  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest,
+      ai.stigmer.agentic.eval.v1.Eval> getRemoveCaseMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "removeCase",
+      requestType = ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest.class,
+      responseType = ai.stigmer.agentic.eval.v1.Eval.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest,
+      ai.stigmer.agentic.eval.v1.Eval> getRemoveCaseMethod() {
+    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest, ai.stigmer.agentic.eval.v1.Eval> getRemoveCaseMethod;
+    if ((getRemoveCaseMethod = EvalCommandControllerGrpc.getRemoveCaseMethod) == null) {
+      synchronized (EvalCommandControllerGrpc.class) {
+        if ((getRemoveCaseMethod = EvalCommandControllerGrpc.getRemoveCaseMethod) == null) {
+          EvalCommandControllerGrpc.getRemoveCaseMethod = getRemoveCaseMethod =
+              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "removeCase"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
+              .setSchemaDescriptor(new EvalCommandControllerMethodDescriptorSupplier("removeCase"))
+              .build();
+        }
+      }
+    }
+    return getRemoveCaseMethod;
+  }
+
   private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest,
       ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl> getCreateArtifactUploadUrlMethod;
 
@@ -106,99 +170,6 @@ public final class EvalCommandControllerGrpc {
       }
     }
     return getCreateArtifactUploadUrlMethod;
-  }
-
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.UpdateVisibilityInput,
-      ai.stigmer.agentic.eval.v1.Eval> getUpdateVisibilityMethod;
-
-  @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "updateVisibility",
-      requestType = ai.stigmer.commons.apiresource.UpdateVisibilityInput.class,
-      responseType = ai.stigmer.agentic.eval.v1.Eval.class,
-      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.UpdateVisibilityInput,
-      ai.stigmer.agentic.eval.v1.Eval> getUpdateVisibilityMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.UpdateVisibilityInput, ai.stigmer.agentic.eval.v1.Eval> getUpdateVisibilityMethod;
-    if ((getUpdateVisibilityMethod = EvalCommandControllerGrpc.getUpdateVisibilityMethod) == null) {
-      synchronized (EvalCommandControllerGrpc.class) {
-        if ((getUpdateVisibilityMethod = EvalCommandControllerGrpc.getUpdateVisibilityMethod) == null) {
-          EvalCommandControllerGrpc.getUpdateVisibilityMethod = getUpdateVisibilityMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.commons.apiresource.UpdateVisibilityInput, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
-              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "updateVisibility"))
-              .setSampledToLocalTracing(true)
-              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.commons.apiresource.UpdateVisibilityInput.getDefaultInstance()))
-              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
-              .setSchemaDescriptor(new EvalCommandControllerMethodDescriptorSupplier("updateVisibility"))
-              .build();
-        }
-      }
-    }
-    return getUpdateVisibilityMethod;
-  }
-
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.RenameInput,
-      ai.stigmer.agentic.eval.v1.Eval> getRenameMethod;
-
-  @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "rename",
-      requestType = ai.stigmer.commons.apiresource.RenameInput.class,
-      responseType = ai.stigmer.agentic.eval.v1.Eval.class,
-      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.RenameInput,
-      ai.stigmer.agentic.eval.v1.Eval> getRenameMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.commons.apiresource.RenameInput, ai.stigmer.agentic.eval.v1.Eval> getRenameMethod;
-    if ((getRenameMethod = EvalCommandControllerGrpc.getRenameMethod) == null) {
-      synchronized (EvalCommandControllerGrpc.class) {
-        if ((getRenameMethod = EvalCommandControllerGrpc.getRenameMethod) == null) {
-          EvalCommandControllerGrpc.getRenameMethod = getRenameMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.commons.apiresource.RenameInput, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
-              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "rename"))
-              .setSampledToLocalTracing(true)
-              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.commons.apiresource.RenameInput.getDefaultInstance()))
-              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
-              .setSchemaDescriptor(new EvalCommandControllerMethodDescriptorSupplier("rename"))
-              .build();
-        }
-      }
-    }
-    return getRenameMethod;
-  }
-
-  private static volatile io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.EvalId,
-      ai.stigmer.agentic.eval.v1.Eval> getDeleteMethod;
-
-  @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "delete",
-      requestType = ai.stigmer.agentic.eval.v1.EvalId.class,
-      responseType = ai.stigmer.agentic.eval.v1.Eval.class,
-      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.EvalId,
-      ai.stigmer.agentic.eval.v1.Eval> getDeleteMethod() {
-    io.grpc.MethodDescriptor<ai.stigmer.agentic.eval.v1.EvalId, ai.stigmer.agentic.eval.v1.Eval> getDeleteMethod;
-    if ((getDeleteMethod = EvalCommandControllerGrpc.getDeleteMethod) == null) {
-      synchronized (EvalCommandControllerGrpc.class) {
-        if ((getDeleteMethod = EvalCommandControllerGrpc.getDeleteMethod) == null) {
-          EvalCommandControllerGrpc.getDeleteMethod = getDeleteMethod =
-              io.grpc.MethodDescriptor.<ai.stigmer.agentic.eval.v1.EvalId, ai.stigmer.agentic.eval.v1.Eval>newBuilder()
-              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "delete"))
-              .setSampledToLocalTracing(true)
-              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.agentic.eval.v1.EvalId.getDefaultInstance()))
-              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  ai.stigmer.agentic.eval.v1.Eval.getDefaultInstance()))
-              .setSchemaDescriptor(new EvalCommandControllerMethodDescriptorSupplier("delete"))
-              .build();
-        }
-      }
-    }
-    return getDeleteMethod;
   }
 
   /**
@@ -262,24 +233,28 @@ public final class EvalCommandControllerGrpc {
 
   /**
    * <pre>
-   * EvalCommandController handles write operations for evals.
+   * EvalCommandController handles write operations for an agent's evals:
+   * every agent keeps one set, made by its first push or case and deleted
+   * with the agent.
    * </pre>
    */
   public interface AsyncService {
 
     /**
      * <pre>
-     * Push an evals/ folder as an eval's new version.
-     * Creates the eval if the organization has none with the slug, or adds a
-     * version to the one it has; pushing the folder the eval already holds
-     * changes nothing, and with a new tag only moves the tag. The response's
-     * status lists the cases and what could not be read.
+     * Push an evals/ folder as an agent's evals, replacing every case they
+     * held: a new version. Makes the agent's evals when it has none; pushing
+     * the folder they already hold changes nothing, and with a new tag only
+     * moves the tag. The response's status lists the cases and what could
+     * not be read.
      * Error Cases:
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
-     * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-     * - PERMISSION_DENIED: the caller may not create evals in the
-     *   organization, or may not edit the eval with this slug
+     * - NOT_FOUND: no such agent
+     * - FAILED_PRECONDITION: replaces is not the current version, with the
+     *   reason EVALS_CHANGED and metadata `current`, the current digest
+     *   (empty when the agent has none); push again from it, or with force
+     * - PERMISSION_DENIED: the caller may not edit the agent
      * </pre>
      */
     default void push(ai.stigmer.agentic.eval.v1.PushEvalRequest request,
@@ -289,18 +264,17 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Add a case built from a run (as buildCaseFromRun builds it) to an
-     * eval, as a new version holding the current version's files and the
-     * case. An eval named by a slug the run's organization does not hold is
-     * made, holding the case alone, as a push of a new slug makes one.
+     * Add a case built from a run (as buildCaseFromRun builds it) to the
+     * evals of the agent the run's conversation ran, as a new version
+     * holding the current version's files and the case. Makes the agent's
+     * evals when this is their first case.
      * Error Cases:
-     * - NOT_FOUND: no such run, or no eval of that id
-     * - PERMISSION_DENIED: the caller may not view the run, may not edit
-     *   the eval, or may not create evals in the organization when the slug
-     *   names none
-     * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-     *   run's organization
-     * - ALREADY_EXISTS: the eval already holds a case of that name
+     * - NOT_FOUND: no such run, or its agent is gone
+     * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+     *   its agent
+     * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+     *   agent, or ran in another organization than the agent's
+     * - ALREADY_EXISTS: the evals already hold a case of that name
      * </pre>
      */
     default void addCaseFromRun(ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest request,
@@ -310,61 +284,65 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    default void addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getAddCaseMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
+     * Remove one case from an agent's evals, as a new version holding every
+     * other case and file. Removing the last case leaves a version with no
+     * cases; the history is kept.
+     * Error Cases:
+     * - NOT_FOUND: no such agent, the agent has no evals (the reason
+     *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+     *   of that name
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * </pre>
+     */
+    default void removeCase(ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getRemoveCaseMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
      * Mint a short-lived, single-use upload URL for staging an eval archive
      * that exceeds the gRPC message-size cap (10MB). Flow:
-     * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+     * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
      * 2. HTTP PUT the ZIP bytes to url
-     * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+     * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
      * </pre>
      */
     default void createArtifactUploadUrl(ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest request,
         io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getCreateArtifactUploadUrlMethod(), responseObserver);
     }
-
-    /**
-     * <pre>
-     * Update the visibility of an eval: the whole organization, or its owner
-     * alone. Only modifies metadata.visibility.
-     * </pre>
-     */
-    default void updateVisibility(ai.stigmer.commons.apiresource.UpdateVisibilityInput request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getUpdateVisibilityMethod(), responseObserver);
-    }
-
-    /**
-     * <pre>
-     * Rename an eval: change its slug.
-     * The eval keeps its id, its versions and its grants, and every answer
-     * names it by the new slug. The old slug keeps leading to the eval for
-     * reading for 30 days, during which no other eval of the organization can
-     * take it and this one can take it back; then it is released. A push that
-     * names the old slug is refused with SLUG_RENAMED. A slug another eval
-     * holds is refused with ALREADY_EXISTS, and one another eval was recently
-     * renamed away from with SLUG_RESERVED.
-     * </pre>
-     */
-    default void rename(ai.stigmer.commons.apiresource.RenameInput request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getRenameMethod(), responseObserver);
-    }
-
-    /**
-     * <pre>
-     * Delete an eval and every version of it.
-     * </pre>
-     */
-    default void delete(ai.stigmer.agentic.eval.v1.EvalId request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getDeleteMethod(), responseObserver);
-    }
   }
 
   /**
    * Base class for the server implementation of the service EvalCommandController.
    * <pre>
-   * EvalCommandController handles write operations for evals.
+   * EvalCommandController handles write operations for an agent's evals:
+   * every agent keeps one set, made by its first push or case and deleted
+   * with the agent.
    * </pre>
    */
   public static abstract class EvalCommandControllerImplBase
@@ -378,7 +356,9 @@ public final class EvalCommandControllerGrpc {
   /**
    * A stub to allow clients to do asynchronous rpc calls to service EvalCommandController.
    * <pre>
-   * EvalCommandController handles write operations for evals.
+   * EvalCommandController handles write operations for an agent's evals:
+   * every agent keeps one set, made by its first push or case and deleted
+   * with the agent.
    * </pre>
    */
   public static final class EvalCommandControllerStub
@@ -396,17 +376,19 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Push an evals/ folder as an eval's new version.
-     * Creates the eval if the organization has none with the slug, or adds a
-     * version to the one it has; pushing the folder the eval already holds
-     * changes nothing, and with a new tag only moves the tag. The response's
-     * status lists the cases and what could not be read.
+     * Push an evals/ folder as an agent's evals, replacing every case they
+     * held: a new version. Makes the agent's evals when it has none; pushing
+     * the folder they already hold changes nothing, and with a new tag only
+     * moves the tag. The response's status lists the cases and what could
+     * not be read.
      * Error Cases:
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
-     * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-     * - PERMISSION_DENIED: the caller may not create evals in the
-     *   organization, or may not edit the eval with this slug
+     * - NOT_FOUND: no such agent
+     * - FAILED_PRECONDITION: replaces is not the current version, with the
+     *   reason EVALS_CHANGED and metadata `current`, the current digest
+     *   (empty when the agent has none); push again from it, or with force
+     * - PERMISSION_DENIED: the caller may not edit the agent
      * </pre>
      */
     public void push(ai.stigmer.agentic.eval.v1.PushEvalRequest request,
@@ -417,18 +399,17 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Add a case built from a run (as buildCaseFromRun builds it) to an
-     * eval, as a new version holding the current version's files and the
-     * case. An eval named by a slug the run's organization does not hold is
-     * made, holding the case alone, as a push of a new slug makes one.
+     * Add a case built from a run (as buildCaseFromRun builds it) to the
+     * evals of the agent the run's conversation ran, as a new version
+     * holding the current version's files and the case. Makes the agent's
+     * evals when this is their first case.
      * Error Cases:
-     * - NOT_FOUND: no such run, or no eval of that id
-     * - PERMISSION_DENIED: the caller may not view the run, may not edit
-     *   the eval, or may not create evals in the organization when the slug
-     *   names none
-     * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-     *   run's organization
-     * - ALREADY_EXISTS: the eval already holds a case of that name
+     * - NOT_FOUND: no such run, or its agent is gone
+     * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+     *   its agent
+     * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+     *   agent, or ran in another organization than the agent's
+     * - ALREADY_EXISTS: the evals already hold a case of that name
      * </pre>
      */
     public void addCaseFromRun(ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest request,
@@ -439,11 +420,53 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public void addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getAddCaseMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
+     * Remove one case from an agent's evals, as a new version holding every
+     * other case and file. Removing the last case leaves a version with no
+     * cases; the history is kept.
+     * Error Cases:
+     * - NOT_FOUND: no such agent, the agent has no evals (the reason
+     *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+     *   of that name
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * </pre>
+     */
+    public void removeCase(ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest request,
+        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getRemoveCaseMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
      * Mint a short-lived, single-use upload URL for staging an eval archive
      * that exceeds the gRPC message-size cap (10MB). Flow:
-     * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+     * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
      * 2. HTTP PUT the ZIP bytes to url
-     * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+     * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
      * </pre>
      */
     public void createArtifactUploadUrl(ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest request,
@@ -451,53 +474,14 @@ public final class EvalCommandControllerGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getCreateArtifactUploadUrlMethod(), getCallOptions()), request, responseObserver);
     }
-
-    /**
-     * <pre>
-     * Update the visibility of an eval: the whole organization, or its owner
-     * alone. Only modifies metadata.visibility.
-     * </pre>
-     */
-    public void updateVisibility(ai.stigmer.commons.apiresource.UpdateVisibilityInput request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getUpdateVisibilityMethod(), getCallOptions()), request, responseObserver);
-    }
-
-    /**
-     * <pre>
-     * Rename an eval: change its slug.
-     * The eval keeps its id, its versions and its grants, and every answer
-     * names it by the new slug. The old slug keeps leading to the eval for
-     * reading for 30 days, during which no other eval of the organization can
-     * take it and this one can take it back; then it is released. A push that
-     * names the old slug is refused with SLUG_RENAMED. A slug another eval
-     * holds is refused with ALREADY_EXISTS, and one another eval was recently
-     * renamed away from with SLUG_RESERVED.
-     * </pre>
-     */
-    public void rename(ai.stigmer.commons.apiresource.RenameInput request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getRenameMethod(), getCallOptions()), request, responseObserver);
-    }
-
-    /**
-     * <pre>
-     * Delete an eval and every version of it.
-     * </pre>
-     */
-    public void delete(ai.stigmer.agentic.eval.v1.EvalId request,
-        io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval> responseObserver) {
-      io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getDeleteMethod(), getCallOptions()), request, responseObserver);
-    }
   }
 
   /**
    * A stub to allow clients to do synchronous rpc calls to service EvalCommandController.
    * <pre>
-   * EvalCommandController handles write operations for evals.
+   * EvalCommandController handles write operations for an agent's evals:
+   * every agent keeps one set, made by its first push or case and deleted
+   * with the agent.
    * </pre>
    */
   public static final class EvalCommandControllerBlockingV2Stub
@@ -515,17 +499,19 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Push an evals/ folder as an eval's new version.
-     * Creates the eval if the organization has none with the slug, or adds a
-     * version to the one it has; pushing the folder the eval already holds
-     * changes nothing, and with a new tag only moves the tag. The response's
-     * status lists the cases and what could not be read.
+     * Push an evals/ folder as an agent's evals, replacing every case they
+     * held: a new version. Makes the agent's evals when it has none; pushing
+     * the folder they already hold changes nothing, and with a new tag only
+     * moves the tag. The response's status lists the cases and what could
+     * not be read.
      * Error Cases:
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
-     * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-     * - PERMISSION_DENIED: the caller may not create evals in the
-     *   organization, or may not edit the eval with this slug
+     * - NOT_FOUND: no such agent
+     * - FAILED_PRECONDITION: replaces is not the current version, with the
+     *   reason EVALS_CHANGED and metadata `current`, the current digest
+     *   (empty when the agent has none); push again from it, or with force
+     * - PERMISSION_DENIED: the caller may not edit the agent
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.Eval push(ai.stigmer.agentic.eval.v1.PushEvalRequest request) throws io.grpc.StatusException {
@@ -535,18 +521,17 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Add a case built from a run (as buildCaseFromRun builds it) to an
-     * eval, as a new version holding the current version's files and the
-     * case. An eval named by a slug the run's organization does not hold is
-     * made, holding the case alone, as a push of a new slug makes one.
+     * Add a case built from a run (as buildCaseFromRun builds it) to the
+     * evals of the agent the run's conversation ran, as a new version
+     * holding the current version's files and the case. Makes the agent's
+     * evals when this is their first case.
      * Error Cases:
-     * - NOT_FOUND: no such run, or no eval of that id
-     * - PERMISSION_DENIED: the caller may not view the run, may not edit
-     *   the eval, or may not create evals in the organization when the slug
-     *   names none
-     * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-     *   run's organization
-     * - ALREADY_EXISTS: the eval already holds a case of that name
+     * - NOT_FOUND: no such run, or its agent is gone
+     * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+     *   its agent
+     * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+     *   agent, or ran in another organization than the agent's
+     * - ALREADY_EXISTS: the evals already hold a case of that name
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.Eval addCaseFromRun(ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest request) throws io.grpc.StatusException {
@@ -556,61 +541,65 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.Eval addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getAddCaseMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Remove one case from an agent's evals, as a new version holding every
+     * other case and file. Removing the last case leaves a version with no
+     * cases; the history is kept.
+     * Error Cases:
+     * - NOT_FOUND: no such agent, the agent has no evals (the reason
+     *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+     *   of that name
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.Eval removeCase(ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getRemoveCaseMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
      * Mint a short-lived, single-use upload URL for staging an eval archive
      * that exceeds the gRPC message-size cap (10MB). Flow:
-     * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+     * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
      * 2. HTTP PUT the ZIP bytes to url
-     * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+     * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl createArtifactUploadUrl(ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest request) throws io.grpc.StatusException {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getCreateArtifactUploadUrlMethod(), getCallOptions(), request);
     }
-
-    /**
-     * <pre>
-     * Update the visibility of an eval: the whole organization, or its owner
-     * alone. Only modifies metadata.visibility.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.Eval updateVisibility(ai.stigmer.commons.apiresource.UpdateVisibilityInput request) throws io.grpc.StatusException {
-      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
-          getChannel(), getUpdateVisibilityMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * Rename an eval: change its slug.
-     * The eval keeps its id, its versions and its grants, and every answer
-     * names it by the new slug. The old slug keeps leading to the eval for
-     * reading for 30 days, during which no other eval of the organization can
-     * take it and this one can take it back; then it is released. A push that
-     * names the old slug is refused with SLUG_RENAMED. A slug another eval
-     * holds is refused with ALREADY_EXISTS, and one another eval was recently
-     * renamed away from with SLUG_RESERVED.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.Eval rename(ai.stigmer.commons.apiresource.RenameInput request) throws io.grpc.StatusException {
-      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
-          getChannel(), getRenameMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * Delete an eval and every version of it.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.Eval delete(ai.stigmer.agentic.eval.v1.EvalId request) throws io.grpc.StatusException {
-      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
-          getChannel(), getDeleteMethod(), getCallOptions(), request);
-    }
   }
 
   /**
    * A stub to allow clients to do limited synchronous rpc calls to service EvalCommandController.
    * <pre>
-   * EvalCommandController handles write operations for evals.
+   * EvalCommandController handles write operations for an agent's evals:
+   * every agent keeps one set, made by its first push or case and deleted
+   * with the agent.
    * </pre>
    */
   public static final class EvalCommandControllerBlockingStub
@@ -628,17 +617,19 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Push an evals/ folder as an eval's new version.
-     * Creates the eval if the organization has none with the slug, or adds a
-     * version to the one it has; pushing the folder the eval already holds
-     * changes nothing, and with a new tag only moves the tag. The response's
-     * status lists the cases and what could not be read.
+     * Push an evals/ folder as an agent's evals, replacing every case they
+     * held: a new version. Makes the agent's evals when it has none; pushing
+     * the folder they already hold changes nothing, and with a new tag only
+     * moves the tag. The response's status lists the cases and what could
+     * not be read.
      * Error Cases:
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
-     * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-     * - PERMISSION_DENIED: the caller may not create evals in the
-     *   organization, or may not edit the eval with this slug
+     * - NOT_FOUND: no such agent
+     * - FAILED_PRECONDITION: replaces is not the current version, with the
+     *   reason EVALS_CHANGED and metadata `current`, the current digest
+     *   (empty when the agent has none); push again from it, or with force
+     * - PERMISSION_DENIED: the caller may not edit the agent
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.Eval push(ai.stigmer.agentic.eval.v1.PushEvalRequest request) {
@@ -648,18 +639,17 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Add a case built from a run (as buildCaseFromRun builds it) to an
-     * eval, as a new version holding the current version's files and the
-     * case. An eval named by a slug the run's organization does not hold is
-     * made, holding the case alone, as a push of a new slug makes one.
+     * Add a case built from a run (as buildCaseFromRun builds it) to the
+     * evals of the agent the run's conversation ran, as a new version
+     * holding the current version's files and the case. Makes the agent's
+     * evals when this is their first case.
      * Error Cases:
-     * - NOT_FOUND: no such run, or no eval of that id
-     * - PERMISSION_DENIED: the caller may not view the run, may not edit
-     *   the eval, or may not create evals in the organization when the slug
-     *   names none
-     * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-     *   run's organization
-     * - ALREADY_EXISTS: the eval already holds a case of that name
+     * - NOT_FOUND: no such run, or its agent is gone
+     * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+     *   its agent
+     * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+     *   agent, or ran in another organization than the agent's
+     * - ALREADY_EXISTS: the evals already hold a case of that name
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.Eval addCaseFromRun(ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest request) {
@@ -669,61 +659,65 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.Eval addCase(ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getAddCaseMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Remove one case from an agent's evals, as a new version holding every
+     * other case and file. Removing the last case leaves a version with no
+     * cases; the history is kept.
+     * Error Cases:
+     * - NOT_FOUND: no such agent, the agent has no evals (the reason
+     *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+     *   of that name
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * </pre>
+     */
+    public ai.stigmer.agentic.eval.v1.Eval removeCase(ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getRemoveCaseMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
      * Mint a short-lived, single-use upload URL for staging an eval archive
      * that exceeds the gRPC message-size cap (10MB). Flow:
-     * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+     * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
      * 2. HTTP PUT the ZIP bytes to url
-     * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+     * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
      * </pre>
      */
     public ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl createArtifactUploadUrl(ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getCreateArtifactUploadUrlMethod(), getCallOptions(), request);
     }
-
-    /**
-     * <pre>
-     * Update the visibility of an eval: the whole organization, or its owner
-     * alone. Only modifies metadata.visibility.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.Eval updateVisibility(ai.stigmer.commons.apiresource.UpdateVisibilityInput request) {
-      return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getUpdateVisibilityMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * Rename an eval: change its slug.
-     * The eval keeps its id, its versions and its grants, and every answer
-     * names it by the new slug. The old slug keeps leading to the eval for
-     * reading for 30 days, during which no other eval of the organization can
-     * take it and this one can take it back; then it is released. A push that
-     * names the old slug is refused with SLUG_RENAMED. A slug another eval
-     * holds is refused with ALREADY_EXISTS, and one another eval was recently
-     * renamed away from with SLUG_RESERVED.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.Eval rename(ai.stigmer.commons.apiresource.RenameInput request) {
-      return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getRenameMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * Delete an eval and every version of it.
-     * </pre>
-     */
-    public ai.stigmer.agentic.eval.v1.Eval delete(ai.stigmer.agentic.eval.v1.EvalId request) {
-      return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getDeleteMethod(), getCallOptions(), request);
-    }
   }
 
   /**
    * A stub to allow clients to do ListenableFuture-style rpc calls to service EvalCommandController.
    * <pre>
-   * EvalCommandController handles write operations for evals.
+   * EvalCommandController handles write operations for an agent's evals:
+   * every agent keeps one set, made by its first push or case and deleted
+   * with the agent.
    * </pre>
    */
   public static final class EvalCommandControllerFutureStub
@@ -741,17 +735,19 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Push an evals/ folder as an eval's new version.
-     * Creates the eval if the organization has none with the slug, or adds a
-     * version to the one it has; pushing the folder the eval already holds
-     * changes nothing, and with a new tag only moves the tag. The response's
-     * status lists the cases and what could not be read.
+     * Push an evals/ folder as an agent's evals, replacing every case they
+     * held: a new version. Makes the agent's evals when it has none; pushing
+     * the folder they already hold changes nothing, and with a new tag only
+     * moves the tag. The response's status lists the cases and what could
+     * not be read.
      * Error Cases:
      * - INVALID_ARGUMENT: the archive is not a ZIP within the limits, or no
      *   case in it loads; the error lists the problems
-     * - FAILED_PRECONDITION: the slug was renamed away from (SLUG_RENAMED)
-     * - PERMISSION_DENIED: the caller may not create evals in the
-     *   organization, or may not edit the eval with this slug
+     * - NOT_FOUND: no such agent
+     * - FAILED_PRECONDITION: replaces is not the current version, with the
+     *   reason EVALS_CHANGED and metadata `current`, the current digest
+     *   (empty when the agent has none); push again from it, or with force
+     * - PERMISSION_DENIED: the caller may not edit the agent
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> push(
@@ -762,18 +758,17 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
-     * Add a case built from a run (as buildCaseFromRun builds it) to an
-     * eval, as a new version holding the current version's files and the
-     * case. An eval named by a slug the run's organization does not hold is
-     * made, holding the case alone, as a push of a new slug makes one.
+     * Add a case built from a run (as buildCaseFromRun builds it) to the
+     * evals of the agent the run's conversation ran, as a new version
+     * holding the current version's files and the case. Makes the agent's
+     * evals when this is their first case.
      * Error Cases:
-     * - NOT_FOUND: no such run, or no eval of that id
-     * - PERMISSION_DENIED: the caller may not view the run, may not edit
-     *   the eval, or may not create evals in the organization when the slug
-     *   names none
-     * - FAILED_PRECONDITION: the run has not ended, or the eval is not of the
-     *   run's organization
-     * - ALREADY_EXISTS: the eval already holds a case of that name
+     * - NOT_FOUND: no such run, or its agent is gone
+     * - PERMISSION_DENIED: the caller may not view the run, or may not edit
+     *   its agent
+     * - FAILED_PRECONDITION: the run has not ended, its conversation ran no
+     *   agent, or ran in another organization than the agent's
+     * - ALREADY_EXISTS: the evals already hold a case of that name
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> addCaseFromRun(
@@ -784,11 +779,53 @@ public final class EvalCommandControllerGrpc {
 
     /**
      * <pre>
+     * Add a case written from fields, as a person types one: what someone
+     * asks, what a good answer does and, optionally, what it must not do. It
+     * becomes `&lt;case&gt;/prompt.md` (the question, behind an empty frontmatter
+     * block, so the case lists no tools and a try grants it none) and
+     * `&lt;case&gt;/graders/criteria.md` (an `llm` rubric of the PASS line and the
+     * FAIL line), added to the agent's evals as a new version holding the
+     * current version's files and the case. Makes the agent's evals when this
+     * is their first case.
+     * Error Cases:
+     * - INVALID_ARGUMENT: a field breaks its rules, or the case name is one
+     *   the suite's root keeps for itself (`mocks`, `results`)
+     * - NOT_FOUND: no such agent
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * - ALREADY_EXISTS: the evals already hold a case of that name
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> addCase(
+        ai.stigmer.agentic.eval.v1.AddEvalCaseRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getAddCaseMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
+     * Remove one case from an agent's evals, as a new version holding every
+     * other case and file. Removing the last case leaves a version with no
+     * cases; the history is kept.
+     * Error Cases:
+     * - NOT_FOUND: no such agent, the agent has no evals (the reason
+     *   AGENT_HAS_NO_EVALS, metadata `agent`, its id), or they hold no case
+     *   of that name
+     * - PERMISSION_DENIED: the caller may not edit the agent
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> removeCase(
+        ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getRemoveCaseMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
      * Mint a short-lived, single-use upload URL for staging an eval archive
      * that exceeds the gRPC message-size cap (10MB). Flow:
-     * 1. createArtifactUploadUrl(org, slug, size_bytes) → { url, artifact_upload_ref }
+     * 1. createArtifactUploadUrl(agent, size_bytes) → { url, artifact_upload_ref }
      * 2. HTTP PUT the ZIP bytes to url
-     * 3. push(PushEvalRequest{ slug, artifact_upload_ref })
+     * 3. push(PushEvalRequest{ agent, artifact_upload_ref })
      * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl> createArtifactUploadUrl(
@@ -796,55 +833,13 @@ public final class EvalCommandControllerGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getCreateArtifactUploadUrlMethod(), getCallOptions()), request);
     }
-
-    /**
-     * <pre>
-     * Update the visibility of an eval: the whole organization, or its owner
-     * alone. Only modifies metadata.visibility.
-     * </pre>
-     */
-    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> updateVisibility(
-        ai.stigmer.commons.apiresource.UpdateVisibilityInput request) {
-      return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getUpdateVisibilityMethod(), getCallOptions()), request);
-    }
-
-    /**
-     * <pre>
-     * Rename an eval: change its slug.
-     * The eval keeps its id, its versions and its grants, and every answer
-     * names it by the new slug. The old slug keeps leading to the eval for
-     * reading for 30 days, during which no other eval of the organization can
-     * take it and this one can take it back; then it is released. A push that
-     * names the old slug is refused with SLUG_RENAMED. A slug another eval
-     * holds is refused with ALREADY_EXISTS, and one another eval was recently
-     * renamed away from with SLUG_RESERVED.
-     * </pre>
-     */
-    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> rename(
-        ai.stigmer.commons.apiresource.RenameInput request) {
-      return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getRenameMethod(), getCallOptions()), request);
-    }
-
-    /**
-     * <pre>
-     * Delete an eval and every version of it.
-     * </pre>
-     */
-    public com.google.common.util.concurrent.ListenableFuture<ai.stigmer.agentic.eval.v1.Eval> delete(
-        ai.stigmer.agentic.eval.v1.EvalId request) {
-      return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getDeleteMethod(), getCallOptions()), request);
-    }
   }
 
   private static final int METHODID_PUSH = 0;
   private static final int METHODID_ADD_CASE_FROM_RUN = 1;
-  private static final int METHODID_CREATE_ARTIFACT_UPLOAD_URL = 2;
-  private static final int METHODID_UPDATE_VISIBILITY = 3;
-  private static final int METHODID_RENAME = 4;
-  private static final int METHODID_DELETE = 5;
+  private static final int METHODID_ADD_CASE = 2;
+  private static final int METHODID_REMOVE_CASE = 3;
+  private static final int METHODID_CREATE_ARTIFACT_UPLOAD_URL = 4;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -871,21 +866,17 @@ public final class EvalCommandControllerGrpc {
           serviceImpl.addCaseFromRun((ai.stigmer.agentic.eval.v1.AddEvalCaseFromRunRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
           break;
+        case METHODID_ADD_CASE:
+          serviceImpl.addCase((ai.stigmer.agentic.eval.v1.AddEvalCaseRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
+          break;
+        case METHODID_REMOVE_CASE:
+          serviceImpl.removeCase((ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest) request,
+              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
+          break;
         case METHODID_CREATE_ARTIFACT_UPLOAD_URL:
           serviceImpl.createArtifactUploadUrl((ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest) request,
               (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl>) responseObserver);
-          break;
-        case METHODID_UPDATE_VISIBILITY:
-          serviceImpl.updateVisibility((ai.stigmer.commons.apiresource.UpdateVisibilityInput) request,
-              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
-          break;
-        case METHODID_RENAME:
-          serviceImpl.rename((ai.stigmer.commons.apiresource.RenameInput) request,
-              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
-          break;
-        case METHODID_DELETE:
-          serviceImpl.delete((ai.stigmer.agentic.eval.v1.EvalId) request,
-              (io.grpc.stub.StreamObserver<ai.stigmer.agentic.eval.v1.Eval>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -920,33 +911,26 @@ public final class EvalCommandControllerGrpc {
               ai.stigmer.agentic.eval.v1.Eval>(
                 service, METHODID_ADD_CASE_FROM_RUN)))
         .addMethod(
+          getAddCaseMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.eval.v1.AddEvalCaseRequest,
+              ai.stigmer.agentic.eval.v1.Eval>(
+                service, METHODID_ADD_CASE)))
+        .addMethod(
+          getRemoveCaseMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              ai.stigmer.agentic.eval.v1.RemoveEvalCaseRequest,
+              ai.stigmer.agentic.eval.v1.Eval>(
+                service, METHODID_REMOVE_CASE)))
+        .addMethod(
           getCreateArtifactUploadUrlMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
             new MethodHandlers<
               ai.stigmer.agentic.eval.v1.CreateEvalArtifactUploadUrlRequest,
               ai.stigmer.agentic.eval.v1.EvalArtifactUploadUrl>(
                 service, METHODID_CREATE_ARTIFACT_UPLOAD_URL)))
-        .addMethod(
-          getUpdateVisibilityMethod(),
-          io.grpc.stub.ServerCalls.asyncUnaryCall(
-            new MethodHandlers<
-              ai.stigmer.commons.apiresource.UpdateVisibilityInput,
-              ai.stigmer.agentic.eval.v1.Eval>(
-                service, METHODID_UPDATE_VISIBILITY)))
-        .addMethod(
-          getRenameMethod(),
-          io.grpc.stub.ServerCalls.asyncUnaryCall(
-            new MethodHandlers<
-              ai.stigmer.commons.apiresource.RenameInput,
-              ai.stigmer.agentic.eval.v1.Eval>(
-                service, METHODID_RENAME)))
-        .addMethod(
-          getDeleteMethod(),
-          io.grpc.stub.ServerCalls.asyncUnaryCall(
-            new MethodHandlers<
-              ai.stigmer.agentic.eval.v1.EvalId,
-              ai.stigmer.agentic.eval.v1.Eval>(
-                service, METHODID_DELETE)))
         .build();
   }
 
@@ -997,10 +981,9 @@ public final class EvalCommandControllerGrpc {
               .setSchemaDescriptor(new EvalCommandControllerFileDescriptorSupplier())
               .addMethod(getPushMethod())
               .addMethod(getAddCaseFromRunMethod())
+              .addMethod(getAddCaseMethod())
+              .addMethod(getRemoveCaseMethod())
               .addMethod(getCreateArtifactUploadUrlMethod())
-              .addMethod(getUpdateVisibilityMethod())
-              .addMethod(getRenameMethod())
-              .addMethod(getDeleteMethod())
               .build();
         }
       }

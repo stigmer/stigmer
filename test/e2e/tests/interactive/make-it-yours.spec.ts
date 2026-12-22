@@ -14,16 +14,16 @@
 //
 // Pins:
 //   - the line under the first job leads to the agent page's "Make it yours"
-//     tab;
-//   - changing the instructions there saves a new version (the Versions tab
-//     counts two) and offers a run on the sample in the row under the cards,
-//     which opens the launcher with the sample attached and the message
-//     written;
-//   - "Choose a file" opens the launcher on the same agent with the message
-//     for the person's own file written; their file attaches and runs;
-//   - "Add it" makes the ready-made skill in the organization and adds it to
-//     the agent, and the row under the cards says so beside the run on the
-//     sample; that run's record names the skill it loaded;
+//     strip, on the Overview;
+//   - changing the Instructions there saves a new version (the Versions tab
+//     counts two) and offers a run on the sample in the strip, which opens
+//     the launcher with the sample attached and the message written;
+//   - the strip's "Choose a file" opens the launcher on the same agent with
+//     the message for the person's own file written; their file attaches
+//     and runs;
+//   - "Add it" in the empty Skills part makes the ready-made skill in the
+//     organization and adds it to the agent, and the strip says so beside
+//     the run on the sample; that run's record names the skill it loaded;
 //   - the dashboard's journey card counts four of six steps done.
 //
 // Skipped on the file-gate stack, where every write gates before it runs.
@@ -113,28 +113,32 @@ test.describe("CON-08 after the first job, the console says what comes next and 
     await expectAttached(page, "ledger.csv");
     await sendAndFinish(page);
 
-    // The line under it leads to the agent's Make it yours tab.
+    // The line under it leads to the agent's Make it yours strip, on the Overview.
     const next = page.locator("[data-stgm-journey-next]");
     await expect(next).toContainText("Your first agent did a job.", { timeout: 15_000 });
     await next.getByRole("link", { name: "Make it yours" }).click();
-    await expect(page.getByRole("tab", { name: "Make it yours", selected: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("tab", { name: "Overview", selected: true })).toBeVisible({ timeout: 15_000 });
+    const strip = page.getByRole("region", { name: "Make it yours" });
+    await expect(strip).toBeVisible({ timeout: 15_000 });
 
     // Change what it does: the 10% line becomes 5%, saved as a new version.
-    const change = page.getByRole("region", { name: "Change what it does" });
-    await change.getByRole("button", { name: /more than 10% over/ }).click();
+    const change = page.getByRole("group", { name: "Instructions" });
+    await expect(change).toContainText("Change what it does.");
+    await change.getByRole("button", { name: "Edit instructions" }).click();
     const instructions = change.locator("textarea");
     const before = await instructions.inputValue();
     expect(before).toContain("more than 10% over");
     await instructions.fill(before.replace("more than 10% over", "more than 5% over"));
     await change.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Saved as a new version.")).toBeVisible({ timeout: 15_000 });
+    await expect(strip.getByRole("status")).toHaveText("Your change is saved as a new version.", { timeout: 15_000 });
+    await expect(change.getByText("Saved as version 2.")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("tab", { name: /Versions/ })).toContainText("2", { timeout: 15_000 });
     const agent = await stigmerClient.agent.getByReference({ org: freshOrg.id, slug: SLUG });
     expect(agent.spec?.instructions).toContain("more than 5% over");
 
     // Run it on the sample: the launcher, the sample attached, the message written.
     await enqueueSavingRun(control, [{ name: "variance-report.md", content: REPORT }]);
-    await page.getByRole("link", { name: "Run it on the sample" }).click();
+    await strip.getByRole("link", { name: "Run it on the sample" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Run it on the sample" })).toBeVisible({
       timeout: START_SESSION_WAITS_MS.composer,
     });
@@ -146,7 +150,7 @@ test.describe("CON-08 after the first job, the console says what comes next and 
     // Try your own file: the same agent, the own-file message, their CSV attached.
     await control.enqueue(anthropicText("The variance report for your ledger is saved."));
     await page.goto(tabUrl);
-    await page.getByRole("region", { name: "Try your own file" }).getByRole("link", { name: "Choose a file" }).click({ timeout: 15_000 });
+    await page.getByRole("region", { name: "Make it yours" }).getByRole("link", { name: "Choose a file" }).click({ timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1, name: "Try it on your own file" })).toBeVisible({
       timeout: START_SESSION_WAITS_MS.composer,
     });
@@ -163,11 +167,11 @@ test.describe("CON-08 after the first job, the console says what comes next and 
 
     // Give it a skill: made in the organization, added to the agent.
     await page.goto(tabUrl);
-    const skillCard = page.getByRole("region", { name: "Give it a skill" });
-    await skillCard.getByRole("button", { name: "Add it" }).click({ timeout: 15_000 });
-    await expect(skillCard.getByText("Spreadsheet export")).toBeVisible();
-    await expect(skillCard).toContainText("Spreadsheet export is on for this agent.", { timeout: 15_000 });
-    await expect(page.getByText("Spreadsheet export is on. From now on every run also hands back a .csv beside the report.")).toBeVisible();
+    const skills = page.getByRole("group", { name: "Skills" });
+    await expect(skills).toContainText("Give it a skill.", { timeout: 15_000 });
+    await skills.getByRole("button", { name: "Add it" }).click({ timeout: 15_000 });
+    await expect(page.getByRole("group", { name: "Skills" }).getByText(SKILL, { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("region", { name: "Make it yours" }).getByRole("status")).toHaveText("Your change is saved as a new version.");
     const skill = await stigmerClient.skill.getByReference({ org: freshOrg.id, slug: SKILL });
     const skillId = skill.metadata?.id ?? "";
     expect(skillId).not.toBe("");
@@ -177,7 +181,7 @@ test.describe("CON-08 after the first job, the console says what comes next and 
       { name: "variance-report.md", content: REPORT },
       { name: "variance-report.csv", content: TABLE },
     ]);
-    await page.getByRole("link", { name: "Run it on the sample" }).click();
+    await page.getByRole("region", { name: "Make it yours" }).getByRole("link", { name: "Run it on the sample" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Run it on the sample" })).toBeVisible({
       timeout: START_SESSION_WAITS_MS.composer,
     });

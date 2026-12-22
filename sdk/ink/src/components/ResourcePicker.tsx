@@ -126,7 +126,7 @@ export function ResourcePicker({
     }
   });
 
-  const [start, end] = visibleWindow(active, items.length);
+  const [start, end] = visibleWindow(active, items.length, MAX_VISIBLE);
 
   return (
     <Box flexDirection="column">
@@ -191,16 +191,16 @@ function countLabel(count: number): string {
 
 /**
  * Compute the visible slice `[start, end)` so the active row stays in view,
- * centering the cursor once the list grows past {@link MAX_VISIBLE}.
+ * centering the cursor once the list grows past `visible` rows.
  */
-function visibleWindow(active: number, total: number): readonly [number, number] {
-  if (total <= MAX_VISIBLE) return [0, total];
-  const half = Math.floor(MAX_VISIBLE / 2);
+export function visibleWindow(active: number, total: number, visible: number): readonly [number, number] {
+  if (total <= visible) return [0, total];
+  const half = Math.floor(visible / 2);
   let start = Math.max(0, active - half);
-  let end = start + MAX_VISIBLE;
+  let end = start + visible;
   if (end > total) {
     end = total;
-    start = end - MAX_VISIBLE;
+    start = end - visible;
   }
   return [start, end];
 }

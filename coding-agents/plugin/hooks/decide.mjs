@@ -20,7 +20,7 @@
 //   - answering a run's approval with allow or allow_all (a deny passes:
 //     refusing is always safe), by the tool or by `stigmer runs approve`;
 //   - a `stigmer` command whose --force skips the CLI's own confirmation,
-//     overwrites files, or (`push eval`) removes an eval's cases. A plain `stigmer delete` passes: without a terminal
+//     overwrites files, or (`push eval`) replaces an agent's eval cases. A plain `stigmer delete` passes: without a terminal
 //     the CLI's own question aborts it. `-f` is matched only on those
 //     commands, since it means --file on `apply` and --follow on `logs`.
 //
@@ -65,7 +65,7 @@ export const FORCE_COMMANDS = [
  * says that, not the general line.
  */
 export const FORCE_WHY = {
-  push: "pushes past the CLI's refusal with --force: a push of an eval that drops cases the eval holds goes ahead. The dropped cases stay in the eval's earlier version (`stigmer download eval <eval>@<digest>`).",
+  push: "pushes past the CLI's refusal with --force: a push of an agent's evals goes ahead even when the folder drops cases they hold, or when someone changed them after the version the folder came from. The cases it drops stay in the earlier version (`stigmer download eval --agent <agent> --version <digest>`).",
 };
 
 /** The CLI command that answers a run's approval, and its flag naming the answer. */

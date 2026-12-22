@@ -237,11 +237,13 @@ gen-runner-turn-stubs: ## Generate the runner's private turn-row stubs (runner-p
 	node $(RUNNER_DIR)/scripts/gen-turn-stubs.mjs $(RUNNER_DIR)/src/gen
 
 gen-runner-turn-stubs-check: ## Verify the committed runner turn-row stubs match their protos (CI)
-	@tmp=$$(mktemp -d) && \
-	node $(RUNNER_DIR)/scripts/gen-turn-stubs.mjs $$tmp && \
-	if ! diff -r $$tmp/turn $(RUNNER_DIR)/src/gen/turn > /dev/null; then \
-		rm -rf $$tmp; echo "error: the runner turn-row stubs are stale — run 'make gen-runner-turn-stubs'"; exit 1; \
-	fi; rm -rf $$tmp
+	@set -e; \
+	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-runner-turn.XXXXXX"); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	node $(RUNNER_DIR)/scripts/gen-turn-stubs.mjs "$$tmp"; \
+	if ! diff -qr "$$tmp/turn" "$(RUNNER_DIR)/src/gen/turn"; then \
+		echo "error: the runner turn-row stubs are stale — run 'make gen-runner-turn-stubs'"; exit 1; \
+	fi
 
 stubs-internal-check: ## Verify committed stubs carry no @internal comment sections (CI)
 	@test -x node_modules/.bin/tsx || { echo "error: node_modules/.bin/tsx not found — run 'npm install' at the repo root"; exit 1; }
@@ -267,82 +269,72 @@ gen-sdk-docs-check: gen-proto-sdk-docs-check gen-react-sdk-docs-check gen-react-
 gen-proto-sdk-docs-check: ## Verify proto SDK docs are up to date (CI)
 	@test -x node_modules/.bin/tsx || { echo "error: node_modules/.bin/tsx not found — run 'npm install' at the repo root"; exit 1; }
 	@npm run build -w @stigmer/apis --silent
-	@tmpdir=$$(mktemp -d) && \
+	@set -e; \
+	tmpdir=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-docs.XXXXXX"); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
 	node_modules/.bin/tsx tools/codegen/src/generator/main.ts --target=sdk-docs \
-		--schema-dir tools/codegen/schemas --output-dir "$$tmpdir" --apis-dir apis && \
-	rc=0; \
+		--schema-dir tools/codegen/schemas --output-dir "$$tmpdir" --apis-dir apis; \
 	for f in "$$tmpdir"/*; do \
-		if ! diff -q "$$f" "docs/sdk/resources/$$(basename $$f)" > /dev/null 2>&1; then \
-			rc=1; break; \
+		committed="docs/sdk/resources/$$(basename "$$f")"; \
+		if ! diff -q "$$f" "$$committed" > /dev/null 2>&1; then \
+			echo "error: proto SDK docs are stale ($$committed) — run 'make gen-proto-sdk-docs'"; exit 1; \
 		fi; \
 	done; \
-	rm -rf "$$tmpdir"; \
-	if [ $$rc -ne 0 ]; then \
-		echo "error: proto SDK docs are stale — run 'make gen-proto-sdk-docs'"; exit 1; \
-	fi; \
 	echo "✓ Proto SDK docs are up to date"
 
 gen-react-sdk-docs-check: site-deps ## Verify React SDK docs are up to date (CI)
-	@tmpdir=$$(mktemp -d) && \
-	(cd sdk/react && npm run typedoc:json) && \
-	(cd site && REACT_SDK_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-react-sdk-docs) && \
-	rc=0; \
+	@set -e; \
+	tmpdir=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-docs.XXXXXX"); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	(cd sdk/react && npm run typedoc:json); \
+	(cd site && REACT_SDK_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-react-sdk-docs); \
 	for f in "$$tmpdir"/*; do \
-		if ! diff -q "$$f" "docs/sdk/react/$$(basename $$f)" > /dev/null 2>&1; then \
-			rc=1; break; \
+		committed="docs/sdk/react/$$(basename "$$f")"; \
+		if ! diff -q "$$f" "$$committed" > /dev/null 2>&1; then \
+			echo "error: React SDK docs are stale ($$committed) — run 'make gen-react-sdk-docs'"; exit 1; \
 		fi; \
 	done; \
-	rm -rf "$$tmpdir"; \
-	if [ $$rc -ne 0 ]; then \
-		echo "error: React SDK docs are stale — run 'make gen-react-sdk-docs'"; exit 1; \
-	fi; \
 	echo "✓ React SDK docs are up to date"
 
 gen-react-core-docs-check: site-deps ## Verify the React core reference docs are up to date (CI)
-	@tmpdir=$$(mktemp -d) && \
-	(cd sdk/react-core && npm run typedoc:json) && \
-	(cd site && REACT_CORE_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-react-core-docs) && \
-	rc=0; \
+	@set -e; \
+	tmpdir=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-docs.XXXXXX"); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	(cd sdk/react-core && npm run typedoc:json); \
+	(cd site && REACT_CORE_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-react-core-docs); \
 	for f in "$$tmpdir"/*; do \
-		if ! diff -q "$$f" "docs/sdk/react-core/$$(basename $$f)" > /dev/null 2>&1; then \
-			rc=1; break; \
+		committed="docs/sdk/react-core/$$(basename "$$f")"; \
+		if ! diff -q "$$f" "$$committed" > /dev/null 2>&1; then \
+			echo "error: React core docs are stale ($$committed) — run 'make gen-react-core-docs'"; exit 1; \
 		fi; \
 	done; \
-	rm -rf "$$tmpdir"; \
-	if [ $$rc -ne 0 ]; then \
-		echo "error: React core docs are stale — run 'make gen-react-core-docs'"; exit 1; \
-	fi; \
 	echo "✓ React core docs are up to date"
 
 gen-ink-sdk-docs-check: site-deps ## Verify Ink SDK docs are up to date (CI)
-	@tmpdir=$$(mktemp -d) && \
-	(cd sdk/ink && npm run typedoc:json) && \
-	(cd site && INK_SDK_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-ink-sdk-docs) && \
-	rc=0; \
+	@set -e; \
+	tmpdir=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-docs.XXXXXX"); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	(cd sdk/ink && npm run typedoc:json); \
+	(cd site && INK_SDK_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-ink-sdk-docs); \
 	for f in "$$tmpdir"/*; do \
-		if ! diff -q "$$f" "docs/sdk/ink/$$(basename $$f)" > /dev/null 2>&1; then \
-			rc=1; break; \
+		committed="docs/sdk/ink/$$(basename "$$f")"; \
+		if ! diff -q "$$f" "$$committed" > /dev/null 2>&1; then \
+			echo "error: Ink SDK docs are stale ($$committed) — run 'make gen-ink-sdk-docs'"; exit 1; \
 		fi; \
 	done; \
-	rm -rf "$$tmpdir"; \
-	if [ $$rc -ne 0 ]; then \
-		echo "error: Ink SDK docs are stale — run 'make gen-ink-sdk-docs'"; exit 1; \
-	fi; \
 	echo "✓ Ink SDK docs are up to date"
 
 gen-theme-docs-check: site-deps ## Verify theme token docs are up to date (CI)
-	@tmpdir=$$(mktemp -d) && \
-	(cd site && THEME_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-theme-docs) && \
-	rc=0; \
+	@set -e; \
+	tmpdir=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-docs.XXXXXX"); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	(cd site && THEME_DOCS_OUTPUT_DIR="$$tmpdir" yarn generate-theme-docs); \
 	for f in "$$tmpdir"/*; do \
-		if ! diff -q "$$f" "docs/sdk/theme/$$(basename $$f)" > /dev/null 2>&1; then \
-			rc=1; break; \
+		committed="docs/sdk/theme/$$(basename "$$f")"; \
+		if ! diff -q "$$f" "$$committed" > /dev/null 2>&1; then \
+			echo "error: theme token docs are stale ($$committed) — run 'make gen-theme-docs'"; exit 1; \
 		fi; \
 	done; \
-	rm -rf "$$tmpdir"; \
-	if [ $$rc -ne 0 ]; then \
-		echo "error: theme token docs are stale — run 'make gen-theme-docs'"; exit 1; \
-	fi; \
 	echo "✓ Theme token docs are up to date"
 
 # The Stigmer resource's reference page, rendered from the Kubernetes
@@ -374,22 +366,20 @@ gen-cli-docs: ## Generate CLI reference docs from the TypeScript command tree
 
 gen-cli-docs-check: ## Verify CLI docs are up to date (CI)
 	@$(PRETTIER_GUARD)
-	@tmpdir=$$(mktemp -d) && \
-	(cd client-apps/cli && npx tsx scripts/gen-cli-docs.ts --output "$$tmpdir") && \
+	@set -e; \
+	tmpdir=$$(mktemp -d "$${TMPDIR:-/tmp}/stigmer-docs.XXXXXX"); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	(cd client-apps/cli && npx tsx scripts/gen-cli-docs.ts --output "$$tmpdir"); \
 	for f in "$$tmpdir"/*; do \
 		bn=$$(basename "$$f"); \
 		$(PRETTIER) --stdin-filepath "docs/cli/commands/$$bn" < "$$f" > "$$f.fmt" 2>/dev/null && mv "$$f.fmt" "$$f"; \
 	done; \
-	rc=0; \
 	for f in "$$tmpdir"/*; do \
-		if ! diff -q "$$f" "docs/cli/commands/$$(basename $$f)" > /dev/null 2>&1; then \
-			rc=1; break; \
+		committed="docs/cli/commands/$$(basename "$$f")"; \
+		if ! diff -q "$$f" "$$committed" > /dev/null 2>&1; then \
+			echo "error: CLI docs are stale ($$committed) — run 'make gen-cli-docs'"; exit 1; \
 		fi; \
 	done; \
-	rm -rf "$$tmpdir"; \
-	if [ $$rc -ne 0 ]; then \
-		echo "error: CLI docs are stale — run 'make gen-cli-docs'"; exit 1; \
-	fi; \
 	echo "✓ CLI docs are up to date"
 
 codegen: protos build-ts-stubs gen-sdk-docs gen-ipc-fixtures gen-authorization-model ## Regenerate all derived code (stubs + SDK docs + IPC fixtures + the authorization model JSON)
@@ -1663,20 +1653,19 @@ release-preflight: ## Refuse to release while RELEASE_HOLD.md exists at the repo
 # push the bump to the protected main — GH006 on v3.14.0 and v3.14.1), the
 # Kubernetes operator chart's Chart.yaml (version == appVersion; the
 # operator's image tag is v<appVersion>, and release.npm-libs refuses to
-# package on a mismatch), and the two upgrade examples on the self-hosting
-# operations page (the version a reader copies into .env and into
-# `helm upgrade stigmer-operator --version`; a literal nothing owned went
-# stale at v3.14.0 while the stack was at v3.16.0). `make release` refuses to tag until every pin names the
+# package on a mismatch), and the install and upgrade examples on the
+# self-hosting pages (the release a reader checks out for Docker Compose and
+# the chart version for `helm upgrade`). `make release` refuses to tag until every pin names the
 # new version. perl, not sed -i: the recipe must run the same on macOS and
 # Linux.
-release-pins: ## Bump the release pins to version=X.Y.Z (compose stack, operator chart, operations page); commit before `make release`
+release-pins: ## Bump the release pins to version=X.Y.Z (compose stack, operator chart, self-hosting pages); commit before `make release`
 	@[ -n "$(version)" ] || { echo "usage: make release-pins version=X.Y.Z"; exit 1; }
 	@echo "$(version)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "error: version must be X.Y.Z (got '$(version)')"; exit 1; }
 	@perl -pi -e 's/STIGMER_VERSION:-v[0-9A-Za-z.+-]+/STIGMER_VERSION:-v$(version)/g' docker-compose.yml
 	@perl -pi -e 's/^#STIGMER_VERSION=.*/#STIGMER_VERSION=v$(version)/' .env.example
 	@perl -pi -e 's/^version: .*/version: $(version)/; s/^appVersion: .*/appVersion: "$(version)"/' deploy/helm/stigmer-operator/Chart.yaml
-	@perl -pi -e 's/^STIGMER_VERSION=v[0-9A-Za-z.+-]+$$/STIGMER_VERSION=v$(version)/; s/^(\s+--version )[0-9A-Za-z.+-]+( \\)$$/$${1}$(version)$${2}/' docs/guides/self-hosting/operations.mdx
-	@echo "release pins set to $(version):"; git --no-pager diff --stat -- docker-compose.yml .env.example deploy/helm/stigmer-operator/Chart.yaml docs/guides/self-hosting/operations.mdx
+	@perl -pi -e 's/^STIGMER_VERSION=v[0-9A-Za-z.+-]+$$/STIGMER_VERSION=v$(version)/; s/^(\s+--version )[0-9A-Za-z.+-]+( \\)$$/$${1}$(version)$${2}/' docs/guides/self-hosting/docker-compose.mdx docs/guides/self-hosting/operations.mdx
+	@echo "release pins set to $(version):"; git --no-pager diff --stat -- docker-compose.yml .env.example deploy/helm/stigmer-operator/Chart.yaml docs/guides/self-hosting/docker-compose.mdx docs/guides/self-hosting/operations.mdx
 
 # The new tag is the newest stable v* tag bumped by `bump=`, or v0.1.0 when
 # the line has no stable tag yet, whatever `bump=` says
@@ -1692,13 +1681,15 @@ release: release-preflight ## Tag and push a release (usage: make release [bump=
 	ENV_PIN=$$(git show HEAD:.env.example | sed -n -E 's/^#STIGMER_VERSION=v(.*)$$/\1/p'); \
 	CHART_PIN=$$(git show HEAD:deploy/helm/stigmer-operator/Chart.yaml | sed -n -E 's/^version: (.*)$$/\1/p'); \
 	CHART_APP_PIN=$$(git show HEAD:deploy/helm/stigmer-operator/Chart.yaml | sed -n -E 's/^appVersion: "?([^"]*)"?$$/\1/p'); \
+	INSTALL_PIN=$$(git show HEAD:docs/guides/self-hosting/docker-compose.mdx | sed -n -E 's/^STIGMER_VERSION=v(.*)$$/\1/p'); \
 	DOCS_PIN=$$(git show HEAD:docs/guides/self-hosting/operations.mdx | sed -n -E 's/^STIGMER_VERSION=v(.*)$$/\1/p; s/^ +--version ([0-9A-Za-z.+-]+) \\$$/\1/p' | sort -u | tr '\n' ' ' | sed 's/ $$//'); \
-	if [ "$$COMPOSE_PIN" != "$$NEW_VERSION" ] || [ "$$ENV_PIN" != "$$NEW_VERSION" ] || [ "$$CHART_PIN" != "$$NEW_VERSION" ] || [ "$$CHART_APP_PIN" != "$$NEW_VERSION" ] || [ "$$DOCS_PIN" != "$$NEW_VERSION" ]; then \
+	if [ "$$COMPOSE_PIN" != "$$NEW_VERSION" ] || [ "$$ENV_PIN" != "$$NEW_VERSION" ] || [ "$$CHART_PIN" != "$$NEW_VERSION" ] || [ "$$CHART_APP_PIN" != "$$NEW_VERSION" ] || [ "$$INSTALL_PIN" != "$$NEW_VERSION" ] || [ "$$DOCS_PIN" != "$$NEW_VERSION" ]; then \
 		echo "error: the release pins at HEAD do not all name $$NEW_VERSION:"; \
 		echo "  docker-compose.yml     STIGMER_VERSION:-v$$COMPOSE_PIN   (a fresh clone runs this stack)"; \
 		echo "  .env.example           #STIGMER_VERSION=v$$ENV_PIN"; \
 		echo "  deploy/helm/stigmer-operator/Chart.yaml  version=$$CHART_PIN appVersion=$$CHART_APP_PIN   (the operator's image tag is v<appVersion>; release.npm-libs refuses to package on a mismatch)"; \
-		echo "  docs/guides/self-hosting/operations.mdx  $$DOCS_PIN   (the version a reader copies into .env and helm upgrade stigmer-operator --version)"; \
+		echo "  docs/guides/self-hosting/docker-compose.mdx  $$INSTALL_PIN   (the release tag a reader clones)"; \
+		echo "  docs/guides/self-hosting/operations.mdx  $$DOCS_PIN   (the Docker Compose and Helm upgrade examples)"; \
 		echo "Bump them in a pull request, and tag the merged commit:"; \
 		echo "  make release-pins version=$$NEW_VERSION"; \
 		echo "  (.agents/skills/release-stigmer-oss/SKILL.md, section 3)"; \

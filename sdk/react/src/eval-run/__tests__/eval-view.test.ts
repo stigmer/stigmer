@@ -50,6 +50,7 @@ import {
   type EvalFormSettings,
 } from "../eval-view";
 import { GPT, SONNET, evalStartOf, evalWith } from "./eval-fixture";
+import { formatDateTime } from "../../internal/format-date.js";
 
 /** The plugin's cases of an eval run about a plugin. */
 function casesOf(evalRun: EvalRun) {
@@ -97,7 +98,7 @@ describe("the Run evals form", () => {
       concurrency: 1,
       comparedPluginId: "",
       caseSources: [],
-      evalSources: [],
+      agentEvals: true,
       caseGlob: "",
       caseTags: [],
       allowTools: [],
@@ -190,7 +191,7 @@ describe("an eval run's label", () => {
       `Eval run · started ${evalStartOf("evr_7").toISOString()}`,
     );
     expect(evalRunLabelOf(evalRun, "thermos")).toBe(
-      `thermos · started ${evalStartOf("evr_7").toLocaleString()}`,
+      `thermos · started ${formatDateTime(evalStartOf("evr_7"))}`,
     );
   });
 

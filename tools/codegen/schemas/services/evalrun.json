@@ -478,7 +478,7 @@
         {
           "name": "eval",
           "number": 66,
-          "description": "A set of test cases for an agent: an evals/ folder in Claude Code's\n plugin-eval format, pushed whole."
+          "description": "An agent's test cases: an evals/ folder in Claude Code's plugin-eval\n format, pushed whole. Every agent keeps one set, reached through it."
         },
         {
           "name": "environment",
@@ -1161,7 +1161,7 @@
     },
     {
       "name": "EvalRunEval",
-      "description": "EvalRunEval is one Eval whose cases an eval run runs, as it ran them.",
+      "description": "EvalRunEval is the agent's own evals as an eval run ran them.",
       "protoType": "ai.stigmer.agentic.evalrun.v1.EvalRunEval",
       "protoFile": "apis/ai/stigmer/agentic/evalrun/v1/status.proto",
       "fields": [
@@ -1172,17 +1172,7 @@
           "type": {
             "kind": "string"
           },
-          "description": "The Eval's ID and slug.",
-          "required": false
-        },
-        {
-          "name": "EvalSlug",
-          "jsonName": "evalSlug",
-          "protoField": "eval_slug",
-          "type": {
-            "kind": "string"
-          },
-          "description": "",
+          "description": "ID of the agent's evals.",
           "required": false
         },
         {
@@ -1192,7 +1182,7 @@
           "type": {
             "kind": "string"
           },
-          "description": "The Eval version (archive digest) every try runs: the one the case\n source named, or the current one when the eval run was created.",
+          "description": "The version (archive digest) every try runs: the one the case source\n named, or the current one when the eval run was created.",
           "required": false
         },
         {
@@ -1202,7 +1192,7 @@
           "type": {
             "kind": "string"
           },
-          "description": "Why none of the Eval's cases run, as in \"no eval cases at this\n version\"; empty when its cases run.",
+          "description": "Why none of the cases run, as in \"no eval cases at this version\";\n empty when they run.",
           "required": false
         },
         {
@@ -1216,7 +1206,7 @@
               "messageType": "EvalRunCase"
             }
           },
-          "description": "The Eval's cases, in directory order, each with its results.",
+          "description": "The cases, in directory order, each with its results.",
           "required": false
         },
         {
@@ -1227,7 +1217,7 @@
             "kind": "message",
             "messageType": "EvalRunAggregates"
           },
-          "description": "This Eval's totals.",
+          "description": "The totals of the agent's own cases.",
           "required": false
         },
         {
@@ -1237,7 +1227,7 @@
           "type": {
             "kind": "bool"
           },
-          "description": "Whether the Eval's cases are granted every built-in tool their own\n allowed_tools lists: true when the eval run's creator may edit the\n Eval, so a case's tools reach only the tries of a person who could\n have changed them. False, a case is granted only its read-only tools,\n as a plugin's case is, and the rest come from allow_tools; each case's\n notes say which.",
+          "description": "Whether the cases are granted every built-in tool their own\n allowed_tools lists: true when the eval run's creator may edit the\n agent, so a case's tools reach only the tries of a person who could\n have changed them. False, a case is granted only its read-only tools,\n as a plugin's case is, and the rest come from allow_tools; each case's\n notes say which.",
           "required": false
         }
       ]

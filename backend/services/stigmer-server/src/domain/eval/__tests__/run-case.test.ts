@@ -14,7 +14,13 @@
  *     a run_id is required;
  *   - a missing Eval, version or archive is NOT_FOUND, as on the public
  *     getDownloadUrl; a store fault reading the run, or an archive fault
- *     other than missing, is INTERNAL.
+ *     other than missing, is INTERNAL;
+ *   - getArchive, the door's inline twin for a server with no transfer
+ *     lane, answers the bytes and digest of the same version, through the
+ *     registered service as through the handler, behind the same gate: the
+ *     one PERMISSION_DENIED for anyone but the run's runner, and
+ *     FAILED_PRECONDITION for a finished run, a run with no eval case and
+ *     a plugin's.
  */
 import { randomBytes } from "node:crypto";
 
@@ -25,7 +31,7 @@ import type { ConnectRouter, HandlerContext } from "@connectrpc/connect";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
-import type { EvalArchiveDownloadUrl } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
+import type { EvalArchive, EvalArchiveDownloadUrl } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/io_pb";
 import { GetRunEvalCaseArchiveInputSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/run_eval_case_pb";
 import type { GetRunEvalCaseArchiveInput } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/run_eval_case_pb";
 import { RunSchema } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
@@ -44,7 +50,7 @@ import { tempStore } from "../../../store/sqlite/__tests__/support.js";
 import type { TempStore } from "../../../store/sqlite/__tests__/support.js";
 import type { ArchiveStaging } from "../../skill/transfer/staging.js";
 import { EVAL_TRANSFER_LANE_NOT_CONFIGURED, RUN_EVAL_CASE_NOT_THE_RUNS_RUNNER } from "../constants.js";
-import { getRunEvalCaseArchiveDownloadUrl } from "../run-case.js";
+import { getRunEvalCaseArchive, getRunEvalCaseArchiveDownloadUrl } from "../run-case.js";
 import type { RunEvalCaseDeps } from "../run-case.js";
 import { registerRunEvalCaseService } from "../run-eval-case.js";
 
@@ -237,5 +243,63 @@ describe("RunEvalCaseController.getArchiveDownloadUrl", () => {
     expect((await refusal(ask("run_01case", token, { store }))).code).toBe(Code.Internal);
     const broken = archives(() => new Error("EIO"));
     expect((await refusal(ask("run_01case", token, { artifactStorage: broken }))).code).toBe(Code.Internal);
+  });
+});
+
+describe("RunEvalCaseController.getArchive", () => {
+  const inline = (runId: string, token: string, overrides: Partial<RunEvalCaseDeps> = {}) =>
+    getRunEvalCaseArchive(deps({ staging: undefined, ...overrides }), create(GetRunEvalCaseArchiveInputSchema, { runId }), bearer(token));
+
+  it("hands the run's runner the bytes and digest of the version its case names, with no transfer lane", async () => {
+    await seedRun("run_01case", { evalId: EVAL_ID, evalDigest: OLD });
+    const archive = await inline("run_01case", auth.mintRunCredential("run_01case"));
+    expect(archive.digest).toBe(OLD);
+    expect(new Uint8Array(archive.artifact)).toEqual(new Uint8Array([1]));
+    expect(signed).toEqual([]);
+  });
+
+  it("answers through the registered service as through the handler", async () => {
+    await seedRun("run_01case", { evalId: EVAL_ID, evalDigest: NEW });
+    let served: { getArchive: (input: GetRunEvalCaseArchiveInput, ctx: HandlerContext) => Promise<EvalArchive> } | undefined;
+    const router = {
+      service: (_service: unknown, implementation: typeof served) => {
+        served = implementation;
+        return router;
+      },
+    } as unknown as ConnectRouter;
+    registerRunEvalCaseService(router, deps({ staging: undefined }));
+    const archive = await served!.getArchive(
+      create(GetRunEvalCaseArchiveInputSchema, { runId: "run_01case" }),
+      bearer(auth.mintRunCredential("run_01case")),
+    );
+    expect(archive.digest).toBe(NEW);
+  });
+
+  it("refuses everyone but the run's runner, a finished run, a run with no eval case or a plugin's, and a run_id left out", async () => {
+    await seedRun("run_01case", { evalId: EVAL_ID, evalDigest: OLD });
+    await seedRun("run_01other", { evalId: EVAL_ID, evalDigest: OLD });
+    await seedRun("run_01done", { evalId: EVAL_ID, evalDigest: OLD }, RunPhase.RUN_COMPLETED);
+    await seedRun("run_01plain", undefined);
+    await seedRun("run_01plugin", { pluginId: "plg_01x", pluginDigest: OLD, suiteDir: "evals" });
+    for (const token of ["", "garbage", auth.mintRunCredential("run_01other")]) {
+      const error = await refusal(inline("run_01case", token));
+      expect(error.code).toBe(Code.PermissionDenied);
+      expect(error.rawMessage).toBe(RUN_EVAL_CASE_NOT_THE_RUNS_RUNNER);
+    }
+    for (const runId of ["run_01done", "run_01plain", "run_01plugin"]) {
+      const error = await refusal(inline(runId, auth.mintRunCredential(runId)));
+      expect(error.code, runId).toBe(Code.FailedPrecondition);
+    }
+    expect((await refusal(inline("", "x"))).code).toBe(Code.InvalidArgument);
+  });
+
+  it("answers a missing version as NOT_FOUND and an archive fault other than missing as INTERNAL", async () => {
+    await seedRun("run_01noversion", { evalId: EVAL_ID, evalDigest: "c".repeat(64) });
+    await seedRun("run_01case", { evalId: EVAL_ID, evalDigest: OLD });
+    expect((await refusal(inline("run_01noversion", auth.mintRunCredential("run_01noversion")))).code).toBe(Code.NotFound);
+    const token = auth.mintRunCredential("run_01case");
+    const missing = archives(() => new ArtifactNotFoundError(`evals/${OLD}.zip`));
+    expect((await refusal(inline("run_01case", token, { artifactStorage: missing }))).code).toBe(Code.NotFound);
+    expect((await refusal(inline("run_01case", token, { artifactStorage: archives(() => new Error("EIO")) }))).code).toBe(Code.Internal);
   });
 });

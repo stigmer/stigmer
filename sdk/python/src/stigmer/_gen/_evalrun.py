@@ -175,18 +175,29 @@ class EvalRunCaseSourceInput:
     """SDK input type for EvalRunCaseSource."""
 
     plugin: ResourceRef | None = None
-    eval: ResourceRef | None = None
+    agent_evals: AgentEvalsCaseSourceInput | None = None
 
     def _to_proto(self) -> spec_pb2.EvalRunCaseSource:
         msg = spec_pb2.EvalRunCaseSource()
-        if self.eval is not None and (self.eval.org or self.eval.slug):
-            _ref = self.eval._to_proto()
-            _ref.kind = 66
-            msg.eval.CopyFrom(_ref)
+        if self.agent_evals is not None:
+            msg.agent_evals.CopyFrom(self.agent_evals._to_proto())
         if self.plugin is not None and (self.plugin.org or self.plugin.slug):
             _ref = self.plugin._to_proto()
             _ref.kind = 58
             msg.plugin.CopyFrom(_ref)
+        return msg
+
+
+@dataclass
+class AgentEvalsCaseSourceInput:
+    """SDK input type for AgentEvalsCaseSource."""
+
+    version: str = ""
+
+    def _to_proto(self) -> spec_pb2.AgentEvalsCaseSource:
+        msg = spec_pb2.AgentEvalsCaseSource(
+            version=self.version,
+        )
         return msg
 
 

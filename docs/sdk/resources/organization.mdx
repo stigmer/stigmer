@@ -794,7 +794,7 @@ The changes an update makes to an organization: the fields update_mask names, ta
 <TypeTable
   type={{
     resource: { type: "OrganizationInput", description: "The organization carrying the new values, named by metadata.id.", typeDescriptionLink: "#organizationinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

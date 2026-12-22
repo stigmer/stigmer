@@ -6,7 +6,7 @@ from typing import Callable
 
 import grpc
 
-from ._interceptors import AuthInterceptor
+from ._interceptors import AuthInterceptor, NoCredentialInterceptor
 
 DEFAULT_TARGET = "api.stigmer.ai:443"
 
@@ -57,6 +57,6 @@ def create_channel(
     if get_access_token is not None:
         return grpc.intercept_channel(channel, AuthInterceptor(get_access_token))
     if api_key is None:
-        return channel
+        return grpc.intercept_channel(channel, NoCredentialInterceptor())
     key = api_key
     return grpc.intercept_channel(channel, AuthInterceptor(lambda: key))

@@ -44,11 +44,14 @@ export const VERB_SUPPORT: ReadonlyMap<
     ApiResourceKind.plugin,
     new Set<Verb>([Verb.Get, Verb.List, Verb.Delete, Verb.Push]),
   ],
-  // An eval is an evals/ folder pushed whole (`push eval <folder>`), never
-  // a YAML document; `download eval` gets any version of the folder back.
+  // An agent's evals are an evals/ folder pushed whole (`push eval <folder>
+  // --agent <agent>`), never a YAML document; `get eval --agent` shows them
+  // and their versions, and `download eval --agent` gets any version of the
+  // folder back. Every agent keeps one set, reached through it and deleted
+  // with it, so there is nothing to list or delete on its own.
   [
     ApiResourceKind.eval,
-    new Set<Verb>([Verb.Get, Verb.List, Verb.Delete, Verb.Push, Verb.Download]),
+    new Set<Verb>([Verb.Get, Verb.Push, Verb.Download]),
   ],
   [ApiResourceKind.api_key, new Set<Verb>([Verb.Get, Verb.List, Verb.Delete])],
   // run is special — uses dedicated RunQueryController

@@ -26,7 +26,9 @@ agent version, named by its tag or its short version hash. When newer checks or
 rubrics replaced older ones within the window, only the current ones are
 counted, and the output says older ones exist. `--flagged` lists the failed
 grades of the runs you can open instead, newest first, with the names of the
-failed checks or rubric items. `-o json` and `-o yaml` print the report, or the
+failed checks or rubric items. On a terminal, each row also shows the conversation
+title and the first failed check’s reason, when available. For a thumbs down,
+you see your own note only. Piped tables omit these details. `-o json` and `-o yaml` print the report, or the
 flagged grades, as the API returns them.
 
 {/* AUTO_SUBCOMMANDS */}

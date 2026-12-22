@@ -32,6 +32,12 @@ describe("validateConfig", () => {
     ).toThrow("stigmer: either apiKey or getAccessToken must be provided");
   });
 
+  it("accepts missing both apiKey and getAccessToken on http://localhost", () => {
+    expect(() =>
+      validateConfig({ baseUrl: "http://localhost:7234" }),
+    ).not.toThrow();
+  });
+
   it("rejects empty apiKey without getAccessToken", () => {
     expect(() =>
       validateConfig({ baseUrl: "https://api.stigmer.ai", apiKey: "" }),
@@ -42,6 +48,18 @@ describe("validateConfig", () => {
     expect(() =>
       validateConfig({
         baseUrl: "https://api.stigmer.ai",
+        apiKey: "stk_test_abc123",
+        getAccessToken: () => "token",
+      }),
+    ).toThrow(
+      "stigmer: apiKey and getAccessToken are mutually exclusive — provide one, not both",
+    );
+  });
+
+  it("rejects providing both apiKey and getAccessToken on http://localhost", () => {
+    expect(() =>
+      validateConfig({
+        baseUrl: "http://localhost:7234",
         apiKey: "stk_test_abc123",
         getAccessToken: () => "token",
       }),

@@ -18,6 +18,7 @@
 import type { RoutineSpec } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/spec_pb";
 import type { RoutineStatus } from "@stigmer/apis/ai/stigmer/agentic/routine/v1/status_pb";
 import type { StatusPhase } from "../resource-workbench/types.js";
+import { formatTimeUntilShort } from "../internal/format-date.js";
 
 /** The three mutually-exclusive display states of a routine. */
 export type RoutineState = "active" | "disabled" | "paused";
@@ -74,23 +75,5 @@ export function deriveRoutineState(
  * deterministic tests and Scenar fixtures.
  */
 export function formatNextFire(date: Date, now: Date): string {
-  const deltaMs = date.getTime() - now.getTime();
-
-  if (deltaMs < 60_000) return "now";
-
-  const minutes = Math.floor(deltaMs / 60_000);
-  if (minutes < 60) return `in ${minutes}m`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `in ${hours}h`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `in ${days}d`;
-
-  const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  return formatTimeUntilShort(date, now);
 }

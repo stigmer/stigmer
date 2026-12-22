@@ -36,6 +36,7 @@ import { ListMyOrganizationsInputSchema } from "@stigmer/apis/ai/stigmer/tenancy
 // @ts-expect-error -- plain Node module without types, shared with the getting-started smoke
 import { docSteps } from "../../../install/lib/doc-steps.mjs";
 import { AGENT, expect, journeySkipReason, test } from "../../fixtures/first-hour";
+import { journeyCli, QUICKSTART_SETUP } from "../../helpers/cli";
 import { expectCliSucceeded, signInFromCli } from "../../helpers/first-hour/steps";
 import { expectTextPlaced } from "../../helpers/text-placement";
 
@@ -114,7 +115,7 @@ test.describe("a developer signs up and makes the quickstart's agent from its St
         });
       } else if (step.kind === "command") {
         await test.step(`runs \`${step.line}\``, async () => {
-          expectCliSucceeded(await cli.line(step.line));
+          expectCliSucceeded(await (step.line === QUICKSTART_SETUP ? cli.enterQuickstart() : cli.line(step.line)));
         });
       } else {
         throw new Error(`the tab names a harness line this journey does not perform: ${step.line}`);
@@ -128,4 +129,32 @@ test.describe("a developer signs up and makes the quickstart's agent from its St
     });
     journey.reach("sign-up-to-an-agent");
   });
+});
+
+test("each CLI follows the quickstart folder setup only when its command succeeds", async () => {
+  const reader = journeyCli({ kind: "checkout" });
+  const other = journeyCli({ kind: "checkout" });
+  try {
+    const start = reader.workDir;
+    const folder = join(start, "stigmer-quickstart");
+    const otherStart = other.workDir;
+    writeFileSync(join(otherStart, "stigmer-quickstart"), "blocks mkdir");
+
+    expectCliSucceeded(await reader.line(QUICKSTART_SETUP));
+    expect(reader.workDir).toBe(start);
+    expectCliSucceeded(await reader.enterQuickstart());
+    expect(reader.workDir).toBe(folder);
+    writeFileSync(join(reader.workDir, "variance-reporter.yaml"), "agent");
+    expectCliSucceeded(await reader.line("test -f variance-reporter.yaml"));
+
+    expect(other.workDir).toBe(otherStart);
+    const failed = await other.enterQuickstart();
+    expect(failed.status).not.toBe(0);
+    expect(other.workDir).toBe(otherStart);
+    expectCliSucceeded(await other.line("test -f stigmer-quickstart"));
+    expect(reader.workDir).toBe(folder);
+  } finally {
+    reader.dispose();
+    other.dispose();
+  }
 });

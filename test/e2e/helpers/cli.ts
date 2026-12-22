@@ -29,6 +29,8 @@ import type { JourneyPackages } from "./first-hour/target";
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 const TSX = join(REPO_ROOT, "node_modules/.bin/tsx");
 const CLI_ENTRY = join(REPO_ROOT, "client-apps/cli/src/cli/stigmer.ts");
+const QUICKSTART_DIRECTORY = "stigmer-quickstart";
+export const QUICKSTART_SETUP = `mkdir -p ${QUICKSTART_DIRECTORY} && cd ./${QUICKSTART_DIRECTORY}`;
 
 /** The variables of the machine's own CLI and browser that a scratch person never inherits. */
 const MACHINE_VARIABLES = ["STIGMER_SERVER_ADDRESS", "STIGMER_API_KEY", "STIGMER_ORG", "STIGMER_CONSOLE_URL", "BROWSER", "SSH_CONNECTION", "SSH_TTY"];
@@ -61,6 +63,8 @@ export interface JourneyCli {
   readonly workDir: string;
   /** Runs one command line in bash, as a page shows it. */
   line(line: string, options?: LineOptions): Promise<CliResult>;
+  /** Runs the quickstart's folder setup and carries its successful cd into later shells. */
+  enterQuickstart(): Promise<CliResult>;
   /** Runs one command line on a pseudo-terminal: stdout and stderr arrive together, as `stdout`. */
   terminal(line: string, options?: LineOptions): Promise<CliResult>;
   /** Removes the scratch folders. */
@@ -71,7 +75,7 @@ export interface JourneyCli {
 export function journeyCli(packages: JourneyPackages): JourneyCli {
   const root = mkdtempSync(join(tmpdir(), "stigmer-first-hour-"));
   const home = join(root, "home");
-  const workDir = join(root, "work");
+  let workDir = join(root, "work");
   const bin = join(root, "bin");
   for (const dir of [home, workDir, bin]) mkdirSync(dir, { recursive: true });
   const handoff = browserHandoff(root);
@@ -148,10 +152,19 @@ export function journeyCli(packages: JourneyPackages): JourneyCli {
     return { line, status: status ?? null, stdout, stderr };
   };
 
+  const line = (command: string, options: LineOptions = {}) => run(["bash", "-c", command], command, options);
   return {
     home,
-    workDir,
-    line: (line, options = {}) => run(["bash", "-c", line], line, options),
+    get workDir() {
+      return workDir;
+    },
+    line,
+    async enterQuickstart() {
+      const directory = join(workDir, QUICKSTART_DIRECTORY);
+      const result = await line(QUICKSTART_SETUP);
+      if (result.status === 0) workDir = directory;
+      return result;
+    },
     terminal: (line, options = {}) => run(onTerminal(line), line, options),
     dispose: () => {
       if (existsSync(root)) rmSync(root, { recursive: true, force: true });

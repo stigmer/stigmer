@@ -45,7 +45,9 @@ To read the release your server runs, ask the server, not your own CLI
 - Anywhere you're signed in: the `Server` line of `stigmer auth whoami`.
 - On Kubernetes: the Version column of `kubectl -n stigmer get stigmer`.
   Operator `vX` runs Stigmer `vX`.
-- On Docker Compose: `STIGMER_VERSION` in your `.env`.
+- On Docker Compose: `git describe --tags --exact-match` in the stack directory
+  shows the checked-out release. If you override `STIGMER_VERSION`, check the
+  `Server` line instead.
 
 ## Turn it on
 

@@ -1,16 +1,15 @@
 import React from "react";
-import { Text } from "ink";
+import { Box, Text } from "ink";
+import type { FileReviewFile } from "@stigmer/client";
+import { CHANGE_WORDS, changeWords, fileDisplayPath } from "../file-review.js";
 import { useRoles } from "../theme.js";
 
 /**
- * Shared presentational atoms for the terminal file-review surfaces — the single
- * source for the `+N −M` line stat, so the decision prompt, the settled record,
- * and the mid-run progress bar can never drift in how they render a file's (or a
- * set's) magnitude. The terminal analogue of `@stigmer/react-sdk`'s `FileReviewAtoms`.
- *
- * The change-kind marker is deliberately NOT here: the terminal renders kind via
- * the pure `kindLetter` helper (in `file-review.ts`), already shared across every
- * surface. (The web kit says a file's kind in words, "New" or "Deleted".)
+ * Shared presentational atoms for the terminal's changed-file surfaces — the
+ * single source for a changed file's row and the `+N −M` line stat, so the
+ * docked list, the record in the thread, and the mid-run progress bar can never
+ * drift in how they render a file. The terminal analogue of
+ * `@stigmer/react-sdk`'s `FileReviewAtoms`.
  */
 
 /**
@@ -34,5 +33,51 @@ export function FileLineStats({
       <Text {...role.success}>+{linesAdded}</Text>
       <Text {...role.danger}> -{linesRemoved}</Text>
     </Text>
+  );
+}
+
+export const VISIBLE_FILES = 5;
+
+export type ChangedFileState = FileReviewFile["state"] | "refused";
+
+export function ChangedFileRow({
+  file,
+  state = file.state,
+  picked,
+  dim = false,
+}: {
+  readonly file: FileReviewFile;
+  readonly state?: ChangedFileState;
+  readonly picked?: boolean;
+  readonly dim?: boolean;
+}) {
+  const role = useRoles();
+  const words = changeWords(file);
+  const undone = state === "undone";
+  const nameStyle = picked ? role.accent : { dimColor: dim || undone };
+  return (
+    <Box>
+      {picked !== undefined && (
+        <Box flexShrink={0}>
+          <Text {...(picked ? role.accent : {})}>{picked ? "▸ " : "  "}</Text>
+        </Box>
+      )}
+      <Text wrap="truncate-start">
+        <Text {...nameStyle} strikethrough={undone}>
+          {fileDisplayPath(file)}
+        </Text>
+        {words !== "" && <Text dimColor>{` ${words}`}</Text>}
+      </Text>
+      <Box flexShrink={0} marginLeft={1} gap={1}>
+        {file.reviewable === "binary" ? (
+          <Text dimColor>{CHANGE_WORDS.binary}</Text>
+        ) : (
+          <FileLineStats linesAdded={file.linesAdded} linesRemoved={file.linesRemoved} />
+        )}
+        {state === "undoing" && <Text dimColor>{CHANGE_WORDS.undoing}</Text>}
+        {undone && <Text dimColor>{CHANGE_WORDS.undone}</Text>}
+        {(state === "undo_failed" || state === "refused") && <Text {...role.danger}>{CHANGE_WORDS.undoFailed}</Text>}
+      </Box>
+    </Box>
   );
 }

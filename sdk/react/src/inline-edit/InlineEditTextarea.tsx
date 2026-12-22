@@ -31,6 +31,14 @@ export interface InlineEditTextareaProps extends InlineEditBaseProps {
    * any other class must come from the host's own Tailwind build.
    */
   readonly collapsedHeight?: string;
+  /**
+   * Open in the editor when it mounts, for a field whose own pencil sits
+   * elsewhere (the agent's overview mounts the editor in place of the read
+   * view it draws). Pair it with `onClose`.
+   */
+  readonly startOpen?: boolean;
+  /** Called when the editor closes: after a save, a confirm with nothing changed, or Cancel. */
+  readonly onClose?: () => void;
 }
 
 /**
@@ -52,6 +60,8 @@ export function InlineEditTextarea({
   validate,
   minRows = 3,
   collapsedHeight,
+  startOpen = false,
+  onClose,
   disabled,
   isSaving,
   error,
@@ -67,6 +77,13 @@ export function InlineEditTextarea({
     startEditing();
   }, [startEditing]);
 
+  // Opened by a pencil outside the field: open once, on mount.
+  const [opened, setOpened] = useState(false);
+  if (startOpen && !opened) {
+    setOpened(true);
+    startEditing();
+  }
+
   // Auto-resize textarea
   useEffect(() => {
     const ta = textareaRef.current;
@@ -78,6 +95,7 @@ export function InlineEditTextarea({
   const handleConfirm = useCallback(async () => {
     if (draft === value) {
       setIsEditing(false);
+      onClose?.();
       return;
     }
     if (validate) {
@@ -88,14 +106,18 @@ export function InlineEditTextarea({
       }
     }
     const ok = await onSave(draft);
-    if (ok) setIsEditing(false);
-  }, [draft, value, validate, onSave]);
+    if (ok) {
+      setIsEditing(false);
+      onClose?.();
+    }
+  }, [draft, value, validate, onSave, setIsEditing, onClose]);
 
   const handleCancel = useCallback(() => {
     setIsEditing(false);
     setDraft(value);
     setLocalError(null);
-  }, [value]);
+    onClose?.();
+  }, [value, setIsEditing, setDraft, onClose]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {

@@ -11,7 +11,8 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
-import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
+import { AgentSchema, type Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
 import { AgentQueryController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
@@ -29,10 +30,7 @@ import { PlatformQueryController } from "@stigmer/apis/ai/stigmer/platform/v1/se
 import { SearchService } from "@stigmer/apis/ai/stigmer/search/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import {
-  AGENT_TEMPLATES,
-  AgentCreationDenied,
-  AgentCreationWizard,
-  CreationPicker,
+  NewAgentPage,
   PageHeader,
   PluginUploader,
   SkillCreationDenied,
@@ -49,7 +47,7 @@ import {
   PageFrame,
 } from "@stigmer/react-sdk/console";
 import { samples, sampleDate } from "@stigmer/react-sdk/test";
-import { useState, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { DATA_ANALYST, DATA_SCIENCE, MY_FIRST_AGENT, VARIANCE_REPORT_SKILL, VARIANCE_REPORTER, varianceRoutine } from "../docs-fixtures.ts";
 import { ACCOUNT, LEDGER_AGENT, nameTakenRefusal, ORGANIZATION } from "../fixtures.ts";
 import type { Drawing } from "./drawing.ts";
@@ -61,8 +59,23 @@ const DAY_MS = 86_400_000;
 /** A Library kind with a list page. */
 export type LibraryKind = "agents" | "skills" | "plugins" | "routines" | "environments" | "files";
 
-/** The state a list is pictured in. */
-export type LibraryListState = "full" | "empty" | "empty-member" | "no-match" | "failed" | "loading";
+/**
+ * The state a list is pictured in. `member`: full, for a member who may not
+ * create; `many`: more agents than a page holds, on page 1 (Next opens page
+ * 2, and `page-two-fails` fails that read); `still-listed`: the delete of the
+ * variance reporter refused because two agents hand work to it.
+ */
+export type LibraryListState =
+  | "full"
+  | "member"
+  | "empty"
+  | "empty-member"
+  | "no-match"
+  | "failed"
+  | "loading"
+  | "many"
+  | "page-two-fails"
+  | "still-listed";
 
 /** The organization's agents: the docs' variance reporter and data analyst, the ledger agent and two more. */
 const AGENTS = [
@@ -176,7 +189,39 @@ interface LibraryData {
   readonly installedPlugin?: Plugin;
   /** The organization's agents, in place of the gallery's five; the list and the Library's count both read them. */
   readonly agents?: readonly Agent[];
+  /** Agents come 20 a page, by the server's token; with `pageTwoFails`, the second page's read fails. */
+  readonly paged?: boolean;
+  readonly pageTwoFails?: boolean;
+  /** Deleting an agent is refused: the agents named here hand work to it. */
+  readonly stillListedBy?: readonly Agent[];
+  /** The server never says whether this person may do anything. */
+  readonly checking?: boolean;
+  /** What reading an agent by its name answers: these agents first (`hidden`: none, as for one the viewer can't see). */
+  readonly readable?: readonly Agent[] | "hidden";
 }
+
+/** A page of the agents list holds this many. */
+const PAGE_SIZE = 20;
+
+/** 24 agents, newest first: the gallery's five and 19 more, so a second page holds four. */
+const MANY_AGENTS: readonly Agent[] = [
+  ...AGENTS,
+  ...Array.from({ length: 19 }, (_, index) =>
+    samples.agent({
+      id: `agt_000000000000000000000001${String(index).padStart(2, "0")}`,
+      name: `Close checklist ${index + 1}`,
+      slug: `close-checklist-${index + 1}`,
+      org: ORG_ID,
+      description: "Walks one entity's month-end close checklist and says what's left.",
+    }),
+  ),
+];
+
+/** The two agents that hand work to the variance reporter, when its delete is refused. */
+const LISTING_AGENTS: readonly Agent[] = [
+  samples.agent({ id: "agt_00000000000000000000000081", name: "Month-end close", slug: "month-end-close", org: ORG_ID, description: "Runs the month-end close and hands the variance report to the reporter." }),
+  samples.agent({ id: "agt_00000000000000000000000082", name: "Board pack", slug: "board-pack", org: ORG_ID, description: "Assembles the board pack from each team's reports." }),
+];
 
 /** The calls the Library's pages make, answered from `data`. */
 function libraryRoutes(data: LibraryData) {
@@ -189,10 +234,43 @@ function libraryRoutes(data: LibraryData) {
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
     router.service(GrantQueryController, {
-      checkMyPermission: (input) => ({ isAuthorized: !data.member || input.relation === "can_create_file" || input.relation === "can_view" }),
+      checkMyPermission: data.checking ? NEVER : (input) => ({ isAuthorized: !data.member || input.relation === "can_create_file" || input.relation === "can_view" }),
     });
     router.service(PlatformQueryController, { getServerInfo: () => ({}) });
-    router.service(AgentQueryController, { list: list(agents) });
+    router.service(AgentQueryController, {
+      list: data.paged
+        ? (input) => {
+            if (input.pageToken === "") return { entries: agents.slice(0, PAGE_SIZE), nextPageToken: "page-2" };
+            if (data.pageTwoFails) down();
+            return { entries: agents.slice(PAGE_SIZE), nextPageToken: "" };
+          }
+        : list(agents),
+      getByReference: (input) => {
+        const readable = data.readable === "hidden" ? [] : [...(data.readable ?? []), ...agents, ...(data.stillListedBy ?? [])];
+        const found = readable.find((agent) => agent.metadata?.slug === input.slug);
+        if (found === undefined) throw new ConnectError(`no agent ${input.slug}`, Code.NotFound);
+        return found;
+      },
+    });
+    if (data.stillListedBy !== undefined) {
+      const listers = data.stillListedBy;
+      router.service(AgentCommandController, {
+        delete: (input) => {
+          const target = agents.find((agent) => agent.metadata?.id === input.value);
+          throw new ConnectError(
+            `agent '${target?.metadata?.slug ?? ""}' is still used by ${listers.map((agent) => `agent '${agent.metadata?.slug ?? ""}'`).join(", ")}; remove it from their subagents first`,
+            Code.FailedPrecondition,
+            undefined,
+            [
+              {
+                desc: ErrorInfoSchema,
+                value: { reason: "STILL_LISTED", domain: "stigmer.ai", metadata: { listed_by: listers.map((agent) => `${ORG_SLUG}/${agent.metadata?.slug ?? ""}`).join(",") } },
+              },
+            ],
+          );
+        },
+      });
+    }
     router.service(SkillQueryController, { list: list(SKILLS) });
     router.service(PluginQueryController, {
       list: list(PLUGINS),
@@ -240,9 +318,13 @@ export function libraryListScene(kind: LibraryKind, state: LibraryListState): Dr
     inOrganization: true,
     routes: libraryRoutes({
       empty: state === "empty" || state === "empty-member",
-      member: state === "empty-member",
+      member: state === "empty-member" || state === "member",
       failed: state === "failed",
       loading: state === "loading",
+      paged: state === "many" || state === "page-two-fails",
+      pageTwoFails: state === "page-two-fails",
+      agents: state === "many" || state === "page-two-fails" ? MANY_AGENTS : undefined,
+      stillListedBy: state === "still-listed" ? LISTING_AGENTS : undefined,
     }),
     uncounted: state === "loading" ? ["list"] : undefined,
     render: () => <ListPage kind={kind} />,
@@ -275,51 +357,55 @@ export function libraryLandingScene(state: "owner" | "member" | "failed"): Drawi
   };
 }
 
-/** New agent: the picker, or the wizard's first step once From scratch is chosen; denied for a member. */
-function AgentNewPage({ member }: { readonly member: boolean }): ReactElement {
-  const [wizard, setWizard] = useState(false);
-  if (member) return <AgentCreationDenied />;
-  return wizard ? (
-    <AgentCreationWizard
-      org={ORG_SLUG}
-      agentHref={({ org, slug }) => `/library/agents/${org}/${slug}`}
-      onComplete={stay}
-      onCancel={() => setWizard(false)}
-    />
-  ) : (
-    <CreationPicker resourceLabel="agent" templates={AGENT_TEMPLATES} onSelect={() => setWizard(true)} showHeading={false} />
-  );
-}
+/** The agent that has the name Ledger reviewer when New agent asks for it: the ledger agent, made three days ago by Ada. */
+const LEDGER_HOLDER = create(AgentSchema, {
+  metadata: LEDGER_AGENT.metadata,
+  spec: LEDGER_AGENT.spec,
+  status: { audit: { specAudit: { createdBy: { id: "ia-ada", displayName: "Ada Lovelace" }, createdAt: timestampFromDate(sampleDate(-3 * DAY_MS)) } } },
+});
 
-/** How the wizard's create is answered: not at all (still creating), refused, or refused because the name is taken. */
-export type AgentCreate = "creating" | "refused" | "taken";
+/**
+ * How New agent's Create is answered: not at all (still creating), refused,
+ * no answer, or refused because the name is taken, by an agent the viewer
+ * can see (`taken`) or one they can't (`taken-hidden`).
+ */
+export type AgentCreate = "creating" | "refused" | "no-answer" | "taken" | "taken-hidden";
 
-/** The console's New agent page, as the Library frames it; with `create`, the wizard's Create agent answered so. */
-export function agentNewScene(member = false, create?: AgentCreate): Drawing {
-  const library = libraryRoutes({ member });
+/** Who opens New agent: someone who may create, a member who may not, or anyone while the server is asked. */
+export type AgentNewViewer = "creator" | "member" | "checking";
+
+/** The console's New agent page, the kit's, as the Library frames it; with `answer`, its Create agent answered so. */
+export function agentNewScene(viewer: AgentNewViewer = "creator", answer?: AgentCreate): Drawing {
+  const library = libraryRoutes({
+    member: viewer === "member",
+    checking: viewer === "checking",
+    readable: answer === "taken-hidden" ? "hidden" : answer === "taken" ? [LEDGER_HOLDER] : undefined,
+  });
   return {
     inOrganization: true,
-    uncounted: create === "creating" ? ["create"] : undefined,
+    uncounted: answer === "creating" ? ["create"] : viewer === "checking" ? ["checkMyPermission"] : undefined,
     routes: (router) => {
       library(router);
       router.service(AgentCommandController, {
-        create: () => {
-          if (create === "creating") return new Promise<never>(() => {});
-          if (create === "taken") throw nameTakenRefusal("Agent", "variance-reporter", "agt_00000000000000000000000001");
-          // The organization stopped letting this person create agents while they filled the wizard in.
+        create: (input) => {
+          if (answer === "creating") return new Promise<never>(() => {});
+          if (answer === "taken" || answer === "taken-hidden") throw nameTakenRefusal("Agent", input.metadata?.slug ?? "", "agt_00000000000000000000000001");
+          if (answer === "no-answer") throw new ConnectError("the agent service did not answer", Code.Unavailable);
+          // The organization stopped letting this person create agents while the page was open.
           throw new ConnectError("unauthorized to create agent in this organization", Code.PermissionDenied);
         },
       });
     },
     render: () => (
       <PageFrame width="wide">
-        <PageHeader
-          className="stg:mb-6"
-          headingLevel={1}
-          title="New agent"
-          description="Start from a blank page, a template, or a file you already have."
+        <NewAgentPage
+          org={ORG_ID}
+          agentHref={({ slug }) => `/library/agents/${ORG_SLUG}/${slug}`}
+          listHref="/library/agents"
+          renderLink={stayLink}
+          onComplete={stay}
+          onCancel={stay}
         />
-        <AgentNewPage member={member} />
       </PageFrame>
     ),
   };

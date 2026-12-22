@@ -61,6 +61,11 @@ func Dial(cfg Config) (*grpc.ClientConn, error) {
 			grpc.WithUnaryInterceptor(unaryAuthInterceptor(fixed)),
 			grpc.WithStreamInterceptor(streamAuthInterceptor(fixed)),
 		)
+	} else {
+		opts = append(opts,
+			grpc.WithUnaryInterceptor(unaryNoCredentialInterceptor),
+			grpc.WithStreamInterceptor(streamNoCredentialInterceptor),
+		)
 	}
 
 	if cfg.KeepaliveParams != nil {

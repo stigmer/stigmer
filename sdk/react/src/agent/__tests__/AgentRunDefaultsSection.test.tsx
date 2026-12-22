@@ -81,7 +81,7 @@ describe("AgentRunDefaultsSection", () => {
     expect(screen.getByText("Sonnet 4.6")).toBeTruthy();
     expect(screen.getByText("Fast")).toBeTruthy();
     expect(screen.getByText("On")).toBeTruthy();
-    expect(screen.getByText("$2 per message")).toBeTruthy();
+    expect(screen.getByText("$2.00 a message")).toBeTruthy();
     expect(screen.getByText("At most 12 per message")).toBeTruthy();
   });
 
@@ -219,7 +219,7 @@ describe("AgentRunDefaultsSection", () => {
 
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.getByText("$2 per message")).toBeTruthy();
+    expect(screen.getByText("$2.00 a message")).toBeTruthy();
   });
 
   it("shows the server's refusal under the section", () => {

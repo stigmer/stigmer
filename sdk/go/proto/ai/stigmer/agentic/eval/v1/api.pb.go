@@ -23,8 +23,9 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Eval is a set of test cases for an agent: an evals/ folder in Claude
-// Code's plugin-eval format, pushed whole and kept with every version.
+// Eval is an agent's test cases: an evals/ folder in Claude Code's
+// plugin-eval format, pushed whole and kept with every version. Every
+// agent keeps one set, reached through it, and deleted with it.
 //
 // Each case is a request a user might type, plus checks such as "the reply
 // mentions the renamed function" or a pass-or-fail rubric for an AI judge.
@@ -37,9 +38,8 @@ type Eval struct {
 	// Resource kind identifier.
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Standard resource metadata including name, id, labels, and tags.
-	// The slug is the one the push named; the name is its display name.
 	Metadata *apiresource.ApiResourceMetadata `protobuf:"bytes,3,opt,name=metadata,proto3" json:"metadata,omitempty"`
-	// The tag the current version holds.
+	// The agent the evals belong to, and the tag the current version holds.
 	Spec *EvalSpec `protobuf:"bytes,4,opt,name=spec,proto3" json:"spec,omitempty"`
 	// What the current version holds, read when it was pushed.
 	Status        *EvalStatus `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`

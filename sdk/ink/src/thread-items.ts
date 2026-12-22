@@ -14,10 +14,10 @@
 //   - a tool group whose calls all returned, unless it is the last item of a
 //     turn still working (the next call joins it);
 //   - a subagent that finished;
-//   - a file review's record, drawn once every file is decided. A set decided
-//     after what follows its turn was written (the person sent the next
-//     message without deciding, which keeps the files) can only be written
-//     below it, so it is marked as an earlier turn's.
+//   - a turn's changed files, once nothing in them is left to undo and no
+//     undo is still being carried out. A set that settles after a later
+//     turn's items were written can only be written below them, so it is
+//     marked as an earlier turn's.
 // The approvals, queued and pending messages at the tail never settle.
 //
 // `<Static>` prints by position, so what it holds may only ever grow at its
@@ -57,7 +57,7 @@ export type ThreadItem = (
   | {
       readonly kind: "file-review-record";
       readonly set: FileReviewSet;
-      /** Written below what followed its turn, so it says it is an earlier turn's. */
+      /** Written below a later turn's items, so it says it is an earlier turn's. */
       readonly earlier?: boolean;
     }
   | { readonly kind: "approval"; readonly toolUse: ToolUse }
@@ -85,7 +85,7 @@ export interface ThreadInput {
   readonly queued?: readonly QueuedMessage[];
   /** Whether the last turn's waiting tool uses are drawn as approval prompts. */
   readonly includeApprovals: boolean;
-  /** Whether each decided file review leaves a record at its turn's tail. */
+  /** Whether each turn's changed files are listed at its tail once nothing is left to undo. */
   readonly includeFileReviewRecords: boolean;
 }
 
@@ -107,10 +107,11 @@ function isConversationTurn(turn: Turn, run: Run | undefined): boolean {
  * One turn's items: the person's message (the run's rule skips a placeholder
  * or a build turn's label), each thinking, each block of each agent message,
  * each note, each run of consecutive tool uses as a group (to-do calls left
- * out), each subagent as a block, each decided file review's record, and,
- * once the turn ended, the line it leaves.
+ * out), each subagent as a block, its changed files once nothing in them is
+ * left to undo (only the newest turn's can be), and, once the turn ended, the
+ * line it leaves.
  */
-export function buildTurnSegment(turn: Turn, run: Run | undefined, includeFileReviewRecords: boolean): ThreadItem[] {
+export function buildTurnSegment(turn: Turn, run: Run | undefined, includeFileReviewRecords: boolean, newest: boolean): ThreadItem[] {
   const seg: ThreadItem[] = [];
   const runId = turn.runId;
   const ended = turn.ended;
@@ -172,12 +173,14 @@ export function buildTurnSegment(turn: Turn, run: Run | undefined, includeFileRe
   if (!ended && last?.kind === "tool-group" && last.settled) seg[seg.length - 1] = { ...last, settled: false };
 
   if (includeFileReviewRecords) {
-    // A record is written once, so it waits for the last decision; while a
-    // set is undecided its surface is the docked prompt. This is the only
-    // trace a shell-made change, which has no edit row, leaves.
+    // While the newest turn's files can be undone, the docked prompt lists
+    // them. An undo being carried out stays live, and an older turn's waits
+    // for its outcome instead, so it never holds a later turn's items live.
+    // This is the only trace a shell-made change, which has no edit row, leaves.
     for (const set of turn.fileReview) {
-      if (set.undecided || set.files.length === 0) continue;
-      seg.push({ kind: "file-review-record", set, key: `${runId}-frr-${set.changeSetId}`, settled: true });
+      const undoing = set.files.some((file) => file.state === "undoing");
+      if (set.files.length === 0 || (newest ? set.undecided : undoing)) continue;
+      seg.push({ kind: "file-review-record", set, key: `${runId}-frr-${set.changeSetId}`, settled: !undoing });
     }
   }
 
@@ -209,9 +212,11 @@ export function buildThreadItems(input: ThreadInput): ThreadItem[] {
   const shown = turns.filter((turn) => isConversationTurn(turn, runsById.get(turn.runId)));
 
   const items: ThreadItem[] = [];
-  for (const turn of shown) items.push(...buildTurnSegment(turn, runsById.get(turn.runId), includeFileReviewRecords));
-
   const lastTurn = shown.at(-1);
+  for (const turn of shown) {
+    items.push(...buildTurnSegment(turn, runsById.get(turn.runId), includeFileReviewRecords, turn === lastTurn));
+  }
+
   if (includeApprovals) {
     for (const ask of lastTurn?.asks ?? []) {
       items.push({ kind: "approval", toolUse: ask, key: `approval-${ask.id}`, settled: false });
@@ -239,10 +244,16 @@ export function settledPrefixLength(items: readonly { readonly settled: boolean 
   return firstOpen === -1 ? items.length : firstOpen;
 }
 
+function isOfLaterTurn(item: ThreadItem, runId: string): boolean {
+  if (item.kind === "note") return false;
+  if (item.kind === "file-review-record") return item.set.runId !== runId;
+  return item.key !== `${runId}-end`;
+}
+
 /**
  * The history after this frame: what was written, then each settled item not
- * written yet, by key, a file review's record that comes before something
- * already written marked as an earlier turn's. Returns `written` itself when
+ * written yet, by key, a turn's changed files that come before a later turn's
+ * item already written marked as an earlier turn's. Returns `written` itself when
  * nothing is new, so the history Ink holds is unchanged.
  */
 export function appendOnce(written: readonly ThreadItem[], settled: readonly ThreadItem[]): readonly ThreadItem[] {
@@ -250,7 +261,9 @@ export function appendOnce(written: readonly ThreadItem[], settled: readonly Thr
   const fresh: ThreadItem[] = [];
   settled.forEach((item, index) => {
     if (keys.has(item.key)) return;
-    const late = item.kind === "file-review-record" && settled.slice(index + 1).some((after) => keys.has(after.key));
+    const late =
+      item.kind === "file-review-record" &&
+      settled.slice(index + 1).some((after) => keys.has(after.key) && isOfLaterTurn(after, item.set.runId));
     fresh.push(late ? { ...item, earlier: true } : item);
   });
   return fresh.length === 0 ? written : [...written, ...fresh];

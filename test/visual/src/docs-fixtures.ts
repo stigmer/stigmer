@@ -628,11 +628,16 @@ export const LEDGER: Plugin = create(PluginSchema, {
   status: { audit: madeBy(30) },
 });
 
-/** The Agent's eval the evals page pushes, which its forms offer beside the Agent's plugin. */
+/**
+ * The Agent's own evals the evals page pushes, which its forms offer beside
+ * the Agent's plugin, named and linked as the server makes them: the display
+ * name "Evals", the slug from the Agent's id, and `spec.agent_id`.
+ */
 export const VARIANCE_REPORTER_EVALS: Eval = create(EvalSchema, {
   apiVersion: "agentic.stigmer.ai/v1",
   kind: "Eval",
-  metadata: { id: "evl_00000000000000000000000093", name: EVALS_EXAMPLE.eval, slug: EVALS_EXAMPLE.eval, org: ORG_ID },
+  metadata: { id: "evs_00000000000000000000000093", name: "Evals", slug: "agt-00000000000000000000000051", org: ORG_ID },
+  spec: { agentId: VARIANCE_REPORTER.metadata?.id ?? "" },
   status: { audit: madeBy(2) },
 });
 

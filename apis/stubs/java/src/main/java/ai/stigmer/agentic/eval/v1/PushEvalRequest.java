@@ -7,16 +7,20 @@ package ai.stigmer.agentic.eval.v1;
 
 /**
  * <pre>
- * PushEvalRequest stores an evals/ folder as an eval's new version.
- * Creates the eval if no eval of the organization has the slug, or adds a
- * version to the one that has it; pushing the folder the eval already holds
- * changes nothing.
+ * PushEvalRequest stores an evals/ folder as an agent's evals, replacing
+ * every case they held: a new version. It makes the agent's evals when it
+ * has none yet; pushing the folder its evals already hold changes nothing.
  *
  * The folder travels as a ZIP archive, one of two ways (exactly one must
  * be set):
  * - artifact: inline ZIP bytes, bounded by the gRPC message-size cap (10MB).
  * - artifact_upload_ref: a reference to bytes staged via
  * createArtifactUploadUrl() + HTTP PUT, for archives above the cap.
+ *
+ * A push names the version it was prepared against (replaces), so a case
+ * someone added after that version is never overwritten unseen: a push
+ * whose replaces is not the current version is refused, naming the
+ * current one, unless it says force.
  * </pre>
  *
  * Protobuf type {@code ai.stigmer.agentic.eval.v1.PushEvalRequest}
@@ -41,14 +45,11 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private PushEvalRequest() {
-    org_ = "";
-    slug_ = "";
-    name_ = "";
     artifact_ = com.google.protobuf.ByteString.EMPTY;
     artifactUploadRef_ = "";
-    visibility_ = 0;
     message_ = "";
     tag_ = "";
+    replaces_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -69,155 +70,43 @@ private static final long serialVersionUID = 0L;
             ai.stigmer.agentic.eval.v1.PushEvalRequest.class, ai.stigmer.agentic.eval.v1.PushEvalRequest.Builder.class);
   }
 
-  public static final int ORG_FIELD_NUMBER = 1;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object org_ = "";
+  private int bitField0_;
+  public static final int AGENT_FIELD_NUMBER = 9;
+  private ai.stigmer.commons.apiresource.ApiResourceReference agent_;
   /**
    * <pre>
-   * Organization the eval belongs to.
+   * The agent whose evals these are, by id or by organization and slug.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return Whether the agent field is set.
    */
   @java.lang.Override
-  public java.lang.String getOrg() {
-    java.lang.Object ref = org_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      org_ = s;
-      return s;
-    }
+  public boolean hasAgent() {
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <pre>
-   * Organization the eval belongs to.
+   * The agent whose evals these are, by id or by organization and slug.
    * </pre>
    *
-   * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for org.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+   * @return The agent.
    */
   @java.lang.Override
-  public com.google.protobuf.ByteString
-      getOrgBytes() {
-    java.lang.Object ref = org_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      org_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int SLUG_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object slug_ = "";
-  /**
-   * <pre>
-   * The eval's slug, unique within the organization: the eval this push
-   * creates or adds a version to.
-   *
-   * A slug an eval of the organization was renamed away from in the last 30
-   * days is refused with SLUG_RENAMED: push to its new slug.
-   * </pre>
-   *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The slug.
-   */
-  @java.lang.Override
-  public java.lang.String getSlug() {
-    java.lang.Object ref = slug_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      slug_ = s;
-      return s;
-    }
+  public ai.stigmer.commons.apiresource.ApiResourceReference getAgent() {
+    return agent_ == null ? ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : agent_;
   }
   /**
    * <pre>
-   * The eval's slug, unique within the organization: the eval this push
-   * creates or adds a version to.
-   *
-   * A slug an eval of the organization was renamed away from in the last 30
-   * days is refused with SLUG_RENAMED: push to its new slug.
+   * The agent whose evals these are, by id or by organization and slug.
    * </pre>
    *
-   * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for slug.
+   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
-  public com.google.protobuf.ByteString
-      getSlugBytes() {
-    java.lang.Object ref = slug_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      slug_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int NAME_FIELD_NUMBER = 3;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object name_ = "";
-  /**
-   * <pre>
-   * The eval's display name. Empty keeps the stored one, or is the slug when
-   * the push creates the eval.
-   * </pre>
-   *
-   * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The name.
-   */
-  @java.lang.Override
-  public java.lang.String getName() {
-    java.lang.Object ref = name_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      name_ = s;
-      return s;
-    }
-  }
-  /**
-   * <pre>
-   * The eval's display name. Empty keeps the stored one, or is the slug when
-   * the push creates the eval.
-   * </pre>
-   *
-   * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for name.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getNameBytes() {
-    java.lang.Object ref = name_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      name_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
+  public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getAgentOrBuilder() {
+    return agent_ == null ? ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : agent_;
   }
 
   public static final int ARTIFACT_FIELD_NUMBER = 4;
@@ -289,36 +178,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int VISIBILITY_FIELD_NUMBER = 6;
-  private int visibility_ = 0;
-  /**
-   * <pre>
-   * Visibility for the eval: the whole organization or its owner alone.
-   * Unspecified keeps the stored level, or is the organization when the push
-   * creates the eval.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-   * @return The enum numeric value on the wire for visibility.
-   */
-  @java.lang.Override public int getVisibilityValue() {
-    return visibility_;
-  }
-  /**
-   * <pre>
-   * Visibility for the eval: the whole organization or its owner alone.
-   * Unspecified keeps the stored level, or is the organization when the push
-   * creates the eval.
-   * </pre>
-   *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-   * @return The visibility.
-   */
-  @java.lang.Override public ai.stigmer.commons.apiresource.ApiResourceVisibility getVisibility() {
-    ai.stigmer.commons.apiresource.ApiResourceVisibility result = ai.stigmer.commons.apiresource.ApiResourceVisibility.forNumber(visibility_);
-    return result == null ? ai.stigmer.commons.apiresource.ApiResourceVisibility.UNRECOGNIZED : result;
-  }
-
   public static final int MESSAGE_FIELD_NUMBER = 7;
   @SuppressWarnings("serial")
   private volatile java.lang.Object message_ = "";
@@ -376,7 +235,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Optional tag to move to this version, such as "stable". A push with a
-   * tag onto the folder the eval already holds moves the tag and adds no
+   * tag onto the folder the evals already hold moves the tag and adds no
    * version. "latest" is refused: it always names the current version.
    * </pre>
    *
@@ -399,7 +258,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Optional tag to move to this version, such as "stable". A push with a
-   * tag onto the folder the eval already holds moves the tag and adds no
+   * tag onto the folder the evals already hold moves the tag and adds no
    * version. "latest" is refused: it always names the current version.
    * </pre>
    *
@@ -421,6 +280,74 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int REPLACES_FIELD_NUMBER = 10;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object replaces_ = "";
+  /**
+   * <pre>
+   * The digest of the version this push was prepared against, as
+   * status.digest gave it; empty when the agent had no evals. A push whose
+   * replaces is not the current version is refused with
+   * FAILED_PRECONDITION naming the current one, unless force is set.
+   * </pre>
+   *
+   * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+   * @return The replaces.
+   */
+  @java.lang.Override
+  public java.lang.String getReplaces() {
+    java.lang.Object ref = replaces_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      replaces_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * The digest of the version this push was prepared against, as
+   * status.digest gave it; empty when the agent had no evals. A push whose
+   * replaces is not the current version is refused with
+   * FAILED_PRECONDITION naming the current one, unless force is set.
+   * </pre>
+   *
+   * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for replaces.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getReplacesBytes() {
+    java.lang.Object ref = replaces_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      replaces_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int FORCE_FIELD_NUMBER = 11;
+  private boolean force_ = false;
+  /**
+   * <pre>
+   * Push over whatever version is current, ignoring replaces.
+   * </pre>
+   *
+   * <code>bool force = 11 [json_name = "force"];</code>
+   * @return The force.
+   */
+  @java.lang.Override
+  public boolean getForce() {
+    return force_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -435,29 +362,26 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(org_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 1, org_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(slug_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 2, slug_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 3, name_);
-    }
     if (!artifact_.isEmpty()) {
       output.writeBytes(4, artifact_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(artifactUploadRef_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 5, artifactUploadRef_);
     }
-    if (visibility_ != ai.stigmer.commons.apiresource.ApiResourceVisibility.api_resource_visibility_unspecified.getNumber()) {
-      output.writeEnum(6, visibility_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(message_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, message_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(tag_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, tag_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(9, getAgent());
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(replaces_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 10, replaces_);
+    }
+    if (force_ != false) {
+      output.writeBool(11, force_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -468,15 +392,6 @@ private static final long serialVersionUID = 0L;
     if (size != -1) return size;
 
     size = 0;
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(org_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(1, org_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(slug_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, slug_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(3, name_);
-    }
     if (!artifact_.isEmpty()) {
       size += com.google.protobuf.CodedOutputStream
         .computeBytesSize(4, artifact_);
@@ -484,15 +399,22 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(artifactUploadRef_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(5, artifactUploadRef_);
     }
-    if (visibility_ != ai.stigmer.commons.apiresource.ApiResourceVisibility.api_resource_visibility_unspecified.getNumber()) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeEnumSize(6, visibility_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(message_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, message_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(tag_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, tag_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(9, getAgent());
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(replaces_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(10, replaces_);
+    }
+    if (force_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(11, force_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -509,21 +431,23 @@ private static final long serialVersionUID = 0L;
     }
     ai.stigmer.agentic.eval.v1.PushEvalRequest other = (ai.stigmer.agentic.eval.v1.PushEvalRequest) obj;
 
-    if (!getOrg()
-        .equals(other.getOrg())) return false;
-    if (!getSlug()
-        .equals(other.getSlug())) return false;
-    if (!getName()
-        .equals(other.getName())) return false;
+    if (hasAgent() != other.hasAgent()) return false;
+    if (hasAgent()) {
+      if (!getAgent()
+          .equals(other.getAgent())) return false;
+    }
     if (!getArtifact()
         .equals(other.getArtifact())) return false;
     if (!getArtifactUploadRef()
         .equals(other.getArtifactUploadRef())) return false;
-    if (visibility_ != other.visibility_) return false;
     if (!getMessage()
         .equals(other.getMessage())) return false;
     if (!getTag()
         .equals(other.getTag())) return false;
+    if (!getReplaces()
+        .equals(other.getReplaces())) return false;
+    if (getForce()
+        != other.getForce()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -535,22 +459,23 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    hash = (37 * hash) + ORG_FIELD_NUMBER;
-    hash = (53 * hash) + getOrg().hashCode();
-    hash = (37 * hash) + SLUG_FIELD_NUMBER;
-    hash = (53 * hash) + getSlug().hashCode();
-    hash = (37 * hash) + NAME_FIELD_NUMBER;
-    hash = (53 * hash) + getName().hashCode();
+    if (hasAgent()) {
+      hash = (37 * hash) + AGENT_FIELD_NUMBER;
+      hash = (53 * hash) + getAgent().hashCode();
+    }
     hash = (37 * hash) + ARTIFACT_FIELD_NUMBER;
     hash = (53 * hash) + getArtifact().hashCode();
     hash = (37 * hash) + ARTIFACT_UPLOAD_REF_FIELD_NUMBER;
     hash = (53 * hash) + getArtifactUploadRef().hashCode();
-    hash = (37 * hash) + VISIBILITY_FIELD_NUMBER;
-    hash = (53 * hash) + visibility_;
     hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
     hash = (53 * hash) + getMessage().hashCode();
     hash = (37 * hash) + TAG_FIELD_NUMBER;
     hash = (53 * hash) + getTag().hashCode();
+    hash = (37 * hash) + REPLACES_FIELD_NUMBER;
+    hash = (53 * hash) + getReplaces().hashCode();
+    hash = (37 * hash) + FORCE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getForce());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -650,16 +575,20 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * PushEvalRequest stores an evals/ folder as an eval's new version.
-   * Creates the eval if no eval of the organization has the slug, or adds a
-   * version to the one that has it; pushing the folder the eval already holds
-   * changes nothing.
+   * PushEvalRequest stores an evals/ folder as an agent's evals, replacing
+   * every case they held: a new version. It makes the agent's evals when it
+   * has none yet; pushing the folder its evals already hold changes nothing.
    *
    * The folder travels as a ZIP archive, one of two ways (exactly one must
    * be set):
    * - artifact: inline ZIP bytes, bounded by the gRPC message-size cap (10MB).
    * - artifact_upload_ref: a reference to bytes staged via
    * createArtifactUploadUrl() + HTTP PUT, for archives above the cap.
+   *
+   * A push names the version it was prepared against (replaces), so a case
+   * someone added after that version is never overwritten unseen: a push
+   * whose replaces is not the current version is refused, naming the
+   * current one, unless it says force.
    * </pre>
    *
    * Protobuf type {@code ai.stigmer.agentic.eval.v1.PushEvalRequest}
@@ -683,26 +612,35 @@ private static final long serialVersionUID = 0L;
 
     // Construct using ai.stigmer.agentic.eval.v1.PushEvalRequest.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetAgentFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      org_ = "";
-      slug_ = "";
-      name_ = "";
+      agent_ = null;
+      if (agentBuilder_ != null) {
+        agentBuilder_.dispose();
+        agentBuilder_ = null;
+      }
       artifact_ = com.google.protobuf.ByteString.EMPTY;
       artifactUploadRef_ = "";
-      visibility_ = 0;
       message_ = "";
       tag_ = "";
+      replaces_ = "";
+      force_ = false;
       return this;
     }
 
@@ -736,30 +674,32 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(ai.stigmer.agentic.eval.v1.PushEvalRequest result) {
       int from_bitField0_ = bitField0_;
+      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.org_ = org_;
+        result.agent_ = agentBuilder_ == null
+            ? agent_
+            : agentBuilder_.build();
+        to_bitField0_ |= 0x00000001;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.slug_ = slug_;
-      }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.name_ = name_;
-      }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.artifact_ = artifact_;
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.artifactUploadRef_ = artifactUploadRef_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
-        result.visibility_ = visibility_;
-      }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.message_ = message_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.tag_ = tag_;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.replaces_ = replaces_;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.force_ = force_;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -774,41 +714,34 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(ai.stigmer.agentic.eval.v1.PushEvalRequest other) {
       if (other == ai.stigmer.agentic.eval.v1.PushEvalRequest.getDefaultInstance()) return this;
-      if (!other.getOrg().isEmpty()) {
-        org_ = other.org_;
-        bitField0_ |= 0x00000001;
-        onChanged();
-      }
-      if (!other.getSlug().isEmpty()) {
-        slug_ = other.slug_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
-      if (!other.getName().isEmpty()) {
-        name_ = other.name_;
-        bitField0_ |= 0x00000004;
-        onChanged();
+      if (other.hasAgent()) {
+        mergeAgent(other.getAgent());
       }
       if (!other.getArtifact().isEmpty()) {
         setArtifact(other.getArtifact());
       }
       if (!other.getArtifactUploadRef().isEmpty()) {
         artifactUploadRef_ = other.artifactUploadRef_;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000004;
         onChanged();
-      }
-      if (other.visibility_ != 0) {
-        setVisibilityValue(other.getVisibilityValue());
       }
       if (!other.getMessage().isEmpty()) {
         message_ = other.message_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (!other.getTag().isEmpty()) {
         tag_ = other.tag_;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000010;
         onChanged();
+      }
+      if (!other.getReplaces().isEmpty()) {
+        replaces_ = other.replaces_;
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      if (other.getForce() != false) {
+        setForce(other.getForce());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -836,46 +769,43 @@ private static final long serialVersionUID = 0L;
             case 0:
               done = true;
               break;
-            case 10: {
-              org_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000001;
-              break;
-            } // case 10
-            case 18: {
-              slug_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 18
-            case 26: {
-              name_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 26
             case 34: {
               artifact_ = input.readBytes();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000002;
               break;
             } // case 34
             case 42: {
               artifactUploadRef_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000004;
               break;
             } // case 42
-            case 48: {
-              visibility_ = input.readEnum();
-              bitField0_ |= 0x00000020;
-              break;
-            } // case 48
             case 58: {
               message_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000008;
               break;
             } // case 58
             case 66: {
               tag_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000010;
               break;
             } // case 66
+            case 74: {
+              input.readMessage(
+                  internalGetAgentFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000001;
+              break;
+            } // case 74
+            case 82: {
+              replaces_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 82
+            case 88: {
+              force_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 88
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -893,305 +823,161 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
-    private java.lang.Object org_ = "";
+    private ai.stigmer.commons.apiresource.ApiResourceReference agent_;
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> agentBuilder_;
     /**
      * <pre>
-     * Organization the eval belongs to.
+     * The agent whose evals these are, by id or by organization and slug.
      * </pre>
      *
-     * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-     * @return The org.
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+     * @return Whether the agent field is set.
      */
-    public java.lang.String getOrg() {
-      java.lang.Object ref = org_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        org_ = s;
-        return s;
+    public boolean hasAgent() {
+      return ((bitField0_ & 0x00000001) != 0);
+    }
+    /**
+     * <pre>
+     * The agent whose evals these are, by id or by organization and slug.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+     * @return The agent.
+     */
+    public ai.stigmer.commons.apiresource.ApiResourceReference getAgent() {
+      if (agentBuilder_ == null) {
+        return agent_ == null ? ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : agent_;
       } else {
-        return (java.lang.String) ref;
+        return agentBuilder_.getMessage();
       }
     }
     /**
      * <pre>
-     * Organization the eval belongs to.
+     * The agent whose evals these are, by id or by organization and slug.
      * </pre>
      *
-     * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for org.
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
      */
-    public com.google.protobuf.ByteString
-        getOrgBytes() {
-      java.lang.Object ref = org_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        org_ = b;
-        return b;
+    public Builder setAgent(ai.stigmer.commons.apiresource.ApiResourceReference value) {
+      if (agentBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        agent_ = value;
       } else {
-        return (com.google.protobuf.ByteString) ref;
+        agentBuilder_.setMessage(value);
       }
-    }
-    /**
-     * <pre>
-     * Organization the eval belongs to.
-     * </pre>
-     *
-     * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-     * @param value The org to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOrg(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      org_ = value;
       bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Organization the eval belongs to.
+     * The agent whose evals these are, by id or by organization and slug.
      * </pre>
      *
-     * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
      */
-    public Builder clearOrg() {
-      org_ = getDefaultInstance().getOrg();
+    public Builder setAgent(
+        ai.stigmer.commons.apiresource.ApiResourceReference.Builder builderForValue) {
+      if (agentBuilder_ == null) {
+        agent_ = builderForValue.build();
+      } else {
+        agentBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The agent whose evals these are, by id or by organization and slug.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder mergeAgent(ai.stigmer.commons.apiresource.ApiResourceReference value) {
+      if (agentBuilder_ == null) {
+        if (((bitField0_ & 0x00000001) != 0) &&
+          agent_ != null &&
+          agent_ != ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance()) {
+          getAgentBuilder().mergeFrom(value);
+        } else {
+          agent_ = value;
+        }
+      } else {
+        agentBuilder_.mergeFrom(value);
+      }
+      if (agent_ != null) {
+        bitField0_ |= 0x00000001;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The agent whose evals these are, by id or by organization and slug.
+     * </pre>
+     *
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder clearAgent() {
       bitField0_ = (bitField0_ & ~0x00000001);
+      agent_ = null;
+      if (agentBuilder_ != null) {
+        agentBuilder_.dispose();
+        agentBuilder_ = null;
+      }
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Organization the eval belongs to.
+     * The agent whose evals these are, by id or by organization and slug.
      * </pre>
      *
-     * <code>string org = 1 [json_name = "org", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for org to set.
-     * @return This builder for chaining.
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
      */
-    public Builder setOrgBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      org_ = value;
+    public ai.stigmer.commons.apiresource.ApiResourceReference.Builder getAgentBuilder() {
       bitField0_ |= 0x00000001;
       onChanged();
-      return this;
+      return internalGetAgentFieldBuilder().getBuilder();
     }
-
-    private java.lang.Object slug_ = "";
     /**
      * <pre>
-     * The eval's slug, unique within the organization: the eval this push
-     * creates or adds a version to.
-     *
-     * A slug an eval of the organization was renamed away from in the last 30
-     * days is refused with SLUG_RENAMED: push to its new slug.
+     * The agent whose evals these are, by id or by organization and slug.
      * </pre>
      *
-     * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-     * @return The slug.
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
      */
-    public java.lang.String getSlug() {
-      java.lang.Object ref = slug_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        slug_ = s;
-        return s;
+    public ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getAgentOrBuilder() {
+      if (agentBuilder_ != null) {
+        return agentBuilder_.getMessageOrBuilder();
       } else {
-        return (java.lang.String) ref;
+        return agent_ == null ?
+            ai.stigmer.commons.apiresource.ApiResourceReference.getDefaultInstance() : agent_;
       }
     }
     /**
      * <pre>
-     * The eval's slug, unique within the organization: the eval this push
-     * creates or adds a version to.
-     *
-     * A slug an eval of the organization was renamed away from in the last 30
-     * days is refused with SLUG_RENAMED: push to its new slug.
+     * The agent whose evals these are, by id or by organization and slug.
      * </pre>
      *
-     * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for slug.
+     * <code>.ai.stigmer.commons.apiresource.ApiResourceReference agent = 9 [json_name = "agent", (.buf.validate.field) = { ... }</code>
      */
-    public com.google.protobuf.ByteString
-        getSlugBytes() {
-      java.lang.Object ref = slug_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        slug_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
+    private com.google.protobuf.SingleFieldBuilder<
+        ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder> 
+        internalGetAgentFieldBuilder() {
+      if (agentBuilder_ == null) {
+        agentBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            ai.stigmer.commons.apiresource.ApiResourceReference, ai.stigmer.commons.apiresource.ApiResourceReference.Builder, ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder>(
+                getAgent(),
+                getParentForChildren(),
+                isClean());
+        agent_ = null;
       }
-    }
-    /**
-     * <pre>
-     * The eval's slug, unique within the organization: the eval this push
-     * creates or adds a version to.
-     *
-     * A slug an eval of the organization was renamed away from in the last 30
-     * days is refused with SLUG_RENAMED: push to its new slug.
-     * </pre>
-     *
-     * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-     * @param value The slug to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSlug(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      slug_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval's slug, unique within the organization: the eval this push
-     * creates or adds a version to.
-     *
-     * A slug an eval of the organization was renamed away from in the last 30
-     * days is refused with SLUG_RENAMED: push to its new slug.
-     * </pre>
-     *
-     * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSlug() {
-      slug_ = getDefaultInstance().getSlug();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval's slug, unique within the organization: the eval this push
-     * creates or adds a version to.
-     *
-     * A slug an eval of the organization was renamed away from in the last 30
-     * days is refused with SLUG_RENAMED: push to its new slug.
-     * </pre>
-     *
-     * <code>string slug = 2 [json_name = "slug", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for slug to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSlugBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      slug_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object name_ = "";
-    /**
-     * <pre>
-     * The eval's display name. Empty keeps the stored one, or is the slug when
-     * the push creates the eval.
-     * </pre>
-     *
-     * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @return The name.
-     */
-    public java.lang.String getName() {
-      java.lang.Object ref = name_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        name_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <pre>
-     * The eval's display name. Empty keeps the stored one, or is the slug when
-     * the push creates the eval.
-     * </pre>
-     *
-     * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for name.
-     */
-    public com.google.protobuf.ByteString
-        getNameBytes() {
-      java.lang.Object ref = name_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        name_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <pre>
-     * The eval's display name. Empty keeps the stored one, or is the slug when
-     * the push creates the eval.
-     * </pre>
-     *
-     * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @param value The name to set.
-     * @return This builder for chaining.
-     */
-    public Builder setName(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      name_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval's display name. Empty keeps the stored one, or is the slug when
-     * the push creates the eval.
-     * </pre>
-     *
-     * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearName() {
-      name_ = getDefaultInstance().getName();
-      bitField0_ = (bitField0_ & ~0x00000004);
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The eval's display name. Empty keeps the stored one, or is the slug when
-     * the push creates the eval.
-     * </pre>
-     *
-     * <code>string name = 3 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for name to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNameBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      name_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
+      return agentBuilder_;
     }
 
     private com.google.protobuf.ByteString artifact_ = com.google.protobuf.ByteString.EMPTY;
@@ -1225,7 +1011,7 @@ private static final long serialVersionUID = 0L;
     public Builder setArtifact(com.google.protobuf.ByteString value) {
       if (value == null) { throw new NullPointerException(); }
       artifact_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -1241,7 +1027,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearArtifact() {
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000002);
       artifact_ = getDefaultInstance().getArtifact();
       onChanged();
       return this;
@@ -1308,7 +1094,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       artifactUploadRef_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1324,7 +1110,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearArtifactUploadRef() {
       artifactUploadRef_ = getDefaultInstance().getArtifactUploadRef();
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1344,89 +1130,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       artifactUploadRef_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-
-    private int visibility_ = 0;
-    /**
-     * <pre>
-     * Visibility for the eval: the whole organization or its owner alone.
-     * Unspecified keeps the stored level, or is the organization when the push
-     * creates the eval.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-     * @return The enum numeric value on the wire for visibility.
-     */
-    @java.lang.Override public int getVisibilityValue() {
-      return visibility_;
-    }
-    /**
-     * <pre>
-     * Visibility for the eval: the whole organization or its owner alone.
-     * Unspecified keeps the stored level, or is the organization when the push
-     * creates the eval.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-     * @param value The enum numeric value on the wire for visibility to set.
-     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
-     * @return This builder for chaining.
-     */
-    public Builder setVisibilityValue(int value) {
-      visibility_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * Visibility for the eval: the whole organization or its owner alone.
-     * Unspecified keeps the stored level, or is the organization when the push
-     * creates the eval.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-     * @return The visibility.
-     */
-    @java.lang.Override
-    public ai.stigmer.commons.apiresource.ApiResourceVisibility getVisibility() {
-      ai.stigmer.commons.apiresource.ApiResourceVisibility result = ai.stigmer.commons.apiresource.ApiResourceVisibility.forNumber(visibility_);
-      return result == null ? ai.stigmer.commons.apiresource.ApiResourceVisibility.UNRECOGNIZED : result;
-    }
-    /**
-     * <pre>
-     * Visibility for the eval: the whole organization or its owner alone.
-     * Unspecified keeps the stored level, or is the organization when the push
-     * creates the eval.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-     * @param value The visibility to set.
-     * @return This builder for chaining.
-     */
-    public Builder setVisibility(ai.stigmer.commons.apiresource.ApiResourceVisibility value) {
-      if (value == null) { throw new NullPointerException(); }
-      bitField0_ |= 0x00000020;
-      visibility_ = value.getNumber();
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * Visibility for the eval: the whole organization or its owner alone.
-     * Unspecified keeps the stored level, or is the organization when the push
-     * creates the eval.
-     * </pre>
-     *
-     * <code>.ai.stigmer.commons.apiresource.ApiResourceVisibility visibility = 6 [json_name = "visibility", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearVisibility() {
-      bitField0_ = (bitField0_ & ~0x00000020);
-      visibility_ = 0;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1492,7 +1196,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       message_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1508,7 +1212,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearMessage() {
       message_ = getDefaultInstance().getMessage();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -1528,7 +1232,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       message_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1537,7 +1241,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Optional tag to move to this version, such as "stable". A push with a
-     * tag onto the folder the eval already holds moves the tag and adds no
+     * tag onto the folder the evals already hold moves the tag and adds no
      * version. "latest" is refused: it always names the current version.
      * </pre>
      *
@@ -1559,7 +1263,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Optional tag to move to this version, such as "stable". A push with a
-     * tag onto the folder the eval already holds moves the tag and adds no
+     * tag onto the folder the evals already hold moves the tag and adds no
      * version. "latest" is refused: it always names the current version.
      * </pre>
      *
@@ -1582,7 +1286,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Optional tag to move to this version, such as "stable". A push with a
-     * tag onto the folder the eval already holds moves the tag and adds no
+     * tag onto the folder the evals already hold moves the tag and adds no
      * version. "latest" is refused: it always names the current version.
      * </pre>
      *
@@ -1594,14 +1298,14 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       tag_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
      * <pre>
      * Optional tag to move to this version, such as "stable". A push with a
-     * tag onto the folder the eval already holds moves the tag and adds no
+     * tag onto the folder the evals already hold moves the tag and adds no
      * version. "latest" is refused: it always names the current version.
      * </pre>
      *
@@ -1610,14 +1314,14 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearTag() {
       tag_ = getDefaultInstance().getTag();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
     /**
      * <pre>
      * Optional tag to move to this version, such as "stable". A push with a
-     * tag onto the folder the eval already holds moves the tag and adds no
+     * tag onto the folder the evals already hold moves the tag and adds no
      * version. "latest" is refused: it always names the current version.
      * </pre>
      *
@@ -1630,7 +1334,158 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       tag_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object replaces_ = "";
+    /**
+     * <pre>
+     * The digest of the version this push was prepared against, as
+     * status.digest gave it; empty when the agent had no evals. A push whose
+     * replaces is not the current version is refused with
+     * FAILED_PRECONDITION naming the current one, unless force is set.
+     * </pre>
+     *
+     * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+     * @return The replaces.
+     */
+    public java.lang.String getReplaces() {
+      java.lang.Object ref = replaces_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        replaces_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * The digest of the version this push was prepared against, as
+     * status.digest gave it; empty when the agent had no evals. A push whose
+     * replaces is not the current version is refused with
+     * FAILED_PRECONDITION naming the current one, unless force is set.
+     * </pre>
+     *
+     * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for replaces.
+     */
+    public com.google.protobuf.ByteString
+        getReplacesBytes() {
+      java.lang.Object ref = replaces_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        replaces_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * The digest of the version this push was prepared against, as
+     * status.digest gave it; empty when the agent had no evals. A push whose
+     * replaces is not the current version is refused with
+     * FAILED_PRECONDITION naming the current one, unless force is set.
+     * </pre>
+     *
+     * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+     * @param value The replaces to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReplaces(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      replaces_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The digest of the version this push was prepared against, as
+     * status.digest gave it; empty when the agent had no evals. A push whose
+     * replaces is not the current version is refused with
+     * FAILED_PRECONDITION naming the current one, unless force is set.
+     * </pre>
+     *
+     * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReplaces() {
+      replaces_ = getDefaultInstance().getReplaces();
+      bitField0_ = (bitField0_ & ~0x00000020);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The digest of the version this push was prepared against, as
+     * status.digest gave it; empty when the agent had no evals. A push whose
+     * replaces is not the current version is refused with
+     * FAILED_PRECONDITION naming the current one, unless force is set.
+     * </pre>
+     *
+     * <code>string replaces = 10 [json_name = "replaces", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for replaces to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReplacesBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      replaces_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private boolean force_ ;
+    /**
+     * <pre>
+     * Push over whatever version is current, ignoring replaces.
+     * </pre>
+     *
+     * <code>bool force = 11 [json_name = "force"];</code>
+     * @return The force.
+     */
+    @java.lang.Override
+    public boolean getForce() {
+      return force_;
+    }
+    /**
+     * <pre>
+     * Push over whatever version is current, ignoring replaces.
+     * </pre>
+     *
+     * <code>bool force = 11 [json_name = "force"];</code>
+     * @param value The force to set.
+     * @return This builder for chaining.
+     */
+    public Builder setForce(boolean value) {
+
+      force_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Push over whatever version is current, ignoring replaces.
+     * </pre>
+     *
+     * <code>bool force = 11 [json_name = "force"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearForce() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      force_ = false;
       onChanged();
       return this;
     }

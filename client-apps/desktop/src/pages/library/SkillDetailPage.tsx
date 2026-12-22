@@ -9,6 +9,7 @@ import {
   useBreadcrumbOverride,
   type DetailAction,
 } from "@stigmer/react-sdk";
+import { renderJourneyLink } from "../../journey/journey-links";
 
 export default function SkillDetailPage() {
   const { org, slug } = useParams<{ org: string; slug: string }>();
@@ -97,6 +98,8 @@ export default function SkillDetailPage() {
   return (
     <>
       <SkillDetailView headingLevel={1}
+        listHref="/library/skills"
+        renderLink={renderJourneyLink}
         org={org}
         slug={slug}
         editable

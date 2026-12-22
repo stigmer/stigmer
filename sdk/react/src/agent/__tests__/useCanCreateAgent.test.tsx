@@ -7,10 +7,11 @@
  *     still loading;
  *   - the answer is the server's for that organization;
  *   - a refused viewer gets AgentCreationWizard's denied state, naming the
- *     setting an admin turns on, instead of a form whose create would fail;
- *   - while the answer is pending the wizard shows neither the form nor the
- *     refusal;
- *   - someone the server lets create an agent gets the wizard itself.
+ *     two ways an admin can help and the way back, instead of a form whose
+ *     create would fail;
+ *   - while the answer is pending New agent draws its outline, neither the
+ *     form nor the refusal;
+ *   - someone the server lets create an agent gets the form itself.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -20,10 +21,10 @@ import { FetchCacheContext } from "@stigmer/react-core/internal";
 import { useCanCreateAgent } from "../useCanCreateAgent";
 import { AgentCreationWizard } from "../AgentCreationWizard";
 
-// The wizard's first step stands in for the form: these tests pin the gate
-// in front of it, not the steps (pinned beside them).
-vi.mock("../steps/IdentityStep.js", () => ({
-  IdentityStep: () => <p>identity step</p>,
+// The form stands in: these tests pin the gate in front of it, not the form
+// (pinned beside it).
+vi.mock("../new/NewAgentForm.js", () => ({
+  NewAgentForm: () => <p>new agent form</p>,
 }));
 
 type PermissionInput = {
@@ -87,15 +88,16 @@ describe("AgentCreationWizard — someone who may not create agents", () => {
     const Wrapper = wrapper(client);
     render(
       <Wrapper>
-        <AgentCreationWizard org="org_acme" onComplete={() => {}} onCancel={() => {}} />
+        <AgentCreationWizard org="org_acme" onComplete={() => {}} onCancel={() => {}} listHref="/library/agents" />
       </Wrapper>,
     );
 
     expect(await screen.findByText("Only admins can create agents here")).toBeTruthy();
-    expect(screen.getByText("Ask an admin to turn on 'Members can create agents'.")).toBeTruthy();
+    expect(screen.getByText('Ask an admin to make one for you, or to turn on "Members can create agents".')).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to agents" }).getAttribute("href")).toBe("/library/agents");
   });
 
-  it("shows neither the form nor the refusal while the answer is pending", () => {
+  it("draws New agent's outline, neither the form nor the refusal, while the answer is pending", () => {
     const client = {
       grant: { checkMyPermission: vi.fn(() => new Promise<never>(() => {})) },
     };
@@ -106,11 +108,13 @@ describe("AgentCreationWizard — someone who may not create agents", () => {
       </Wrapper>,
     );
 
-    expect(container.innerHTML).toBe("");
+    expect(container.querySelector('[aria-busy="true"]')?.textContent).toContain("Checking whether you can create agents");
+    expect(screen.queryByText("new agent form")).toBeNull();
+    expect(screen.queryByText("Only admins can create agents here")).toBeNull();
     expect(client.grant.checkMyPermission).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the wizard for someone the server lets create an agent", async () => {
+  it("opens the form for someone the server lets create an agent", async () => {
     const Wrapper = wrapper(createMockStigmer(true));
     render(
       <Wrapper>
@@ -118,7 +122,7 @@ describe("AgentCreationWizard — someone who may not create agents", () => {
       </Wrapper>,
     );
 
-    expect(await screen.findByText("identity step")).toBeTruthy();
+    expect(await screen.findByText("new agent form")).toBeTruthy();
     expect(screen.queryByText("Only admins can create agents here")).toBeNull();
   });
 });

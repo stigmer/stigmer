@@ -974,7 +974,6 @@ export type {
 // run made into a test case
 export {
   useEvalRuns,
-  useEvals,
   useEvalRun,
   useStartEvalRun,
   useCancelEvalRun,
@@ -1011,7 +1010,6 @@ export {
 export type {
   EvalRunsOf,
   UseEvalRunsReturn,
-  UseEvalsReturn,
   UseEvalRunReturn,
   UseStartEvalRunReturn,
   UseCancelEvalRunReturn,
@@ -1031,6 +1029,41 @@ export type {
   EvalSubjectRef,
   EvalTryView,
 } from "./eval-run/index.js";
+
+// An agent's evals — the one set of test cases every agent keeps: read at
+// a version, its history, downloaded whole or one case, a folder uploaded
+// after a preview of what it changes, a case written, a case removed
+export {
+  useAgentEvals,
+  useAgentEvalVersions,
+  useDownloadAgentEvals,
+  useDownloadEvalCase,
+  useUploadAgentEvals,
+  useRemoveEvalCase,
+  useWriteEvalCase,
+  EvalUploadRefusal,
+  MAX_EVAL_UPLOAD_BYTES,
+  MAX_WRITTEN_NAME_ATTEMPTS,
+  evalsFileNameOf,
+  suggestWrittenCaseName,
+} from "./eval/index.js";
+export type {
+  UseAgentEvalsOptions,
+  UseAgentEvalsReturn,
+  UseAgentEvalVersionsReturn,
+  DownloadAgentEvalsInput,
+  UseDownloadAgentEvalsReturn,
+  DownloadedEvalCase,
+  UseDownloadEvalCaseReturn,
+  AgentEvalsUploadPhase,
+  AgentEvalsUploadPreview,
+  PushAgentEvalsOptions,
+  UseUploadAgentEvalsReturn,
+  UseRemoveEvalCaseReturn,
+  UseWriteEvalCaseReturn,
+  WriteEvalCaseInput,
+  WrittenEvalCase,
+} from "./eval/index.js";
 
 // Grant — data hooks, behavior hooks, headless hook, and styled components for access management
 export {

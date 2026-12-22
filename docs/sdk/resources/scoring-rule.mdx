@@ -359,7 +359,7 @@ The changes an update makes to a scoring rule: the fields update_mask names, tak
 <TypeTable
   type={{
     resource: { type: "ScoringRuleInput", description: "The scoring rule carrying the new values, named by metadata.id.", typeDescriptionLink: "#scoringruleinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

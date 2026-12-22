@@ -12,11 +12,12 @@
 
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │                                                                                                                      │
-│  ✎ 2 files awaiting review +42 -4                                                                                    │
-│                                                                                                                      │
-│    [a] Approve all  [r] Reject all  [f] Review files                                                                 │
+│  ✎ 2 files changed +42 -4                                                                                            │
+│    src/billing/invoice.ts +12 -4                                                                                     │
+│    src/billing/rounding.ts New +30 -0                                                                                │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  [Ctrl+F] Changed files
  Agent mode — full tool access
 
  ❯ Reply...

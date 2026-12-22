@@ -33,7 +33,6 @@ private static final long serialVersionUID = 0L;
   }
   private SessionEvalCase() {
     evalId_ = "";
-    evalSlug_ = "";
     caseName_ = "";
     runId_ = "";
     latestEvalRunId_ = "";
@@ -63,7 +62,8 @@ private static final long serialVersionUID = 0L;
   private volatile java.lang.Object evalId_ = "";
   /**
    * <pre>
-   * The eval that holds the case: its ID and slug.
+   * ID of the evals that hold the case: those of the agent the
+   * conversation ran.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -84,7 +84,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The eval that holds the case: its ID and slug.
+   * ID of the evals that hold the case: those of the agent the
+   * conversation ran.
    * </pre>
    *
    * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -105,51 +106,12 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int EVAL_SLUG_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object evalSlug_ = "";
-  /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The evalSlug.
-   */
-  @java.lang.Override
-  public java.lang.String getEvalSlug() {
-    java.lang.Object ref = evalSlug_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      evalSlug_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-   * @return The bytes for evalSlug.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getEvalSlugBytes() {
-    java.lang.Object ref = evalSlug_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      evalSlug_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int CASE_NAME_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private volatile java.lang.Object caseName_ = "";
   /**
    * <pre>
-   * The case's name in that eval.
+   * The case's name in those evals.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -170,7 +132,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The case's name in that eval.
+   * The case's name in those evals.
    * </pre>
    *
    * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -344,9 +306,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, evalId_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalSlug_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 2, evalSlug_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(caseName_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, caseName_);
     }
@@ -370,9 +329,6 @@ private static final long serialVersionUID = 0L;
     size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, evalId_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(evalSlug_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, evalSlug_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(caseName_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, caseName_);
@@ -404,8 +360,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getEvalId()
         .equals(other.getEvalId())) return false;
-    if (!getEvalSlug()
-        .equals(other.getEvalSlug())) return false;
     if (!getCaseName()
         .equals(other.getCaseName())) return false;
     if (!getRunId()
@@ -430,8 +384,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + EVAL_ID_FIELD_NUMBER;
     hash = (53 * hash) + getEvalId().hashCode();
-    hash = (37 * hash) + EVAL_SLUG_FIELD_NUMBER;
-    hash = (53 * hash) + getEvalSlug().hashCode();
     hash = (37 * hash) + CASE_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getCaseName().hashCode();
     hash = (37 * hash) + RUN_ID_FIELD_NUMBER;
@@ -584,7 +536,6 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       evalId_ = "";
-      evalSlug_ = "";
       caseName_ = "";
       runId_ = "";
       addedAt_ = null;
@@ -630,22 +581,19 @@ private static final long serialVersionUID = 0L;
         result.evalId_ = evalId_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.evalSlug_ = evalSlug_;
-      }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.caseName_ = caseName_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.runId_ = runId_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000010) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.addedAt_ = addedAtBuilder_ == null
             ? addedAt_
             : addedAtBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.latestEvalRunId_ = latestEvalRunId_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -668,19 +616,14 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getEvalSlug().isEmpty()) {
-        evalSlug_ = other.evalSlug_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
       if (!other.getCaseName().isEmpty()) {
         caseName_ = other.caseName_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getRunId().isEmpty()) {
         runId_ = other.runId_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       if (other.hasAddedAt()) {
@@ -688,7 +631,7 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getLatestEvalRunId().isEmpty()) {
         latestEvalRunId_ = other.latestEvalRunId_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -722,31 +665,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 18: {
-              evalSlug_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 18
             case 26: {
               caseName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 26
             case 34: {
               runId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
             case 42: {
               input.readMessage(
                   internalGetAddedAtFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 42
             case 50: {
               latestEvalRunId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
             default: {
@@ -769,7 +707,8 @@ private static final long serialVersionUID = 0L;
     private java.lang.Object evalId_ = "";
     /**
      * <pre>
-     * The eval that holds the case: its ID and slug.
+     * ID of the evals that hold the case: those of the agent the
+     * conversation ran.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -789,7 +728,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The eval that holds the case: its ID and slug.
+     * ID of the evals that hold the case: those of the agent the
+     * conversation ran.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -810,7 +750,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The eval that holds the case: its ID and slug.
+     * ID of the evals that hold the case: those of the agent the
+     * conversation ran.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -827,7 +768,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The eval that holds the case: its ID and slug.
+     * ID of the evals that hold the case: those of the agent the
+     * conversation ran.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -841,7 +783,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The eval that holds the case: its ID and slug.
+     * ID of the evals that hold the case: those of the agent the
+     * conversation ran.
      * </pre>
      *
      * <code>string eval_id = 1 [json_name = "evalId"];</code>
@@ -858,82 +801,10 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object evalSlug_ = "";
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @return The evalSlug.
-     */
-    public java.lang.String getEvalSlug() {
-      java.lang.Object ref = evalSlug_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        evalSlug_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @return The bytes for evalSlug.
-     */
-    public com.google.protobuf.ByteString
-        getEvalSlugBytes() {
-      java.lang.Object ref = evalSlug_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        evalSlug_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @param value The evalSlug to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEvalSlug(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      evalSlug_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEvalSlug() {
-      evalSlug_ = getDefaultInstance().getEvalSlug();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string eval_slug = 2 [json_name = "evalSlug"];</code>
-     * @param value The bytes for evalSlug to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEvalSlugBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      evalSlug_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object caseName_ = "";
     /**
      * <pre>
-     * The case's name in that eval.
+     * The case's name in those evals.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -953,7 +824,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The case's name in that eval.
+     * The case's name in those evals.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -974,7 +845,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The case's name in that eval.
+     * The case's name in those evals.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -985,13 +856,13 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       caseName_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * The case's name in that eval.
+     * The case's name in those evals.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -999,13 +870,13 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearCaseName() {
       caseName_ = getDefaultInstance().getCaseName();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * The case's name in that eval.
+     * The case's name in those evals.
      * </pre>
      *
      * <code>string case_name = 3 [json_name = "caseName"];</code>
@@ -1017,7 +888,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       caseName_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -1077,7 +948,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       runId_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1091,7 +962,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearRunId() {
       runId_ = getDefaultInstance().getRunId();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1109,7 +980,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       runId_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1126,7 +997,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the addedAt field is set.
      */
     public boolean hasAddedAt() {
-      return ((bitField0_ & 0x00000010) != 0);
+      return ((bitField0_ & 0x00000008) != 0);
     }
     /**
      * <pre>
@@ -1159,7 +1030,7 @@ private static final long serialVersionUID = 0L;
       } else {
         addedAtBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1177,7 +1048,7 @@ private static final long serialVersionUID = 0L;
       } else {
         addedAtBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1190,7 +1061,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeAddedAt(com.google.protobuf.Timestamp value) {
       if (addedAtBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0) &&
+        if (((bitField0_ & 0x00000008) != 0) &&
           addedAt_ != null &&
           addedAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
           getAddedAtBuilder().mergeFrom(value);
@@ -1201,7 +1072,7 @@ private static final long serialVersionUID = 0L;
         addedAtBuilder_.mergeFrom(value);
       }
       if (addedAt_ != null) {
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       return this;
@@ -1214,7 +1085,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp added_at = 5 [json_name = "addedAt"];</code>
      */
     public Builder clearAddedAt() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       addedAt_ = null;
       if (addedAtBuilder_ != null) {
         addedAtBuilder_.dispose();
@@ -1231,7 +1102,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp added_at = 5 [json_name = "addedAt"];</code>
      */
     public com.google.protobuf.Timestamp.Builder getAddedAtBuilder() {
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return internalGetAddedAtFieldBuilder().getBuilder();
     }
@@ -1332,7 +1203,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       latestEvalRunId_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1348,7 +1219,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearLatestEvalRunId() {
       latestEvalRunId_ = getDefaultInstance().getLatestEvalRunId();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -1368,7 +1239,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       latestEvalRunId_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }

@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { getUserMessage } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { VersionTimeline } from "../version-history/VersionTimeline.js";
 import { DiffViewer } from "../version-history/DiffViewer.js";
 import { computeDiff, useAgentVersions } from "@stigmer/react-core";
 import { LoadMoreFooter } from "../internal/LoadMoreFooter.js";
+import { Notice } from "../internal/surface/Notice.js";
 
 /** Props for {@link AgentVersionsTab}. */
 export interface AgentVersionsTabProps {
@@ -43,7 +45,7 @@ export function AgentVersionsTab({ agent, className }: AgentVersionsTabProps) {
     agent.metadata?.org ?? "",
     agent.metadata?.slug ?? "",
   );
-  const { versions, isLoading, getSpec } = versionPages;
+  const { versions, isLoading, error, refetch, getSpec } = versionPages;
   // The current version, when the loaded history holds it; with none
   // loaded there is nothing to compare against, so no diff is shown.
   const currentHash = versions.find((v) => v.isCurrent)?.id ?? "";
@@ -57,6 +59,22 @@ export function AgentVersionsTab({ agent, className }: AgentVersionsTabProps) {
       withFinalNewline(getSpec(currentHash)?.instructions ?? ""),
     );
   }, [showDiff, selectedHash, currentHash, getSpec]);
+
+  if (error !== null && !isLoading && versions.length === 0) {
+    const reason = getUserMessage(error).replace(/\.+$/, "");
+    return (
+      <div className={cn("stg:flex stg:min-h-[24rem]", className)}>
+        <div className="stg:w-full stg:max-w-md stg:pt-2">
+          <Notice
+            tone="failed"
+            role="alert"
+            headline={`Couldn't read this agent's versions: ${reason}. The agent itself is unchanged.`}
+            act={{ label: "Try again", onClick: refetch }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("stg:flex stg:min-h-[24rem] stg:gap-4", className)}>

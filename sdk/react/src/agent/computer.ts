@@ -41,7 +41,7 @@ export const COMPUTER_COPY = {
   on: "It can run commands, read and write files, and work in the repositories and folders a conversation brings.",
   off: "It only talks and calls online tools. It can't run commands, and repositories, folders and environments don't apply.",
   lockedBadge: "Always on",
-  locked: "The Claude Agent harness always works on a computer. Pick the Stigmer harness in Run defaults to turn it off.",
+  locked: "Claude Agent always works on a computer. Pick Stigmer in Run defaults to turn it off.",
   saving: "Saving",
   environmentNotApplying: "Environments don't apply here: this agent has no computer",
   warningsLabel: "Skills with scripts",

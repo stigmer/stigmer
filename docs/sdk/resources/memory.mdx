@@ -442,7 +442,7 @@ The changes an update makes to a memory: the fields update_mask names, taken fro
 <TypeTable
   type={{
     resource: { type: "MemoryInput", description: "The memory carrying the new values, named by metadata.id.", typeDescriptionLink: "#memoryinput" },
-    updateMask: { type: "FieldMaskInput", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
+    updateMask: { type: "FieldMask", description: "The paths the update changes, as proto field names (spec.instructions, metadata.labels).", required: true },
   }}
 />
 

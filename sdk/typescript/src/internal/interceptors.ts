@@ -57,6 +57,62 @@ export const errorStripInterceptor: Interceptor = (next) => async (request) => {
   }
 };
 
+const NO_CREDENTIAL_HINT =
+  "This client has no credential: pass apiKey with an API key (keys start stk_, for example process.env.STIGMER_API_KEY), or getAccessToken.";
+
+function withNoCredentialHint(error: unknown): unknown {
+  if (!(error instanceof ConnectError) || error.code !== Code.Unauthenticated) {
+    return error;
+  }
+  const message = error.rawMessage
+    ? `${error.rawMessage}. ${NO_CREDENTIAL_HINT}`
+    : NO_CREDENTIAL_HINT;
+  const hinted = new ConnectError(
+    message,
+    error.code,
+    error.metadata,
+    undefined,
+    error.cause,
+  );
+  hinted.details = error.details;
+  return hinted;
+}
+
+async function* wrapNoCredentialStream<T>(
+  messages: AsyncIterable<T>,
+): AsyncGenerator<T> {
+  try {
+    for await (const message of messages) {
+      yield message;
+    }
+  } catch (error: unknown) {
+    throw withNoCredentialHint(error);
+  }
+}
+
+/**
+ * Interceptor attached only when a client has neither `apiKey` nor
+ * `getAccessToken`. Adds a hint explaining how to supply credentials to
+ * unauthenticated refusals, including refusals raised while reading a
+ * stream response.
+ */
+export const noCredentialHintInterceptor: Interceptor =
+  (next) => async (request) => {
+    let response;
+    try {
+      response = await next(request);
+    } catch (error: unknown) {
+      throw withNoCredentialHint(error);
+    }
+    if (response.stream) {
+      return {
+        ...response,
+        message: wrapNoCredentialStream(response.message),
+      };
+    }
+    return response;
+  };
+
 /**
  * Create an interceptor that invokes a callback on UNAUTHENTICATED (code 16).
  * The callback fires at most once per client to prevent cascading redirects.

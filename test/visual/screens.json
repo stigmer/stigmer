@@ -82,20 +82,29 @@
       "scenes": [
         "library-agents",
         "library-agents-empty",
-        "library-agents-failed"
+        "library-agents-failed",
+        "library-agents-page-two-failed"
       ]
     },
     "/library/agents/[org]/[slug]": {
       "scenes": [
         "agent-profile-owner",
         "agent-profile-viewer",
-        "agent-page-not-found"
+        "agent-profile-bare-owner",
+        "agent-profile-bare-viewer",
+        "agent-profile-gone-parts",
+        "agent-profile-sign-in",
+        "agent-profile-skill-warning",
+        "agent-make-it-yours",
+        "agent-page-not-found",
+        "agent-page-reread"
       ]
     },
     "/library/agents/new": {
       "scenes": [
-        "agent-new-picker",
-        "agent-new-wizard",
+        "agent-new-blank",
+        "agent-new-written",
+        "agent-new-taken",
         "agent-new-refused"
       ]
     },

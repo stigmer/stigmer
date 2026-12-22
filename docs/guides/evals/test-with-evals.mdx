@@ -1,9 +1,9 @@
 ---
 title: Test agents and plugins with evals
 description:
-  Keep an agent's test cases as an eval, run them on the agent, compare the
-  agent with and without a plugin, test a plugin on its own, read the results,
-  and turn a conversation that went wrong into a new case; know what runs, what
+  Keep an agent's test cases with the agent, run them on it, compare the agent
+  with and without a plugin, test a plugin on its own, read the results, and
+  turn a conversation that went wrong into a new case; know what runs, what
   differs from claude plugin eval, who sees the results and who pays.
 ---
 
@@ -19,121 +19,133 @@ Test cases live in one of two places:
 
 - **In a plugin**, in its own `evals/` folder, written by the plugin's author
   for what the plugin was built to do.
-- **In an eval**: an `evals/` folder you push on its own, the test cases of your
-  Agent. Acme keeps `variance-reporter/evals/` in its repository and pushes it
-  as `variance-reporter-evals` on every merge.
+- **With an Agent**: every Agent keeps one set of test cases of its own, its
+  **evals**: an `evals/` folder pushed for it, and every case saved from one of
+  its conversations. Acme keeps `variance-reporter/evals/` in its repository and
+  pushes it for the `variance-reporter` Agent on every merge.
+
+An Agent's evals belong to it: they have no name of their own, you reach them
+through the Agent, and they go when it goes.
 
 An **eval run** runs test cases several times each, on an Agent or on a plugin,
 and scores every try. Every try is a real conversation. An eval run on an Agent
-runs the cases of the evals you name and of the plugins it uses, on your Agent,
-with its own instructions, Skills and subagents. It can also **compare a
-plugin**: each case runs with the plugin and without it, and you see the
-difference the plugin makes. An eval run on a plugin runs the plugin's own cases
-on the built-in Assistant, with and without the plugin, as `claude plugin eval`
-does in Claude Code.
+runs its own cases and the cases of the plugins it uses, on your Agent, with its
+own instructions, Skills and subagents. It can also **compare a plugin**: each
+case runs with the plugin and without it, and you see the difference the plugin
+makes. An eval run on a plugin runs the plugin's own cases on the built-in
+Assistant, with and without the plugin, as `claude plugin eval` does in Claude
+Code.
 
-## Keep an Agent's test cases as an eval
+## Keep an Agent's test cases
 
-Push the folder, naming the eval:
+Push the folder for the Agent whose cases these are:
 
 ```bash
-stigmer push eval ./variance-reporter/evals --name variance-reporter-evals -m "$GIT_SHA"
+stigmer push eval ./variance-reporter/evals --agent variance-reporter -m "$GIT_SHA"
 ```
 
 The folder is pushed whole, in the form Claude Code reads it: its case folders,
 its `mocks/` and any shared files; a `results/` folder of an earlier local run
 is left out. Stigmer reads the cases as it will run them, says how many it
 holds, and lists each case it cannot read, with the reason. A push where no case
-loads is refused.
+loads is refused. The Agent's first push, or its first case saved from a
+conversation, makes its evals.
 
-Before it pushes, Stigmer reads the eval's current version and prints what the
-push changes: "eval 'variance-reporter-evals' holds 3 cases; this push holds 1:
-removes rent-variance, late-invoice; adds missing-ledger". A push that would
-remove cases the eval holds, such as cases added from conversations since you
-last downloaded it, is refused and names them: download the eval first to keep
-them, or pass `--force` to remove them; a removed case stays in the eval's
-earlier version. The Stigmer plugin for Claude Code and Cursor asks you before a
-command with `--force` runs. `--dry-run` prints the same change without pushing.
-The check reads the eval once, before the push: a case added to it in between
-(from the console, or `stigmer runs to-eval-case --eval`) is not in the folder,
-and the push removes it without asking.
+Before it pushes, Stigmer reads the Agent's evals and prints what the push
+changes: "variance-reporter's evals hold 3 cases; this push holds 2: removes
+late-invoice, rent-variance; adds missing-ledger". A push that would remove
+cases the evals hold, such as cases saved from conversations since you last
+downloaded them, is refused and names them: download the evals first to keep
+them, or pass `--force` to remove them; a removed case stays in the earlier
+version. The push names the version it read, so when someone changed the evals
+in between, with a push of their own or a case saved from a conversation, it is
+refused rather than dropping their change: download the current version, or pass
+`--force` to replace it. The Stigmer plugin for Claude Code and Cursor asks you
+before a command with `--force` runs. `--dry-run` prints the cases, the problems
+reading them, the servers their mocks stand in for and the change, without
+pushing.
 
 Every push of a changed folder is a new version, reachable by its digest;
 pushing the same folder again changes nothing. `--tag stable` marks a version,
-so a CI job can run the one it pinned. An eval is visible to its whole
-Organization by default; `--visibility private` keeps it to you. Whoever may
-build Agents in the Organization may push one.
+so a CI job can run the one it pinned.
 
 ```bash
-stigmer list evals
-stigmer get eval variance-reporter-evals
-stigmer download eval variance-reporter-evals@stable --output-dir ./variance-reporter/evals
-stigmer delete eval variance-reporter-evals
+stigmer get eval --agent variance-reporter
+stigmer download eval --agent variance-reporter --version stable --output-dir ./variance-reporter/evals
 ```
 
-`stigmer download eval` gets a version back as the folder you pushed: by default
-the current one, or the one a digest or tag after `@` names. Pull it before you
-edit a folder that has gained cases since your last push, such as a case added
-from a conversation (see
+`stigmer get eval --agent` shows the cases the evals hold, the version's tag and
+digest, and the newest versions; `--version` shows an earlier one, by its tag or
+digest. `stigmer download eval --agent` gets a version back as the folder it was
+pushed as, into a new or empty directory (`./evals` unless `--output-dir` names
+one): by default the current version, or the one `--version` names. Pull it
+before you edit a folder that has gained cases since your last push, such as a
+case saved from a conversation (see
 [Turn a conversation into a case](#turn-a-conversation-into-a-case)).
 
-## Run an eval on an Agent
+Who may change an Agent's evals follows the Agent: whoever may edit the Agent
+may push them and save cases into them, and its viewers in its own Organization
+may read them. They have no delete of their own: deleting the Agent deletes its
+evals, and a case is removed by pushing the folder without it.
+
+## Run evals on an Agent
 
 On the Agent's page in the console, open the **Evals** tab. An Agent with no
-plugin and no eval in its Organization has nothing to run yet: the tab says how
-to get a first test instead, from an answer's **Make a test case**, from a
-plugin that carries cases, or with `stigmer push eval`. **Run evals** is shown
-to people who can edit the Agent, once there is something to run. Once the Agent
-has eval runs, the tab opens on the newest run's results, then the past eval
-runs, and folds **Run evals** below them: **Show** opens it. On an Agent with
-nothing yet, an editor opens it with **Try a plugin's cases without attaching
-it**, to compare a plugin the Agent does not use. Under **Whose cases run** it
-lists the plugins the Agent uses and the evals of the Organization you can see;
-pick any of them. For `variance-reporter`, that is its plugin `ledger` and the
-eval `variance-reporter-evals`:
+plugin and no cases of its own has nothing to run yet: the tab says how to get a
+first test instead, from an answer's **Make a test case**, from a plugin that
+carries cases, or with `stigmer push eval`. **Run evals** is shown to people who
+can edit the Agent, once there is something to run. Once the Agent has eval
+runs, the tab opens on the newest run's results, then the past eval runs, and
+folds **Run evals** below them: **Show** opens it. On an Agent with nothing yet,
+an editor opens it with **Try a plugin's cases without attaching it**, to
+compare a plugin the Agent does not use. Under **Whose cases run** it lists,
+checked to start, **This agent's cases** with their count when it has cases of
+its own, and the plugins it uses; clear any of them. For `variance-reporter`,
+that is its own three cases and its plugin `ledger`:
 
 <Screen
   name="eval-run-form"
-  alt="The variance-reporter Agent's Evals tab, Run evals: Run the agent as it runs switched on, Compare with a plugin at No comparison, and under Whose cases run, ledger checked and variance-reporter-evals to pick, above the case filters, the tries, the cost limit, the allowed tools and Run evals"
+  alt="The variance-reporter Agent's Evals tab, Run evals: Run the agent as it runs switched on, Compare with a plugin at No comparison, and under Whose cases run, This agent's cases (3) and ledger both checked, above the case filters, the tries, the cost limit, the allowed tools and Run evals"
 />
 
-From the CLI, name the Agent and the eval:
+From the CLI, name the Agent:
 
 ```bash
-stigmer eval run --agent variance-reporter --eval variance-reporter-evals
-stigmer eval run --agent variance-reporter --eval variance-reporter-evals@stable
-stigmer eval run --agent variance-reporter@v3 --eval variance-reporter-evals --cases-from ledger
+stigmer eval run --agent variance-reporter
+stigmer eval run --agent variance-reporter --evals-version stable
+stigmer eval run --agent variance-reporter@v3 --cases-from ledger --without-agent-evals
 ```
 
-`--eval` runs the eval's current version, or the version a digest or tag after
-`@` names; repeat it for several evals, one version of each. `--cases-from`,
-repeated, adds the cases of plugins the Agent uses. With neither, an eval run on
-an Agent runs the cases of every plugin it uses. An Agent that uses no plugin
-runs evals alone.
+An eval run on an Agent runs its own cases at their current version, beside the
+cases of every plugin it uses. `--evals-version` runs its own cases at the
+version a tag or digest names, and alone unless `--cases-from` names plugins
+too. `--cases-from`, repeated, chooses which plugins' cases run, and
+`--without-agent-evals` leaves the Agent's own cases out. An Agent with no cases
+of its own runs its plugins' cases.
 
-An eval's cases run on the Agent as it is, so a case's mocks stand in for the
-Agent's own MCP servers: `mocks/billing/` answers the Agent's server named
+An Agent's own cases run on the Agent as it is, so a case's mocks stand in for
+the Agent's own MCP servers: `mocks/billing/` answers the Agent's server named
 `billing`, and `mocks/plugin_thermos_tracker/` answers the `tracker` server of
 the Agent's plugin `thermos`, by the name a conversation gives it
 (`plugin_<plugin>_<server>`). A mock folder that names no server of the Agent is
 listed on the case as "no such server on the Agent", and the case still runs.
 
-The eval run is stamped with the Agent's version and each eval's version, so
-after you change the Agent's instructions you run it again and compare the two,
-case by case: "the over-budget cases went from 0.8 to 1.0, the tracker cases
-stayed at 0.9."
+The eval run is stamped with the Agent's version and the version of its evals,
+so after you change the Agent's instructions you run it again and compare the
+two, case by case: "the over-budget cases went from 0.8 to 1.0, the tracker
+cases stayed at 0.9."
 
 ### What runs, and at which versions
 
 The eval run runs the Agent at one version: its current version, unless you name
-another by its tag or its version hash. Each eval runs at the version you named,
-else its current one. Each plugin runs at the version the Agent uses it at: the
-version the Agent's reference names, or, when it names none, the version
-installed when the eval run starts. A compared plugin the Agent does not use
-runs at its installed version. The eval run records each one.
+another by its tag or its version hash. Its own cases run at the version of its
+evals you named, else their current one. Each plugin runs at the version the
+Agent uses it at: the version the Agent's reference names, or, when it names
+none, the version installed when the eval run starts. A compared plugin the
+Agent does not use runs at its installed version. The eval run records each one.
 
 Every try runs at those versions to the end of the eval run. Saving a new
-version of the Agent, pushing an eval or updating a plugin while the eval run
+version of the Agent, pushing its evals or updating a plugin while the eval run
 runs does not change the tries still to come.
 
 A plugin's cases were written for the plugin. On an Agent with its own
@@ -150,17 +162,17 @@ case runs on each of them instead, without the Agent's tier and thinking
 choices, as any conversation that names a model does.
 
 A try may use the tools its case lists and the tools the eval run allows, within
-the Agent's own tool lists. A case of an Agent's eval is granted every built-in
-tool it lists, such as `Write`, when the person who starts the eval run may edit
-that eval; a case of a plugin's suite, and an eval you may only view, are
-granted only the format's read-only tools from their own list, as in Claude
-Code, and need the eval run to allow the rest. No try stops to ask for approval,
-so another person's eval never runs its `Write` or `Bash` in your tries unless
-you allow them. So the Agent's Skills, its hand-offs to subagents and any other
-tool it works with run in a try only when the case lists them or the eval run
-allows them: name them in **Allowed tools** (`--allow-tools Skill Agent`), and
-the case's notes name each tool it asked for and did not get, and each one
-beyond the read-only tools that it granted itself.
+the Agent's own tool lists. A case of the Agent's own evals is granted every
+built-in tool it lists, such as `Write`, when the person who starts the eval run
+may edit the Agent, and so its cases; a case of a plugin's suite is granted only
+the format's read-only tools from its own list, as in Claude Code, and needs the
+eval run to allow the rest. No try stops to ask for approval, so a plugin
+author's case never runs its `Write` or `Bash` in your tries unless you allow
+them. So the Agent's Skills, its hand-offs to subagents and any other tool it
+works with run in a try only when the case lists them or the eval run allows
+them: name them in **Allowed tools** (`--allow-tools Skill Agent`), and the
+case's notes name each tool it asked for and did not get, and each one beyond
+the read-only tools that it granted itself.
 
 A try never acts through a connection its case did not mock: the servers a case
 mocks answer from its mocks, and the Agent's other servers are off in its tries,
@@ -184,10 +196,11 @@ Each case then runs in two **arms**:
   neither the Agent nor any of its subagents loads it, and the try's run records
   what it loaded.
 
-Whose cases run: the compared plugin's when you compare one and name no other
-cases, else the ones you chose. The plugin compared may be one the Agent uses or
-one it does not use yet; comparing one it does not use also takes being able to
-see that plugin. `--ablation none` keeps a compared plugin in one arm.
+Whose cases run: the Agent's own and the compared plugin's when you compare one
+and name no other cases, else the ones you chose. The plugin compared may be one
+the Agent uses or one it does not use yet; comparing one it does not use also
+takes being able to see that plugin. `--ablation none` keeps a compared plugin
+in one arm.
 
 A try's score is the weighted share of its graders that passed. A case's score
 is the mean over its tries, three by default. `Δ` is the with-arm score minus
@@ -206,8 +219,8 @@ An eval run on a plugin runs the plugin's own cases on the built-in Assistant,
 at its installed version: the version it was installed or last updated at. Each
 case runs with the plugin and without it, on each model you name. Evaluating an
 earlier version is not supported yet; a digest after the name, the 64-character
-one `stigmer get plugin` shows, makes sure the eval runs that version, and is
-refused when the plugin is installed at another.
+one `stigmer get plugin <name> --json` shows as `status.digest`, makes sure the
+eval runs that version, and is refused when the plugin is installed at another.
 
 ```bash
 stigmer eval run --plugin thermos
@@ -274,7 +287,8 @@ try's output could show your credentials to those viewers.
 | Option                          | Effect                                                                                                                      |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--agent <agent>[@<version>]`   | The Agent to run cases on, at its current version, or the version hash or tag after `@`                                     |
-| `--eval <eval>[@<digest\|tag>]` | With `--agent`, an eval whose cases run; repeat it for several, one version of each                                         |
+| `--evals-version <digest\|tag>` | With `--agent`, runs the Agent's own cases at this version, and alone unless `--cases-from` names plugins                   |
+| `--without-agent-evals`         | With `--agent`, leaves the Agent's own cases out                                                                            |
 | `--cases-from <plugin>`         | With `--agent`, a plugin whose cases run; repeat it for several                                                             |
 | `--plugin <plugin>[@<digest>]`  | Alone, the plugin whose own cases run on the built-in Assistant; with `--agent`, the plugin each case runs with and without |
 | `--case <glob>`                 | Runs only the cases whose name matches, as in `review-*`                                                                    |
@@ -314,8 +328,9 @@ and deleting an Agent deletes its eval runs.
 
 ## Read the table
 
-The table is Claude Code's, with a `PASS^k` column, one block per plugin or eval
-and model, headed by its version:
+The table is Claude Code's, with a `PASS^k` column: one block per plugin and
+model, then one for the Agent's own cases, headed "this agent's cases", and each
+model, each headed by its version:
 
 ```text output="client-apps/cli/src/resources/eval-run/__tests__/__goldens__/docs-test-with-evals-report.txt"
 thermos@c0ffee123456 · stigmer/claude-sonnet-4-6
@@ -364,16 +379,17 @@ has, says so in place of "Cancelled", and names the command that cancels it:
 
 ## Read the result file
 
-`--json` writes a result document with one block per plugin in `plugins[]` and
-one per eval in `evals[]`, after the plugins. Each block is in the shape of
-Claude Code's result file for its cases, so a script that gates on Claude Code's
-file reads `plugins[i]` unchanged, with one difference:
-`cases[].aggregates.score` is `null` when none of the case's tries was graded,
-where Claude Code always writes a number, so a check such as `score < 0.8` must
-handle `null`. The listed fields for features Stigmer does not have (`aborted`,
-`skippedPaidGraders`, `claudeVersion`) are absent, and the rest of Claude Code's
-file is not mimicked: its copy of the suite's configuration, its grader
-definitions and each run's grader results. These are the fields a block carries:
+`--json` writes a result document with one block per plugin in `plugins[]` and,
+when the Agent's own cases ran, one block for them in `evals[]`, after the
+plugins. Each block is in the shape of Claude Code's result file for its cases,
+so a script that gates on Claude Code's file reads `plugins[i]` unchanged, with
+one difference: `cases[].aggregates.score` is `null` when none of the case's
+tries was graded, where Claude Code always writes a number, so a check such as
+`score < 0.8` must handle `null`. The listed fields for features Stigmer does
+not have (`aborted`, `skippedPaidGraders`, `claudeVersion`) are absent, and the
+rest of Claude Code's file is not mimicked: its copy of the suite's
+configuration, its grader definitions and each run's grader results. These are
+the fields a block carries:
 
 | Field                                                  | Meaning                                                                                                            |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -394,8 +410,9 @@ Stigmer adds fields beside them, which a script written for Claude Code ignores:
   or `plugin`, with its `id` and `slug`, and the Agent's version), and the eval
   run's own `partial`, `aggregates`, `costUsd` and `durationSeconds`;
 - in a plugin's block, `plugin`: its `id`, `slug`, the `digest` every try ran,
-  whether the Agent uses it (`attached`) and whether it was `compared`; in an
-  eval's block, `eval`: its `id`, `slug` and the `digest` every try ran;
+  whether the Agent uses it (`attached`) and whether it was `compared`; in the
+  block of the Agent's own cases, `eval`: the `id` of the Agent's evals and the
+  `digest` every try ran;
 - `targets[]`: each model's `label`, `harness`, `model` and full `cases[]`. With
   several models, the top-level `cases[]` are the first model's.
 - `passK` on each case.
@@ -420,12 +437,12 @@ A case that needs something Stigmer does not run is never run without it,
 because a degraded run would be a wrong score. It is listed instead, as
 `not run: <reason>`, on the Evals tab, in the table and in `notRun[]`:
 
-| Not run                                                           | Why                                                                                       |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A `plugins` entry other than the plugin's root, or any in an eval | Other plugins the try would load beside the ones it runs with                             |
-| More than 32 graders on one case                                  | A grade records at most 32 checks                                                         |
-| A scaffold under `--no-scaffold`                                  | `not run: scaffold skipped`, as `claude plugin eval` skips it                             |
-| `context.history_file` on Claude                                  | `not run on Claude Agent: resumed conversations`; the case runs on Stigmer harness models |
+| Not run                                                                    | Why                                                                                       |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A `plugins` entry other than the plugin's root, or any in an Agent's evals | Other plugins the try would load beside the ones it runs with                             |
+| More than 32 graders on one case                                           | A grade records at most 32 checks                                                         |
+| A scaffold under `--no-scaffold`                                           | `not run: scaffold skipped`, as `claude plugin eval` skips it                             |
+| `context.history_file` on Claude                                           | `not run on Claude Agent: resumed conversations`; the case runs on Stigmer harness models |
 
 The Claude Agent SDK keeps a conversation's history in its own transcript, which
 no recorded history seeds yet, so it cannot resume a recorded conversation. Such
@@ -457,9 +474,9 @@ A try never starts a real MCP server unless you ask. Put one file per tool under
 folder for one case, which overrides the shared files one by one. In a plugin's
 `evals/`, `<server>` is the server's key in the plugin's MCP configuration, and
 Stigmer serves the mock under the plugin server's own name, so the trace and
-`tool_used` read it as `mcp__plugin_<plugin>_<server>__<tool>`. In an eval,
-`<server>` is the name a conversation of the Agent gives the server: its own
-server's name, or `plugin_<plugin>_<server>` for a plugin's.
+`tool_used` read it as `mcp__plugin_<plugin>_<server>__<tool>`. In an Agent's
+evals, `<server>` is the name a conversation of the Agent gives the server: its
+own server's name, or `plugin_<plugin>_<server>` for a plugin's.
 
 ```markdown
 ---
@@ -505,8 +522,9 @@ and a case that has replays carries a note saying so.
 A plugin's case with `plugins` runs only when every entry, resolved against the
 case's folder, is the root of the plugin under test; the list then changes
 nothing, because the plugin under test is always the installed one. Any other
-entry, a single one included, makes the case `not run: plugins`. In an eval, the
-Agent's own plugins load, never a folder, so a case naming `plugins` is not run.
+entry, a single one included, makes the case `not run: plugins`. In an Agent's
+evals, the Agent's own plugins load, never a folder, so a case naming `plugins`
+is not run.
 
 A case naming a `model` Stigmer's catalogue does not hold, such as `sonnet`, is
 not run on the default model either: name the model with `--model`, or use a
@@ -519,13 +537,13 @@ reading the cases and not loaded, and the rest still runs.
 
 ## How Stigmer differs from claude plugin eval
 
-- **An Agent's eval grants every tool its case lists.** A case of an Agent's
-  eval that lists `Write` or `Bash` is granted it, with no `--allow-tools`, when
-  the person who starts the eval run may edit the eval: the try is the Agent's
-  own run, in a sandbox of its own, under the Agent's own tool lists. Claude
-  Code grants a case only its read-only tools, so the same case run there needs
-  `--allow-tools Write`. A plugin's suite, and an eval you may only view, follow
-  Claude Code's rule here too.
+- **An Agent's own cases are granted every tool they list.** A case of an
+  Agent's evals that lists `Write` or `Bash` is granted it, with no
+  `--allow-tools`, when the person who starts the eval run may edit the Agent:
+  the try is the Agent's own run, in a sandbox of its own, under the Agent's own
+  tool lists. Claude Code grants a case only its read-only tools, so the same
+  case run there needs `--allow-tools Write`. A plugin's suite follows Claude
+  Code's rule here too.
 - **A tool specifier grants the whole tool.** `--allow-tools "Bash(npm test *)"`
   grants `Bash`, because every Stigmer tool list reads a specifier that way.
   Each try runs in a fresh Workspace of its own.
@@ -579,35 +597,38 @@ A conversation that went wrong is the best next case. Stigmer builds it from the
 run, the same way from every surface. On a run's score row in the console,
 **Make a test case** opens a panel. Write **What should a good answer do?** in
 one sentence, such as "names each account more than 5% over budget", and press
-**Save the test**. The case joins the Agent's own eval,
-`variance-reporter-evals` for the `variance-reporter` Agent, made on the first
-save; when the Organization has other evals, the panel offers them too, the
-Agent's own first. **Run it now** runs that one case on the Agent as it is now,
-up to $2, and shows its tries and why each failed in place under the answer. The
-test is named after the conversation's title. The answer remembers its test: a
-line under it says how the test last ran, after a reload or on another device,
-and **Open the test** reopens it. For tests kept in git, **Download as a
-folder** saves the case as a zip:
+**Save the test**. The case joins the cases of the Agent the conversation ran,
+its evals, made on the first save, and the panel says "Saved to this agent's
+cases". A conversation that ran no Agent, or a customer Organization's
+conversation with a parent's shared Agent, has no cases of its Agent to join:
+there the panel says why and offers the download alone. **Run it now** runs that
+one case on the Agent as it is now, up to $2, and shows its tries and why each
+failed in place under the answer. The test is named after the conversation's
+title, with "-2" added when the Agent's cases already hold that name. The answer
+remembers its test: a line under it says how the test last ran, after a reload
+or on another device, and **Open the test** reopens it. For tests kept in git,
+**Download as a folder** saves the case as a zip:
 
 <Screen
   name="eval-make-test-case"
-  alt="Make a test case open under a run's answer: What should a good answer do? filled in, What went wrong, saved to variance-reporter-evals, and Save the test"
+  alt="Make a test case open under a run's answer: What should a good answer do? filled in, What went wrong, Saved to this agent's cases, Save the test and Download as a folder"
 />
 
-From the CLI, write it into your local folder, or add it to an eval:
+From the CLI, write it into your local folder, or add it to the Agent's evals:
 
 ```bash
 stigmer runs to-eval-case run_01abc123
 stigmer runs to-eval-case run_01abc123 --dir evals/ --name over-budget-account
 stigmer runs to-eval-case run_01abc123 --skill thermos:code-review
-stigmer runs to-eval-case run_01abc123 --eval variance-reporter-evals \
+stigmer runs to-eval-case run_01abc123 --add \
   --pass "names each account more than 5% over budget"
 ```
 
 `--pass "<sentence>"` is what a good answer does and `--fail "<sentence>"` what
 went wrong, each one line of at most 500 characters. With `--pass` the case is
-ready to run:
-`stigmer eval run --agent variance-reporter --eval variance-reporter-evals`.
+ready to run. `--add` puts it into the evals of the Agent the run's conversation
+ran, as a new version, and `stigmer eval run --agent variance-reporter` runs it
+with the rest of the Agent's cases.
 
 The case holds:
 
@@ -629,7 +650,7 @@ The case holds:
   without calling the real server;
 - `mocks/<server>/_tools.json`: each mocked tool's description and input schema
   as the run offered them to the model, so the case offers the model the same
-  tool and it calls the tool as it did in the run. Added to an eval whose own
+  tool and it calls the tool as it did in the run. Added to evals whose own
   `mocks/<server>/_tools.json` lists that server's tools, the case's file keeps
   those beside the run's, since a case's file replaces its suite's;
 - `graders/criteria.md`: an `llm` grader. Its PASS line is your sentence of what
@@ -665,24 +686,23 @@ them differently than it did. A tool whose input schema was over 64 KB keeps its
 description and gets a schema that accepts anything, and the case says that too.
 A run that has not ended cannot become a case yet.
 
-The CLI refuses to overwrite a case folder that already exists, and an eval
-refuses a case name it already holds. Adding a case to an eval name your
-Organization does not have yet makes that eval, holding the case alone, when you
-may create evals there, as `stigmer push eval` to a new name would. Adding a
-case to an eval shows the conversation to everyone who can read the eval.
-Stigmer never writes into your repository: download the eval's new version, or
-review a downloaded case, then commit it and push the folder again.
+The CLI refuses to overwrite a case folder that already exists, and an Agent's
+evals refuse a case name they already hold. Adding a case takes being able to
+edit the Agent; added to an Agent with no evals yet, it makes them, holding the
+case alone. Adding a case shows the conversation to everyone who can read the
+Agent's evals: its viewers in its own Organization. Stigmer never writes into
+your repository: download the evals' new version
+(`stigmer download eval --agent`), or review a downloaded case, then commit it
+and push the folder again.
 
 ## Who sees an eval run, and who pays
 
 An eval run belongs to the Agent or plugin it ran on. Its editors start, cancel
-and delete its eval runs; running an eval also takes being able to see the eval.
-Its viewers in its own Organization read them: the results and each try's
-scores, on the eval run's page. So running a private eval on an Agent shows its
-cases, mocks and conversations to the Agent's viewers. A viewer in a child
-Organization, who can use a parent's shared Agent or see its plugin, does not
-see its eval runs: a try spends the Organization's money and may act with its
-connections.
+and delete its eval runs. Its viewers in its own Organization read them: the
+results and each try's scores, on the eval run's page, as they read the Agent's
+own cases. A viewer in a child Organization, who can use a parent's shared Agent
+or see its plugin, does not see its eval runs: a try spends the Organization's
+money and may act with its connections.
 
 Who opens a try's conversation depends on the edition:
 

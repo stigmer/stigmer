@@ -34,11 +34,10 @@ export interface ApprovalPromptProps {
    *
    * This is the terminal's single-active-decision-surface rule: stdin is
    * delivered to *every* mounted `useInput`, so several live `ApprovalPrompt`s
-   * would each consume the same keystroke and settle at once. The caller
-   * ({@link MessageThread}) marks only the first waiting tool use active; the
-   * file-review prompt in turn yields to any waiting one
-   * (`FileReviewPrompt.isActive = asks.length === 0` in `SessionView`), so the
-   * order is: first ask → else the file-review prompt.
+   * would each consume the same keystroke and settle at once.
+   * {@link MessageThread} activates only the first waiting tool use.
+   * In `SessionView`, pending approvals take priority over the changed files.
+   * Once they are resolved, press Ctrl+F to pick a file to undo.
    */
   readonly isActive?: boolean;
 }

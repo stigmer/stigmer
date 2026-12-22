@@ -46,6 +46,11 @@ test("a titled fence is written as the reader copies it, without the hidden setu
   ]);
 });
 
+test("a folder setup is parsed as one shell command", () => {
+  const line = "mkdir -p another-folder && cd another-folder";
+  assert.deepEqual(docSteps(fence("bash", [line])), [{ kind: "command", line }]);
+});
+
 test("the Stigmer Cloud tab is skipped, files and commands alike, and the tab beside it runs", () => {
   const mdx = [
     '<Tabs items={["On your machine", "Stigmer Cloud"]}>',
@@ -139,13 +144,21 @@ test("the path pages parse, run on the machine tab, and hand the harness its lin
   const quickstart = docSteps(page("quickstart"));
   assert.ok(quickstart.some((step) => step.kind === "command" && step.line === "stigmer up"));
   assert.ok(quickstart.some((step) => step.kind === "harness" && step.performs === "model-key"));
-  assert.ok(quickstart.some((step) => step.kind === "file" && step.path === "variance-reporter.yaml"));
   // The Cloud tab parses too: the first-hour journey runs it.
   const cloud = docSteps(page("quickstart"), { target: "Stigmer Cloud" });
   assert.ok(cloud.some((step) => step.kind === "command" && step.line === "stigmer auth login"));
   assert.ok(cloud.some((step) => step.kind === "harness" && step.performs === "org-context"));
   assert.ok(!cloud.some((step) => step.kind === "command" && step.line === "stigmer up"));
   assert.ok(cloud.some((step) => step.kind === "command" && step.line === "stigmer apply -f variance-reporter.yaml"));
+  for (const steps of [quickstart, cloud]) {
+    const agent = steps.findIndex((step) => step.kind === "file");
+    assert.ok(agent > 0);
+    assert.equal(steps[agent].path, "variance-reporter.yaml");
+    assert.deepEqual(steps[agent - 1], {
+      kind: "command",
+      line: "mkdir -p stigmer-quickstart && cd ./stigmer-quickstart",
+    });
+  }
   const fromCode = docSteps(page("call-from-your-app"));
   assert.ok(fromCode.some((step) => step.kind === "harness" && step.performs === "sdk"));
   assert.deepEqual(
@@ -243,6 +256,10 @@ test("the Docker Compose page's Install section parses into the clone, the keys 
   const read = (path) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
   const page = read("docs/guides/self-hosting/docker-compose.mdx");
   const steps = docSteps(sectionOf(page, "Install"), { comments: true });
+  const release = read(".env.example").match(/^#(STIGMER_VERSION=v\d+\.\d+\.\d+)$/m);
+  assert.ok(release, ".env.example names the stack's default release");
+  assert.deepEqual(steps[0], { kind: "command", line: release[1] });
+  assert.equal(steps[1].line, 'git clone --depth 1 --branch "$STIGMER_VERSION" https://github.com/stigmer/stigmer.git');
   assert.deepEqual(
     steps.filter((step) => step.kind === "harness").map((step) => step.performs),
     ["checkout", "cwd"],

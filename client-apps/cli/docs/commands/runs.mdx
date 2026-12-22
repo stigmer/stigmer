@@ -18,7 +18,7 @@ The subcommands fall into three areas:
   or YAML; `scores` shows how good a finished run was: each person's thumbs, the
   run-health checks, the AI judge and, on an eval run's try, each check of its
   case ([Scores](/docs/scores)); `to-eval-case` turns a run into a test
-  case, written into a local `evals/` folder or added to an eval.
+  case, written into a local `evals/` folder or added to its agent's evals.
 - **Approval** — `approve` answers a tool call the run waits on: allow it, deny
   it with a reason the agent reads, or allow it and every waiting call of its
   kind for the rest of the turn.
@@ -73,9 +73,11 @@ stigmer runs to-eval-case run_01abc123
 # Name the case, and also check that the plugin's review skill fired
 stigmer runs to-eval-case run_01abc123 --name finds-the-bug --skill thermos:review
 
-# Add the case to an eval as a new version, saying what a good answer does
-stigmer runs to-eval-case run_01abc123 --eval variance-reporter-evals \
-  --pass "names rent as 20% over budget"
+# Add the case to the evals of the agent the run's conversation ran
+stigmer runs to-eval-case run_01abc123 --add
+
+# Add it as a new version, saying what a good answer does
+stigmer runs to-eval-case run_01abc123 --add --pass "names rent as 20% over budget"
 ```
 
 Stigmer builds the case from the run: the request as `prompt.md`, the
@@ -87,9 +89,10 @@ offered them to the model, and `graders/criteria.md`. Its PASS line is your
 is your `--fail` sentence, else what went wrong (the AI judge's reason, else an
 eval run's failing check, else your thumbs-down comment); when none of those
 says, it is left for you to write too. What the case leaves out, a file too
-large to keep among it, is printed beside it. `--eval` makes the eval when the
-organization has none of that name. An existing case directory is never
-overwritten, and an eval refuses a case name it already holds. See
+large to keep among it, is printed beside it. `--add` puts the case into the
+evals of the agent the run's conversation ran, as a new version, making them
+when the agent has none yet. An existing case directory is never overwritten,
+and an agent's evals refuse a case name they already hold. See
 [Test agents and plugins with evals](/docs/guides/evals/test-with-evals#turn-a-conversation-into-a-case).
 
 ### Approve a waiting run

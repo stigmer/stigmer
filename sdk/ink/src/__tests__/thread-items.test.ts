@@ -26,6 +26,24 @@ function writing(turn: Turn): Turn {
 }
 
 describe("the thread's items", () => {
+  it("lists the newest turn's files once none can be undone, live until an undo is carried out", () => {
+    const files = [{ id: "a", path: "notes.md" }];
+    const turn = (...decisions: Parameters<typeof reviewEvents>[1][]) =>
+      turnOf([...samples.turnEvents({ reply: "Edited." }), ...reviewEvents(files, decisions[0])]);
+    const undecided = turn();
+    const undoing = turn([{ id: "d", action: "undo", fileChangeId: "a" }]);
+    const undone = turn([{ id: "d", action: "undo", fileChangeId: "a", reconciled: true }]);
+    const next = samples.turn({ runId: "run-next", message: "Now the README" });
+    const records = (turns: readonly Turn[]) =>
+      shape(itemsOf(turns).filter((item) => item.kind === "file-review-record"));
+    expect(records([undecided])).toEqual([]);
+    expect(records([undoing])).toEqual(["file-review-record:live"]);
+    expect(records([undone])).toEqual(["file-review-record:settled"]);
+    expect(records([undecided, next])).toEqual(["file-review-record:settled"]);
+    expect(records([undoing, next])).toEqual([]);
+    expect(records([undone, next])).toEqual(["file-review-record:settled"]);
+  });
+
   it("settles every item of an ended turn, and ends it with how long it worked", () => {
     const turn = turnOf([
       samples.userMessageEvent("Fix it", { processedAt: sampleInstant(0) }),
@@ -250,6 +268,26 @@ describe("the history", () => {
     expect(appendOnce([a, b], [a, b, record]).at(-1)).toBe(record);
     expect(appendOnce([], [record, a])).toEqual([record, a]);
     expect(appendOnce([], [record, a])[0]).toBe(record);
+  });
+
+  it("does not call a record an earlier turn's for its own turn's ending, another set or a host's note", () => {
+    const decide = (changeSetId: string) =>
+      reviewEvents([{ id: "a", path: "notes.md" }], [{ id: `d-${changeSetId}`, action: "undo", fileChangeId: "a", reconciled: true }], changeSetId);
+    const items = itemsOf([
+      turnOf([
+        samples.userMessageEvent("Edit it", { processedAt: sampleInstant(0) }),
+        samples.runStatusEvent("running", { processedAt: sampleInstant(0) }),
+        samples.runStatusEvent("completed", { processedAt: sampleInstant(72_000) }),
+        ...decide("cs-1"),
+        ...decide("cs-2"),
+      ]),
+    ]);
+    const [first, second] = items.filter((item) => item.kind === "file-review-record");
+    const end = items.at(-1)!;
+    expect(end.key).toBe(`${RUN_ID}-end`);
+    const note: ThreadItem = { kind: "note", text: "Saved.", key: "note-1", settled: true };
+    expect(appendOnce([second!, end, note], [first!, second!, end, note]).at(-1)).toBe(first);
+    expect(appendOnce([end, note, b], [first!, end, note, b]).at(-1)).toEqual({ ...first, earlier: true });
   });
 
   it("is the same list when nothing is new, so Ink's history does not change", () => {

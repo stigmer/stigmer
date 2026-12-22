@@ -7,8 +7,9 @@ package ai.stigmer.agentic.eval.v1;
 
 /**
  * <pre>
- * Eval is a set of test cases for an agent: an evals/ folder in Claude
- * Code's plugin-eval format, pushed whole and kept with every version.
+ * Eval is an agent's test cases: an evals/ folder in Claude Code's
+ * plugin-eval format, pushed whole and kept with every version. Every
+ * agent keeps one set, reached through it, and deleted with it.
  *
  * Each case is a request a user might type, plus checks such as "the reply
  * mentions the renamed function" or a pass-or-fail rubric for an AI judge.
@@ -160,7 +161,6 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -173,7 +173,6 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -186,7 +185,6 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -200,7 +198,7 @@ private static final long serialVersionUID = 0L;
   private ai.stigmer.agentic.eval.v1.EvalSpec spec_;
   /**
    * <pre>
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -212,7 +210,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -224,7 +222,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -488,8 +486,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Eval is a set of test cases for an agent: an evals/ folder in Claude
-   * Code's plugin-eval format, pushed whole and kept with every version.
+   * Eval is an agent's test cases: an evals/ folder in Claude Code's
+   * plugin-eval format, pushed whole and kept with every version. Every
+   * agent keeps one set, reached through it, and deleted with it.
    *
    * Each case is a request a user might type, plus checks such as "the reply
    * mentions the renamed function" or a pass-or-fail rubric for an AI judge.
@@ -911,7 +910,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -923,7 +921,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -939,7 +936,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -960,7 +956,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -979,7 +974,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -1005,7 +999,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -1023,7 +1016,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -1036,7 +1028,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -1052,7 +1043,6 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Standard resource metadata including name, id, labels, and tags.
-     * The slug is the one the push named; the name is its display name.
      * </pre>
      *
      * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -1076,7 +1066,7 @@ private static final long serialVersionUID = 0L;
         ai.stigmer.agentic.eval.v1.EvalSpec, ai.stigmer.agentic.eval.v1.EvalSpec.Builder, ai.stigmer.agentic.eval.v1.EvalSpecOrBuilder> specBuilder_;
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1087,7 +1077,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1102,7 +1092,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1122,7 +1112,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1140,7 +1130,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1165,7 +1155,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1182,7 +1172,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1194,7 +1184,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -1209,7 +1199,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The tag the current version holds.
+     * The agent the evals belong to, and the tag the current version holds.
      * </pre>
      *
      * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>

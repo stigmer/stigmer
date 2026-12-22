@@ -682,7 +682,9 @@
         "word the server did not answer in time": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)",
         "word Stuck? Ask IT on Slack": "the scene's own sample data stands in (its names, descriptions, times, counts, channels and reasons; its server sets no help line)"
       },
-      "ruled": {},
+      "ruled": {
+        "word Couldn't load the environments.": "Ruled 2026-12-21 (every Library list now): the shared list frame's failure names the list as the Agents page draws it, \"Couldn't load your <list>.\""
+      },
       "pending": {}
     },
     {

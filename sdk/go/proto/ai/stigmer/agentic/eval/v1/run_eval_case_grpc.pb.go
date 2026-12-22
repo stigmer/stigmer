@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	RunEvalCaseController_GetArchiveDownloadUrl_FullMethodName = "/ai.stigmer.agentic.eval.v1.RunEvalCaseController/getArchiveDownloadUrl"
+	RunEvalCaseController_GetArchive_FullMethodName            = "/ai.stigmer.agentic.eval.v1.RunEvalCaseController/getArchive"
 )
 
 // RunEvalCaseControllerClient is the client API for RunEvalCaseController service.
@@ -27,12 +28,16 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // RunEvalCaseController is a runner's door to the eval case its run tries:
-// it hands the turn a link to the archive of the Eval version the run's
-// case names, signed for the runner's address.
+// it hands the turn the archive of the evals version the run's case names,
+// as a link signed for the runner's address or inline.
 type RunEvalCaseControllerClient interface {
 	// A link to the archive of the Eval version a run's case names, valid
 	// for an hour.
 	GetArchiveDownloadUrl(ctx context.Context, in *GetRunEvalCaseArchiveInput, opts ...grpc.CallOption) (*EvalArchiveDownloadUrl, error)
+	// The archive of the Eval version a run's case names, inline: for a
+	// server with no transfer lane, where getArchiveDownloadUrl answers
+	// FAILED_PRECONDITION.
+	GetArchive(ctx context.Context, in *GetRunEvalCaseArchiveInput, opts ...grpc.CallOption) (*EvalArchive, error)
 }
 
 type runEvalCaseControllerClient struct {
@@ -53,17 +58,31 @@ func (c *runEvalCaseControllerClient) GetArchiveDownloadUrl(ctx context.Context,
 	return out, nil
 }
 
+func (c *runEvalCaseControllerClient) GetArchive(ctx context.Context, in *GetRunEvalCaseArchiveInput, opts ...grpc.CallOption) (*EvalArchive, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EvalArchive)
+	err := c.cc.Invoke(ctx, RunEvalCaseController_GetArchive_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RunEvalCaseControllerServer is the server API for RunEvalCaseController service.
 // All implementations should embed UnimplementedRunEvalCaseControllerServer
 // for forward compatibility.
 //
 // RunEvalCaseController is a runner's door to the eval case its run tries:
-// it hands the turn a link to the archive of the Eval version the run's
-// case names, signed for the runner's address.
+// it hands the turn the archive of the evals version the run's case names,
+// as a link signed for the runner's address or inline.
 type RunEvalCaseControllerServer interface {
 	// A link to the archive of the Eval version a run's case names, valid
 	// for an hour.
 	GetArchiveDownloadUrl(context.Context, *GetRunEvalCaseArchiveInput) (*EvalArchiveDownloadUrl, error)
+	// The archive of the Eval version a run's case names, inline: for a
+	// server with no transfer lane, where getArchiveDownloadUrl answers
+	// FAILED_PRECONDITION.
+	GetArchive(context.Context, *GetRunEvalCaseArchiveInput) (*EvalArchive, error)
 }
 
 // UnimplementedRunEvalCaseControllerServer should be embedded to have
@@ -75,6 +94,9 @@ type UnimplementedRunEvalCaseControllerServer struct{}
 
 func (UnimplementedRunEvalCaseControllerServer) GetArchiveDownloadUrl(context.Context, *GetRunEvalCaseArchiveInput) (*EvalArchiveDownloadUrl, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetArchiveDownloadUrl not implemented")
+}
+func (UnimplementedRunEvalCaseControllerServer) GetArchive(context.Context, *GetRunEvalCaseArchiveInput) (*EvalArchive, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetArchive not implemented")
 }
 func (UnimplementedRunEvalCaseControllerServer) testEmbeddedByValue() {}
 
@@ -114,6 +136,24 @@ func _RunEvalCaseController_GetArchiveDownloadUrl_Handler(srv interface{}, ctx c
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RunEvalCaseController_GetArchive_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRunEvalCaseArchiveInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunEvalCaseControllerServer).GetArchive(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunEvalCaseController_GetArchive_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunEvalCaseControllerServer).GetArchive(ctx, req.(*GetRunEvalCaseArchiveInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RunEvalCaseController_ServiceDesc is the grpc.ServiceDesc for RunEvalCaseController service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -124,6 +164,10 @@ var RunEvalCaseController_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "getArchiveDownloadUrl",
 			Handler:    _RunEvalCaseController_GetArchiveDownloadUrl_Handler,
+		},
+		{
+			MethodName: "getArchive",
+			Handler:    _RunEvalCaseController_GetArchive_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -42,13 +42,14 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n%ai/stigmer/agentic/eval/v1/spec.proto\022" +
       "\032ai.stigmer.agentic.eval.v1\032\033buf/validat" +
-      "e/validate.proto\"D\n\010EvalSpec\0228\n\003tag\030\001 \001(" +
+      "e/validate.proto\"i\n\010EvalSpec\0228\n\003tag\030\001 \001(" +
       "\tB&\272H#r!\030\200\0012\024^$|^[a-zA-Z0-9._-]+$Z\006lates" +
-      "tR\003tagB\232\001B\tSpecProtoP\001\242\002\004ASAE\252\002\032Ai.Stigm" +
-      "er.Agentic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\" +
-      "Eval_\\V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\G" +
-      "PBMetadata\352\002\036Ai::Stigmer::Agentic::Eval:" +
-      ":V1b\006proto3"
+      "tR\003tag\022#\n\010agent_id\030\002 \001(\tB\010\272H\005r\003\030\200\001R\007agen" +
+      "tIdB\232\001B\tSpecProtoP\001\242\002\004ASAE\252\002\032Ai.Stigmer." +
+      "Agentic.Eval.V1\312\002\033Ai\\Stigmer\\Agentic\\Eva" +
+      "l_\\V1\342\002\'Ai\\Stigmer\\Agentic\\Eval_\\V1\\GPBM" +
+      "etadata\352\002\036Ai::Stigmer::Agentic::Eval::V1" +
+      "b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -60,7 +61,7 @@ public final class SpecProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_eval_v1_EvalSpec_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_eval_v1_EvalSpec_descriptor,
-        new java.lang.String[] { "Tag", });
+        new java.lang.String[] { "Tag", "AgentId", });
     descriptor.resolveAllFeaturesImmutable();
     build.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =

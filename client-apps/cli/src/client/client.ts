@@ -38,7 +38,9 @@ import {
   resolveToken,
 } from "../config/index.js";
 import { cannotConnect, CliExitError, ExitCode } from "../errors/index.js";
+import { isLocalStackAddress, versionMismatchLine } from "../local/version-warning.js";
 import { type ServerAddress, setServerAddress, setServerHelpProbe } from "../runtime.js";
+import { VERSION } from "../version.js";
 
 /** The composed backend client returned by {@link createBackendClient}. */
 export interface BackendClient {
@@ -77,6 +79,14 @@ export interface BackendClientOptions {
    * in-memory router so the façade's behaviour is proven without a network.
    */
   readonly transport?: Transport;
+  /** CLI version override; defaults to this build's {@link VERSION}. Tests name a release. */
+  readonly cliVersion?: string;
+  /**
+   * Receives the local-stack version-mismatch line (stigmer#3919), once
+   * per process; defaults to one line on stderr, never stdout, so
+   * machine-read output is unchanged. Tests collect it instead.
+   */
+  readonly warn?: (line: string) => void;
 }
 
 const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
@@ -106,12 +116,30 @@ export function createBackendClient(
 
   // One probe per process. The pending promise is shared so concurrent askers
   // coalesce; a rejection clears it so a transient fault is not remembered.
+  // The probe's answer also decides the version-mismatch line
+  // (local/version-warning.ts): a local stack still serving the server it
+  // started with, after the CLI was upgraded under it, is named once on
+  // stderr. A failed probe warns about nothing; its own error says why.
   let serverInfo: Promise<ServerInfo> | undefined;
+  let warned = false;
+  const warn = options.warn ?? ((line: string) => process.stderr.write(`${line}\n`));
   const probeServerInfo = (): Promise<ServerInfo> => {
-    serverInfo ??= stigmer.platform.getServerInfo().catch((err: unknown) => {
-      serverInfo = undefined;
-      throw err;
-    });
+    serverInfo ??= stigmer.platform
+      .getServerInfo()
+      .then((info) => {
+        if (!warned && isLocalStackAddress(address.address, address.source)) {
+          const line = versionMismatchLine(info.version, options.cliVersion ?? VERSION);
+          if (line !== null) {
+            warned = true;
+            warn(line);
+          }
+        }
+        return info;
+      })
+      .catch((err: unknown) => {
+        serverInfo = undefined;
+        throw err;
+      });
     return serverInfo;
   };
   // A failure this server answers ends with its help line (errors/handle.ts),

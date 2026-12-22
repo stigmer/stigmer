@@ -1,25 +1,28 @@
 // The terminal session view: a session's conversation (its turns, read from
 // the session's events, its subject written once at the top) with the live
-// turn's to-dos and usage, the mid-turn file progress, the docked file-review
-// decision, the working line, and the follow-up input with its agent/plan
-// mode.
+// turn's to-dos and usage, the mid-turn file progress, the newest turn's
+// changed files with Undo, the working line, and the follow-up input with its
+// agent/plan mode.
 //
 // Keys, on a terminal (key-owner.ts gives a surface that needs them, an open
-// menu or the deny reason, the keyboard first):
+// menu, history search or the deny reason, the keyboard first):
 //   - Esc stops a working turn, a waiting one included; a second Esc while it
 //     winds down terminates it. The composer stays, and so does its draft.
 //   - Ctrl+C clears a draft (the composer's). On an empty composer it says
 //     the agent keeps working and how to come back (`leaveHint`, the host's
 //     words), and a second press within two seconds leaves: the view exits
 //     and the run goes on on the server.
+//   - Ctrl+F gives the changed files the keyboard: ↑/↓ pick a file, u undoes
+//     it, U undoes all of them. Esc, Ctrl+C or undoing the last file returns
+//     the keyboard to the draft.
 //   - Shift+Tab or Ctrl+T switch plan and agent mode; Ctrl+O expands.
 //
 // On a terminal and off one: `canAnswer` (from terminal-mode.ts, or Ink's
 // raw-mode support when a host omits it) decides whether anything reads keys.
 // Off a terminal the view is read-only: no key handler is mounted, every
 // prompt renders inert, and each ask is settled by `approveDefault` (denied
-// when unset, the `stigmer` CLI's rule), with a line saying so; a file review
-// stays pending and says it waits for a terminal. A load or stream failure is
+// when unset, the `stigmer` CLI's rule), with a line saying so; the changed
+// files are listed and say where they can be undone. A load or stream failure is
 // worded by errors.ts (what failed, the address, the next step), its raw
 // message kept as a details line. `onTurnEnd` hears each turn end once, with
 // a way to write a note in the thread and whether the turn had ended before
@@ -29,8 +32,9 @@
 // Proven by __tests__/session-view.test.tsx and session-frames.test.tsx.
 import React, { useState, useEffect, useRef, useContext, useCallback, useMemo } from "react";
 import { Box, Static, Text, useApp, useInput, useStdin } from "ink";
-import { resolvedSubject, type Turn, type ToolUse, type TurnPhase } from "@stigmer/client";
+import { resolvedSubject, type FileReviewSet, type Turn, type ToolUse, type TurnPhase } from "@stigmer/client";
 import { useSessionConversation, useStigmer } from "@stigmer/react-core";
+import { CHANGE_WORDS } from "../file-review.js";
 import { MessageThread } from "../components/MessageThread.js";
 import { TodoList } from "../components/TodoList.js";
 import { FollowUpInput } from "../components/FollowUpInput.js";
@@ -112,7 +116,11 @@ export interface SessionViewProps {
   readonly leaveHint?: string;
   /** Invoked when the person leaves. Defaults to exiting Ink. */
   readonly onLeave?: () => void;
-  /** Finish the live transcript and suspend input before the host clears the frame. */
+  /**
+   * Finish the live transcript and suspend input before the host closes the
+   * view. Only the token usage line and the line said on leaving stay in the
+   * live frame, for the host to clear or leave on the screen.
+   */
   readonly finalizing?: boolean;
   /** The host's slash commands, completions and prompt history for the composer. */
   readonly composer?: ComposerExtensions;
@@ -125,6 +133,9 @@ export interface TurnEndContext {
   /** Whether the turn had already ended when the view loaded the session. */
   readonly atLoad: boolean;
 }
+
+const NO_SETS: readonly FileReviewSet[] = [];
+const NO_FOCUS: readonly string[] = [];
 
 /** How long the first Ctrl+C on an empty composer waits for the second. */
 export const LEAVE_WINDOW_MS = 2000;
@@ -229,6 +240,18 @@ function SessionViewBody({
   const [leaveArmed, setLeaveArmed] = useState(false);
   const [notes, setNotes] = useState<readonly ThreadNote[]>([]);
 
+  // Changed files can arrive while someone is typing. Only an explicit switch
+  // gives them the keys, and that focus belongs to the sets listed then.
+  const reviewSets = conv.isLoading || conv.loadError ? NO_SETS : conv.fileReviewSets;
+  const canReview =
+    reviewSets.length > 0 && canAnswer && !finalizing && !conv.isSending && !conv.pendingUserMessage && conv.asks.length === 0;
+
+  const [focusedSetIds, setFocusedSetIds] = useState(NO_FOCUS);
+  const reviewing = canReview && reviewSets.some((set) => focusedSetIds.includes(set.changeSetId));
+  useEffect(() => {
+    if (!reviewing) setFocusedSetIds(NO_FOCUS);
+  }, [reviewing]);
+
   useEffect(() => {
     if (mode) setActiveMode(mode);
   }, [mode]);
@@ -249,19 +272,28 @@ function SessionViewBody({
 
   useInput(
     (input, key) => {
+      if (key.eventType === "release") return;
+      if (reviewing) {
+        if (key.escape || (key.ctrl && input === "c")) setFocusedSetIds(NO_FOCUS);
+        return;
+      }
       if (key.ctrl && input === "c") {
-        // A draft is the composer's to clear.
+        // The composer owns Ctrl+C while editing a draft or searching history.
         if (hasDraft) return;
         if (leaveArmed) leave();
         else setLeaveArmed(true);
         return;
       }
       if (leaveArmed) setLeaveArmed(false);
+      if (!keysFree) return;
+      if (canReview && key.ctrl && input === "f" && !key.shift && !key.meta && !key.super && !key.hyper) {
+        setFocusedSetIds(reviewSets.map((set) => set.changeSetId));
+        return;
+      }
       if (key.ctrl && input === "o") {
         setExpandTools((e) => !e);
         return;
       }
-      if (!keysFree) return;
       if (key.escape && isStoppable) {
         stopTurn();
         return;
@@ -339,12 +371,11 @@ function SessionViewBody({
   }
 
   const activeTodos = conv.activeTurn?.todos ?? [];
-  const reviewSet = conv.fileReviewSets[0];
 
   const subject = resolvedSubject(conv.session?.spec?.subject) ?? undefined;
 
   const streamFailure = conv.streamError && <FailureBlock error={conv.streamError} baseUrl={baseUrl} step="stream" />;
-  const details = (
+  const notices = (
     <>
       {settled.map((ask) => (
         <Box key={ask.id} paddingLeft={1}>
@@ -385,53 +416,59 @@ function SessionViewBody({
           </Text>
         </Box>
       )}
-
-      {!finalizing && <UsageWidget runs={conv.runs} />}
-
+    </>
+  );
+  const changedFiles = (
+    <>
       {/* Mid-turn live capture: the transient "N files changing…" strip
           for a still-running turn, covering shell-made changes with no tool row.
           Mutually exclusive with the FileReviewPrompt below — progress shows
-          while the turn captures, the prompt once its changes are offered — so
-          it hands off cleanly when review opens. Non-interactive; the per-file
+          while the turn captures, the prompt once its changes are listed — so
+          it hands off cleanly when the turn's files are captured. Non-interactive; the per-file
           list reuses the existing Ctrl+O expand toggle. */}
       <FileChangeProgressBar
         progress={conv.fileChangeProgress}
         expanded={expandTools}
       />
 
-      {reviewSet && (
+      {reviewSets.length > 0 && (
         <Box flexDirection="column">
           <FileReviewPrompt
-            fileReviewSet={reviewSet}
-            capture={conv.fileChangeCaptures.get(reviewSet.changeSetId) ?? null}
-            onSubmit={conv.reviewFileChanges}
+            fileReviewSets={reviewSets}
+            captures={conv.fileChangeCaptures}
+            onSubmit={(id, action, options) => {
+              void conv.reviewFileChanges(id, action, options).catch(() => {
+                // The conversation exposes the failure in fileDecisionErrors.
+              });
+            }}
             submittingDecisionKeys={conv.submittingFileDecisionKeys}
             decisionErrors={conv.fileDecisionErrors}
-            // Single active decision surface: yield to a tool use that waits.
-            isActive={canAnswer && conv.asks.length === 0}
-            finalizing={finalizing}
+            isActive={reviewing}
+            escapeHint="back to message"
+            showAll={finalizing || !live || !canAnswer}
           />
-          {!canAnswer && (
+          {canReview && !reviewing && keysFree && (
             <Box paddingLeft={2}>
-              <Text {...role.warning}>
-                This review waits for a terminal: open the session where a person can decide.
-              </Text>
+              <Text {...role.accent}>[Ctrl+F] Changed files</Text>
             </Box>
           )}
-          {conv.fileReviewSets.length > 1 && (
+          {canAnswer && !finalizing && conv.asks.length > 0 && (
             <Box paddingLeft={2}>
-              <Text dimColor>
-                {conv.fileReviewSets.length - 1} more awaiting review
-              </Text>
+              <Text dimColor italic>Resolve the pending approval first</Text>
+            </Box>
+          )}
+          {!canAnswer && (
+            <Box paddingLeft={2}>
+              <Text dimColor>To undo a file, open the session in a terminal.</Text>
             </Box>
           )}
         </Box>
       )}
 
-      {conv.fileReviewError && (
+      {conv.fileReviewError && reviewSets.length === 0 && (
         <Box paddingLeft={1}>
           <Text {...role.danger}>
-            File review error: {conv.fileReviewError.message}
+            {CHANGE_WORDS.undoFailed}: {conv.fileReviewError.message}
           </Text>
         </Box>
       )}
@@ -469,15 +506,18 @@ function SessionViewBody({
         live={live}
         subject={subject}
         notes={notes}
-        finalContent={finalizing ? <>{streamFailure}{details}</> : undefined}
+        finalContent={finalizing ? <>{streamFailure}{notices}{changedFiles}</> : undefined}
       />
 
-      {!finalizing && details}
+      {!finalizing && notices}
 
-      {!finalizing && live && conv.activePhase !== null && reviewSet === undefined && (
+      <UsageWidget runs={conv.runs} />
+
+      {!finalizing && changedFiles}
+
+      {!finalizing && live && conv.activePhase !== null && reviewSets.length === 0 && (
         // Just above the composer, as the one place a person looks while the
-        // turn works. Not drawn while a set awaits review: review is not a
-        // phase of the turn, and the FileReviewPrompt is the honest cue.
+        // turn works. Not drawn once the turn's changed files are listed there.
         <WorkingLine
           turn={conv.activeTurn}
           isSlow={conv.isSlow}
@@ -498,6 +538,7 @@ function SessionViewBody({
 
       {!finalizing && canAnswer && (
         <FollowUpInput
+          active={!reviewing}
           onSubmit={(message, attach) =>
             conv.sendFollowUp(message, { ...attach, interactionMode: activeMode })
           }
@@ -508,11 +549,11 @@ function SessionViewBody({
           context={commandContext}
           onDraftChange={setHasDraft}
           escapeClears={!conv.isStoppable}
-          hint={keyHint(activeMode)}
+          hint={reviewing ? "Esc back to message" : keyHint(activeMode)}
         />
       )}
 
-      {!finalizing && leaveArmed && (
+      {leaveArmed && (
         <Box paddingLeft={1}>
           <Text {...role.warning}>{leaveLine(conv.activePhase, leaveHint)}</Text>
         </Box>

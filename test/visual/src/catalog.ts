@@ -99,6 +99,11 @@ export type SceneId =
   | "dashboard-failures-failed"
   | `settings-${SettingsSceneName}`
   | "agent-profile-owner"
+  | "agent-profile-bare-owner"
+  | "agent-profile-bare-viewer"
+  | "agent-profile-gone-parts"
+  | "agent-profile-sign-in"
+  | "agent-profile-skill-warning"
   | "agent-profile-channels"
   | "agent-profile-evals-failed"
   | "agent-profile-versions"
@@ -110,6 +115,7 @@ export type SceneId =
   | "agent-page-loading"
   | "agent-page-failed"
   | "agent-page-not-found"
+  | "agent-page-reread"
   | "plugin-detail"
   | "plugin-detail-tools"
   | "plugin-detail-linear"
@@ -171,14 +177,22 @@ export type SceneId =
   | `routine-${RoutineSceneName}`
   | `library-${LibrarySceneName}`
   | `conversations-${ConversationsSceneName}`
-  | "agent-new-picker"
-  | "agent-new-wizard"
-  | "agent-new-denied"
-  | "agent-new-name-empty"
-  | "agent-new-step-two"
+  | "agent-new-blank"
+  | "agent-new-written"
+  | "agent-new-example"
+  | "agent-new-editor"
+  | "agent-new-short"
+  | "agent-new-address"
+  | "agent-new-taken"
+  | "agent-new-taken-example"
+  | "agent-new-taken-hidden"
   | "agent-new-creating"
   | "agent-new-refused"
-  | "agent-new-taken"
+  | "agent-new-no-answer"
+  | "agent-new-leaving"
+  | "agent-new-file"
+  | "agent-new-checking"
+  | "agent-new-denied"
   | "skill-upload-first"
   | "skill-upload-dragover"
   | "skill-upload-member"
@@ -428,7 +442,7 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case",
-    title: "Session: the finished turn with Make a test case pressed, the agent's own eval made on Save in an organization with no evals",
+    title: "Session: the finished turn with Make a test case pressed, the agent's own cases made on Save for an agent with none yet",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
   },
@@ -440,14 +454,14 @@ const SESSION_SCENES = [
   },
   {
     id: "session-finished-make-test-case-evals",
-    title: "Session: the finished turn with Make a test case pressed, offering the agent's own eval first, then the organization's two evals",
+    title: "Session: the finished turn with Make a test case pressed, saving to the agent's own cases, the one place a case from a conversation goes",
     widths: ["desktop", "narrow"],
     opens: [{ press: "Make a test case", role: "button" }],
   },
-  // The evals page's Turn a conversation into a case shows this scene, so the eval offered is the page's.
+  // The evals page's Turn a conversation into a case shows this scene, so the Agent saved to is the page's.
   {
     id: "session-finished-make-test-case-variance-reporter-evals",
-    title: "Session: the finished turn with Make a test case pressed and what a good answer does written, saving to the variance reporter's own eval",
+    title: "Session: the finished turn with Make a test case pressed and what a good answer does written, saving to the variance reporter's own cases",
     widths: ["desktop"],
     opens: [
       { press: EVALS_EXAMPLE.makeLabel, role: "button" },
@@ -1183,15 +1197,23 @@ const LIBRARY_SCENES = [
     id: "library-agents-no-match",
     title: "Library, Agents: a search that matches no agent",
     widths: ["desktop"],
-    opens: [{ fill: "Search agents", with: "ledgr" }, { see: "No agents match" }],
+    opens: [{ fill: "Search agents", with: "ledgr" }, { see: "No agent matches" }],
   },
   { id: "library-agents-failed", title: "Library, Agents: the list could not be read", widths: ["desktop", "narrow"] },
   { id: "library-agents-loading", title: "Library, Agents: while the list is read", widths: ["desktop"] },
+  { id: "library-agents-member", title: "Library, Agents: the organization's five agents, for a member who may not create one", widths: ["desktop"] },
+  { id: "library-agents-many", title: "Library, Agents: 24 agents, page 1 of a list 20 a page", widths: ["desktop"] },
   {
-    id: "library-agents-apply-yaml",
-    title: "Library, Agents: the Apply YAML dialog open",
+    id: "library-agents-page-two",
+    title: "Library, Agents: 24 agents, page 2, the last four",
     widths: ["desktop"],
-    opens: [{ press: "Apply YAML", role: "button", exact: true }],
+    opens: [{ press: "Next", role: "button", exact: true }, { see: "Page 2" }],
+  },
+  {
+    id: "library-agents-page-two-failed",
+    title: "Library, Agents: page 2 could not be read, page 1 one press away",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Next", role: "button", exact: true }, { see: "Couldn't load page 2." }],
   },
   {
     id: "library-agents-acts",
@@ -1206,6 +1228,17 @@ const LIBRARY_SCENES = [
     opens: [
       { press: "Actions for variance-reporter", role: "button", exact: true },
       { press: "Delete", role: "menuitem", exact: true },
+    ],
+  },
+  {
+    id: "library-agents-delete-refused",
+    title: "Library, Agents: deleting variance-reporter refused, the two agents that hand work to it named",
+    widths: ["desktop"],
+    opens: [
+      { press: "Actions for variance-reporter", role: "button", exact: true },
+      { press: "Delete", role: "menuitem", exact: true },
+      { press: "Delete", role: "button", exact: true },
+      { see: "is still in use." },
     ],
   },
   { id: "library-skills", title: "Library, Skills: the organization's three skills", widths: ["desktop", "narrow"] },
@@ -1239,67 +1272,102 @@ const LIBRARY_SCENES = [
   { id: "library-files-failed", title: "Library, Files: the list could not be read", widths: ["desktop"] },
 ] as const satisfies readonly { readonly id: `library-${string}`; readonly title: string; readonly widths: readonly WidthName[]; readonly opens?: readonly Act[] }[];
 
+/** What New agent's written scenes say it should do: the drawing's own brief, a first sentence then two headed sections. */
+const NEW_AGENT_BRIEF =
+  "Review each month's ledger and flag unusual expenses.\n\n## Rules\n- Compare each expense with the same account over the last three months.\n- Flag anything more than 20% higher, with one line on why.\n- Never change an entry. Ask first.\n\n## What you hand back\nA short list, largest first, that I can read in two minutes.";
+
+/** The drawing's brief for a name that makes no web address. */
+const BUDGET_BRIEF = "Compare each team's spending with its 2026 budget and say who is over.";
+
+/** New agent written: what it should do, and its name. */
+const WRITE_AGENT = [
+  { fill: "What should it do?", with: NEW_AGENT_BRIEF, exact: true },
+  { fill: "Name", with: "Month-end reviewer", exact: true },
+] as const satisfies readonly Act[];
+
 /** The new and upload pages at their first step. */
 const LIBRARY_NEW_SCENES = [
-  { id: "agent-new-picker", title: "New agent: how to start, from scratch, a template or YAML", widths: ["desktop", "narrow"] },
+  { id: "agent-new-blank", title: "New agent: untouched, what it should do and a name, with what it starts with beside them", widths: ["desktop", "narrow"] },
   {
-    id: "agent-new-wizard",
-    title: "New agent: the wizard's first step, once From scratch is chosen",
+    id: "agent-new-written",
+    title: "New agent: written, the address and the one-line description filled in from the name and the first sentence",
     widths: ["desktop", "narrow"],
-    opens: [{ press: "Start from scratch", role: "button" }],
-  },
-  { id: "agent-new-denied", title: "New agent: a member the server would refuse, told who can", widths: ["desktop"] },
-  {
-    id: "agent-new-name-empty",
-    title: "New agent: the first step with its instructions written and no name, so Next waits",
-    widths: ["desktop"],
-    opens: [{ press: "Start from scratch", role: "button" }, { fill: "Instructions", with: "Review the month's ledger and flag every account that moved more than its threshold." }],
+    opens: [...WRITE_AGENT],
   },
   {
-    id: "agent-new-step-two",
-    title: "New agent: the second step, what it can use",
+    id: "agent-new-example",
+    title: "New agent: started from the Variance report example, its rule (never run commands) shown beside it",
     widths: ["desktop"],
-    opens: [{ press: "Start from scratch", role: "button" }, { fill: "Name", with: "Variance reporter", exact: true }, { press: "Next", role: "button", exact: true }],
+    opens: [{ press: "Variance report", role: "button" }],
   },
   {
-    id: "agent-new-creating",
-    title: "New agent: the review step, Create agent pressed and the agent being made",
+    id: "agent-new-editor",
+    title: "New agent: the written brief open in the full editor, its sections listed",
     widths: ["desktop"],
-    opens: [
-      { press: "Start from scratch", role: "button" },
-      { fill: "Name", with: "Variance reporter", exact: true },
-      { press: "Next", role: "button", exact: true },
-      { press: "Next", role: "button", exact: true },
-      { press: "Create agent", role: "button", exact: true },
-    ],
+    opens: [...WRITE_AGENT, { press: "Open the full editor", role: "button", exact: true }],
   },
   {
-    id: "agent-new-refused",
-    title: "New agent: the review step, Create agent refused: this person may no longer create agents here",
+    id: "agent-new-short",
+    title: "New agent: Create pressed with a brief too short and no name, each said under its box",
     widths: ["desktop"],
-    opens: [
-      { press: "Start from scratch", role: "button" },
-      { fill: "Name", with: "Variance reporter", exact: true },
-      { press: "Next", role: "button", exact: true },
-      { press: "Next", role: "button", exact: true },
-      { press: "Create agent", role: "button", exact: true },
-      { see: "Couldn't create the agent." },
-    ],
+    opens: [{ fill: "What should it do?", with: "Ledger", exact: true }, { press: "Create agent", role: "button", exact: true }],
+  },
+  {
+    id: "agent-new-address",
+    title: "New agent: the name 2026 budget, which makes no web address, so the address field opens",
+    widths: ["desktop"],
+    opens: [{ fill: "What should it do?", with: BUDGET_BRIEF, exact: true }, { fill: "Name", with: "2026 budget", exact: true }],
   },
   {
     id: "agent-new-taken",
-    title: "New agent: the name acme already has, Create refused, back at the name with what was typed kept",
+    title: "New agent: Ledger reviewer, a name acme already has, its agent named with Open it and the next name",
     widths: ["desktop", "narrow"],
-    opens: [
-      { press: "Start from scratch", role: "button" },
-      { fill: "Name", with: "Variance reporter", exact: true },
-      { fill: "Instructions", with: "Review the month's ledger and flag every account that moved more than its threshold." },
-      { press: "Next", role: "button", exact: true },
-      { press: "Next", role: "button", exact: true },
-      { press: "Create agent", role: "button", exact: true },
-      { see: "acme already has an agent named variance-reporter." },
-    ],
+    opens: [{ fill: "What should it do?", with: NEW_AGENT_BRIEF, exact: true }, { fill: "Name", with: "Ledger reviewer", exact: true }, { press: "Create agent", role: "button", exact: true }, { see: "Nothing about it changed." }],
   },
+  {
+    id: "agent-new-taken-example",
+    title: "New agent: the Variance report example, whose agent acme already has",
+    widths: ["desktop"],
+    opens: [{ press: "Variance report", role: "button" }, { press: "Create agent", role: "button", exact: true }, { see: "Nothing about it changed." }],
+  },
+  {
+    id: "agent-new-taken-hidden",
+    title: "New agent: Board notes, taken by an agent this person can't see, so only the address is said",
+    widths: ["desktop"],
+    opens: [{ fill: "What should it do?", with: NEW_AGENT_BRIEF, exact: true }, { fill: "Name", with: "Board notes", exact: true }, { press: "Create agent", role: "button", exact: true }, { see: "is taken. Choose another name." }],
+  },
+  {
+    id: "agent-new-creating",
+    title: "New agent: Create agent pressed, the agent being made, what was written still in view",
+    widths: ["desktop"],
+    opens: [...WRITE_AGENT, { press: "Create agent", role: "button", exact: true }],
+  },
+  {
+    id: "agent-new-refused",
+    title: "New agent: Create agent refused, this person may no longer create agents here, nothing made",
+    widths: ["desktop"],
+    opens: [...WRITE_AGENT, { press: "Create agent", role: "button", exact: true }, { see: "Couldn't create the agent." }],
+  },
+  {
+    id: "agent-new-no-answer",
+    title: "New agent: Create agent got no answer, so it may have been made",
+    widths: ["desktop"],
+    opens: [...WRITE_AGENT, { press: "Create agent", role: "button", exact: true }, { see: "Stigmer didn't answer, so this may have been made." }],
+  },
+  {
+    id: "agent-new-leaving",
+    title: "New agent: Cancel with something written, asking first",
+    widths: ["desktop"],
+    opens: [...WRITE_AGENT, { press: "Cancel", role: "button", exact: true }],
+  },
+  {
+    id: "agent-new-file",
+    title: "New agent: Have it as a file?, the Library's Apply YAML box, over what was written",
+    widths: ["desktop"],
+    opens: [...WRITE_AGENT, { press: "Have it as a file?", role: "button", exact: true }],
+  },
+  { id: "agent-new-checking", title: "New agent: its outline while the server says whether this person may create one", widths: ["desktop"] },
+  { id: "agent-new-denied", title: "New agent: a member the server would refuse, told who can and the way back", widths: ["desktop"] },
   { id: "skill-upload-first", title: "Upload skill: the drop zone before a package is chosen", widths: ["desktop", "narrow"] },
   { id: "plugin-upload-first", title: "Upload a plugin: the drop zone before a folder or .zip is chosen", widths: ["desktop", "narrow"] },
   { id: "skill-upload-dragover", title: "Upload skill: a package held over the drop zone", widths: ["desktop"] },
@@ -1833,8 +1901,38 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
   },
   ...SETTINGS_SCENES,
-  { id: "agent-profile-owner", title: "Agent page: the ledger agent, as its owner sees it", widths: ["desktop", "narrow"] },
-  { id: "agent-profile-viewer", title: "Agent page: the ledger agent, as a person who may only read it sees it", widths: ["desktop"] },
+  {
+    id: "agent-profile-owner",
+    title: "Agent page: the ledger agent with every part, as its owner sees it: what it's told, knows and can use, where it works, what it needs and what watches it",
+    widths: ["desktop", "narrow"],
+  },
+  { id: "agent-profile-viewer", title: "Agent page: the ledger agent with every part, as a person who may only read it sees it", widths: ["desktop"] },
+  {
+    id: "agent-profile-bare-owner",
+    title: "Agent page: the ledger agent with its instructions alone, as its owner sees it: each empty part saying what it is for, with its Add",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-profile-bare-viewer",
+    title: "Agent page: the ledger agent with its instructions alone, as a reader sees it: each group's empty parts folded into one line",
+    widths: ["desktop"],
+  },
+  {
+    id: "agent-profile-gone-parts",
+    title: "Agent page: a deleted skill, a plugin another organization deleted, and a skill, a plugin and a subagent fewer people see than the agent, each saying what it means for a conversation",
+    widths: ["desktop"],
+  },
+  {
+    id: "agent-profile-sign-in",
+    title: "Agent page: MCP servers signed in, owed a sign-in, and not answering at the last save; Check tools refused, in the server's words",
+    widths: ["desktop"],
+    opens: [{ press: "Check tools", role: "button", first: true }, { see: "Couldn't list its tools." }],
+  },
+  {
+    id: "agent-profile-skill-warning",
+    title: "Agent page: the computer off and a skill whose scripts it can't run, the save's warning on that skill",
+    widths: ["desktop"],
+  },
   {
     id: "agent-profile-owner-long-instructions",
     title: "Agent page: instructions longer than the Overview shows, as the owner sees them (a fade and Show more)",
@@ -1907,6 +2005,12 @@ const LISTED: readonly Scene[] = [
   { id: "agent-page-loading", title: "Agent page: while the agent is read", widths: ["desktop"] },
   { id: "agent-page-failed", title: "Agent page: the agent could not be read", widths: ["desktop"] },
   { id: "agent-page-not-found", title: "Agent page: no agent at this address", widths: ["desktop"] },
+  {
+    id: "agent-page-reread",
+    title: "Agent page: an edit saved, then the read after it failing; the page keeps the agent and says so under its header",
+    widths: ["desktop"],
+    opens: [{ press: "Give this agent a computer", role: "switch" }, { see: "Couldn't show the latest version" }],
+  },
   {
     id: "plugin-detail",
     title: "Plugin page: acme's ledger tools, a plugin of one server, signed in, one key saved and one not",
@@ -1986,10 +2090,10 @@ const LISTED: readonly Scene[] = [
     title: "Agent page: the agents page's variance reporter, each section one of the YAML fields the page prints",
     widths: ["desktop"],
   },
-  // The evals page's Run an eval on an Agent shows this scene, so the tab offers the page's eval and plugin.
+  // The evals page's Run evals on an Agent shows this scene, so the tab offers the Agent's own cases and the page's plugin.
   {
     id: "agent-profile-variance-reporter-evals",
-    title: "Agent page, Evals: the variance reporter's Run evals, its ledger plugin and variance-reporter-evals under Whose cases run",
+    title: "Agent page, Evals: the variance reporter's Run evals, its own cases and its ledger plugin under Whose cases run",
     widths: ["desktop"],
     opens: [{ press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" }],
   },
@@ -2005,6 +2109,7 @@ const LISTED: readonly Scene[] = [
     widths: ["desktop"],
     opens: [
       { press: EVALS_EXAMPLE.evalsTabLabel, role: "tab" },
+      { press: "This agent's cases (3)", role: "checkbox" },
       { press: EVALS_EXAMPLE.runLabel, role: "button", exact: true },
     ],
   },
@@ -2046,12 +2151,12 @@ const LISTED: readonly Scene[] = [
   },
   {
     id: "agent-make-it-yours",
-    title: "Agent page: the agent the first question made, open on Make it yours: its instructions, its own file, a skill",
+    title: "Agent page: the agent the first question made, its Overview led by Make it yours: change it in Instructions and Skills, try your own file, put it in your app",
     widths: ["desktop", "narrow"],
   },
   {
     id: "agent-make-it-yours-member",
-    title: "Agent page: Make it yours for an editor who may not make skills, told an admin adds them",
+    title: "Agent page: Make it yours for an editor who may not make skills, the empty Skills part saying an admin adds them",
     widths: ["desktop"],
   },
   {

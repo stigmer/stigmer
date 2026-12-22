@@ -34,6 +34,7 @@ import { dataDir } from "./paths.js";
 import { type ComponentState, type HealthState, componentLogsHint, loadHealthState } from "./state/health-state.js";
 import { DAEMON_PID_FILE } from "./constants.js";
 import { recordedLiveProcess } from "./state/pidfile.js";
+import { isLocalStackAddress } from "./version-warning.js";
 
 const COMPONENT_ORDER = ["temporal", "stigmer-server", "runner", "web-console"] as const;
 const COMPONENT_LABELS: Record<string, string> = {
@@ -110,16 +111,12 @@ type BackendInUse =
   | { readonly kind: "remote"; readonly name: string; readonly address: string; readonly fromEnvironment: boolean }
   | { readonly kind: "broken"; readonly error: string };
 
-// The local stack's own address, as the resolver names it or as an
-// override may spell it; an override naming it is still the local stack.
-const LOCAL_ADDRESSES = new Set([`localhost:${SERVER_PORT}`, `127.0.0.1:${SERVER_PORT}`]);
-
 function backendInUse(home: string, env: NodeJS.ProcessEnv): BackendInUse {
   try {
     const config = loadConfig(configPath(home));
     const { name } = activeBackend(config);
     const { address, source } = resolveServerAddress(config, env);
-    if (source === "local" || LOCAL_ADDRESSES.has(address)) return { kind: "local", name, address };
+    if (isLocalStackAddress(address, source)) return { kind: "local", name, address };
     return { kind: "remote", name, address, fromEnvironment: source === "environment" };
   } catch (err) {
     return { kind: "broken", error: err instanceof Error ? err.message : String(err) };

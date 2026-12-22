@@ -25,6 +25,7 @@ import { toast } from "../feedback/toast.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
 import {
   LibraryRow,
+  libraryNameLink,
   LibraryRowActions,
   LibrarySectionFrame,
   SEARCH_RESULT_COLUMNS,
@@ -182,7 +183,7 @@ export function LibraryPluginsSection({
         renderRow={(item) => (
           <LibraryRow
             icon={<Blocks />}
-            name={item.name || item.slug}
+            name={libraryNameLink({ kind: "plugins", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}
@@ -193,7 +194,7 @@ export function LibraryPluginsSection({
           <LibraryRowActions
             resource={{ kind: "plugin", id: item.id }}
             name={item.name || item.slug}
-            onCopyId={() => copyReference(slugForOrg(item.org), item.slug, "plugin")}
+            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "plugin")}
             onDelete={() => void handleRemoveItem(item)}
             deleteLabel="Remove"
           />

@@ -40,6 +40,17 @@ const emulateNoHover: BrowserCommand<[on: boolean]> = async (context, on) => {
 };
 
 /**
+ * Puts `text` into the focused element as one input, as dictation, a text
+ * expander or an input method's commit does, and as Playwright's `fill`
+ * does once it has selected the element's contents: Chromium's own
+ * `Input.insertText`, so the page sees the `beforeinput` and `input` a
+ * person's would. Line breaks in it are line breaks of that one input.
+ */
+const insertText: BrowserCommand<[text: string]> = async (context, text) => {
+  await context.page.keyboard.insertText(text);
+};
+
+/**
  * Browser-mode test config: suites that need REAL layout, paint, or pixels.
  *
  * Every `*.browser.test.ts(x)` runs here (test/README.md, "The test
@@ -92,7 +103,7 @@ export default defineConfig({
       provider: "playwright",
       headless: true,
       instances: [{ browser: "chromium" }],
-      commands: { emulateColorScheme, emulateNoHover },
+      commands: { emulateColorScheme, emulateNoHover, insertText },
     },
   },
 });

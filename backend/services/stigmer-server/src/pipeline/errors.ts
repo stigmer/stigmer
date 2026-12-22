@@ -60,6 +60,16 @@ export function notFoundError(resource: string, id: string): ConnectError {
   return new ConnectError(`${resource} not found: ${id}`, Code.NotFound);
 }
 
+/**
+ * A NotFound a client acts on without parsing text: one of several things
+ * a read looks for is missing, and the reason says which. The message is
+ * notFoundError's, so a client that keys on the code alone reads it as
+ * before.
+ */
+export function notFoundWithReasonError(resource: string, id: string, reason: RefusalReason): ConnectError {
+  return new ConnectError(`${resource} not found: ${id}`, Code.NotFound, undefined, [reasonDetail(reason)]);
+}
+
 /** InvalidArgument (callers pre-format their message). */
 export function invalidArgumentError(message: string): ConnectError {
   return new ConnectError(message, Code.InvalidArgument);

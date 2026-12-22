@@ -319,13 +319,19 @@ test("no body-reading required check can cancel a run on its own head", () => {
 test("a pull request is judged by the base branch's copy of each body-reading check's script", () => {
   // A pull request that edits the script its check runs must not loosen that
   // check for itself, so neither job runs the pull request's own copy.
-  const reviewJob = readWorkflow("ci.review.yaml").jobs.review;
+  const review = readWorkflow("ci.review.yaml");
+  const reviewJob = review.jobs.review;
   const reviewCheckout = reviewJob.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(
     reviewCheckout.with.ref,
-    "${{ github.base_ref || github.sha }}",
-    "Review verdict checks out the base branch's tip: a recorded base commit can predate the script `--write` used",
+    "${{ github.event.pull_request.base.ref || github.sha }}",
+    "Review verdict checks out the base branch's tip, for a push and a review alike: a recorded base commit can predate the script `--write` used",
   );
+  // A verdict is a GitHub review: posting or dismissing one judges the pull request again.
+  assert.deepEqual(review.on.pull_request_review, { types: ["submitted", "dismissed"] });
+  const judge = reviewJob.steps.find((s) => s.run?.includes("node scripts/review-verdict.mjs --status"));
+  assert.equal(judge.if, "github.event_name != 'merge_group'", "a review's run judges like a push's");
+  assert.equal(judge.env.BASE_REF, "${{ github.event.pull_request.base.ref }}", "the base comes from the event's pull request, which a review's event carries");
   for (const step of reviewJob.steps.filter((s) => s.run)) {
     assert.doesNotMatch(step.run, /git (checkout|fetch|switch|restore)\b/, `${step.name}: no step brings the pull request's own files into the base checkout`);
   }

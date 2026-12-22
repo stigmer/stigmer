@@ -1,10 +1,11 @@
-// `stigmer download <type> <ref>` — download what a resource holds as files.
+// `stigmer download <type> [ref]` — download what a resource holds as files.
 // A run (`run_`) gives back its outputs,
 // the files its agent saved in .stigmer/outputs/, each written at its place
 // in that folder; a session gives back what all its turns saved, newest per
-// path; a File gives back its bytes under its filename; an eval
-// (`<ref>[@<digest|tag>]`) gives back the evals/ folder one of its versions
-// was pushed as, unzipped into a new or empty directory.
+// path; a File gives back its bytes under its filename; an agent's evals
+// (`eval --agent <agent> [--version <tag|digest>]`, named by the agent, never
+// by a reference of their own) give back the evals/ folder one of their
+// versions was pushed as, unzipped into a new or empty directory.
 //
 // Runs are the one pre-gate alias, as for `list` and `get`: they are not a
 // registered type. Every other type resolves through the registry, is gated
@@ -16,6 +17,7 @@ import type { Command } from "commander";
 import { ensureAuthenticated, resolveOrganization } from "../config/index.js";
 import { CliExitError, ExitCode, UsageError } from "../errors/index.js";
 import { type OutputFlags, renderResult, supportedFormats } from "../output/index.js";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { defaultRegistry, Verb } from "../registry/index.js";
 import { setActionResourceType } from "../runtime.js";
 import type { DownloadOutcome } from "../resources/download.js";
@@ -25,34 +27,38 @@ interface DownloadFlags extends OutputFlags {
   path?: string;
   outputDir?: string;
   all?: boolean;
+  agent?: string;
+  version?: string;
 }
 
 export function registerDownload(program: Command): void {
   const download = program
-    .command("download <type> <ref>")
+    .command("download <type> [ref]")
     .description(
-      "download a run's or a session's outputs, a file, or an eval's folder at a version (eval <ref>[@<digest|tag>])",
+      "download a run's or a session's outputs, a file, or an agent's evals folder at a version (eval --agent <agent>)",
     )
+    .option("--agent <agent>", "evals: the agent whose evals to download (name, org/name or id)")
+    .option("--version <tag|digest>", "evals: the version to download, a tag or a digest (default: the current one)")
     .option(
       "--path <output-path>",
       "runs and sessions: the one output to download, by its path in .stigmer/outputs/ (a bare filename matches too)",
     )
     .option(
       "--output-dir <dir>",
-      "output directory (runs, sessions and files: default '.'; evals: a new or empty directory, default ./<slug>)",
+      "output directory (runs, sessions and files: default '.'; evals: a new or empty directory, default ./evals)",
     )
     .option("--all", "runs and sessions: download all outputs (default)", true)
-    .action((type: string, ref: string, options: DownloadFlags, command: Command) =>
+    .action((type: string, ref: string | undefined, options: DownloadFlags, command: Command) =>
       runDownload(type, ref, options, command),
     );
   addResultFlags(download);
 }
 
-async function runDownload(type: string, ref: string, options: DownloadFlags, command: Command): Promise<void> {
+async function runDownload(type: string, ref: string | undefined, options: DownloadFlags, command: Command): Promise<void> {
   refuseDirectoryAsFormat(options, type, ref);
   const { isRunAlias } = await import("../resources/runs.js");
   if (isRunAlias(type)) {
-    await runDownloadRun(ref, options);
+    await runDownloadRun(referenceOf(ref, type, options), options);
     return;
   }
 
@@ -65,6 +71,7 @@ async function runDownload(type: string, ref: string, options: DownloadFlags, co
   if (info === undefined || handler === undefined) {
     throw new UsageError(`download not supported for type: ${type}\n\nThe types that download: ${downloadTypes()}`);
   }
+  const reference = info.kind === ApiResourceKind.eval ? agentOf(ref, options) : referenceOf(ref, type, options);
   if (handler.answers === "files") refuseResultFlags(options, `a ${info.displayName.toLowerCase()}'s`);
   // A missing reference is answered with the list of its type (errors/classify.ts).
   if (info.supportedVerbs.has(Verb.List)) setActionResourceType(info.singular);
@@ -73,7 +80,9 @@ async function runDownload(type: string, ref: string, options: DownloadFlags, co
   const client = connectBackend();
   ensureAuthenticated(client.config);
   const request = {
-    ref,
+    ref: info.kind === ApiResourceKind.eval ? "" : reference,
+    agent: info.kind === ApiResourceKind.eval ? reference : "",
+    version: options.version ?? "",
     org: resolveOrganization(client.config, globalOrg(command)),
     outputPath: options.path ?? "",
     outputDir: options.outputDir,
@@ -83,7 +92,34 @@ async function runDownload(type: string, ref: string, options: DownloadFlags, co
     renderResult(await handler.download(client.stigmer, request), resultFormat(options));
     return;
   }
-  printOutcome(await handler.download(client.stigmer, request, stderrSink), handler.noun, `${info.singular}: ${ref}`);
+  printOutcome(await handler.download(client.stigmer, request, stderrSink), handler.noun, `${info.singular}: ${reference}`);
+}
+
+// An agent's evals are named by their agent, never by a reference of their
+// own: `download eval --agent <agent>`.
+function agentOf(ref: string | undefined, options: DownloadFlags): string {
+  if (ref !== undefined) {
+    throw new UsageError(
+      `an agent's evals are named by the agent: stigmer download eval --agent ${ref}${options.version === undefined ? "" : ` --version ${options.version}`}`,
+    );
+  }
+  if (options.agent === undefined || options.agent.trim() === "") {
+    throw new UsageError("download eval needs --agent <agent>: the agent whose evals to download, as in --agent variance-reporter");
+  }
+  return options.agent;
+}
+
+// Every other type is named by its reference; --agent and --version name an
+// agent's evals.
+function referenceOf(ref: string | undefined, type: string, options: DownloadFlags): string {
+  const evalFlag = options.agent !== undefined ? "--agent" : options.version !== undefined ? "--version" : undefined;
+  if (evalFlag !== undefined) {
+    throw new UsageError(`${evalFlag} applies to \`download eval\`; download ${type} takes the ${type}'s reference`);
+  }
+  if (ref === undefined || ref.trim() === "") {
+    throw new UsageError(`download ${type} needs the ${type}'s reference, as in stigmer download ${type} <ref>`);
+  }
+  return ref;
 }
 
 async function runDownloadRun(id: string, options: DownloadFlags): Promise<void> {
@@ -114,11 +150,12 @@ async function runDownloadRun(id: string, options: DownloadFlags): Promise<void>
 
 // `-o` is the output format on every command; `download -o ./out`, the
 // directory under its old short flag, is refused with the flag it meant.
-function refuseDirectoryAsFormat(options: DownloadFlags, type: string, ref: string): void {
+function refuseDirectoryAsFormat(options: DownloadFlags, type: string, ref: string | undefined): void {
   const output = options.output;
   if (output === undefined || supportedFormats("mutating").includes(output.toLowerCase() as never)) return;
+  const named = ref ?? (options.agent === undefined ? "<ref>" : `--agent ${options.agent}`);
   throw new UsageError(
-    `-o is the output format (table or json); the directory is --output-dir:\n  stigmer download ${type} ${ref} --output-dir ${output}`,
+    `-o is the output format (table or json); the directory is --output-dir:\n  stigmer download ${type} ${named} --output-dir ${output}`,
   );
 }
 

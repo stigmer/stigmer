@@ -4,7 +4,8 @@
  * in spec.subagents, over a real store:
  *   - an agent of the target's own organization that lists it refuses the
  *     delete FAILED_PRECONDITION, naming every lister in sorted order and
- *     the field to remove it from;
+ *     the field to remove it from, and carries them as data (STILL_LISTED,
+ *     listed_by "<org>/<slug>,...");
  *   - a lister is found by the id its reference holds, whatever
  *     organization the reference names;
  *   - an agent of another organization (a child organization's agent that
@@ -24,6 +25,7 @@ import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { PluginSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceIdSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import type { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 
 import type { Store } from "../../../store/interface.js";
@@ -123,6 +125,10 @@ describe("GuardUnlisted for an agent", () => {
     expect(stillListedMessage(UNLISTED_AGENT, "helper", ["zeta", "alpha"])).toBe(
       (error as ConnectError).rawMessage,
     );
+    const [info] = (error as ConnectError).findDetails(ErrorInfoSchema);
+    expect(info?.reason).toBe("STILL_LISTED");
+    expect(info?.domain).toBe("stigmer.ai");
+    expect(info?.metadata).toEqual({ listed_by: `${PARENT_ORG}/alpha,${PARENT_ORG}/zeta` });
   });
 
   it("is not blocked by a child organization's agent that lists the parent's shared agent", async () => {
@@ -164,7 +170,7 @@ describe("GuardUnlisted for an agent", () => {
 });
 
 describe("GuardUnlisted for a plugin", () => {
-  it("keeps the plugin's sentence", async () => {
+  it("keeps the plugin's sentence, with its listers as data", async () => {
     await store.saveResource(
       ApiResourceKind.plugin,
       "plg_tools",
@@ -196,5 +202,6 @@ describe("GuardUnlisted for a plugin", () => {
     expect((error as ConnectError).rawMessage).toBe(
       "plugin 'tools' is still used by agent 'user'; remove it from their plugins first",
     );
+    expect((error as ConnectError).findDetails(ErrorInfoSchema)[0]?.metadata).toEqual({ listed_by: `${PARENT_ORG}/user` });
   });
 });

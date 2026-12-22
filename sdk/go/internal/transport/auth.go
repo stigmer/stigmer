@@ -6,7 +6,9 @@ import (
 	"fmt"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
 const authHeader = "authorization"
@@ -67,4 +69,49 @@ func streamAuthInterceptor(token tokenSource) grpc.StreamClientInterceptor {
 		}
 		return streamer(ctx, desc, cc, method, opts...)
 	}
+}
+
+const noCredentialHint = `This client has no credential: pass stigmer.WithAPIKey with an API key (keys start stk_, for example os.Getenv("STIGMER_API_KEY")), or stigmer.WithToken.`
+
+// withNoCredentialHint adds the fix to an unauthenticated refusal, keeping the
+// server's message and the code; any other error passes through.
+func withNoCredentialHint(err error) error {
+	if st, ok := status.FromError(err); ok && st.Code() == codes.Unauthenticated {
+		return status.Error(codes.Unauthenticated, st.Message()+". "+noCredentialHint)
+	}
+	return err
+}
+
+func unaryNoCredentialInterceptor(
+	ctx context.Context,
+	method string,
+	req, reply any,
+	cc *grpc.ClientConn,
+	invoker grpc.UnaryInvoker,
+	opts ...grpc.CallOption,
+) error {
+	return withNoCredentialHint(invoker(ctx, method, req, reply, cc, opts...))
+}
+
+func streamNoCredentialInterceptor(
+	ctx context.Context,
+	desc *grpc.StreamDesc,
+	cc *grpc.ClientConn,
+	method string,
+	streamer grpc.Streamer,
+	opts ...grpc.CallOption,
+) (grpc.ClientStream, error) {
+	stream, err := streamer(ctx, desc, cc, method, opts...)
+	if err != nil {
+		return nil, withNoCredentialHint(err)
+	}
+	return &noCredentialStream{ClientStream: stream}, nil
+}
+
+// noCredentialStream adds the hint to the refusal a stream reports from
+// RecvMsg (a refused stream opens fine and fails on its first read).
+type noCredentialStream struct{ grpc.ClientStream }
+
+func (s *noCredentialStream) RecvMsg(m any) error {
+	return withNoCredentialHint(s.ClientStream.RecvMsg(m))
 }

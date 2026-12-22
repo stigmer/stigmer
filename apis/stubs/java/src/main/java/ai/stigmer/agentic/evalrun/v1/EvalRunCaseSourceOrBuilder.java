@@ -42,36 +42,33 @@ public interface EvalRunCaseSourceOrBuilder extends
 
   /**
    * <pre>
-   * An Eval of the agent's organization whose cases run on the agent: its
-   * current version, or the tag or digest the reference's version names.
-   * The caller must be able to view it.
+   * The agent's own evals: their current version, or the tag or digest
+   * the source's version names. The agent must have evals.
    * </pre>
    *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
-   * @return Whether the eval field is set.
+   * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
+   * @return Whether the agentEvals field is set.
    */
-  boolean hasEval();
+  boolean hasAgentEvals();
   /**
    * <pre>
-   * An Eval of the agent's organization whose cases run on the agent: its
-   * current version, or the tag or digest the reference's version names.
-   * The caller must be able to view it.
+   * The agent's own evals: their current version, or the tag or digest
+   * the source's version names. The agent must have evals.
    * </pre>
    *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
-   * @return The eval.
+   * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
+   * @return The agentEvals.
    */
-  ai.stigmer.commons.apiresource.ApiResourceReference getEval();
+  ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource getAgentEvals();
   /**
    * <pre>
-   * An Eval of the agent's organization whose cases run on the agent: its
-   * current version, or the tag or digest the reference's version names.
-   * The caller must be able to view it.
+   * The agent's own evals: their current version, or the tag or digest
+   * the source's version names. The agent must have evals.
    * </pre>
    *
-   * <code>.ai.stigmer.commons.apiresource.ApiResourceReference eval = 2 [json_name = "eval", (.ai.stigmer.commons.apiresource.reference_kind) = eval];</code>
+   * <code>.ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSource agent_evals = 3 [json_name = "agentEvals"];</code>
    */
-  ai.stigmer.commons.apiresource.ApiResourceReferenceOrBuilder getEvalOrBuilder();
+  ai.stigmer.agentic.evalrun.v1.AgentEvalsCaseSourceOrBuilder getAgentEvalsOrBuilder();
 
   ai.stigmer.agentic.evalrun.v1.EvalRunCaseSource.SourceCase getSourceCase();
 }

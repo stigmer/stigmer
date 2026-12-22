@@ -1,53 +1,36 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
 import type { ResourceRef } from "@stigmer/client";
 import type { RenderLink } from "../button/LinkButton.js";
-import { isNameTaken } from "../internal/name-taken.js";
-import { generateSlug } from "../internal/slug.js";
+import { findOrgByRef, useKnownOrgs } from "../organization/OrgProvider.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
-import type { WizardStepDef } from "../resource-creation/types.js";
-import { useWizardState } from "../resource-creation/useWizardState.js";
-import { WizardShell } from "../resource-creation/WizardShell.js";
-import { useCreateAgent } from "./useCreateAgent.js";
+import { AGENT_TEMPLATES } from "../resource-creation/templates/agent-templates.js";
 import { useCanCreateAgent } from "./useCanCreateAgent.js";
 import { AgentCreationDenied } from "./AgentCreationDenied.js";
-import { IdentityStep, type TakenAgentName } from "./steps/IdentityStep.js";
-import { CapabilitiesStep } from "./steps/CapabilitiesStep.js";
-import { ReviewStep, buildAgentInput } from "./steps/ReviewStep.js";
-import { createInitialWizardData } from "./steps/types.js";
+import { NewAgentForm, type AgentCreationResult } from "./new/NewAgentForm.js";
+import { NewAgentOutline } from "./new/NewAgentOutline.js";
+import type { AgentExample } from "./new/NewAgentExamples.js";
 import type { AgentWizardData } from "./steps/types.js";
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
-
-/** Result passed to `onComplete` after successful agent creation. */
-export interface AgentCreationResult {
-  /** The created agent's organization, by the id it is stored under. */
-  readonly org: string;
-  /** Agent slug (for URL construction). */
-  readonly slug: string;
-  /** Agent display name. */
-  readonly name: string;
-}
+export type { AgentCreationResult } from "./new/NewAgentForm.js";
 
 /** Props for {@link AgentCreationWizard}. */
 export interface AgentCreationWizardProps {
   /** Organization to create the agent in. */
   readonly org: string;
   /**
-   * Optional partial data to pre-fill the wizard with.
-   *
-   * Merged with defaults via `{ ...createInitialWizardData(), ...initialData }`.
-   * Use this for template-based creation, resource duplication, or any
-   * flow that starts the wizard with pre-populated fields. A name given
-   * without a slug starts with the slug it makes.
+   * What the page starts with, read once at mount and merged over the
+   * defaults: a template's name, line, brief and rule on tools, or an
+   * embedder's plugins, skills, MCP servers and variables, each listed
+   * under "What it starts with". A name given without a slug keeps making
+   * its address as it changes.
    */
   readonly initialData?: Partial<AgentWizardData>;
+  /** The examples it offers to start from. @default AGENT_TEMPLATES */
+  readonly examples?: readonly AgentExample[];
   /** Called after the agent is successfully created. */
   readonly onComplete: (result: AgentCreationResult) => void;
-  /** Called when the user cancels the wizard. */
+  /** Leaves the page; asked first when something was written. No Cancel when absent. */
   readonly onCancel?: () => void;
   /**
    * The address of an agent of this organization, in the host's routing: when
@@ -55,65 +38,34 @@ export interface AgentCreationWizardProps {
    * given. No link when omitted.
    */
   readonly agentHref?: (ref: ResourceRef) => string;
-  /** Draws that link; a plain `<a>` when omitted. */
+  /** The agents list, in the host's routing: "your agents" when Stigmer didn't answer, and "Back to agents" for someone who may not create one. */
+  readonly listHref?: string;
+  /** Draws those links; a plain `<a>` when omitted. */
   readonly renderLink?: RenderLink;
   /** Additional CSS classes for the root container. */
   readonly className?: string;
 }
 
-// ---------------------------------------------------------------------------
-// Step definitions
-// ---------------------------------------------------------------------------
-
-const STEPS: WizardStepDef<AgentWizardData>[] = [
-  {
-    id: "identity",
-    label: "Name and instructions",
-    validate: (data) => {
-      if (!data.name.trim()) return "Give the agent a name.";
-      return null;
-    },
-  },
-  {
-    id: "capabilities",
-    label: "What it can use",
-  },
-  {
-    id: "review",
-    label: "Review",
-  },
-];
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
-
 /**
- * Multi-step wizard for creating a new agent blueprint.
+ * New agent, one page: what it should do, the examples it can start from,
+ * its name (its web address and one-line description fill themselves in),
+ * who can use it, and what it starts with beside them. It asks only what
+ * an agent can't do without; the rest is added on the agent's page.
  *
- * Three condensed steps:
- * 1. **Name and instructions** — name, slug, description, icon, system prompt
- * 2. **What it can use** — plugins, skills, env var declarations (all optional)
- * 3. **Review** — YAML preview + submission
- *
- * Uses the shared `WizardShell` layout and `useWizardState` hook for
- * navigation. Form data accumulates in the wizard state; on the final
- * step the user reviews and confirms creation.
- *
- * This component is an SDK-first, embeddable wizard with zero Console
- * dependencies. Platform builders can mount it anywhere.
- *
- * `onComplete` receives the organization by id; the URL carries the slug.
- *
- * A name the organization already has is refused and nothing existing
- * changes: the wizard returns to its first step with everything kept, says
- * so under the name (or the slug, when the person wrote one) and links to
- * the agent that has it (`agentHref`).
+ * Create makes the agent with create, never apply, so nothing that exists
+ * is written over: a name the organization already has names the agent
+ * that has it, with a way to open it (`agentHref`), when the viewer can
+ * see it, and says only that the address is taken when they can't. A
+ * refusal says nothing was made; no answer says it may have been, and that
+ * pressing Create again can't make a second one.
  *
  * It asks the server first whether the viewer may create an agent in
- * `org` ({@link useCanCreateAgent}); someone who may not sees
- * {@link AgentCreationDenied} instead of a form whose create would be
- * refused.
+ * `org` ({@link useCanCreateAgent}), drawing the page's outline meanwhile;
+ * someone who may not sees {@link AgentCreationDenied} instead of a form
+ * whose create would be refused.
+ *
+ * `onComplete` receives the organization by id; the URL carries the slug.
+ * The name is kept for the embedders that mount it; it no longer has steps.
  *
  * @example
  * ```tsx
@@ -123,6 +75,7 @@ const STEPS: WizardStepDef<AgentWizardData>[] = [
  *     <AgentCreationWizard
  *       org="acme"
  *       agentHref={({ org, slug }) => `/agents/${slugForOrg(org)}/${slug}`}
+ *       listHref="/agents"
  *       onComplete={({ org, slug }) => onOpen(`/agents/${slugForOrg(org)}/${slug}`)}
  *       onCancel={() => onOpen("/agents")}
  *     />
@@ -130,152 +83,13 @@ const STEPS: WizardStepDef<AgentWizardData>[] = [
  * }
  * ```
  */
-export function AgentCreationWizard(props: AgentCreationWizardProps) {
+export function AgentCreationWizard({ examples = AGENT_TEMPLATES, ...props }: AgentCreationWizardProps) {
   const { allowed, isLoading } = useCanCreateAgent(props.org || null);
-  if (isLoading) return null;
-  if (!allowed) return <AgentCreationDenied className={props.className} />;
-  return <AgentCreationForm {...props} />;
-}
-
-/** The wizard itself, mounted once the viewer may create an agent. */
-function AgentCreationForm({
-  org,
-  initialData,
-  onComplete,
-  onCancel,
-  agentHref,
-  renderLink,
-  className,
-}: AgentCreationWizardProps) {
   const slugForOrg = useOrgSlugForId();
-  const mergedInitialData = useMemo(
-    () => {
-      const data = { ...createInitialWizardData(), ...initialData };
-      // A template gives a name and no slug, and the slug otherwise follows
-      // only typing: without this the steps would show none for it.
-      return data.slug === "" && !data.slugTouched ? { ...data, slug: generateSlug(data.name) } : data;
-    },
-    // initialData is consumed once at mount — not reactive by design
-    [initialData],
-  );
-
-  const wizard = useWizardState({
-    steps: STEPS,
-    initialData: mergedInitialData,
-  });
-
-  const { create, isCreating, error, clearError } = useCreateAgent();
-  // The last create's refusal, when the name was taken: the first step's to
-  // say, where the person can fix it. Any other refusal is the review's.
-  const [taken, setTaken] = useState<TakenAgentName | null>(null);
-
-  const updateIdentity = useCallback(
-    (partial: Partial<AgentWizardData>) => {
-      // The sentence names the name that was sent.
-      if ("name" in partial || "slug" in partial) setTaken(null);
-      wizard.updateData(partial);
-    },
-    [wizard.updateData],
-  );
-
-  const handleNext = useCallback(() => {
-    if (wizard.isLastStep) {
-      handleSubmit();
-    } else {
-      clearError();
-      setTaken(null);
-      wizard.goNext();
-    }
-  }, [wizard.isLastStep, wizard.goNext, clearError]);
-
-  const handleSubmit = useCallback(async () => {
-    clearError();
-    setTaken(null);
-    const input = buildAgentInput(org, wizard.data);
-
-    try {
-      const agent = await create(input);
-      onComplete({
-        org: agent.metadata?.org ?? org,
-        slug: agent.metadata?.slug ?? input.slug ?? input.name,
-        name: agent.metadata?.name ?? input.name,
-      });
-    } catch (err) {
-      // Any other refusal is captured by useCreateAgent and said in ReviewStep.
-      if (!isNameTaken(err)) return;
-      setTaken({
-        error: err,
-        slug: input.slug ?? generateSlug(input.name),
-        field: wizard.data.slugTouched && input.slug ? "slug" : "name",
-      });
-      wizard.goToStep(0);
-    }
-  }, [org, wizard.data, wizard.goToStep, create, clearError, onComplete]);
-
-  const currentStepContent = useMemo(() => {
-    switch (wizard.currentStep.id) {
-      case "identity":
-        return (
-          <IdentityStep
-            data={wizard.data}
-            updateData={updateIdentity}
-            validationError={wizard.validationError}
-            taken={taken}
-            org={slugForOrg(org)}
-            takenHref={taken ? agentHref?.({ org, slug: taken.slug }) : undefined}
-            renderLink={renderLink}
-          />
-        );
-      case "capabilities":
-        return (
-          <CapabilitiesStep
-            org={org}
-            data={wizard.data}
-            updateData={wizard.updateData}
-          />
-        );
-      case "review":
-        return (
-          <ReviewStep
-            org={org}
-            data={wizard.data}
-            isCreating={isCreating}
-            error={isNameTaken(error) ? null : error}
-          />
-        );
-      default:
-        return null;
-    }
-  }, [
-    wizard.currentStep.id,
-    wizard.data,
-    wizard.updateData,
-    updateIdentity,
-    wizard.validationError,
-    taken,
-    agentHref,
-    renderLink,
-    slugForOrg,
-    org,
-    isCreating,
-    error,
-  ]);
-
-  return (
-    <WizardShell
-      steps={STEPS}
-      currentStepIndex={wizard.currentStepIndex}
-      submitLabel="Create agent"
-      isSubmitting={isCreating}
-      canGoNext={wizard.canGoNext}
-      canGoBack={wizard.canGoBack}
-      onNext={handleNext}
-      onBack={wizard.goBack}
-      onGoToStep={wizard.goToStep}
-      onCancel={onCancel}
-      className={className}
-    >
-      {currentStepContent}
-    </WizardShell>
-  );
+  const orgs = useKnownOrgs();
+  if (isLoading) return <NewAgentOutline />;
+  if (!allowed) return <AgentCreationDenied className={props.className} backHref={props.listHref} renderLink={props.renderLink} />;
+  const orgSlug = slugForOrg(props.org);
+  const orgName = (orgs ? findOrgByRef(orgs, props.org)?.metadata?.name : undefined) || orgSlug;
+  return <NewAgentForm {...props} examples={examples} orgSlug={orgSlug} orgName={orgName} />;
 }

@@ -15,6 +15,7 @@
     "agent",
     "journey",
     "app-handover",
+    "eval",
     "eval-run",
     "chat-link",
     "channel",

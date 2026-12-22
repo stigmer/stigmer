@@ -5,9 +5,10 @@
  * read and says why when it cannot be; a server that signs in offers Sign
  * in, which clears the last failure, signs in at the server's address into
  * the organization's My vault, then rereads My vault and tells the host; a
- * failed sign-in leaves Sign in with the reason; the busy button names the
- * sign-in's phase, with Cancel beside it, which cancels the sign-in (an
- * owed sign-in and an offered one alike); a login at the address reads Signed in, in the ready
+ * failed sign-in leaves Sign in with the reason; while it runs the cell
+ * says what it waits for in place of the button ("Waiting for you to
+ * finish signing in…"), with Cancel beside it, which cancels the sign-in
+ * (an owed sign-in and an offered one alike); a login at the address reads Signed in, in the ready
  * colour the theme contract measures as text, with Sign out,
  * which asks once, can be cancelled, removes the login at the address, and
  * shows a refused removal; a login that serves the server from elsewhere
@@ -54,7 +55,7 @@ const stubs = vi.hoisted(() => ({
 vi.mock("../../vault/useMyVault.js", () => ({ useMyVault: () => stubs.myVault }));
 vi.mock("../../vault/useVaultSignIn.js", () => ({ useVaultSignIn: () => stubs.signIn }));
 
-import { PluginServerSignIn, phaseLabel } from "../PluginServerSignIn.js";
+import { PluginServerSignIn, phaseLabel, signInLine } from "../PluginServerSignIn.js";
 import { usePluginServerSignIn } from "../usePluginServerSignIn.js";
 
 const ORG = "acme";
@@ -155,15 +156,23 @@ describe("PluginServerSignIn: signing in", () => {
     expect(stubs.myVault.refetch).not.toHaveBeenCalled();
   });
 
-  it("names the sign-in's phase on the busy button", () => {
+  it("says what the sign-in waits for in place of the button, with Cancel", () => {
     stubs.signIn.isInProgress = true;
     stubs.signIn.phase = "awaiting-callback";
     renderCell(LINEAR);
 
-    const button = screen.getByRole("button", { name: "Sign in to linear" }) as HTMLButtonElement;
-    expect(button.textContent).toBe("Waiting for sign-in…");
-    expect(button.disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("Waiting for you to finish signing in…");
+    expect(screen.queryByRole("button", { name: "Sign in to linear" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel the sign-in to linear" })).toBeTruthy();
     expect(screen.queryByText("Not signed in")).toBeNull();
+  });
+
+  it("names the sign-in's other phases as it starts and completes", () => {
+    stubs.signIn.isInProgress = true;
+    stubs.signIn.phase = "completing";
+    renderCell(LINEAR);
+
+    expect(screen.getByRole("status").textContent).toBe("Completing sign-in…");
   });
 
   it("offers Cancel while a sign-in waits, which cancels it", () => {
@@ -260,7 +269,8 @@ describe("PluginServerSignIn: signing in again", () => {
     stubs.signIn.phase = "awaiting-callback";
     renderCell(LINEAR);
 
-    expect(screen.getByRole("button", { name: "Sign in again to linear" }).textContent).toBe("Waiting for sign-in…");
+    expect(screen.getByText("Waiting for you to finish signing in…")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sign in again to linear" })).toBeNull();
     expect(screen.getByRole("button", { name: "Cancel the sign-in to linear" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sign out of linear" })).toBeNull();
   });
@@ -317,7 +327,7 @@ describe("PluginServerSignIn: an agent's own server", () => {
   it("offers Sign in as optional, at the server's address, and tells the host when it lands", async () => {
     const { onSignedIn } = renderCell(ZENDESK, vi.fn(), true);
 
-    expect(screen.getByText("Sign in only if this server asks for one.")).toBeTruthy();
+    expect(screen.getByText("Sign in only if it asks")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign in to zendesk" }));
 
     await waitFor(() => expect(stubs.signIn.signIn).toHaveBeenCalledWith(ZENDESK_URL, { org: ORG }));
@@ -403,5 +413,22 @@ describe("usePluginServerSignIn", () => {
       await result.current.signOut();
     });
     expect(stubs.myVault.removeConnections).not.toHaveBeenCalled();
+  });
+});
+
+describe("signInLine", () => {
+  it("says the line under an agent's own server for each state its cell shows", () => {
+    expect(signInLine({ kind: "signed-in", isSigningIn: false }, true)).toBe(
+      "Your login is saved in My vault. If it stops working, sign in again: the server says so only when it is used.",
+    );
+    expect(signInLine({ kind: "signed-in", isSigningIn: true }, true)).toBe("Finish in the window that opened. Cancel ends the wait.");
+    expect(signInLine({ kind: "sign-in-needed", isSigningIn: false }, true)).toBe(
+      "Asks each person to sign in. You haven't yet, so conversations you start can't use it.",
+    );
+    expect(signInLine({ kind: "sign-in-available", isSigningIn: false }, true)).toBeNull();
+    expect(signInLine({ kind: "sign-in-available", isSigningIn: false }, false)).toBe(
+      "Didn't answer when the agent was saved, so whether it wants a sign-in isn't known. Stigmer will ask again at the next save.",
+    );
+    expect(signInLine({ kind: "loading", isSigningIn: false }, true)).toBeNull();
   });
 });

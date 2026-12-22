@@ -149,7 +149,8 @@ export function VisitorChat({
   if (error) {
     return (
       <div className={cn("stg:flex stg:h-full stg:w-full stg:items-center stg:justify-center", className)}>
-        <ErrorMessage error={error} title="Something went wrong" retry={refetch} className="stg:mx-6 stg:w-full stg:max-w-sm" />
+        {/* No title of its own: the category's sentence ("Something went wrong on Stigmer's side.") is the headline, so it isn't said twice. */}
+        <ErrorMessage error={error} retry={refetch} className="stg:mx-6 stg:w-full stg:max-w-sm" />
       </div>
     );
   }

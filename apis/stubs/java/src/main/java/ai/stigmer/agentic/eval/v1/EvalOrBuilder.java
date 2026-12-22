@@ -53,7 +53,6 @@ public interface EvalOrBuilder extends
   /**
    * <pre>
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -63,7 +62,6 @@ public interface EvalOrBuilder extends
   /**
    * <pre>
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -73,7 +71,6 @@ public interface EvalOrBuilder extends
   /**
    * <pre>
    * Standard resource metadata including name, id, labels, and tags.
-   * The slug is the one the push named; the name is its display name.
    * </pre>
    *
    * <code>.ai.stigmer.commons.apiresource.ApiResourceMetadata metadata = 3 [json_name = "metadata", (.buf.validate.field) = { ... }</code>
@@ -82,7 +79,7 @@ public interface EvalOrBuilder extends
 
   /**
    * <pre>
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -91,7 +88,7 @@ public interface EvalOrBuilder extends
   boolean hasSpec();
   /**
    * <pre>
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>
@@ -100,7 +97,7 @@ public interface EvalOrBuilder extends
   ai.stigmer.agentic.eval.v1.EvalSpec getSpec();
   /**
    * <pre>
-   * The tag the current version holds.
+   * The agent the evals belong to, and the tag the current version holds.
    * </pre>
    *
    * <code>.ai.stigmer.agentic.eval.v1.EvalSpec spec = 4 [json_name = "spec"];</code>

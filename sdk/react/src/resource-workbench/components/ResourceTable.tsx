@@ -186,6 +186,7 @@ function TableRow<TData>({
               if (
                 target.closest("button") ||
                 target.closest("input") ||
+                target.closest("a[href]") ||
                 target.closest("[role='menu']") ||
                 target.closest("[role='menuitem']")
               ) {

@@ -140,6 +140,21 @@ test("guidesFor returns the chain outermost first, skips the root guide, and sto
   }
 });
 
+test("guidesFor stops at a plugin directory while retaining guides above it", () => {
+  const base = mkdtempSync(join(tmpdir(), "agents-context-plugin-"));
+  try {
+    write(base, {
+      "above/AGENTS.md": "# above\n",
+      "above/plugin/.claude-plugin/plugin.json": "{}\n",
+      "above/plugin/AGENTS.md": "# plugin\n",
+      "above/plugin/workspace/README.md": "",
+    });
+    assert.deepEqual(guidesFor(base, "above/plugin/workspace/README.md"), ["above/AGENTS.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test("skillsFor offers only the skills whose paths match; an action skill without paths is never offered", () => {
   const f = fixture();
   try {

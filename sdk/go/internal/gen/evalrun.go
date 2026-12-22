@@ -158,8 +158,13 @@ type EvalRunInput struct {
 
 // EvalRunCaseSourceInput is the SDK input type for EvalRunCaseSource.
 type EvalRunCaseSourceInput struct {
-	Plugin ResourceRef
-	Eval   ResourceRef
+	Plugin     ResourceRef
+	AgentEvals *AgentEvalsCaseSourceInput
+}
+
+// AgentEvalsCaseSourceInput is the SDK input type for AgentEvalsCaseSource.
+type AgentEvalsCaseSourceInput struct {
+	Version string
 }
 
 // EvalRunTargetInput is the SDK input type for EvalRunTarget.
@@ -230,10 +235,10 @@ func (i *EvalRunInput) toProto() (*evalrunv1.EvalRun, error) {
 
 func (i *EvalRunCaseSourceInput) toProto() (*evalrunv1.EvalRunCaseSource, error) {
 	p := &evalrunv1.EvalRunCaseSource{}
-	if i.Eval.Org != "" || i.Eval.Slug != "" {
-		ref := i.Eval.toProto()
-		ref.Kind = apiresourcekind.ApiResourceKind_eval
-		p.Source = &evalrunv1.EvalRunCaseSource_Eval{Eval: ref}
+	if i.AgentEvals != nil {
+		m := &evalrunv1.AgentEvalsCaseSource{}
+		m.Version = i.AgentEvals.Version
+		p.Source = &evalrunv1.EvalRunCaseSource_AgentEvals{AgentEvals: m}
 	}
 	if i.Plugin.Org != "" || i.Plugin.Slug != "" {
 		ref := i.Plugin.toProto()
@@ -301,7 +306,16 @@ func evalRunCaseSourceInputFromProto(p *evalrunv1.EvalRunCaseSource) *EvalRunCas
 	}
 	input := &EvalRunCaseSourceInput{}
 	input.Plugin = resourceRefFromProto(p.GetPlugin())
-	input.Eval = resourceRefFromProto(p.GetEval())
+	input.AgentEvals = agentEvalsCaseSourceInputFromProto(p.GetAgentEvals())
+	return input
+}
+
+func agentEvalsCaseSourceInputFromProto(p *evalrunv1.AgentEvalsCaseSource) *AgentEvalsCaseSourceInput {
+	if p == nil {
+		return nil
+	}
+	input := &AgentEvalsCaseSourceInput{}
+	input.Version = p.GetVersion()
 	return input
 }
 

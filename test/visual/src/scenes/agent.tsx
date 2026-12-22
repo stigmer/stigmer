@@ -10,6 +10,7 @@
 // the server allows: the owner every act and the inline edits, the reader
 // Start session, the copies and the exports, on a read-only page.
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
+import { ErrorInfoSchema } from "@stigmer/apis/google/rpc/error_details_pb";
 import { ChannelQueryController } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/query_pb";
 import { EnvironmentQueryController } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/query_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
@@ -21,6 +22,9 @@ import type { Eval } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
 import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { PluginQueryController } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/query_pb";
+import type { Skill } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/api_pb";
+import { SkillQueryController } from "@stigmer/apis/ai/stigmer/agentic/skill/v1/query_pb";
+import type { Environment } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
 import type { AgentQualityReport } from "@stigmer/apis/ai/stigmer/agentic/score/v1/io_pb";
 import type { Score } from "@stigmer/apis/ai/stigmer/agentic/score/v1/api_pb";
 import type { ScoringRule } from "@stigmer/apis/ai/stigmer/agentic/scoringrule/v1/api_pb";
@@ -116,17 +120,43 @@ export interface AgentPage {
   readonly evals?: AgentEvals;
   /** Whether its server takes a new visibility, the page then reading the agent at it; unanswered unless a scene sets one. */
   readonly takesVisibility?: boolean;
+  /** What the overview reads one by one beyond the agent: its plugins, skills, subagents and environments, and the viewer's My vault. */
+  readonly parts?: AgentPartReads;
 }
 
-/** What the Evals tab's Run evals form offers: the organization's evals and plugins; and the agent's eval runs, none unless a scene names them. */
+/**
+ * The reads behind an agent's anatomy. A plugin, skill or subagent not
+ * listed here, or named in `hidden`, answers not found, as the server does
+ * for one the viewer may not see; `myVault` unset answers that the viewer
+ * has none yet; `toolsRefusal` is what Check tools answers, every server's
+ * tools listed when unset.
+ */
+export interface AgentPartReads {
+  readonly plugins?: readonly Plugin[];
+  readonly skills?: readonly Skill[];
+  readonly subagents?: readonly Agent[];
+  readonly hidden?: readonly string[];
+  readonly environments?: readonly Environment[];
+  readonly myVault?: Vault;
+  readonly toolsRefusal?: ConnectError;
+}
+
+/** The one of `resources` with `slug`, or the server's not found. */
+function bySlug<T extends { readonly metadata?: { readonly slug: string } }>(resources: readonly T[], slug: string, hidden: readonly string[], kind: string): T {
+  const found = hidden.includes(slug) ? undefined : resources.find((resource) => resource.metadata?.slug === slug);
+  if (found === undefined) throw new ConnectError(`${kind} ${slug} not found`, Code.NotFound);
+  return found;
+}
+
+/** What the Evals tab's Run evals form offers: the agent's own evals (`null` when it has none) and the organization's plugins; and the agent's eval runs, none unless a scene names them. */
 export interface AgentEvals {
-  readonly evals: readonly Eval[];
+  readonly evals: Eval | null;
   readonly plugins: readonly Plugin[];
   readonly evalRuns?: readonly EvalRun[];
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false, parts }: AgentPage = {}) {
   return (router: ConnectRouter) => {
     let current = agent;
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
@@ -135,22 +165,38 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
       checkMyPermission: () => ({ isAuthorized: viewer === "owner" }),
       listResourceAccessByPrincipal: () => ({ entries: [...AGENT_ACCESS] }),
     });
+    const hidden = parts?.hidden ?? [];
     router.service(AgentQueryController, {
-      getByReference: (input) => (input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : current),
+      getByReference: (input) => {
+        if (hidden.includes(input.slug)) throw new ConnectError(`agent ${input.slug} not found`, Code.NotFound);
+        const listed = parts?.subagents?.find((candidate) => candidate.metadata?.slug === input.slug);
+        if (listed !== undefined) return listed;
+        return input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : current;
+      },
       get: () => current,
       listVersions: () => versions,
     });
-    if (takesVisibility) {
-      router.service(AgentCommandController, {
-        updateVisibility: (input) => {
-          const next = clone(AgentSchema, current);
-          if (next.metadata !== undefined) next.metadata.visibility = input.visibility;
-          current = next;
-          return next;
-        },
-      });
+    if (parts?.skills !== undefined) {
+      const skills = parts.skills;
+      router.service(SkillQueryController, { getByReference: (input) => bySlug(skills, input.slug, hidden, "skill") });
     }
-    router.service(EnvironmentQueryController, { list: () => ({ entries: [] }) });
+    router.service(AgentCommandController, {
+      ...(takesVisibility
+        ? {
+            updateVisibility: (input) => {
+              const next = clone(AgentSchema, current);
+              if (next.metadata !== undefined) next.metadata.visibility = input.visibility;
+              current = next;
+              return next;
+            },
+          }
+        : {}),
+      listServerTools: (input) => {
+        if (parts?.toolsRefusal !== undefined) throw parts.toolsRefusal;
+        return { tools: [{ name: `list_${input.server}_entries`, description: `Lists ${input.server}'s entries.` }] };
+      },
+    });
+    router.service(EnvironmentQueryController, { list: () => ({ entries: [...(parts?.environments ?? [])] }) });
     router.service(ChannelQueryController, {
       listByAgent: () => ({ entries: [...channels] }),
       list: () => ({ entries: [...channels] }),
@@ -164,6 +210,7 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         return vault;
       },
       getMine: () => {
+        if (parts?.myVault !== undefined) return parts.myVault;
         throw new ConnectError("no My vault yet", Code.NotFound);
       },
     });
@@ -187,9 +234,26 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         get: (input) => create(RunSchema, { metadata: { id: input.value }, spec: { message: LEDGER_UNTITLED_REQUEST } }),
       });
     }
+    if (evals === undefined && parts?.plugins !== undefined) {
+      const plugins = parts.plugins;
+      router.service(PluginQueryController, { getByReference: (input) => bySlug(plugins, input.slug, hidden, "plugin") });
+    }
     if (evals !== undefined) {
-      router.service(EvalQueryController, { list: () => ({ entries: [...evals.evals], nextPageToken: "" }) });
-      router.service(PluginQueryController, { list: () => ({ entries: [...evals.plugins], nextPageToken: "" }) });
+      router.service(EvalQueryController, {
+        getByAgent: () => {
+          // As the server refuses it: the reason tells an agent with no evals from one that is gone.
+          if (evals.evals === null) {
+            throw new ConnectError("the agent has no evals yet", Code.NotFound, undefined, [
+              { desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason: "AGENT_HAS_NO_EVALS" } },
+            ]);
+          }
+          return evals.evals;
+        },
+      });
+      router.service(PluginQueryController, {
+        list: () => ({ entries: [...evals.plugins], nextPageToken: "" }),
+        getByReference: (input) => bySlug(parts?.plugins ?? [], input.slug, hidden, "plugin"),
+      });
       if (quality === undefined) {
         const evalRuns = evals.evalRuns ?? [];
         router.service(EvalRunQueryController, {
@@ -263,9 +327,11 @@ const LONG_INSTRUCTIONS = Array.from({ length: 30 }, (_, i) =>
  * it doesn't apply, and no subagent (one with a computer couldn't be
  * listed). `refused` is the owner turning the computer off on an agent
  * whose save the server refuses: the switch springs back on, the server's
- * sentence under it.
+ * sentence under it. `reread` is the same switch saved, then the page's read
+ * of the saved agent failing: the page keeps the agent it held and says so
+ * under its header.
  */
-export function agentComputerScene(state: "off" | "refused"): Drawing {
+export function agentComputerScene(state: "off" | "refused" | "reread"): Drawing {
   const agent = clone(AgentSchema, LEDGER_AGENT);
   agent.spec!.subagents = [];
   agent.spec!.harness = Harness.STIGMER;
@@ -277,6 +343,25 @@ export function agentComputerScene(state: "off" | "refused"): Drawing {
     inOrganization: true,
     routes: (router) => {
       routes(router);
+      if (state === "reread") {
+        let reads = 0;
+        router.service(AgentQueryController, {
+          getByReference: () => {
+            reads += 1;
+            if (reads > 1) throw new ConnectError("the agent store did not answer", Code.Unavailable);
+            return agent;
+          },
+          get: () => agent,
+          listVersions: () => LEDGER_AGENT_VERSIONS,
+        });
+        router.service(AgentCommandController, {
+          update: (input) => {
+            if (input.resource === undefined) throw new ConnectError("no agent to save", Code.InvalidArgument);
+            return input.resource;
+          },
+        });
+        return;
+      }
       router.service(AgentCommandController, {
         update: () => {
           throw new ConnectError(

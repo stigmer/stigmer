@@ -13,9 +13,9 @@
  * "Passed every try" per target) and its one-arm form when it compares
  * none (the score and "Passed every try"), each try a link to its run
  * where the viewer can open it; a
- * plugin whose cases did not run shows why. On an agent, a section per
- * Eval whose cases ran follows the plugins, named by its slug and marked
- * as an Eval, its cases shown the same way.
+ * plugin whose cases did not run shows why. On an agent, the agent's own
+ * cases (its evals) follow the plugins as one section, "This agent's
+ * cases", shown the same way.
  *
  * The view reads the eval run again while it is pending or running
  * ({@link useEvalRun}), so tries fill in as they finish; the editors of
@@ -277,16 +277,13 @@ function PluginSectionView({
 }) {
   return (
     <section
-      aria-label={`${section.kind === "eval" ? "Eval" : "Plugin"} ${section.slug}`}
+      aria-label={section.kind === "eval" ? section.slug : `Plugin ${section.slug}`}
       className="stg:flex stg:flex-col stg:gap-2"
     >
       <SubHeading className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-2 stg:text-xs">
         <span className="stg:font-medium stg:text-foreground">
           {section.slug}
         </span>
-        {section.kind === "eval" && (
-          <span className="stg:text-muted-foreground">eval</span>
-        )}
         {aboutAgent && section.compared && (
           <span className="stg:text-muted-foreground">
             {section.attached ? "compared" : "compared, not attached"}

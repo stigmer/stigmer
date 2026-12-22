@@ -3,29 +3,47 @@
  *
  *   - `fillRuleFor` reads one path per method from the contract: a
  *     top-level `org`; a vault entry write's `vault.org`; `metadata.org`
- *     for a kind scoped to an organization or a parent; nothing for the
- *     Organization service or a kind that belongs to no organization;
+ *     for a kind scoped to an organization or a parent; a top-level
+ *     reference's `org` when the reference names such a kind (an agent's
+ *     evals reached through `agent`); nothing for the Organization service,
+ *     a kind that belongs to no organization, or a request naming two such
+ *     references (which organization would be ambiguous);
  *   - the holder settles once;
  *   - over the real interceptor chain, a unary request with an empty org
  *     reaches protovalidate and the handler filled (a vault entry write's
- *     target too), an explicit org and a request with nothing to fill pass
+ *     target and an eval request's agent reference too), an explicit org and a request with nothing to fill pass
  *     untouched (the caller's message is
  *     never mutated), and a holder with no organization fills nothing.
  */
-import { create } from "@bufbuild/protobuf";
+import { create, createFileRegistry, setExtension } from "@bufbuild/protobuf";
 import type { Message } from "@bufbuild/protobuf";
+import {
+  FieldDescriptorProto_Label,
+  FieldDescriptorProto_Type,
+  FieldOptionsSchema,
+  FileDescriptorProtoSchema,
+} from "@bufbuild/protobuf/wkt";
 import { createClient, createRouterTransport } from "@connectrpc/connect";
 import type { Interceptor } from "@connectrpc/connect";
 import { describe, expect, it } from "vitest";
 
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { AgentCommandController } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/command_pb";
+import { EvalSchema } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/api_pb";
+import { EvalCommandController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/command_pb";
+import { EvalQueryController } from "@stigmer/apis/ai/stigmer/agentic/eval/v1/query_pb";
 import { RunCommandController } from "@stigmer/apis/ai/stigmer/agentic/run/v1/command_pb";
 import { VaultQueryController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/query_pb";
 import { IdentityAccountCommandController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/command_pb";
 import { VaultSchema } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { VaultCommandController } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/command_pb";
 import { SearchService } from "@stigmer/apis/ai/stigmer/search/v1/query_pb";
+import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
+import {
+  file_ai_stigmer_commons_apiresource_field_options,
+  reference_kind,
+} from "@stigmer/apis/ai/stigmer/commons/apiresource/field_options_pb";
+import { file_ai_stigmer_commons_apiresource_io } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { OrganizationCommandController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/command_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 
@@ -88,6 +106,16 @@ describe("fillRuleFor — one path per method, from the contract", () => {
       { path: "org" },
     ],
     [
+      "an agent's evals named through a top-level agent reference fill its org",
+      EvalCommandController.method.push,
+      { path: "agent.org" },
+    ],
+    [
+      "a read of an agent's evals fills its agent reference's org too",
+      EvalQueryController.method.getByAgent,
+      { path: "agent.org" },
+    ],
+    [
       "an owner-only kind's metadata is never filled",
       IdentityAccountCommandController.method.create,
       { path: undefined, notFilled: "kind belongs to no organization" },
@@ -104,6 +132,58 @@ describe("fillRuleFor — one path per method, from the contract", () => {
     ],
   ])("%s", (_name, method, expected) => {
     expect(fillRuleFor(method)).toEqual(expected);
+  });
+});
+
+/** A unary method on a synthetic service whose input holds two references to agents and nothing else that names an organization. */
+function twoAgentReferencesMethod() {
+  const { OPTIONAL } = FieldDescriptorProto_Label;
+  const { MESSAGE } = FieldDescriptorProto_Type;
+  const toAgent = () => {
+    const options = create(FieldOptionsSchema);
+    setExtension(options, reference_kind, ApiResourceKind.agent);
+    return options;
+  };
+  const reference = ".ai.stigmer.commons.apiresource.ApiResourceReference";
+  const registry = createFileRegistry(
+    create(FileDescriptorProtoSchema, {
+      name: "test/two_references.proto",
+      package: "test.two",
+      syntax: "proto3",
+      dependency: [
+        file_ai_stigmer_commons_apiresource_io.proto.name,
+        file_ai_stigmer_commons_apiresource_field_options.proto.name,
+      ],
+      messageType: [
+        {
+          name: "CompareRequest",
+          field: [
+            { name: "left", jsonName: "left", number: 1, label: OPTIONAL, type: MESSAGE, typeName: reference, options: toAgent() },
+            { name: "right", jsonName: "right", number: 2, label: OPTIONAL, type: MESSAGE, typeName: reference, options: toAgent() },
+          ],
+        },
+      ],
+      service: [
+        {
+          name: "CompareService",
+          method: [{ name: "compare", inputType: ".test.two.CompareRequest", outputType: ".test.two.CompareRequest" }],
+        },
+      ],
+    }),
+    (name) =>
+      name === file_ai_stigmer_commons_apiresource_io.proto.name
+        ? file_ai_stigmer_commons_apiresource_io
+        : file_ai_stigmer_commons_apiresource_field_options,
+  );
+  return registry.getService("test.two.CompareService")!.methods[0]!;
+}
+
+describe("fillRuleFor — a request naming two organization-scoped references", () => {
+  it("is not filled, and says why, so the inventory lists it", () => {
+    expect(fillRuleFor(twoAgentReferencesMethod())).toEqual({
+      path: undefined,
+      notFilled: "more than one reference",
+    });
   });
 });
 
@@ -148,6 +228,12 @@ function harness(organization: SingleOrganization) {
           return {};
         },
       });
+      router.service(EvalCommandController, {
+        removeCase: (request) => {
+          seen.push(request);
+          return create(EvalSchema, { metadata: { org: request.agent?.org ?? "" } });
+        },
+      });
       router.service(VaultCommandController, {
         setSecrets: (request) => {
           seen.push(request);
@@ -178,6 +264,7 @@ function harness(organization: SingleOrganization) {
     agents: createClient(AgentCommandController, transport),
     search: createClient(SearchService, transport),
     vaults: createClient(VaultCommandController, transport),
+    evals: createClient(EvalCommandController, transport),
     seen,
     passedOn,
   };
@@ -209,6 +296,25 @@ describe("the fill over the interceptor chain", () => {
     });
     expect(saved.metadata?.org).toBe("stigmer");
     expect(seen).toMatchObject([{ vault: { org: "stigmer" } }]);
+  });
+
+  it("an empty org in an eval request's agent reference reaches validation and the handler filled", async () => {
+    const { evals, seen } = harness(holding("stigmer"));
+    const changed = await evals.removeCase({
+      agent: { slug: "variance-reporter" },
+      caseName: "late-invoice",
+    });
+    expect(changed.metadata?.org).toBe("stigmer");
+    expect(seen).toMatchObject([{ agent: { org: "stigmer", slug: "variance-reporter" } }]);
+  });
+
+  it("an explicit org in an agent reference is never touched", async () => {
+    const { evals, seen } = harness(holding("stigmer"));
+    await evals.removeCase({
+      agent: { org: "elsewhere", slug: "variance-reporter" },
+      caseName: "late-invoice",
+    });
+    expect(seen).toMatchObject([{ agent: { org: "elsewhere" } }]);
   });
 
   it("an explicit org is never touched", async () => {

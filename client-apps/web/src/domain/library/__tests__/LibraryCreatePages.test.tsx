@@ -4,7 +4,8 @@
  * completion opens the new resource at a URL whose org segment is the
  * org's slug, resolved from the id the created resource names its org by.
  * A name that is taken links to the resource that has it at the same URL.
- * The wizards, uploaders and forms themselves are pinned in @stigmer/react-sdk,
+ * The wizards, uploaders and forms themselves are pinned in @stigmer/react-sdk
+ * (New agent's own gate included: whoever may not create one sees why),
  * the uploader's own gate included: the upload route, reached directly,
  * draws no upload control of its own (CON-01), so a person the server
  * would refuse sees the kit's notice that an admin installs plugins.
@@ -16,8 +17,7 @@ import { act, render, screen } from "@testing-library/react";
 type Props = Record<string, unknown>;
 
 const page = vi.hoisted(() => ({
-  // The server's answer to "may this person create an agent here?".
-  canCreate: { allowed: true, isLoading: false },
+  org: "org_acme" as string | null,
   canCreateSkill: { allowed: true, isLoading: false },
   props: new Map<string, Props>(),
   pushed: [] as string[],
@@ -29,7 +29,7 @@ vi.mock("@stigmer/react-sdk", () => {
     return null;
   };
   return {
-    AgentCreationWizard: capture("AgentCreationWizard"),
+    NewAgentPage: capture("NewAgentPage"),
     CreationPicker: capture("CreationPicker"),
     ApplyManifestDialog: capture("ApplyManifestDialog"),
     PluginUploader: capture("PluginUploader"),
@@ -43,12 +43,9 @@ vi.mock("@stigmer/react-sdk", () => {
         {actions}
       </header>
     ),
-    AGENT_TEMPLATES: [],
-    useActiveOrgId: () => "org_acme",
-    useCanCreateAgent: () => page.canCreate,
+    useActiveOrgId: () => page.org,
     useCanCreateSkill: () => page.canCreateSkill,
     SkillCreationDenied: () => <p>only admins upload skills</p>,
-    AgentCreationDenied: () => <p>only admins create agents</p>,
     useActiveOrgSlug: () => "acme",
     // The person's organizations: org_acme reads "acme" in a URL.
     useOrgSlugForId: () => (id: string) => (id === "org_acme" ? "acme" : id),
@@ -97,30 +94,34 @@ function openIt(name: string, prop: string): HTMLElement {
 const CREATED = { metadata: { org: "org_acme", slug: "made" } };
 
 beforeEach(() => {
-  page.canCreate = { allowed: true, isLoading: false };
+  page.org = "org_acme";
   page.canCreateSkill = { allowed: true, isLoading: false };
   page.props.clear();
   page.pushed.length = 0;
 });
 
 describe("web library create pages", () => {
-  it("AgentNewPage creates in the active org id and opens the agent under the org slug", () => {
+  it("AgentNewPage creates in the active org id, opens the agent under the org slug, and goes back to the list", () => {
     render(<AgentNewPage />);
-    call("CreationPicker", "onSelect", { kind: "scratch" });
 
-    expect(propsOf("AgentCreationWizard").org).toBe("org_acme");
-    call("AgentCreationWizard", "onComplete", {
-      org: "org_acme",
-      slug: "made",
-    });
-    expect(page.pushed).toEqual(["/library/agents/acme/made"]);
+    expect(propsOf("NewAgentPage").org).toBe("org_acme");
+    expect(propsOf("NewAgentPage").listHref).toBe("/library/agents");
+    call("NewAgentPage", "onComplete", { org: "org_acme", slug: "made" });
+    call("NewAgentPage", "onCancel", undefined);
+    expect(page.pushed).toEqual(["/library/agents/acme/made", "/library/agents"]);
+  });
+
+  it("AgentNewPage draws nothing until an organization is active", () => {
+    page.org = null;
+    render(<AgentNewPage />);
+
+    expect(page.props.has("NewAgentPage")).toBe(false);
   });
 
   it("AgentNewPage links a taken name to the agent that has it, under the org slug", () => {
     render(<AgentNewPage />);
-    call("CreationPicker", "onSelect", { kind: "scratch" });
 
-    const link = openIt("AgentCreationWizard", "agentHref");
+    const link = openIt("NewAgentPage", "agentHref");
     expect(link.getAttribute("href")).toBe("/library/agents/acme/made");
     expect(link.hasAttribute("data-next-link")).toBe(true);
   });
@@ -196,20 +197,3 @@ describe("web library create pages", () => {
   });
 });
 
-describe("web AgentNewPage — who may create agents", () => {
-  it("shows who can create agents instead of the creation picker to someone the server would refuse", () => {
-    page.canCreate = { allowed: false, isLoading: false };
-    render(<AgentNewPage />);
-
-    expect(screen.getByText("only admins create agents")).toBeTruthy();
-    expect(page.props.has("CreationPicker")).toBe(false);
-  });
-
-  it("shows nothing while the answer is pending", () => {
-    page.canCreate = { allowed: false, isLoading: true };
-    render(<AgentNewPage />);
-
-    expect(screen.queryByText("only admins create agents")).toBeNull();
-    expect(page.props.has("CreationPicker")).toBe(false);
-  });
-});

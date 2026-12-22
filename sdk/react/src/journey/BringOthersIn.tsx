@@ -76,6 +76,7 @@ import { NoOrganization } from "../settings/NoOrganization.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
 import { SettingsSkeleton } from "../settings/SettingsSkeleton.js";
 import { FIELD_LABEL_CLASSES, FieldError, Radio, TextInput } from "../internal/form/index.js";
+import { formatDay } from "../internal/format-date.js";
 
 /** Props for {@link BringOthersIn}. */
 export interface BringOthersInProps {
@@ -522,7 +523,7 @@ function InviteLink({ orgId, buildInviteUrl }: { readonly orgId: string; readonl
   if (live !== undefined) {
     const token = live.status?.token ?? "";
     const liveRole = live.spec?.role ?? IamRole.member;
-    const until = live.spec?.expiresAt ? timestampDate(live.spec.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "";
+    const until = live.spec?.expiresAt ? formatDay(timestampDate(live.spec.expiresAt)) : "";
     return (
       <Part title="Invite your team">
         <CopyLine value={buildInviteUrl(token)} label="Copy the invite link" />

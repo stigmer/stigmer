@@ -9,15 +9,17 @@ This document is the inventory of which field the fill sets, one row per method 
 - **`org`**: the input has a top-level `string org`. Filled on every service but the Organization service's own.
 - **`vault.org`**: otherwise, the input's `vault` is a `VaultTarget`: the vault entry writes (`setSecrets`, `removeSecrets`, `setConnection`, `removeConnections`) name the vault they change, and its organization, inside that target.
 - **`metadata.org`**: otherwise, the input carries an `ApiResourceMetadata` and its service's `api_resource_kind` is scoped to an organization (`AUTHORIZATION_SCOPE_TYPE_ORGANIZATION`), or to a parent (`AUTHORIZATION_SCOPE_TYPE_PARENT`: an agent run's organization is its session's).
+- **`<field>.org`**: otherwise, the input has exactly one top-level `ApiResourceReference` whose `reference_kind` is scoped to an organization: an agent's evals are reached through the agent they belong to (`agent.org`), so `--agent <slug>` alone names it.
 - **Not filled**:
   - the Organization service's own methods, because an organization's own `metadata.org` stays empty;
   - the kinds that belong to no organization (`AUTHORIZATION_SCOPE_TYPE_OWNER_ONLY` and `AUTHORIZATION_SCOPE_TYPE_NONE`: identity accounts, API keys, the platform, plans and licences);
-  - nested messages other than a `VaultTarget`, because a spec reference with no organization takes its resource's own (`NormalizeReferences`, `src/pipeline/steps/references.ts`);
+  - nested messages other than a `VaultTarget` or a top-level reference, because a spec reference with no organization takes its resource's own (`NormalizeReferences`, `src/pipeline/steps/references.ts`);
   - streams, because the fill reads unary requests only: a stream that takes an organization is sent one (`not filled: a stream`).
+  - a request with no other organization field and two or more top-level references to organization-scoped kinds, because which organization it means would be ambiguous (`not filled: more than one reference`; no method has that shape today).
 
 Why every plain `org` and not only the ones an authorization annotation names: on a server that holds one organization, every meaning an empty `org` has elsewhere gives the same answer as "the one organization". "The parent's organization", "every organization the caller can see" and "the one organization" are the same set, and the cross-organization probe an anti-enumeration refusal guards cannot exist. The two meanings that differ, a platform-scoped write and a resource that belongs to no organization, are excluded by kind. One read differs and is filled anyway: a search with no `org` that asks for organizations (`kinds` empty, the discover mode, or naming the organization kind) would, unfilled, answer the organization rows the caller can see, whose index entries carry no organization; filled, it answers none. On a server that holds one organization that row is the one nobody names, so leaving it out of search is what the console wants. In-process calls are never filled: server code names its organization, and three in-process lanes rely on an empty one's other meanings.
 
-Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Service.method | metadata.org |` or `| Service.method | not filled: <reason> |`.
+Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Service.method | metadata.org |`, `| Service.method | <field>.org |` or `| Service.method | not filled: <reason> |`.
 
 
 ## `ai.stigmer.activity.v1`
@@ -90,13 +92,14 @@ Rows read `| Service.method | org |`, `| Service.method | vault.org |`, `| Servi
 
 | Method | Fills |
 |---|---|
-| EvalCommandController.createArtifactUploadUrl | org |
-| EvalCommandController.push | org |
-| EvalQueryController.download | org |
-| EvalQueryController.getByReference | org |
-| EvalQueryController.getDownloadUrl | org |
-| EvalQueryController.list | org |
-| EvalQueryController.listVersions | org |
+| EvalCommandController.addCase | agent.org |
+| EvalCommandController.createArtifactUploadUrl | agent.org |
+| EvalCommandController.push | agent.org |
+| EvalCommandController.removeCase | agent.org |
+| EvalQueryController.download | agent.org |
+| EvalQueryController.getByAgent | agent.org |
+| EvalQueryController.getDownloadUrl | agent.org |
+| EvalQueryController.listVersions | agent.org |
 
 ## `ai.stigmer.agentic.evalrun.v1`
 

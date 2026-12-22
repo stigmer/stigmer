@@ -85,6 +85,8 @@ It is `examples/Quickstart.java`. Run it with the SDK on the classpath (`java -c
 
 `sendAndWait` sends the message and waits for the agent's answer, reconnecting if the stream drops. A turn that waits for a person's approval returns with phase `TurnOutcome.WAITING` and its `asks`; answer them with `client.session.confirmToolUse` and call `client.waitForTurn` with the outcome's `lastSeq`. For a run field `SendAndWaitInput` does not carry, create the run with `client.run.create` and call `client.waitForTurn`.
 
+`sendAndWait` and `waitForTurn` return the newest structured output from this run in `turn.structuredOutput()`, or `null` if the run produced none.
+
 ### On Stigmer Cloud
 
 Make two changes: connect with an API key, `StigmerClient.builder(System.getenv("STIGMER_API_KEY")).build()` (keys read `stk_…`), and use your own organization, `System.getenv("STIGMER_ORG")`, where the program says `"stigmer"`.
