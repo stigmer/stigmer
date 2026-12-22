@@ -116,7 +116,11 @@ export interface SessionViewProps {
   readonly leaveHint?: string;
   /** Invoked when the person leaves. Defaults to exiting Ink. */
   readonly onLeave?: () => void;
-  /** Finish the live transcript and suspend input before the host clears the frame. */
+  /**
+   * Finish the live transcript and suspend input before the host closes the
+   * view. Only the token usage line and the line said on leaving stay in the
+   * live frame, for the host to clear or leave on the screen.
+   */
   readonly finalizing?: boolean;
   /** The host's slash commands, completions and prompt history for the composer. */
   readonly composer?: ComposerExtensions;
@@ -371,7 +375,7 @@ function SessionViewBody({
   const subject = resolvedSubject(conv.session?.spec?.subject) ?? undefined;
 
   const streamFailure = conv.streamError && <FailureBlock error={conv.streamError} baseUrl={baseUrl} step="stream" />;
-  const details = (
+  const notices = (
     <>
       {settled.map((ask) => (
         <Box key={ask.id} paddingLeft={1}>
@@ -412,9 +416,10 @@ function SessionViewBody({
           </Text>
         </Box>
       )}
-
-      {!finalizing && <UsageWidget runs={conv.runs} />}
-
+    </>
+  );
+  const changedFiles = (
+    <>
       {/* Mid-turn live capture: the transient "N files changing…" strip
           for a still-running turn, covering shell-made changes with no tool row.
           Mutually exclusive with the FileReviewPrompt below — progress shows
@@ -501,10 +506,14 @@ function SessionViewBody({
         live={live}
         subject={subject}
         notes={notes}
-        finalContent={finalizing ? <>{streamFailure}{details}</> : undefined}
+        finalContent={finalizing ? <>{streamFailure}{notices}{changedFiles}</> : undefined}
       />
 
-      {!finalizing && details}
+      {!finalizing && notices}
+
+      <UsageWidget runs={conv.runs} />
+
+      {!finalizing && changedFiles}
 
       {!finalizing && live && conv.activePhase !== null && reviewSets.length === 0 && (
         // Just above the composer, as the one place a person looks while the
@@ -544,7 +553,7 @@ function SessionViewBody({
         />
       )}
 
-      {!finalizing && leaveArmed && (
+      {leaveArmed && (
         <Box paddingLeft={1}>
           <Text {...role.warning}>{leaveLine(conv.activePhase, leaveHint)}</Text>
         </Box>
