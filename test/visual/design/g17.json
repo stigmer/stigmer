@@ -4526,7 +4526,8 @@
         "button Add a server": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -5121,7 +5122,8 @@
         "button Add a server": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
@@ -5498,7 +5500,8 @@
         "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
       },
       "ruled": {
-        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word No computer, so no environment. Uses the harness and model each conversation picks.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
@@ -10572,7 +10575,8 @@
         "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Choose one": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
       },
       "pending": {
         "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
