@@ -195,12 +195,12 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "agent",
     scene: "agent-profile-variance-reporter",
-    title: "The agents page's variance-reporter on its page in the console: its header, description and instructions",
+    title: "The agents page's variance-reporter on its page in the console: its header, what it is made of, and What it's told with its instructions",
     viewport: { width: 1280, height: 800 },
-    // The header through the Instructions section, measured from the drawn
-    // screen: the column spans x 216 to 1064, the header starts at y 56 and
-    // Instructions ends at y 781.
-    clip: { x: 200, y: 40, width: 880, height: 757 },
+    // The header through What it's told, measured from the drawn screen: the
+    // column spans x 216 to 1064, the header starts at y 56 and What it's
+    // told ends at y 551.
+    clip: { x: 200, y: 40, width: 880, height: 527 },
   },
   // The self-hosting pages (docs/guides/self-hosting/docker-compose.mdx and
   // kubernetes.mdx), which share both pictures; all-in-one.mdx shows the
@@ -277,12 +277,12 @@ export const SHOWN: readonly Shown[] = [
   {
     name: "agent-environment",
     scene: "environment-agent",
-    title: "The data team's Agent's Environment section, naming Data science, with its edit button",
-    // Tall enough to hold the section: it ends at y 981.
-    viewport: { width: 1280, height: 1000 },
-    // The Environment section, measured from the drawn screen: x 216 to
-    // 1064, y 859 to 981.
-    clip: { x: 200, y: 843, width: 880, height: 154 },
+    title: "The data team's Agent's Where it works: its computer, its Environment Data science with its edit button, and its run defaults",
+    // Tall enough to hold the group: it ends at y 1287.
+    viewport: { width: 1280, height: 1320 },
+    // Where it works, measured from the drawn screen: x 216 to 1064, y 999
+    // to 1287.
+    clip: { x: 200, y: 983, width: 880, height: 320 },
   },
   {
     name: "run-settings",
@@ -302,8 +302,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-add",
     title: "The Agent's Channels tab with its chat link, Add channel open on Chat link, Slack and WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The tab's header row from y 252 and the chat link card to y 418, the menu at x 840 to 1064 over it.
-    clip: { x: 200, y: 240, width: 880, height: 186 },
+    // The tab's header row from y 334 and the chat link card to y 500, the menu at x 840 to 1064 over it.
+    clip: { x: 200, y: 322, width: 880, height: 186 },
   },
   {
     name: "chat-link-link",
@@ -318,8 +318,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The chat link's card on the Channels tab: its link with a copy button, Anyone with the link, the on switch and its menu",
     viewport: { width: 1280, height: 800 },
-    // The first card: x 216 to 1064, y 301 to 418.
-    clip: { x: 208, y: 293, width: 864, height: 133 },
+    // The first card: x 216 to 1064, y 383 to 500.
+    clip: { x: 208, y: 375, width: 864, height: 133 },
   },
   {
     name: "chat-link-embed",
@@ -351,8 +351,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The Slack channel's card: variance-reporter-slack, Installed in the Acme workspace, serving through the Stigmer app",
     viewport: { width: 1280, height: 800 },
-    // The second card: x 216 to 1064, y 385 to 475; the clip stops in the gaps between the cards.
-    clip: { x: 208, y: 377, width: 864, height: 106 },
+    // The second card: x 216 to 1064, y 467 to 557; the clip stops in the gaps between the cards.
+    clip: { x: 208, y: 459, width: 864, height: 106 },
   },
   {
     name: "connect-whatsapp",
@@ -367,8 +367,8 @@ export const SHOWN: readonly Shown[] = [
     scene: "channel-list",
     title: "The WhatsApp channel's card: variance-reporter-whatsapp, Installed, its number and verified business name, serving through Acme WhatsApp",
     viewport: { width: 1280, height: 800 },
-    // The third card: x 216 to 1064, y 483 to 573; the clip stops in the gaps round the card.
-    clip: { x: 208, y: 475, width: 864, height: 106 },
+    // The third card: x 216 to 1064, y 565 to 655; the clip stops in the gaps round the card.
+    clip: { x: 208, y: 557, width: 864, height: 106 },
   },
   {
     name: "channel-app-new",
@@ -565,10 +565,10 @@ export const SHOWN: readonly Shown[] = [
     name: "eval-run-form",
     scene: "agent-profile-variance-reporter-evals",
     title: "The variance reporter's Evals tab, Run evals: the agent as it runs, no comparison, and This agent's cases (3) and ledger under Whose cases run",
-    // Tall enough for the whole form: it ends at y 1187.
-    viewport: { width: 1280, height: 1240 },
-    // The Run evals section: x 216 to 1064, y 451 to 1187.
-    clip: { x: 200, y: 435, width: 880, height: 768 },
+    // Tall enough for the whole form: it ends at y 1283.
+    viewport: { width: 1280, height: 1340 },
+    // The Run evals section: x 216 to 1064, y 547 to 1283.
+    clip: { x: 200, y: 531, width: 880, height: 768 },
   },
   // The start-from-another-system page (docs/routines/start-a-routine-from-another-system.mdx).
   {

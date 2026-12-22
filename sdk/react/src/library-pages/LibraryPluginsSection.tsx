@@ -194,7 +194,7 @@ export function LibraryPluginsSection({
           <LibraryRowActions
             resource={{ kind: "plugin", id: item.id }}
             name={item.name || item.slug}
-            onCopyId={() => copyReference(slugForOrg(item.org), item.slug, "plugin")}
+            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "plugin")}
             onDelete={() => void handleRemoveItem(item)}
             deleteLabel="Remove"
           />

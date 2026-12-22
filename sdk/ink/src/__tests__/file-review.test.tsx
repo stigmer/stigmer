@@ -1,13 +1,13 @@
-// Pins the terminal file-review surfaces on folded session events: the
-// decision prompt (bulk keep/undo bound to the set's digest, the per-file
-// mode bound to each file's digest, binary acknowledgement, blocked files,
-// in-flight and error states, the master-detail diff from the run's
-// captured bytes), the edit rows' badges and a group's cue from the turn's
-// review, the settled record, the shared line stats and block reasons, the
-// thread's records, and the whole-file diff body.
+// Pins the terminal's changed-file surfaces on folded session events: the
+// newest turn's list (each file once with the web's words, line counts and
+// state; the pick, `u` and `U` bound to the digests shown; a refused undo
+// tried again; the picked file's diff from the run's captured bytes), the
+// words an undo leaves on an edit's row and a group's line, the thread's
+// record, the shared line stats, and the whole-file diff body.
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render } from "ink-testing-library";
+import { Box, Text, renderToString } from "ink";
 import { create } from "@bufbuild/protobuf";
 import { FileReviewContext } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
@@ -21,7 +21,7 @@ import {
   FileChangeSetSchema,
 } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import { FileChangeKind } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
-import type { FileReviewSet, ToolUse } from "@stigmer/client";
+import type { FileReviewSet, ToolUse, Turn } from "@stigmer/client";
 import { ToolCallItem } from "../components/ToolCallItem.js";
 import { ToolCallGroup } from "../components/ToolCallGroup.js";
 import { FileReviewPrompt } from "../components/FileReviewPrompt.js";
@@ -30,7 +30,7 @@ import { FileDiffBody } from "../components/FileDiffBody.js";
 import { renderOnTerminal, settle as settleTerminal } from "./fake-terminal.js";
 import { MessageThread } from "../components/MessageThread.js";
 import { FileLineStats } from "../components/FileReviewAtoms.js";
-import { blockReasonNote, changeSetLineStats, editedPath, settledCounts } from "../file-review.js";
+import { CHANGE_WORDS, changeSetLineStats, changeWords, editedPath } from "../file-review.js";
 import { fakeClient, renderWithClient } from "./test-support.js";
 import { RUN_ID, reviewEvents, reviewSet, turnOf, type ReviewFileInit } from "./session-events.js";
 
@@ -56,317 +56,308 @@ const TWO_FILES: readonly ReviewFileInit[] = [
   { id: "b", path: "two.ts" },
 ];
 
-// --- FileReviewPrompt: bulk ----------------------------------------------
+const REVIEW_WORDS = /awaiting|approve|reject|keep|kept|discard|review/i;
 
-describe("FileReviewPrompt — bulk", () => {
-  const completeSet = reviewSet(TWO_FILES);
-
-  it("shows the summary and complete-set bulk actions", () => {
-    const out = render(<FileReviewPrompt fileReviewSet={completeSet} onSubmit={() => {}} />).lastFrame() ?? "";
-    expect(out).toContain("2 files awaiting review");
-    expect(out).toContain("[a] Approve all");
-    expect(out).toContain("[r] Reject all");
-    expect(out).toContain("[f] Review files");
-  });
-
-  it("keeps the whole set with the aggregate digest (no acknowledge)", () => {
-    const onSubmit = vi.fn();
-    const { stdin } = render(<FileReviewPrompt fileReviewSet={completeSet} onSubmit={onSubmit} />);
-    stdin.write("a");
-    expect(onSubmit).toHaveBeenCalledWith("cs-1", "keep", {
-      scope: "change_set",
-      expectedDigest: "agg-1",
-      acknowledgeUnreviewable: false,
-    });
-  });
-
-  it("undoes the whole set", () => {
-    const onSubmit = vi.fn();
-    const { stdin } = render(<FileReviewPrompt fileReviewSet={completeSet} onSubmit={onSubmit} />);
-    stdin.write("r");
-    expect(onSubmit).toHaveBeenCalledWith("cs-1", "undo", {
-      scope: "change_set",
-      expectedDigest: "agg-1",
-      acknowledgeUnreviewable: false,
-    });
-  });
-
-  it("labels a binary-only set 'Keep all' and acknowledges on keep", () => {
-    const binarySet = reviewSet([
-      { id: "img", path: "logo.png", reviewable: "binary" },
-      { id: "txt", path: "readme.md" },
-    ]);
-    const onSubmit = vi.fn();
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={binarySet} onSubmit={onSubmit} />);
-    expect(lastFrame() ?? "").toContain("[a] Keep all");
-    stdin.write("a");
-    expect(onSubmit).toHaveBeenCalledWith("cs-1", "keep", {
-      scope: "change_set",
-      expectedDigest: "agg-1",
-      acknowledgeUnreviewable: true,
-    });
-  });
-
-  it("hides bulk keep for a blocked set (no [a]); reject + review only", () => {
-    const blockedSet = reviewSet([
-      { id: "s", path: ".env", reviewable: "secret" },
-      { id: "ok", path: "app.ts" },
-    ]);
-    const onSubmit = vi.fn();
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={blockedSet} onSubmit={onSubmit} />);
-    const out = lastFrame() ?? "";
-    expect(out).not.toContain("[a]");
-    expect(out).toContain("[r] Reject all");
-    expect(out).toContain("[f] Review files");
-    stdin.write("a"); // no bulk-keep option → ignored
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it("reads 'remaining' once some files are decided, and a single file plainly", () => {
-    const partly = reviewSet(TWO_FILES, [{ id: "d1", action: "keep", fileChangeId: "a" }]);
-    expect(render(<FileReviewPrompt fileReviewSet={partly} onSubmit={() => {}} />).lastFrame()).toContain(
-      "[a] Approve remaining",
-    );
-    const single = reviewSet([{ id: "a", path: "one.ts" }]);
-    const out = render(<FileReviewPrompt fileReviewSet={single} onSubmit={() => {}} />).lastFrame() ?? "";
-    expect(out).toContain("1 file awaiting review");
-    expect(out).toContain("[a] Approve");
-    expect(out).toContain("[r] Reject");
-  });
-});
-
-// --- FileReviewPrompt: per-file ------------------------------------------
+const UP = "\u001b[A";
+const DOWN = "\u001b[B";
 
 /** Let ink/React flush a state transition between keystrokes. */
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
 
-describe("FileReviewPrompt — per-file", () => {
-  const blockedSet = reviewSet([
-    { id: "ok", path: "app.ts" },
-    { id: "s", path: ".env", reviewable: "secret" },
-  ]);
+// --- FileReviewPrompt -----------------------------------------------------
 
-  it("enters per-file mode and keeps a reviewable file with its file digest", async () => {
-    const onSubmit = vi.fn();
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={blockedSet} onSubmit={onSubmit} />);
-    stdin.write("f");
-    await tick();
-    const out = lastFrame() ?? "";
-    expect(out).toContain("[esc] back to options");
-    expect(out).toContain("app.ts");
-    expect(out).toContain(".env");
-    expect(out).toContain("contents withheld");
-    expect(out).toContain("keep"); // hint line
-    expect(out).toContain("No diff available."); // no captured bytes held
-    stdin.write("k"); // keep the selected (first) file
-    expect(onSubmit).toHaveBeenCalledWith("cs-1", "keep", {
-      scope: "file",
-      fileChangeId: "ok",
-      expectedDigest: "fd-ok",
-      acknowledgeUnreviewable: false,
-    });
+describe("FileReviewPrompt — the list", () => {
+  it("lists each file once with its change word and line counts, and asks for no decision", () => {
+    const set = reviewSet([
+      { id: "a", path: "src/edit.ts", linesAdded: 12, linesRemoved: 4 },
+      { id: "b", path: "src/new.ts", change: "added", linesAdded: 30 },
+      { id: "c", path: "src/gone.ts", change: "deleted", linesRemoved: 7 },
+      { id: "d", path: "src/after.ts", previousPath: "lib/before.ts", change: "renamed" },
+      { id: "e", path: "logo.png", reviewable: "binary" },
+    ]);
+    const out = render(<FileReviewPrompt fileReviewSets={[set]} onSubmit={() => {}} isActive={false} />).lastFrame() ?? "";
+    expect(out).toContain("✎ 5 files changed +42 -11");
+    expect(out).toMatch(/src\/edit\.ts \+12 -4 +│/);
+    expect(out).toContain("src/new.ts New +30 -0");
+    expect(out).toContain("src/gone.ts Deleted +0 -7");
+    expect(out).toContain("src/after.ts Renamed from before.ts");
+    expect(out).toContain("logo.png Binary");
+    expect(out.split("src/new.ts")).toHaveLength(2);
+    expect(out).not.toMatch(REVIEW_WORDS);
   });
 
-  it("refuses to keep an unavailable file but allows discard, and moves both ways", async () => {
-    const onSubmit = vi.fn();
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={blockedSet} onSubmit={onSubmit} />);
-    stdin.write("f");
-    await tick();
-    stdin.write("\u001B[A"); // up wraps → the secret file
-    await tick();
-    stdin.write("\u001B[B"); // down wraps → the first file
-    await tick();
-    stdin.write("\u001B[B"); // down → the secret file
-    await tick();
-    stdin.write("k"); // keep refused for unavailable
-    expect(onSubmit).not.toHaveBeenCalled();
-    stdin.write("d"); // discard allowed
-    expect(onSubmit).toHaveBeenCalledWith("cs-1", "undo", {
-      scope: "file",
-      fileChangeId: "s",
-      expectedDigest: "fd-s",
-      acknowledgeUnreviewable: false,
-    });
-    stdin.write("\u001B"); // esc → back to the bulk options
-    await tick();
-    expect(lastFrame() ?? "").toContain("[r] Reject all");
+  it("shortens a long path from its start, keeping its name, words, counts and state whole", () => {
+    const set = reviewSet([
+      {
+        id: "a",
+        path: "backend/services/billing/src/domain/invoices/rounding-helper.ts",
+        previousPath: "backend/old-rounding-helper.ts",
+        change: "renamed",
+        linesAdded: 120,
+        linesRemoved: 14,
+      },
+    ]);
+    const out = renderToString(
+      <FileReviewPrompt fileReviewSets={[set]} onSubmit={() => {}} decisionErrors={new Map([["cs-1:a", new Error("offline")]])} />,
+      { columns: 100 },
+    );
+    expect(out).toMatch(/▸ ….*\/rounding-helper\.ts Renamed from old-rounding-helper\.ts \+120 -14 Couldn't undo/);
   });
 
-  it("keeps the failed file selected for retry and wraps to the first undecided file on success", async () => {
-    const set = reviewSet(TWO_FILES);
-    const onSubmit = vi.fn();
-    const { stdin, rerender } = render(<FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} />);
-    stdin.write("f");
+  it("shows five of many files, following the pick, and never clears a small screen as the draft is typed", async () => {
+    const many = reviewSet(Array.from({ length: 60 }, (_, index) => ({ id: `f${index}`, path: `file-${index}.ts`, linesAdded: 1 })));
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSets={[many]} onSubmit={() => {}} />);
+    expect(lastFrame()).toContain("60 files changed +60 -0");
+    expect(lastFrame()).toMatch(/▸ file-0\.ts[^]*file-4\.ts/);
+    expect(lastFrame()).not.toContain("file-5.ts");
+    expect(lastFrame()).toContain("… and 55 more");
+    stdin.write(UP);
     await tick();
-    stdin.write("\u001b[A");
-    await tick();
-    stdin.write("k");
-    const errors = new Map([["cs-1:b", new Error("try again")]]);
-    rerender(<FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} decisionErrors={errors} />);
-    await tick();
-    stdin.write("k");
-    expect(onSubmit).toHaveBeenNthCalledWith(2, "cs-1", "keep", expect.objectContaining({ fileChangeId: "b" }));
+    expect(lastFrame()).toMatch(/file-55\.ts[^]*▸ file-59\.ts/);
 
-    const updated = reviewSet(TWO_FILES, [{ id: "d1", action: "keep", fileChangeId: "b" }]);
-    rerender(<FileReviewPrompt fileReviewSet={updated} onSubmit={onSubmit} />);
-    await tick();
-    stdin.write("d");
-    expect(onSubmit).toHaveBeenNthCalledWith(3, "cs-1", "undo", expect.objectContaining({ fileChangeId: "a" }));
+    const view = (draft: string) => (
+      <Box flexDirection="column">
+        <FileReviewPrompt fileReviewSets={[many]} onSubmit={() => {}} isActive={false} />
+        <Text>{draft}</Text>
+      </Box>
+    );
+    const { instance, stdout } = renderOnTerminal(view(""), 80, 24);
+    await settleTerminal();
+    const before = stdout.output().length;
+    instance.rerender(view("hello"));
+    await settleTerminal();
+    const typed = stdout.output().slice(before);
+    instance.unmount();
+    expect(typed).toContain("hello");
+    expect(typed).not.toMatch(/\u001b\[[23]J/);
   });
 
-  it("opens on the first undecided file and lets arrows inspect kept files without deciding them again", async () => {
-    const set = reviewSet(TWO_FILES, [{ id: "d1", action: "keep", fileChangeId: "a" }]);
-    const onSubmit = vi.fn();
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} />);
-    stdin.write("f");
-    await tick();
-    expect(lastFrame()).toMatch(/▸.*two\.ts/);
-    stdin.write("\u001b[A");
-    await tick();
-    expect(lastFrame()).toMatch(/▸.*one\.ts/);
-    stdin.write("d");
-    expect(onSubmit).not.toHaveBeenCalled();
+  it("shows all of five files", () => {
+    const five = reviewSet(Array.from({ length: 5 }, (_, index) => ({ id: `f${index}`, path: `file-${index}.ts` })));
+    const out = render(<FileReviewPrompt fileReviewSets={[five]} onSubmit={() => {}} isActive={false} />).lastFrame() ?? "";
+    expect(out).toContain("file-4.ts");
+    expect(out).not.toContain("more");
   });
 
-  it("decides nothing in per-file mode for a set that holds no files", async () => {
-    const onSubmit = vi.fn();
-    const { stdin } = render(<FileReviewPrompt fileReviewSet={reviewSet([])} onSubmit={onSubmit} />);
-    stdin.write("f");
-    await tick();
-    stdin.write("k");
-    stdin.write("d");
-    expect(onSubmit).not.toHaveBeenCalled();
+  it("counts one file in the singular and shows no line counts when there are none", () => {
+    const out = render(<FileReviewPrompt fileReviewSets={[reviewSet([{ id: "a", path: "one.ts" }])]} onSubmit={() => {}} />).lastFrame() ?? "";
+    expect(out).toContain("1 file changed");
+    expect(out).not.toContain("+");
   });
 
-  it("keeps a binary file with an acknowledgement", async () => {
-    const binarySet = reviewSet([{ id: "img", path: "logo.png", reviewable: "binary" }]);
-    const onSubmit = vi.fn();
-    const { stdin } = render(<FileReviewPrompt fileReviewSet={binarySet} onSubmit={onSubmit} />);
-    stdin.write("f");
-    await tick();
-    stdin.write("k");
-    expect(onSubmit).toHaveBeenCalledWith("cs-1", "keep", {
-      scope: "file",
-      fileChangeId: "img",
-      expectedDigest: "fd-img",
-      acknowledgeUnreviewable: true,
-    });
-  });
-
-  it("labels each decided file and shows a rename's source", async () => {
+  it("says a state only for an undo: under way, done, or failed", () => {
     const set = reviewSet(
-      [
-        { id: "a", path: "one.ts" },
-        { id: "b", path: "two.ts" },
-        { id: "c", path: "new.ts", previousPath: "old.ts", change: "renamed" },
-      ],
+      [...TWO_FILES, { id: "c", path: "three.ts" }, { id: "d", path: "four.ts" }, { id: "e", path: "five.ts" }],
       [
         { id: "d1", action: "keep", fileChangeId: "a" },
-        { id: "d2", action: "undo", fileChangeId: "b", reconciled: false },
+        { id: "d2", action: "undo", fileChangeId: "b" },
+        { id: "d3", action: "undo", fileChangeId: "c", reconciled: true },
+        { id: "d4", action: "undo", fileChangeId: "d", reconciled: false },
       ],
     );
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={set} onSubmit={() => {}} />);
-    stdin.write("f");
-    await tick();
-    const out = lastFrame() ?? "";
-    expect(out).toContain("(kept)");
-    expect(out).toContain("(undo failed)");
-    expect(out).toContain("old.ts → new.ts");
+    const out = render(<FileReviewPrompt fileReviewSets={[set]} onSubmit={() => {}} isActive={false} />).lastFrame() ?? "";
+    expect(out).toMatch(/one\.ts +│/);
+    expect(out).toContain("two.ts Undoing…");
+    expect(out).toContain("three.ts Undone");
+    expect(out).toContain("four.ts Couldn't undo");
+    expect(out).toMatch(/five\.ts +│/);
+    expect(out).not.toMatch(REVIEW_WORDS);
+  });
+
+  it("reads no keys and names none while another surface has the keyboard", () => {
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={onSubmit} isActive={false} />);
+    stdin.write("u");
+    stdin.write("U");
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(lastFrame()).not.toMatch(/▸|\[u\]|\[U\]|pick|No diff/);
   });
 });
 
-// --- FileReviewPrompt: state ---------------------------------------------
-
-describe("FileReviewPrompt — state", () => {
-  const set = reviewSet([{ id: "a", path: "one.ts" }]);
-
-  it("shows submitting and ignores input while a decision is in flight", () => {
+describe("FileReviewPrompt — undo", () => {
+  it("undoes the picked file against its own digest, moving the pick both ways", async () => {
     const onSubmit = vi.fn();
     const { stdin, lastFrame } = render(
-      <FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} submittingDecisionKeys={new Set(["other", "cs-1"])} />,
+      <FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={onSubmit} escapeHint="back to message" />,
     );
-    expect(lastFrame() ?? "").toContain("Submitting");
-    stdin.write("a");
+    expect(lastFrame()).toContain("↑/↓ pick · [u] undo · [U] undo all · [esc] back to message");
+    expect(lastFrame()).toMatch(/▸ one\.ts/);
+    stdin.write(UP);
+    await tick();
+    expect(lastFrame()).toMatch(/▸ two\.ts/);
+    stdin.write(DOWN);
+    await tick();
+    expect(lastFrame()).toMatch(/▸ one\.ts/);
+    stdin.write(DOWN);
+    await tick();
+    stdin.write("u");
+    expect(onSubmit.mock.calls).toEqual([["cs-1", "undo", { scope: "file", fileChangeId: "b", expectedDigest: "fd-b" }]]);
+  });
+
+  it("undoes a set nobody decided in one decision, from U or a terminal's Shift+u", () => {
+    for (const key of ["U", "\u001b[117;2u"]) {
+      const onSubmit = vi.fn();
+      const { stdin } = render(<FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={onSubmit} />);
+      stdin.write(key);
+      expect(onSubmit.mock.calls).toEqual([["cs-1", "undo", { scope: "change_set", expectedDigest: "agg-1" }]]);
+    }
+  });
+
+  it("undoes only what is left of a partly decided set, and every set of the turn", () => {
+    const partly = reviewSet([...TWO_FILES, { id: "c", path: "three.ts" }], [{ id: "d1", action: "undo", fileChangeId: "a", reconciled: true }]);
+    const second = { ...reviewSet([{ id: "z", path: "later.ts" }]), changeSetId: "cs-2", aggregateDigest: "agg-2" };
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSets={[partly, second]} onSubmit={onSubmit} />);
+    expect(lastFrame()).toContain("4 files changed");
+    stdin.write("U");
+    expect(onSubmit.mock.calls).toEqual([
+      ["cs-1", "undo", { scope: "file", fileChangeId: "b", expectedDigest: "fd-b" }],
+      ["cs-1", "undo", { scope: "file", fileChangeId: "c", expectedDigest: "fd-c" }],
+      ["cs-2", "undo", { scope: "change_set", expectedDigest: "agg-2" }],
+    ]);
+  });
+
+  it("offers undo all only with two or more files left to undo", () => {
+    const onSubmit = vi.fn();
+    const oneLeft = reviewSet(TWO_FILES, [{ id: "d1", action: "undo", fileChangeId: "a", reconciled: true }]);
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSets={[oneLeft]} onSubmit={onSubmit} />);
+    expect(lastFrame()).toMatch(/▸ two\.ts/);
+    expect(lastFrame()).toContain("[u] undo");
+    expect(lastFrame()).not.toContain("[U]");
+    stdin.write("U");
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("is not busy for another set's decision", () => {
-    const out = render(
-      <FileReviewPrompt fileReviewSet={set} onSubmit={() => {}} submittingDecisionKeys={new Set(["other"])} />,
-    ).lastFrame() ?? "";
-    expect(out).not.toContain("Submitting");
+  it("keeps the pick on the file just undone, so a second press undoes nothing else", async () => {
+    const onSubmit = vi.fn();
+    const props = { fileReviewSets: [reviewSet(TWO_FILES)], onSubmit };
+    const { stdin, lastFrame, rerender } = render(<FileReviewPrompt {...props} />);
+    stdin.write("u");
+    rerender(<FileReviewPrompt {...props} submittingDecisionKeys={new Set(["other", "cs-1:a"])} />);
+    await tick();
+    expect(lastFrame()).toMatch(/▸ one\.ts Undoing…/);
+    expect(lastFrame()).not.toMatch(/\[u\]|\[U\]/);
+    stdin.write("u");
+    stdin.write("U");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it("renders this set's decision error, not another's", () => {
+  it("says Undoing… on every file left while the whole set is sent", () => {
     const out = render(
+      <FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={() => {}} submittingDecisionKeys={new Set(["cs-1"])} />,
+    ).lastFrame() ?? "";
+    expect(out).toContain("one.ts Undoing…");
+    expect(out).toContain("two.ts Undoing…");
+  });
+
+  it("says Couldn't undo on a file whose undo was refused, with the reason, and tries it again", async () => {
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(
       <FileReviewPrompt
-        fileReviewSet={set}
-        onSubmit={() => {}}
+        fileReviewSets={[reviewSet(TWO_FILES)]}
+        onSubmit={onSubmit}
         decisionErrors={new Map([
           ["other", new Error("not ours")],
-          ["cs-1:a", new Error("digest mismatch")],
+          ["cs-1:b", new Error("digest mismatch")],
         ])}
       />,
-    ).lastFrame() ?? "";
-    expect(out).toContain("digest mismatch");
-    expect(out).not.toContain("not ours");
-    expect(
-      render(
-        <FileReviewPrompt fileReviewSet={set} onSubmit={() => {}} decisionErrors={new Map([["other", new Error("x")]])} />,
-      ).lastFrame(),
-    ).not.toContain("Decision failed");
+    );
+    expect(lastFrame()).toMatch(/one\.ts +│/);
+    expect(lastFrame()).toContain("two.ts Couldn't undo");
+    expect(lastFrame()).toContain("Couldn't undo: digest mismatch");
+    expect(lastFrame()).not.toContain("not ours");
+    expect(lastFrame()).toContain("[U] undo all");
+    stdin.write(DOWN);
+    await tick();
+    stdin.write("u");
+    expect(onSubmit).toHaveBeenCalledWith("cs-1", "undo", { scope: "file", fileChangeId: "b", expectedDigest: "fd-b" });
   });
 
-  it("hides the shortcuts and ignores input when isActive is false", () => {
+  it("marks every file of a refused undo of the whole set, which U sends again", () => {
     const onSubmit = vi.fn();
     const { stdin, lastFrame } = render(
-      <FileReviewPrompt fileReviewSet={set} onSubmit={onSubmit} isActive={false} />,
+      <FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={onSubmit} decisionErrors={new Map([["cs-1", new Error("offline")]])} />,
     );
-    stdin.write("a");
+    expect(lastFrame()).toContain("one.ts Couldn't undo");
+    expect(lastFrame()).toContain("two.ts Couldn't undo");
+    stdin.write("U");
+    expect(onSubmit).toHaveBeenCalledWith("cs-1", "undo", { scope: "change_set", expectedDigest: "agg-1" });
+  });
+
+  it("offers no second undo of a file that is kept, undone, or whose undo was recorded and failed", async () => {
+    const onSubmit = vi.fn();
+    const set = reviewSet(
+      [...TWO_FILES, { id: "c", path: "three.ts" }, { id: "d", path: "four.ts" }],
+      [
+        { id: "d1", action: "keep", fileChangeId: "a" },
+        { id: "d2", action: "undo", fileChangeId: "b", reconciled: true },
+        { id: "d3", action: "undo", fileChangeId: "c", reconciled: false },
+      ],
+    );
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSets={[set]} onSubmit={onSubmit} />);
+    expect(lastFrame()).toMatch(/▸ four\.ts/);
+    for (const name of [/▸ three\.ts/, /▸ two\.ts/, /▸ one\.ts/]) {
+      stdin.write(UP);
+      await tick();
+      expect(lastFrame()).toMatch(name);
+      expect(lastFrame()).not.toContain("[u]");
+      stdin.write("u");
+    }
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(lastFrame()).toContain("1 file awaiting review");
-    expect(lastFrame()).not.toContain("[a] Approve");
-    expect(lastFrame()).not.toContain("[r] Reject");
-    expect(lastFrame()).not.toContain("[f] Review files");
-    expect(lastFrame()).not.toContain("Resolve the pending approval first");
+  });
+
+  it("leaves Ctrl and Alt chords and every other letter alone", () => {
+    const onSubmit = vi.fn();
+    const { stdin } = render(<FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={onSubmit} />);
+    for (const key of ["\u0015", "\u001bu", "a", "r", "f", "k", "d"]) stdin.write(key);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a set that holds no files", () => {
+    const onSubmit = vi.fn();
+    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSets={[reviewSet([])]} onSubmit={onSubmit} />);
+    for (const key of [UP, DOWN, "u", "U"]) stdin.write(key);
+    expect(lastFrame()).toContain("0 files changed");
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 
 // --- Row badges -----------------------------------------------------------
 
 describe("ToolCallItem — file-review badge", () => {
-  it("badges an undecided file as 'Pending review'", () => {
-    const set = reviewSet([{ id: "a", path: "notes.md" }]);
-    expect(renderRow(editOf("notes.md"), [set]).lastFrame() ?? "").toContain("Pending review");
+  it("says nothing for an edit nobody decided, or one that was kept", () => {
+    const files = [{ id: "a", path: "notes.md" }];
+    const unreviewed = renderRow(editOf("notes.md"), []).lastFrame();
+    expect(renderRow(editOf("notes.md"), [reviewSet(files)]).lastFrame()).toBe(unreviewed);
+    const kept = reviewSet(files, [{ id: "d", action: "keep", fileChangeId: "a" }]);
+    expect(renderRow(editOf("notes.md"), [kept]).lastFrame()).toBe(unreviewed);
   });
 
-  it("badges a kept file as 'Kept', an undone one as 'Discarded', a failed undo as 'Review failed'", () => {
+  it("badges a file undone, or being undone, as 'Undone', a failed undo as 'Couldn't undo'", () => {
     const files = [{ id: "a", path: "notes.md" }];
-    const kept = reviewSet(files, [{ id: "d", action: "keep", fileChangeId: "a" }]);
-    expect(renderRow(editOf("notes.md"), [kept]).lastFrame() ?? "").toContain("Kept");
     const undone = reviewSet(files, [{ id: "d", action: "undo", fileChangeId: "a", reconciled: true }]);
-    expect(renderRow(editOf("notes.md"), [undone]).lastFrame() ?? "").toContain("Discarded");
+    expect(renderRow(editOf("notes.md"), [undone]).lastFrame()).toMatch(/ Undone$/);
+    const undoing = reviewSet(files, [{ id: "d", action: "undo", fileChangeId: "a" }]);
+    expect(renderRow(editOf("notes.md"), [undoing]).lastFrame()).toMatch(/ Undone$/);
     const failed = reviewSet(files, [{ id: "d", action: "undo", reconciled: false }]);
-    expect(renderRow(editOf("notes.md"), [failed]).lastFrame() ?? "").toContain("Review failed");
+    expect(renderRow(editOf("notes.md"), [failed]).lastFrame()).toMatch(/ Couldn't undo$/);
   });
 
   it("matches an absolute row path to its workspace-relative file", () => {
-    const set = reviewSet([{ id: "a", path: "src/notes.md" }]);
-    expect(renderRow(editOf("/home/daytona/workspace/src/notes.md"), [set]).lastFrame() ?? "").toContain(
-      "Pending review",
-    );
+    const set = reviewSet([{ id: "a", path: "src/notes.md" }], [{ id: "d", action: "undo", reconciled: true }]);
+    expect(renderRow(editOf("/home/daytona/workspace/src/notes.md"), [set]).lastFrame() ?? "").toContain("Undone");
   });
 
   it("shows no badge for a row that edits no file, or a turn with no review", () => {
-    const set = reviewSet([{ id: "a", path: "notes.md" }]);
+    const set = reviewSet([{ id: "a", path: "notes.md" }], [{ id: "d", action: "undo", reconciled: true }]);
     const read = samples.toolUse("read_file", "x", { input: { path: "notes.md" } });
-    expect(renderRow(read, [set]).lastFrame() ?? "").not.toContain("Pending review");
-    expect(renderRow(editOf("notes.md"), []).lastFrame() ?? "").not.toContain("Pending review");
+    expect(renderRow(read, [set]).lastFrame() ?? "").not.toContain("Undone");
+    expect(renderRow(editOf("notes.md"), []).lastFrame() ?? "").not.toContain("Undone");
   });
 
   it("shows no badge when the edited path is absent from the review", () => {
-    const decided = reviewSet([{ id: "a", path: "other.md" }], [{ id: "d", action: "keep" }]);
-    expect(renderRow(editOf("notes.md"), [decided]).lastFrame() ?? "").not.toContain("Kept");
+    const undone = reviewSet([{ id: "a", path: "other.md" }], [{ id: "d", action: "undo", reconciled: true }]);
+    expect(renderRow(editOf("notes.md"), [undone]).lastFrame() ?? "").not.toContain("Undone");
   });
 });
 
@@ -390,83 +381,91 @@ describe("ToolCallGroup — aggregate review cue", () => {
     ).lastFrame() ?? "";
   }
 
-  it("surfaces a pending edit on the collapsed summary", () => {
-    const set = reviewSet([{ id: "a", path: "notes.md" }]);
-    expect(renderGroup([editOf("notes.md")], [set])).toContain("1 pending review");
+  it("says nothing on the collapsed summary for edits nobody decided, or that were kept", () => {
+    const files = [{ id: "a", path: "a.md" }, { id: "b", path: "b.md" }];
+    const edits = [editOf("a.md"), editOf("b.md")];
+    const unreviewed = renderGroup(edits, []);
+    expect(renderGroup(edits, [reviewSet(files)])).toBe(unreviewed);
+    expect(renderGroup(edits, [reviewSet(files, [{ id: "d", action: "keep", fileChangeId: "a" }])])).toBe(unreviewed);
   });
 
-  it("surfaces a failed undo, then a settled tally", () => {
-    const files = [{ id: "a", path: "a.md" }, { id: "b", path: "b.md" }];
-    const failed = reviewSet(files, [{ id: "d", action: "undo", reconciled: false }]);
-    expect(renderGroup([editOf("a.md")], [failed])).toContain("1 review failed");
-    const settled = reviewSet(files, [
-      { id: "d1", action: "keep", fileChangeId: "a" },
-      { id: "d2", action: "undo", fileChangeId: "b", reconciled: true },
-    ]);
-    expect(renderGroup([editOf("a.md"), editOf("b.md")], [settled])).toContain("1 kept · 1 discarded");
+  it("counts the undone edits, or only the failed undos when a group has both", () => {
+    const files = [{ id: "a", path: "a.md" }, { id: "b", path: "b.md" }, { id: "c", path: "c.md" }];
+    const edits = files.map(({ path }) => editOf(path));
+    const undo = (id: string, reconciled: boolean) => ({ id: `d-${id}`, action: "undo" as const, fileChangeId: id, reconciled });
+    const kept = { id: "d-b", action: "keep" as const, fileChangeId: "b" };
+    expect(renderGroup(edits, [reviewSet(files, [undo("a", true), kept])])).toMatch(/3 tool calls · 1 undone$/);
+    expect(renderGroup(edits, [reviewSet(files, [undo("a", true), undo("c", true)])])).toMatch(/ · 2 undone$/);
+    expect(renderGroup(edits, [reviewSet(files, [undo("a", true), kept, undo("c", false)])])).toMatch(/ · 1 couldn't undo$/);
   });
 
   it("shows no cue when no row edited a reviewed file", () => {
     const out = render(<ToolCallGroup toolUses={[samples.toolUse("read_file", "x")]} />).lastFrame() ?? "";
-    expect(out).not.toContain("pending review");
+    expect(out).not.toContain("·");
   });
 });
 
-// --- Settled record -------------------------------------------------------
+// --- The thread's record --------------------------------------------------
 
 describe("FileReviewRecord", () => {
-  it("summarizes kept/discarded and lists files", () => {
+  it("lists the files in the list's words, with a state only for an undo", () => {
     const set = reviewSet(
       [
-        { id: "a", path: "one.ts" },
-        { id: "b", path: "two.ts" },
+        { id: "a", path: "one.ts", linesAdded: 9, linesRemoved: 2 },
+        { id: "b", path: "two.ts", change: "added", linesAdded: 3, linesRemoved: 1 },
         { id: "c", path: "three.ts" },
       ],
       [
         { id: "d1", action: "keep", fileChangeId: "a" },
-        { id: "d2", action: "keep", fileChangeId: "b" },
-        { id: "d3", action: "undo", fileChangeId: "c", reconciled: true },
+        { id: "d2", action: "undo", fileChangeId: "b", reconciled: true },
+        { id: "d3", action: "undo", fileChangeId: "c", reconciled: false },
       ],
     );
     const out = render(<FileReviewRecord fileReviewSet={set} />).lastFrame() ?? "";
-    expect(out).toContain("2 kept · 1 discarded");
-    expect(out).toContain("one.ts");
-    expect(out).toContain("(discarded)");
+    expect(out).toContain("✎ 3 files changed +12 -3");
+    expect(out).toMatch(/one\.ts \+9 -2$/m);
+    expect(out).toContain("two.ts New +3 -1 Undone");
+    expect(out).toContain("three.ts Couldn't undo");
+    expect(out).not.toMatch(REVIEW_WORDS);
   });
 
-  it("reports an undo that could not put the files back, and files never reviewed", () => {
-    const set = reviewSet(TWO_FILES, [{ id: "d", action: "undo", fileChangeId: "a", reconciled: false }]);
-    const out = render(<FileReviewRecord fileReviewSet={set} />).lastFrame() ?? "";
-    expect(out).toContain("1 could not be put back · 1 not reviewed");
-    expect(out).toContain("(undo failed)");
-    expect(out).toContain("(not reviewed)");
+  it("shows five of many files while they are being undone, and every one once they are", () => {
+    const files = Array.from({ length: 60 }, (_, index) => ({ id: `f${index}`, path: `file-${index}.ts` }));
+    const undoing = reviewSet(files, files.map(({ id }) => ({ id: `d-${id}`, action: "undo" as const, fileChangeId: id })));
+    const undone = reviewSet(files, files.map(({ id }) => ({ id: `d-${id}`, action: "undo" as const, fileChangeId: id, reconciled: true })));
+    const during = render(<FileReviewRecord fileReviewSet={undoing} />).lastFrame() ?? "";
+    expect(during).toContain("60 files changed");
+    expect(during).toContain("file-4.ts Undoing…");
+    expect(during).not.toContain("file-5.ts");
+    expect(during).toContain("… and 55 more");
+    const after = render(<FileReviewRecord fileReviewSet={undone} />).lastFrame() ?? "";
+    expect(after).toContain("file-59.ts Undone");
+    expect(after).not.toContain("more");
   });
 
-  it("reads a set nobody decided as files changed", () => {
-    expect(render(<FileReviewRecord fileReviewSet={reviewSet(TWO_FILES)} />).lastFrame()).toContain(
-      "2 files changed",
-    );
+  it("lists a set nobody decided as it is, and names an earlier turn's", () => {
+    const out = render(<FileReviewRecord fileReviewSet={reviewSet(TWO_FILES)} earlier />).lastFrame() ?? "";
+    expect(out).toContain("✎ 2 files changed in an earlier turn");
+    expect(out).toMatch(/one\.ts$/m);
+    expect(out).not.toContain("+");
   });
 });
 
-describe("settledCounts and blockReasonNote", () => {
-  it("counts an undo still being put back as discarded", () => {
-    const set = reviewSet(TWO_FILES, [{ id: "d", action: "undo", fileChangeId: "a" }]);
-    expect(settledCounts(set)).toEqual({ kept: 0, discarded: 1, failed: 0, notReviewed: 1 });
-  });
-
-  it("explains each kind of file that cannot be kept as-is", () => {
-    expect(blockReasonNote({ reviewable: "complete" })).toBeNull();
-    expect(blockReasonNote({ reviewable: "binary" })).toContain("binary");
-    expect(blockReasonNote({ reviewable: "secret" })).toContain("contents withheld");
-    expect(blockReasonNote({ reviewable: "partial" })).toBe("diff unavailable — discard only");
+describe("the words of a changed file", () => {
+  it("are the web's: New, Deleted, Renamed from the old name, nothing for an edit", () => {
+    expect(changeWords({ change: "added", previousPath: "" })).toBe("New");
+    expect(changeWords({ change: "deleted", previousPath: "" })).toBe("Deleted");
+    expect(changeWords({ change: "renamed", previousPath: "src/billing/round.ts" })).toBe("Renamed from round.ts");
+    expect(changeWords({ change: "renamed", previousPath: "" })).toBe("Renamed");
+    expect(changeWords({ change: "modified", previousPath: "" })).toBe("");
+    expect(CHANGE_WORDS).toEqual({ undoing: "Undoing…", undone: "Undone", undoFailed: "Couldn't undo", binary: "Binary" });
   });
 });
 
 // --- MessageThread integration -------------------------------------------
 
 describe("MessageThread — file-review integration", () => {
-  function turnWithEdit(phase: "completed" | "running", decided: boolean) {
+  function turnWithEdit(phase: "completed" | "running", decided: boolean, action: "keep" | "undo" = "keep") {
     return turnOf([
       ...samples.turnEvents({
         message: "Edit the notes",
@@ -476,7 +475,7 @@ describe("MessageThread — file-review integration", () => {
       }),
       ...reviewEvents(
         [{ id: "a", path: "notes.md" }],
-        decided ? [{ id: "d", action: "keep", fileChangeId: "a" }] : [],
+        decided ? [{ id: "d", action, fileChangeId: "a", ...(action === "undo" ? { reconciled: true } : {}) }] : [],
       ),
     ]);
   }
@@ -484,57 +483,55 @@ describe("MessageThread — file-review integration", () => {
   it("badges a settled row and appends a settled record for an ended turn", () => {
     // Off a live screen the thread is one frame, so its rows badge.
     const out = render(
-      <MessageThread turns={[turnWithEdit("completed", true)]} showFileReviewRecords expandToolCalls live={false} />,
+      <MessageThread turns={[turnWithEdit("completed", true, "undo")]} showFileReviewRecords expandToolCalls live={false} />,
     ).lastFrame() ?? "";
-    expect(out).toContain("Kept"); // per-row badge
-    expect(out).toContain("File review — 1 kept"); // settled record
+    expect(out).toMatch(/Write Undone$/m); // per-row badge
+    expect(out).toContain("1 file changed"); // the turn's record
   });
 
   it("writes a row to the history without a badge, and the decided set's record once", async () => {
-    const turn = turnWithEdit("completed", true);
+    const turn = turnWithEdit("completed", true, "undo");
     const { instance, stdout } = renderOnTerminal(<MessageThread turns={[turn]} showFileReviewRecords expandToolCalls />);
     await settleTerminal();
     instance.rerender(<MessageThread turns={[{ ...turn }]} showFileReviewRecords expandToolCalls />);
     await settleTerminal();
     instance.unmount();
     const out = stdout.output();
-    expect(out).not.toContain("Kept");
-    expect(out.split("File review — 1 kept")).toHaveLength(2);
+    expect(out).toContain("Write");
+    expect(out).not.toMatch(/Write Undone|1 undone/);
+    expect(out.split("1 file changed")).toHaveLength(2);
   });
 
-  it("writes a set decided after the next message below it, named as an earlier turn's", async () => {
-    // Sending the next message without deciding keeps the files: the decision
-    // arrives after that message is already in the history.
+  it("lists an older turn's files above the next message, once, though nobody decided them", async () => {
     const next = samples.turn({ runId: "run-next", message: "Now the README", reply: "", phase: "running" });
-    const thread = (decided: boolean) => (
-      <MessageThread turns={[turnWithEdit("completed", decided), next]} showFileReviewRecords />
+    const thread = (decided: boolean, turns: readonly Turn[] = [next]) => (
+      <MessageThread turns={[turnWithEdit("completed", decided), ...turns]} showFileReviewRecords />
     );
-    const { instance, stdout } = renderOnTerminal(thread(false));
+    const { instance, stdout } = renderOnTerminal(thread(false, []));
+    await settleTerminal();
+    expect(stdout.output()).not.toContain("1 file changed");
+    instance.rerender(thread(false));
     await settleTerminal();
     instance.rerender(thread(true));
     await settleTerminal();
     instance.unmount();
     const out = stdout.output();
-    expect(out).not.toContain("File review — ");
-    expect(out.indexOf("File review of an earlier turn — 1 kept")).toBeGreaterThan(out.indexOf("Now the README"));
+    expect(out.split("1 file changed")).toHaveLength(2);
+    expect(out).not.toContain("in an earlier turn");
+    expect(out.indexOf("1 file changed")).toBeLessThan(out.indexOf("Now the README"));
   });
 
-  it("does not record an undecided set on a live turn (that is the prompt's job)", () => {
-    const out = render(
-      <MessageThread turns={[turnWithEdit("running", false)]} showFileReviewRecords expandToolCalls live={false} />,
-    ).lastFrame() ?? "";
-    expect(out).toContain("Pending review"); // the row still badges
-    expect(out).not.toContain("File review —"); // but no settled record
+  it("does not record the newest turn's files while they can be undone (the docked list has them)", () => {
+    for (const phase of ["running", "completed"] as const) {
+      const out = render(
+        <MessageThread turns={[turnWithEdit(phase, false)]} showFileReviewRecords expandToolCalls live={false} />,
+      ).lastFrame() ?? "";
+      expect(out).toMatch(/Write$/m); // the row says nothing of an edit that is in place
+      expect(out).not.toContain("file changed");
+    }
   });
 
-  it("does not record an undecided set once its turn ended either: the record waits for the last decision", () => {
-    const out = render(
-      <MessageThread turns={[turnWithEdit("completed", false)]} showFileReviewRecords live={false} />,
-    ).lastFrame() ?? "";
-    expect(out).not.toContain("File review —");
-  });
-
-  it("renders the diff of a write from its run's captured bytes", async () => {
+  it("renders the diff of a write from its run's captured bytes", () => {
     const turn = turnWithEdit("running", false);
     const run = samples.run({ phase: undefined });
     run.status!.fileChanges = [
@@ -555,13 +552,11 @@ describe("MessageThread — file-review integration", () => {
     ];
     const prompt = renderWithClient(
       <FileReviewPrompt
-        fileReviewSet={turn.fileReview[0]!}
-        capture={run.status!.fileChanges[0]!}
+        fileReviewSets={turn.fileReview}
+        captures={new Map([["cs-1", run.status!.fileChanges[0]!]])}
         onSubmit={() => {}}
       />,
     );
-    prompt.stdin.write("f");
-    await tick();
     expect(prompt.lastFrame() ?? "").toContain("+new");
     // The thread's context carries the same bytes for its rows.
     expect(render(<MessageThread turns={[turn]} runs={[run]} />).lastFrame()).toContain("Edited.");
@@ -613,30 +608,17 @@ describe("FileReviewPrompt — line stats", () => {
       { id: "a", path: "one.ts", linesAdded: 12, linesRemoved: 3 },
       { id: "b", path: "two.ts", linesAdded: 4, linesRemoved: 1 },
     ]);
-    const out = render(<FileReviewPrompt fileReviewSet={set} onSubmit={() => {}} />).lastFrame() ?? "";
-    expect(out).toContain("2 files awaiting review");
+    const out = render(<FileReviewPrompt fileReviewSets={[set]} onSubmit={() => {}} />).lastFrame() ?? "";
+    expect(out).toContain("2 files changed");
     expect(out).toContain("+16");
     expect(out).toContain("-4");
   });
 
   it("hides the header aggregate when no file has counts (never +0 -0)", () => {
     const out = render(
-      <FileReviewPrompt fileReviewSet={reviewSet([{ id: "a", path: "one.ts" }])} onSubmit={() => {}} />,
+      <FileReviewPrompt fileReviewSets={[reviewSet([{ id: "a", path: "one.ts" }])]} onSubmit={() => {}} />,
     ).lastFrame() ?? "";
     expect(out).not.toContain("+");
-  });
-
-  it("shows per-file +N -M in per-file mode", async () => {
-    const set = reviewSet([
-      { id: "a", path: "one.ts", linesAdded: 10, linesRemoved: 2 },
-      { id: "b", path: "two.ts", linesAdded: 4, linesRemoved: 0 },
-    ]);
-    const { stdin, lastFrame } = render(<FileReviewPrompt fileReviewSet={set} onSubmit={() => {}} />);
-    stdin.write("f");
-    await tick();
-    const out = lastFrame() ?? "";
-    expect(out).toContain("+10");
-    expect(out).toContain("+4");
   });
 });
 
@@ -794,6 +776,10 @@ describe("FileDiffBody", () => {
 });
 
 describe("FileReviewPrompt — inline diff (master-detail)", () => {
+  it("says so when the run's captured bytes are not held", () => {
+    expect(render(<FileReviewPrompt fileReviewSets={[reviewSet(TWO_FILES)]} onSubmit={() => {}} />).lastFrame()).toContain("No diff available.");
+  });
+
   it("shows only the selected file's diff and follows the selection", async () => {
     const set = reviewSet([
       { id: "a", path: "file.ts" },
@@ -807,10 +793,8 @@ describe("FileReviewPrompt — inline diff (master-detail)", () => {
       ],
     });
     const { stdin, lastFrame } = renderWithClient(
-      <FileReviewPrompt fileReviewSet={set} capture={capture} onSubmit={() => {}} />,
+      <FileReviewPrompt fileReviewSets={[set]} captures={new Map([["cs-1", capture]])} onSubmit={() => {}} />,
     );
-    stdin.write("f");
-    await tick();
     const first = lastFrame() ?? "";
     expect(first).toContain("+ALPHA"); // selected file's diff
     expect(first).not.toContain("+BRAVO"); // the other file's diff is not mounted

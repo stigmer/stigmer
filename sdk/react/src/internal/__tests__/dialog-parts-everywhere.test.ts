@@ -32,6 +32,7 @@ const ACTS_IN_THEIR_FORM: Readonly<Record<string, string>> = {
   "plugin/MarketplaceCatalog.tsx": "PluginUploader carries its acts",
   "skill/SkillDiffDialog.tsx": "a read-only diff; its close is the header's",
   "agent/brief/BriefEditorDialog.tsx": "the brief's full editor writes as you type; its Done is the header's, as drawn",
+  "agent/AgentDetailView.tsx": "Rename's dialog holds the slug field, which carries its own Rename; its close is the header's",
 };
 
 function sources(dir: string): string[] {

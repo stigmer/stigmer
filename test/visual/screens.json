@@ -90,6 +90,12 @@
       "scenes": [
         "agent-profile-owner",
         "agent-profile-viewer",
+        "agent-profile-bare-owner",
+        "agent-profile-bare-viewer",
+        "agent-profile-gone-parts",
+        "agent-profile-sign-in",
+        "agent-profile-skill-warning",
+        "agent-make-it-yours",
         "agent-page-not-found",
         "agent-page-reread"
       ]

@@ -17,9 +17,10 @@ const CONFIG: Config = {
 };
 
 const stigmer = vi.hoisted(() => ({ name: "stub-client" }));
+const backend = vi.hoisted(() => ({ serverInfo: vi.fn(), config: undefined as Config | undefined }));
 
 vi.mock("../../backend.js", () => ({
-  connectBackend: () => ({ config: CONFIG, stigmer }),
+  connectBackend: () => ({ config: backend.config ?? CONFIG, stigmer, serverInfo: backend.serverInfo }),
 }));
 
 const channel = vi.hoisted(() => ({
@@ -52,6 +53,7 @@ async function run(...args: string[]): Promise<string> {
 }
 
 beforeEach(() => {
+  backend.serverInfo.mockResolvedValue({ deploymentMode: "cloud" });
   stdout = [];
   stderr = [];
   vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
@@ -66,6 +68,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  backend.config = undefined;
+  backend.serverInfo.mockReset();
   channel.linkAgent.mockReset();
   channel.setChannelEnabled.mockReset();
   opener.open.mockReset();
@@ -82,6 +86,54 @@ describe("stigmer channel link", () => {
     expect(out).toContain(LINK);
   });
 
+  it("doesn't warn about an unserved public link on Stigmer Cloud", async () => {
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support", "--audience", "public");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.warnPublicLinkUnserved).toBe(false);
+  });
+
+  it("doesn't warn on Stigmer Cloud reached with no saved backend", async () => {
+    backend.config = { backend: {}, current_backend: "local" };
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support", "--audience", "public");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.warnPublicLinkUnserved).toBe(false);
+  });
+
+  it("warns about an unserved public link when the server's edition isn't cloud", async () => {
+    backend.serverInfo.mockResolvedValue({ deploymentMode: "enterprise" });
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support", "--audience", "public");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.warnPublicLinkUnserved).toBe(true);
+  });
+
+  it("still links, without the warning, when the server doesn't say its edition", async () => {
+    backend.serverInfo.mockRejectedValue(new Error("no answer"));
+    channel.linkAgent.mockResolvedValue(linkResult());
+    const out = await run("--org", "acme", "channel", "link", "support", "--audience", "public", "--json");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.warnPublicLinkUnserved).toBe(false);
+    expect(out).toContain(LINK);
+  });
+
+  it("doesn't ask the server's edition for an organization link", async () => {
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support", "--audience", "org");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.warnPublicLinkUnserved).toBe(false);
+    expect(backend.serverInfo).not.toHaveBeenCalled();
+  });
+
+  it("warns when re-printing a public link without --audience on a server that isn't cloud", async () => {
+    backend.serverInfo.mockResolvedValue({ deploymentMode: "enterprise" });
+    channel.linkAgent.mockResolvedValue(linkResult());
+    await run("--org", "acme", "channel", "link", "support");
+    const options = channel.linkAgent.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(options.warnPublicLinkUnserved).toBe(true);
+  });
+
   it("turns the link off with --off and keeps the audience the link has", async () => {
     channel.linkAgent.mockResolvedValue(linkResult());
     await run("channel", "link", "acme/support", "--off");
@@ -89,6 +141,7 @@ describe("stigmer channel link", () => {
     expect(options.enabled).toBe(false);
     expect("audience" in options).toBe(false);
     expect("name" in options).toBe(false);
+    expect(backend.serverInfo).not.toHaveBeenCalled();
   });
 
   it("refuses an audience other than public or org before any call", async () => {

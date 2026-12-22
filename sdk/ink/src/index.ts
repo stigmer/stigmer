@@ -60,17 +60,13 @@ export {
 } from "./components/FileChangeProgressBar.js";
 export { FileLineStats } from "./components/FileReviewAtoms.js";
 
-// File-review pure helpers (kind letters, paths, block reasons, settled counts)
+// File-review pure helpers (kind letters, paths, line counts)
 export {
   kindLetter,
   fileDisplayPath,
   progressEntryDisplayPath,
-  blockReasonNote,
   changeSetLineStats,
-  settledCounts,
-  settledSummary,
   type LineStats,
-  type SettledCounts,
 } from "./file-review.js";
 export { RunProgress, type RunProgressProps } from "./components/RunProgress.js";
 export { WorkingLine, type WorkingLineProps } from "./components/WorkingLine.js";

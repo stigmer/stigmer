@@ -4,8 +4,9 @@
  * agent's own org by its slug alone, and still hands navigation the org id
  * the reference is stored by. The route may name the agent's org by slug
  * while the agent stores its org by id: the two are the same organization.
- * A click on a plugin or a skill, in the lists, the editable lists or the
- * dependency tree, hands navigation the stored id.
+ * A click on a plugin or a skill, in the lists or the editable lists, hands
+ * navigation the stored id, also on the Overview an old link to the
+ * Dependencies tab now lands on.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
@@ -97,15 +98,14 @@ describe("AgentDetailView references across organizations", () => {
     expect(onPluginClick).toHaveBeenCalledWith({ org: GLOBEX_ID, slug: "github" });
   });
 
-  it("hands navigation the stored org id from the dependency tree's plugin and skill nodes", async () => {
+  it("lands an old link to the Dependencies tab on the Overview, whose parts hand navigation the stored org id", async () => {
     const { onPluginClick, onSkillClick } = renderView({ defaultTab: "dependencies" });
 
-    const tree = await screen.findByRole("tree");
-    const plugin = within(tree).getByRole("button", { name: /Plugin.*globex\/github/ });
-    fireEvent.click(plugin);
+    const panel = await screen.findByRole("tabpanel", { name: "Overview" });
+    fireEvent.click(await within(panel).findByText("globex/github"));
     expect(onPluginClick).toHaveBeenCalledWith({ org: GLOBEX_ID, slug: "github" });
-
-    fireEvent.click(within(tree).getByRole("button", { name: /Skill.*globex\/shared-guide/ }));
+    fireEvent.click(within(panel).getByText("globex/shared-guide"));
     expect(onSkillClick).toHaveBeenCalledWith({ org: GLOBEX_ID, slug: "shared-guide" });
+    expect(screen.queryByRole("tree")).toBeNull();
   });
 });

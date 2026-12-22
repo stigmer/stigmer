@@ -1,12 +1,12 @@
 /**
- * AgentDetailView's Hooks and Plugins sections. A plugin's hooks come with
- * the plugin, so the Hooks section shows only the hooks written in the
- * agent ("Written in this agent", every command each runs) and nothing for
- * an agent with none; the Plugins section lists the plugins the agent uses,
- * each a link through `onPluginClick`. Editing the Plugins section saves
+ * AgentDetailView's Hooks and Plugins parts. The Hooks part shows each rule
+ * written in the agent in plain words, with the command it runs and its
+ * event and tool as Claude Code names them; an agent with none says, to an
+ * editor, what a rule is for. The Plugins part lists the plugins the agent
+ * uses, each a link through `onPluginClick`. Editing it saves
  * `spec.plugins` as listed: removing one keeps the rest and every other
  * field (the inline hooks and the env included), adding one appends it,
- * and a refused save shows the server's sentence in the section.
+ * and a refused save shows the server's sentence in the part.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -67,18 +67,29 @@ describe("AgentDetailView hooks", () => {
   it("lists the hooks written in the agent with every command they run", async () => {
     renderView(agentWith({ instructions: "Answer tickets.", hooks: [inlineSource] }));
 
-    const sources = await screen.findByRole("list", { name: "Hook sources" });
-    expect(within(sources).getByText("Written in this agent")).toBeTruthy();
-    expect(within(sources).getByText("./deny-push.sh")).toBeTruthy();
-    expect(within(sources).getByText("Before a tool call")).toBeTruthy();
+    const rules = await screen.findByRole("list", { name: "Hooks written in this agent" });
+    expect(within(rules).getByText("Before it runs a command: runs your command")).toBeTruthy();
+    expect(within(rules).getByText("./deny-push.sh")).toBeTruthy();
+    expect(within(rules).getByText("PreToolUse · Bash")).toBeTruthy();
   });
 
-  it("shows no Hooks section for an agent with none written in it", async () => {
+  it("tells an editor what a rule is for when the agent has none, and offers no editor yet", async () => {
     renderView(agentWith({ instructions: "Answer tickets." }), { editable: true });
 
-    expect(await screen.findByText("Answer tickets.")).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Hook sources" })).toBeNull();
-    expect(screen.queryByText("Hooks")).toBeNull();
+    expect(
+      await screen.findByText(
+        "No rules. A rule can stop a step, ask a person first, or run a command of yours, such as asking before it pushes code or checking each file it writes.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Hooks written in this agent" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a rule" })).toBeNull();
+  });
+
+  it("tells a reader that no rules watch it, in its group's line", async () => {
+    renderView(agentWith({ instructions: "Answer tickets." }));
+
+    expect(await screen.findByText("No rules watch its steps.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Hooks" })).toBeNull();
   });
 });
 
@@ -139,7 +150,7 @@ describe("AgentDetailView plugins", () => {
   it("shows the server's refusal in the section", async () => {
     renderView(agentWith({ instructions: "Answer tickets." }), { editable: true, refuseUpdate: true });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit plugins" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a plugin" }));
     fireEvent.click(screen.getByRole("button", { name: "Add plugin" }));
     const slug = screen.getByPlaceholderText("slug");
     fireEvent.change(slug, { target: { value: "extra" } });
@@ -173,7 +184,7 @@ describe("AgentDetailView plugins", () => {
     );
     renderView(agentWith({ instructions: "Answer tickets." }), { editable: true, refusal: changed });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit plugins" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a plugin" }));
     fireEvent.click(screen.getByRole("button", { name: "Add plugin" }));
     const slug = screen.getByPlaceholderText("slug");
     fireEvent.change(slug, { target: { value: "extra" } });

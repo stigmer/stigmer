@@ -167,7 +167,7 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
           <LibraryRowActions
             resource={{ kind: "agent", id: item.id }}
             name={item.name || item.slug}
-            onCopyId={() => copyReference(slugForOrg(item.org), item.slug, "agent")}
+            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "agent")}
             onDelete={() => void handleDeleteItem(item)}
           />
         )}

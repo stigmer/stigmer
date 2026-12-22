@@ -138,7 +138,7 @@ export function LibrarySkillsSection({ onOpen, renderLink, createHref = LIBRARY_
           <LibraryRowActions
             resource={{ kind: "skill", id: item.id }}
             name={item.name || item.slug}
-            onCopyId={() => copyReference(slugForOrg(item.org), item.slug, "skill")}
+            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "skill")}
             onDelete={() => void handleDeleteItem(item)}
           />
         )}

@@ -96,7 +96,7 @@ async function runUp(run: UpRun, flags: OutputFlags): Promise<void> {
     if (interactive) {
       // Never ask for a key and then refuse to start.
       const { dataDir } = await import("../local/paths.js");
-      launch.refuseRunningStack(dataDir(homedir()));
+      await launch.refuseRunningStack(dataDir(homedir()));
       keyStep = Promise.resolve(await runKeyStep(true));
     } else {
       // A fault here (an unreadable config) is the launch's to report.

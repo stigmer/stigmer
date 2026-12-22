@@ -371,11 +371,11 @@ describe.each([
     expect(opened).toHaveLength(2);
   });
 
-  it("CON-01 offers the row's Delete only on the server's yes for that row, and Copy ID always", () => {
+  it("CON-01 offers the row's Delete only on the server's yes for that row, and Copy slug always", () => {
     page.granted = [];
     render(<Section onOpen={onOpen} />);
 
-    expect(screen.getByRole("button", { name: "Copy ID" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy slug" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: kind === "plugins" ? "Remove" : "Delete" })).toBeNull();
     expect(screen.getByLabelText("Actions for Triage").getAttribute("data-resource")).toBe(`${noun}:agt_1`);
   });
@@ -391,10 +391,10 @@ describe.each([
   it("copies the row's reference under its org's slug, and says so", () => {
     render(<Section onOpen={onOpen} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy slug" }));
 
     expect(copied).toEqual(["shared-team/triage"]);
-    expect(page.toasts).toEqual([["success", `Copied ${noun} ID`]]);
+    expect(page.toasts).toEqual([["success", `Copied ${noun} slug`]]);
   });
 });
 
@@ -686,11 +686,11 @@ describe("LibraryPluginsSection: who may remove a row's plugin", () => {
     expect(screen.getByLabelText("Actions for Triage").getAttribute("data-resource")).toBe("plugin:agt_1");
   });
 
-  it("CON-01 offers a member the row's Copy ID, and no Remove", () => {
+  it("CON-01 offers a member the row's Copy slug, and no Remove", () => {
     page.granted = [];
     render(<LibraryPluginsSection onOpen={onOpen} />);
 
-    expect(screen.getByRole("button", { name: "Copy ID" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy slug" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
 });
@@ -770,6 +770,15 @@ describe("LibraryRoutinesSection", () => {
     expect((workbench().getItemId as (item: unknown) => string)(page.row)).toBe("rtn_1");
     expect(screen.getAllByRole("link", { name: "New routine" })[0]!.getAttribute("href")).toBe("/library/routines/new");
   });
+
+  it("opens the routine overlay when its name link is clicked", () => {
+    page.row = { metadata: { id: "rtn_1", org: "org_shared", slug: "nightly" } };
+    render(<LibraryRoutinesSection onOpen={onOpen} />);
+
+    const link = within(screen.getByTestId("row")).getByRole("link", { name: "daily-report" });
+    expect(fireEvent.click(link)).toBe(false);
+    expect(opened).toEqual([{ kind: "routines", org: "org_shared", slug: "nightly" }]);
+  });
 });
 
 describe("LibraryRoutinesSection row actions", () => {
@@ -797,6 +806,14 @@ describe("LibraryEnvironmentsSection", () => {
     expect(workbench().org).toBe("org_acme");
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
     expect(screen.getByRole("link", { name: "python" }).getAttribute("href")).toBe("/library/environments/shared-team/python");
+    expect(opened).toEqual([{ kind: "environments", org: "org_shared", slug: "python" }]);
+  });
+
+  it("opens the environment overlay when its name link is clicked", () => {
+    render(<LibraryEnvironmentsSection onOpen={onOpen} />);
+
+    const link = within(screen.getByTestId("row")).getByRole("link", { name: "python" });
+    expect(fireEvent.click(link)).toBe(false);
     expect(opened).toEqual([{ kind: "environments", org: "org_shared", slug: "python" }]);
   });
 
@@ -925,7 +942,7 @@ describe("the rows the sections draw", () => {
     render(<LibraryEnvironmentsSection onOpen={onOpen} />);
 
     expect(screen.getByTestId("row").textContent).toBe("pythonListed websites4 packages");
-    fireEvent.click(screen.getByRole("button", { name: "Copy ID" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy slug" }));
     expect(copied).toEqual(["shared-team/python"]);
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });

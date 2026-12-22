@@ -226,8 +226,8 @@ describe("fileDisplayPath", () => {
     expect(fileDisplayPath(makeFile("gone.ts", "", "deleted"))).toBe("gone.ts");
   });
 
-  it("shows 'before → after' for a rename", () => {
-    expect(fileDisplayPath(makeFile("new.ts", "old.ts", "renamed"))).toBe("old.ts → new.ts");
+  it("shows where a renamed file is now", () => {
+    expect(fileDisplayPath(makeFile("new.ts", "old.ts", "renamed"))).toBe("new.ts");
   });
 
   it("falls back to the previous path when a file names none", () => {
@@ -256,7 +256,7 @@ describe("progressEntryDisplayPath", () => {
     ).toBe("gone.ts");
   });
 
-  it("shows 'before → after' for a rename — identical to fileDisplayPath", () => {
+  it("shows 'before → after' for a rename", () => {
     expect(
       progressEntryDisplayPath(
         makeEntry({

@@ -16,10 +16,10 @@
  * - the form says what the console can see is wrong before any save, and
  *   a refused save shows the server's words under the section; Cancel
  *   closes a form and saves nothing;
- * - a member who may edit the agent sees the servers with no pencil and is
- *   told only admins change them; a viewer is told nothing;
- * - another section's save never names `spec.mcp_servers`;
- * - the Dependencies tab draws each server, for an agent with only servers.
+ * - a member who may edit the agent sees the servers with no pencil, or no
+ *   Add when there are none, and is told only admins change them; a viewer
+ *   is told nothing;
+ * - another section's save never names `spec.mcp_servers`.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
@@ -110,8 +110,7 @@ function sentServers(update: Parameters<typeof sentUpdate>[0]) {
 }
 
 async function section() {
-  const heading = await screen.findByRole("heading", { name: /^MCP servers( \d+)?$/ });
-  return heading.closest("section") as HTMLElement;
+  return screen.findByRole("group", { name: "MCP servers" });
 }
 
 describe("AgentDetailView MCP servers", () => {
@@ -137,7 +136,8 @@ describe("AgentDetailView MCP servers", () => {
 
     const list = await screen.findByRole("list", { name: "MCP servers" });
     expect(await within(list).findByText("Not signed in")).toBeTruthy();
-    expect(within(list).queryByText("Sign in only if this server asks for one.")).toBeNull();
+    expect(within(list).getByText("Asks each person to sign in. You haven't yet, so conversations you start can't use it.")).toBeTruthy();
+    expect(within(list).queryByText("Sign in only if it asks")).toBeNull();
   });
 
   it("offers a sign-in only as optional when the recorded answer is for another address", async () => {
@@ -146,8 +146,12 @@ describe("AgentDetailView MCP servers", () => {
     renderView(agent, { admin: false });
 
     const list = await screen.findByRole("list", { name: "MCP servers" });
-    expect(await within(list).findByText("Sign in only if this server asks for one.")).toBeTruthy();
+    expect(await within(list).findByText("Sign in only if it asks")).toBeTruthy();
     expect(within(list).queryByText("Not signed in")).toBeNull();
+    // No answer at its own address: whether it wants a sign-in isn't known yet.
+    expect(
+      within(list).getByText("Didn't answer when the agent was saved, so whether it wants a sign-in isn't known. Stigmer will ask again at the next save."),
+    ).toBeTruthy();
   });
 
   it("lists a server's tools on Check tools, as the viewer, with each destructive one marked", async () => {
@@ -172,7 +176,7 @@ describe("AgentDetailView MCP servers", () => {
   });
 
   it("shows a refused Check tools in the server's own words", async () => {
-    renderView(agentWith({ mcpServers: [ZENDESK] }), {
+    const { listServerTools } = renderView(agentWith({ mcpServers: [ZENDESK] }), {
       admin: false,
       listed: new ConnectError("zendesk needs ZENDESK_KEY: add ZENDESK_KEY to My vault", Code.FailedPrecondition),
     });
@@ -180,6 +184,8 @@ describe("AgentDetailView MCP servers", () => {
     const list = await screen.findByRole("list", { name: "MCP servers" });
     fireEvent.click(within(list).getByRole("button", { name: "Check tools" }));
     expect((await screen.findByRole("alert")).textContent).toContain("zendesk needs ZENDESK_KEY");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(listServerTools).toHaveBeenCalledTimes(2));
   });
 
   it("lets an admin add a server, saving the list with spec.mcp_servers alone", async () => {
@@ -242,6 +248,15 @@ describe("AgentDetailView MCP servers", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it("closes the editor from the part's pencil", async () => {
+    renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: true, editable: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit mcp servers" }));
+    expect(screen.getByRole("button", { name: "Add MCP server" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit mcp servers" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Add MCP server" })).toBeNull());
+  });
+
   it("says what is wrong before saving, and saves nothing", async () => {
     const { update } = renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: true, editable: true });
 
@@ -283,8 +298,8 @@ describe("AgentDetailView MCP servers", () => {
     );
     renderView(agentWith({ mcpServers: [] }), { admin: true, editable: true, refuse: refusal });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit mcp servers" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add MCP server" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a server" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add MCP server" }));
     const form = screen.getByRole("group", { name: "New MCP server" });
     fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "linear" } });
     fireEvent.change(within(form).getByLabelText("URL"), { target: { value: LINEAR_URL } });
@@ -306,7 +321,7 @@ describe("AgentDetailView MCP servers", () => {
       expect.objectContaining({ relation: "can_create_plugin", resource: expect.objectContaining({ kind: "organization", id: ACME_ID }) }),
     );
     // The member still edits the rest of the agent.
-    expect(screen.getByRole("button", { name: "Edit skills" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add a skill" })).toBeTruthy();
   });
 
   it("tells a viewer who may not edit the agent nothing about who may", async () => {
@@ -320,19 +335,18 @@ describe("AgentDetailView MCP servers", () => {
   it("never names spec.mcp_servers in another section's save", async () => {
     const { update } = renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: true, editable: true });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit skills" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentUpdate<Agent>(update).paths).toEqual(["spec.skill_refs"]);
   });
 
-  it("draws each server in the Dependencies tab, for an agent with only servers", async () => {
-    renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: false, defaultTab: "dependencies" });
+  it("tells a member who may not change servers so, with no Add, when the agent has none", async () => {
+    renderView(agentWith({ mcpServers: [] }), { admin: false, editable: true });
 
-    const tree = await screen.findByRole("tree");
-    expect(within(tree).getByText("MCP server")).toBeTruthy();
-    expect(within(tree).getByText("zendesk")).toBeTruthy();
-    expect(within(tree).getByText("acme-co.zendesk.com")).toBeTruthy();
+    const owner = await section();
+    expect(await within(owner).findByText(/Only an organization's admins add or change an agent's MCP servers/)).toBeTruthy();
+    expect(within(owner).queryByRole("button", { name: "Add a server" })).toBeNull();
   });
 });

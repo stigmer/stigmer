@@ -1,7 +1,7 @@
 // One owner of the keyboard at a time. Ink delivers every key to every
 // mounted `useInput`, so a surface that needs Esc or the arrows for itself
-// (an open command or completion menu, the deny reason being typed, the file
-// review's per-file view, a picker) claims the keyboard while it does, and the
+// (an open command or completion menu, the deny reason being typed, the
+// changed files, a picker) claims the keyboard while it does, and the
 // session's own keys (Esc stops, Ctrl+T and Shift+Tab switch the mode, Ctrl+O
 // expands) act only while nothing holds a claim.
 //

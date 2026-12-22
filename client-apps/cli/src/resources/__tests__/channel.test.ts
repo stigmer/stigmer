@@ -28,8 +28,8 @@ import { describe, expect, it } from "vitest";
 import { classify, ExitCode, UsageError } from "../../errors/index.js";
 import { linkAgent, setChannelEnabled } from "../channel.js";
 
-const CLOUD = { appOrigin: "https://app.stigmer.ai", isLocal: false };
-const LOCAL = { appOrigin: "http://localhost:7234", isLocal: true };
+const CLOUD = { appOrigin: "https://app.stigmer.ai", warnPublicLinkUnserved: false };
+const UNSERVED = { appOrigin: "http://localhost:7234", warnPublicLinkUnserved: true };
 
 function makeAgent(): Agent {
   return create(AgentSchema, {
@@ -661,23 +661,25 @@ describe("linkAgent output", () => {
     expect(disabled.hints).toContain("  stigmer channel link acme/support-agent");
   });
 
-  it("warns that a local link won't serve visitors (guest chat is Cloud-only)", async () => {
+  it("warns that visitors can't open a public link the server doesn't serve", async () => {
     const { client } = fakeClient(makeAgent(), makeShare({ enabled: false }));
 
-    const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...LOCAL });
+    const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...UNSERVED });
 
     const link = result.sections.find((s) => s.title === "Public chat link");
     expect(link?.items).toEqual([`http://localhost:7234/chat/${SHARE_ID}`]);
-    expect(result.hints.some((h) => h.includes("Stigmer Cloud"))).toBe(true);
+    expect(result.hints).toContain(
+      "This server doesn't serve public chat links, so visitors can't open this one. Public links need Stigmer Cloud.",
+    );
   });
 
-  it("omits the local warning for an organization link, the one a self-hosted server serves", async () => {
+  it("omits the unserved warning for an organization link, the one a self-hosted server serves", async () => {
     const { client } = fakeClient(
       makeAgent(),
       makeShare({ enabled: false, audience: ChannelAudience.org }),
     );
 
-    const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...LOCAL });
+    const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...UNSERVED });
 
     expect(result.sections.find((s) => s.title === "Member chat link")?.items).toEqual([
       `http://localhost:7234/chat/${SHARE_ID}`,
@@ -685,7 +687,7 @@ describe("linkAgent output", () => {
     expect(result.hints.some((h) => h.includes("Stigmer Cloud"))).toBe(false);
   });
 
-  it("omits the local warning on a cloud backend", async () => {
+  it("omits the unserved warning when the server serves public links", async () => {
     const { client } = fakeClient(makeAgent(), makeShare({ enabled: false }));
 
     const result = await linkAgent(client, "acme/support-agent", "acme", { enabled: true, ...CLOUD });

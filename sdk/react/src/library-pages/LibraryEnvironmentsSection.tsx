@@ -117,7 +117,7 @@ export function LibraryEnvironmentsSection({
           <LibraryRowActions
             resource={{ kind: "environment", id: item.metadata?.id ?? "" }}
             name={item.metadata?.name || item.metadata?.slug || ""}
-            onCopyId={() => copyReference(slugForOrg(item.metadata?.org ?? ""), item.metadata?.slug ?? "", "environment")}
+            onCopySlug={() => copyReference(slugForOrg(item.metadata?.org ?? ""), item.metadata?.slug ?? "", "environment")}
           />
         )}
         emptyIcon={<Box className="stg:size-10" aria-hidden="true" />}

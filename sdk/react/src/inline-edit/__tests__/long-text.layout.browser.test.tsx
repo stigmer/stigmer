@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@vitest/browser/context";
 import type { ReactNode } from "react";
-import { InstructionsContent } from "../../agent/AgentDetailView.js";
+import { InstructionsRead } from "../../agent/overview/AgentAnatomy.js";
 import { Section } from "../../resource-detail/Section.js";
 import { InlineEditTextarea } from "../InlineEditTextarea.js";
 
@@ -69,7 +69,7 @@ function textLines(element: Element): DOMRect[] {
 
 /** The card the field sits in: the nearest ancestor with a border and a background. */
 function card(pane: HTMLElement): HTMLElement {
-  const text = pane.querySelector("pre, code");
+  const text = pane.querySelector("pre, code, p");
   let node = text?.parentElement ?? null;
   while (node !== null && node !== pane) {
     const style = getComputedStyle(node);
@@ -122,7 +122,7 @@ describe("KIT-15 long text on a detail page fades with Show more inside its card
     });
 
     it(`the reader's view of the instructions (${mode})`, async () => {
-      const pane = inCard(mode, <InstructionsContent text={LONG} />);
+      const pane = inCard(mode, <InstructionsRead text={LONG} />);
       await expectBounded(pane, `the reader's view, ${mode}`);
     });
   }

@@ -70,6 +70,16 @@ function serverAnswering(...answers: Array<ServerEdition | ConnectError>): {
   transport: ReturnType<typeof createRouterTransport>;
   asked: () => number;
 } {
+  return serverAnsweringVersion("1.2.3", ...answers);
+}
+
+function serverAnsweringVersion(
+  version: string,
+  ...answers: Array<ServerEdition | ConnectError>
+): {
+  transport: ReturnType<typeof createRouterTransport>;
+  asked: () => number;
+} {
   let asked = 0;
   const transport = createRouterTransport(({ service }) => {
     service(PlatformQueryController, {
@@ -79,7 +89,7 @@ function serverAnswering(...answers: Array<ServerEdition | ConnectError>): {
         if (answer instanceof ConnectError) throw answer;
         return create(GetServerInfoOutputSchema, {
           edition: answer,
-          version: "1.2.3",
+          version,
         });
       },
     });
@@ -161,6 +171,89 @@ describe("BackendClient — the server's edition and what it serves", () => {
     } finally {
       setServerHelpProbe(undefined);
     }
+  });
+});
+
+describe("BackendClient — a local server on a different version (stigmer#3919)", () => {
+  const line =
+    "The local Stigmer server is 0.4.4 and this CLI is 0.4.5. Restart it to upgrade: stigmer down && stigmer up";
+
+  it("warns once, through the one probe, when the local server's version differs", async () => {
+    const server = serverAnsweringVersion("0.4.4", ServerEdition.oss);
+    const warnings: string[] = [];
+    const client = createBackendClient({
+      config: { backend: {} },
+      transport: server.transport,
+      cliVersion: "0.4.5",
+      warn: (warning) => warnings.push(warning),
+    });
+    await client.connect();
+    await client.serverInfo();
+    expect(warnings).toEqual([line]);
+  });
+
+  it("writes the line to stderr when no warn is passed", async () => {
+    const server = serverAnsweringVersion("0.4.4", ServerEdition.oss);
+    const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      const client = createBackendClient({
+        config: { backend: {} },
+        transport: server.transport,
+        cliVersion: "0.4.5",
+      });
+      await client.connect();
+      expect(write).toHaveBeenCalledWith(`${line}\n`);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it("warns for a local address named by the environment override", async () => {
+    process.env.STIGMER_SERVER_ADDRESS = "127.0.0.1:7234";
+    const server = serverAnsweringVersion("0.4.4", ServerEdition.oss);
+    const warnings: string[] = [];
+    const client = createBackendClient({
+      config: cloud("t"),
+      transport: server.transport,
+      cliVersion: "0.4.5",
+      warn: (warning) => warnings.push(warning),
+    });
+    await client.connect();
+    expect(warnings).toEqual([line]);
+  });
+
+  it.each([
+    ["the same version", "0.4.5", "0.4.5", { backend: {} } as Config],
+    ["a development CLI build", "0.4.4", "0.0.0-dev", { backend: {} } as Config],
+    ["an empty server version", "", "0.4.5", { backend: {} } as Config],
+    ["a remote server", "0.4.4", "0.4.5", cloud("t")],
+  ])("stays silent for %s", async (_name, serverVersion, cliVersion, config) => {
+    const server = serverAnsweringVersion(serverVersion, ServerEdition.oss);
+    const warnings: string[] = [];
+    const client = createBackendClient({
+      config,
+      transport: server.transport,
+      cliVersion,
+      warn: (warning) => warnings.push(warning),
+    });
+    await client.connect();
+    expect(warnings).toEqual([]);
+  });
+
+  it("stays silent when the server does not answer", async () => {
+    const server = serverAnsweringVersion(
+      "0.4.4",
+      new ConnectError("server warming up", Code.Unavailable),
+    );
+    const warnings: string[] = [];
+    const client = createBackendClient({
+      config: { backend: {} },
+      transport: server.transport,
+      cliVersion: "0.4.5",
+      warn: (warning) => warnings.push(warning),
+    });
+    await expect(client.connect()).rejects.toThrow("server warming up");
+    expect(warnings).toEqual([]);
   });
 });
 

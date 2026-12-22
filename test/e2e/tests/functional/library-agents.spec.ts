@@ -29,7 +29,9 @@ const test = base.extend<{ agent: TestAgentResult }>({
 /** Opens the agent's page and waits for its instructions to render. */
 async function openAgent(page: Page, org: string, slug: string): Promise<void> {
   await page.goto(`/library/agents/${org}/${slug}`);
-  await expect(page.getByRole("button", { name: INSTRUCTIONS })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("group", { name: "Instructions", exact: true }).getByText(INSTRUCTIONS)).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 /** Opens Edit YAML from the kebab menu and returns its CodeMirror editor. */
@@ -55,20 +57,24 @@ test.describe("Agent page: one copy of the agent", () => {
     await dialog.getByRole("button", { name: "Apply changes" }).click();
     await expect(dialog).toBeHidden({ timeout: 15_000 });
 
-    await expect(page.getByRole("button", { name: "Answer billing questions only." })).toBeVisible({
+    const instructions = page.getByRole("group", { name: "Instructions", exact: true });
+    await expect(instructions.getByText("Answer billing questions only.")).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByRole("button", { name: INSTRUCTIONS })).toHaveCount(0);
+    await expect(instructions.getByText(INSTRUCTIONS)).toHaveCount(0);
   });
 
   test("Edit YAML opens on the instructions an inline edit just saved", async ({ page, agent }) => {
     await openAgent(page, agent.org, agent.slug);
 
-    await page.getByRole("button", { name: INSTRUCTIONS }).click();
+    // The instructions are read on the page and changed from their pencil.
+    const instructions = page.getByRole("group", { name: "Instructions", exact: true });
+    await expect(instructions.getByText(INSTRUCTIONS)).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Edit instructions" }).click();
     const field = page.getByPlaceholder("Add instructions for the agent");
     await field.fill("Answer refund requests only.");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Answer refund requests only." })).toBeVisible({
+    await expect(instructions.getByText("Answer refund requests only.")).toBeVisible({
       timeout: 15_000,
     });
 

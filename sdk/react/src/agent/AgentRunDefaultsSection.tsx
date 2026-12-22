@@ -64,6 +64,10 @@ export interface AgentRunDefaultsSectionProps {
   readonly onSave: (save: AgentRunDefaultsSave) => Promise<boolean>;
   /** Called when editing starts, so a stale error from an earlier attempt clears. */
   readonly onEditStart?: () => void;
+  /** Open in the editor when it mounts: an empty part's Add, on the agent's overview, opened it. */
+  readonly startOpen?: boolean;
+  /** Called when an editor opened with `startOpen` closes. */
+  readonly onClose?: () => void;
 }
 
 /**
@@ -86,8 +90,14 @@ export function AgentRunDefaultsSection({
   error,
   onSave,
   onEditStart,
+  startOpen = false,
+  onClose,
 }: AgentRunDefaultsSectionProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setEditing] = useState(startOpen);
+  const setIsEditing = (next: boolean) => {
+    setEditing(next);
+    if (!next) onClose?.();
+  };
   const hasDefaults = agentHarnessOf(spec) !== undefined || spec?.runConfig !== undefined;
   if (!editable && !hasDefaults) return null;
 
@@ -132,11 +142,11 @@ function RunDefaultsSummary({ spec }: { readonly spec: AgentSpec | undefined }) 
 
   return (
     <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-4 stg:gap-y-1.5 stg:text-sm">
-      <SummaryRow label="Harness">
-        {engine ? HARNESS_META[engine].label : "None (the conversation's harness)"}
+      <SummaryRow label="Engine">
+        {engine ? HARNESS_META[engine].label : "None (the conversation's engine)"}
       </SummaryRow>
       <SummaryRow label="Model">
-        {modelName !== "" ? (model?.displayName ?? modelName) : "None (the harness's default)"}
+        {modelName !== "" ? (model?.displayName ?? modelName) : "None (the engine's default)"}
       </SummaryRow>
       {modelName !== "" && (
         <>
@@ -149,7 +159,7 @@ function RunDefaultsSummary({ spec }: { readonly spec: AgentSpec | undefined }) 
         </>
       )}
       <SummaryRow label="Cost cap">
-        {config && config.maxCostUsd > 0 ? `$${config.maxCostUsd} per message` : "None"}
+        {config && config.maxCostUsd > 0 ? `$${config.maxCostUsd.toFixed(2)} a message` : "None"}
       </SummaryRow>
       {config && config.maxToolRounds > 0 && (
         <SummaryRow label="Tool rounds">{`At most ${config.maxToolRounds} per message`}</SummaryRow>
@@ -250,7 +260,7 @@ function RunDefaultsEditor({
   return (
     <div className="stg:flex stg:flex-col stg:gap-3">
       <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <span className="stg:text-xs stg:font-medium stg:text-foreground">Harness and model</span>
+        <span className="stg:text-xs stg:font-medium stg:text-foreground">Engine and model</span>
         {engine === undefined ? (
           <div>
             <Button
@@ -282,7 +292,7 @@ function RunDefaultsEditor({
               onServiceTierChange={modelName !== "" ? setServiceTier : undefined}
               thinkingMode={thinkingMode}
               onThinkingModeChange={modelName !== "" ? setThinkingMode : undefined}
-              placeholderLabel="Harness default model"
+              placeholderLabel="Engine default model"
               disabled={isSaving}
             />
             {modelName !== "" && (

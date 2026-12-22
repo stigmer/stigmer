@@ -94,7 +94,7 @@ async function withStandIns(body, { nodes = ["test-control-plane", "test-worker"
   );
   writeFileSync(
     join(dir, "docker"),
-    `#!/bin/sh\necho "docker $*" >> "${calls}"\nif [ "$2" = "-i" ]; then ${refuseWrite ? "exit 1" : `cat > "${dir}/$3.stdin"`}; fi\n`,
+    `#!/bin/sh\necho "docker $*" >> "${calls}"\nif [ "$2" = "-i" ]; then ${refuseWrite ? "cat > /dev/null; exit 1" : `cat > "${dir}/$3.stdin"`}; fi\n`,
   );
   chmodSync(join(dir, "kind"), 0o755);
   chmodSync(join(dir, "docker"), 0o755);

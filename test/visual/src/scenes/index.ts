@@ -14,6 +14,7 @@ import {
   providerKeyNoticeAudiencesScene,
 } from "./agent-chat.tsx";
 import { agentComputerScene, agentLongInstructionsScene, agentProfileScene, agentQualityScene } from "./agent.tsx";
+import { agentBareScene, agentGonePartsScene, agentLoadedScene, agentSignInScene, agentSkillWarningScene } from "./agent-anatomy.tsx";
 import {
   agentPageReadScene,
   environmentDetailScene,
@@ -201,8 +202,13 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "settings-model-catalog": settingsModelCatalogScene,
   "settings-loading": settingsLoadingScene,
   ...SETTINGS_ROUTE_DRAWINGS,
-  "agent-profile-owner": () => agentProfileScene("owner"),
-  "agent-profile-viewer": () => agentProfileScene("reader"),
+  "agent-profile-owner": () => agentLoadedScene("owner"),
+  "agent-profile-viewer": () => agentLoadedScene("reader"),
+  "agent-profile-bare-owner": () => agentBareScene("owner"),
+  "agent-profile-bare-viewer": () => agentBareScene("reader"),
+  "agent-profile-gone-parts": agentGonePartsScene,
+  "agent-profile-sign-in": agentSignInScene,
+  "agent-profile-skill-warning": agentSkillWarningScene,
   "agent-profile-owner-long-instructions": () => agentLongInstructionsScene("owner"),
   "agent-profile-viewer-long-instructions": () => agentLongInstructionsScene("reader"),
   "agent-profile-no-computer": () => agentComputerScene("off"),

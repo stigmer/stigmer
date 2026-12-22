@@ -4,6 +4,9 @@
 // person's edit as the whole plain text, takes a new value from outside
 // (an example picked, Undo) without reporting it back, and carries the
 // field's label, description and problem on its text box, as they change.
+// Several lines put in as one input replace the selection through
+// CodeMirror, never the browser's own edit (stigmer#3980; the real
+// browser's order is pinned in BriefEditor.input.browser.test.tsx).
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, act } from "@testing-library/react";
@@ -178,5 +181,54 @@ describe("CodeMirrorBriefEditor", () => {
       <CodeMirrorBriefEditor value="Review" onChange={() => undefined} />,
     );
     expect(viewOf(container).state.readOnly).toBe(false);
+  });
+
+  describe("several lines put in as one input", () => {
+    function insert(
+      container: HTMLElement,
+      data: string,
+      init: { isComposing?: boolean } = {},
+    ): InputEvent {
+      const event = new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      act(() => {
+        container.querySelector(".cm-content")?.dispatchEvent(event);
+      });
+      return event;
+    }
+
+    it("replaces the selection with them and reports the whole text, the browser's edit held back", () => {
+      const onChange = vi.fn();
+      const { container } = render(
+        <CodeMirrorBriefEditor value="" onChange={onChange} />,
+      );
+
+      const event = insert(container, BRIEF);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(viewOf(container).state.doc.toString()).toBe(BRIEF);
+      expect(onChange).toHaveBeenLastCalledWith(BRIEF);
+    });
+
+    it("leaves one line, a composition and a read-only box to CodeMirror's own way", () => {
+      const onChange = vi.fn();
+      const { container, rerender } = render(
+        <CodeMirrorBriefEditor value="" onChange={onChange} />,
+      );
+
+      expect(insert(container, "One line.").defaultPrevented).toBe(false);
+      expect(
+        insert(container, "Two\nlines.", { isComposing: true })
+          .defaultPrevented,
+      ).toBe(false);
+      rerender(<CodeMirrorBriefEditor value="" onChange={onChange} readOnly />);
+      expect(insert(container, "Two\nlines.").defaultPrevented).toBe(false);
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 });
