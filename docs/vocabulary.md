@@ -405,8 +405,8 @@ is not a resource of its own.
   and list its tools). Not to be confused with `stigmer mcp-server`, which
   starts Stigmer's own MCP server for IDEs. Console: Library > Plugins > "Add
   MCP server"; a plugin's page shows "Sign in" and "Check tools" per server; an
-  Agent's page and the new-Agent wizard's Capabilities step show "MCP servers"
-  to admins.
+  Agent's page shows "MCP servers" to admins, who add them there once the Agent
+  is made.
 - **YAML fields**: an Agent or Session lists plugins in `spec.plugins`; an Agent
   writes its own servers in `spec.mcp_servers`. The Agent narrows a server's
   tools with `spec.tools` and `spec.disallowed_tools`: a plugin's server as

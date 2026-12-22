@@ -15,8 +15,10 @@
  *   - a taken name the person can see names that agent, who made it and
  *     when, links to it and offers the next name; one they can't see, or a
  *     name given up recently (with no read), is said only as taken;
- *   - a refusal says nothing was made, and no answer says it may have been,
- *     with the way to the agents list;
+ *   - an address the person wrote and found taken is said under it, and the
+ *     next free name brings the address back to following the name;
+ *   - a refusal says nothing was made; no answer, or any outcome it can't
+ *     know, says it may have been, with the way to the agents list;
  *   - Cancel leaves at once when nothing was written, and asks first when
  *     something was;
  *   - the full editor opens on the brief and lists its sections;
@@ -181,6 +183,15 @@ describe("New agent — something missing", () => {
     expect(screen.queryByText("Give it a name.")).toBeNull();
   });
 
+  it("keeps the address it opened by itself open while the person writes in it", async () => {
+    await open(vi.fn());
+
+    type("Name", "2026 budget");
+    type("Web address", "b");
+
+    expect(box("Web address").value).toBe("b");
+  });
+
   it("opens the address by itself for a name that makes none, keeps the name, and sends the address written", async () => {
     const createAgent = vi.fn().mockResolvedValue(CREATED);
     await open(createAgent);
@@ -331,6 +342,49 @@ describe("New agent — a taken name", () => {
     expect(screen.queryByRole("link", { name: "Open it" })).toBeNull();
   });
 
+  it("offers no Open it when the host gives no address for the agent", async () => {
+    await open(vi.fn().mockRejectedValue(takenError("ledger-reviewer")), {}, vi.fn().mockResolvedValue(HOLDER));
+
+    write("Ledger reviewer");
+    press("Create agent");
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open it" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Use Ledger reviewer 2" })).toBeTruthy();
+  });
+
+  it("says a taken address the person wrote under it, and puts the focus there, since a new name can't free it", async () => {
+    await open(vi.fn().mockRejectedValue(takenError("ledger")));
+
+    write("Ledger reviewer");
+    press("Change");
+    type("Web address", "ledger");
+    press("Create agent");
+
+    expect(await screen.findByText("acme/ledger is taken. Choose another address.")).toBeTruthy();
+    expect(screen.queryByText(/Choose another name/)).toBeNull();
+    expect(box("Web address").getAttribute("aria-invalid")).toBe("true");
+    expect(box("Name").getAttribute("aria-invalid")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(box("Web address")));
+  });
+
+  it("lets the address follow the next name when the taken one was the person's own", async () => {
+    const createAgent = vi.fn().mockRejectedValueOnce(takenError("ledger")).mockResolvedValueOnce(CREATED);
+    await open(createAgent, {}, vi.fn().mockResolvedValue(HOLDER));
+
+    write("Ledger reviewer");
+    press("Change");
+    type("Web address", "ledger");
+    press("Create agent");
+    await screen.findByRole("button", { name: "Use Ledger reviewer 2" });
+    press("Use Ledger reviewer 2");
+
+    expect(box("Name").value).toBe("Ledger reviewer 2");
+    press("Create agent");
+    await waitFor(() => expect(createAgent).toHaveBeenCalledTimes(2));
+    expect(createAgent.mock.calls[1]![0]).toMatchObject({ name: "Ledger reviewer 2", slug: "ledger-reviewer-2" });
+  });
+
   it("reads nothing and names no one for a name given up recently", async () => {
     const getByReference = vi.fn();
     await open(vi.fn().mockRejectedValue(takenError("board-notes", true)), {}, getByReference);
@@ -367,6 +421,22 @@ describe("New agent — refused, or no answer", () => {
   });
 });
 
+describe("New agent — an outcome it can't know", () => {
+  it.each([
+    ["the connection dropped after the request went out", new ConnectError("Failed to fetch", Code.Unknown)],
+    ["the client gave up waiting", new ConnectError("deadline exceeded", Code.DeadlineExceeded)],
+    ["the server failed after the request reached it", new ConnectError("internal error", Code.Internal)],
+  ])("says it may have been made when %s, never that nothing was", async (_, failure) => {
+    await open(vi.fn().mockRejectedValue(failure), { listHref: "/library/agents" });
+
+    write();
+    press("Create agent");
+
+    expect(await screen.findByText("Stigmer didn't answer, so this may have been made.")).toBeTruthy();
+    expect(screen.queryByText("Nothing was made. What you wrote is still here.")).toBeNull();
+  });
+});
+
 describe("New agent — leaving, the full editor, and what it starts with", () => {
   it("leaves at once with nothing written, and asks first once something is", async () => {
     const { onCancel } = await open(vi.fn());
@@ -400,6 +470,17 @@ describe("New agent — leaving, the full editor, and what it starts with", () =
     expect(within(dialog).getByText(`Not created yet · ${LEDGER.length} characters`)).toBeTruthy();
     within(dialog).getAllByRole("button", { name: "Done" })[0]!.click();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("opens on an address an embedder starts it with, and sends it whatever the name", async () => {
+    const createAgent = vi.fn().mockResolvedValue(CREATED);
+    await open(createAgent, { initialData: { slug: "ledger-close", slugTouched: true } });
+
+    expect(box("Web address").value).toBe("ledger-close");
+    write("Month-end reviewer");
+    press("Create agent");
+    await waitFor(() => expect(createAgent).toHaveBeenCalledTimes(1));
+    expect(createAgent.mock.calls[0]![0]).toMatchObject({ name: "Month-end reviewer", slug: "ledger-close" });
   });
 
   it("lists and sends the parts an embedder starts it with", async () => {

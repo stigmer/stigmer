@@ -3,7 +3,7 @@
 // heading with its mark hidden until the cursor is on that line, reports a
 // person's edit as the whole plain text, takes a new value from outside
 // (an example picked, Undo) without reporting it back, and carries the
-// field's label, description and problem on its text box.
+// field's label, description and problem on its text box, as they change.
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, act } from "@testing-library/react";
@@ -128,6 +128,41 @@ describe("CodeMirrorBriefEditor", () => {
     expect(container.firstElementChild?.className).toContain(
       "stg:border-status-failed",
     );
+  });
+
+  it("says a problem that comes after it mounts, and stops saying it once it goes", () => {
+    const { container, rerender } = render(
+      <CodeMirrorBriefEditor
+        value="Hi"
+        onChange={() => undefined}
+        describedBy="brief-help"
+      />,
+    );
+    const box = () => container.querySelector(".cm-content");
+    expect(box()?.getAttribute("aria-invalid")).toBeNull();
+
+    rerender(
+      <CodeMirrorBriefEditor
+        value="Hi"
+        onChange={() => undefined}
+        describedBy="brief-help brief-problem"
+        invalid
+      />,
+    );
+    expect(box()?.getAttribute("aria-invalid")).toBe("true");
+    expect(box()?.getAttribute("aria-describedby")).toBe(
+      "brief-help brief-problem",
+    );
+
+    rerender(
+      <CodeMirrorBriefEditor
+        value="Hi, review the ledger"
+        onChange={() => undefined}
+        describedBy="brief-help"
+      />,
+    );
+    expect(box()?.getAttribute("aria-invalid")).toBeNull();
+    expect(box()?.getAttribute("aria-describedby")).toBe("brief-help");
   });
 
   it("holds its text still while read-only, and lets it be changed again after", () => {

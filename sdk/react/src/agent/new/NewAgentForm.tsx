@@ -12,7 +12,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ResourceRef } from "@stigmer/client";
-import { classifyError, getErrorReason } from "@stigmer/client";
+import {
+  classifyError,
+  getErrorReason,
+  type ErrorCategory,
+} from "@stigmer/client";
 import { useStigmer } from "@stigmer/react-core";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
@@ -97,7 +101,21 @@ type LineSource = "sentence" | "example" | "person";
 interface Taken {
   readonly slug: string;
   readonly agent: Agent | null;
+  /** The person wrote the address, so a new name alone can't free it. */
+  readonly own: boolean;
 }
+
+/**
+ * A failure that is a definite refusal: the server answered no, so nothing
+ * was made. Any other failure (no answer, a dropped connection, a timeout, an
+ * error after the request went out) may have made the agent.
+ */
+const REFUSED: ReadonlySet<ErrorCategory> = new Set([
+  "validation",
+  "permission",
+  "auth",
+  "not-found",
+]);
 
 /** What Create found missing, each said under its field. */
 interface Problems {
@@ -158,6 +176,7 @@ export function NewAgentForm({
   const [editorOpen, setEditorOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const nameRef = useRef<HTMLInputElement | null>(null);
+  const addressRef = useRef<HTMLInputElement | null>(null);
 
   const ids = {
     brief: useId(),
@@ -179,8 +198,16 @@ export function NewAgentForm({
   const nameMakesNoAddress =
     data.name.trim() !== "" && !data.slugTouched && !isWebAddress(madeAddress);
   const showAddress = addressOpen || nameMakesNoAddress;
+  // A taken address the person wrote is said under it: a new name can't free it.
+  const takenAddress =
+    taken !== null && taken.agent === null && taken.own
+      ? `${orgSlug}/${taken.slug} is taken. Choose another address.`
+      : undefined;
+  const takenName = taken !== null && takenAddress === undefined;
   const addressProblem =
-    problems.address ?? (nameMakesNoAddress ? ADDRESS_RULE : undefined);
+    problems.address ??
+    takenAddress ??
+    (nameMakesNoAddress ? ADDRESS_RULE : undefined);
   // The line follows the brief's first sentence until an example or the person gives one.
   const line =
     lineSource === "sentence"
@@ -188,7 +215,7 @@ export function NewAgentForm({
       : data.description;
   const showLine = line !== "" || lineSource !== "sentence";
   const written = data.instructions.trim() !== "" || data.name.trim() !== "";
-  const noAnswer = failure !== null && classifyError(failure) === "unavailable";
+  const noAnswer = failure !== null && !REFUSED.has(classifyError(failure));
 
   const update = useCallback((partial: Partial<AgentWizardData>) => {
     setData((current) => ({ ...current, ...partial }));
@@ -210,8 +237,16 @@ export function NewAgentForm({
   };
   const changeAddress = (address: string) => {
     update({ slug: address, slugTouched: true });
+    // Once written in, the field stays open, even where it opened by itself.
+    setAddressOpen(true);
     setProblems((current) => ({ ...current, address: undefined }));
     setTaken(null);
+  };
+  // The next free name, with the address following it again: the address that was taken goes with the old name.
+  const useNextName = (name: string) => {
+    changeName(name);
+    update({ slug: "", slugTouched: false });
+    setAddressOpen(false);
   };
   const changeLine = (description: string) => {
     update({ description });
@@ -304,7 +339,7 @@ export function NewAgentForm({
             holder = null;
           }
         }
-        setTaken({ slug, agent: holder });
+        setTaken({ slug, agent: holder, own: data.slugTouched });
         return;
       }
       setFailure(error instanceof Error ? error : new Error(String(error)));
@@ -313,7 +348,9 @@ export function NewAgentForm({
 
   // Back to the name once Create has let go of it (it is disabled while creating).
   useEffect(() => {
-    if (taken !== null) nameRef.current?.focus();
+    if (taken === null) return;
+    if (taken.own && taken.agent === null) addressRef.current?.focus();
+    else nameRef.current?.focus();
   }, [taken]);
 
   const cancel = () => {
@@ -322,7 +359,7 @@ export function NewAgentForm({
   };
 
   const nameDescribedBy =
-    problems.name !== undefined || taken !== null ? ids.nameNote : undefined;
+    problems.name !== undefined || takenName ? ids.nameNote : undefined;
 
   // The parts after the name sit after What it starts with on a phone, and under the name beside it on a desktop.
   const after = "stg:order-2 stg:lg:order-none";
@@ -401,7 +438,7 @@ export function NewAgentForm({
             value={data.name}
             onChange={(event) => changeName(event.target.value)}
             placeholder="Month-end reviewer"
-            invalid={problems.name !== undefined || taken !== null}
+            invalid={problems.name !== undefined || takenName}
             aria-describedby={nameDescribedBy}
             disabled={isCreating}
             autoComplete="off"
@@ -409,7 +446,7 @@ export function NewAgentForm({
           {problems.name !== undefined && (
             <FieldError id={ids.nameNote}>{problems.name}</FieldError>
           )}
-          {taken !== null && taken.agent === null && (
+          {takenName && taken?.agent === null && (
             <FieldError
               id={ids.nameNote}
             >{`${orgSlug}/${taken.slug} is taken. Choose another name.`}</FieldError>
@@ -422,7 +459,7 @@ export function NewAgentForm({
               href={agentHref?.({ org, slug: taken.slug })}
               renderLink={renderLink}
               nextName={nextFreeName(data.name)}
-              onUseNext={() => changeName(nextFreeName(data.name))}
+              onUseNext={() => useNextName(nextFreeName(data.name))}
             />
           )}
           {data.name.trim() === "" ? (
@@ -465,6 +502,7 @@ export function NewAgentForm({
             >
               <span className="stg:text-foreground">{orgSlug}/</span>
               <TextInput
+                ref={addressRef}
                 id={ids.address}
                 appearance="bare"
                 value={

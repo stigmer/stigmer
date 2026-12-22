@@ -29,6 +29,24 @@ import type { BriefEditorProps } from "./BriefEditor.js";
  * mark stays one keystroke from editing. `BriefEditor` loads this module on
  * first render; nothing imports it statically.
  */
+/** The editable element's own attributes: its id, its label, what describes it, and whether it holds a problem. */
+function fieldAttributes({
+  id,
+  labelledBy,
+  describedBy,
+  invalid,
+}: Pick<
+  BriefEditorProps,
+  "id" | "labelledBy" | "describedBy" | "invalid"
+>): Record<string, string> {
+  const attributes: Record<string, string> = { "aria-multiline": "true" };
+  if (id !== undefined) attributes.id = id;
+  if (labelledBy !== undefined) attributes["aria-labelledby"] = labelledBy;
+  if (describedBy !== undefined) attributes["aria-describedby"] = describedBy;
+  if (invalid) attributes["aria-invalid"] = "true";
+  return attributes;
+}
+
 export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   value,
   onChange,
@@ -43,18 +61,13 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
+  const attributesCompartment = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
   useEffect(() => {
     /* v8 ignore next -- @preserve: effects run after the commit that attaches the ref, so the container is always there */
     if (!containerRef.current) return;
-    const attributes: Record<string, string> = { "aria-multiline": "true" };
-    if (id !== undefined) attributes.id = id;
-    if (labelledBy !== undefined) attributes["aria-labelledby"] = labelledBy;
-    if (describedBy !== undefined) attributes["aria-describedby"] = describedBy;
-    if (invalid) attributes["aria-invalid"] = "true";
-
     const view = new EditorView({
       parent: containerRef.current,
       state: EditorState.create({
@@ -64,7 +77,11 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
           drawSelection(),
           EditorView.lineWrapping,
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          EditorView.contentAttributes.of(attributes),
+          attributesCompartment.current.of(
+            EditorView.contentAttributes.of(
+              fieldAttributes({ id, labelledBy, describedBy, invalid }),
+            ),
+          ),
           readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
           ...(placeholder === undefined ? [] : [placeholderText(placeholder)]),
           headings,
@@ -86,7 +103,7 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // The editor is made once: value follows below, and the attributes are the field's for its life.
+    // The editor is made once: value, the field's attributes and read-only follow below.
   }, []);
 
   // A value from outside (an example picked, Undo) replaces the text.
@@ -102,6 +119,20 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
       });
     }
   }, [value]);
+
+  // The field's problem comes and goes after it mounts: say it to a screen reader as it changes.
+  useEffect(() => {
+    const view = viewRef.current;
+    /* v8 ignore next -- @preserve: the first effect creates the view before this one runs */
+    if (!view) return;
+    view.dispatch({
+      effects: attributesCompartment.current.reconfigure(
+        EditorView.contentAttributes.of(
+          fieldAttributes({ id, labelledBy, describedBy, invalid }),
+        ),
+      ),
+    });
+  }, [id, labelledBy, describedBy, invalid]);
 
   useEffect(() => {
     const view = viewRef.current;
