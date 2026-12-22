@@ -1,3 +1,11 @@
+/**
+ * autoCreatedSessionName: an auto-created session's name is its
+ * millisecond stamp, then eight hex digits from four fresh random bytes
+ * drawn on every call. The clock is held still and `node:crypto`'s
+ * randomBytes returns known bytes, so two sessions started in one
+ * millisecond are pinned to draw separate suffixes, leading zeros kept,
+ * without relying on random values never colliding (#3797).
+ */
 import { randomBytes } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { autoCreatedSessionName } from "../create-steps.js";

@@ -6,10 +6,8 @@
  *
  * CreateSessionIfNeeded forwards the caller's session_spec (its agent_ref
  * included), points the turn at the created session through the target
- * oneof and re-takes the turn's agent stamp from that session's pin, and
- * names it uniquely, since a session's slug is a claimed name and two runs
- * can start in one millisecond. The
- * compose steps write their snapshots to status, over anything a caller
+ * oneof and re-takes the turn's agent stamp from that session's pin.
+ * The compose steps write their snapshots to status, over anything a caller
  * left there. StartWorkflow feeds the workflow input its agent from the
  * stamp, never from the request.
  *
