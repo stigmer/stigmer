@@ -187,6 +187,7 @@ export function AgentDetailPageInner({ org, slug }: AgentDetailPageInnerProps) {
         yamlActions
         buildChatLinkUrl={chatLinkUrlFor}
         channelAppsHref="/settings/channel-apps"
+        marketplaceHref="/marketplace"
         // Channel conversations open in the standard session route;
         // SessionViewer renders them read-only (observer audience).
         sessionHref={(id) => `/sessions/${id}`}

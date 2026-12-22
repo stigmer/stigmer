@@ -212,6 +212,12 @@ export interface AgentDetailViewProps {
    */
   readonly channelAppsHref?: string;
   /**
+   * The Marketplace's address in the host's routing (e.g. `/marketplace`):
+   * the Plugins editor links there for someone who may add plugins to the
+   * organization. No link when omitted.
+   */
+  readonly marketplaceHref?: string;
+  /**
    * Maps a session id to the host's session route, for the Channels tab's
    * Sessions dialog. Absent, its rows render without links.
    */
@@ -337,6 +343,7 @@ export function AgentDetailView({
   onRenamed,
   buildChatLinkUrl,
   channelAppsHref,
+  marketplaceHref,
   listHref,
   renderLink,
   sessionHref,
@@ -709,6 +716,8 @@ export function AgentDetailView({
         saveField={saveField}
         saveRunDefaults={saveRunDefaults}
         saveFields={saveFields}
+        marketplaceHref={marketplaceHref}
+        renderLink={renderLink}
         saveError={saveError}
         clearSaveError={clearSaveError}
         onSkillClick={onSkillClick}

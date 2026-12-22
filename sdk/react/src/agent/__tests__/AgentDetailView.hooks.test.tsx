@@ -55,6 +55,7 @@ function renderView(
     refusals?: ConnectError[];
     listFails?: boolean;
     admin?: boolean;
+    marketplaceHref?: string;
   } = {},
 ) {
   const refusals = [...(props.refusals ?? [])];
@@ -73,7 +74,7 @@ function renderView(
     return { entries: ORG_PLUGINS, nextPageToken: "" };
   });
   const onPluginClick = vi.fn();
-  render(<AgentDetailView org="acme" slug="support-bot" editable={props.editable} onPluginClick={onPluginClick} />, {
+  render(<AgentDetailView org="acme" slug="support-bot" editable={props.editable} onPluginClick={onPluginClick} marketplaceHref={props.marketplaceHref} />, {
     wrapper: orgWrapper(
       {
         agent: { getByReference, update },
@@ -258,5 +259,24 @@ describe("AgentDetailView plugins", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add a plugin" }));
     expect(await screen.findByRole("button", { name: "Add guard" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Upload a plugin" })).toBeNull();
+  });
+
+  it("offers an admin the Marketplace beside Upload, and Upload opens in a pop-up naming where the plugin goes", async () => {
+    renderView(agentWith({ instructions: "Answer tickets." }), { editable: true, admin: true, marketplaceHref: "/marketplace" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add a plugin" }));
+    expect((await screen.findByRole("link", { name: "Marketplace" })).getAttribute("href")).toBe("/marketplace");
+    expect(screen.getByText(/or find one in the Marketplace\. It joins your organization's plugins\. Only admins see these\./)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload a plugin" }));
+    const dialog = await screen.findByRole("dialog", { name: "Upload a plugin" });
+    expect(within(dialog).getByText(/then is added to Support Bot\.$/)).toBeTruthy();
+  });
+
+  it("offers no Marketplace when the host names none", async () => {
+    renderView(agentWith({ instructions: "Answer tickets." }), { editable: true, admin: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a plugin" }));
+    expect(await screen.findByRole("button", { name: "Upload a plugin" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Marketplace" })).toBeNull();
   });
 });

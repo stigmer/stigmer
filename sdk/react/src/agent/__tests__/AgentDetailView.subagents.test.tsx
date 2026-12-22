@@ -85,7 +85,7 @@ function parentWith(spec: MessageInitShape<typeof AgentSpecSchema>): Agent {
 function renderView(
   parent: Agent,
   others: readonly Agent[],
-  props: { editable?: boolean; defaultTab?: string } = {},
+  props: { editable?: boolean; defaultTab?: string; mayCreateSkill?: boolean } = {},
 ) {
   const update = vi.fn(async (resource: Agent, paths: string[]) => {
     void resource;
@@ -114,7 +114,11 @@ function renderView(
           agent: { getByReference, update },
           skill: { list: vi.fn(async () => ({ entries: ORG_SKILLS, nextPageToken: "" })) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
-          grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
+          grant: {
+            checkMyPermission: vi.fn(async (input: { relation: string }) => ({
+              isAuthorized: input.relation === "can_edit" || (props.mayCreateSkill === true && input.relation === "can_create_skill"),
+            })),
+          },
         },
         undefined,
         true,
@@ -327,6 +331,23 @@ describe("AgentDetailView sends stored references back by id (stigmer#2172)", ()
       { org: ACME_ID, slug: "", id: "skl_1" },
       { org: ACME_ID, slug: "", id: "skl_2" },
     ]);
+  });
+});
+
+describe("AgentDetailView skills upload", () => {
+  it("offers Upload a skill to whoever may make one, in a pop-up naming where it goes", async () => {
+    renderView(parentWith({}), [], { editable: true, mayCreateSkill: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Upload a skill" }));
+    const dialog = await screen.findByRole("dialog", { name: "Upload a skill" });
+    expect(within(dialog).getByText(/then is added to PR Bot\.$/)).toBeTruthy();
+  });
+
+  it("offers no Upload to whoever may not make a skill", async () => {
+    renderView(parentWith({}), [], { editable: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
+    expect(await screen.findByRole("button", { name: "Add style-guide" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Upload a skill" })).toBeNull();
   });
 });
 
