@@ -6,7 +6,7 @@ import {
   memo,
 } from "react";
 import { cn } from "@stigmer/design-tokens";
-import { EditorState, Compartment } from "@codemirror/state";
+import { EditorState, Compartment, Annotation } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, highlightSpecialChars } from "@codemirror/view";
 import { yaml } from "@codemirror/lang-yaml";
 import { syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput, foldGutter } from "@codemirror/language";
@@ -15,6 +15,8 @@ import { lintGutter, type Diagnostic, setDiagnostics } from "@codemirror/lint";
 import { defaultKeymap, indentWithTab, history, historyKeymap } from "@codemirror/commands";
 import { autocompletion } from "@codemirror/autocomplete";
 import type { YamlEditorProps } from "./YamlEditor.js";
+
+const externalValueUpdate = Annotation.define<boolean>();
 
 /**
  * The CodeMirror 6 editor behind {@link YamlEditor}: syntax highlighting,
@@ -37,15 +39,15 @@ export const CodeMirrorYamlEditor = memo(function CodeMirrorYamlEditor({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
-  const isInternalUpdate = useRef(false);
-
   useEffect(() => {
     /* v8 ignore next -- @preserve: effects run after the commit that attaches the ref, so the container is always there */
     if (!containerRef.current) return;
 
     const updateListener = EditorView.updateListener.of((update) => {
-      if (update.docChanged) {
-        isInternalUpdate.current = true;
+      if (
+        update.docChanged &&
+        !update.transactions.some((tr) => tr.annotation(externalValueUpdate))
+      ) {
         onChangeRef.current?.(update.state.doc.toString());
       }
     });
@@ -91,11 +93,6 @@ export const CodeMirrorYamlEditor = memo(function CodeMirrorYamlEditor({
     /* v8 ignore next -- @preserve: the first effect creates the view before this one runs, and the cleanup that clears it runs only on unmount */
     if (!view) return;
 
-    if (isInternalUpdate.current) {
-      isInternalUpdate.current = false;
-      return;
-    }
-
     const currentDoc = view.state.doc.toString();
     if (currentDoc !== value) {
       view.dispatch({
@@ -104,6 +101,7 @@ export const CodeMirrorYamlEditor = memo(function CodeMirrorYamlEditor({
           to: currentDoc.length,
           insert: value,
         },
+        annotations: externalValueUpdate.of(true),
       });
     }
   }, [value]);

@@ -65,16 +65,21 @@ describe("CodeMirrorYamlEditor", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
-  it("follows a new value from outside, and reports the edits after it", () => {
+  it("follows consecutive new values from outside, and reports the edits after them", () => {
     const onChange = vi.fn();
-    const { container, rerender } = render(<CodeMirrorYamlEditor value="kind: Agent" onChange={onChange} />);
+    const { container, rerender } = render(<CodeMirrorYamlEditor value="a: 1" onChange={onChange} />);
 
-    rerender(<CodeMirrorYamlEditor value="kind: Skill" onChange={onChange} />);
+    rerender(<CodeMirrorYamlEditor value="b: 2" onChange={onChange} />);
+    expect(viewOf(container).state.doc.toString()).toBe("b: 2");
 
-    expect(viewOf(container).state.doc.toString()).toBe("kind: Skill");
+    rerender(<CodeMirrorYamlEditor value="c: 3" onChange={onChange} />);
+    expect(viewOf(container).state.doc.toString()).toBe("c: 3");
+    expect(onChange).not.toHaveBeenCalled();
+
     const view = viewOf(container);
     view.dispatch({ changes: { from: 0, insert: "# " } });
-    expect(onChange).toHaveBeenLastCalledWith("# kind: Skill");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("# c: 3");
   });
 
   it("switches read-only with the prop", () => {
