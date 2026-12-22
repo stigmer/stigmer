@@ -25,16 +25,19 @@ import { stripVTControlCharacters } from "node:util";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { renderToString } from "ink";
 import { render, cleanup } from "ink-testing-library";
-import type { UseSessionConversationReturn, UseSessionUsageReturn } from "@stigmer/react-core";
+import { FileReviewContext, type UseSessionConversationReturn, type UseSessionUsageReturn } from "@stigmer/react-core";
 import {
   SCENARIO_CLOCK,
   SCENARIO_NAMES,
   conversationOf,
+  samples,
   scenarios,
   usageOf,
   type ScenarioName,
 } from "@stigmer/react-sdk/test";
 import { SessionView } from "../app/SessionView.js";
+import { ToolCallGroup } from "../components/ToolCallGroup.js";
+import { RUN_ID, reviewSet } from "./session-events.js";
 
 const WIDTHS = [80, 120] as const;
 const GOLDENS = new URL("./__goldens__/", import.meta.url);
@@ -123,6 +126,22 @@ describe("INK-15 a host passes its own colours; by default only status colours c
     const raw = rawFrame(name, 80);
     expect(raw).toContain("\u001b[");
     expect(huesBeyondStatus(raw)).toEqual([]);
+  });
+
+  it("draws an undone edit muted and a failed undo in the danger colour, on its row and its group's line", () => {
+    const edit = samples.toolUse("write_file", "ok", { input: { path: "notes.md" } });
+    const drawn = (reconciled: boolean) => {
+      const set = reviewSet([{ id: "a", path: "notes.md" }], [{ id: "d", action: "undo", reconciled }]);
+      return renderToString(
+        <FileReviewContext.Provider value={{ fileReviewByRunId: new Map([[RUN_ID, [set]]]), changeSetsById: new Map() }}>
+          <ToolCallGroup toolUses={[edit]} defaultExpanded />
+        </FileReviewContext.Provider>,
+      );
+    };
+    expect(drawn(true)).toContain("\u001b[2m· 1 undone");
+    expect(drawn(true)).toContain("\u001b[2mUndone");
+    expect(drawn(false)).toContain("\u001b[31m· 1 couldn't undo");
+    expect(drawn(false)).toContain("\u001b[31mCouldn't undo");
   });
 });
 

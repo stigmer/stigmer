@@ -1,9 +1,9 @@
 // One tool use as a terminal row: its status glyph, the harness-agnostic
-// label (or a shell call's model-authored intent), its live file-review
-// badge when it edited a file, a command it started in the background as
-// one line beneath it ("Background command `npm test` exited with code 1",
-// from the fold's `background`), and, expanded, its result described from
-// the shared `@stigmer/client` view model.
+// label (or a shell call's model-authored intent), what an undo left of the
+// file it edited (Undone, Couldn't undo), a command it started in the
+// background as one line beneath it ("Background command `npm test` exited
+// with code 1", from the fold's `background`), and, expanded, its result
+// described from the shared `@stigmer/client` view model.
 import React from "react";
 import { Box, Text } from "ink";
 import {
@@ -19,7 +19,7 @@ import {
   useFileReviewRowState,
   type FileReviewRowState,
 } from "@stigmer/react-core";
-import { editedPath } from "../file-review.js";
+import { CHANGE_WORDS, editedPath } from "../file-review.js";
 import { useRoles, type InkRole } from "../theme.js";
 
 /** Props for {@link ToolCallItem}. */
@@ -70,13 +70,12 @@ const KIND_LABEL: Partial<Record<ToolKind, string>> = {
   skill: "Use skill",
 };
 
-// File-review row badges, mirroring the web console's per-row badge labels and
-// tones. Keyed by the shared `fileReviewRowState` classification.
-const REVIEW_BADGE: Record<FileReviewRowState, { label: string; role: InkRole }> = {
-  pending: { label: "Pending review", role: "warning" },
-  kept: { label: "Kept", role: "success" },
-  discarded: { label: "Discarded", role: "danger" },
-  failed: { label: "Review failed", role: "danger" },
+// What an edit's row says of its undo, in the web console's words. Keyed by
+// the shared `fileReviewRowState` classification; an undecided or kept edit
+// says nothing: it is in place, which is what an edit is.
+const UNDO_BADGE: Partial<Record<FileReviewRowState, { label: string; role: InkRole }>> = {
+  discarded: { label: CHANGE_WORDS.undone, role: "muted" },
+  failed: { label: CHANGE_WORDS.undoFailed, role: "danger" },
 };
 
 /**
@@ -100,13 +99,13 @@ export function ToolCallItem({ toolUse, expanded = false }: ToolCallItemProps) {
   const view = normalizeToolResult(toolUse);
   const resultText = expanded ? describeResultView(view) : null;
 
-  // A file edit badges the live review state of the file it changed, from its
+  // A file edit says what an undo left of the file it changed, from its
   // turn's file review matched by path (the observational record stays in
   // place; Undo is in the docked FileReviewPrompt). Null for any
   // other row and for honest-degradation cases (no review yet, a superseded
   // edit).
   const reviewState = useFileReviewRowState(toolUse.runId, editedPath(toolUse));
-  const reviewBadge = reviewState ? REVIEW_BADGE[reviewState] : null;
+  const undoBadge = reviewState ? UNDO_BADGE[reviewState] : undefined;
   const backgroundLine = backgroundEndingLine(toolUse);
 
   return (
@@ -120,7 +119,7 @@ export function ToolCallItem({ toolUse, expanded = false }: ToolCallItemProps) {
           </Text>
         )}
         {toolUse.state === "running" && <Text dimColor>running</Text>}
-        {reviewBadge && <Text {...role[reviewBadge.role]}>{reviewBadge.label}</Text>}
+        {undoBadge && <Text {...role[undoBadge.role]}>{undoBadge.label}</Text>}
       </Box>
       {backgroundLine !== undefined && (
         <Box paddingLeft={3}>

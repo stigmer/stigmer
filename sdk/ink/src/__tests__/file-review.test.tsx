@@ -2,7 +2,7 @@
 // newest turn's list (each file once with the web's words, line counts and
 // state; the pick, `u` and `U` bound to the digests shown; a refused undo
 // tried again; the picked file's diff from the run's captured bytes), the
-// edit rows' badges and a group's cue from the turn's review, the thread's
+// words an undo leaves on an edit's row and a group's line, the thread's
 // record, the shared line stats, and the whole-file diff body.
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
@@ -325,38 +325,39 @@ describe("FileReviewPrompt — undo", () => {
 // --- Row badges -----------------------------------------------------------
 
 describe("ToolCallItem — file-review badge", () => {
-  it("badges an undecided file as 'Pending review'", () => {
-    const set = reviewSet([{ id: "a", path: "notes.md" }]);
-    expect(renderRow(editOf("notes.md"), [set]).lastFrame() ?? "").toContain("Pending review");
+  it("says nothing for an edit nobody decided, or one that was kept", () => {
+    const files = [{ id: "a", path: "notes.md" }];
+    const unreviewed = renderRow(editOf("notes.md"), []).lastFrame();
+    expect(renderRow(editOf("notes.md"), [reviewSet(files)]).lastFrame()).toBe(unreviewed);
+    const kept = reviewSet(files, [{ id: "d", action: "keep", fileChangeId: "a" }]);
+    expect(renderRow(editOf("notes.md"), [kept]).lastFrame()).toBe(unreviewed);
   });
 
-  it("badges a kept file as 'Kept', an undone one as 'Discarded', a failed undo as 'Review failed'", () => {
+  it("badges a file undone, or being undone, as 'Undone', a failed undo as 'Couldn't undo'", () => {
     const files = [{ id: "a", path: "notes.md" }];
-    const kept = reviewSet(files, [{ id: "d", action: "keep", fileChangeId: "a" }]);
-    expect(renderRow(editOf("notes.md"), [kept]).lastFrame() ?? "").toContain("Kept");
     const undone = reviewSet(files, [{ id: "d", action: "undo", fileChangeId: "a", reconciled: true }]);
-    expect(renderRow(editOf("notes.md"), [undone]).lastFrame() ?? "").toContain("Discarded");
+    expect(renderRow(editOf("notes.md"), [undone]).lastFrame()).toMatch(/ Undone$/);
+    const undoing = reviewSet(files, [{ id: "d", action: "undo", fileChangeId: "a" }]);
+    expect(renderRow(editOf("notes.md"), [undoing]).lastFrame()).toMatch(/ Undone$/);
     const failed = reviewSet(files, [{ id: "d", action: "undo", reconciled: false }]);
-    expect(renderRow(editOf("notes.md"), [failed]).lastFrame() ?? "").toContain("Review failed");
+    expect(renderRow(editOf("notes.md"), [failed]).lastFrame()).toMatch(/ Couldn't undo$/);
   });
 
   it("matches an absolute row path to its workspace-relative file", () => {
-    const set = reviewSet([{ id: "a", path: "src/notes.md" }]);
-    expect(renderRow(editOf("/home/daytona/workspace/src/notes.md"), [set]).lastFrame() ?? "").toContain(
-      "Pending review",
-    );
+    const set = reviewSet([{ id: "a", path: "src/notes.md" }], [{ id: "d", action: "undo", reconciled: true }]);
+    expect(renderRow(editOf("/home/daytona/workspace/src/notes.md"), [set]).lastFrame() ?? "").toContain("Undone");
   });
 
   it("shows no badge for a row that edits no file, or a turn with no review", () => {
-    const set = reviewSet([{ id: "a", path: "notes.md" }]);
+    const set = reviewSet([{ id: "a", path: "notes.md" }], [{ id: "d", action: "undo", reconciled: true }]);
     const read = samples.toolUse("read_file", "x", { input: { path: "notes.md" } });
-    expect(renderRow(read, [set]).lastFrame() ?? "").not.toContain("Pending review");
-    expect(renderRow(editOf("notes.md"), []).lastFrame() ?? "").not.toContain("Pending review");
+    expect(renderRow(read, [set]).lastFrame() ?? "").not.toContain("Undone");
+    expect(renderRow(editOf("notes.md"), []).lastFrame() ?? "").not.toContain("Undone");
   });
 
   it("shows no badge when the edited path is absent from the review", () => {
-    const decided = reviewSet([{ id: "a", path: "other.md" }], [{ id: "d", action: "keep" }]);
-    expect(renderRow(editOf("notes.md"), [decided]).lastFrame() ?? "").not.toContain("Kept");
+    const undone = reviewSet([{ id: "a", path: "other.md" }], [{ id: "d", action: "undo", reconciled: true }]);
+    expect(renderRow(editOf("notes.md"), [undone]).lastFrame() ?? "").not.toContain("Undone");
   });
 });
 
@@ -380,25 +381,27 @@ describe("ToolCallGroup — aggregate review cue", () => {
     ).lastFrame() ?? "";
   }
 
-  it("surfaces a pending edit on the collapsed summary", () => {
-    const set = reviewSet([{ id: "a", path: "notes.md" }]);
-    expect(renderGroup([editOf("notes.md")], [set])).toContain("1 pending review");
+  it("says nothing on the collapsed summary for edits nobody decided, or that were kept", () => {
+    const files = [{ id: "a", path: "a.md" }, { id: "b", path: "b.md" }];
+    const edits = [editOf("a.md"), editOf("b.md")];
+    const unreviewed = renderGroup(edits, []);
+    expect(renderGroup(edits, [reviewSet(files)])).toBe(unreviewed);
+    expect(renderGroup(edits, [reviewSet(files, [{ id: "d", action: "keep", fileChangeId: "a" }])])).toBe(unreviewed);
   });
 
-  it("surfaces a failed undo, then a settled tally", () => {
-    const files = [{ id: "a", path: "a.md" }, { id: "b", path: "b.md" }];
-    const failed = reviewSet(files, [{ id: "d", action: "undo", reconciled: false }]);
-    expect(renderGroup([editOf("a.md")], [failed])).toContain("1 review failed");
-    const settled = reviewSet(files, [
-      { id: "d1", action: "keep", fileChangeId: "a" },
-      { id: "d2", action: "undo", fileChangeId: "b", reconciled: true },
-    ]);
-    expect(renderGroup([editOf("a.md"), editOf("b.md")], [settled])).toContain("1 kept · 1 discarded");
+  it("counts the undone edits, or only the failed undos when a group has both", () => {
+    const files = [{ id: "a", path: "a.md" }, { id: "b", path: "b.md" }, { id: "c", path: "c.md" }];
+    const edits = files.map(({ path }) => editOf(path));
+    const undo = (id: string, reconciled: boolean) => ({ id: `d-${id}`, action: "undo" as const, fileChangeId: id, reconciled });
+    const kept = { id: "d-b", action: "keep" as const, fileChangeId: "b" };
+    expect(renderGroup(edits, [reviewSet(files, [undo("a", true), kept])])).toMatch(/3 tool calls · 1 undone$/);
+    expect(renderGroup(edits, [reviewSet(files, [undo("a", true), undo("c", true)])])).toMatch(/ · 2 undone$/);
+    expect(renderGroup(edits, [reviewSet(files, [undo("a", true), kept, undo("c", false)])])).toMatch(/ · 1 couldn't undo$/);
   });
 
   it("shows no cue when no row edited a reviewed file", () => {
     const out = render(<ToolCallGroup toolUses={[samples.toolUse("read_file", "x")]} />).lastFrame() ?? "";
-    expect(out).not.toContain("pending review");
+    expect(out).not.toContain("·");
   });
 });
 
@@ -462,7 +465,7 @@ describe("the words of a changed file", () => {
 // --- MessageThread integration -------------------------------------------
 
 describe("MessageThread — file-review integration", () => {
-  function turnWithEdit(phase: "completed" | "running", decided: boolean) {
+  function turnWithEdit(phase: "completed" | "running", decided: boolean, action: "keep" | "undo" = "keep") {
     return turnOf([
       ...samples.turnEvents({
         message: "Edit the notes",
@@ -472,7 +475,7 @@ describe("MessageThread — file-review integration", () => {
       }),
       ...reviewEvents(
         [{ id: "a", path: "notes.md" }],
-        decided ? [{ id: "d", action: "keep", fileChangeId: "a" }] : [],
+        decided ? [{ id: "d", action, fileChangeId: "a", ...(action === "undo" ? { reconciled: true } : {}) }] : [],
       ),
     ]);
   }
@@ -480,21 +483,22 @@ describe("MessageThread — file-review integration", () => {
   it("badges a settled row and appends a settled record for an ended turn", () => {
     // Off a live screen the thread is one frame, so its rows badge.
     const out = render(
-      <MessageThread turns={[turnWithEdit("completed", true)]} showFileReviewRecords expandToolCalls live={false} />,
+      <MessageThread turns={[turnWithEdit("completed", true, "undo")]} showFileReviewRecords expandToolCalls live={false} />,
     ).lastFrame() ?? "";
-    expect(out).toContain("Kept"); // per-row badge
+    expect(out).toMatch(/Write Undone$/m); // per-row badge
     expect(out).toContain("1 file changed"); // the turn's record
   });
 
   it("writes a row to the history without a badge, and the decided set's record once", async () => {
-    const turn = turnWithEdit("completed", true);
+    const turn = turnWithEdit("completed", true, "undo");
     const { instance, stdout } = renderOnTerminal(<MessageThread turns={[turn]} showFileReviewRecords expandToolCalls />);
     await settleTerminal();
     instance.rerender(<MessageThread turns={[{ ...turn }]} showFileReviewRecords expandToolCalls />);
     await settleTerminal();
     instance.unmount();
     const out = stdout.output();
-    expect(out).not.toContain("Kept");
+    expect(out).toContain("Write");
+    expect(out).not.toMatch(/Write Undone|1 undone/);
     expect(out.split("1 file changed")).toHaveLength(2);
   });
 
@@ -522,7 +526,7 @@ describe("MessageThread — file-review integration", () => {
       const out = render(
         <MessageThread turns={[turnWithEdit(phase, false)]} showFileReviewRecords expandToolCalls live={false} />,
       ).lastFrame() ?? "";
-      expect(out).toContain("Pending review"); // the row still badges
+      expect(out).toMatch(/Write$/m); // the row says nothing of an edit that is in place
       expect(out).not.toContain("file changed");
     }
   });

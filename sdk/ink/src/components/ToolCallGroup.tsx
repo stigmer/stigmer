@@ -1,15 +1,14 @@
 // A turn's consecutive tool uses as one collapsible terminal group: an
-// aggregate status, a one-line summary with the group's file-review cue, and,
-// expanded, each tool use's row.
+// aggregate status, a one-line summary that counts the group's undone edits,
+// and, expanded, each tool use's row.
 import React, { useContext, useState } from "react";
 import { Box, Text, useInput } from "ink";
 import { awaitsAnswer, type ToolUse } from "@stigmer/client";
 import {
   FileReviewContext,
   fileReviewRowState,
-  type FileReviewRowState,
 } from "@stigmer/react-core";
-import { editedPath } from "../file-review.js";
+import { CHANGE_WORDS, editedPath } from "../file-review.js";
 import { ToolCallItem } from "./ToolCallItem.js";
 import { useRoles, type InkRole } from "../theme.js";
 
@@ -49,37 +48,22 @@ const STATUS_STYLE: Record<AggregateStatus, { symbol: string; role?: InkRole }> 
 };
 
 /**
- * A compact file-review cue for the collapsed summary line, so a pending edit is
- * visible without expanding the group. Folds the group's file-edit rows via
- * the same pure {@link fileReviewRowState} the per-row badges use, reading
- * each row's turn's review from {@link FileReviewContext}. Pending takes
- * precedence (it is the actionable state); otherwise a settled group shows its
- * kept/discarded tally. Returns `null` when no row edited a reviewed file.
+ * What the collapsed summary line says of the group's undone edits, visible
+ * without expanding it. Folds the group's file-edit rows via the same pure
+ * {@link fileReviewRowState} the per-row badges use, reading each row's turn's
+ * review from {@link FileReviewContext}. A failed undo takes precedence, since
+ * the workspace is not as decided. Returns `null` when no edit was undone or
+ * failed to be: an edit in place says nothing.
  */
-function useReviewCue(
+function useUndoCue(
   toolUses: readonly ToolUse[],
 ): { readonly label: string; readonly role: InkRole } | null {
   const { fileReviewByRunId } = useContext(FileReviewContext);
-  const counts: Record<FileReviewRowState, number> = {
-    pending: 0,
-    kept: 0,
-    discarded: 0,
-    failed: 0,
-  };
-  for (const tu of toolUses) {
-    const state = fileReviewRowState(fileReviewByRunId.get(tu.runId) ?? [], editedPath(tu));
-    if (state) counts[state]++;
-  }
-  if (counts.pending > 0) {
-    return { label: `${counts.pending} pending review`, role: "warning" };
-  }
-  if (counts.failed > 0) {
-    return { label: `${counts.failed} review failed`, role: "danger" };
-  }
-  const settled: string[] = [];
-  if (counts.kept > 0) settled.push(`${counts.kept} kept`);
-  if (counts.discarded > 0) settled.push(`${counts.discarded} discarded`);
-  if (settled.length > 0) return { label: settled.join(" · "), role: "muted" };
+  const states = toolUses.map((tu) => fileReviewRowState(fileReviewByRunId.get(tu.runId) ?? [], editedPath(tu)));
+  const failed = states.filter((state) => state === "failed").length;
+  if (failed > 0) return { label: `${failed} ${CHANGE_WORDS.undoFailed.toLowerCase()}`, role: "danger" };
+  const undone = states.filter((state) => state === "discarded").length;
+  if (undone > 0) return { label: `${undone} ${CHANGE_WORDS.undone.toLowerCase()}`, role: "muted" };
   return null;
 }
 
@@ -100,7 +84,7 @@ export function ToolCallGroup({
   const [expanded, setExpanded] = useState(defaultExpanded);
   const status = deriveAggregateStatus(toolUses);
   const style = STATUS_STYLE[status];
-  const reviewCue = useReviewCue(toolUses);
+  const undoCue = useUndoCue(toolUses);
 
   useInput(
     (_input, key) => {
@@ -122,8 +106,8 @@ export function ToolCallGroup({
         <Text {...(style.role ? role[style.role] : {})}>{style.symbol}</Text>
         <Text dimColor>{expanded ? "▼" : "▶"}</Text>
         <Text>{summary}</Text>
-        {reviewCue && (
-          <Text {...role[reviewCue.role]}>· {reviewCue.label}</Text>
+        {undoCue && (
+          <Text {...role[undoCue.role]}>· {undoCue.label}</Text>
         )}
       </Box>
       {expanded && (
