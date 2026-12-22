@@ -85,6 +85,7 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
           readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
           ...(placeholder === undefined ? [] : [placeholderText(placeholder)]),
           headings,
+          multiLineInput,
           briefTheme,
           EditorView.updateListener.of((update) => {
             // A person's edit is reported; the page's own replacement (below) is not said back to it.
@@ -158,6 +159,35 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
       )}
     />
   );
+});
+
+/**
+ * Several lines put in as one input (dictation, a text expander, an input
+ * method's commit, Playwright's `fill`) replace the selection here, as a
+ * paste does, and never reach the browser's own edit: in the empty box,
+ * after CodeMirror has placed its cursor ahead of the placeholder, that
+ * edit leaves the placeholder line's break behind the text, read back as
+ * one more, empty line (stigmer#3980). One line, a composition still being
+ * written and a read-only box take CodeMirror's own way.
+ */
+const multiLineInput = EditorView.domEventHandlers({
+  beforeinput(event, view) {
+    const text = event.data;
+    if (
+      event.inputType !== "insertText" ||
+      event.isComposing ||
+      text === null ||
+      !/[\r\n]/.test(text) ||
+      view.state.readOnly
+    )
+      return false;
+    event.preventDefault();
+    view.dispatch(view.state.replaceSelection(text), {
+      userEvent: "input.type",
+      scrollIntoView: true,
+    });
+    return true;
+  },
 });
 
 /** Marks a change the page made (a new value), so it is not reported back as the person's edit. */
