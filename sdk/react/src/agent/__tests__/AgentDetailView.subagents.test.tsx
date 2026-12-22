@@ -271,6 +271,15 @@ describe("AgentDetailView subagents", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it("closes the editor from the part's pencil", async () => {
+    renderView(parentWith({ subagents: [{ org: ACME_ID, slug: "release-notes", version: PIN_NOTES }] }), [listed("release-notes", PIN_NOTES)], { editable: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
+    expect(screen.getByRole("button", { name: "Add subagent" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit subagents" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Add subagent" })).toBeNull());
+  });
+
   it("adds nothing when an agent is picked and the section has no save handler", async () => {
     render(
       <AgentSubagentsSection refs={[]} reads={[]} agentOrg={ACME_ID} self={null} editable />,
@@ -363,6 +372,17 @@ describe("AgentDetailView rename", () => {
     await waitFor(() => expect(onRenamed).toHaveBeenCalledOnce(), { timeout: RENAME_BUDGET_MS });
     expect(rename.mock.calls[0]![0]).toMatchObject({ slug: "pr-reviewer" });
     expect(onRenamed.mock.calls[0]![0].metadata.slug).toBe("pr-reviewer");
+  });
+
+  it("closes Rename's dialog from its header, renaming nothing", async () => {
+    const { rename } = renderRenamable(true, true);
+    await screen.findByText("Review pull requests.");
+    await openMenu(await screen.findByRole("button", { name: "More actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const dialog = await screen.findByRole("dialog", { name: "Rename PR Bot" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Rename PR Bot" })).toBeNull());
+    expect(rename).not.toHaveBeenCalled();
   });
 
   it("offers no Rename to a caller who may not delete the agent, nor on a read-only view, and no slug field on the page", async () => {

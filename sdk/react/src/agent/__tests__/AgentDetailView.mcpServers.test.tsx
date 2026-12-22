@@ -176,7 +176,7 @@ describe("AgentDetailView MCP servers", () => {
   });
 
   it("shows a refused Check tools in the server's own words", async () => {
-    renderView(agentWith({ mcpServers: [ZENDESK] }), {
+    const { listServerTools } = renderView(agentWith({ mcpServers: [ZENDESK] }), {
       admin: false,
       listed: new ConnectError("zendesk needs ZENDESK_KEY: add ZENDESK_KEY to My vault", Code.FailedPrecondition),
     });
@@ -184,6 +184,8 @@ describe("AgentDetailView MCP servers", () => {
     const list = await screen.findByRole("list", { name: "MCP servers" });
     fireEvent.click(within(list).getByRole("button", { name: "Check tools" }));
     expect((await screen.findByRole("alert")).textContent).toContain("zendesk needs ZENDESK_KEY");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(listServerTools).toHaveBeenCalledTimes(2));
   });
 
   it("lets an admin add a server, saving the list with spec.mcp_servers alone", async () => {
@@ -244,6 +246,15 @@ describe("AgentDetailView MCP servers", () => {
     expect(screen.queryByRole("group", { name: "Change zendesk" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add MCP server" })).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("closes the editor from the part's pencil", async () => {
+    renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: true, editable: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit mcp servers" }));
+    expect(screen.getByRole("button", { name: "Add MCP server" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit mcp servers" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Add MCP server" })).toBeNull());
   });
 
   it("says what is wrong before saving, and saves nothing", async () => {

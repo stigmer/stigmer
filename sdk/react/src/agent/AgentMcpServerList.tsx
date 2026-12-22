@@ -36,7 +36,7 @@ export interface AgentMcpServerListProps {
    * One call per server, so the host can render a component of its own that
    * holds the state its parts share.
    */
-  readonly renderRow?: (server: AgentMcpServerValue, row: (slots: ServerRowSlots) => ReactNode) => ReactNode;
+  readonly renderRow: (server: AgentMcpServerValue, row: (slots: ServerRowSlots) => ReactNode) => ReactNode;
   /** The words shown when there is no server. */
   readonly emptyText: string;
 }
@@ -79,7 +79,7 @@ export function AgentMcpServerList({ servers, editing, isSaving, onChange, rende
               </li>
             ) : (
               <Fragment key={server.name}>
-                {(renderRow ?? noSlots)(server, (slots) => (
+                {renderRow(server, (slots) => (
                   <ServerRow
                     server={server}
                     {...slots}
@@ -129,11 +129,6 @@ export function AgentMcpServerList({ servers, editing, isSaving, onChange, rende
 // ---------------------------------------------------------------------------
 // One server
 // ---------------------------------------------------------------------------
-
-/** A row with nothing of the host's. */
-function noSlots(_server: AgentMcpServerValue, row: (slots: ServerRowSlots) => ReactNode): ReactNode {
-  return row({});
-}
 
 function ServerRow({
   server,

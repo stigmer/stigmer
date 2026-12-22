@@ -19,6 +19,7 @@ import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { EnvironmentSchema } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
 import { EnvironmentListSchema } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/io_pb";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { samples } from "@stigmer/react-core/test";
 import { AgentDetailView } from "../AgentDetailView";
@@ -86,6 +87,12 @@ describe("AgentDetailView environment", () => {
     renderAgent(agentWith({ environmentRef: { kind: ApiResourceKind.environment, org: ACME_ID, slug: "data-science" } }));
     expect(await screen.findByText("Data science")).toBeTruthy();
     expect(await screen.findByText("Python with pandas")).toBeTruthy();
+  });
+
+  it("keeps the agent's own Environment while it has no computer, saying it doesn't apply until it gets one", async () => {
+    renderAgent(agentWith({ computer: Computer.NONE, environmentRef: { kind: ApiResourceKind.environment, org: ACME_ID, slug: "data-science" } }));
+    expect(await screen.findByText("Data science")).toBeTruthy();
+    expect(await screen.findByText("Doesn't apply while it has no computer: it is kept for when it gets one.")).toBeTruthy();
   });
 
   it("says the organization's default applies when the agent names none", async () => {

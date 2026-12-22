@@ -55,7 +55,7 @@ const stubs = vi.hoisted(() => ({
 vi.mock("../../vault/useMyVault.js", () => ({ useMyVault: () => stubs.myVault }));
 vi.mock("../../vault/useVaultSignIn.js", () => ({ useVaultSignIn: () => stubs.signIn }));
 
-import { PluginServerSignIn, phaseLabel } from "../PluginServerSignIn.js";
+import { PluginServerSignIn, phaseLabel, signInLine } from "../PluginServerSignIn.js";
 import { usePluginServerSignIn } from "../usePluginServerSignIn.js";
 
 const ORG = "acme";
@@ -413,5 +413,22 @@ describe("usePluginServerSignIn", () => {
       await result.current.signOut();
     });
     expect(stubs.myVault.removeConnections).not.toHaveBeenCalled();
+  });
+});
+
+describe("signInLine", () => {
+  it("says the line under an agent's own server for each state its cell shows", () => {
+    expect(signInLine({ kind: "signed-in", isSigningIn: false }, true)).toBe(
+      "Your login is saved in My vault. If it stops working, sign in again: the server says so only when it is used.",
+    );
+    expect(signInLine({ kind: "signed-in", isSigningIn: true }, true)).toBe("Finish in the window that opened. Cancel ends the wait.");
+    expect(signInLine({ kind: "sign-in-needed", isSigningIn: false }, true)).toBe(
+      "Asks each person to sign in. You haven't yet, so conversations you start can't use it.",
+    );
+    expect(signInLine({ kind: "sign-in-available", isSigningIn: false }, true)).toBeNull();
+    expect(signInLine({ kind: "sign-in-available", isSigningIn: false }, false)).toBe(
+      "Didn't answer when the agent was saved, so whether it wants a sign-in isn't known. Stigmer will ask again at the next save.",
+    );
+    expect(signInLine({ kind: "loading", isSigningIn: false }, true)).toBeNull();
   });
 });
