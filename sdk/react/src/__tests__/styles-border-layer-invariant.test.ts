@@ -11,7 +11,7 @@ import { compileSdkStylesheet } from "./helpers/compile-sdk-styles";
  * Since #454 the SDK stylesheet is a self-contained compiled artifact (client
  * apps and hosts consume `dist/styles.css`; nobody recompiles the source), so
  * the cascade under test is the standalone build's own. Since #3491 it is a
- * ladder (the header of `src/styles.css`): the resets live in `base.stgm`; the
+ * ladder (the header of `src/styles.css`): the resets live in `base`; the
  * `stg:`-prefixed utilities ship unlayered, so they outrank every layer, the
  * resets included, and meet a host's own unlayered CSS by specificity; and
  * the one unlayered control rule only hands properties back to the layers
@@ -32,7 +32,7 @@ function enclosingLayer(node: Rule | AtRule): string | null {
 }
 
 describe("styles.css border-layer invariant", () => {
-  it("emits the .stgm border reset in `base.stgm`, below the unlayered utilities", async () => {
+  it("emits the .stgm border reset in `base`, below the unlayered utilities", async () => {
     const root = await compileSdkStylesheet();
 
     // 1) Scanning/generation works: the prominent border-color utility exists,
@@ -55,7 +55,7 @@ describe("styles.css border-layer invariant", () => {
     ).toBeNull();
 
     // 2) The reset (the rule that zeroes border-width on every .stgm
-    //    descendant) must live in the `stgm` sublayer of `base`, before the top-level `stgm`.
+    //    descendant) must live in `base`, declared before `stgm`.
     let resetRule: Rule | null = null;
     root.walkRules((rule) => {
       if (!rule.selector.includes(".stgm")) return;
@@ -70,8 +70,8 @@ describe("styles.css border-layer invariant", () => {
     expect(resetRule, "the .stgm border-width:0 reset was not found").not.toBeNull();
     expect(
       enclosingLayer(resetRule!),
-      "the .stgm border reset must live in @layer base.stgm (a reset in a layer above the utilities silently zeroes every border inside .stgm)",
-    ).toBe("base.stgm");
+      "the .stgm border reset must live in @layer base (a reset in a layer above the utilities silently zeroes every border inside .stgm)",
+    ).toBe("base");
 
     // 3) The normative layer order comes from the bare `@layer a, b, c;`
     //    declaration at the top of the stylesheet: `base` must precede `stgm`.
@@ -96,7 +96,7 @@ describe("styles.css border-layer invariant", () => {
   // in the SDK. Same harness, same invariant — pinned separately because the
   // rule is found by a different fingerprint (background-color on
   // `.stgm button`).
-  it("emits the .stgm form-control preflight in `base.stgm`, below the unlayered utilities", async () => {
+  it("emits the .stgm form-control preflight in `base`, below the unlayered utilities", async () => {
     const root = await compileSdkStylesheet();
 
     let controlRule: Rule | null = null;
@@ -116,8 +116,8 @@ describe("styles.css border-layer invariant", () => {
     ).not.toBeNull();
     expect(
       enclosingLayer(controlRule!),
-      "the .stgm form-control preflight must live in @layer base.stgm (a layer above the utilities silently overrides every stg:bg-*/stg:p-* utility on every button in the SDK)",
-    ).toBe("base.stgm");
+      "the .stgm form-control preflight must live in @layer base (a layer above the utilities silently overrides every stg:bg-*/stg:p-* utility on every button in the SDK)",
+    ).toBe("base");
 
     // The block must cover all five control elements, not just button —
     // an accidental selector trim would silently re-expose the UA defaults

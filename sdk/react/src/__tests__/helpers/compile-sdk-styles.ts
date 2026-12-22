@@ -5,11 +5,10 @@ import tailwindcss from "@tailwindcss/postcss";
 import { raiseChildUtilities, scopeUnprefixedSelectors } from "../../../scripts/lib/scope-unprefixed.js";
 
 /**
- * Compile `src/styles.css` through the exact pipeline `scripts/build-styles.ts`
- * ships: a standalone Tailwind compile (the SDK stylesheet is a self-contained
- * artifact since #454 — client apps and hosts consume the COMPILED file, never
- * the source) followed by the `:where(.stgm, .stgm *)` scoping pass for the
- * selectors the `stg:` prefix cannot cover.
+ * Compile `src/styles.css` with Tailwind and apply the same scoping and
+ * specificity passes as `scripts/build-styles.ts`. These tests inspect the
+ * cascade before the build escapes the base layer name for Tailwind 3.
+ * The install smoke tests that spelling in the published stylesheet.
  *
  * Tests that assert on the shipped stylesheet's structure compile it here
  * instead of reading `dist/` so the default unit suite stays hermetic —

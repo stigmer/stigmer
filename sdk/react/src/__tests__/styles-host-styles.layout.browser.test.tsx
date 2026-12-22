@@ -36,13 +36,21 @@ import { ModelRegistryContext } from "../models/ModelRegistryContext.js";
 
 const CLIENT = { baseUrl: "https://example.test", getAuthCredential: async () => null } as unknown as Stigmer;
 
+const TAILWIND_4 = `@layer theme, base, components, utilities;
+@layer base { ${tailwind4Preflight} }`;
+
 /** Each host stylesheet as its page carries it. Tailwind 4 emits its preflight into `@layer base`. */
 const HOSTS: Readonly<Record<string, string>> = {
   "stock create-next-app": createNextApp,
   "create-vite 9.4.0 (react-ts)": createVite9,
   "create-vite 8.3.0 (react-ts), an app made before 9.0": createVite8,
   "Tailwind 3.4.19's preflight": tailwind3Preflight,
-  "Tailwind 4.2.1's preflight": `@layer theme, base, components, utilities;\n@layer base {\n${tailwind4Preflight}\n}`,
+  "Tailwind 4.2.1's preflight": TAILWIND_4,
+  "Tailwind 4 with custom base rules": `${TAILWIND_4}
+    @layer base {
+      button { padding: 9px; background: rgb(1, 2, 3); border-radius: 7px; }
+      input { border: 2px solid red; padding: 5px; }
+    }`,
 };
 
 /** The properties of an element's own box the kit draws. */
@@ -115,6 +123,10 @@ function renderKit() {
               onConfigActivePanelChange={() => {}}
               renderConfigPanel={() => null}
             />
+            {/* Let the reset supply the box and the color of a visible border. */}
+            <button type="button" className="stg:text-sm">Bare button</button>
+            <input aria-label="Bare field" className="stg:text-sm" />
+            <button type="button" className="stg:border">Default border</button>
             <Button variant="primary">Primary</Button>
             <Button variant="outline">Outline</Button>
             <Button variant="ghost">Ghost</Button>
@@ -148,6 +160,9 @@ function boxes(): Record<string, Record<string, string>> {
     const style = getComputedStyle(element);
     const box: Record<string, string> = {};
     for (const property of PROPERTIES) box[property] = style.getPropertyValue(property);
+    // Tailwind 3 sets its own gray even on borderless elements. Compare
+    // the color of every top edge the page actually draws.
+    if (style.borderTopWidth !== "0px") box["border-top-color"] = style.borderTopColor;
     const name = element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 20) ?? "";
     out[`${index} ${element.tagName.toLowerCase()} ${name}`] = box;
   }
@@ -174,7 +189,7 @@ describe("the kit under the stylesheets host apps ship with", () => {
 /** A host's own utilities, as Tailwind 4 emits them (layered) and as Tailwind 3 does (unlayered). */
 const HOST_UTILITIES = ".px-4 { padding-left: 16px; padding-right: 16px; } .bg-blue { background-color: rgb(59, 130, 246); }";
 const HOST_TAILWIND: Readonly<Record<string, string>> = {
-  "Tailwind 4": `@layer theme, base, components, utilities;\n@layer base {\n${tailwind4Preflight}\n}\n@layer utilities { ${HOST_UTILITIES} }`,
+  "Tailwind 4": `${TAILWIND_4}\n@layer utilities { ${HOST_UTILITIES} }`,
   "Tailwind 3": `${tailwind3Preflight}\n${HOST_UTILITIES}`,
 };
 

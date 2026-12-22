@@ -10,16 +10,16 @@
  * 2. `scripts/lib/scope-unprefixed.ts` scopes what the prefix cannot cover
  *    (unlayered rules and the `@layer properties` `--tw-*`
  *    initial-value block) under `:where(.stgm, .stgm *)` — see that module
- *    for the full rationale.
+ *    for the full rationale. The final serialization protects the base layer
+ *    from Tailwind 3 hosts.
  *
  * The output contract — every selector is `stg:`-prefixed, `.stgm`-scoped,
  * `stgm-`-prefixed, or in a named allowlist — is enforced independently by
  * `src/__tests__/styles-dist-isolation.test.ts`.
  *
  * Dev note: `npm run build:css:watch` runs the raw Tailwind CLI without
- * stage 2 (fine for iteration: stage 2 only affects unlayered-rule cascade and
- * cross-version `--tw-*` hygiene). Run `npm run build:css` for the shippable
- * artifact.
+ * stage 2. Run `npm run build:css` for host compatibility checks and the
+ * shippable artifact.
  */
 
 import { spawnSync } from "node:child_process";
@@ -52,5 +52,13 @@ if (cli.status !== 0) process.exit(cli.status ?? 1);
 const root = postcss.parse(readFileSync(distFile, "utf8"));
 scopeUnprefixedSelectors(root);
 raiseChildUtilities(root);
+
+// Tailwind 3 claims the literal @layer base and requires @tailwind base
+// in the same file (#4010). CSS reads the escaped "s" as the same identifier,
+// so the reset still competes by specificity in Tailwind 4's base layer.
+// Do this after minification, which normalizes the escape back to "base".
+root.walkAtRules("layer", (layer) => {
+  if (layer.params === "base") layer.params = "ba\\se";
+});
 writeFileSync(distFile, root.toString());
 console.log(`build-styles: wrote ${distFile}`);

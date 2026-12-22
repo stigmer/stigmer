@@ -50,8 +50,9 @@ Stigmer's utilities ship unlayered too, and meet your rules by specificity, as
 any stylesheet does. From weakest to strongest:
 
 1. **Stigmer's defaults** (the box and border defaults, the button and field
-   reset) sit in `base.stgm`, a sublayer of `base`. Your Tailwind preflight
-   and utility classes take precedence over these defaults.
+   reset) sit in `@layer base`. Their scoped selectors outrank bare element
+   rules in Tailwind 4's `base` layer. Your utility classes take precedence
+   over these defaults.
 2. **Your bare element rules** (`button { … }`, `p { … }`, `* { … }`) do not
    reach what Stigmer draws: its utilities and the spacing it gives a stack's
    children outrank them, and one rule hands the reset's properties of
