@@ -277,12 +277,14 @@ test.describe("Channels tab flow", () => {
     await createFirstChatLink(page, linkSlug);
     const chatPath = await chatPathOf(stigmerClient, testAgent.id, linkSlug);
 
-    // Rename from the Overview's slug field (the local user may delete the
-    // agent, so the field is offered). The address follows in place.
+    // Rename from the page's menu (the local user may delete the agent, so
+    // Rename is offered), in its dialog. The address follows in place.
     const renamed = `${testAgent.slug}-renamed`;
-    await page.getByRole("tab", { name: "Overview" }).click();
-    await page.getByLabel("Slug").fill(renamed);
-    await page.getByRole("button", { name: "Rename" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    const dialog = page.getByRole("dialog", { name: /^Rename / });
+    await dialog.getByLabel("Slug").fill(renamed);
+    await dialog.getByRole("button", { name: "Rename" }).click();
     await expect(page).toHaveURL(
       new RegExp(`/library/agents/[^/]+/${renamed}$`),
       { timeout: 15_000 },
