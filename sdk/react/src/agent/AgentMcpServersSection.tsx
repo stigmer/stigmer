@@ -17,22 +17,26 @@
 // server reads as echoes. Each row shows the viewer's login at the
 // server's address: owed when the server asked for a sign-in at the agent's
 // save (`AgentStatus.server_sign_ins`, at its current address), offered when
-// it sends no `Authorization` of its own (`PluginServerSignIn` with
-// `optionalSignIn`). Given the agent's id, each row also offers Check tools
+// it sends no `Authorization` of its own (`usePluginServerSignIn` with
+// `optionalSignIn`, drawn by the plugin page's own cell), and under its
+// address the sentence that says why (`signInLine`): a server that didn't
+// answer at the save is said not to be known yet. Its plugins' servers are
+// named in one line under the list. Given the agent's id, each row also offers Check tools
 // (`useAgentServerTools`), which lists what the server offers now, as the
 // viewer, through the organization's runner.
 // Pinned by `__tests__/AgentDetailView.mcpServers.test.tsx`.
 
-import { useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type { AgentMcpServer } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { AgentServerSignIn } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { AgentMcpServerInput } from "@stigmer/client";
 import { Button } from "../button/Button.js";
 import { Section } from "../resource-detail/Section.js";
-import { PluginServerSignIn } from "../plugin/PluginServerSignIn.js";
+import { PluginServerSignInCell, signInLine } from "../plugin/PluginServerSignIn.js";
+import { usePluginServerSignIn } from "../plugin/usePluginServerSignIn.js";
 import { ServerToolsList } from "../plugin/ServerToolsList.js";
 import { useCanCreatePlugin } from "../plugin/useCanCreatePlugin.js";
-import { AgentMcpServerList } from "./AgentMcpServerList.js";
+import { AgentMcpServerList, type ServerRowSlots } from "./AgentMcpServerList.js";
 import { type AgentMcpServerValue, agentMcpServerValue } from "./agentMcpServers.js";
 import { agentServerEntry } from "./runServers.js";
 import { useAgentServerTools } from "./useAgentServerTools.js";
@@ -124,15 +128,11 @@ export function AgentMcpServersSection({
     [onSave],
   );
 
-  const renderStatus = useCallback(
-    (server: AgentMcpServerValue) => <ServerLogin org={org} server={server} answers={serverSignIns} />,
-    [org, serverSignIns],
-  );
-
-  const renderBelow = useCallback(
-    (server: AgentMcpServerValue) =>
-      agentId === undefined || agentId === "" ? null : <ServerTools agentId={agentId} org={org} server={server.name} />,
-    [agentId, org],
+  const renderRow = useCallback(
+    (server: AgentMcpServerValue, row: (slots: ServerRowSlots) => ReactNode) => (
+      <ServerParts org={org} agentId={agentId} server={server} answers={serverSignIns} row={row} />
+    ),
+    [org, agentId, serverSignIns],
   );
 
   return (
@@ -142,8 +142,7 @@ export function AgentMcpServersSection({
         editing={mayEdit && isEditing}
         isSaving={isSaving}
         onChange={handleChange}
-        renderStatus={renderStatus}
-        renderBelow={renderBelow}
+        renderRow={renderRow}
         emptyText="No MCP servers. Every conversation with this agent dials the servers listed here, beside its plugins' servers."
       />
       {pluginServers.length > 0 && (
@@ -172,17 +171,32 @@ const NO_ANSWERS: readonly AgentServerSignIn[] = [];
  * the answers its save recorded: owed when the server asked for a sign-in at
  * this address, offered when it sends no `Authorization` of its own.
  */
-function ServerLogin({
+/**
+ * One server's parts of its row, from one sign-in: the viewer's login at
+ * its address beside the name, the sentence that says why under the
+ * address, and Check tools below.
+ */
+function ServerParts({
   org,
+  agentId,
   server,
   answers,
+  row,
 }: {
   readonly org: string;
+  readonly agentId?: string;
   readonly server: AgentMcpServerValue;
   readonly answers: readonly AgentServerSignIn[];
+  readonly row: (slots: ServerRowSlots) => ReactNode;
 }) {
   const entry = useMemo(() => agentServerEntry(server, answers), [server, answers]);
-  return <PluginServerSignIn org={org} server={entry} optionalSignIn />;
+  const signIn = usePluginServerSignIn(org, entry, undefined, { optionalSignIn: true });
+  const answered = answers.some((answer) => answer.name === server.name && answer.url === server.url);
+  return row({
+    status: <PluginServerSignInCell name={server.name} signIn={signIn} />,
+    line: signInLine(signIn, answered),
+    below: agentId === undefined || agentId === "" ? null : <ServerTools agentId={agentId} org={org} server={server.name} />,
+  });
 }
 
 /** Check tools for one server, and what it listed, below the server's address. */

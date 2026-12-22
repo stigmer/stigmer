@@ -136,7 +136,8 @@ describe("AgentDetailView MCP servers", () => {
 
     const list = await screen.findByRole("list", { name: "MCP servers" });
     expect(await within(list).findByText("Not signed in")).toBeTruthy();
-    expect(within(list).queryByText("Sign in only if this server asks for one.")).toBeNull();
+    expect(within(list).getByText("Asks each person to sign in. You haven't yet, so conversations you start can't use it.")).toBeTruthy();
+    expect(within(list).queryByText("Sign in only if it asks")).toBeNull();
   });
 
   it("offers a sign-in only as optional when the recorded answer is for another address", async () => {
@@ -145,8 +146,12 @@ describe("AgentDetailView MCP servers", () => {
     renderView(agent, { admin: false });
 
     const list = await screen.findByRole("list", { name: "MCP servers" });
-    expect(await within(list).findByText("Sign in only if this server asks for one.")).toBeTruthy();
+    expect(await within(list).findByText("Sign in only if it asks")).toBeTruthy();
     expect(within(list).queryByText("Not signed in")).toBeNull();
+    // No answer at its own address: whether it wants a sign-in isn't known yet.
+    expect(
+      within(list).getByText("Didn't answer when the agent was saved, so whether it wants a sign-in isn't known. Stigmer will ask again at the next save."),
+    ).toBeTruthy();
   });
 
   it("lists a server's tools on Check tools, as the viewer, with each destructive one marked", async () => {

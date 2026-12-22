@@ -369,11 +369,8 @@ describe("AgentDetailView rename", () => {
     renderRenamable(false, true);
     await screen.findByText("Review pull requests.");
     expect(screen.queryByLabelText("Slug")).toBeNull();
-    const menu = screen.queryByRole("button", { name: "More actions" });
-    if (menu !== null) {
-      await openMenu(menu);
-      expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
-    }
+    // Rename is the menu's only item here, so once the server says no, there is no menu.
+    await waitFor(() => expect(screen.queryByRole("button", { name: "More actions" })).toBeNull());
     cleanup();
 
     renderRenamable(true, false);
