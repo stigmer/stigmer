@@ -50,8 +50,8 @@ Stigmer's utilities ship unlayered too, and meet your rules by specificity, as
 any stylesheet does. From weakest to strongest:
 
 1. **Stigmer's defaults** (the box and border defaults, the button and field
-   reset) sit in `@layer base`, where Tailwind keeps its own preflight. Every
-   rule and class of yours beats them.
+   reset) sit in `base.stgm`, a sublayer of `base`. Your Tailwind preflight
+   and utility classes take precedence over these defaults.
 2. **Your bare element rules** (`button { … }`, `p { … }`, `* { … }`) do not
    reach what Stigmer draws: its utilities and the spacing it gives a stack's
    children outrank them, and one rule hands the reset's properties of
@@ -267,8 +267,12 @@ To bring the spots that ask for the token by name along too, set
 
 ## Tailwind hosts
 
-The compiled stylesheet coexists with your own Tailwind build, 3 or 4,
-without configuration. Stigmer's semantic color declarations resolve straight through
+With Tailwind 3 or 4, import `@stigmer/react-sdk/styles.css` once in your
+app, as `stigmer app-handover` does. Keep your existing Tailwind configuration.
+The stylesheet already includes Stigmer's utilities, so you don't need to
+scan the SDK for class names.
+
+Stigmer's semantic color declarations resolve straight through
 the `--stgm-*` tokens (a `stg:bg-background` utility paints
 `var(--stgm-background)` directly), and Tailwind's own theme variables ship
 under the `--stg-*` namespace — so nothing in your `@theme` blocks can
@@ -281,7 +285,7 @@ Two things remain worth knowing:
   prefix as transparent for conflict resolution, so a `p-4` you pass
   displaces the component's `stg:p-2` exactly as it would between two of
   your own classes.
-- **If your build declares its own `dark` variant** (e.g. next-themes'
+- **If your Tailwind 4 build declares its own `dark` variant** (e.g. next-themes'
   `.dark` class) and your elements render inside Stigmer scopes, declare the
   combined form after your imports so your own utilities also respond to
   `data-stgm-color-mode`:

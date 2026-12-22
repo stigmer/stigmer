@@ -11,7 +11,7 @@
    lose to a kit class. They stay `stg:`-prefixed and scoped to `.stgm`, so
    nothing reaches the host's own elements. The ladder, lowest first:
 
-     1. the kit's defaults in `@layer base` (the `.stgm *` box and border
+     1. the kit's defaults in `@layer base.stgm` (the `.stgm *` box and border
         defaults, the form-control reset): every host rule and every host
         Tailwind 4 class beats them, as Tailwind's own preflight is beaten;
      2. a host's bare element rules (`button {}`, `p {}`, (0,0,1)): they lose,
@@ -90,15 +90,11 @@
   z-index: var(--stgm-z-popover);
 }
 
-/* Preflight-style reset, scoped to `.stgm`. Lives in the standard `base` layer —
-   exactly where stock Tailwind keeps its preflight — so it ranks BELOW the
-   kit's unlayered `border-*` utilities (see the ladder at the top of this
-   file). It supplies only the DEFAULTS (`border-style: solid`, width 0,
-   themed color) that a `border` utility then builds on, so the utility's
-   width always wins. Putting this above the utilities (the old `stgm-base`
-   layer) is what silently zeroed every border inside `.stgm`. A host's own
-   `* {}` reset sets the same values or none, so it may beat these. */
-@layer base {
+/* Tailwind 3 treats a bare `@layer base` block as its own directive and
+   rejects a separately imported stylesheet without `@tailwind base` (#4010).
+   A sublayer keeps the scoped reset inside `base`, below host utilities
+   and the kit's unlayered borders, without triggering that directive. */
+@layer base.stgm {
   .stgm *,
   .stgm *::before,
   .stgm *::after {
@@ -118,10 +114,8 @@
      subset of `tailwindcss/preflight.css` — copied VERBATIM, value for
      value. That byte-parity is load-bearing twice over:
 
-     - In a preflight host the same values already apply globally in this
-       same `base` layer, so the scoped copy is a no-op by construction
-       (the `.stgm`-prefixed selector has higher specificity within `base`,
-       which only matters if the values ever diverge — do not let them).
+     - A host's preflight, unlayered in Tailwind 3 or directly in `base`
+       in Tailwind 4, outranks this sublayer and supplies the same values.
      - In a preflight-less host, SDK surfaces render exactly what the
        components were designed against in the consoles.
 
