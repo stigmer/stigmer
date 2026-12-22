@@ -558,7 +558,7 @@ export function ModelSelector({
             role="dialog"
             aria-label="Model selector"
             className={cn(
-              "stg:z-popover stg:w-72 stg:pb-1 stg:rounded-lg stg:border stg:border-border stg:bg-popover stg:shadow-md",
+              "stg:z-popover stg:w-72 stg:pb-2 stg:rounded-lg stg:border stg:border-border stg:bg-popover stg:shadow-md",
               "stg:text-popover-foreground",
             )}
           >
