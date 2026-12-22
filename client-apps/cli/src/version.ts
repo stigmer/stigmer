@@ -15,6 +15,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SENTINEL = "0.0.0-dev";
+
+/** The version a repo/source build reports; never a release version. */
+export const DEV_VERSION = SENTINEL;
 const PACKAGE_NAME = "@stigmer/cli";
 
 function resolveVersion(): string {
