@@ -3,9 +3,13 @@ import { RouterProvider } from "react-router-dom";
 import { StandaloneScreen } from "@stigmer/react-sdk/console";
 import { Stigmer } from "@stigmer/client";
 import type { DeploymentMode } from "@stigmer/client";
-import { StigmerProvider, OrgProvider, FetchCacheProvider } from "@stigmer/react-sdk";
+import {
+  StigmerProvider,
+  StigmerToaster,
+  OrgProvider,
+  FetchCacheProvider,
+} from "@stigmer/react-sdk";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
-import { Toaster } from "sonner";
 import { router, startOnAnotherServer } from "./routes";
 import { loadMermaid } from "./load-mermaid";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
@@ -155,7 +159,7 @@ function AppContent({
         <FetchCacheProvider>
           <OrgProvider>
             <RouterProvider router={router} />
-            <Toaster position="bottom-right" richColors />
+            <StigmerToaster position="bottom-right" />
           </OrgProvider>
         </FetchCacheProvider>
       </IdentityAccountGate>
