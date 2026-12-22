@@ -4,7 +4,9 @@
  * - with no resource held, loading wins while the first read is out, then
  *   the error, then not here (`detailUnreadState`);
  * - loading outlines the page in its own words: its tabs, its sections'
- *   titles and its main act, none of them pressable;
+ *   titles and its main act, none of them pressable; a page drawn as
+ *   cards (the agent's anatomy) shows its index's words and each card's
+ *   title, what it is for and its rows' labels;
  * - couldn't load names what failed, says nothing about the resource
  *   changed, and Try again reads again;
  * - not here says the same thing for deleted and hidden, names the address
@@ -49,6 +51,21 @@ describe("DetailLoadingOutline", () => {
     const act = screen.getByText("Start session").closest("button");
     expect(act?.disabled).toBe(true);
     expect(act?.tabIndex).toBe(-1);
+  });
+
+  it("draws a page of cards with its index, each card's title, what it is for and its rows", () => {
+    render(
+      <DetailLoadingOutline
+        noun={AGENT}
+        index={["Told", "Knows"]}
+        groups={[
+          { title: "What it's told", purpose: "The words it works from.", rows: ["Instructions"] },
+          { title: "What it knows", rows: ["Skills"] },
+        ]}
+      />,
+    );
+    for (const word of ["Told", "Knows", "What it's told", "The words it works from.", "Instructions", "What it knows", "Skills"]) expect(screen.getByText(word)).toBeTruthy();
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 });
 

@@ -65,7 +65,7 @@ const ORG_ID = ORGANIZATION.metadata?.id ?? "";
 
 const LEDGER_URL = "https://ledger.acme.example/mcp";
 const BANKING_URL = "https://bank.acme.example/mcp";
-const TREASURY_URL = "https://treasury.acme.example/mcp";
+const REPORTS_URL = "https://reports.acme.example/mcp";
 
 function reference(kind: ApiResourceKind, slug: string) {
   return { org: ORG_ID, kind, slug };
@@ -245,13 +245,13 @@ export function agentGonePartsScene(): Drawing {
 
 /**
  * The loaded agent's MCP servers, one per sign-in state its owner can
- * meet: ledger signed in, banking owed a sign-in, treasury not answering
+ * meet: ledger signed in, banking owed a sign-in, reports not answering
  * the question when the agent was saved; Check tools pressed on ledger,
  * refused in the server's own words.
  */
 export function agentSignInScene(): Drawing {
   const agent = loadedAgent();
-  agent.spec?.mcpServers.push(create(AgentMcpServerSchema, { name: "treasury", url: TREASURY_URL }));
+  agent.spec?.mcpServers.push(create(AgentMcpServerSchema, { name: "reports", url: REPORTS_URL }));
   return agentProfileScene("owner", {
     agent,
     parts: {
@@ -264,7 +264,9 @@ export function agentSignInScene(): Drawing {
 /**
  * The bare agent with its computer off and two skills, one of them with
  * scripts it can't run without a computer: the save's warning sits on
- * that skill.
+ * that skill. The drawing shows the loaded agent with its computer off,
+ * which no save accepts (its hooks, Environment and Claude harness need
+ * one), so the scene is an agent a save does accept.
  */
 export function agentSkillWarningScene(): Drawing {
   const agent = clone(AgentSchema, LEDGER_AGENT);
@@ -273,15 +275,15 @@ export function agentSkillWarningScene(): Drawing {
     instructions: LEDGER_AGENT.spec?.instructions ?? "",
     computer: Computer.NONE,
     harness: Harness.STIGMER,
-    skillRefs: ["chart-of-accounts", "capitalization-rules"].map((slug) => reference(ApiResourceKind.skill, slug)),
+    skillRefs: ["chart-of-accounts", "month-end-close"].map((slug) => reference(ApiResourceKind.skill, slug)),
   });
   agent.status = create(AgentStatusSchema, {
     audit: agent.status?.audit,
     warnings: [
       create(AgentWarningSchema, {
         kind: "skill-scripts",
-        skill: "capitalization-rules",
-        message: "skill 'capitalization-rules' has scripts this agent can't run without a computer; it can still read them",
+        skill: "month-end-close",
+        message: "skill 'month-end-close' has scripts this agent can't run without a computer; it can still read them",
       }),
     ],
   });

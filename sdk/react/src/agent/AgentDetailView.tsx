@@ -70,6 +70,7 @@ const OUTLINE_ROW: Readonly<Record<(typeof ANATOMY_GROUPS)[number]["parts"][numb
 const AGENT_OUTLINE_INDEX = ANATOMY_GROUPS.map((group) => group.short);
 const AGENT_OUTLINE_GROUPS = ANATOMY_GROUPS.map((group) => ({
   title: group.name,
+  purpose: group.purpose,
   rows: group.parts.map((part) => OUTLINE_ROW[part]),
 }));
 

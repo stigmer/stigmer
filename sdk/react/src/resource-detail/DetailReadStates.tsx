@@ -57,8 +57,8 @@ export interface DetailLoadingOutlineProps {
   readonly sections?: readonly string[];
   /** A page with an index under its header: each cell's word, drawn over a grey value. */
   readonly index?: readonly string[];
-  /** A first tab drawn as cards of rows (the agent's anatomy): each card's title and its rows' labels, in place of `sections`. */
-  readonly groups?: readonly { readonly title: string; readonly rows: readonly string[] }[];
+  /** A first tab drawn as cards of rows (the agent's anatomy): each card's title, the line saying what it is for, and its rows' labels, in place of `sections`. */
+  readonly groups?: readonly { readonly title: string; readonly purpose?: string; readonly rows: readonly string[] }[];
   /** The page's main act ("Start session"), drawn and not pressable, where it will be. */
   readonly primaryActionLabel?: string;
   readonly className?: string;
@@ -118,8 +118,9 @@ export function DetailLoadingOutline({ noun, tabs = [], sections = [], index = [
         )}
         {groups.map((group) => (
           <section key={group.title} className={cardClasses({ flush: true })}>
-            <div className="stg:border-b stg:border-border stg:px-4 stg:py-3">
+            <div className="stg:flex stg:flex-wrap stg:items-baseline stg:gap-x-3 stg:gap-y-1 stg:border-b stg:border-border stg:px-4 stg:py-3">
               <p className="stg:m-0 stg:text-sm stg:font-semibold stg:text-muted-foreground">{group.title}</p>
+              {group.purpose !== undefined && <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">{group.purpose}</p>}
             </div>
             <div>
             {group.rows.map((row) => (

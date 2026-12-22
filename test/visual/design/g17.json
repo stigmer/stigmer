@@ -1297,9 +1297,22 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+      }
     },
     {
       "caption": "An agent: Loaded, at 390 wide",
@@ -2594,9 +2607,22 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+      }
     },
     {
       "caption": "An agent: Loaded, for a reader",
@@ -3891,9 +3917,22 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+      }
     },
     {
       "caption": "An agent: Bare",
@@ -4468,9 +4507,27 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a plugin": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a server": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "word Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "word Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice)."
+      }
     },
     {
       "caption": "An agent: Bare, at 390 wide",
@@ -5045,9 +5102,27 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a skill": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a plugin": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a server": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "word Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "word Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice)."
+      }
     },
     {
       "caption": "An agent: Bare, for a reader",
@@ -5410,9 +5485,15 @@
           "height": 34
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
+      }
     },
     {
       "caption": "An agent: Something it lists is gone or out of view",
@@ -6815,9 +6896,23 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed."
+      },
+      "ruled": {
+        "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Remove": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+      }
     },
     {
       "caption": "An agent: MCP servers, sign-in and Check tools",
@@ -8260,9 +8355,33 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/ledger-reviewer \u00b7 Made by Ada Lovelace \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word 3 plugins \u00b7 4 servers \u00b7 2 agents": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel.",
+        "word Couldn't list its tools: the server at ledger.acme.example didn't answer in 10 seconds. Its sign-in and the agent are unchanged.": "The server's own words for the failure: the scene's server says it its way; the notice's frame (Couldn't list its tools, its sign-in and the agent unchanged) is held.",
+        "word cards": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel.",
+        "word https://cards.acme.example/mcp": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel.",
+        "word Finish in the window that opened. Cancel ends the wait.": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel.",
+        "word Waiting for you to finish signing in\u2026": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel.",
+        "word Cancel": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel.",
+        "button Cancel": "Waiting for a sign-in needs a sign-in window open in the browser and the server's long poll, which a gallery scene can't hold; the kit's PluginServerSignIn tests hold the words and Cancel."
+      },
+      "ruled": {
+        "type Signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "type Not signed in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Try again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign in again": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign out": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Sign in": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
+        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+      }
     },
     {
       "caption": "An agent: A warning from the save",
@@ -10306,9 +10425,29 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/variance-reporter \u00b7 Updated 2026-07-18": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word No computer": "The gallery's example agent keeps a computer; the drawn one has none (a create with nothing that needs one saves it without), so its computer's words differ.",
+        "word It only talks and calls online tools. It can't run commands, and repositories, folders and environments don't apply.": "The gallery's example agent keeps a computer; the drawn one has none (a create with nothing that needs one saves it without), so its computer's words differ.",
+        "word Applies once it has a computer. Then, pick an Environment to fix what is installed and the hosts it may reach.": "The gallery's example agent keeps a computer; the drawn one has none (a create with nothing that needs one saves it without), so its computer's words differ."
+      },
+      "ruled": {
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose a file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Put it in your app": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a plugin": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a server": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose one": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
+        "word Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
+        "button Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice)."
+      }
     },
     {
       "caption": "An agent: Example, after a change",
@@ -11431,7 +11570,13 @@
         "word Your backend signs your users in with its key. It belongs to the organization and serves every agent, as an admin, which minting needs. Its key is shown once.": "2026-11-17, the owner's look on the drawn change: all good. Built now: \u201cYour backend signs your users in with its key, so the key needs admin rights. It belongs to the organization and serves every agent. Its key is shown once.\u201d",
         "word Off for this organization, so your backend can't sign anyone in yet. Turned on, they join as Member, from any origin.": "2026-11-17, the owner's look on the drawn change: all good. Built now: \u201cOff for this organization, so your backend can't sign anyone in yet. Turned on, they join as Member. Any website address may host the chat; name yours before you ship.\u201d",
         "word Put <StigmerAgentChat /> where the chat belongs.": "2026-11-17, the owner's look on the drawn change: all good. Built now: \u201cStart your app and open /agent. To put the chat elsewhere, give it a box with a height.\u201d",
-        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772"
+        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772",
+        "word Claude Sonnet 4.6": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "type 2 skills": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 MCP server": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 sub-agent": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 3 versions": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word Dependencies": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts."
       },
       "pending": {}
     },
@@ -11642,7 +11787,13 @@
         "word Connect Slack or WhatsApp, or make a chat link, so your customers can talk to Ledger reviewer where they already are.": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "word Connect a channel": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "button Connect a channel": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772"
+        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772",
+        "word Claude Sonnet 4.6": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "type 2 skills": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 MCP server": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 sub-agent": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 3 versions": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word Dependencies": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts."
       },
       "pending": {}
     },
@@ -11872,7 +12023,13 @@
         "word In your app": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "word the eval store did not answer": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "word Stuck? Ask IT on Slack": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
-        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772"
+        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772",
+        "word Claude Sonnet 4.6": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "type 2 skills": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 MCP server": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 sub-agent": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 3 versions": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word Dependencies": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts."
       },
       "pending": {}
     },
@@ -12141,7 +12298,13 @@
         "word Version 1": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "word Created \u00b7 Ada Lovelace \u00b7 Jul 2": "His Built look, 2026-11-17: the build's words stand; he named no sentence to draw as drawn.",
         "button Restore": "His Built look, 2026-11-17: kept as built, one of the smaller departures shown on its screen.",
-        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772"
+        "word Updated Jul 19, 2026": "the agent header dates its last update as a UTC day (\"Updated 2026-07-19\"), the form every date on its tabs takes; ruled 2026-12-11, stigmer#3772",
+        "word Claude Sonnet 4.6": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "type 2 skills": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 MCP server": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 1 sub-agent": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word 3 versions": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts.",
+        "word Dependencies": "The approved Agents page (version 1797852704-c883) replaces it: the header's facts became the index under the header, and Dependencies left the tabs for the overview's parts."
       },
       "pending": {}
     }
