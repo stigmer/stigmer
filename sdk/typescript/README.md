@@ -256,8 +256,6 @@ Pass an `AbortSignal` as the second argument to cancel a stream. This example
 stops listening after five seconds, even if no events arrive.
 
 ```typescript
-import { StigmerError } from "@stigmer/client";
-
 const sessionId = "session-id";
 const controller = new AbortController();
 const timeout = setTimeout(() => controller.abort(), 5_000);
@@ -269,7 +267,8 @@ try {
     }
   }
 } catch (error) {
-  if (!(controller.signal.aborted && error instanceof StigmerError && error.code === "cancelled")) {
+  // Aborting ends the stream with an error; rethrow anything else.
+  if (!controller.signal.aborted) {
     throw error;
   }
 } finally {
