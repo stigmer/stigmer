@@ -17,6 +17,7 @@ import { act, render, screen } from "@testing-library/react";
 type Props = Record<string, unknown>;
 
 const page = vi.hoisted(() => ({
+  org: "org_acme" as string | null,
   canCreateSkill: { allowed: true, isLoading: false },
   props: new Map<string, Props>(),
   pushed: [] as string[],
@@ -42,7 +43,7 @@ vi.mock("@stigmer/react-sdk", () => {
         {actions}
       </header>
     ),
-    useActiveOrgId: () => "org_acme",
+    useActiveOrgId: () => page.org,
     useCanCreateSkill: () => page.canCreateSkill,
     SkillCreationDenied: () => <p>only admins upload skills</p>,
     useActiveOrgSlug: () => "acme",
@@ -93,6 +94,7 @@ function openIt(name: string, prop: string): HTMLElement {
 const CREATED = { metadata: { org: "org_acme", slug: "made" } };
 
 beforeEach(() => {
+  page.org = "org_acme";
   page.canCreateSkill = { allowed: true, isLoading: false };
   page.props.clear();
   page.pushed.length = 0;
@@ -107,6 +109,13 @@ describe("web library create pages", () => {
     call("NewAgentPage", "onComplete", { org: "org_acme", slug: "made" });
     call("NewAgentPage", "onCancel", undefined);
     expect(page.pushed).toEqual(["/library/agents/acme/made", "/library/agents"]);
+  });
+
+  it("AgentNewPage draws nothing until an organization is active", () => {
+    page.org = null;
+    render(<AgentNewPage />);
+
+    expect(page.props.has("NewAgentPage")).toBe(false);
   });
 
   it("AgentNewPage links a taken name to the agent that has it, under the org slug", () => {

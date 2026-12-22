@@ -490,13 +490,19 @@ describe("New agent — leaving, the full editor, and what it starts with", () =
       initialData: {
         skillRefs: [{ org: "acme", slug: "ledger-rules" }],
         plugins: [{ org: "acme", slug: "quickbooks" }],
-        env: [{ key: "LEDGER_URL", isSecret: false, description: "", optional: false }],
+        mcpServers: [{ name: "ledger-api", url: "https://ledger.example.com/mcp" }],
+        // A variable with no name yet is left out of what's sent.
+        env: [
+          { key: "LEDGER_URL", isSecret: false, description: "", optional: false },
+          { key: "", isSecret: false, description: "", optional: false },
+        ],
       },
     });
 
     expect(screen.queryByText("Or start from an example")).toBeNull();
     expect(screen.getByText("Skills: ledger-rules.")).toBeTruthy();
     expect(screen.getByText("Plugins: quickbooks.")).toBeTruthy();
+    expect(screen.getByText("MCP servers: ledger-api.")).toBeTruthy();
     expect(screen.getByText("Variables: LEDGER_URL.")).toBeTruthy();
 
     write();
@@ -505,6 +511,7 @@ describe("New agent — leaving, the full editor, and what it starts with", () =
     expect(createAgent.mock.calls[0]![0]).toMatchObject({
       skillRefs: [{ org: "acme", slug: "ledger-rules" }],
       plugins: [{ org: "acme", slug: "quickbooks" }],
+      mcpServers: [{ name: "ledger-api", url: "https://ledger.example.com/mcp" }],
       env: { LEDGER_URL: {} },
     });
   });

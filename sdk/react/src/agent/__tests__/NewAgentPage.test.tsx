@@ -88,6 +88,18 @@ describe("NewAgentPage", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["one skill", () => [entry("Skill", "ledger-rules")]],
+    ["one entry it has no result for", () => [{} as ManifestPreviewEntry]],
+  ])("goes back to the list after a file that made %s", (_, made) => {
+    applied.entries = made();
+    const { onComplete, onCancel } = renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Have it as a file?" }));
+    fireEvent.click(screen.getByRole("button", { name: "apply the file" }));
+    expect(onCancel).toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
   it("goes back to the list after a file that made anything else", () => {
     applied.entries = [entry("Agent", "a"), entry("Skill", "b")];
     const { onComplete, onCancel } = renderPage();

@@ -16,6 +16,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 const page = vi.hoisted(() => ({
+  org: "org_acme" as string | null,
   canCreateSkill: { allowed: true, isLoading: false },
   props: {} as Record<string, Record<string, unknown>[]>,
 }));
@@ -42,7 +43,7 @@ vi.mock("@stigmer/react-sdk", () => {
     ApplyManifestDialog: () => null,
     toast: { success: noop, error: noop },
     useBreadcrumbOverride: () => ({ setLabel: noop }),
-    useActiveOrgId: () => "org_acme",
+    useActiveOrgId: () => page.org,
     useCanCreateSkill: () => page.canCreateSkill,
     SkillCreationDenied: () => <p>only admins upload skills</p>,
     useActiveOrgSlug: () => "acme",
@@ -117,6 +118,7 @@ type MetadataResult = { metadata?: { org?: string; slug?: string } };
 const SHARED = { org: "org_shared", slug: "made" };
 
 beforeEach(() => {
+  page.org = "org_acme";
   page.canCreateSkill = { allowed: true, isLoading: false };
   page.props = {};
 });
@@ -139,6 +141,13 @@ describe("desktop AgentNewPage — organizations", () => {
 
     const newAgent = last<TakenLink>("NewAgentPage");
     expect(follow(newAgent, newAgent.agentHref!(SHARED))).toBe("/library/agents/shared-team/made");
+  });
+
+  it("draws nothing until an organization is active", () => {
+    page.org = null;
+    renderPage(AgentNewPage, "/library/agents/new");
+
+    expect(page.props.NewAgentPage).toBeUndefined();
   });
 
   it("returns to the agent list on cancel", () => {

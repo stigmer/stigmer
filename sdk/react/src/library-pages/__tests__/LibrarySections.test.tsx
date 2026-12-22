@@ -456,6 +456,13 @@ describe("LibraryAgentsSection header and empty list", () => {
     expect(workbench().orderLabel).toBe("Newest first");
   });
 
+  it("says a search that matches no agent in the drawn words, naming what was searched", () => {
+    render(<LibraryAgentsSection onOpen={onOpen} />);
+    const noMatch = workbench().noMatch as { title: (query: string) => string; description: string };
+    expect(noMatch.title("ledgr")).toBe("No agent matches \u201cledgr\u201d.");
+    expect(noMatch.description).toBe("Search looks in names and in what each agent does. Check the spelling, or see them all.");
+  });
+
   it("tells someone who may create agents what a new one can do, and promises no sandbox", () => {
     render(<LibraryAgentsSection onOpen={onOpen} />);
     expect(workbench().emptyDescription).toBe(
