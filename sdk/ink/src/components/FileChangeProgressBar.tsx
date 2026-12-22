@@ -37,7 +37,7 @@ export interface FileChangeProgressBarProps {
  *
  * NEVER A DECISION SURFACE. Progress is non-authoritative and carries no file
  * bodies — it is never reviewable or decidable, and it owns no keyboard input.
- * The reviewed diff is the turn-boundary candidate (`FileReviewPrompt`). A
+ * The files that can be undone are the turn's own (`FileReviewPrompt`). A
  * secret-like path is surfaced by name with its counts withheld (zeroed), so the
  * `+N −M` stat renders nothing for it. The quiet/dim register (no border)
  * distinguishes it from the loud, bordered decision prompt.

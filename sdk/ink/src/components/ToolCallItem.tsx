@@ -102,7 +102,7 @@ export function ToolCallItem({ toolUse, expanded = false }: ToolCallItemProps) {
 
   // A file edit badges the live review state of the file it changed, from its
   // turn's file review matched by path (the observational record stays in
-  // place; the decision surface is the docked FileReviewPrompt). Null for any
+  // place; Undo is in the docked FileReviewPrompt). Null for any
   // other row and for honest-degradation cases (no review yet, a superseded
   // edit).
   const reviewState = useFileReviewRowState(toolUse.runId, editedPath(toolUse));

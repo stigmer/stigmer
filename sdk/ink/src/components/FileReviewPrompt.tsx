@@ -1,267 +1,191 @@
-// The terminal's decision surface for a turn's file changes: keep or undo
-// the whole set, or each file, against the digests the reviewer saw. What is
-// decided comes from the session's fold (`FileReviewSet`); the selected
-// file's diff renders from the run's captured bytes when the caller holds
-// them.
-import React, { useEffect, useMemo, useState } from "react";
+// The newest turn's changed files, listed once with Undo. The edits are
+// already in place and stay unless undone (the next message keeps what is
+// still undecided), so nothing here asks to approve them. A file's state
+// comes from the session's fold (`FileReviewSet`) and the undo in flight;
+// each undo is bound to the digest of what was shown. The picked file's diff
+// renders from the run's captured bytes when the caller holds them.
+import React, { useState } from "react";
 import { Box, Text, useInput } from "ink";
 import type { FileChangeSet } from "@stigmer/apis/ai/stigmer/agentic/run/v1/filereview_pb";
 import type { FileReviewFile, FileReviewSet } from "@stigmer/client";
-import {
-  changeSetReviewability,
-  fileChangeKindOf,
-  fileReviewability,
-  type FileReviewAction,
-  type ReviewFileChangesOptions,
-} from "@stigmer/react-core";
-import {
-  blockReasonNote,
-  changeSetLineStats,
-  fileDisplayPath,
-  kindLetter,
-} from "../file-review.js";
+import { fileDecisionKey, type FileReviewAction, type ReviewFileChangesOptions } from "@stigmer/react-core";
+import { CHANGE_WORDS, changeSetLineStats, filesChangedWords } from "../file-review.js";
 import { useKeyClaimWithAvailability } from "../app/key-owner.js";
-import { FileLineStats } from "./FileReviewAtoms.js";
+import { ChangedFileRow, FileLineStats, VISIBLE_FILES, type ChangedFileState } from "./FileReviewAtoms.js";
 import { FileDiffBody } from "./FileDiffBody.js";
-import { useInkTheme, useRoles, type InkRole } from "../theme.js";
+import { visibleWindow } from "./ResourcePicker.js";
+import { useInkTheme, useRoles } from "../theme.js";
 
 /** Props for {@link FileReviewPrompt}. */
 export interface FileReviewPromptProps {
-  /** The set with files still undecided this prompt decides (`Turn.fileReview`). */
-  readonly fileReviewSet: FileReviewSet;
   /**
-   * The set's captured bytes (its run's change set), when the caller holds
-   * them (`useSessionConversation().fileChangeCaptures`): the per-file mode
-   * renders the selected file's diff from them.
+   * The newest turn's sets with files still undecided
+   * (`useSessionConversation().fileReviewSets`), listed as one.
    */
-  readonly capture?: FileChangeSet | null;
+  readonly fileReviewSets: readonly FileReviewSet[];
   /**
-   * Submit a decision for this set (or one file within it), bound to the
-   * session by the caller (`useSessionConversation().reviewFileChanges`).
+   * The sets' captured bytes by change set id, when the caller holds them
+   * (`useSessionConversation().fileChangeCaptures`): the picked file's diff
+   * renders from them.
+   */
+  readonly captures?: ReadonlyMap<string, FileChangeSet>;
+  /**
+   * Submit an undo of one file, or of a whole set nobody decided yet, bound
+   * to the session by the caller (`useSessionConversation().reviewFileChanges`).
+   * The action is always `"undo"`.
    */
   readonly onSubmit: (
     changeSetId: string,
     action: FileReviewAction,
     options: ReviewFileChangesOptions,
   ) => void;
-  /** Keys (via `fileDecisionKey`) currently being submitted — drives busy state. */
+  /** Keys (via `fileDecisionKey`) currently being submitted: their files say Undoing…. */
   readonly submittingDecisionKeys?: ReadonlySet<string>;
-  /** Per-decision failures, keyed via `fileDecisionKey`. */
+  /** Refused undos, keyed via `fileDecisionKey`: their files say Couldn't undo and can be tried again. */
   readonly decisionErrors?: ReadonlyMap<string, Error>;
   /**
-   * Whether this prompt owns the keyboard. Defaults to `true`. When `false`,
-   * the prompt ignores input and hides the options and per-file view. The
-   * summary, submission status and errors remain visible. The host supplies
-   * any hint explaining why review is unavailable, such as a pending approval.
+   * Whether this list owns the keyboard. Defaults to `true`. When `false`,
+   * it ignores input and shows the files without a pick, a diff or the keys.
    */
   readonly isActive?: boolean;
   /**
-   * Text after `[esc]` in the per-file list. Defaults to "back to options".
-   * Override it when the host handles Esc. This changes only the hint.
+   * What Esc does in the host, for the keys' line: "back to message" in
+   * `SessionView`. The host handles Esc; omitted, the line does not name it.
    */
-  readonly perFileEscapeHint?: string;
-  /** Show the pending filenames and errors without controls in the final transcript. */
-  readonly finalizing?: boolean;
+  readonly escapeHint?: string;
+  /**
+   * List every file rather than five at a time: for a frame written once, or
+   * one no key can move through. Defaults to `false`.
+   */
+  readonly showAll?: boolean;
+}
+
+interface ChangedFile {
+  readonly key: string;
+  readonly set: FileReviewSet;
+  readonly file: FileReviewFile;
+  readonly state: ChangedFileState;
+}
+
+const NO_KEYS: ReadonlySet<string> = new Set();
+const NO_ERRORS: ReadonlyMap<string, Error> = new Map();
+
+function shownState(
+  set: FileReviewSet,
+  file: FileReviewFile,
+  submitting: ReadonlySet<string>,
+  errors: ReadonlyMap<string, Error>,
+): ChangedFileState {
+  if (file.state !== "undecided") return file.state;
+  const key = fileDecisionKey(set.changeSetId, file.fileChangeId);
+  if (submitting.has(key) || submitting.has(set.changeSetId)) return "undoing";
+  if (errors.has(key) || errors.has(set.changeSetId)) return "refused";
+  return "undecided";
+}
+
+function canUndo({ state }: ChangedFile): boolean {
+  return state === "undecided" || state === "refused";
 }
 
 /**
- * The bulk approve/reject verb labels for a set, mirroring the web card's
- * `bulkLabels`: "Keep" for a binary-only set (its bytes are applied as-is),
- * "Approve" otherwise; "remaining" when some files are already decided.
- */
-function bulkLabels(
-  total: number,
-  decided: number,
-  binaryOnly: boolean,
-): { approve: string; reject: string } {
-  const verb = binaryOnly ? "Keep" : "Approve";
-  if (total <= 1) return { approve: verb, reject: "Reject" };
-  if (decided > 0 && decided < total) {
-    return { approve: `${verb} remaining`, reject: "Reject remaining" };
-  }
-  return { approve: `${verb} all`, reject: "Reject all" };
-}
-
-/** Start at the current row and wrap once. An empty or settled set has no next file. */
-function nextUndecided(files: readonly FileReviewFile[], start: number): number {
-  for (let offset = 0; offset < files.length; offset++) {
-    const index = (start + offset) % files.length;
-    if (files[index].state === "undecided") return index;
-  }
-  return start;
-}
-
-interface BulkOption {
-  readonly label: string;
-  readonly shortcut: string;
-  readonly role: InkRole;
-  readonly run: () => void;
-}
-
-/**
- * The terminal file-review decision surface, in the linear log. (The web
- * kit lists a finished turn's files once, with Undo, under its answer.)
+ * The newest turn's changed files, with Undo: the terminal's counterpart of
+ * the web kit's Changed list under a turn's answer.
  *
- * Renders `N files awaiting review` and, gated by `changeSetReviewability`:
- * bulk Approve/Keep all + Reject all (a complete set is keepable as-is; a
- * binary-only set is kept with an acknowledgement; a blocked set can only be
- * undone in bulk), plus a per-file mode (`f`) for keeping/discarding each file
- * — the only way to resolve a blocked or mixed set, since the server refuses a
- * whole-set keep unless every file is complete. Decisions carry the same
- * digests (the set's aggregate digest / the file's digest) and the
- * acknowledgement semantics as the web.
+ * Shows how many files changed with their line counts, then each file with
+ * what happened to it (New, Deleted, Renamed from …; nothing for an edit),
+ * its line counts, and a state only when there is one to say (Undoing…,
+ * Undone, Couldn't undo). Past five files, as on the web, it shows five and
+ * counts the rest, and picking moves through them all; `showAll` lists every
+ * one. Nothing asks to approve: the edits are in place, and the next message
+ * keeps whatever was not undone.
  *
- * When active, press `a` to approve or keep all, `r` to reject all or `f` to
- * review individual files. Use ↑/↓ to move, `k` to keep and `d` to discard.
- * In a standalone prompt, Esc returns to the bulk options.
+ * When active, ↑/↓ pick a file and show its diff, `u` undoes the picked file
+ * and `U` undoes every file left, with two or more left to undo. A refused
+ * undo stays on its file, which can be tried again.
  *
- * In `SessionView`, press Ctrl+F to focus an offered review. Esc or Ctrl+C
- * returns to the draft from either view. A bulk decision returns to the
- * draft immediately. A single-file decision moves to the next undecided
- * file. Once the set is complete, focus returns to the draft.
+ * In `SessionView`, press Ctrl+F to give the list the keyboard. Esc or Ctrl+C
+ * returns to the draft, and so does undoing the last file.
  */
 export function FileReviewPrompt({
-  fileReviewSet,
-  capture = null,
+  fileReviewSets,
+  captures,
   onSubmit,
-  submittingDecisionKeys,
-  decisionErrors,
+  submittingDecisionKeys = NO_KEYS,
+  decisionErrors = NO_ERRORS,
   isActive = true,
-  perFileEscapeHint = "back to options",
-  finalizing = false,
+  escapeHint,
+  showAll = false,
 }: FileReviewPromptProps) {
   const theme = useInkTheme();
   const role = useRoles();
-  const [perFile, setPerFile] = useState(false);
-  // The per-file view owns the keyboard: Esc leaves it rather than stopping the turn.
-  const keysAvailable = useKeyClaimWithAvailability(perFile && isActive && !finalizing);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const keysAvailable = useKeyClaimWithAvailability(isActive);
+  const [pickedKey, setPickedKey] = useState<string>();
 
-  const files = fileReviewSet.files;
-  // Advance when the session confirms a decision. A failed submission
-  // leaves the same file selected for retry.
-  useEffect(() => {
-    setSelectedIndex((current) => nextUndecided(files, current));
-  }, [files]);
-
-  const total = files.length;
-  const setId = fileReviewSet.changeSetId;
-  const reviewability = changeSetReviewability(fileReviewSet);
-  const binaryOnly = reviewability === "binary-only";
-  const canBulkApprove = reviewability !== "blocked";
-
-  const decidedCount = useMemo(
-    () => files.filter((file) => file.state !== "undecided").length,
-    [files],
+  const changed: readonly ChangedFile[] = fileReviewSets.flatMap((set) =>
+    set.files.map((file) => ({
+      key: fileDecisionKey(set.changeSetId, file.fileChangeId),
+      set,
+      file,
+      state: shownState(set, file, submittingDecisionKeys, decisionErrors),
+    })),
   );
+  const left = changed.filter(canUndo);
+  const picked = changed.find(({ key }) => key === pickedKey) ?? left[0] ?? changed[0];
+  const canUndoAll = left.length >= 2 && !changed.some(({ state }) => state === "undoing");
+  const lineStats = changeSetLineStats({ files: changed.map(({ file }) => file) });
+  const refusal = changed
+    .filter(({ state }) => state === "refused")
+    .map(({ key, set }) => decisionErrors.get(key) ?? decisionErrors.get(set.changeSetId))[0];
 
-  // The set's aggregate +N −M, shown beside the header so the bar carries the
-  // magnitude of what is being decided, not just the file count (web parity).
-  const lineStats = useMemo(() => changeSetLineStats(fileReviewSet), [fileReviewSet]);
-
-  const labels = bulkLabels(total, decidedCount, binaryOnly);
-
-  // Busy while any decision for THIS set is in flight (whole-set key or any
-  // per-file key). Blocks input to avoid a double-submit mid-request.
-  const busy = useMemo(() => {
-    if (!submittingDecisionKeys) return false;
-    for (const key of submittingDecisionKeys) {
-      if (key === setId || key.startsWith(`${setId}:`)) return true;
-    }
-    return false;
-  }, [submittingDecisionKeys, setId]);
-
-  const errorText = useMemo(() => {
-    if (!decisionErrors) return null;
-    for (const [key, err] of decisionErrors) {
-      if (key === setId || key.startsWith(`${setId}:`)) {
-        return err.message;
-      }
-    }
-    return null;
-  }, [decisionErrors, setId]);
-
-  const submitBulk = (action: FileReviewAction) => {
-    onSubmit(setId, action, {
-      scope: "change_set",
-      expectedDigest: fileReviewSet.aggregateDigest,
-      acknowledgeUnreviewable: action === "keep" && binaryOnly,
-    });
+  const move = (step: number) => {
+    if (picked === undefined) return;
+    setPickedKey(changed[(changed.indexOf(picked) + step + changed.length) % changed.length]!.key);
   };
 
-  const submitFile = (file: FileReviewFile, action: FileReviewAction) => {
-    onSubmit(setId, action, {
+  const undoFile = ({ set, file }: ChangedFile) => {
+    onSubmit(set.changeSetId, "undo", {
       scope: "file",
       fileChangeId: file.fileChangeId,
       expectedDigest: file.digest,
-      acknowledgeUnreviewable: action === "keep" && fileReviewability(file).kind === "binary",
     });
   };
 
-  // Rebuilt each render (cheap; 2-3 options) so the `run` closures always bind
-  // the current set and `onSubmit` — a memo keyed on the labels would hold a
-  // stale submit closure when the set updates without changing its labels.
-  const bulkOptions: BulkOption[] = [];
-  if (canBulkApprove) {
-    bulkOptions.push({
-      label: labels.approve,
-      shortcut: "a",
-      role: "success",
-      run: () => submitBulk("keep"),
-    });
-  }
-  bulkOptions.push({
-    label: labels.reject,
-    shortcut: "r",
-    role: "danger",
-    run: () => submitBulk("undo"),
-  });
-  bulkOptions.push({
-    label: "Review files",
-    shortcut: "f",
-    role: "accent",
-    run: () => {
-      setSelectedIndex(nextUndecided(files, 0));
-      setPerFile(true);
-    },
-  });
+  const undoAll = () => {
+    for (const set of fileReviewSets) {
+      const ofSet = left.filter((entry) => entry.set === set);
+      if (ofSet.length > 0 && ofSet.length === set.files.length) {
+        onSubmit(set.changeSetId, "undo", { scope: "change_set", expectedDigest: set.aggregateDigest });
+      } else {
+        ofSet.forEach(undoFile);
+      }
+    }
+  };
 
   useInput(
     (input, key) => {
-      if (busy || !keysAvailable || key.ctrl || key.meta || key.super || key.hyper || key.eventType === "release") return;
-
-      if (perFile) {
-        if (key.escape) {
-          setPerFile(false);
-          return;
-        }
-        if (key.upArrow) {
-          setSelectedIndex((i) => (i > 0 ? i - 1 : total - 1));
-          return;
-        }
-        if (key.downArrow) {
-          setSelectedIndex((i) => (i < total - 1 ? i + 1 : 0));
-          return;
-        }
-        const file = files[selectedIndex];
-        if (file?.state !== "undecided") return;
-        if (input === "k") {
-          // Keep is refused for a file with no reviewable/keepable bytes.
-          if (fileReviewability(file).kind !== "unavailable") {
-            submitFile(file, "keep");
-          }
-        } else if (input === "d") {
-          submitFile(file, "undo");
-        }
-        return;
+      if (!keysAvailable || key.ctrl || key.meta || key.super || key.hyper || key.eventType === "release") return;
+      if (key.upArrow) move(-1);
+      else if (key.downArrow) move(1);
+      else if (input === "U" || (input === "u" && key.shift)) {
+        if (canUndoAll) undoAll();
+      } else if (input === "u" && picked !== undefined && canUndo(picked)) {
+        setPickedKey(picked.key);
+        undoFile(picked);
       }
-
-      // Bulk mode.
-      const match = bulkOptions.find((o) => o.shortcut === input.toLowerCase());
-      if (match) match.run();
     },
-    { isActive: isActive && !busy && !finalizing },
+    { isActive },
   );
+
+  const [start, end] = visibleWindow(isActive && picked !== undefined ? changed.indexOf(picked) : 0, changed.length, showAll ? changed.length : VISIBLE_FILES);
+  const hidden = changed.length - (end - start);
+  const hints = [
+    ...(changed.length > 1 ? ["↑/↓ pick"] : []),
+    ...(picked !== undefined && canUndo(picked) ? ["[u] undo"] : []),
+    ...(canUndoAll ? ["[U] undo all"] : []),
+    ...(escapeHint === undefined ? [] : [`[esc] ${escapeHint}`]),
+  ];
+  const pickedChange =
+    picked && captures?.get(picked.set.changeSetId)?.changes.find((change) => change.id === picked.file.fileChangeId);
 
   return (
     <Box
@@ -274,7 +198,7 @@ export function FileReviewPrompt({
     >
       <Box gap={1}>
         <Text {...role.accent} bold>
-          ✎ {total} file{total === 1 ? "" : "s"} awaiting review
+          ✎ {filesChangedWords(changed.length)}
         </Text>
         <FileLineStats
           linesAdded={lineStats.linesAdded}
@@ -282,128 +206,39 @@ export function FileReviewPrompt({
         />
       </Box>
 
-      {finalizing ? (
-        <Box flexDirection="column" paddingLeft={2}>
-          {files.map((file) => (
-            <Text key={file.fileChangeId}>{fileDisplayPath(file)}</Text>
-          ))}
-        </Box>
-      ) : !isActive ? null : perFile ? (
-        <PerFileList
-          files={files}
-          capture={capture}
-          selectedIndex={selectedIndex}
-          interactive={!busy}
-          escapeHint={perFileEscapeHint}
-        />
-      ) : (
-        <Box gap={2} marginTop={1} paddingLeft={2}>
-          {bulkOptions.map((opt) => (
-            <Text key={opt.shortcut} {...role[opt.role]}>
-              [{opt.shortcut}] {opt.label}
-            </Text>
-          ))}
-        </Box>
-      )}
-
-      {busy && (
-        <Box paddingLeft={2} marginTop={1}>
-          <Text dimColor>Submitting...</Text>
-        </Box>
-      )}
-
-      {errorText && (
-        <Box paddingLeft={2} marginTop={1}>
-          <Text {...role.danger}>Decision failed: {errorText}</Text>
-        </Box>
-      )}
-    </Box>
-  );
-}
-
-interface PerFileListProps {
-  readonly files: readonly FileReviewFile[];
-  readonly capture: FileChangeSet | null;
-  readonly selectedIndex: number;
-  readonly interactive: boolean;
-  readonly escapeHint: string;
-}
-
-/** A file's decided state, as the per-file list reads it; `null` while undecided. */
-const DECIDED_LABEL: Readonly<Record<FileReviewFile["state"], string | null>> = {
-  undecided: null,
-  kept: "kept",
-  undoing: "discarded",
-  undone: "discarded",
-  undo_failed: "undo failed",
-};
-
-/**
- * The per-file review list: kind letter, path, verdict/keepability, and a hint,
- * followed by a master-detail diff pane for the selected file. The list itself
- * stays stable as the selection moves (the diff renders in a fixed pane below,
- * not inline between rows), so navigating never reflows the rows above.
- */
-function PerFileList({
-  files,
-  capture,
-  selectedIndex,
-  interactive,
-  escapeHint,
-}: PerFileListProps) {
-  const role = useRoles();
-  const selectedFile = files[selectedIndex];
-  const selectedChange = selectedFile
-    ? capture?.changes.find((change) => change.id === selectedFile.fileChangeId)
-    : undefined;
-  return (
-    <Box flexDirection="column" marginTop={1} paddingLeft={2}>
-      {files.map((file, idx) => {
-        const selected = idx === selectedIndex;
-        const note = blockReasonNote(file);
-        const decided = DECIDED_LABEL[file.state];
-        return (
-          <Box key={file.fileChangeId} gap={1}>
-            <Text {...(selected ? role.accent : {})}>
-              {selected ? "▸" : " "}
-            </Text>
-            <Text dimColor>{kindLetter(fileChangeKindOf(file.change))}</Text>
-            <Text
-              {...(selected ? role.accent : {})}
-              bold={selected}
-              wrap="truncate-end"
-            >
-              {fileDisplayPath(file)}
-            </Text>
-            <FileLineStats
-              linesAdded={file.linesAdded}
-              linesRemoved={file.linesRemoved}
-            />
-            {decided && <Text dimColor>({decided})</Text>}
-            {!decided && note && <Text {...role.warning}>— {note}</Text>}
-          </Box>
-        );
-      })}
-      <Box marginTop={1}>
-        <Text dimColor>
-          {interactive
-            ? `↑/↓ move · ${selectedFile?.state === "undecided" ? "[k] keep · [d] discard · " : ""}[esc] ${escapeHint}`
-            : "read-only"}
-        </Text>
+      <Box flexDirection="column" paddingLeft={2}>
+        {changed.slice(start, end).map((entry) => (
+          <ChangedFileRow
+            key={entry.key}
+            file={entry.file}
+            state={entry.state}
+            picked={isActive ? entry === picked : undefined}
+          />
+        ))}
+        {hidden > 0 && <Text dimColor>… and {hidden} more</Text>}
       </Box>
 
-      {/* Master-detail: the selected file's diff renders here (keyed by id so it
-          remounts — and lazily re-resolves any offloaded body — as the selection
-          moves), below the list so the controls above never shift. Without the
-          run's captured bytes there is no diff to show. */}
-      {selectedChange ? (
-        <FileDiffBody key={selectedChange.id} change={selectedChange} />
-      ) : (
-        selectedFile && (
-          <Box marginTop={1}>
-            <Text dimColor>No diff available.</Text>
-          </Box>
-        )
+      {refusal && (
+        <Box paddingLeft={2} marginTop={1}>
+          <Text {...role.danger}>
+            {CHANGE_WORDS.undoFailed}: {refusal.message}
+          </Text>
+        </Box>
+      )}
+
+      {isActive && (
+        <Box flexDirection="column" paddingLeft={2} marginTop={1}>
+          <Text dimColor>{hints.join(" · ")}</Text>
+          {pickedChange ? (
+            <FileDiffBody key={picked.key} change={pickedChange} />
+          ) : (
+            picked && (
+              <Box marginTop={1}>
+                <Text dimColor>No diff available.</Text>
+              </Box>
+            )
+          )}
+        </Box>
       )}
     </Box>
   );
