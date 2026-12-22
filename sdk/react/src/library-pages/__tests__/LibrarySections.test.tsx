@@ -33,6 +33,7 @@ import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresou
 import { NetworkingType } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/spec_pb";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 type Props = Record<string, unknown>;
 
@@ -240,7 +241,7 @@ vi.mock("../../file/LibraryFilePreview.js", () => ({
     return <div>preview</div>;
   },
 }));
-vi.mock("../../file/fileColumns.js", () => ({ createFileColumns: () => [] }));
+vi.mock("../../file/fileColumns.js", () => ({ createFileColumns: () => [{ id: "name", cell: () => "tools.zip" }] }));
 vi.mock("../../file/fileListFn.js", () => ({ createFileListFn: () => async () => ({ entries: [] }) }));
 vi.mock("@stigmer/react-core", async () => {
   const kind = {
@@ -339,7 +340,35 @@ describe.each([
 
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
 
+    expect(screen.getByRole("link", { name: "Triage" }).getAttribute("href")).toBe(`/library/${kind}/shared-team/triage`);
     expect(opened).toEqual([{ kind, org: "org_shared", slug: "triage" }]);
+  });
+
+  it("opens the name through the list on click and Enter, leaving modified clicks to the host link", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.fn();
+    render(
+      <Section
+        onOpen={onOpen}
+        renderLink={({ href, children }) => (
+          <a href={`#${href}`} onClick={(e) => { if (!e.defaultPrevented) navigate(href); }}>
+            {children}
+          </a>
+        )}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Triage" });
+    expect(link.getAttribute("href")).toBe(`#/library/${kind}/shared-team/triage`);
+    await user.click(link);
+    await user.keyboard("{Enter}");
+    const resource = { kind, org: "org_shared", slug: "triage" };
+    expect(opened).toEqual([resource, resource]);
+    expect(navigate).not.toHaveBeenCalled();
+
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      expect(fireEvent.click(link, init)).toBe(true);
+    }
+    expect(opened).toHaveLength(2);
   });
 
   it("CON-01 offers the row's Delete only on the server's yes for that row, and Copy slug always", () => {
@@ -517,6 +546,7 @@ describe("LibraryAgentsSection: who may create agents", () => {
       />,
     );
 
+    expect(screen.getByRole("link", { name: "Triage" }).hasAttribute("data-host-link")).toBe(true);
     expect(screen.getByRole("link", { name: "New agent" }).hasAttribute("data-host-link")).toBe(true);
   });
 });
@@ -735,9 +765,19 @@ describe("LibraryRoutinesSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
 
+    expect(screen.getAllByRole("link", { name: "daily-report" })[0]!.getAttribute("href")).toBe("/library/routines/shared-team/nightly");
     expect(opened).toEqual([{ kind: "routines", org: "org_shared", slug: "nightly" }]);
     expect((workbench().getItemId as (item: unknown) => string)(page.row)).toBe("rtn_1");
     expect(screen.getAllByRole("link", { name: "New routine" })[0]!.getAttribute("href")).toBe("/library/routines/new");
+  });
+
+  it("opens the routine overlay when its name link is clicked", () => {
+    page.row = { metadata: { id: "rtn_1", org: "org_shared", slug: "nightly" } };
+    render(<LibraryRoutinesSection onOpen={onOpen} />);
+
+    const link = within(screen.getByTestId("row")).getByRole("link", { name: "daily-report" });
+    expect(fireEvent.click(link)).toBe(false);
+    expect(opened).toEqual([{ kind: "routines", org: "org_shared", slug: "nightly" }]);
   });
 });
 
@@ -765,8 +805,26 @@ describe("LibraryEnvironmentsSection", () => {
 
     expect(workbench().org).toBe("org_acme");
     fireEvent.click(screen.getByRole("button", { name: "open row" }));
+    expect(screen.getByRole("link", { name: "python" }).getAttribute("href")).toBe("/library/environments/shared-team/python");
     expect(opened).toEqual([{ kind: "environments", org: "org_shared", slug: "python" }]);
   });
+
+  it("opens the environment overlay when its name link is clicked", () => {
+    render(<LibraryEnvironmentsSection onOpen={onOpen} />);
+
+    const link = within(screen.getByTestId("row")).getByRole("link", { name: "python" });
+    expect(fireEvent.click(link)).toBe(false);
+    expect(opened).toEqual([{ kind: "environments", org: "org_shared", slug: "python" }]);
+  });
+
+  it.each([{ org: "org_shared", slug: "" }, { org: "", slug: "python" }])(
+    "leaves the name as text when the address is incomplete (%j)",
+    (metadata) => {
+      page.row = { metadata: { ...metadata, id: "env_1", name: "Python" } };
+      render(<LibraryEnvironmentsSection onOpen={onOpen} />);
+      expect(screen.getByText("Python").closest("a")).toBeNull();
+    },
+  );
 
   it("offers New environment and Apply YAML to someone the server lets create one", () => {
     render(<LibraryEnvironmentsSection onOpen={onOpen} />);
@@ -834,7 +892,7 @@ describe("LibraryFilesSection", () => {
     page.row = file;
     render(<LibraryFilesSection onOpen={onOpen} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "open row" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "tools.zip" })[0]!);
     const preview = page.props.get("LibraryFilePreview")!;
     expect(preview.file).toBe(file);
 
@@ -850,6 +908,10 @@ describe("LibraryFilesSection", () => {
     expect(screen.getByText("preview")).toBeTruthy();
     act(() => (preview.onClose as () => void)());
     expect(screen.queryByText("preview")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "open row" }));
+    expect(screen.getByText("preview")).toBeTruthy();
+    expect(page.props.get("LibraryFilePreview")?.file).toBe(file);
   });
 });
 

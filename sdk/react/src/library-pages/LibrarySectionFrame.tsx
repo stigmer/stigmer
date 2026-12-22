@@ -8,6 +8,8 @@
 // through search shows in a table. Each section is then its own kind's words
 // and acts, not a copy of this.
 
+import { anchorLink, type RenderLink } from "../button/LinkButton.js";
+import { isPlainClick, type LibraryResourceRef } from "./navigation.js";
 import { useCallback, useReducer, type ReactNode } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
@@ -45,12 +47,49 @@ export function LibrarySectionFrame({ title, description, actions, children }: L
   );
 }
 
+/** Open in place like the rest of the row, keeping the host's link for a new tab. */
+export function libraryNameLink(
+  { kind, org, slug }: LibraryResourceRef,
+  children: ReactNode,
+  open: () => void,
+  renderLink: RenderLink = anchorLink,
+) {
+  if (!org || !slug) return children;
+  // Capture before the host router handles the link. The console's overlay
+  // keeps the list mounted so Back restores the search and scroll position.
+  return (
+    <span
+      onClickCapture={(e) => {
+        if (e.defaultPrevented || !isPlainClick(e)) return;
+        e.preventDefault();
+        open();
+      }}
+    >
+      {renderLink({
+        href: `/library/${kind}/${encodeURIComponent(org)}/${encodeURIComponent(slug)}`,
+        className: "stg:hover:underline stg:focus-visible:underline",
+        children,
+      })}
+    </span>
+  );
+}
+
+/** Both the table and ColumnsAsRow read the name from this cell. */
+export function withNameControl<T>(
+  columns: WorkbenchColumnDef<T>[],
+  control: (item: T, name: ReactNode) => ReactNode,
+): WorkbenchColumnDef<T>[] {
+  return columns.map((column) => column.id === "name"
+    ? { ...column, cell: (item: T) => control(item, column.cell(item)) }
+    : column);
+}
+
 /** Props for {@link LibraryRow}. */
 export interface LibraryRowProps {
   /** The kind's icon, drawn in a 32px square before the name. */
   readonly icon: ReactNode;
   /** What the thing is called. */
-  readonly name: string;
+  readonly name: ReactNode;
   /** Tags beside the name: who can see it when that is not the whole organization, its network. */
   readonly tags?: readonly string[];
   /** One line on what it is. */

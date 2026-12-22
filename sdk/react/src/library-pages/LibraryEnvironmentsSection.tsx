@@ -22,7 +22,7 @@ import { createEnvironmentListFn } from "../environment/environmentListFn.js";
 import { useCanCreateEnvironment } from "../environment/useCanCreateEnvironment.js";
 import { useActiveOrgId } from "../organization/OrgProvider.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
-import { LibraryRow, LibraryRowActions, LibrarySectionFrame, copyReference, useRefetchToken, visibilityTag } from "./LibrarySectionFrame.js";
+import { libraryNameLink, LibraryRow, LibraryRowActions, LibrarySectionFrame, copyReference, useRefetchToken, visibilityTag } from "./LibrarySectionFrame.js";
 
 /** What an Environment's sandbox may reach, as its row's tag: the form's own words. */
 function networkTag(environment: Environment): string {
@@ -103,7 +103,12 @@ export function LibraryEnvironmentsSection({
         renderRow={(item) => (
           <LibraryRow
             icon={<Box />}
-            name={item.metadata?.name || item.metadata?.slug || ""}
+            name={libraryNameLink(
+              { kind: "environments", org: slugForOrg(item.metadata?.org ?? ""), slug: item.metadata?.slug ?? "" },
+              item.metadata?.name || item.metadata?.slug || "",
+              () => open(item),
+              renderLink,
+            )}
             tags={[networkTag(item), ...visibilityTag(item.metadata?.visibility)]}
             description={item.spec?.description || describePackagesShort(item)}
           />

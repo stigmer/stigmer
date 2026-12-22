@@ -19,7 +19,7 @@ import { createFileListFn } from "../file/fileListFn.js";
 import { useCanCreateFile } from "../file/useCanCreateFile.js";
 import { useActiveOrgId } from "../organization/OrgProvider.js";
 import type { LibrarySectionNavigation } from "./navigation.js";
-import { ColumnsAsRow, LibrarySectionFrame, useRefetchToken } from "./LibrarySectionFrame.js";
+import { withNameControl, ColumnsAsRow, LibrarySectionFrame, useRefetchToken } from "./LibrarySectionFrame.js";
 
 /** Props for {@link LibraryFilesSection}. */
 export type LibraryFilesSectionProps = Pick<LibrarySectionNavigation, "onOpen">;
@@ -44,7 +44,11 @@ export function LibraryFilesSection({ onOpen }: LibraryFilesSectionProps) {
   const [refetchToken, refreshList] = useRefetchToken();
 
   const listFn = useMemo(() => createFileListFn(stigmer), [stigmer]);
-  const columns = useMemo(() => createFileColumns(), []);
+  const columns = useMemo(() => withNameControl(createFileColumns(), (item, name) => (
+    <button type="button" className="stg:max-w-full stg:truncate stg:text-left stg:hover:underline" onClick={() => setPreview(item)}>
+      {name}
+    </button>
+  )), []);
 
   return (
     <LibrarySectionFrame
