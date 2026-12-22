@@ -59,7 +59,7 @@ const LINK =
  * ```tsx
  * function Page({ org, go }: { org: string; go: (href: string) => void }) {
  *   const slugForOrg = useOrgSlugForId();
- *   const agentHref = ({ org: owner, slug }: ResourceRef) => `/library/agents/${slugForOrg(owner)}/${slug}`;
+ *   const agentHref = ({ org: owner, slug }: { org: string; slug: string }) => `/library/agents/${slugForOrg(owner)}/${slug}`;
  *   return (
  *     <NewAgentPage
  *       org={org}
