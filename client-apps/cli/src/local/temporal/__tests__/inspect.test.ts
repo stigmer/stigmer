@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { isLikelyTemporal, processCommandLine } from "../inspect.js";
+import { isLikelyTemporal, isOwnTemporal, processCommandLine } from "../inspect.js";
 
 function procFixture(entries: Record<number, string[] | "">): string {
   const root = mkdtempSync(join(tmpdir(), "stigmer-proc-"));
@@ -79,5 +79,26 @@ describe("isLikelyTemporal", () => {
   it("is false, not an exception, when no reader can answer", () => {
     process.env.PATH = "";
     expect(isLikelyTemporal(process.pid, "/x/temporal", { procRoot: null })).toBe(false);
+  });
+});
+
+describe("isOwnTemporal", () => {
+  const db = "/home/u/.stigmer/temporal-data/temporal.db";
+  const bin = "/home/u/.stigmer/bin/temporal";
+
+  it.each([
+    ["Stigmer's server", [bin, "server", "start-dev", "--db-filename", db, "--ui-port", "8233"], true],
+    ["the database as the last argument", [bin, "server", "start-dev", "--db-filename", db], true],
+    ["Stigmer's binary with no database file", [bin, "server", "start-dev"], false],
+    ["Stigmer's binary on another database", [bin, "server", "start-dev", "--db-filename", `${db}.mine`], false],
+  ])("%s: %s", (_name, argv, own) => {
+    const root = procFixture({ 7: argv });
+    process.env.PATH = "";
+    expect(isOwnTemporal(7, db, { procRoot: root })).toBe(own);
+  });
+
+  it("is false when no reader can answer", () => {
+    process.env.PATH = "";
+    expect(isOwnTemporal(process.pid, db, { procRoot: null })).toBe(false);
   });
 });

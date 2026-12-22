@@ -55,6 +55,17 @@ export function isLikelyTemporal(pid: number, binPath: string, options: ProcessI
   return cmd.includes(binPath) || lower.includes("server");
 }
 
+/**
+ * Whether `pid` is a dev server that `stigmer up` started on the database
+ * `dbFile`: `--db-filename` with that path is on its command line. The program
+ * alone does not tell, since anyone can run Stigmer's `temporal` binary for a
+ * project of their own. An unreadable command line counts as not ours.
+ */
+export function isOwnTemporal(pid: number, dbFile: string, options: ProcessInspectOptions = {}): boolean {
+  const cmd = processCommandLine(pid, options);
+  return cmd !== null && `${cmd} `.includes(` --db-filename ${dbFile} `);
+}
+
 // /proc/<pid>/cmdline is argv joined by NUL bytes (with a trailing NUL). An
 // empty file means a zombie or a kernel thread — nothing we can name, so null
 // lets the caller fall through to `ps`.

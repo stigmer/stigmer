@@ -108,6 +108,17 @@ export function processCommand(pid: number): string | null {
   return command === "" ? null : command;
 }
 
+/** Say that `port` is taken, naming its holder as far as it is known. */
+export function heldPortMessage(port: number, holder: number | null, command: string | null): string {
+  const named = holder === null ? "" : ` by pid ${holder}${command === null ? "" : ` (${shorten(command)})`}`;
+  return `port ${port} is already in use${named}`;
+}
+
+/** A command line cut to a length that fits in a message. */
+export function shorten(command: string): string {
+  return command.length > 120 ? `${command.slice(0, 119)}…` : command;
+}
+
 /** Where the kernel publishes process metadata on Linux; null where it does not. */
 const DEFAULT_PROC_ROOT: string | null = process.platform === "linux" ? "/proc" : null;
 
