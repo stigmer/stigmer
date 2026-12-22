@@ -91,6 +91,7 @@ const evalRun = await stigmer.evalrun.get("evr_01j5q3k7m8r2s4tnz2hfp0q0c3");
 import (
 	stigmer "go.stigmer.ai/sdk"
 	evalrunv1 "go.stigmer.ai/sdk/proto/ai/stigmer/agentic/evalrun/v1"
+	"google.golang.org/protobuf/proto"
 )
 ```
 ```go
@@ -322,7 +323,7 @@ evalRun, err := client.EvalRun.Create(ctx, &stigmer.EvalRunInput{
   Targets:          []*stigmer.EvalRunTargetInput{},
   Runs:             0,
   Ablation:         evalrunv1.EvalRunAblation_eval_run_ablation_with_without,
-  Threshold:        0, // zero is unset: not sent, so the server's default applies
+  Threshold:        proto.Float64(0),
   CaseGlob:         "...",
   CaseTags:         []string{},
   JudgeModel:       "...",

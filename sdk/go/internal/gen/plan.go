@@ -98,24 +98,21 @@ type PlanInput struct {
 
 // PlanTermsInput is the SDK input type for PlanTerms.
 type PlanTermsInput struct {
-	// MonthlyMinimumMicros is not sent when zero: this input cannot tell a
-	// zero you set from none, so zero means unset. The plan's monthly fee:
-	// what a subscription plan bills per month, in micro-USD.
-	MonthlyMinimumMicros int64
-	// PerExtraOrgMicros is not sent when zero: this input cannot tell a zero
-	// you set from none, so zero means unset. What a subscription plan bills
-	// per month for each child organization beyond the ones its entitlements
-	// include, in micro-USD.
-	PerExtraOrgMicros int64
-	// AnnualPriceMicros is not sent when zero: this input cannot tell a zero
-	// you set from none, so zero means unset. What a license plan invoices for
-	// a one-year term, in micro-USD.
-	AnnualPriceMicros int64
-	// PerAgentHourMicros is not sent when zero: this input cannot tell a zero
-	// you set from none, so zero means unset. What a subscription plan bills
-	// for each working agent hour past its entitlements' included_agent_hours,
-	// in micro-USD.
-	PerAgentHourMicros int64
+	// A nil MonthlyMinimumMicros leaves the field unset, and a zero is sent.
+	// The plan's monthly fee: what a subscription plan bills per month, in
+	// micro-USD.
+	MonthlyMinimumMicros *int64
+	// A nil PerExtraOrgMicros leaves the field unset, and a zero is sent. What
+	// a subscription plan bills per month for each child organization beyond
+	// the ones its entitlements include, in micro-USD.
+	PerExtraOrgMicros *int64
+	// A nil AnnualPriceMicros leaves the field unset, and a zero is sent. What
+	// a license plan invoices for a one-year term, in micro-USD.
+	AnnualPriceMicros *int64
+	// A nil PerAgentHourMicros leaves the field unset, and a zero is sent.
+	// What a subscription plan bills for each working agent hour past its
+	// entitlements' included_agent_hours, in micro-USD.
+	PerAgentHourMicros *int64
 }
 
 func (i *PlanInput) toProto() (*planv1.Plan, error) {
@@ -153,22 +150,10 @@ func (i *PlanInput) toProto() (*planv1.Plan, error) {
 
 func (i *PlanTermsInput) toProto() (*planv1.PlanTerms, error) {
 	p := &planv1.PlanTerms{}
-	if i.MonthlyMinimumMicros != 0 {
-		v := i.MonthlyMinimumMicros
-		p.MonthlyMinimumMicros = &v
-	}
-	if i.PerExtraOrgMicros != 0 {
-		v := i.PerExtraOrgMicros
-		p.PerExtraOrgMicros = &v
-	}
-	if i.AnnualPriceMicros != 0 {
-		v := i.AnnualPriceMicros
-		p.AnnualPriceMicros = &v
-	}
-	if i.PerAgentHourMicros != 0 {
-		v := i.PerAgentHourMicros
-		p.PerAgentHourMicros = &v
-	}
+	p.MonthlyMinimumMicros = i.MonthlyMinimumMicros
+	p.PerExtraOrgMicros = i.PerExtraOrgMicros
+	p.AnnualPriceMicros = i.AnnualPriceMicros
+	p.PerAgentHourMicros = i.PerAgentHourMicros
 	return p, nil
 }
 
@@ -200,9 +185,9 @@ func planTermsInputFromProto(p *planv1.PlanTerms) *PlanTermsInput {
 		return nil
 	}
 	input := &PlanTermsInput{}
-	input.MonthlyMinimumMicros = p.GetMonthlyMinimumMicros()
-	input.PerExtraOrgMicros = p.GetPerExtraOrgMicros()
-	input.AnnualPriceMicros = p.GetAnnualPriceMicros()
-	input.PerAgentHourMicros = p.GetPerAgentHourMicros()
+	input.MonthlyMinimumMicros = p.MonthlyMinimumMicros
+	input.PerExtraOrgMicros = p.PerExtraOrgMicros
+	input.AnnualPriceMicros = p.AnnualPriceMicros
+	input.PerAgentHourMicros = p.PerAgentHourMicros
 	return input
 }

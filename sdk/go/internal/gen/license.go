@@ -113,32 +113,29 @@ type EntitlementsInput struct {
 
 // EntitlementLimitsInput is the SDK input type for EntitlementLimits.
 type EntitlementLimitsInput struct {
-	// MaxOrgs is not sent when zero: this input cannot tell a zero you set
-	// from none, so zero means unset. The most organizations the customer may
-	// hold at once.
-	MaxOrgs int32
-	// MaxUsers is not sent when zero: this input cannot tell a zero you set
-	// from none, so zero means unset. The most identity accounts the customer
-	// may hold at once.
-	MaxUsers int32
-	// IncludedChildOrgs is not sent when zero: this input cannot tell a zero
-	// you set from none, so zero means unset. The child organizations a
-	// subscription includes before the per-organization fee applies.
-	IncludedChildOrgs int32
-	// MaxActiveSessionSandboxes is not sent when zero: this input cannot tell
-	// a zero you set from none, so zero means unset. The most session
-	// sandboxes an organization may hold provisioning or running at once.
-	MaxActiveSessionSandboxes int32
-	// ArchivedWorkspaceRetentionDays is not sent when zero: this input cannot
-	// tell a zero you set from none, so zero means unset. How many days an
-	// archived session workspace is kept before it is deleted, its files and
-	// snapshot included.
-	ArchivedWorkspaceRetentionDays int32
-	// IncludedAgentHours is not sent when zero: this input cannot tell a zero
-	// you set from none, so zero means unset. The working agent hours an
-	// organization may use each month before its plan's hourly price applies
-	// or, on a plan with none, before new work pauses until the next month.
-	IncludedAgentHours int32
+	// A nil MaxOrgs leaves the field unset, and a zero is sent. The most
+	// organizations the customer may hold at once.
+	MaxOrgs *int32
+	// A nil MaxUsers leaves the field unset, and a zero is sent. The most
+	// identity accounts the customer may hold at once.
+	MaxUsers *int32
+	// A nil IncludedChildOrgs leaves the field unset, and a zero is sent. The
+	// child organizations a subscription includes before the per-organization
+	// fee applies.
+	IncludedChildOrgs *int32
+	// A nil MaxActiveSessionSandboxes leaves the field unset, and a zero is
+	// sent. The most session sandboxes an organization may hold provisioning
+	// or running at once.
+	MaxActiveSessionSandboxes *int32
+	// A nil ArchivedWorkspaceRetentionDays leaves the field unset, and a zero
+	// is sent. How many days an archived session workspace is kept before it
+	// is deleted, its files and snapshot included.
+	ArchivedWorkspaceRetentionDays *int32
+	// A nil IncludedAgentHours leaves the field unset, and a zero is sent. The
+	// working agent hours an organization may use each month before its plan's
+	// hourly price applies or, on a plan with none, before new work pauses
+	// until the next month.
+	IncludedAgentHours *int32
 }
 
 func (i *LicenseInput) toProto() (*licensev1.License, error) {
@@ -213,30 +210,12 @@ func (i *EntitlementsInput) toProto() (*platformv1.Entitlements, error) {
 
 func (i *EntitlementLimitsInput) toProto() (*platformv1.EntitlementLimits, error) {
 	p := &platformv1.EntitlementLimits{}
-	if i.MaxOrgs != 0 {
-		v := i.MaxOrgs
-		p.MaxOrgs = &v
-	}
-	if i.MaxUsers != 0 {
-		v := i.MaxUsers
-		p.MaxUsers = &v
-	}
-	if i.IncludedChildOrgs != 0 {
-		v := i.IncludedChildOrgs
-		p.IncludedChildOrgs = &v
-	}
-	if i.MaxActiveSessionSandboxes != 0 {
-		v := i.MaxActiveSessionSandboxes
-		p.MaxActiveSessionSandboxes = &v
-	}
-	if i.ArchivedWorkspaceRetentionDays != 0 {
-		v := i.ArchivedWorkspaceRetentionDays
-		p.ArchivedWorkspaceRetentionDays = &v
-	}
-	if i.IncludedAgentHours != 0 {
-		v := i.IncludedAgentHours
-		p.IncludedAgentHours = &v
-	}
+	p.MaxOrgs = i.MaxOrgs
+	p.MaxUsers = i.MaxUsers
+	p.IncludedChildOrgs = i.IncludedChildOrgs
+	p.MaxActiveSessionSandboxes = i.MaxActiveSessionSandboxes
+	p.ArchivedWorkspaceRetentionDays = i.ArchivedWorkspaceRetentionDays
+	p.IncludedAgentHours = i.IncludedAgentHours
 	return p, nil
 }
 
@@ -297,11 +276,11 @@ func entitlementLimitsInputFromProto(p *platformv1.EntitlementLimits) *Entitleme
 		return nil
 	}
 	input := &EntitlementLimitsInput{}
-	input.MaxOrgs = p.GetMaxOrgs()
-	input.MaxUsers = p.GetMaxUsers()
-	input.IncludedChildOrgs = p.GetIncludedChildOrgs()
-	input.MaxActiveSessionSandboxes = p.GetMaxActiveSessionSandboxes()
-	input.ArchivedWorkspaceRetentionDays = p.GetArchivedWorkspaceRetentionDays()
-	input.IncludedAgentHours = p.GetIncludedAgentHours()
+	input.MaxOrgs = p.MaxOrgs
+	input.MaxUsers = p.MaxUsers
+	input.IncludedChildOrgs = p.IncludedChildOrgs
+	input.MaxActiveSessionSandboxes = p.MaxActiveSessionSandboxes
+	input.ArchivedWorkspaceRetentionDays = p.ArchivedWorkspaceRetentionDays
+	input.IncludedAgentHours = p.IncludedAgentHours
 	return input
 }

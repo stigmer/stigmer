@@ -140,10 +140,10 @@ type EvalRunInput struct {
 	Targets          []*EvalRunTargetInput
 	Runs             int32
 	Ablation         evalrunv1.EvalRunAblation
-	// Threshold is not sent when zero: this input cannot tell a zero you set
-	// from none, so zero means unset. The score a case needs to pass, from 0
-	// to 1, or 1 when unset: every scored check passes on every try.
-	Threshold        float64
+	// A nil Threshold leaves the field unset, and a zero is sent. The score a
+	// case needs to pass, from 0 to 1, or 1 when unset: every scored check
+	// passes on every try.
+	Threshold        *float64
 	CaseGlob         string
 	CaseTags         []string
 	JudgeModel       string
@@ -212,10 +212,7 @@ func (i *EvalRunInput) toProto() (*evalrunv1.EvalRun, error) {
 	}
 	resource.Spec.Runs = i.Runs
 	resource.Spec.Ablation = i.Ablation
-	if i.Threshold != 0 {
-		v := i.Threshold
-		resource.Spec.Threshold = &v
-	}
+	resource.Spec.Threshold = i.Threshold
 	resource.Spec.CaseGlob = i.CaseGlob
 	resource.Spec.CaseTags = i.CaseTags
 	resource.Spec.JudgeModel = i.JudgeModel
@@ -295,7 +292,7 @@ func EvalRunInputFromProto(p *evalrunv1.EvalRun) *EvalRunInput {
 		input.AllowRealServers = s.GetAllowRealServers()
 		input.AgentId = s.GetAgentId()
 		input.PluginId = s.GetPluginId()
-		input.Threshold = s.GetThreshold()
+		input.Threshold = s.Threshold
 	}
 	return input
 }

@@ -29,6 +29,7 @@ import {
   firstMemberWinsOrder,
   isSyntheticOneof,
   isUpdateInputType,
+  isGoPresencePointer,
   isValuedOneofScalar,
   protoTypeToGoImportPath,
   protoTypeToPackageAlias,
@@ -693,16 +694,17 @@ const FIELD_COMMENT_WIDTH = 72;
 
 /**
  * The doc comment over an input field with explicit presence (a proto3
- * `optional` scalar), empty for any other field. The input holds a plain
- * value, so a zero the caller set cannot be told from none: zero is never
- * sent, and the server reads the field as unset, which can differ from
- * zero (an unset threshold is 1, the strictest). The comment says so, then
- * the field's first sentence, which names what unset means.
+ * `optional` scalar), empty for any other field. Unset can differ from zero
+ * (an unset threshold is 1, the strictest), so the comment says how the
+ * input tells them apart, then the field's first sentence, which names what
+ * unset means. A string is a plain value, whose zero is never sent.
  */
 function presenceComment(f: FieldSchema): string {
   if (!hasExplicitPresence(f)) return "";
   const words = [
-    `${f.name} is not sent when zero: this input cannot tell a zero you set from none, so zero means unset.`,
+    isGoPresencePointer(f)
+      ? `A nil ${f.name} leaves the field unset, and a zero is sent.`
+      : `${f.name} is not sent when zero: this input cannot tell a zero you set from none, so zero means unset.`,
     firstSentence(f.description),
   ]
     .join(" ")
@@ -730,14 +732,14 @@ function firstSentence(description: string): string {
 }
 
 /**
- * The input's Go type for a field. A boolean or numeric oneof member is a
- * pointer, so nil is unset and a zero the caller set is sent
- * (isValuedOneofScalar); every other scalar is a plain value whose zero
- * reads as unset.
+ * The input's Go type for a field. A boolean or number that is `optional`
+ * (isGoPresencePointer) or a oneof member (isValuedOneofScalar) is a pointer,
+ * so nil is unset and a zero the caller set is sent; every other scalar is a
+ * plain value whose zero reads as unset.
  */
 function goTypeForField(f: FieldSchema): string {
   const t = goTypeForTypeSpec(f.type);
-  return isValuedOneofScalar(f) ? "*" + t : t;
+  return isGoPresencePointer(f) || isValuedOneofScalar(f) ? "*" + t : t;
 }
 
 export function goTypeForTypeSpec(ts: TypeSpec): string {
@@ -841,8 +843,10 @@ function emitToProtoField(buf: string[], f: FieldSchema, alias: string, typeMap:
   const refKind = f.referenceKind ?? 0;
   const oneofGroup = f.oneofGroup ?? "";
 
-  if (hasExplicitPresence(f)) {
-    // A proto3 `optional` scalar: the input's field is a plain value whose
+  if (isGoPresencePointer(f)) {
+    buf.push(`\tresource.Spec.${protoField} = i.${f.name}\n`);
+  } else if (hasExplicitPresence(f)) {
+    // A proto3 `optional` string: the input's field is a plain value whose
     // zero reads as unset, the convention the nested toProto follows.
     buf.push(`\tif i.${f.name} != ${goZeroValueForTypeSpec(t)} {\n`);
     buf.push(`\t\tv := i.${f.name}\n`);
@@ -1002,7 +1006,7 @@ function emitOneofMemberToProto(
   buf.push(`\t\tm := &${memberAlias}.${msgType}{}\n`);
   for (const field of ts.fields) {
     const pf = goProtoFieldName(field.protoField);
-    if ((field.oneofGroup ?? "").startsWith("_")) {
+    if ((field.oneofGroup ?? "").startsWith("_") && !isGoPresencePointer(field)) {
       const zero = goZeroValueForTypeSpec(field.type);
       buf.push(`\t\tif i.${f.name}.${field.name} != ${zero} {\n`);
       buf.push(`\t\t\tv := i.${f.name}.${field.name}\n`);
@@ -1156,7 +1160,9 @@ function emitNestedToProto(
     buf.push(`\tp := &${protoAlias}.${msgName}{}\n`);
     for (const field of firstMemberWinsOrder(ts.fields)) {
       const pf = goProtoFieldName(field.protoField);
-      if (hasExplicitPresence(field)) {
+      if (isGoPresencePointer(field)) {
+        buf.push(`\tp.${pf} = i.${field.name}\n`);
+      } else if (hasExplicitPresence(field)) {
         // The input's field is a plain value, so its zero reads as unset,
         // the convention emitOneofMemberToProto follows for the same fields.
         const zero = goZeroValueForTypeSpec(field.type);
@@ -1385,6 +1391,12 @@ function emitFromProtoOneof(
     const protoField = goProtoFieldName(f.protoField);
     const msgType = f.type.messageType ?? "";
 
+    if (isGoPresencePointer(f)) {
+      // The field itself, nil when unset: its getter answers zero for both.
+      buf.push(`\t\tinput.${f.name} = s.${protoField}\n`);
+      continue;
+    }
+
     if (isValuedOneofScalar(f)) {
       // Set only when the oneof holds this member, so a member the resource
       // never set stays nil.
@@ -1457,7 +1469,9 @@ function emitNestedFromProtoFunc(
     const getter = "Get" + pf + "()";
     const ft = field.type;
 
-    if (ft.kind === "timestamp") {
+    if (isGoPresencePointer(field)) {
+      buf.push(`\tinput.${field.name} = p.${pf}\n`);
+    } else if (ft.kind === "timestamp") {
       buf.push(`\tif ts := p.${getter}; ts != nil {\n`);
       buf.push(`\t\tinput.${field.name} = ts.AsTime().Format(time.RFC3339)\n`);
       buf.push("\t}\n");

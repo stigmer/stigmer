@@ -557,6 +557,16 @@ export function hasExplicitPresence(f: FieldSchema): boolean {
 }
 
 /**
+ * Whether a Go input holds an optional scalar behind a pointer, so nil is
+ * unset and a zero the caller set is sent. A string stays a plain value: the
+ * one in the contract (a routine's `cron`) is refused when empty, so "" can
+ * only mean unset.
+ */
+export function isGoPresencePointer(f: FieldSchema): boolean {
+  return hasExplicitPresence(f) && f.type.kind !== "string";
+}
+
+/**
  * Whether a field is a boolean or numeric member of a real oneof: a member
  * whose zero is a value the caller means (a thumbs-down `false`, a score of
  * 0), so an input that read zero as unset would drop it and leave the oneof

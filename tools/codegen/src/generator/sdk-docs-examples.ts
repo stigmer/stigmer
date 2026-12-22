@@ -27,6 +27,7 @@ import type { ServiceSchemaFile } from "./gen-common.js";
 import {
   hasExplicitPresence,
   isRealOneofMember,
+  isGoPresencePointer,
   isValuedOneofScalar,
   isSpecialType,
   protoFileOfMessage,
@@ -188,10 +189,9 @@ interface Entry {
 }
 
 /**
- * The note on a Go example's field with explicit presence (a proto3
- * `optional` scalar) in an SDK input: Go's input holds a plain value, so the
- * example's zero is not sent and reads as unset, unlike the zero the other
- * languages send.
+ * The note on a Go example's `optional` string in an SDK input: Go's input
+ * holds a plain value, so the example's zero is not sent and reads as unset,
+ * unlike the zero the other languages send.
  */
 export const GO_PRESENCE_NOTE = "zero is unset: not sent, so the server's default applies";
 
@@ -513,8 +513,7 @@ function protoEntry(env: DocExampleEnv, lang: DocLang, f: FieldSchema, value: st
         };
       }
       if (presence) {
-        const proto = env.imports.goPackage("proto", "google.golang.org/protobuf/proto");
-        return { name: protoCapCamel(f.protoField), value: `${proto}.${goPresenceHelper(f.type)}(${value})` };
+        return { name: protoCapCamel(f.protoField), value: goPresenceValue(env, f.type, value) };
       }
       return { name: protoCapCamel(f.protoField), value };
     }
@@ -527,6 +526,12 @@ function protoEntry(env: DocExampleEnv, lang: DocLang, f: FieldSchema, value: st
       return { name: `set${cap}`, value };
     }
   }
+}
+
+/** A pointer to the Go scalar `value`, through the `proto` package's helper. */
+function goPresenceValue(env: DocExampleEnv, ts: TypeSpec, value: string): string {
+  const proto = env.imports.goPackage("proto", "google.golang.org/protobuf/proto");
+  return `${proto}.${goPresenceHelper(ts)}(${value})`;
 }
 
 /** The `proto` package's helper that boxes a Go scalar for a presence field. */
@@ -705,7 +710,7 @@ export function docSdkInput(env: DocExampleEnv, lang: DocLang, fields: readonly 
   const set = new Set(oneMemberPerOneof(fields.map((f) => f.field)));
   const entries = fields
     .filter(({ field }) => set.has(field))
-    .map(({ field, value }) => sdkEntry(lang, field, value ?? sdkValue(env, lang, field.type, 0)));
+    .map(({ field, value }) => sdkEntry(env, lang, field, value ?? sdkValue(env, lang, field.type, 0)));
   return sdkConstruct(env, lang, inputName, entries);
 }
 
@@ -747,11 +752,12 @@ function sdkConstruct(env: DocExampleEnv, lang: DocLang, inputName: string, entr
 }
 
 /** One field of an SDK input, as `lang` names it. */
-function sdkEntry(lang: DocLang, f: FieldSchema, value: string): Entry {
+function sdkEntry(env: DocExampleEnv, lang: DocLang, f: FieldSchema, value: string): Entry {
   switch (lang) {
     case "typescript":
       return { name: tsProtoFieldName(f.protoField), value };
     case "go":
+      if (isGoPresencePointer(f)) return { name: f.name, value: goPresenceValue(env, f.type, value) };
       return { name: f.name, value, ...(hasExplicitPresence(f) && { note: GO_PRESENCE_NOTE }) };
     case "python":
       return { name: pyFieldName(f.protoField), value };
@@ -817,7 +823,7 @@ function sdkMessage(env: DocExampleEnv, lang: DocLang, ts: TypeSpec, depth: numb
   if (isSpecialType(messageType)) return sdkResourceRef(env, lang);
   const nested = env.specTypes.get(messageType);
   const required = nested === undefined || depth >= MAX_NESTING ? [] : oneMemberPerOneof(nested.fields.filter((f) => f.required));
-  const entries = required.map((f) => sdkEntry(lang, f, sdkValue(env, lang, f.type, depth + 1)));
+  const entries = required.map((f) => sdkEntry(env, lang, f, sdkValue(env, lang, f.type, depth + 1)));
   return sdkConstruct(env, lang, messageType + "Input", entries, true);
 }
 
