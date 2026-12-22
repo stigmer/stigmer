@@ -17,6 +17,7 @@ import {
   createAuthInterceptor,
   rpcMetadataInterceptor,
   errorStripInterceptor,
+  noCredentialHintInterceptor,
 } from "./internal/interceptors.js";
 
 import { trimTrailing } from "./internal/trim.js";
@@ -73,6 +74,7 @@ export interface NodeClientConfig {
  * 1. Auth — attaches `Authorization: Bearer <token>`
  * 2. RPC metadata — annotates errors with method name and service path
  * 3. Error strip — removes gRPC status-code prefixes from messages
+ * 4. No-credential hint — explains how to pass credentials on code 16 (if neither `apiKey` nor `getAccessToken` is set)
  *
  * The browser-specific auth-redirect interceptor (`onUnauthenticated`)
  * is intentionally omitted — Node.js consumers handle auth failures
@@ -92,6 +94,10 @@ export function createNodeTransport(config: NodeClientConfig): Transport {
     rpcMetadataInterceptor,
     errorStripInterceptor,
   ];
+
+  if (!config.apiKey && !config.getAccessToken) {
+    interceptors.push(noCredentialHintInterceptor);
+  }
 
   if (config.protocol === "grpc") {
     // Native gRPC is HTTP/2-only; the transport does not take an
