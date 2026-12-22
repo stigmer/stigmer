@@ -45,7 +45,7 @@ beforeEach(() => {
     isResourceAvailable: async () => false,
   });
   picker.pickAgent.mockResolvedValue({ kind: "built-in-assistant" });
-  picker.pickSession.mockResolvedValue({ metadata: { id: "ses_picked" } });
+  picker.pickSession.mockResolvedValue({ id: "ses_picked", subject: "picked session" });
 });
 
 afterEach(() => {

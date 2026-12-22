@@ -12,7 +12,7 @@ import React from "react";
 import { render } from "ink";
 import { AgentPicker, InkStigmerProvider, SessionPicker } from "@stigmer/ink-ui";
 import type { SearchResult } from "@stigmer/apis/ai/stigmer/search/v1/io_pb";
-import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
+import type { RecentActivityEntry } from "@stigmer/apis/ai/stigmer/activity/v1/io_pb";
 import type { DeploymentMode, Stigmer } from "@stigmer/client";
 
 /** Options for {@link pickAgent}. */
@@ -67,15 +67,15 @@ export interface PickSessionOptions {
 }
 
 /**
- * Render the session picker and resolve with the chosen session, or `undefined`
+ * Render the session picker and resolve with the chosen entry, or `undefined`
  * when the user cancels (Esc / Ctrl+C).
  */
-export async function pickSession(opts: PickSessionOptions): Promise<Session | undefined> {
-  return runPicker<Session>(
+export async function pickSession(opts: PickSessionOptions): Promise<RecentActivityEntry | undefined> {
+  return runPicker<RecentActivityEntry>(
     (resolve) => (
       <SessionPicker
         initialQuery={opts.initialQuery}
-        onSelect={(session) => resolve(session)}
+        onSelect={(entry) => resolve(entry)}
         onCancel={() => resolve(undefined)}
       />
     ),

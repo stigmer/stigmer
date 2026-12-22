@@ -1,7 +1,7 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { Session } from "@stigmer/apis/ai/stigmer/agentic/session/v1/api_pb";
-import { useSessionList } from "@stigmer/react-core";
+import type { RecentActivityEntry } from "@stigmer/apis/ai/stigmer/activity/v1/io_pb";
+import { useStigmer } from "@stigmer/react-core";
 import { type PickerItem, ResourcePicker } from "./ResourcePicker.js";
 
 /** Props for {@link SessionPicker}. */
@@ -10,21 +10,21 @@ export interface SessionPickerProps {
   readonly initialQuery?: string;
   /** Maximum sessions to fetch. Defaults to 50. */
   readonly pageSize?: number;
-  /** Called with the chosen session on selection. */
-  readonly onSelect: (session: Session) => void;
+  /** Called with the chosen entry on selection. */
+  readonly onSelect: (entry: RecentActivityEntry) => void;
   /** Called when the user cancels (Esc / Ctrl+C). */
   readonly onCancel: () => void;
 }
 
-const PENDING_SUBJECT = "Auto-created session";
-
 /**
  * Interactive picker for re-opening an existing session.
  *
- * Unlike agents, sessions are not search-indexed, so this composes
- * {@link useSessionList} with client-side text filtering over the recent
- * session list. The selected {@link Session} is returned via `onSelect`; use
- * `session.metadata.id` to resume it.
+ * Calls `stigmer.activity.listRecentActivity({ pageSize, org: "" })` — the
+ * same server-filtered list of personal sessions across all organizations that
+ * the console's Recents sidebar shows, ordered most recently active first —
+ * and filters client-side by title and id. The selected
+ * {@link RecentActivityEntry} is returned via `onSelect`; use `entry.id` to
+ * resume it.
  *
  * @example
  * ```tsx
@@ -32,24 +32,50 @@ const PENDING_SUBJECT = "Auto-created session";
  *
  * render(
  *   <InkStigmerProvider client={client}>
- *     <SessionPicker onSelect={(session) => console.log(session.metadata?.id)} onCancel={() => process.exit(0)} />
+ *     <SessionPicker onSelect={(entry) => console.log(entry.id)} onCancel={() => process.exit(0)} />
  *   </InkStigmerProvider>,
  * );
  * ```
  */
 export function SessionPicker({ initialQuery, pageSize = 50, onSelect, onCancel }: SessionPickerProps) {
-  const { sessions, isLoading, error } = useSessionList({ pageSize });
+  const stigmer = useStigmer();
+  const [entries, setEntries] = useState<RecentActivityEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
   const [query, setQuery] = useState(initialQuery ?? "");
 
-  const filtered = useMemo(() => filterSessions(sessions, query), [sessions, query]);
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    stigmer.activity
+      .listRecentActivity({ pageSize, org: "" })
+      .then((resp) => {
+        if (!cancelled) {
+          setEntries(resp.entries);
+          setIsLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err : new Error(String(err)));
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [stigmer, pageSize]);
+
+  const filtered = useMemo(() => filterEntries(entries, query), [entries, query]);
   const items = useMemo<PickerItem[]>(() => filtered.map(toSessionItem), [filtered]);
 
   const handleSelect = useCallback(
     (item: PickerItem) => {
-      const found = sessions.find((s) => (s.metadata?.id ?? "") === item.id);
+      const found = entries.find((e) => e.id === item.id);
       if (found !== undefined) onSelect(found);
     },
-    [sessions, onSelect],
+    [entries, onSelect],
   );
 
   return (
@@ -67,43 +93,24 @@ export function SessionPicker({ initialQuery, pageSize = 50, onSelect, onCancel 
   );
 }
 
-/** Case-insensitive filter over a session's subject, agent, and id. */
-function filterSessions(sessions: readonly Session[], query: string): readonly Session[] {
+/** Case-insensitive filter over an entry's subject and id. */
+function filterEntries(entries: readonly RecentActivityEntry[], query: string): readonly RecentActivityEntry[] {
   const needle = query.trim().toLowerCase();
-  if (needle === "") return sessions;
-  return sessions.filter((s) => sessionHaystack(s).includes(needle));
+  if (needle === "") return entries;
+  return entries.filter((e) => entryHaystack(e).includes(needle));
 }
 
-function sessionHaystack(session: Session): string {
-  return [sessionSubject(session), sessionAgent(session), session.metadata?.id ?? ""]
-    .join(" ")
-    .toLowerCase();
+function entryHaystack(entry: RecentActivityEntry): string {
+  return [entry.subject, entry.id].join(" ").toLowerCase();
 }
 
-/** Map a session to a picker row: subject title, agent subtitle, age meta. */
-function toSessionItem(session: Session): PickerItem {
+/** Map a recent-activity entry to a picker row: subject title, last-active meta. */
+function toSessionItem(entry: RecentActivityEntry): PickerItem {
   return {
-    id: session.metadata?.id ?? "",
-    title: sessionSubject(session),
-    subtitle: sessionAgent(session),
-    meta: relativeTime(session.status?.audit?.specAudit?.createdAt),
+    id: entry.id,
+    title: entry.subject,
+    meta: relativeTime(entry.updatedAt),
   };
-}
-
-// The agent the session names, by slug (its reference names the organization
-// by id); empty for the built-in assistant.
-function sessionAgent(session: Session): string {
-  return session.spec?.agentRef?.slug ?? "";
-}
-
-// The session's display subject, suppressing the backend's auto-create
-// sentinel (the async title activity replaces it shortly after creation).
-function sessionSubject(session: Session): string {
-  const subject = session.spec?.subject ?? "";
-  if (subject !== "" && subject !== PENDING_SUBJECT) return subject;
-  return session.metadata?.name !== undefined && session.metadata.name !== ""
-    ? session.metadata.name
-    : (session.metadata?.id ?? "(untitled session)");
 }
 
 // Coarse "N units ago" label from a protobuf Timestamp. Empty when unknown.
