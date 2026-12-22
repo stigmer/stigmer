@@ -34,7 +34,6 @@ import { Button } from "../../button/Button.js";
 import type { RenderLink } from "../../button/LinkButton.js";
 import type { SaveRefusal } from "@stigmer/react-core/internal";
 import { InlineEditKeyValue } from "../../inline-edit/InlineEditKeyValue.js";
-import { InlineEditTextarea } from "../../inline-edit/InlineEditTextarea.js";
 import type { KeyValueRow } from "../../inline-edit/types.js";
 import { cardClasses } from "../../internal/surface/Card.js";
 import { BoundedContent } from "../../internal/BoundedContent.js";
@@ -68,6 +67,7 @@ import { agentHasComputer } from "../computer.js";
 import type { SaveTrouble } from "../editors/EditorFoot.js";
 import { PluginsEditor, SkillsEditor, SubagentsEditor } from "../editors/PartEditors.js";
 import { serverSources, ToolsEditor } from "../editors/ToolsEditor.js";
+import { InstructionsEditor } from "../editors/InstructionsEditor.js";
 import { HookRuleForm, HooksList } from "../editors/HooksEditor.js";
 import {
   groupOf,
@@ -676,6 +676,8 @@ function InstructionsPart(props: PartProps) {
     [props, journey],
   );
 
+  const updatedBy = agent.status?.audit?.specAudit?.updatedBy;
+  const savedBy = updatedBy?.displayName || updatedBy?.email || "";
   const count = journey?.versionCount;
   const versionWords =
     count !== undefined && countBefore !== undefined && count > countBefore
@@ -717,18 +719,17 @@ function InstructionsPart(props: PartProps) {
           </span>
         </p>
       )}
-      {editing ? (
-        <InlineEditTextarea
-          value={text}
-          onSave={save}
-          isSaving={props.isSaving}
-          error={errorFor(props, "instructions")}
-          placeholder="Add instructions for the agent"
-          minRows={8}
-          startOpen
-          onClose={() => setEditing(false)}
-        />
-      ) : text === "" ? (
+      <InstructionsEditor
+        open={editing}
+        agentName={agent.metadata?.name ?? ""}
+        stored={text}
+        savedBy={savedBy}
+        busy={props.isSaving}
+        trouble={troubleFor(props, "instructions")}
+        onSave={save}
+        onClose={() => setEditing(false)}
+      />
+      {text === "" ? (
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
           No instructions yet.
         </p>

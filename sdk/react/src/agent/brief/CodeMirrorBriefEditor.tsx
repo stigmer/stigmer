@@ -57,6 +57,7 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
   invalid = false,
   readOnly = false,
   className,
+  reveal,
 }: BriefEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -134,6 +135,19 @@ export const CodeMirrorBriefEditor = memo(function CodeMirrorBriefEditor({
       ),
     });
   }, [id, labelledBy, describedBy, invalid]);
+
+  // A section picked in an outline: its line comes into view with the cursor on it.
+  const revealTurn = reveal?.turn;
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || reveal === undefined) return;
+    const line = view.state.doc.line(Math.min(reveal.line + 1, view.state.doc.lines));
+    view.dispatch({
+      selection: { anchor: line.from },
+      effects: EditorView.scrollIntoView(line.from, { y: "start", yMargin: 16 }),
+    });
+    view.focus();
+  }, [revealTurn]);
 
   useEffect(() => {
     const view = viewRef.current;

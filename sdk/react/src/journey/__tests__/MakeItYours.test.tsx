@@ -49,6 +49,16 @@ import {
 import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
 import type { MakeItYoursLinks } from "../MakeItYoursTab";
 
+// The instructions pop-up's writing surface, as a plain box (CodeMirror is the brief editor's own tests').
+vi.mock("../../agent/brief/BriefEditor.js", () => ({
+  BriefEditor: (props: { value: string; onChange: (value: string) => void }) => (
+    <textarea
+      aria-label="Instructions draft"
+      value={props.value}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
 vi.mock("../../feedback/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
@@ -273,10 +283,11 @@ async function saveInstructions(to: string): Promise<void> {
     await screen.findByRole("button", { name: "Edit instructions" }),
   );
   fireEvent.change(
-    await screen.findByPlaceholderText("Add instructions for the agent"),
+    await screen.findByRole("textbox", { name: "Instructions draft" }),
     { target: { value: to } },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
   await within(await part("Instructions")).findByText(to);
 }
 
