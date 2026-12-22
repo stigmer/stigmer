@@ -67,6 +67,7 @@ import { AgentSubagentsSection } from "../AgentSubagentsSection.js";
 import { agentHasComputer } from "../computer.js";
 import type { SaveTrouble } from "../editors/EditorFoot.js";
 import { PluginsEditor, SkillsEditor, SubagentsEditor } from "../editors/PartEditors.js";
+import { ToolsEditor } from "../editors/ToolsEditor.js";
 import { agentHarnessOf } from "../run-defaults.js";
 import {
   ANATOMY_GROUPS,
@@ -107,6 +108,8 @@ export interface AgentAnatomyProps {
   readonly isSaving: boolean;
   readonly saveField: SaveAgentField;
   readonly saveRunDefaults: (save: AgentRunDefaultsSave) => Promise<boolean>;
+  /** Saves several fields as one edit; a failure is attributed to `field`. */
+  readonly saveFields: (field: keyof AgentInput, patch: Partial<AgentInput>) => Promise<boolean>;
   /** The page's last failed save, attributed to its field: shown under that part only. */
   readonly saveError: {
     readonly field: string;
@@ -307,6 +310,10 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
                     );
                   }}
                   onClose={done}
+                  onOpen={(target) => {
+                    props.clearSaveError();
+                    setAdding(target);
+                  }}
                 />
               );
             })}
@@ -381,9 +388,11 @@ const ADDABLE: ReadonlySet<EmptiablePart> = new Set([
   "plugins",
   "servers",
   "subagents",
+  "tools",
   "environment",
   "run",
   "vars",
+  "hooks",
 ]);
 
 interface PartProps extends AgentAnatomyProps {
@@ -396,6 +405,8 @@ interface PartProps extends AgentAnatomyProps {
   readonly startOpen: boolean;
   readonly onAdd: () => void;
   readonly onClose: () => void;
+  /** Opens another part's editor (Tools' Add a rule opens Hooks'). */
+  readonly onOpen: (part: EmptiablePart) => void;
 }
 
 /**
@@ -1197,33 +1208,67 @@ function ToolPill({ entry }: { readonly entry: string }) {
   );
 }
 
-function ToolsPart({ agent }: PartProps) {
+function ToolsPart(props: PartProps) {
+  const { agent, editable } = props;
   const only = agent.spec?.tools ?? [];
   const never = agent.spec?.disallowedTools ?? [];
+  const [editing, setEditing] = useState(props.startOpen);
+  const editingChange = (next: boolean) => {
+    if (next) props.clearSaveError();
+    else props.onClose();
+    setEditing(next);
+  };
   return (
-    <Section title="Tools">
-      {only.length > 0 ? (
-        <Pills label="Only these">
-          {only.map((entry) => (
-            <ToolPill key={entry} entry={entry} />
-          ))}
-        </Pills>
+    <Section
+      title="Tools"
+      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+    >
+      {editing ? (
+        <ToolsEditor
+          agent={agent}
+          parts={props.parts}
+          busy={props.isSaving}
+          trouble={troubleFor(props, "tools")}
+          onSave={async ({ tools, disallowedTools }) => {
+            const ok = await props.saveFields("tools", {
+              tools: [...tools],
+              disallowedTools: [...disallowedTools],
+            });
+            if (ok) editingChange(false);
+            return ok;
+          }}
+          onCancel={() => editingChange(false)}
+          onAddRule={() => {
+            editingChange(false);
+            props.onOpen("hooks");
+          }}
+        />
       ) : (
-        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-          Every other tool it has is allowed.
-        </p>
-      )}
-      {never.length > 0 && (
-        <Pills label="Never these">
-          {never.map((entry) => (
-            <ToolPill key={entry} entry={entry} />
-          ))}
-        </Pills>
-      )}
-      {only.length > 0 && (
-        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-          A new tool stays off until someone turns it on.
-        </p>
+        <>
+          {only.length > 0 ? (
+            <Pills label="Only these">
+              {only.map((entry) => (
+                <ToolPill key={entry} entry={entry} />
+              ))}
+            </Pills>
+          ) : (
+            <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+              Every other tool it has is allowed.
+            </p>
+          )}
+          {never.length > 0 && (
+            <Pills label="Never these">
+              {never.map((entry) => (
+                <ToolPill key={entry} entry={entry} />
+              ))}
+            </Pills>
+          )}
+          {only.length > 0 && (
+            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+              A new tool stays off until someone turns it on.
+            </p>
+          )}
+        </>
       )}
     </Section>
   );

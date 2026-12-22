@@ -708,6 +708,7 @@ export function AgentDetailView({
         isSaving={isUpdating}
         saveField={saveField}
         saveRunDefaults={saveRunDefaults}
+        saveFields={saveFields}
         saveError={saveError}
         clearSaveError={clearSaveError}
         onSkillClick={onSkillClick}
