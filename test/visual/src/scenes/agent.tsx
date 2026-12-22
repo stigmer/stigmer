@@ -35,11 +35,12 @@ import { Computer, Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/e
 import { GrantQueryController } from "@stigmer/apis/ai/stigmer/iam/grant/v1/query_pb";
 import { PrincipalAccessSchema, type PrincipalAccess } from "@stigmer/apis/ai/stigmer/iam/grant/v1/io_pb";
 import { clone, create } from "@bufbuild/protobuf";
+import { timestampNow } from "@bufbuild/protobuf/wkt";
 import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { IdentityAccountQueryController } from "@stigmer/apis/ai/stigmer/iam/identityaccount/v1/query_pb";
 import { OrganizationQueryController } from "@stigmer/apis/ai/stigmer/tenancy/organization/v1/query_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
-import type { ListAgentVersionsResponse } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
+import { ListAgentVersionsResponseSchema, type ListAgentVersionsResponse } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import type { Vault } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/api_pb";
 import { AgentDetailView, type DetailAction } from "@stigmer/react-sdk";
@@ -122,6 +123,8 @@ export interface AgentPage {
   readonly takesVisibility?: boolean;
   /** What the overview reads one by one beyond the agent: its plugins, skills, subagents and environments, and the viewer's My vault. */
   readonly parts?: AgentPartReads;
+  /** How a save answers; saved unless a scene says otherwise. */
+  readonly save?: AgentSave;
 }
 
 /**
@@ -139,6 +142,34 @@ export interface AgentPartReads {
   readonly environments?: readonly Environment[];
   readonly myVault?: Vault;
   readonly toolsRefusal?: ConnectError;
+  /** What the editors' pickers list: the organization's skills, plugins and agents. */
+  readonly orgSkills?: readonly Skill[];
+  readonly orgPlugins?: readonly Plugin[];
+  readonly orgAgents?: readonly Agent[];
+  /** Every list an editor reads fails, as a server that doesn't answer. */
+  readonly listsDown?: boolean;
+}
+
+/**
+ * How the agent's save answers: saved (the default), still in flight,
+ * refused because someone saved first (the page then reads `theirs`), or
+ * refused because writes kept landing while it was written.
+ */
+export type AgentSave =
+  | { readonly kind: "saves" }
+  | { readonly kind: "hangs" }
+  | { readonly kind: "stale"; readonly theirs: Agent }
+  | { readonly kind: "conflict" };
+
+/** A save refused with `reason`, as the server says it. */
+function refusedSave(reason: string, message: string): ConnectError {
+  return new ConnectError(message, Code.Aborted, undefined, [{ desc: ErrorInfoSchema, value: { domain: "stigmer.ai", reason } }]);
+}
+
+/** What a list read answers: the entries, or the server not answering. */
+function listOf<T>(entries: readonly T[] | undefined, down: boolean | undefined) {
+  if (down) throw new ConnectError("the store did not answer", Code.Unavailable);
+  return { entries: [...(entries ?? [])], nextPageToken: "" };
 }
 
 /** The one of `resources` with `slug`, or the server's not found. */
@@ -156,9 +187,10 @@ export interface AgentEvals {
 }
 
 /** The calls the agent's page makes, answered for `viewer`. */
-export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false, parts }: AgentPage = {}) {
+export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, versions = LEDGER_AGENT_VERSIONS, channels = [], vaults = [], quality, evals, takesVisibility = false, parts, save = { kind: "saves" } }: AgentPage = {}) {
   return (router: ConnectRouter) => {
     let current = agent;
+    let history = versions;
     router.service(OrganizationQueryController, { listMine: () => samples.organizationList([ORGANIZATION]), get: () => ORGANIZATION });
     router.service(IdentityAccountQueryController, { whoAmI: () => ACCOUNT });
     router.service(GrantQueryController, {
@@ -174,13 +206,40 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         return input.slug === RECEIPT_MATCHER.metadata?.slug ? RECEIPT_MATCHER : current;
       },
       get: () => current,
-      listVersions: () => versions,
+      listVersions: () => history,
+      list: () => listOf(parts?.orgAgents, parts?.listsDown),
     });
-    if (parts?.skills !== undefined) {
-      const skills = parts.skills;
-      router.service(SkillQueryController, { getByReference: (input) => bySlug(skills, input.slug, hidden, "skill") });
-    }
+    router.service(SkillQueryController, {
+      getByReference: (input) => {
+        // A scene that names no skills answers as a server without the read, as before the pickers listed any.
+        if (parts?.skills === undefined) throw new ConnectError("skill reads are not served here", Code.Unimplemented);
+        return bySlug(parts.skills, input.slug, hidden, "skill");
+      },
+      list: () => listOf(parts?.orgSkills, parts?.listsDown),
+    });
     router.service(AgentCommandController, {
+      update: (input) => {
+        if (save.kind === "hangs") return new Promise<never>(() => undefined);
+        if (save.kind === "stale") {
+          current = save.theirs;
+          throw refusedSave("ETAG_MISMATCH", "the agent changed since it was read");
+        }
+        if (save.kind === "conflict") throw refusedSave("WRITE_CONFLICT", "another write landed while this one was saved");
+        if (input.resource === undefined) throw new ConnectError("no agent to save", Code.InvalidArgument);
+        current = masked(current, input.resource, input.updateMask?.paths ?? []);
+        // As the server stamps a save: a new definition, updated now.
+        if (current.status !== undefined) current.status.versionHash = "c95e2b18";
+        const audit = current.status?.audit?.specAudit;
+        if (audit !== undefined) audit.updatedAt = timestampNow();
+        // A save makes a new version on top, carrying its note, as the server's history does.
+        history = create(ListAgentVersionsResponseSchema, {
+          entries: [
+            { versionHash: "c95e2b18", appliedAt: timestampNow(), isCurrent: true, message: input.resource.metadata?.version?.message ?? "" },
+            ...history.entries.map((entry) => ({ ...entry, isCurrent: false })),
+          ],
+        });
+        return current;
+      },
       ...(takesVisibility
         ? {
             updateVisibility: (input) => {
@@ -196,7 +255,7 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         return { tools: [{ name: `list_${input.server}_entries`, description: `Lists ${input.server}'s entries.` }] };
       },
     });
-    router.service(EnvironmentQueryController, { list: () => ({ entries: [...(parts?.environments ?? [])] }) });
+    router.service(EnvironmentQueryController, { list: () => listOf(parts?.environments, parts?.listsDown) });
     router.service(ChannelQueryController, {
       listByAgent: () => ({ entries: [...channels] }),
       list: () => ({ entries: [...channels] }),
@@ -234,9 +293,14 @@ export function agentRoutes(viewer: AgentViewer, { agent = LEDGER_AGENT, version
         get: (input) => create(RunSchema, { metadata: { id: input.value }, spec: { message: LEDGER_UNTITLED_REQUEST } }),
       });
     }
-    if (evals === undefined && parts?.plugins !== undefined) {
-      const plugins = parts.plugins;
-      router.service(PluginQueryController, { getByReference: (input) => bySlug(plugins, input.slug, hidden, "plugin") });
+    if (evals === undefined) {
+      router.service(PluginQueryController, {
+        getByReference: (input) => {
+          if (parts?.plugins === undefined) throw new ConnectError("plugin reads are not served here", Code.Unimplemented);
+          return bySlug(parts.plugins, input.slug, hidden, "plugin");
+        },
+        list: () => listOf(parts?.orgPlugins, parts?.listsDown),
+      });
     }
     if (evals !== undefined) {
       router.service(EvalQueryController, {
@@ -287,6 +351,29 @@ export function agentQualityScene(state: "empty" | "graded" | "no-key"): Drawing
   return agentProfileScene("owner", { quality });
 }
 
+/**
+ * `stored` with the fields `paths` names (proto field names, as an update's
+ * mask writes them) taken from `sent`, as the server applies an update: the
+ * kit sends only what it changed, so the rest of the agent stays as it was.
+ */
+function masked(stored: Agent, sent: Agent, paths: readonly string[]): Agent {
+  const next = clone(AgentSchema, stored);
+  const camel = (name: string) => name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+  for (const path of paths) {
+    const keys = path.split(".").map(camel);
+    const leaf = keys.pop();
+    if (leaf === undefined) continue;
+    let from: Record<string, unknown> = sent as unknown as Record<string, unknown>;
+    let to: Record<string, unknown> = next as unknown as Record<string, unknown>;
+    for (const key of keys) {
+      from = (from[key] ?? {}) as Record<string, unknown>;
+      to = to[key] as Record<string, unknown>;
+    }
+    to[leaf] = from[leaf];
+  }
+  return next;
+}
+
 /** The ledger agent's page, as `viewer` sees it in the console, its server answering `page` beyond the agent. */
 export function agentProfileScene(viewer: AgentViewer, page: AgentPage = {}): Drawing {
   const org = ORGANIZATION.metadata?.slug ?? "";
@@ -294,6 +381,8 @@ export function agentProfileScene(viewer: AgentViewer, page: AgentPage = {}): Dr
   return {
     inOrganization: true,
     routes: agentRoutes(viewer, page),
+    // A save held open has no answer to wait for; the picture is its "Saving…".
+    ...(page.save?.kind === "hangs" ? { uncounted: ["update"] } : {}),
     render: () => (
       <div style={{ maxWidth: "56rem", margin: "0 auto", padding: "2rem 1.5rem" }}>
         <AgentDetailView headingLevel={1} org={org} slug={slug} editable primaryAction={START_SESSION} actions={MENU} />

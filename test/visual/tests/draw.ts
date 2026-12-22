@@ -207,7 +207,12 @@ async function perform(page: Page, act: Act): Promise<void> {
   }
   else if ("see" in act) await page.getByText(act.see).first().waitFor({ state: "visible" });
   else if ("hover" in act) await page.getByRole(act.role, { name: act.hover }).last().hover();
-  else await page.getByLabel(act.fill, { exact: act.exact }).fill(act.with);
+  else if (act.whole === true) {
+    // Everything selected by the editor's own select-all, then replaced as typed.
+    await page.getByLabel(act.fill, { exact: act.exact }).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(act.with);
+  } else await page.getByLabel(act.fill, { exact: act.exact }).fill(act.with);
 }
 
 /**

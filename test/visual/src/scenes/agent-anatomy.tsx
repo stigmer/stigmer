@@ -27,7 +27,10 @@ import {
   EnvironmentSchema,
   type Environment,
 } from "@stigmer/apis/ai/stigmer/agentic/environment/v1/api_pb";
-import type { Plugin } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
+import {
+  PluginSchema,
+  type Plugin,
+} from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/api_pb";
 import { HookFormat } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
 import { PluginStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/status_pb";
 import {
@@ -47,11 +50,13 @@ import { VaultConnectionSource } from "@stigmer/apis/ai/stigmer/agentic/vault/v1
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import { ApiResourceReferenceSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
+import { ApiResourceAuditActorSchema } from "@stigmer/apis/ai/stigmer/commons/apiresource/status_pb";
 import { samples } from "@stigmer/react-sdk/test";
 import { LEDGER_AGENT, ORGANIZATION } from "../fixtures.ts";
 import {
   agentProfileScene,
   type AgentPartReads,
+  type AgentSave,
   type AgentViewer,
 } from "./agent.tsx";
 import type { Drawing } from "./drawing.ts";
@@ -85,6 +90,21 @@ const LEDGER_INSTRUCTIONS = [
 /** The command the after-edit hook runs: the summary must hold a Total line. */
 const SUMMARY_CHECK =
   'if ! grep -q "Total" reports/summary.md; then\n  echo "The summary has no Total line. Add one." >&2\n  exit 2\nfi';
+
+/**
+ * A ready answer as the rule form writes it: a one-line command printing
+ * Claude Code's permission decision, with its reason.
+ */
+function readyAnswer(decision: "deny" | "ask" | "allow", why: string): string {
+  const answer = {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: decision,
+      permissionDecisionReason: why,
+    },
+  };
+  return `echo '${JSON.stringify(answer).replace(/'/g, "'\\''")}'`;
+}
 
 /** The sample organization's id, which every reference names. */
 const ORG_ID = ORGANIZATION.metadata?.id ?? "";
@@ -174,7 +194,10 @@ function loadedAgent(): Agent {
                 matcher: "Write",
                 handlers: [
                   {
-                    command: "./stop-closed-months.sh",
+                    command: readyAnswer(
+                      "deny",
+                      "Closed months are not changed.",
+                    ),
                     condition: "Write(closed-months/**)",
                   },
                 ],
@@ -182,7 +205,14 @@ function loadedAgent(): Agent {
               {
                 event: "PreToolUse",
                 matcher: "mcp__ledger__propose_adjustment",
-                handlers: [{ command: "./ask-a-person.sh" }],
+                handlers: [
+                  {
+                    command: readyAnswer(
+                      "ask",
+                      "A person checks each proposal before it is sent.",
+                    ),
+                  },
+                ],
               },
               {
                 event: "PostToolUse",
@@ -314,6 +344,78 @@ const ENVIRONMENTS: readonly Environment[] = [
         "Python 3.12 with pandas; may reach ledger.acme.example and bank.acme.example",
     },
   }),
+  create(EnvironmentSchema, {
+    metadata: { org: ORG_ID, slug: "data-science", name: "data-science" },
+    spec: { description: "Python with numpy and scikit-learn; open internet" },
+  }),
+];
+
+/** A resource of the organization's, with the line its list row reads. */
+function described<T extends { spec?: { description: string } }>(
+  made: T,
+  line: string,
+): T {
+  if (made.spec !== undefined) made.spec.description = line;
+  return made;
+}
+
+/** The organization's skills, as the Skills editor lists them: the drawing's seven. */
+const ORG_SKILLS: readonly Skill[] = [
+  [
+    "chart-of-accounts",
+    "How Acme numbers its accounts and what belongs in each.",
+  ],
+  ["month-end-close", "The close, step by step, with who signs off."],
+  ["expense-policy", "What staff may claim, and the limits."],
+  ["capitalization-rules", "When a purchase is an asset, not an expense."],
+  ["spreadsheet-export", "Hands back a table as a .csv file anyone can open."],
+  ["tax-codes", "Acme's tax codes by country."],
+  [
+    "vendor-onboarding",
+    "What a new vendor must send before the first payment.",
+  ],
+].map(([slug, line]) => described(skill(slug ?? ""), line ?? ""));
+
+/** The organization's plugins, as the Plugins editor lists them: the agent's three and two more. */
+const ORG_PLUGINS: readonly Plugin[] = [
+  described(
+    clone(PluginSchema, PLUGINS[0]!),
+    "Acme's ledger: post, look up and reconcile entries.",
+  ),
+  described(
+    clone(PluginSchema, PLUGINS[1]!),
+    "The month-end close, with a coordinator agent.",
+  ),
+  described(
+    clone(PluginSchema, PLUGINS[2]!),
+    "Keeps the evidence an auditor asks for.",
+  ),
+  described(
+    plugin("github-review", {
+      skills: ["review-checklist", "commit-style"],
+      servers: ["github"],
+    }),
+    "Reviews pull requests on GitHub.",
+  ),
+  described(
+    plugin("slack-notify", { servers: ["slack"] }),
+    "Posts a message to a Slack channel.",
+  ),
+];
+
+/** The organization's agents, as the Subagents editor lists them: the drawing's four, the ledger agent's two among them. */
+const ORG_AGENTS: readonly Agent[] = [
+  ...SUBAGENTS,
+  subagent(
+    "variance-reporter",
+    "Variance reporter",
+    "Turns a customer's ledger into a variance report.",
+  ),
+  subagent(
+    "policy-answers",
+    "Policy answers",
+    "Answers staff questions about the expense policy.",
+  ),
 ];
 
 /** The viewer's My vault, holding the sign-in at `addresses`. */
@@ -336,28 +438,80 @@ function myVault(addresses: readonly string[]): Vault {
 const LOADED_READS: AgentPartReads = {
   skills: SKILLS,
   plugins: PLUGINS,
+  orgSkills: ORG_SKILLS,
+  orgPlugins: ORG_PLUGINS,
+  orgAgents: ORG_AGENTS,
   subagents: SUBAGENTS,
   environments: ENVIRONMENTS,
   myVault: myVault([LEDGER_URL]),
 };
 
+/** What an editor scene changes on the loaded or bare agent: its lists failing, and how a save answers. */
+export interface AgentSceneExtras {
+  readonly listsDown?: boolean;
+  readonly save?: AgentSave;
+}
+
 /** The loaded ledger agent, as `viewer` sees it. */
-export function agentLoadedScene(viewer: AgentViewer): Drawing {
+export function agentLoadedScene(
+  viewer: AgentViewer,
+  extras: AgentSceneExtras = {},
+): Drawing {
   return agentProfileScene(viewer, {
     agent: loadedAgent(),
-    parts: LOADED_READS,
+    parts: { ...LOADED_READS, listsDown: extras.listsDown },
+    save: extras.save,
   });
 }
 
+/** The loaded agent as a teammate saved it while its owner edited the instructions: one more rule in them, saved by Grace Hopper. */
+export function loadedAgentSavedByGrace(): Agent {
+  return savedByGrace(loadedAgent());
+}
+
+/** The bare agent as a teammate saved it while its owner edited the instructions. */
+export function bareAgentSavedByGrace(): Agent {
+  return savedByGrace(bareAgent());
+}
+
+function savedByGrace(agent: Agent): Agent {
+  const theirs = clone(AgentSchema, agent);
+  // The drawing's teammate adds one rule: after "Never post…" in the long instructions, at the end of the short ones.
+  const rule = "- Never post an adjustment yourself. Propose it and ask first.";
+  const mine = theirs.spec!.instructions;
+  theirs.spec!.instructions = mine.includes(rule)
+    ? mine.replace(rule, `${rule}\n- Name the entry's ID in every proposal.`)
+    : `${mine} Name the entry's ID in every proposal.`;
+  const audit = theirs.status?.audit?.specAudit;
+  if (audit !== undefined)
+    audit.updatedBy = create(ApiResourceAuditActorSchema, {
+      id: "ia-grace",
+      displayName: "Grace Hopper",
+      email: "grace@acme.example",
+    });
+  return theirs;
+}
+
 /** The ledger agent with its instructions and description alone, as `viewer` sees it: no computer, as a new agent starts, and every other part empty. */
-export function agentBareScene(viewer: AgentViewer): Drawing {
+export function agentBareScene(
+  viewer: AgentViewer,
+  extras: AgentSceneExtras = {},
+): Drawing {
+  return agentProfileScene(viewer, {
+    agent: bareAgent(),
+    parts: { listsDown: extras.listsDown },
+    save: extras.save,
+  });
+}
+
+function bareAgent(): Agent {
   const agent = clone(AgentSchema, LEDGER_AGENT);
   agent.spec = create(AgentSpecSchema, {
     description: LEDGER_AGENT.spec?.description ?? "",
     instructions: LEDGER_AGENT.spec?.instructions ?? "",
     computer: Computer.NONE,
   });
-  return agentProfileScene(viewer, { agent, parts: {} });
+  return agent;
 }
 
 /**

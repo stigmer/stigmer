@@ -1310,11 +1310,7 @@
         "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -2623,11 +2619,7 @@
         "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -3936,11 +3928,7 @@
         "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -4527,16 +4515,13 @@
         "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\".",
+        "button Choose tools": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose one": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a rule": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "word Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "word Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice)."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -5123,16 +5108,13 @@
         "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\".",
+        "button Choose tools": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose one": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a rule": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "word Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "word Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Choose tools": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Choose one": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice)."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -6922,11 +6904,7 @@
         "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -8393,11 +8371,7 @@
         "word It can run commands, read and write files, and work in the repositories and folders a conversation brings.": "The owner's ruling, 2026-12-22: with Claude Agent the computer is locked on and says so (Always on, and how to turn it off), since a save with Claude Agent and no computer is refused."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Before it writes a new file, matching closed-months/**: stops it": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"Closed months are not changed.\" PreToolUse \u00b7 Write(closed-months/**)": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word Before it calls ledger: propose_adjustment: asks a person first": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole.",
-        "word \"A person checks each proposal before it is sent.\" PreToolUse \u00b7 mcp__ledger__propose_adjustment": "When its page is redesigned: the rule form's three ready choices write one-line commands, and the read view names each in words with its reason; until then the scene's hooks are commands of its own, each shown whole."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
@@ -10575,19 +10549,23 @@
         "button Choose one": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
         "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
-        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\"."
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\".",
+        "button Add a rule": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
       },
       "pending": {
-        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels.",
-        "word Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice).",
-        "button Add a rule": "When its page is redesigned: the editors that add tools, rules, and an Environment without a computer come with their drawn forms (the tools editor, the rule form, the computer notice)."
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
       }
     },
     {
       "caption": "An agent: Example, after a change",
       "narrow": false,
-      "built": [],
-      "unbuilt": "Reached by a save in the instructions editor, whose drawn pop-up replaces today's box; built with that editor. The kit's Make it yours tests hold the strip's saved line meanwhile.",
+      "built": [
+        {
+          "scene": "agent-make-it-yours-changed",
+          "width": "desktop"
+        }
+      ],
+      "unbuilt": "",
       "words": [
         {
           "text": "Variance Reporter",
@@ -11320,9 +11298,30 @@
           "height": 22
         }
       ],
-      "sample": {},
-      "ruled": {},
-      "pending": {}
+      "sample": {
+        "word acme/variance-reporter \u00b7 Updated 2026-07-19": "The kit hides the separator dots from assistive technology, so the line reads as its parts, each held: the slug, who made it, when it changed.",
+        "word No computer": "The gallery's example agent keeps a computer; the drawn one has none (a create with nothing that needs one saves it without), so its computer's words differ.",
+        "word It only talks and calls online tools. It can't run commands, and repositories, folders and environments don't apply.": "The gallery's example agent keeps a computer; the drawn one has none (a create with nothing that needs one saves it without), so its computer's words differ.",
+        "word Applies once it has a computer. Then, pick an Environment to fix what is installed and the hosts it may reach.": "The gallery's example agent keeps a computer; the drawn one has none (a create with nothing that needs one saves it without), so its computer's words differ."
+      },
+      "ruled": {
+        "button Start session": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose a file": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Put it in your app": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add it": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a plugin": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a server": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a subagent": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Choose one": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Set defaults": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Add a variable": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "word The conversation's choices: whoever starts one picks the harness and model. Set them here to fix them for every conversation, with a cost cap.": "The owner's ruling, 2026-12-22: the console's word for the concept is engine (docs/vocabulary.md, Harness), as the drawing's Run defaults row and the Models page say it, so the drawing's \"harness\" here reads \"engine\".",
+        "button Add a rule": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's.",
+        "button Run it on the sample": "The owner's rule for this redesign, 2026-12-15: every screen is built on the kit's own type and size scale, so the drawing's sizes give way to the kit's."
+      },
+      "pending": {
+        "word Where it runs": "When its page is redesigned: one Where it runs tab replaces In your app and Channels."
+      }
     },
     {
       "caption": "An agent: In your app, on the parts",
