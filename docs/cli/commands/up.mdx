@@ -46,13 +46,14 @@ app with an embedded runner, your own customer code, or cloud sandboxes.
 
 ## Ports
 
-`stigmer up` uses three local ports:
+`stigmer up` uses four local ports:
 
-| Port   | Service                        | If already in use                                                                                                                                                                                   |
-| ------ | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `7234` | Stigmer server and web console | Checked before anything starts. `stigmer up` refuses and names the program holding it; stop it with `stigmer down` if it is an earlier Stigmer stack, or stop that program and re-run `stigmer up`. |
-| `7233` | Temporal workflow engine       | Reused if a healthy Temporal is already answering there.                                                                                                                                            |
-| `8233` | Temporal web UI                | Served by the managed Temporal dev server.                                                                                                                                                          |
+| Port   | Service                        | If already in use                                                                                                                                                                                                                                                |
+| ------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `7234` | Stigmer server and web console | Checked before anything starts. `stigmer up` refuses and names the program holding it; stop it with `stigmer down` if it is an earlier Stigmer stack, or stop that program and re-run `stigmer up`.                                                              |
+| `7235` | File downloads                 | The server does not start (`the artifact file server could not bind ...`). Free port `7235` or set `ARTIFACT_HTTP_PORT` to a free port before running `stigmer up`.                                                                                              |
+| `7233` | Temporal workflow engine       | Only a Temporal server started by an earlier `stigmer up` (recorded in Stigmer's PID file or held by a live Stigmer lock) is reused. Any other Temporal server on `7233` is stopped (`SIGKILL`) and replaced by Stigmer's own — so stop your own Temporal first. |
+| `8233` | Temporal web UI                | Temporal can't start, so `stigmer up` fails; stop the program holding `8233` and run `stigmer up` again.                                                                                                                                                         |
 
 ## Usage
 
