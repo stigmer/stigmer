@@ -44,6 +44,11 @@ export function referenceRows(
   }));
 }
 
+/** How many of `refs` a count says: each one listed, a deleted one aside (it is listed, said gone, never counted). */
+export function countedReferences(refs: readonly ApiResourceReference[]): number {
+  return refs.filter((ref) => !isDeletedReference(ref)).length;
+}
+
 /** The list sent back without the reference at `index`: every other one kept as stored, by its id. */
 export function withoutReference(refs: readonly ApiResourceReference[], index: number): ResourceRef[] {
   return refs.filter((_, i) => i !== index).map((ref) => keptReference(ref));

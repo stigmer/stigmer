@@ -30,6 +30,7 @@ import { keptReference } from "../internal/kept-reference.js";
 import { Button } from "../button/Button.js";
 import { IconButton } from "../button/IconButton.js";
 import { PlusGlyph } from "../internal/thread-card/glyphs.js";
+import { countedReferences } from "./overview/references.js";
 
 /** The most agents one agent may list; the server refuses more. */
 export const MAX_SUBAGENTS = 20;
@@ -139,7 +140,7 @@ export function AgentSubagentsSection({
   const canAdd = refs.length < MAX_SUBAGENTS;
 
   return (
-    <Section title="Subagents" count={refs.length} onEdit={editable ? toggleEditing : undefined} flush>
+    <Section title="Subagents" count={countedReferences(refs)} onEdit={editable ? toggleEditing : undefined} flush>
       <div className="stg:flex stg:flex-col">
         {refs.length > 0 ? (
           <ul className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-2 stg:p-0" aria-label="Subagents">

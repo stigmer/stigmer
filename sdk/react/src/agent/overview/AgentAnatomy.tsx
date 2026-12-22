@@ -65,7 +65,7 @@ import {
   type EmptiablePart,
 } from "./anatomy-words.js";
 import { PartStandingRow, readOf, standingOf } from "./part-rows.js";
-import { isFromOtherOrg, referenceLabel, referenceRows, withoutReference } from "./references.js";
+import { countedReferences, isFromOtherOrg, referenceLabel, referenceRows, withoutReference } from "./references.js";
 import type { AgentParts } from "./useAgentParts.js";
 
 /** The scroll target of a group's card: the index's links and the page's reveals land there. */
@@ -148,7 +148,7 @@ export function pluginHooksOf(agent: Agent, parts: AgentParts): readonly PluginH
 
 /** How many skills the agent reads: its own references and every read plugin's. */
 export function skillCount(agent: Agent, parts: AgentParts): number {
-  return (agent.spec?.skillRefs.length ?? 0) + readPlugins(agent, parts).reduce((n, { plugin }) => n + (plugin.status?.skills.length ?? 0), 0);
+  return countedReferences(agent.spec?.skillRefs ?? []) + readPlugins(agent, parts).reduce((n, { plugin }) => n + (plugin.status?.skills.length ?? 0), 0);
 }
 
 /** Shows an agent's anatomy: the strip, then its six groups. */
@@ -704,7 +704,7 @@ function PluginsPart(props: PartProps) {
   };
 
   return (
-    <Section title="Plugins" count={refs.length} scrollTarget={PLUGINS_SCROLL_TARGET} onEdit={editable && !editing ? () => editingChange(true) : undefined}>
+    <Section title="Plugins" count={countedReferences(refs)} scrollTarget={PLUGINS_SCROLL_TARGET} onEdit={editable && !editing ? () => editingChange(true) : undefined}>
       {editing ? (
         <InlineEditResourceList
           value={referenceRows(ApiResourceKind.plugin, refs, agentOrg, slugForOrg)}

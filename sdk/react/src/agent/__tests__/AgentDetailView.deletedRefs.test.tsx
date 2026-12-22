@@ -2,10 +2,11 @@
  * AgentDetailView shows a skill whose target was deleted as "deleted skill":
  * the server answers its reference with the skill's id and no slug, so there
  * is no name to show and nothing to open. A live skill keeps its name and
- * its link, read-only and editable alike.
+ * its link, read-only and editable alike. A deleted skill is listed and
+ * never counted: the index says one skill.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { create } from "@bufbuild/protobuf";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -52,6 +53,7 @@ describe("AgentDetailView with a skill deleted since it was attached", () => {
     renderView({});
     expect(await screen.findByText("deleted skill")).toBeTruthy();
     expect(screen.getByText("refunds")).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "What it is made of" })).getByText("1 skill")).toBeTruthy();
   });
 
   it("opens the live skill and never the deleted one in the editable list", async () => {

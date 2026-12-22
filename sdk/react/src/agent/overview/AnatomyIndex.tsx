@@ -17,6 +17,7 @@ import { agentHookRules } from "../AgentHooksSection.js";
 import { ANATOMY_GROUPS, failingWords, indexValue, type AnatomyCounts, type AnatomyGroupId } from "./anatomy-words.js";
 import { agentVariables, pluginHooksOf, skillCount } from "./AgentAnatomy.js";
 import { readOf, standingOf, standingWarns } from "./part-rows.js";
+import { countedReferences } from "./references.js";
 import type { AgentParts } from "./useAgentParts.js";
 
 /** Props for {@link AnatomyIndex}. */
@@ -38,9 +39,9 @@ export function useAnatomyCounts(agent: Agent, parts: AgentParts): AnatomyCounts
   const secrets = variables.filter((variable) => variable.declaration.isSecret).length;
   return {
     skills: skillCount(agent, parts),
-    plugins: spec?.plugins.length ?? 0,
+    plugins: countedReferences(spec?.plugins ?? []),
     servers: spec?.mcpServers.length ?? 0,
-    subagents: spec?.subagents.length ?? 0,
+    subagents: countedReferences(spec?.subagents ?? []),
     toolLimits: (spec?.tools.length ?? 0) + (spec?.disallowedTools.length ?? 0) > 0,
     model: modelName === "" ? undefined : (getModel(modelName)?.displayName ?? modelName),
     runDefaults: agentHarnessOf(spec) !== undefined || spec?.runConfig !== undefined,
