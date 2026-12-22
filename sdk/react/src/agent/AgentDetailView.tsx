@@ -1,22 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cn } from "@stigmer/design-tokens";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
-import type { EnvVarDeclaration } from "@stigmer/apis/ai/stigmer/agentic/vault/v1/declaration_pb";
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { useAgent } from "./useAgent.js";
 import { useUpdateAgent } from "./useUpdateAgent.js";
-import {
-  buildAgentProto,
-  deletedReferenceLabel,
-  isDeletedReference,
-} from "@stigmer/client";
+import { buildAgentProto } from "@stigmer/client";
 import { maskedEdit, saveErrorMessage } from "@stigmer/react-core/internal";
-import { Tag } from "../internal/surface/Tag.js";
-import { CodeBlock } from "../internal/CodeBlock.js";
-import { BoundedContent } from "../internal/BoundedContent.js";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -25,30 +15,14 @@ import { AgentProfileHeader } from "./AgentProfileHeader.js";
 import type { Channel } from "@stigmer/apis/ai/stigmer/agentic/channel/v1/api_pb";
 import { ChannelsPanel } from "../channel/ChannelsPanel.js";
 import { ResourceDetailShell } from "../resource-detail/ResourceDetailShell.js";
-import { Section } from "../resource-detail/Section.js";
 import { useDetailTabs } from "../resource-detail/useDetailTabs.js";
 import type { AdditionalTab, DetailAction, ResourceHeaderMeta } from "../resource-detail/types.js";
 import type { TabItem } from "../tabs/Tabs.js";
 import { DetailRereadNotice, DetailUnread, type DetailNoun } from "../resource-detail/DetailReadStates.js";
 import type { RenderLink } from "../button/LinkButton.js";
-import { DependencyGraph } from "../dependency-graph/DependencyGraph.js";
-import { useDependencyGraph } from "../dependency-graph/useDependencyGraph.js";
-import { AgentToolLists, hasToolLists } from "./AgentToolLists.js";
-import { AgentHooksSection } from "./AgentHooksSection.js";
-import { AgentSubagentsSection } from "./AgentSubagentsSection.js";
-import { AgentMcpServersSection } from "./AgentMcpServersSection.js";
-import { AgentRunDefaultsSection, type AgentRunDefaultsSave } from "./AgentRunDefaultsSection.js";
-import { AgentEnvironmentSection } from "./AgentEnvironmentSection.js";
-import { AgentComputerSection } from "./AgentComputerSection.js";
-import type { DependencyNode } from "../dependency-graph/types.js";
-import { InlineEditTextarea } from "../inline-edit/InlineEditTextarea.js";
+import { type AgentRunDefaultsSave } from "./AgentRunDefaultsSection.js";
 import { InlineEditImage } from "../inline-edit/InlineEditImage.js";
-import { InlineEditKeyValue } from "../inline-edit/InlineEditKeyValue.js";
-import { InlineEditResourceList } from "../inline-edit/InlineEditResourceList.js";
-import type { KeyValueRow, ResourceRefRow } from "../inline-edit/types.js";
-import { PluginIcon } from "../plugin/PluginIcon.js";
 import { LoadingRegion } from "../internal/LoadingRegion.js";
-import { useOrgIdForRef, useOrgSlugForId } from "../organization/useOrgRefs.js";
 import { AgentQualityTab } from "./AgentQualityTab.js";
 import { EvalRunsTab } from "../eval-run/EvalRunsTab.js";
 import { AgentVersionsTab } from "./AgentVersionsTab.js";
@@ -56,45 +30,48 @@ import { useAgentVersionCount } from "./useAgentVersionCount.js";
 import { ResourceSlugField } from "../resource-detail/RenameSlugField.js";
 import { useExportResource } from "../library/useExportResource.js";
 import { EditResourceYamlDialog } from "../manifest/EditResourceYamlDialog.js";
-import { keptReference } from "../internal/kept-reference.js";
 import type { RenamedResource } from "../resource-detail/useRenameResource.js";
-import { MakeItYoursTab, type MakeItYoursLinks } from "../journey/MakeItYoursTab.js";
+import type { MakeItYoursLinks } from "../journey/MakeItYoursTab.js";
 import { isJourneyAgentSlug } from "@stigmer/examples/journey";
 import { InAppTab, type InAppLinks } from "../app-handover/InAppTab.js";
+import { DialogBody, DialogHeader, DialogShell } from "../internal/DialogShell.js";
+import { OVERVIEW_TAB_ID, resolveAgentTab } from "./agent-tabs.js";
+import { ANATOMY_GROUPS, type AnatomyGroupId } from "./overview/anatomy-words.js";
+import { AgentAnatomy, PLUGINS_SCROLL_TARGET, groupScrollTarget, type JourneyChange } from "./overview/AgentAnatomy.js";
+import { AnatomyIndex } from "./overview/AnatomyIndex.js";
+import { MAKE_IT_YOURS_SCROLL_TARGET, MakeItYoursStrip } from "./overview/MakeItYoursStrip.js";
+import { useAgentParts } from "./overview/useAgentParts.js";
 
-// How much of a long field the Overview shows before "Show more": the same in
-// the owner's and the reader's view.
-const INSTRUCTIONS_COLLAPSED_HEIGHT = "stg:max-h-48";
-const DESCRIPTION_COLLAPSED_HEIGHT = "stg:max-h-20";
-
-const MAKE_IT_YOURS_TAB: TabItem = { id: "make-it-yours", label: "Make it yours" };
-const OVERVIEW_TAB: TabItem = { id: "overview", label: "Overview" };
-/** The Overview's Plugins section, as the Evals tab's link opens it. */
-const PLUGINS_SCROLL_TARGET = "agent-plugins";
+const OVERVIEW_TAB: TabItem = { id: OVERVIEW_TAB_ID, label: "Overview" };
 const IN_APP_TAB: TabItem = { id: "in-app", label: "In your app" };
 const CHANNELS_TAB: TabItem = { id: "channels", label: "Channels" };
 const QUALITY_TAB: TabItem = { id: "quality", label: "Quality" };
 const EVALS_TAB: TabItem = { id: "evals", label: "Evals" };
-const DEPENDENCIES_TAB: TabItem = { id: "dependencies", label: "Dependencies" };
 const VERSIONS_TAB: TabItem = { id: "versions", label: "Versions" };
 
 const AGENT_NOUN: DetailNoun = { one: "agent", many: "agents" };
 /** The tabs every agent page has, as the outline draws them while it loads. */
 const AGENT_OUTLINE_TABS = [OVERVIEW_TAB, CHANNELS_TAB, QUALITY_TAB, EVALS_TAB, VERSIONS_TAB].map((tab) => tab.label);
-/** The Overview's sections, in its order. */
-const AGENT_OUTLINE_SECTIONS = [
-  "Instructions",
-  "Computer",
-  "Run defaults",
-  "Environment",
-  "Plugins",
-  "MCP servers",
-  "Tools",
-  "Hooks",
-  "Skills",
-  "Subagents",
-  "Environment Variables",
-];
+/** Each part's row title, as the Overview draws it. */
+const OUTLINE_ROW: Readonly<Record<(typeof ANATOMY_GROUPS)[number]["parts"][number], string>> = {
+  instructions: "Instructions",
+  skills: "Skills",
+  plugins: "Plugins",
+  servers: "MCP servers",
+  subagents: "Subagents",
+  tools: "Tools",
+  computer: "Computer",
+  environment: "Environment",
+  run: "Run defaults",
+  vars: "Variables",
+  hooks: "Hooks",
+};
+/** The page's index and the Overview's groups, as the outline draws them while it loads. */
+const AGENT_OUTLINE_INDEX = ANATOMY_GROUPS.map((group) => group.short);
+const AGENT_OUTLINE_GROUPS = ANATOMY_GROUPS.map((group) => ({
+  title: group.name,
+  rows: group.parts.map((part) => OUTLINE_ROW[part]),
+}));
 
 /** Props for {@link AgentDetailView}. */
 export interface AgentDetailViewProps {
@@ -261,15 +238,15 @@ export interface AgentDetailViewProps {
    */
   readonly onNavigateToRun?: (runId: string) => void;
   /**
-   * Offer the "Make it yours" tab, with the host's routes for its acts:
-   * drawn first among the tabs for an agent the journey made (an example's
+   * Offer "Make it yours", with the host's routes for its acts: a strip at
+   * the top of the Overview for an agent the journey made (an example's
    * agent, or one described in the person's own words) that the viewer may
-   * edit (`editable` and the server's `can_edit`). It changes
-   * the instructions and adds a ready-made skill through this view's own
-   * save, so Overview shows each change at once, and links the launcher for
-   * a run on the sample or on the person's own file. The page opens on it
-   * only when asked (`activeTab` or `defaultTab` `"make-it-yours"`); the
-   * console's links say `?tab=make-it-yours`. Without it, no tab.
+   * edit (`editable` and the server's `can_edit`). Its two changes are made
+   * in the Overview's own parts (the instructions, and a ready-made skill
+   * under Skills), and it links the launcher for a run on the sample or on
+   * the person's own file. `activeTab` or `defaultTab` `"make-it-yours"`,
+   * the console's `?tab=make-it-yours`, opens the Overview at the strip.
+   * Without it, no strip.
    */
   readonly makeItYours?: MakeItYoursLinks;
   /**
@@ -297,11 +274,14 @@ export interface AgentDetailViewProps {
  * Fetches the agent via {@link useAgent} internally and renders its
  * full configuration inside a {@link ResourceDetailShell}: a
  * standardized header with action bar, followed by structured content
- * sections (instructions, plugins, the agent's own MCP servers, tool
- * lists, hooks, skills, subagents, and environment variables). The MCP
- * servers are edited only by the organization's admins
- * ({@link AgentMcpServersSection}). Sections with no data are
- * omitted entirely — reducing visual noise per Nielsen heuristic #8.
+ * Overview: the agent's anatomy, six groups always drawn in one order
+ * (what it's told, knows, can use, where it works, what it needs from you,
+ * what watches it), each part saying what it holds or, when empty, what it
+ * is for; a reader's empty parts fold into one line per group. An index
+ * under the header counts each group and opens it. The MCP servers are
+ * edited only by the organization's admins ({@link AgentMcpServersSection}).
+ * The tab ids `make-it-yours` and `dependencies`, from before the
+ * Overview held both, open the Overview.
  * The Evals tab runs test cases on the agent, with and without a plugin
  * when one is compared, and compares its versions ({@link EvalRunsTab}).
  *
@@ -369,9 +349,12 @@ export function AgentDetailView({
   headingLevel,
 }: AgentDetailViewProps) {
   const { agent, isLoading, error, refetch } = useAgent(org, slug);
-  // The agent's org is compared with stored references, which name orgs by
-  // id; the `org` prop may be a slug (a URL's), so it is mapped first.
-  const orgIdFor = useOrgIdForRef();
+  // A tab id from before the Overview held Make it yours and Dependencies
+  // lands on the Overview (agent-tabs.ts); Make it yours's at its strip.
+  const linkedTab = activeTab ?? defaultTab;
+  const landsAtStrip = linkedTab !== undefined && resolveAgentTab(linkedTab).focus === "make-it-yours";
+  const placedActiveTab = activeTab === undefined ? undefined : resolveAgentTab(activeTab).tab;
+  const placedDefaultTab = defaultTab === undefined ? undefined : resolveAgentTab(defaultTab).tab;
   // The resource the header's acts and the inline edits are checked on.
   const agentId = agent?.metadata?.id ?? "";
   const resourceRef = useMemo(() => (agentId !== "" ? { kind: "agent", id: agentId } : null), [agentId]);
@@ -449,15 +432,16 @@ export function AgentDetailView({
     setLinkedEvalRunId(initialEvalRunId);
     if (initialEvalRunId !== undefined) setOpenEvalId(initialEvalRunId);
   }
-  // The Evals tab's "The agent's plugins" opens Overview at its Plugins
-  // section: scrolled to once Overview has drawn it.
-  const [revealPlugins, setRevealPlugins] = useState(false);
-
-  const { tree, isEmpty: noDeps } = useDependencyGraph({
-    agentName: agent?.metadata?.name || agent?.metadata?.slug || slug,
-    agentOrg: agent?.metadata?.org || orgIdFor(org),
-    spec: agent?.spec,
-  });
+  // A place on the Overview to scroll to once it is drawn: a group the
+  // index opened, the Plugins part the Evals tab's link opened, or the
+  // strip a Make it yours link opened.
+  const [reveal, setReveal] = useState<string | null>(landsAtStrip ? MAKE_IT_YOURS_SCROLL_TARGET : null);
+  // What the agent's plugins, skills and subagents are, read once for the
+  // index and every group.
+  const parts = useAgentParts(agent);
+  // What the owner of a journey agent changed on this visit.
+  const [journeyChange, setJourneyChange] = useState<JourneyChange>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
 
   // The badge reads the history's first page; the tab pages it when opened.
   // Read again when a save here makes a new version.
@@ -470,19 +454,18 @@ export function AgentDetailView({
   // and the Channels tab, so an add or a delete there changes both.
   const channels = useChannelList(agent?.metadata?.id ?? "", agent?.metadata?.org ?? "");
 
-  // The journey's tab: a host that offers it, an agent the journey made,
+  // The journey's strip: a host that offers it, an agent the journey made,
   // and a viewer who may edit it.
   const offersMakeItYours = makeItYours !== undefined && editable && isJourneyAgentSlug(agent?.metadata?.slug ?? "");
   const offersInApp = inApp !== undefined;
+  const channelCount = channels.isLoading ? 0 : channels.channels.length;
   const builtInTabs = useMemo<readonly TabItem[]>(
     () => [
-      ...(offersMakeItYours ? [MAKE_IT_YOURS_TAB] : []),
       OVERVIEW_TAB,
       ...(offersInApp ? [IN_APP_TAB] : []),
-      CHANNELS_TAB,
+      { ...CHANNELS_TAB, ...(channelCount > 0 && { badge: channelCount }) },
       QUALITY_TAB,
       EVALS_TAB,
-      ...(noDeps ? [] : [DEPENDENCIES_TAB]),
       {
         ...VERSIONS_TAB,
         ...(versionCount.count > 0 && {
@@ -491,7 +474,7 @@ export function AgentDetailView({
         }),
       },
     ],
-    [offersMakeItYours, offersInApp, noDeps, versionCount],
+    [offersInApp, channelCount, versionCount],
   );
 
   const {
@@ -502,31 +485,26 @@ export function AgentDetailView({
   } = useDetailTabs({
     builtInTabs,
     additionalTabs,
-    activeTab,
+    activeTab: placedActiveTab,
     onTabChange,
-    defaultTab,
+    defaultTab: placedDefaultTab,
   });
 
+  // Scrolled to once the Overview has drawn it; the strip only once the
+  // page knows the viewer may edit, which draws it.
+  const stripPending = reveal === MAKE_IT_YOURS_SCROLL_TARGET && (agent === null || (editableProp && editCheck.isLoading));
   useEffect(() => {
-    if (!revealPlugins || effectiveActiveTab !== OVERVIEW_TAB.id) return;
-    setRevealPlugins(false);
-    document
-      .querySelector<HTMLElement>(`[data-scroll-target="${PLUGINS_SCROLL_TARGET}"]`)
-      ?.scrollIntoView?.({ block: "start" });
-  }, [revealPlugins, effectiveActiveTab]);
+    if (reveal === null || stripPending || effectiveActiveTab !== OVERVIEW_TAB.id) return;
+    setReveal(null);
+    document.querySelector<HTMLElement>(`[data-scroll-target="${reveal}"]`)?.scrollIntoView?.({ block: "start" });
+  }, [reveal, stripPending, effectiveActiveTab]);
 
-  const handleNodeClick = useCallback(
-    (node: DependencyNode) => {
-      if (!node.ref) return;
-      if (node.kind === "plugin") {
-        onPluginClick?.(node.ref);
-      } else if (node.kind === "skill") {
-        onSkillClick?.(node.ref);
-      } else if (node.kind === "subagent") {
-        onAgentClick?.(node.ref);
-      }
+  const openGroup = useCallback(
+    (group: AnatomyGroupId) => {
+      setReveal(groupScrollTarget(group));
+      effectiveOnTabChange(OVERVIEW_TAB.id);
     },
-    [onPluginClick, onSkillClick, onAgentClick],
+    [effectiveOnTabChange],
   );
 
   const onResourceLoadRef = useRef(onResourceLoad);
@@ -574,8 +552,10 @@ export function AgentDetailView({
   // Serialized only for a host that opted in: the others pay nothing for it.
   const { copyYaml, copyJson, downloadYaml } = useExportResource({ resource: yamlActions ? agent : null });
   const yamlMenu = useMemo<readonly DetailAction[]>(
-    () =>
-      yamlActions
+    () => [
+      // The address is changed from the menu, as Copy slug copies it.
+      ...(editable ? [{ id: "rename", label: "Rename", group: "export", requires: "can_delete", onAction: () => setRenameOpen(true) }] : []),
+      ...(yamlActions
         ? [
             ...(editable
               ? [{ id: "edit-yaml", label: "Edit YAML", group: "export", requires: "can_edit", onAction: () => setEditYamlOpen(true) }]
@@ -584,7 +564,8 @@ export function AgentDetailView({
             { id: "export-json", label: "Export JSON", group: "export", onAction: () => void copyJson() },
             { id: "download-yaml", label: "Download YAML", group: "export", onAction: downloadYaml },
           ]
-        : [],
+        : []),
+    ],
     [yamlActions, editable, copyYaml, copyJson, downloadYaml],
   );
 
@@ -595,7 +576,7 @@ export function AgentDetailView({
         isLoading={isLoading}
         error={error}
         retry={refetch}
-        outline={{ tabs: AGENT_OUTLINE_TABS, sections: AGENT_OUTLINE_SECTIONS, primaryActionLabel: primaryAction?.label }}
+        outline={{ tabs: AGENT_OUTLINE_TABS, index: AGENT_OUTLINE_INDEX, groups: AGENT_OUTLINE_GROUPS, primaryActionLabel: primaryAction?.label }}
         notHere={{ icon: <AgentIcon />, reference: `${org}/${slug}`, listHref, renderLink }}
         className={className}
       />
@@ -604,7 +585,6 @@ export function AgentDetailView({
   const meta = agent.metadata;
   const spec = agent.spec;
   const specAudit = agent.status?.audit?.specAudit;
-  const agentOrg = meta?.org || orgIdFor(org);
 
   const headerMeta: ResourceHeaderMeta = {
     name: meta?.name || meta?.slug || "Untitled",
@@ -696,71 +676,44 @@ export function AgentDetailView({
         onOpenPlugins={
           editable
             ? () => {
-                setRevealPlugins(true);
+                setReveal(PLUGINS_SCROLL_TARGET);
                 effectiveOnTabChange(OVERVIEW_TAB.id);
               }
             : undefined
         }
       />
     );
-  } else if (effectiveActiveTab === "dependencies" && tree) {
-    tabContent = (
-      <DependencyGraph
-        tree={tree}
-        onNodeClick={handleNodeClick}
-      />
-    );
   } else if (effectiveActiveTab === "versions") {
     tabContent = <AgentVersionsTab agent={agent} />;
   } else if (effectiveActiveTab === IN_APP_TAB.id && inApp) {
     tabContent = <InAppTab agent={agent} links={inApp} onOpenChannels={() => effectiveOnTabChange(CHANNELS_TAB.id)} />;
-  } else if (effectiveActiveTab === MAKE_IT_YOURS_TAB.id && offersMakeItYours && makeItYours) {
-    tabContent = (
-      <MakeItYoursTab
-        agent={agent}
-        links={makeItYours}
-        saveField={saveField}
-        isSaving={isUpdating}
-        saveError={saveError}
-        onOpenVersions={() => effectiveOnTabChange(VERSIONS_TAB.id)}
-      />
-    );
-  } else if (effectiveActiveTab === MAKE_IT_YOURS_TAB.id && makeItYours && editableProp && editCheck.isLoading) {
-    // Arrived on the tab by its link while the server is still asked
-    // whether this viewer may edit: hold its place rather than draw
-    // Overview and swap it.
+  } else if (landsAtStrip && makeItYours && editableProp && editCheck.isLoading) {
+    // Arrived at the strip by its link while the server is still asked
+    // whether this viewer may edit: hold its place rather than draw the
+    // Overview without it and move it down.
     tabContent = <LoadingRegion label="Loading" className="stg:h-48 stg:animate-pulse stg:rounded-xl stg:bg-muted" />;
   } else {
+    const agentRef = { org: meta?.org ?? "", slug: meta?.slug ?? slug };
     tabContent = (
-      <div className="stg:flex stg:flex-col stg:gap-6">
-        {editable && (
-          <ResourceSlugField
-            kind="agent"
-            resourceId={meta?.id ?? null}
-            currentSlug={meta?.slug ?? ""}
-            onRenamed={handleRenamed}
-            className="stg:max-w-md"
-          />
-        )}
-        <AgentOverview
-          spec={spec}
-          warnings={agent.status?.warnings}
-          agentId={meta?.id}
-          serverSignIns={agent.status?.serverSignIns}
-          agentOrg={agentOrg}
-          agentSlug={meta?.slug ?? slug}
-          description={spec?.description}
-          onSkillClick={onSkillClick}
-          editable={editable}
-          isSaving={isUpdating}
-          saveField={saveField}
-          saveRunDefaults={saveRunDefaults}
-          onPluginClick={onPluginClick}
-          onAgentClick={onAgentClick}
-          saveError={saveError}
-          clearSaveError={clearSaveError}
-        />
-      </div>
+      <AgentAnatomy
+        agent={agent}
+        parts={parts}
+        editable={editable}
+        isSaving={isUpdating}
+        saveField={saveField}
+        saveRunDefaults={saveRunDefaults}
+        saveError={saveError}
+        clearSaveError={clearSaveError}
+        onSkillClick={onSkillClick}
+        onPluginClick={onPluginClick}
+        onAgentClick={onAgentClick}
+        strip={offersMakeItYours && makeItYours ? <MakeItYoursStrip agent={agentRef} links={makeItYours} change={journeyChange} /> : undefined}
+        journey={
+          offersMakeItYours
+            ? { change: journeyChange, onChange: setJourneyChange, versionCount: versionCount.isLowerBound ? undefined : versionCount.count }
+            : undefined
+        }
+      />
     );
   }
 
@@ -775,8 +728,9 @@ export function AgentDetailView({
             agent={agent}
             icon={headerMeta.icon ?? (headerMeta.iconUrl ? <img src={headerMeta.iconUrl} alt="" className="stg:size-full stg:object-cover" /> : null)}
             visibilityControl={visibilityControl}
-            versionCount={versionCount.count > 0 ? versionCount.count : undefined}
-            channelCount={channels.isLoading ? undefined : channels.channels.length}
+            onSaveDescription={editable ? (description) => saveField("description", description || undefined) : undefined}
+            isSaving={isUpdating}
+            descriptionError={saveError?.field === "description" ? saveError.message : undefined}
           />
         }
         visibilityControl={visibilityControl}
@@ -786,7 +740,12 @@ export function AgentDetailView({
         tabs={effectiveTabs}
         activeTab={effectiveTabs ? effectiveActiveTab : undefined}
         onTabChange={effectiveTabs ? effectiveOnTabChange : undefined}
-        notice={error !== null ? <DetailRereadNotice noun={AGENT_NOUN} lead="Saved." error={error} retry={refetch} /> : undefined}
+        notice={
+          <>
+            <AnatomyIndex agent={agent} parts={parts} editable={editable} onOpenGroup={openGroup} />
+            {error !== null && <DetailRereadNotice noun={AGENT_NOUN} lead="Saved." error={error} retry={refetch} />}
+          </>
+        }
         tabsAriaLabel="Agent detail sections"
         className={className}
       >
@@ -797,6 +756,22 @@ export function AgentDetailView({
           and the CodeMirror chunk loads only when asked for. A YAML apply
           that renamed the agent reaches the host through onResourceLoad:
           the refetch by the old slug answers the new one. */}
+      {renameOpen && (
+        <DialogShell open onOpenChange={setRenameOpen} width="sm">
+          <DialogHeader title={`Rename ${meta?.name || meta?.slug || "agent"}`} onClose={() => setRenameOpen(false)} />
+          <DialogBody>
+            <ResourceSlugField
+              kind="agent"
+              resourceId={meta?.id ?? null}
+              currentSlug={meta?.slug ?? ""}
+              onRenamed={(renamed) => {
+                handleRenamed(renamed);
+                setRenameOpen(false);
+              }}
+            />
+          </DialogBody>
+        </DialogShell>
+      )}
       {editYamlOpen && (
         <EditResourceYamlDialog
           open
@@ -806,515 +781,6 @@ export function AgentDetailView({
         />
       )}
     </>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Overview content — the agent's configuration sections
-// ---------------------------------------------------------------------------
-
-function AgentOverview({
-  spec,
-  warnings,
-  agentId,
-  serverSignIns,
-  agentOrg,
-  agentSlug,
-  description,
-  onSkillClick,
-  editable,
-  isSaving,
-  saveField,
-  saveRunDefaults,
-  onPluginClick,
-  onAgentClick,
-  saveError,
-  clearSaveError,
-}: {
-  readonly spec: NonNullable<ReturnType<typeof useAgent>["agent"]>["spec"];
-  /** The server's warnings of the agent's last save, shown in the Computer section. */
-  readonly warnings?: NonNullable<NonNullable<ReturnType<typeof useAgent>["agent"]>["status"]>["warnings"];
-  /** The agent's id: its own MCP servers offer Check tools. */
-  readonly agentId?: string;
-  /** How the agent's own servers answered at its last save (`AgentStatus.server_sign_ins`). */
-  readonly serverSignIns?: NonNullable<NonNullable<ReturnType<typeof useAgent>["agent"]>["status"]>["serverSignIns"];
-  readonly agentOrg: string;
-  readonly agentSlug: string;
-  readonly description?: string;
-  readonly onSkillClick?: (ref: { org: string; slug: string }) => void;
-  readonly editable?: boolean;
-  readonly isSaving?: boolean;
-  readonly saveField?: <K extends keyof import("@stigmer/client").AgentInput>(
-    field: K,
-    value: import("@stigmer/client").AgentInput[K],
-  ) => Promise<boolean>;
-  readonly saveRunDefaults?: (save: AgentRunDefaultsSave) => Promise<boolean>;
-  readonly onPluginClick?: (ref: { org: string; slug: string }) => void;
-  readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
-  readonly saveError?: { field: string; message: string } | null;
-  readonly clearSaveError?: () => void;
-}) {
-  // The failed save's message, shown only under the section that owns
-  // the field — a rejection of one section's edit must not appear under
-  // another section's editor.
-  const errorFor = (field: keyof import("@stigmer/client").AgentInput) =>
-    saveError?.field === field ? saveError.message : undefined;
-  const slugForOrg = useOrgSlugForId();
-  const handleInstructionsSave = useCallback(
-    async (v: string) => saveField?.("instructions", v || undefined) ?? false,
-    [saveField],
-  );
-
-  const handlePluginsSave = useCallback(
-    async (refs: ResourceRefRow[]) =>
-      saveField?.(
-        "plugins",
-        refs.map(keptReference),
-      ) ?? false,
-    [saveField],
-  );
-
-  const handleSkillsSave = useCallback(
-    async (refs: ResourceRefRow[]) =>
-      saveField?.(
-        "skillRefs",
-        refs.map(keptReference),
-      ) ?? false,
-    [saveField],
-  );
-
-  const handleEnvSave = useCallback(
-    async (rows: KeyValueRow[]) => {
-      const env: Record<string, { isSecret?: boolean; description?: string; optional?: boolean }> = {};
-      for (const row of rows) {
-        if (row.key.trim()) {
-          env[row.key.trim()] = {
-            isSecret: row.isSecret || undefined,
-            description: row.description || undefined,
-            optional: row.optional || undefined,
-          };
-        }
-      }
-      return saveField?.("env", Object.keys(env).length > 0 ? env : undefined) ?? false;
-    },
-    [saveField],
-  );
-
-  const pluginRefRows: ResourceRefRow[] = useMemo(
-    () =>
-      (spec?.plugins ?? []).map((ref) => ({
-        org: ref.org || agentOrg,
-        slug: ref.slug,
-        ...(ref.id ? { id: ref.id } : {}),
-        label: referenceLabel(ApiResourceKind.plugin, ref, agentOrg, slugForOrg),
-      })),
-    [spec?.plugins, agentOrg, slugForOrg],
-  );
-
-  const skillRefRows: ResourceRefRow[] = useMemo(
-    () =>
-      (spec?.skillRefs ?? []).map((ref) => ({
-        org: ref.org || agentOrg,
-        slug: ref.slug,
-        ...(ref.id ? { id: ref.id } : {}),
-        label: referenceLabel(ApiResourceKind.skill, ref, agentOrg, slugForOrg),
-      })),
-    [spec?.skillRefs, agentOrg, slugForOrg],
-  );
-
-  const envRows: KeyValueRow[] = useMemo(
-    () =>
-      Object.entries(spec?.env ?? {})
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, decl]) => ({
-          key,
-          value: "",
-          isSecret: decl.isSecret,
-          description: decl.description,
-          optional: decl.optional,
-        })),
-    [spec?.env],
-  );
-
-  const showDescription = editable || !!description;
-  const showInstructions = editable || !!spec?.instructions;
-  const showPlugins = editable || (spec && spec.plugins.length > 0);
-  const showMcpServers = editable || (spec && spec.mcpServers.length > 0);
-  const showSkills = editable || (spec && spec.skillRefs.length > 0);
-  const showSubagents = editable || (spec && spec.subagents.length > 0);
-  const showToolLists = !!spec && hasToolLists(spec);
-  const showEnv = editable || (spec?.env && Object.keys(spec.env).length > 0);
-
-  const [pluginsEditing, setPluginsEditing] = useState(false);
-  const [skillsEditing, setSkillsEditing] = useState(false);
-  const [envEditing, setEnvEditing] = useState(false);
-
-  // Entering edit mode discards the previous attempt's error — the
-  // message describes a stale draft, not the one being composed.
-  const handlePluginsEditingChange = useCallback(
-    (editing: boolean) => {
-      if (editing) clearSaveError?.();
-      setPluginsEditing(editing);
-    },
-    [clearSaveError],
-  );
-  const handleSkillsEditingChange = useCallback(
-    (editing: boolean) => {
-      if (editing) clearSaveError?.();
-      setSkillsEditing(editing);
-    },
-    [clearSaveError],
-  );
-  const handleEnvEditingChange = useCallback(
-    (editing: boolean) => {
-      if (editing) clearSaveError?.();
-      setEnvEditing(editing);
-    },
-    [clearSaveError],
-  );
-
-  return (
-    <div className="stg:flex stg:flex-col stg:gap-6">
-      {showDescription && (
-        <Section title="Description" flush={editable}>
-          {editable ? (
-            <div className="stg:p-4">
-              <InlineEditTextarea
-                value={spec?.description || ""}
-                onSave={(v) => saveField?.("description", v || undefined) ?? Promise.resolve(false)}
-                isSaving={isSaving}
-                error={errorFor("description")}
-                placeholder="Add a description"
-                minRows={2}
-                collapsedHeight={DESCRIPTION_COLLAPSED_HEIGHT}
-              />
-            </div>
-          ) : (
-            <pre className="stg:whitespace-pre-wrap stg:break-words stg:text-sm stg:text-foreground stg:font-sans">
-              {description}
-            </pre>
-          )}
-        </Section>
-      )}
-
-      {showInstructions && (
-        <Section title="Instructions" flush={editable}>
-          {editable ? (
-            <div className="stg:p-4">
-              <InlineEditTextarea
-                value={spec?.instructions ?? ""}
-                onSave={handleInstructionsSave}
-                isSaving={isSaving}
-                error={errorFor("instructions")}
-                placeholder="Add instructions for the agent"
-                minRows={4}
-                collapsedHeight={INSTRUCTIONS_COLLAPSED_HEIGHT}
-              />
-            </div>
-          ) : (
-            <InstructionsContent text={spec?.instructions ?? ""} />
-          )}
-        </Section>
-      )}
-
-      <AgentComputerSection
-        spec={spec}
-        warnings={warnings}
-        editable={!!editable && saveField !== undefined}
-        error={errorFor("computer")}
-        onSave={(computer) => saveField?.("computer", computer) ?? Promise.resolve(false)}
-        onEditStart={clearSaveError}
-      />
-
-      <AgentRunDefaultsSection
-        spec={spec}
-        editable={!!editable && saveRunDefaults !== undefined}
-        isSaving={!!isSaving}
-        error={errorFor("runConfig")}
-        onSave={(save) => saveRunDefaults?.(save) ?? Promise.resolve(false)}
-        onEditStart={clearSaveError}
-      />
-
-      <AgentEnvironmentSection
-        spec={spec}
-        agentOrg={agentOrg}
-        editable={!!editable && saveField !== undefined}
-        isSaving={!!isSaving}
-        error={errorFor("environmentRef")}
-        onSave={(environmentRef) => saveField?.("environmentRef", environmentRef) ?? Promise.resolve(false)}
-        onEditStart={clearSaveError}
-      />
-
-      {showPlugins && (
-        <Section title="Plugins" scrollTarget={PLUGINS_SCROLL_TARGET} count={spec?.plugins.length} onEdit={editable ? () => handlePluginsEditingChange(!pluginsEditing) : undefined} flush={!(editable && pluginsEditing)}>
-          {editable ? (
-            <InlineEditResourceList
-              value={pluginRefRows}
-              onSave={handlePluginsSave}
-              isSaving={isSaving}
-              error={errorFor("plugins")}
-              editing={pluginsEditing}
-              onEditingChange={handlePluginsEditingChange}
-              onItemClick={onPluginClick ? (ref) => { if (!isDeletedReference(ref)) onPluginClick({ org: ref.org, slug: ref.slug }); } : undefined}
-              itemIcon={<PluginIcon className="stg:size-4" />}
-              resourceLabel="plugin"
-              defaultOrg={agentOrg}
-            />
-          ) : (
-            <PluginsContent
-              refs={spec?.plugins ?? []}
-              defaultOrg={agentOrg}
-              onPluginClick={onPluginClick}
-            />
-          )}
-        </Section>
-      )}
-
-      {showMcpServers && (
-        <AgentMcpServersSection
-          servers={spec?.mcpServers ?? []}
-          org={agentOrg}
-          agentId={agentId}
-          serverSignIns={serverSignIns}
-          editable={editable}
-          isSaving={isSaving}
-          error={errorFor("mcpServers")}
-          onSave={(servers) => saveField?.("mcpServers", servers) ?? Promise.resolve(false)}
-          onEditStart={clearSaveError}
-        />
-      )}
-
-      {showToolLists && spec && (
-        <Section title="Tools">
-          <AgentToolLists tools={spec.tools} disallowedTools={spec.disallowedTools} />
-        </Section>
-      )}
-
-      <AgentHooksSection hooks={spec?.hooks ?? []} />
-
-      {showSkills && (
-        <Section title="Skills" count={spec?.skillRefs.length} onEdit={editable ? () => handleSkillsEditingChange(!skillsEditing) : undefined} flush={!(editable && skillsEditing)}>
-          {editable ? (
-            <InlineEditResourceList
-              value={skillRefRows}
-              onSave={handleSkillsSave}
-              isSaving={isSaving}
-              error={errorFor("skillRefs")}
-              editing={skillsEditing}
-              onEditingChange={handleSkillsEditingChange}
-              onItemClick={onSkillClick ? (ref) => { if (!isDeletedReference(ref)) onSkillClick({ org: ref.org, slug: ref.slug }); } : undefined}
-              itemIcon={<SkillIcon className="stg:size-4" />}
-              resourceLabel="skill"
-              defaultOrg={agentOrg}
-            />
-          ) : (
-            <SkillsContent
-              refs={spec?.skillRefs ?? []}
-              defaultOrg={agentOrg}
-              onSkillClick={onSkillClick}
-            />
-          )}
-        </Section>
-      )}
-
-      {showSubagents && (
-        <AgentSubagentsSection
-          refs={spec?.subagents ?? []}
-          agentOrg={agentOrg}
-          self={{ org: agentOrg, slug: agentSlug }}
-          editable={editable}
-          isSaving={isSaving}
-          error={errorFor("subagents")}
-          onSave={(refs) => saveField?.("subagents", refs) ?? Promise.resolve(false)}
-          onEditStart={clearSaveError}
-          onAgentClick={onAgentClick}
-        />
-      )}
-
-      {showEnv && (
-        <Section title="Environment Variables" count={Object.keys(spec?.env ?? {}).length} onEdit={editable ? () => handleEnvEditingChange(!envEditing) : undefined} flush={!(editable && envEditing)}>
-          {editable ? (
-            <InlineEditKeyValue
-              value={envRows}
-              onSave={handleEnvSave}
-              isSaving={isSaving}
-              error={errorFor("env")}
-              editing={envEditing}
-              onEditingChange={handleEnvEditingChange}
-              showSecretToggle
-              showOptionalToggle
-              showDescription
-              keyLabel="Variable name"
-            />
-          ) : (
-            <EnvContent data={spec?.env ?? {}} />
-          )}
-        </Section>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Internal section components
-// ---------------------------------------------------------------------------
-
-/**
- * The reader's view of an agent's instructions: the same bound, fade and
- * "Show more" as the owner's editable field, ending in the card's colour.
- *
- * @internal Exported for the kit's layout test; not part of the public API.
- */
-export function InstructionsContent({ text }: { readonly text: string }) {
-  return (
-    <BoundedContent maxHeightClass={INSTRUCTIONS_COLLAPSED_HEIGHT} surface="card">
-      <CodeBlock size="sm" wrap>
-        {text}
-      </CodeBlock>
-    </BoundedContent>
-  );
-}
-
-/**
- * A reference as a row reads it: its slug, prefixed by its organization's
- * slug when it is another organization's; "deleted <kind>" for a target
- * deleted since it was attached, which comes back with no slug and links
- * nowhere.
- */
-function referenceLabel(
-  kind: ApiResourceKind,
-  ref: { readonly org: string; readonly slug: string; readonly id?: string },
-  defaultOrg: string,
-  slugForOrg: (org: string) => string,
-): string {
-  if (isDeletedReference(ref)) {
-    return deletedReferenceLabel(kind);
-  }
-  return ref.org && ref.org !== defaultOrg
-    ? `${slugForOrg(ref.org)}/${ref.slug}`
-    : ref.slug;
-}
-
-function PluginsContent({
-  refs,
-  defaultOrg,
-  onPluginClick,
-}: {
-  readonly refs: readonly ApiResourceReference[];
-  readonly defaultOrg: string;
-  readonly onPluginClick?: (ref: { org: string; slug: string }) => void;
-}) {
-  const slugForOrg = useOrgSlugForId();
-  return (
-    <div className="stg:flex stg:flex-col">
-      {refs.map((ref, index) => {
-        const refOrg = ref.org || defaultOrg;
-        const label = referenceLabel(ApiResourceKind.plugin, ref, defaultOrg, slugForOrg);
-        const row = (
-          <div className="stg:flex stg:items-center stg:gap-3">
-            <PluginIcon className="stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
-            <span className="stg:text-sm stg:font-medium stg:text-foreground">
-              {label}
-            </span>
-          </div>
-        );
-
-        return onPluginClick && !isDeletedReference(ref) ? (
-          <button
-            key={`${refOrg}/${ref.slug || index}`}
-            type="button"
-            onClick={() => onPluginClick({ org: refOrg, slug: ref.slug })}
-            className={cn(
-              "stg:w-full stg:rounded-md stg:px-3 stg:py-2 stg:text-left stg:transition-colors",
-              "stg:hover:bg-accent-hover",
-              "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
-            )}
-          >
-            {row}
-          </button>
-        ) : (
-          <div key={`${refOrg}/${ref.slug || index}`} className="stg:px-3 stg:py-2">
-            {row}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function SkillsContent({
-  refs,
-  defaultOrg,
-  onSkillClick,
-}: {
-  readonly refs: readonly ApiResourceReference[];
-  readonly defaultOrg: string;
-  readonly onSkillClick?: (ref: { org: string; slug: string }) => void;
-}) {
-  const slugForOrg = useOrgSlugForId();
-  return (
-    <div className="stg:flex stg:flex-col">
-      {refs.map((ref, index) => {
-        const refOrg = ref.org || defaultOrg;
-        const label = referenceLabel(ApiResourceKind.skill, ref, defaultOrg, slugForOrg);
-
-        const row = (
-          <div className="stg:flex stg:items-center stg:gap-3">
-            <SkillIcon className="stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
-            <span className="stg:text-sm stg:font-medium stg:text-foreground">
-              {label}
-            </span>
-          </div>
-        );
-
-        return onSkillClick && !isDeletedReference(ref) ? (
-          <button
-            key={ref.slug || index}
-            type="button"
-            onClick={() => onSkillClick({ org: refOrg, slug: ref.slug })}
-            className={cn(
-              "stg:w-full stg:rounded-md stg:px-3 stg:py-2 stg:text-left stg:transition-colors",
-              "stg:hover:bg-accent-hover",
-              "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
-            )}
-          >
-            {row}
-          </button>
-        ) : (
-          <div key={ref.slug || index} className="stg:px-3 stg:py-2">
-            {row}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function EnvContent({
-  data,
-}: {
-  readonly data: { [key: string]: EnvVarDeclaration };
-}) {
-  const entries = Object.entries(data).sort(([a], [b]) =>
-    a.localeCompare(b),
-  );
-
-  return (
-    <div className="stg:flex stg:flex-col stg:divide-y stg:divide-border">
-      {entries.map(([name, env]) => (
-        <div key={name} className="stg:flex stg:items-start stg:gap-3 stg:px-3 stg:py-2">
-          <code className="stg:shrink-0 stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">
-            {name}
-          </code>
-          <Tag>{env.isSecret ? "secret" : "config"}</Tag>
-          {env.description && (
-            <span className="stg:text-xs stg:text-muted-foreground">
-              {env.description}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -1340,21 +806,3 @@ function AgentIcon({ className }: { readonly className?: string }) {
     </svg>
   );
 }
-
-function SkillIcon({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 1.5 4 9h4l-1 5.5L12 7H8l1-5.5Z" />
-    </svg>
-  );
-}
-

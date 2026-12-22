@@ -67,6 +67,12 @@ export interface AgentMcpServersSectionProps {
   readonly onSave?: (servers: AgentMcpServerInput[]) => Promise<boolean>;
   /** Called when the list is opened for editing, to discard a stale error. */
   readonly onEditStart?: () => void;
+  /** The servers the agent's plugins add, each with its plugin: named under the agent's own. */
+  readonly pluginServers?: readonly { readonly server: string; readonly plugin: string }[];
+  /** Open in the editor when it mounts: an empty part's Add, on the agent's overview, opened it. */
+  readonly startOpen?: boolean;
+  /** Called when an editor opened with `startOpen` closes. */
+  readonly onClose?: () => void;
 }
 
 /**
@@ -95,8 +101,11 @@ export function AgentMcpServersSection({
   error,
   onSave,
   onEditStart,
+  startOpen = false,
+  onClose,
+  pluginServers = [],
 }: AgentMcpServersSectionProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(startOpen);
   // Asked only of a viewer who may edit the agent at all.
   const canChange = useCanCreatePlugin(editable ? org : null);
   const mayEdit = editable && canChange.allowed && onSave !== undefined;
@@ -104,11 +113,10 @@ export function AgentMcpServersSection({
   const values = useMemo(() => servers.map(agentMcpServerValue), [servers]);
 
   const toggleEditing = useCallback(() => {
-    setIsEditing((was) => {
-      if (!was) onEditStart?.();
-      return !was;
-    });
-  }, [onEditStart]);
+    if (isEditing) onClose?.();
+    else onEditStart?.();
+    setIsEditing(!isEditing);
+  }, [isEditing, onEditStart, onClose]);
 
   const handleChange = useCallback(
     async (next: AgentMcpServerValue[]) =>
@@ -138,6 +146,11 @@ export function AgentMcpServersSection({
         renderBelow={renderBelow}
         emptyText="No MCP servers. Every conversation with this agent dials the servers listed here, beside its plugins' servers."
       />
+      {pluginServers.length > 0 && (
+        <p className="stg:m-0 stg:px-3 stg:py-2 stg:text-xs stg:text-muted-foreground">
+          {`Its plugins add ${pluginServers.map(({ server, plugin }) => `${server} (${plugin})`).join(", ")}.`}
+        </p>
+      )}
       {editable && !canChange.isLoading && !canChange.allowed && (
         <p className="stg:border-t stg:border-border stg:px-3 stg:py-2 stg:text-xs stg:text-muted-foreground">
           Only an organization&apos;s admins add or change an agent&apos;s MCP servers.

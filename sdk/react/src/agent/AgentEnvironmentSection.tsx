@@ -5,20 +5,23 @@
  * conversation on the agent runs in when the conversation names none (its
  * sandbox's packages and network).
  *
- * The read view names it, or says what applies without one: the
- * organization's default when it has one ("None · uses the organization's
- * default, base-tools"), else none. The editor is the shared
+ * The read view names it with its description, or says what applies
+ * without one: the organization's default when it has one ("None · uses
+ * the organization's default, base-tools"), else none (on the agent's
+ * overview, an agent with neither is the overview's to say). The editor is the shared
  * `EnvironmentPicker`, whose first row is that inherited value; choosing it
  * clears the agent's own. A save writes `spec.environment_ref` alone
  * through the host's `onSave`, and the server's refusal (an Environment the
  * writer may not view, one that is gone) shows under the section, as the
  * other agent edits show theirs. On a server whose conversations run in no
  * sandbox it starts, the section says so beneath. On an agent without a
- * computer no Environment applies: the section says so and offers no edit.
+ * computer no Environment applies: its own is named and said to be kept
+ * for when it gets one, and the section offers no edit.
  *
  * Pinned by `__tests__/AgentEnvironmentSection.test.tsx`.
  */
 
+import { Box } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { ResourceRef } from "@stigmer/client";
@@ -46,6 +49,10 @@ export interface AgentEnvironmentSectionProps {
   readonly onSave: (environmentRef: ResourceRef | undefined) => Promise<boolean>;
   /** Called when editing starts, so a stale error from an earlier attempt clears. */
   readonly onEditStart?: () => void;
+  /** Open in the editor when it mounts: an empty part's Add, on the agent's overview, opened it. */
+  readonly startOpen?: boolean;
+  /** Called when an editor opened with `startOpen` closes. */
+  readonly onClose?: () => void;
 }
 
 /**
@@ -70,9 +77,15 @@ export function AgentEnvironmentSection({
   error,
   onSave,
   onEditStart,
+  startOpen = false,
+  onClose,
 }: AgentEnvironmentSectionProps) {
   const [draft, setDraft] = useState<ResourceRef | undefined>(undefined);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setEditing] = useState(startOpen);
+  const setIsEditing = (next: boolean) => {
+    setEditing(next);
+    if (!next) onClose?.();
+  };
   const own = spec?.environmentRef;
   const hasOwn = own !== undefined && (own.slug !== "" || own.id !== "");
   const show = editable || hasOwn;
@@ -87,13 +100,18 @@ export function AgentEnvironmentSection({
     },
     [environments],
   );
+  const ownLine = hasOwn ? (environments.find((environment) => environment.metadata?.slug === own.slug)?.spec?.description ?? "") : "";
 
   if (!show) return null;
 
   if (!agentHasComputer(spec)) {
     return (
       <Section title="Environment">
-        <p className="stg:text-sm stg:text-muted-foreground">{COMPUTER_COPY.environmentNotApplying}</p>
+        {hasOwn ? (
+          <OwnEnvironment name={nameOf(own)} line={ownLine} note="Doesn't apply while it has no computer: it is kept for when it gets one." />
+        ) : (
+          <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">{COMPUTER_COPY.environmentNotApplying}</p>
+        )}
       </Section>
     );
   }
@@ -144,18 +162,32 @@ export function AgentEnvironmentSection({
         </div>
       ) : (
         <div className="stg:flex stg:flex-col stg:gap-1 stg:text-sm">
-          <p className="stg:text-foreground">
-            {hasOwn
-              ? nameOf(own)
-              : inherited.kind === "chosen"
-                ? `None · uses the organization's default, ${nameOf(inherited.environment)}`
-                : "None"}
-          </p>
+          {hasOwn ? (
+            <OwnEnvironment name={nameOf(own)} line={ownLine} />
+          ) : (
+            <p className="stg:m-0 stg:text-foreground">
+              {inherited.kind === "chosen" ? `None · uses the organization's default, ${nameOf(inherited.environment)}` : "None"}
+            </p>
+          )}
           {availability?.applies === false && (
             <p className="stg:text-xs stg:text-muted-foreground">{ENVIRONMENTS_NOT_APPLYING_COPY["not-on-server"]}</p>
           )}
         </div>
       )}
     </Section>
+  );
+}
+
+/** The agent's own Environment: its name, its description, and a note when it doesn't apply. */
+function OwnEnvironment({ name, line, note }: { readonly name: string; readonly line: string; readonly note?: string }) {
+  return (
+    <div className="stg:flex stg:items-start stg:gap-2">
+      <Box aria-hidden className="stg:mt-0.5 stg:size-4 stg:shrink-0 stg:text-muted-foreground" />
+      <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
+        <span className="stg:text-sm stg:font-medium stg:text-foreground">{name}</span>
+        {line !== "" && <span className="stg:text-xs stg:text-muted-foreground">{line}</span>}
+        {note !== undefined && <span className="stg:text-xs stg:text-muted-foreground">{note}</span>}
+      </div>
+    </div>
   );
 }

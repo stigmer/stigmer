@@ -16,7 +16,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
 import { RENAME_BUDGET_MS, renameThroughSlugField } from "../../__tests__/helpers/rename-slug";
+import { openMenu } from "../../__tests__/helpers/open-menu";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { Code } from "@connectrpc/connect";
+import { StigmerError } from "@stigmer/client";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import { AgentStatusSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/status_pb";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -85,8 +88,10 @@ function renderView(
   const onAgentClick = vi.fn();
   const getByReference = vi.fn(async (ref: { org: string; slug: string }) => {
     if (ref.slug === parent.metadata?.slug) return parent;
-    // An agent the reader cannot see reads as not found.
-    return others.find((a) => a.metadata?.slug === ref.slug) ?? null;
+    // An agent the reader cannot see reads as not found, as the client throws it.
+    const found = others.find((a) => a.metadata?.slug === ref.slug);
+    if (found === undefined) throw new StigmerError("not-found", `agent ${ref.slug} not found`, Code.NotFound);
+    return found;
   });
   render(
     <AgentDetailView
@@ -211,20 +216,21 @@ describe("AgentDetailView subagents", () => {
       { editable: true },
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit skills" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentUpdate<Agent>(update).paths).toEqual(["spec.skill_refs"]);
   });
 
-  it("says when a listed agent cannot be read", async () => {
+  it("says when a listed agent cannot be read, and that conversations fail when they reach it", async () => {
     renderView(
       parentWith({ subagents: [{ org: ACME_ID, slug: "gone", version: PIN_NOTES }] }),
       [],
     );
 
-    expect(await screen.findByText("This agent was not found, or you cannot see it.")).toBeTruthy();
+    expect(await screen.findByText("Conversations you start fail when they reach it.")).toBeTruthy();
+    expect(screen.getByText("Ask its owner to share it, or ask this agent's owner to remove it.")).toBeTruthy();
   });
 
   it("labels another org's subagent by its slug and hands navigation the stored org id", async () => {
@@ -237,15 +243,13 @@ describe("AgentDetailView subagents", () => {
     expect(onAgentClick).toHaveBeenCalledWith({ org: GLOBEX_ID, slug: "release-notes" });
   });
 
-  it("links a subagent from the dependency tree", async () => {
+  it("links a subagent from its row", async () => {
     const { onAgentClick } = renderView(
       parentWith({ subagents: [{ org: ACME_ID, slug: "release-notes", version: PIN_NOTES }] }),
       [listed("release-notes", PIN_NOTES)],
-      { defaultTab: "dependencies" },
     );
 
-    const tree = await screen.findByRole("tree");
-    fireEvent.click(within(tree).getByRole("button", { name: /Subagent.*release-notes/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /release-notes|Release Notes/ }));
     expect(onAgentClick).toHaveBeenCalledWith({ org: ACME_ID, slug: "release-notes" });
   });
 
@@ -269,7 +273,7 @@ describe("AgentDetailView subagents", () => {
 
   it("adds nothing when an agent is picked and the section has no save handler", async () => {
     render(
-      <AgentSubagentsSection refs={[]} agentOrg={ACME_ID} self={null} editable />,
+      <AgentSubagentsSection refs={[]} reads={[]} agentOrg={ACME_ID} self={null} editable />,
       { wrapper: orgWrapper({}, undefined, true) },
     );
 
@@ -348,8 +352,12 @@ describe("AgentDetailView rename", () => {
     return { rename, onRenamed };
   }
 
-  it("offers the slug field on the Overview to whoever may delete the agent, and reports the rename", async () => {
+  it("offers Rename in the page's menu to whoever may delete the agent, and reports the rename", async () => {
     const { rename, onRenamed } = renderRenamable(true, true);
+    await screen.findByText("Review pull requests.");
+    await openMenu(await screen.findByRole("button", { name: "More actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    expect(await screen.findByRole("dialog", { name: "Rename PR Bot" })).toBeTruthy();
     await renameThroughSlugField("pr-reviewer");
 
     await waitFor(() => expect(onRenamed).toHaveBeenCalledOnce(), { timeout: RENAME_BUDGET_MS });
@@ -357,14 +365,20 @@ describe("AgentDetailView rename", () => {
     expect(onRenamed.mock.calls[0]![0].metadata.slug).toBe("pr-reviewer");
   });
 
-  it("offers no slug field to a caller who may not delete the agent, nor on a read-only view", async () => {
+  it("offers no Rename to a caller who may not delete the agent, nor on a read-only view, and no slug field on the page", async () => {
     renderRenamable(false, true);
     await screen.findByText("Review pull requests.");
-    expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+    expect(screen.queryByLabelText("Slug")).toBeNull();
+    const menu = screen.queryByRole("button", { name: "More actions" });
+    if (menu !== null) {
+      await openMenu(menu);
+      expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+    }
     cleanup();
 
     renderRenamable(true, false);
     await screen.findByText("Review pull requests.");
-    expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    expect(screen.queryByLabelText("Slug")).toBeNull();
   });
 });

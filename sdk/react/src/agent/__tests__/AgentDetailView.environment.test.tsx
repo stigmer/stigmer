@@ -1,9 +1,10 @@
 /**
  * AgentDetailView's "Environment" section: the Environment a conversation
  * on the agent runs in when the conversation names none.
- * - the read view names the agent's own, or says the organization's
- *   default applies ("None · uses the organization's default, <name>"),
- *   or "None";
+ * - the read view names the agent's own with its description, or says
+ *   the organization's default applies ("None · uses the organization's
+ *   default, <name>"); with neither, an editor reads what an Environment is
+ *   for and Choose one opens the editor;
  * - the editor's first row is the organization's default, and a save
  *   writes `spec.environment_ref` alone, with the picked Environment, or
  *   with none when the inherited row is chosen;
@@ -29,7 +30,7 @@ beforeEach(() => localStorage.clear());
 
 const ENVIRONMENTS = create(EnvironmentListSchema, {
   entries: [
-    create(EnvironmentSchema, { metadata: { id: "env_ds", org: ACME_ID, slug: "data-science", name: "Data science" } }),
+    create(EnvironmentSchema, { metadata: { id: "env_ds", org: ACME_ID, slug: "data-science", name: "Data science" }, spec: { description: "Python with pandas" } }),
     create(EnvironmentSchema, { metadata: { id: "env_bt", org: ACME_ID, slug: "base-tools", name: "Base tools" } }),
   ],
   nextPageToken: "",
@@ -81,9 +82,10 @@ function renderAgent(
 }
 
 describe("AgentDetailView environment", () => {
-  it("names the agent's own Environment", async () => {
+  it("names the agent's own Environment, with its description", async () => {
     renderAgent(agentWith({ environmentRef: { kind: ApiResourceKind.environment, org: ACME_ID, slug: "data-science" } }));
     expect(await screen.findByText("Data science")).toBeTruthy();
+    expect(await screen.findByText("Python with pandas")).toBeTruthy();
   });
 
   it("says the organization's default applies when the agent names none", async () => {
@@ -91,11 +93,13 @@ describe("AgentDetailView environment", () => {
     expect(await screen.findByText("None · uses the organization's default, Base tools")).toBeTruthy();
   });
 
-  it("says None when nothing applies", async () => {
+  it("tells an editor what an Environment is for when nothing applies", async () => {
     renderAgent(agentWith({}));
-    await screen.findByRole("button", { name: "Edit environment" });
-    const section = screen.getByRole("heading", { name: "Environment" }).closest("section")!;
-    expect(within(section as HTMLElement).getByText("None")).toBeTruthy();
+    expect(
+      await screen.findByText("None: it runs in the standard sandbox. Pick an Environment to fix what is installed and the hosts it may reach."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose one" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit environment" })).toBeNull();
   });
 
   it("saves the picked Environment as spec.environment_ref alone", async () => {
@@ -125,12 +129,12 @@ describe("AgentDetailView environment", () => {
     const update = vi.fn(async () => agent);
     renderAgent(agent, { update });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit environment" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
     await screen.findByRole("combobox", { name: "Environment" });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("combobox", { name: "Environment" })).toBeNull();
-    expect(await screen.findByRole("button", { name: "Edit environment" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Choose one" })).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -163,7 +167,7 @@ describe("AgentDetailView environment", () => {
     });
     renderAgent(agentWith({}), { update });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit environment" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
     const select = await screen.findByRole("combobox", { name: "Environment" });
     await screen.findByRole("option", { name: "Data science" });
     fireEvent.change(select, { target: { value: "data-science" } });

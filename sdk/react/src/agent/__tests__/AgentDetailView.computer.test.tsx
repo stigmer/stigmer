@@ -59,34 +59,38 @@ function renderAgent(
 const theSwitch = () => screen.findByRole("switch", { name: COMPUTER_COPY.label });
 
 describe("AgentDetailView computer", () => {
-  it("shows the save's skill warnings under the sentence without a computer, and none with one", async () => {
+  it("says a skill's warning on its row under Skills, and names it under the switch, without a computer; none with one", async () => {
     const message = "skill 'pdf-tools' has scripts this agent can't run without a computer; it can still read them";
     for (const [computer, shown] of [
       [Computer.NONE, true],
       [Computer.REQUIRED, false],
     ] as const) {
-      const agent = agentWith({ computer });
+      const agent = agentWith({ computer, skillRefs: [{ org: ACME_ID, slug: "pdf-tools" }] });
       agent.status ??= create(AgentStatusSchema);
       agent.status.warnings = [create(AgentWarningSchema, { kind: "skill-scripts", message, skill: "pdf-tools" })];
       renderAgent(agent);
       await theSwitch();
-      const list = screen.queryByRole("list", { name: COMPUTER_COPY.warningsLabel });
-      expect(list !== null, Computer[computer]).toBe(shown);
-      if (list !== null) {
-        expect(list.textContent).toBe(message.replace("'pdf-tools'", "pdf-tools"));
-        expect(within(list).getByText("pdf-tools").className).toContain("stg:font-mono");
+      const line = screen.queryByText("1 skill has scripts it can't run without one: pdf-tools, under Skills.");
+      expect(line !== null, Computer[computer]).toBe(shown);
+      const note = screen.queryByRole("note");
+      expect(note !== null, Computer[computer]).toBe(shown);
+      if (note !== null) {
+        expect(note.textContent).toBe(
+          "pdf-tools: its scripts won't run, because this agent has no computer. It can still read the skill. Give it a computer under Where it works, if it needs them.",
+        );
+        expect(screen.getByRole("img", { name: "has a warning" })).toBeTruthy();
       }
       cleanup();
     }
   });
 
-  it("shows a warning whose sentence does not quote its skill as the server wrote it", async () => {
+  it("lists a warning about no skill as the server wrote it", async () => {
     const agent = agentWith({ computer: Computer.NONE });
     agent.status ??= create(AgentStatusSchema);
-    agent.status.warnings = [create(AgentWarningSchema, { kind: "skill-scripts", message: "a skill carries scripts", skill: "pdf-tools" })];
+    agent.status.warnings = [create(AgentWarningSchema, { kind: "other", message: "something to know" })];
     renderAgent(agent);
     await theSwitch();
-    expect(screen.getByRole("list", { name: COMPUTER_COPY.warningsLabel }).textContent).toBe("a skill carries scripts");
+    expect(screen.getByRole("list", { name: COMPUTER_COPY.warningsLabel }).textContent).toBe("something to know");
   });
 
   it("reads on for a computer and for an agent saved before the setting, off for none", async () => {
@@ -158,8 +162,11 @@ describe("AgentDetailView computer", () => {
 
   it("without a computer, the Environment doesn't apply and the harness choice offers Stigmer alone", async () => {
     renderAgent(agentWith({ computer: Computer.NONE, harness: Harness.STIGMER }));
-    expect(await screen.findByText(COMPUTER_COPY.environmentNotApplying)).toBeTruthy();
+    expect(
+      await screen.findByText("Applies once it has a computer. Then, pick an Environment to fix what is installed and the hosts it may reach."),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit environment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Choose one" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit run defaults" }));
     const harnesses = await screen.findByRole("radiogroup", { name: "Harness" });

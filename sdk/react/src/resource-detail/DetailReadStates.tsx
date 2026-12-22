@@ -54,7 +54,11 @@ export interface DetailLoadingOutlineProps {
   /** The page's tabs, in order, as they will read; the first is drawn as the one in view. */
   readonly tabs?: readonly string[];
   /** The titles of the sections the first tab shows, in order. */
-  readonly sections: readonly string[];
+  readonly sections?: readonly string[];
+  /** A page with an index under its header: each cell's word, drawn over a grey value. */
+  readonly index?: readonly string[];
+  /** A first tab drawn as cards of rows (the agent's anatomy): each card's title and its rows' labels, in place of `sections`. */
+  readonly groups?: readonly { readonly title: string; readonly rows: readonly string[] }[];
   /** The page's main act ("Start session"), drawn and not pressable, where it will be. */
   readonly primaryActionLabel?: string;
   readonly className?: string;
@@ -65,7 +69,7 @@ function Bar({ className }: { readonly className: string }) {
 }
 
 /** The page's own shape while its resource loads: header, tabs, and each section's title over grey lines. */
-export function DetailLoadingOutline({ noun, tabs = [], sections, primaryActionLabel, className }: DetailLoadingOutlineProps) {
+export function DetailLoadingOutline({ noun, tabs = [], sections = [], index = [], groups = [], primaryActionLabel, className }: DetailLoadingOutlineProps) {
   return (
     <LoadingRegion className={cn("stg:flex stg:flex-col stg:gap-6", className)} label={`Loading the ${noun.one}`}>
       {/* The outline's words are the page's own, visible and read; the region's name says it is loading, and its act is announced as not available yet. */}
@@ -83,6 +87,19 @@ export function DetailLoadingOutline({ noun, tabs = [], sections, primaryActionL
             </Button>
           )}
         </div>
+        {index.length > 0 && (
+          <div className="stg:grid stg:grid-cols-2 stg:overflow-hidden stg:rounded-xl stg:border stg:border-border stg:bg-card stg:sm:grid-cols-6">
+            {index.map((word, i) => (
+              <div
+                key={word}
+                className={cn("stg:flex stg:flex-col stg:gap-1.5 stg:border-border stg:px-3 stg:py-2.5", i >= 2 && "stg:border-t stg:sm:border-t-0", i % 2 === 1 && "stg:border-l", i > 0 && "stg:sm:border-l")}
+              >
+                <span className="stg:text-xs stg:text-muted-foreground">{word}</span>
+                <Bar className="stg:h-4 stg:w-3/5" />
+              </div>
+            ))}
+          </div>
+        )}
         {tabs.length > 0 && (
           <div className="stg:flex stg:flex-wrap stg:border-b stg:border-border">
             {tabs.map((tab, i) => (
@@ -99,6 +116,24 @@ export function DetailLoadingOutline({ noun, tabs = [], sections, primaryActionL
             ))}
           </div>
         )}
+        {groups.map((group) => (
+          <section key={group.title} className={cardClasses({ flush: true })}>
+            <div className="stg:border-b stg:border-border stg:px-4 stg:py-3">
+              <p className="stg:m-0 stg:text-sm stg:font-semibold stg:text-muted-foreground">{group.title}</p>
+            </div>
+            <div>
+            {group.rows.map((row) => (
+              <div key={row} className="stg:grid stg:grid-cols-1 stg:gap-x-3 stg:gap-y-2 stg:border-t stg:border-border stg:px-4 stg:py-3 stg:first:border-t-0 stg:sm:grid-cols-[9.25rem_minmax(0,1fr)]">
+                <p className="stg:m-0 stg:text-sm stg:font-medium stg:text-muted-foreground">{row}</p>
+                <div className="stg:flex stg:flex-col stg:gap-2">
+                  <Bar className="stg:h-3 stg:w-[70%]" />
+                  <Bar className="stg:h-3 stg:w-[45%]" />
+                </div>
+              </div>
+            ))}
+            </div>
+          </section>
+        ))}
         {sections.map((title) => (
           <section key={title} className={cardClasses({ flush: true })}>
             <div className={cardHeaderClasses()}>

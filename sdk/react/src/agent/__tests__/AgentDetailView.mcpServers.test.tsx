@@ -16,10 +16,10 @@
  * - the form says what the console can see is wrong before any save, and
  *   a refused save shows the server's words under the section; Cancel
  *   closes a form and saves nothing;
- * - a member who may edit the agent sees the servers with no pencil and is
- *   told only admins change them; a viewer is told nothing;
- * - another section's save never names `spec.mcp_servers`;
- * - the Dependencies tab draws each server, for an agent with only servers.
+ * - a member who may edit the agent sees the servers with no pencil, or no
+ *   Add when there are none, and is told only admins change them; a viewer
+ *   is told nothing;
+ * - another section's save never names `spec.mcp_servers`.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
@@ -110,8 +110,7 @@ function sentServers(update: Parameters<typeof sentUpdate>[0]) {
 }
 
 async function section() {
-  const heading = await screen.findByRole("heading", { name: /^MCP servers( \d+)?$/ });
-  return heading.closest("section") as HTMLElement;
+  return screen.findByRole("group", { name: "MCP servers" });
 }
 
 describe("AgentDetailView MCP servers", () => {
@@ -283,8 +282,8 @@ describe("AgentDetailView MCP servers", () => {
     );
     renderView(agentWith({ mcpServers: [] }), { admin: true, editable: true, refuse: refusal });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit mcp servers" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add MCP server" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a server" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add MCP server" }));
     const form = screen.getByRole("group", { name: "New MCP server" });
     fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "linear" } });
     fireEvent.change(within(form).getByLabelText("URL"), { target: { value: LINEAR_URL } });
@@ -306,7 +305,7 @@ describe("AgentDetailView MCP servers", () => {
       expect.objectContaining({ relation: "can_create_plugin", resource: expect.objectContaining({ kind: "organization", id: ACME_ID }) }),
     );
     // The member still edits the rest of the agent.
-    expect(screen.getByRole("button", { name: "Edit skills" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add a skill" })).toBeTruthy();
   });
 
   it("tells a viewer who may not edit the agent nothing about who may", async () => {
@@ -320,19 +319,18 @@ describe("AgentDetailView MCP servers", () => {
   it("never names spec.mcp_servers in another section's save", async () => {
     const { update } = renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: true, editable: true });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit skills" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentUpdate<Agent>(update).paths).toEqual(["spec.skill_refs"]);
   });
 
-  it("draws each server in the Dependencies tab, for an agent with only servers", async () => {
-    renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: false, defaultTab: "dependencies" });
+  it("tells a member who may not change servers so, with no Add, when the agent has none", async () => {
+    renderView(agentWith({ mcpServers: [] }), { admin: false, editable: true });
 
-    const tree = await screen.findByRole("tree");
-    expect(within(tree).getByText("MCP server")).toBeTruthy();
-    expect(within(tree).getByText("zendesk")).toBeTruthy();
-    expect(within(tree).getByText("acme-co.zendesk.com")).toBeTruthy();
+    const owner = await section();
+    expect(await within(owner).findByText(/Only an organization's admins add or change an agent's MCP servers/)).toBeTruthy();
+    expect(within(owner).queryByRole("button", { name: "Add a server" })).toBeNull();
   });
 });

@@ -1,9 +1,10 @@
 /**
- * AgentDetailView's "Environment Variables" section: each variable the
- * agent declares is listed by name, sorted, with a pill that says whether
- * it is a secret or plain config, and its description when it has one. A
- * viewer who may not edit sees this list, not the editor; an editor opens
- * and closes the editor from the section's pencil.
+ * AgentDetailView's Variables part, under "What it needs from you": each
+ * variable the agent declares is listed by name, sorted, saying whether it
+ * is a secret found in a vault or a setting with its value, and its
+ * description when it has one. A viewer who may not edit sees this list,
+ * not the editor; an editor opens the editor from the part's pencil and
+ * closes it with Cancel. An agent with none says what a variable is for.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
@@ -50,33 +51,52 @@ describe("AgentDetailView environment variables (read-only)", () => {
       false,
     );
 
-    const heading = await screen.findByRole("heading", { name: /^Environment Variables( \d+)?$/ });
-    const section = heading.closest("section") as HTMLElement;
+    const section = await screen.findByRole("list", { name: "Variables" });
 
     const names = within(section)
       .getAllByText(/^(LOG_LEVEL|ZENDESK_TOKEN)$/)
       .map((el) => el.textContent);
     expect(names).toEqual(["LOG_LEVEL", "ZENDESK_TOKEN"]);
 
-    const logRow = within(section).getByText("LOG_LEVEL").parentElement as HTMLElement;
-    expect(within(logRow).getByText("config")).toBeTruthy();
-    const tokenRow = within(section).getByText("ZENDESK_TOKEN").parentElement as HTMLElement;
-    expect(within(tokenRow).getByText("secret")).toBeTruthy();
+    const logRow = within(section).getByText("LOG_LEVEL").closest("li") as HTMLElement;
+    expect(within(logRow).getByText("Setting")).toBeTruthy();
+    const tokenRow = within(section).getByText("ZENDESK_TOKEN").closest("li") as HTMLElement;
+    expect(within(tokenRow).getByText("Secret, from a vault")).toBeTruthy();
     expect(within(tokenRow).getByText("API token for the help desk")).toBeTruthy();
+    expect(screen.getByText("Whether each secret is in your vault is checked when a run starts; this page shows what it asks for.")).toBeTruthy();
+    // The index counts them.
+    expect(within(screen.getByRole("navigation", { name: "What it is made of" })).getByText("1 secret · 1 setting")).toBeTruthy();
 
-    expect(screen.queryByRole("button", { name: "Edit environment variables" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit variables" })).toBeNull();
   });
 });
 
 describe("AgentDetailView environment variables (an editor)", () => {
-  it("opens the editor from the section's pencil and closes it again", async () => {
-    renderView(agentWith({ instructions: "Answer tickets.", env: { LOG_LEVEL: { isSecret: false } } }), true);
+  it("opens the editor from the part's pencil and closes it with Cancel", async () => {
+    renderView(agentWith({ instructions: "Answer tickets.", env: { LOG_LEVEL: { isSecret: false, value: "info" } } }), true);
 
-    const pencil = await screen.findByRole("button", { name: "Edit environment variables" });
+    expect(await screen.findByText("Setting · info")).toBeTruthy();
+    const pencil = screen.getByRole("button", { name: "Edit variables" });
     expect(screen.queryByPlaceholderText("Variable name")).toBeNull();
     fireEvent.click(pencil);
     expect((await screen.findAllByPlaceholderText("Variable name")).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Edit environment variables" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByPlaceholderText("Variable name")).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit variables" })).toBeTruthy();
+  });
+
+  it("says what a variable is for when the agent asks for none, and opens the editor from Add", async () => {
+    renderView(agentWith({ instructions: "Answer tickets." }), true);
+
+    expect(
+      await screen.findByText(
+        "Nothing to fill in. When it needs a key or a setting, name it here: a secret is found in a vault when a run starts, never kept on the agent.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add a variable" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add entry" }));
+    expect((await screen.findAllByPlaceholderText("Variable name")).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("button", { name: "Add a variable" })).toBeTruthy();
   });
 });

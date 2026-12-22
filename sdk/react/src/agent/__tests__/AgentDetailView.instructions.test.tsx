@@ -43,7 +43,9 @@ describe("AgentDetailView: the instructions' Show more", () => {
     const toggle = await screen.findByRole("button", { name: "Show more" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     const block = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-    expect(block?.textContent).toBe(INSTRUCTIONS);
+    // Each line is drawn as a line of its own.
+    expect(block?.textContent).toBe(INSTRUCTIONS.replace("\n", ""));
+    expect(block?.querySelectorAll("p")).toHaveLength(2);
 
     fireEvent.click(toggle);
 
