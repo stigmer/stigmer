@@ -11,7 +11,7 @@
  * picked; Cancel leaving the edit unsaved; the refusal message shown.
  */
 import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { create } from "@bufbuild/protobuf";
 import { AgentSpecSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
@@ -22,7 +22,7 @@ import {
 } from "@stigmer/apis/ai/stigmer/agentic/run/v1/enum_pb";
 import { ModelRegistryContext } from "../../models/ModelRegistryContext";
 import type { ModelInfo } from "@stigmer/react-core";
-import { AgentRunDefaultsSection } from "../AgentRunDefaultsSection";
+import { AgentRunDefaultsSection, type AgentRunDefaultsSave } from "../AgentRunDefaultsSection";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -192,9 +192,9 @@ describe("AgentRunDefaultsSection", () => {
       { wrapper: Wrapper },
     );
     fireEvent.click(screen.getByRole("button", { name: "Edit run defaults" }));
-    fireEvent.click(screen.getByRole("button", { expanded: false }));
-    expect(screen.queryByRole("switch", { name: "Fast tier" })).toBeNull();
-    expect(screen.queryByRole("switch", { name: "Thinking" })).toBeNull();
+    expect(screen.getByText("What a new conversation with it starts with. The person starting one can still change them.")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Speed" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Thinking" })).toBeNull();
     unmount();
 
     render(
@@ -202,9 +202,24 @@ describe("AgentRunDefaultsSection", () => {
       { wrapper: Wrapper },
     );
     fireEvent.click(screen.getByRole("button", { name: "Edit run defaults" }));
-    fireEvent.click(screen.getByRole("button", { expanded: false }));
-    expect(screen.getByRole("switch", { name: "Fast tier" })).toBeTruthy();
-    expect(screen.getByRole("switch", { name: "Thinking" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Speed" })).toBeTruthy();
+    expect(screen.getByText("Fast costs more.")).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Thinking" })).toBeTruthy();
+    expect(screen.getByText("Slower, often better on hard work.")).toBeTruthy();
+  });
+
+  it("saves the speed and thinking picked on their own switches", async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(<AgentRunDefaultsSection spec={SPEC} editable isSaving={false} onSave={onSave} />, { wrapper: Wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "Edit run defaults" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Speed" })).getByRole("radio", { name: "Standard" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Thinking" })).getByRole("radio", { name: "Off" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]![0] as AgentRunDefaultsSave;
+    expect(saved.runConfig?.modelName).toBe("claude-sonnet-4-6");
+    expect(saved.runConfig?.serviceTier).toBeUndefined();
+    expect(saved.runConfig?.thinkingMode).toBeUndefined();
   });
 
   it("Cancel returns to the read view without saving", () => {

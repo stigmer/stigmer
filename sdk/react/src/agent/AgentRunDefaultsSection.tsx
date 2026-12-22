@@ -15,14 +15,16 @@
  * them. The tool-round and tool-result bounds are API-only: shown when
  * set, never edited here, and carried through a save untouched.
  *
- * A save writes `spec.run_config` and `spec.harness` together through the
- * host's `onSave`; the server's refusal message shows under the section,
- * the way the other agent edits show theirs.
+ * The editor is drawn as the agent page's other editors are: the engine
+ * and model side by side, then speed and thinking as their own switches,
+ * shown once a model that offers them is picked, then the cost cap. A save
+ * writes `spec.run_config` and `spec.harness` together through the host's
+ * `onSave`, with the shared save foot (saving, kept changing, refused).
  *
  * Pinned by `__tests__/AgentRunDefaultsSection.test.tsx`.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { AgentSpec } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/spec_pb";
 import type { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import {
@@ -41,9 +43,10 @@ import { thinkingLocked } from "@stigmer/react-core";
 import { type ThinkingModeOption } from "@stigmer/react-core";
 import { agentHarnessOf } from "./run-defaults.js";
 import { agentHasComputer, claudeNotOfferedCopy, harnessesFor } from "./computer.js";
-import { SpinnerIcon } from "../internal/SpinnerIcon.js";
 import { Button } from "../button/Button.js";
-import { FieldError, TextInput } from "../internal/form/index.js";
+import { ChoiceGroup, Field, TextInput } from "../internal/form/index.js";
+import { FAST_SERVICE_TIER } from "@stigmer/react-core/internal";
+import { EditorFoot, type SaveTrouble } from "./editors/EditorFoot.js";
 
 /** What a save writes: the two spec fields, together. */
 export interface AgentRunDefaultsSave {
@@ -60,6 +63,8 @@ export interface AgentRunDefaultsSectionProps {
   readonly isSaving: boolean;
   /** The server's message for the last failed save of this section. */
   readonly error?: string;
+  /** The last failed save, with its kind (stale, kept changing, refused). */
+  readonly trouble?: SaveTrouble | null;
   /** Persist both fields; resolves `true` on success. */
   readonly onSave: (save: AgentRunDefaultsSave) => Promise<boolean>;
   /** Called when editing starts, so a stale error from an earlier attempt clears. */
@@ -88,6 +93,7 @@ export function AgentRunDefaultsSection({
   editable,
   isSaving,
   error,
+  trouble,
   onSave,
   onEditStart,
   startOpen = false,
@@ -116,6 +122,7 @@ export function AgentRunDefaultsSection({
           spec={spec}
           isSaving={isSaving}
           error={error}
+          trouble={trouble}
           onCancel={() => setIsEditing(false)}
           onSave={async (save) => {
             const ok = await onSave(save);
@@ -196,12 +203,14 @@ function RunDefaultsEditor({
   spec,
   isSaving,
   error,
+  trouble,
   onCancel,
   onSave,
 }: {
   readonly spec: AgentSpec | undefined;
   readonly isSaving: boolean;
   readonly error?: string;
+  readonly trouble?: SaveTrouble | null;
   readonly onCancel: () => void;
   readonly onSave: (save: AgentRunDefaultsSave) => Promise<void>;
 }) {
@@ -257,66 +266,85 @@ function RunDefaultsEditor({
     });
   };
 
-  return (
-    <div className="stg:flex stg:flex-col stg:gap-3">
-      <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <span className="stg:text-xs stg:font-medium stg:text-foreground">Engine and model</span>
-        {engine === undefined ? (
-          <div>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => changeEngine("stigmer")}
-              disabled={isSaving}
-              className="stg:border-dashed"
-            >
-              Choose a harness
-            </Button>
-          </div>
-        ) : (
-          <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
-            <HarnessSelector
-              value={engine}
-              onValueChange={changeEngine}
-              options={harnessesFor(spec)}
-              disabled={isSaving}
-            />
-            <ModelSelector
-              value={modelName}
-              onValueChange={setModelName}
-              harness={engine}
-              // Speed and thinking are saved only with a model (saved
-              // settings name the model they were chosen for), so the
-              // switches show only once one is picked.
-              serviceTier={serviceTier}
-              onServiceTierChange={modelName !== "" ? setServiceTier : undefined}
-              thinkingMode={thinkingMode}
-              onThinkingModeChange={modelName !== "" ? setThinkingMode : undefined}
-              placeholderLabel="Engine default model"
-              disabled={isSaving}
-            />
-            {modelName !== "" && (
-              <Button variant="ghost" size="xs" onClick={clearModel} disabled={isSaving}>
-                Clear model
-              </Button>
-            )}
-            <Button variant="ghost" size="xs" onClick={() => changeEngine(undefined)} disabled={isSaving}>
-              No harness
-            </Button>
-          </div>
-        )}
-        {!agentHasComputer(spec) && (
-          <p className="stg:text-2xs stg:text-muted-foreground">{claudeNotOfferedCopy()}</p>
-        )}
-        <p className="stg:text-2xs stg:text-muted-foreground">
-          A new conversation on this agent starts on this harness unless the
-          person picks another. The model, its speed and thinking apply on
-          this harness to every message that does not choose its own.
-        </p>
-      </div>
+  const picked = engine !== undefined && modelName !== "" ? getModel(modelName) : undefined;
+  const offersFast = picked?.serviceTiers.includes(FAST_SERVICE_TIER) ?? false;
+  const offersThinking = picked?.thinkingCapable ?? false;
+  const locked = picked !== undefined && thinkingLocked(picked);
 
-      <label className="stg:flex stg:flex-col stg:gap-1.5">
-        <span className="stg:text-xs stg:font-medium stg:text-foreground">Cost cap per message (USD)</span>
+  return (
+    <div className="stg:flex stg:flex-col stg:gap-4">
+      <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+        What a new conversation with it starts with. The person starting one can still change them.
+      </p>
+      <div className="stg:flex stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:items-start">
+        <Labelled label="Engine" hint="What runs each conversation.">
+          {engine === undefined ? (
+            <div>
+              <Button variant="outline" size="xs" onClick={() => changeEngine("stigmer")} disabled={isSaving} className="stg:border-dashed">
+                Choose a harness
+              </Button>
+            </div>
+          ) : (
+            <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
+              <HarnessSelector value={engine} onValueChange={changeEngine} options={harnessesFor(spec)} disabled={isSaving} />
+              <Button variant="ghost" size="xs" onClick={() => changeEngine(undefined)} disabled={isSaving}>
+                No harness
+              </Button>
+            </div>
+          )}
+          {!agentHasComputer(spec) && <span className="stg:text-xs stg:text-muted-foreground">{claudeNotOfferedCopy()}</span>}
+        </Labelled>
+        {engine !== undefined && (
+          <Labelled label="Model" hint="The models this engine runs.">
+            <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2">
+              <ModelSelector value={modelName} onValueChange={setModelName} harness={engine} placeholderLabel="Engine default model" disabled={isSaving} />
+              {modelName !== "" && (
+                <Button variant="ghost" size="xs" onClick={clearModel} disabled={isSaving}>
+                  Clear model
+                </Button>
+              )}
+            </div>
+          </Labelled>
+        )}
+      </div>
+      {/* Speed and thinking are saved with a model, so they show once one that offers them is picked. */}
+      {(offersFast || offersThinking) && (
+        <div className="stg:flex stg:flex-col stg:gap-4 stg:sm:flex-row stg:sm:items-start">
+          {offersFast && (
+            <Labelled label="Speed" hint="Fast costs more.">
+              <ChoiceGroup
+                aria-label="Speed"
+                size="xs"
+                value={serviceTier}
+                onChange={setServiceTier}
+                options={[
+                  { value: "standard" as const, label: "Standard" },
+                  { value: "fast" as const, label: "Fast" },
+                ]}
+                disabled={isSaving}
+                className="stg:self-start"
+              />
+            </Labelled>
+          )}
+          {offersThinking && (
+            <Labelled label="Thinking" hint={locked ? "This model always thinks." : "Slower, often better on hard work."}>
+              <ChoiceGroup
+                aria-label="Thinking"
+                size="xs"
+                value={locked ? "enabled" : thinkingMode}
+                onChange={setThinkingMode}
+                options={[
+                  { value: "disabled" as const, label: "Off" },
+                  { value: "enabled" as const, label: "On" },
+                ]}
+                disabled={isSaving || locked}
+                className="stg:self-start"
+              />
+            </Labelled>
+          )}
+        </div>
+      )}
+      <Field label="Cost cap per message" hint="A message stops when it reaches this spend." error={costValid ? undefined : "The cost cap must be a positive number, or empty for no cap."}>
         <TextInput
           type="number"
           min="0"
@@ -325,34 +353,28 @@ function RunDefaultsEditor({
           onChange={(e) => setCostCap(e.target.value)}
           placeholder="No cap"
           disabled={isSaving}
-          aria-invalid={!costValid}
-          className="stg:sm:max-w-48"
+          className="stg:sm:max-w-40"
         />
-        <span className="stg:text-2xs stg:text-muted-foreground">
-          A message stops when it reaches this spend. A message can lower it, never raise it.
-        </span>
-      </label>
+      </Field>
+      <EditorFoot
+        submitLabel="Save"
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        busy={isSaving}
+        submitDisabled={!costValid}
+        trouble={trouble ?? (error !== undefined ? { kind: "refused", message: error } : null)}
+      />
+    </div>
+  );
+}
 
-      <div className="stg:flex stg:flex-col stg:gap-1.5">
-        <div className="stg:flex stg:items-center stg:justify-end stg:gap-1.5">
-          <Button variant="outline" size="xs" onClick={onCancel} disabled={isSaving}>
-            Cancel
-          </Button>
-          <Button size="xs" onClick={handleSave} disabled={!costValid || isSaving} icon={isSaving ? <SpinnerIcon size={14} /> : undefined}>
-            Save
-          </Button>
-        </div>
-        {!costValid && (
-          <FieldError>
-            The cost cap must be a positive number, or empty for no cap.
-          </FieldError>
-        )}
-        {error && (
-          <FieldError>
-            {error}
-          </FieldError>
-        )}
-      </div>
+/** A label over a control the form's Field can't wire (the engine and model menus), and its hint. */
+function Labelled({ label, hint, children }: { readonly label: string; readonly hint: string; readonly children: ReactNode }) {
+  return (
+    <div className="stg:flex stg:min-w-0 stg:flex-1 stg:flex-col stg:gap-1.5">
+      <span className="stg:text-xs stg:font-medium stg:text-foreground">{label}</span>
+      {children}
+      <span className="stg:text-xs stg:text-muted-foreground">{hint}</span>
     </div>
   );
 }

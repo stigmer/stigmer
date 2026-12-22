@@ -15,12 +15,14 @@ const RESULTS = [
   { id: "agt_2", org: GLOBEX_ID, slug: "triager", name: "Triager", description: "" },
 ];
 
+const search = vi.hoisted(() => ({ error: null as Error | null }));
+
 vi.mock("@stigmer/react-core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@stigmer/react-core")>()),
   useAgentSearch: () => ({
     results: RESULTS,
     isLoading: false,
-    error: null,
+    error: search.error,
     query: "",
     setQuery: () => {},
   }),
@@ -38,7 +40,10 @@ beforeAll(() => {
   }
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  search.error = null;
+});
 
 describe("AgentPicker organizations", () => {
   it("does not offer the agent already selected by its org's slug", async () => {
@@ -68,5 +73,12 @@ describe("AgentPicker organizations", () => {
 
     expect(await screen.findByRole("option", { name: /Triager/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /Reviewer/ })).toBeNull();
+  });
+
+  it("says in words that the organization's agents couldn't be read", async () => {
+    search.error = new Error("connect ECONNREFUSED 127.0.0.1:7234");
+    render(<AgentPicker org={GLOBEX_ID} value={null} onChange={vi.fn()} />, { wrapper: orgWrapper({}, undefined, true) });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/^Couldn't read your organization's agents\. /);
   });
 });

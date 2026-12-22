@@ -583,6 +583,7 @@ function Part(props: PartProps) {
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "runConfig")}
+          trouble={troubleFor(props, "runConfig")}
           onSave={props.saveRunDefaults}
           onEditStart={props.clearSaveError}
           startOpen={props.startOpen}
