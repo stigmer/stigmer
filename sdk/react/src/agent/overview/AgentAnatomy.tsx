@@ -21,7 +21,7 @@
 // The words are `anatomy-words.ts`'s. Pinned by
 // `__tests__/AgentAnatomy.test.tsx` and the agent page's tests.
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus, Puzzle, TriangleAlert, Zap } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -33,8 +33,6 @@ import { isDeletedReference, type AgentInput } from "@stigmer/client";
 import { Button } from "../../button/Button.js";
 import type { RenderLink } from "../../button/LinkButton.js";
 import type { SaveRefusal } from "@stigmer/react-core/internal";
-import { InlineEditKeyValue } from "../../inline-edit/InlineEditKeyValue.js";
-import type { KeyValueRow } from "../../inline-edit/types.js";
 import { cardClasses } from "../../internal/surface/Card.js";
 import { BoundedContent } from "../../internal/BoundedContent.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
@@ -68,6 +66,15 @@ import type { SaveTrouble } from "../editors/EditorFoot.js";
 import { PluginsEditor, SkillsEditor, SubagentsEditor } from "../editors/PartEditors.js";
 import { serverSources, ToolsEditor } from "../editors/ToolsEditor.js";
 import { InstructionsEditor } from "../editors/InstructionsEditor.js";
+import {
+  envWith,
+  NEW_VARIABLE,
+  VariableActs,
+  variableDraftOf,
+  VariableForm,
+  VariableListTrouble,
+  type VariableDraft,
+} from "../editors/VariablesEditor.js";
 import { HookRuleForm, HooksList } from "../editors/HooksEditor.js";
 import {
   groupOf,
@@ -1392,70 +1399,37 @@ function HooksPart(props: PartProps) {
 
 function VariablesPart(props: PartProps) {
   const { agent, editable, variables } = props;
-  const [editing, setEditing] = useState(props.startOpen);
-  const editingChange = (next: boolean) => {
-    if (next) props.clearSaveError();
-    else props.onClose();
-    setEditing(next);
+  const env = agent.spec?.env ?? {};
+  const own = Object.keys(env);
+  const adding = { was: null, initial: NEW_VARIABLE };
+  const [open, setOpen] = useState<{
+    readonly was: string | null;
+    readonly initial: VariableDraft;
+  } | null>(props.startOpen ? adding : null);
+  const close = () => {
+    setOpen(null);
+    props.onClose();
   };
-  const rows: KeyValueRow[] = useMemo(
-    () =>
-      Object.entries(agent.spec?.env ?? {})
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, declaration]) => ({
-          key,
-          value: "",
-          isSecret: declaration.isSecret,
-          description: declaration.description,
-          optional: declaration.optional,
-        })),
-    [agent.spec?.env],
-  );
-  const save = useCallback(
-    async (next: KeyValueRow[]) => {
-      const env: Record<
-        string,
-        { isSecret?: boolean; description?: string; optional?: boolean }
-      > = {};
-      for (const row of next) {
-        if (row.key.trim())
-          env[row.key.trim()] = {
-            isSecret: row.isSecret || undefined,
-            description: row.description || undefined,
-            optional: row.optional || undefined,
-          };
-      }
-      return props.saveField(
-        "env",
-        Object.keys(env).length > 0 ? env : undefined,
-      );
-    },
-    [props],
-  );
+  const save = (was: string | null, draft: VariableDraft | null) =>
+    props.saveField("env", envWith(env, was, draft));
   const secrets = variables.some((variable) => variable.declaration.isSecret);
+  const trouble = troubleFor(props, "env");
 
   return (
     <Section
       title="Variables"
       count={variables.length}
-      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+      onEdit={
+        editable && open === null
+          ? () => {
+              props.clearSaveError();
+              setOpen(adding);
+            }
+          : undefined
+      }
     >
-      {editing ? (
-        <InlineEditKeyValue
-          value={rows}
-          onSave={save}
-          isSaving={props.isSaving}
-          error={errorFor(props, "env")}
-          editing
-          onEditingChange={editingChange}
-          showSecretToggle
-          showOptionalToggle
-          showDescription
-          keyLabel="Variable name"
-        />
-      ) : (
-        <>
-          <ul
+      {variables.length > 0 && (
+        <ul
             className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")}
             aria-label="Variables"
           >
@@ -1479,21 +1453,59 @@ function VariablesPart(props: PartProps) {
                     </span>
                   </div>
                 </div>
-                {declaration.description !== "" && (
-                  <span className="stg:text-sm stg:text-muted-foreground">
-                    {declaration.description}
-                  </span>
-                )}
+                <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
+                  {declaration.description !== "" ? (
+                    <span className="stg:text-sm stg:text-muted-foreground">
+                      {declaration.description}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  {open !== null && from === undefined && (
+                    <VariableActs
+                      name={key}
+                      busy={props.isSaving}
+                      onEdit={() =>
+                        setOpen({
+                          was: key,
+                          initial: variableDraftOf(key, declaration),
+                        })
+                      }
+                      onRemove={() => void save(key, null)}
+                    />
+                  )}
+                </div>
               </li>
             ))}
           </ul>
-          {secrets && (
-            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-              Whether each secret is in your vault is checked when a run starts;
-              this page shows what it asks for.
-            </p>
-          )}
+      )}
+      {open !== null ? (
+        <>
+          {open.was === null && trouble && <VariableListTrouble trouble={trouble} />}
+          <VariableForm
+            key={open.was ?? "new"}
+            org={agent.metadata?.org ?? ""}
+            initial={open.initial}
+            editing={open.was}
+            taken={own.filter((name) => name !== open.was)}
+            others={own.length}
+            busy={props.isSaving}
+            trouble={trouble}
+            onSave={async (draft) => {
+              const ok = await save(open.was, draft);
+              if (ok) close();
+              return ok;
+            }}
+            onCancel={close}
+          />
         </>
+      ) : (
+        secrets && (
+          <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+            Whether each secret is in your vault is checked when a run starts;
+            this page shows what it asks for.
+          </p>
+        )
       )}
     </Section>
   );

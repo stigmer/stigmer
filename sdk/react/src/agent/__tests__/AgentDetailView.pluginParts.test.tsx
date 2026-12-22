@@ -259,17 +259,20 @@ describe("AgentDetailView: what its plugins bring", () => {
     await waitFor(() => expect(scrolled).toHaveBeenCalled());
   });
 
-  it("saves the agent's own variables from its editor", async () => {
+  it("edits only the agent's own variables, never a plugin's", async () => {
     const { update } = renderPage();
     fireEvent.click(
       await screen.findByRole("button", { name: "Edit variables" }),
     );
+    expect(
+      await screen.findByRole("button", { name: "Remove FISCAL_YEAR_START" }),
+    ).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Variables" });
+    expect(within(list).getAllByRole("button", { name: /^Remove / })).toHaveLength(1);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Save changes" }),
+      screen.getByRole("button", { name: "Remove FISCAL_YEAR_START" }),
     );
     await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(Object.keys(update.mock.calls[0]![0].spec?.env ?? {})).toEqual([
-      "FISCAL_YEAR_START",
-    ]);
+    expect(update.mock.calls[0]![0].spec?.env ?? {}).toEqual({});
   });
 });
