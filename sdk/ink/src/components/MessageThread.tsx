@@ -206,7 +206,7 @@ export function MessageThread({
     }
   }
   const render = (item: ThreadItem): React.ReactNode =>
-    renderItem(item, onAnswerToolUse, answeringToolUseIds, expandToolCalls, firstApprovalKey);
+    renderItem(item, onAnswerToolUse, answeringToolUseIds, expandToolCalls, firstApprovalKey, !live || !canAnswer || finalContent !== undefined);
 
   return (
     <FileReviewContext.Provider value={fileReviewContext}>
@@ -237,6 +237,7 @@ function renderItem(
   answeringToolUseIds: ReadonlySet<string> | undefined,
   expandToolCalls: boolean,
   activeApprovalKey: string | undefined,
+  showAllFiles: boolean,
 ): React.ReactNode {
   switch (item.kind) {
     case "subject":
@@ -277,7 +278,7 @@ function renderItem(
         </Box>
       );
     case "file-review-record":
-      return <FileReviewRecord fileReviewSet={item.set} earlier={item.earlier} />;
+      return <FileReviewRecord fileReviewSet={item.set} earlier={item.earlier} showAll={showAllFiles} />;
     case "approval":
       return onAnswerToolUse ? (
         <ApprovalPrompt

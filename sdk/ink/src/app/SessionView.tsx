@@ -440,6 +440,7 @@ function SessionViewBody({
             decisionErrors={conv.fileDecisionErrors}
             isActive={reviewing}
             escapeHint="back to message"
+            showAll={finalizing || !live || !canAnswer}
           />
           {canReview && !reviewing && keysFree && (
             <Box paddingLeft={2}>

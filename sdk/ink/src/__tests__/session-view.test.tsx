@@ -29,7 +29,7 @@ import type { ToolUse, Turn, TurnPhase } from "@stigmer/client";
 import type { UseSessionConversationReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
 import { SessionView, type TurnEndContext } from "../app/SessionView.js";
-import { reviewSet, turnOf, waitingToolUse } from "./session-events.js";
+import { reviewEvents, reviewSet, turnOf, waitingToolUse } from "./session-events.js";
 import { renderOnTerminal } from "./fake-terminal.js";
 
 let conversation: UseSessionConversationReturn;
@@ -256,6 +256,31 @@ describe("SessionView — a loaded conversation", () => {
       expect(final).not.toContain("Refactor the billing module");
       expect(final).not.toContain("Ctrl+C leave");
       expect(reviewFileChanges).not.toHaveBeenCalled();
+    } finally {
+      instance.unmount();
+      await instance.waitUntilExit();
+    }
+  });
+
+  it.each([
+    ["still to undo", false],
+    ["being undone", true],
+  ])("names every changed file when leaving, past the five it shows while it redraws: files %s", async (_, undoing) => {
+    const files = Array.from({ length: 8 }, (_, index) => ({ id: `f${index}`, path: `src/file-${index}.ts` }));
+    const decisions = undoing ? files.map(({ id }) => ({ id: `d-${id}`, action: "undo" as const, fileChangeId: id })) : [];
+    const turn = turnOf([...samples.turnEvents({ reply: "Edited." }), ...reviewEvents(files, decisions)]);
+    conversation = makeConversation({ turns: [turn], fileReviewSets: undoing ? [] : turn.fileReview });
+    const { instance, stdout } = renderOnTerminal(<SessionView sessionId="ses_1" org="acme" canAnswer />, 100, 40);
+    try {
+      await instance.waitUntilRenderFlush();
+      const before = stdout.output().length;
+      expect(stdout.output()).toContain("… and 3 more");
+      instance.rerender(<SessionView sessionId="ses_1" org="acme" canAnswer finalizing />);
+      await instance.waitUntilRenderFlush();
+      instance.clear();
+      const final = stripVTControlCharacters(stdout.output().slice(before));
+      for (const { path } of files) expect(final.split(path)).toHaveLength(2);
+      expect(final).not.toContain("more");
     } finally {
       instance.unmount();
       await instance.waitUntilExit();
@@ -517,6 +542,14 @@ describe("INK-04 SessionView off a terminal", () => {
     expect(frame).toContain("one.ts");
     expect(frame).toContain("To undo a file, open the session in a terminal.");
     expect(frame).not.toContain("[Ctrl+F]");
+  });
+
+  it("names every changed file, past five, since no key can reach the rest", () => {
+    const files = Array.from({ length: 8 }, (_, index) => ({ id: `f${index}`, path: `src/file-${index}.ts` }));
+    conversation = makeConversation({ fileReviewSets: [reviewSet(files)] });
+    const frame = render(<SessionView sessionId="ses_1" org="acme" canAnswer={false} />).lastFrame() ?? "";
+    for (const { path } of files) expect(frame).toContain(path);
+    expect(frame).not.toContain("more");
   });
 
   it("reads no keys: Ctrl+T does not switch the mode", async () => {

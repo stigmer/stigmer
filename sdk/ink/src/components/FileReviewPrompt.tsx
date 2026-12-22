@@ -53,6 +53,11 @@ export interface FileReviewPromptProps {
    * `SessionView`. The host handles Esc; omitted, the line does not name it.
    */
   readonly escapeHint?: string;
+  /**
+   * List every file rather than five at a time: for a frame written once, or
+   * one no key can move through. Defaults to `false`.
+   */
+  readonly showAll?: boolean;
 }
 
 interface ChangedFile {
@@ -90,9 +95,9 @@ function canUndo({ state }: ChangedFile): boolean {
  * what happened to it (New, Deleted, Renamed from …; nothing for an edit),
  * its line counts, and a state only when there is one to say (Undoing…,
  * Undone, Couldn't undo). Past five files, as on the web, it shows five and
- * counts the rest, and picking moves through them all. Nothing asks to
- * approve: the edits are in place, and the next message keeps whatever was
- * not undone.
+ * counts the rest, and picking moves through them all; `showAll` lists every
+ * one. Nothing asks to approve: the edits are in place, and the next message
+ * keeps whatever was not undone.
  *
  * When active, ↑/↓ pick a file and show its diff, `u` undoes the picked file
  * and `U` undoes every file left, with two or more left to undo. A refused
@@ -109,6 +114,7 @@ export function FileReviewPrompt({
   decisionErrors = NO_ERRORS,
   isActive = true,
   escapeHint,
+  showAll = false,
 }: FileReviewPromptProps) {
   const theme = useInkTheme();
   const role = useRoles();
@@ -170,7 +176,7 @@ export function FileReviewPrompt({
     { isActive },
   );
 
-  const [start, end] = visibleWindow(isActive && picked !== undefined ? changed.indexOf(picked) : 0, changed.length, VISIBLE_FILES);
+  const [start, end] = visibleWindow(isActive && picked !== undefined ? changed.indexOf(picked) : 0, changed.length, showAll ? changed.length : VISIBLE_FILES);
   const hidden = changed.length - (end - start);
   const hints = [
     ...(changed.length > 1 ? ["↑/↓ pick"] : []),

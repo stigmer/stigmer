@@ -12,21 +12,24 @@ export interface FileReviewRecordProps {
   readonly fileReviewSet: FileReviewSet;
   /** The record is written below a later turn, so it names itself an earlier turn's. */
   readonly earlier?: boolean;
+  /** List every file even while an undo is under way: for a frame written once. Defaults to `false`. */
+  readonly showAll?: boolean;
 }
 
 /**
  * A read-only record of a turn's changed files, listed once in the thread
  * when nothing is left to undo: each file with its change word, its line
  * counts and, when its undo has something to say, its state. While an undo
- * is under way it is redrawn, so it shows five files and counts the rest.
+ * is under way it is redrawn, so it shows five files and counts the rest
+ * unless `showAll` is set.
  *
  * It is the only trace in the thread of a change made by a shell command,
  * which has no edit row.
  */
-export function FileReviewRecord({ fileReviewSet, earlier = false }: FileReviewRecordProps) {
+export function FileReviewRecord({ fileReviewSet, earlier = false, showAll = false }: FileReviewRecordProps) {
   const { files } = fileReviewSet;
   const lineStats = changeSetLineStats(fileReviewSet);
-  const shown = files.some((file) => file.state === "undoing") ? files.slice(0, VISIBLE_FILES) : files;
+  const shown = !showAll && files.some((file) => file.state === "undoing") ? files.slice(0, VISIBLE_FILES) : files;
   const hidden = files.length - shown.length;
 
   return (

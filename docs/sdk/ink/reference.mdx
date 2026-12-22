@@ -285,9 +285,9 @@ Shows how many files changed with their line counts, then each file with
 what happened to it (New, Deleted, Renamed from …; nothing for an edit),
 its line counts, and a state only when there is one to say (Undoing…,
 Undone, Couldn't undo). Past five files, as on the web, it shows five and
-counts the rest, and picking moves through them all. Nothing asks to
-approve: the edits are in place, and the next message keeps whatever was
-not undone.
+counts the rest, and picking moves through them all; `showAll` lists every
+one. Nothing asks to approve: the edits are in place, and the next message
+keeps whatever was not undone.
 
 When active, ↑/↓ pick a file and show its diff, `u` undoes the picked file
 and `U` undoes every file left, with two or more left to undo. A refused
@@ -306,6 +306,7 @@ returns to the draft, and so does undoing the last file.
     fileReviewSets: { type: "readonly FileReviewSet[]", description: "The newest turn's sets with files still undecided (`useSessionConversation().fileReviewSets`), listed as one.", required: true },
     isActive: { type: "boolean", description: "Whether this list owns the keyboard. Defaults to `true`. When `false`, it ignores input and shows the files without a pick, a diff or the keys." },
     onSubmit: { type: "(changeSetId: string, action: FileReviewAction, options: ReviewFileChangesOptions) => void", description: "Submit an undo of one file, or of a whole set nobody decided yet, bound to the session by the caller (`useSessionConversation().reviewFileChanges`). The action is always `\"undo\"`.", required: true },
+    showAll: { type: "boolean", description: "List every file rather than five at a time: for a frame written once, or one no key can move through. Defaults to `false`." },
     submittingDecisionKeys: { type: "ReadonlySet<string>", description: "Keys (via `fileDecisionKey`) currently being submitted: their files say Undoing…." },
   }}
 />
@@ -316,7 +317,8 @@ returns to the draft, and so does undoing the last file.
 A read-only record of a turn's changed files, listed once in the thread
 when nothing is left to undo: each file with its change word, its line
 counts and, when its undo has something to say, its state. While an undo
-is under way it is redrawn, so it shows five files and counts the rest.
+is under way it is redrawn, so it shows five files and counts the rest
+unless `showAll` is set.
 
 It is the only trace in the thread of a change made by a shell command,
 which has no edit row.
@@ -327,6 +329,7 @@ which has no edit row.
   type={{
     earlier: { type: "boolean", description: "The record is written below a later turn, so it names itself an earlier turn's." },
     fileReviewSet: { type: "FileReviewSet", description: "A set with nothing left to undo: every file decided, or its turn no longer the newest.", required: true },
+    showAll: { type: "boolean", description: "List every file even while an undo is under way: for a frame written once. Defaults to `false`." },
   }}
 />
 
