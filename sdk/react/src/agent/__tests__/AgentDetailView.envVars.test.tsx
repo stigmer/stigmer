@@ -39,13 +39,14 @@ function renderView(agent: Agent, editable: boolean) {
 }
 
 describe("AgentDetailView environment variables (read-only)", () => {
-  it("lists each variable by name, sorted, marked secret or config, with its description", async () => {
+  it("lists each variable by name, secrets first and each group sorted, marked secret or config, with its description", async () => {
     renderView(
       agentWith({
         instructions: "Answer tickets.",
         env: {
           ZENDESK_TOKEN: { isSecret: true, description: "API token for the help desk" },
           LOG_LEVEL: { isSecret: false },
+          AUDIT_KEY: { isSecret: true },
         },
       }),
       false,
@@ -54,9 +55,9 @@ describe("AgentDetailView environment variables (read-only)", () => {
     const section = await screen.findByRole("list", { name: "Variables" });
 
     const names = within(section)
-      .getAllByText(/^(LOG_LEVEL|ZENDESK_TOKEN)$/)
+      .getAllByText(/^(AUDIT_KEY|LOG_LEVEL|ZENDESK_TOKEN)$/)
       .map((el) => el.textContent);
-    expect(names).toEqual(["LOG_LEVEL", "ZENDESK_TOKEN"]);
+    expect(names).toEqual(["AUDIT_KEY", "ZENDESK_TOKEN", "LOG_LEVEL"]);
 
     const logRow = within(section).getByText("LOG_LEVEL").closest("li") as HTMLElement;
     expect(within(logRow).getByText("Setting")).toBeTruthy();
@@ -65,7 +66,7 @@ describe("AgentDetailView environment variables (read-only)", () => {
     expect(within(tokenRow).getByText("API token for the help desk")).toBeTruthy();
     expect(screen.getByText("Whether each secret is in your vault is checked when a run starts; this page shows what it asks for.")).toBeTruthy();
     // The index counts them.
-    expect(within(screen.getByRole("navigation", { name: "What it is made of" })).getByText("1 secret · 1 setting")).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "What it is made of" })).getByText("2 secrets · 1 setting")).toBeTruthy();
 
     expect(screen.queryByRole("button", { name: "Edit variables" })).toBeNull();
   });

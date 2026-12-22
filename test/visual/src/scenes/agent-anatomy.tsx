@@ -206,12 +206,13 @@ export function agentLoadedScene(viewer: AgentViewer): Drawing {
   return agentProfileScene(viewer, { agent: loadedAgent(), parts: LOADED_READS });
 }
 
-/** The ledger agent with its instructions and description alone, as `viewer` sees it: every other part empty. */
+/** The ledger agent with its instructions and description alone, as `viewer` sees it: no computer, as a new agent starts, and every other part empty. */
 export function agentBareScene(viewer: AgentViewer): Drawing {
   const agent = clone(AgentSchema, LEDGER_AGENT);
   agent.spec = create(AgentSpecSchema, {
     description: LEDGER_AGENT.spec?.description ?? "",
     instructions: LEDGER_AGENT.spec?.instructions ?? "",
+    computer: Computer.NONE,
   });
   return agentProfileScene(viewer, { agent, parts: {} });
 }

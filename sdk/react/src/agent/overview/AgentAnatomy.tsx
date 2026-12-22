@@ -120,7 +120,7 @@ function hookCount(plugin: Plugin): number {
   return plugin.status?.hooks?.groups.reduce((n, group) => n + group.handlers.length, 0) ?? 0;
 }
 
-/** Every variable the agent asks for: its own, then each plugin's not already its own, named by plugin. */
+/** Every variable the agent asks for, secrets first: its own, then each plugin's not already its own, named by plugin. */
 export function agentVariables(agent: Agent, parts: AgentParts): readonly { readonly key: string; readonly declaration: EnvVarDeclaration; readonly from?: string }[] {
   const own = Object.entries(agent.spec?.env ?? {})
     .sort(([a], [b]) => a.localeCompare(b))
@@ -136,7 +136,10 @@ export function agentVariables(agent: Agent, parts: AgentParts): readonly { read
       })
       .map(([key, declaration]) => ({ key, declaration, from: name })),
   );
-  return [...own, ...fromPlugins];
+  // Secrets first, then settings, as the index counts them; each group keeps
+  // the agent's own before its plugins'.
+  const all = [...own, ...fromPlugins];
+  return [...all.filter((v) => v.declaration.isSecret), ...all.filter((v) => !v.declaration.isSecret)];
 }
 
 /** The hooks each read plugin brings, in the agent's plugin order. */
