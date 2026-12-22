@@ -91,6 +91,7 @@ behavior across runtimes:
 1. Auth — attaches `Authorization: Bearer <token>`
 2. RPC metadata — annotates errors with method name and service path
 3. Error strip — removes gRPC status-code prefixes from messages
+4. No-credential hint — explains how to pass credentials on code 16 (if neither `apiKey` nor `getAccessToken` is set)
 
 The browser-specific auth-redirect interceptor (`onUnauthenticated`)
 is intentionally omitted — Node.js consumers handle auth failures
@@ -758,7 +759,7 @@ drop into their Ink apps for a complete agent conversation UI.
     bell: { type: "boolean", description: "Ring the terminal bell when a turn over ten seconds ends or starts waiting for approval. Off by default." },
     canAnswer: { type: "boolean", description: "Whether a person can answer prompts with the keyboard. Off a terminal it is `false` and the view is read-only. When omitted, Ink's own reading is used (stdin supports raw mode); `runInTerminal` passes the fuller rule, which also asks whether the screen is live (`terminalMode`)." },
     composer: { type: "ComposerExtensions", description: "The host's slash commands, completions and prompt history for the composer." },
-    finalizing: { type: "boolean", description: "Finish the live transcript and suspend input before the host clears the frame." },
+    finalizing: { type: "boolean", description: "Finish the live transcript and suspend input before the host closes the view. Only the token usage line and the line said on leaving stay in the live frame, for the host to clear or leave on the screen." },
     leaveHint: { type: "string", description: "How to come back to the session, in the host's words, said when the person presses Ctrl+C to leave: the CLI's \"Come back with `stigmer resume ses_…`\". Omitted, the leave line says only that the agent keeps working." },
     live: { type: "boolean", description: "Whether the screen redraws in place (`terminalMode`'s `live`). Off, Ink writes one final frame, and the thread renders whole inside it, once and in order. Defaults to `true`; `runInTerminal` and the bin pass it." },
     mode: { type: "InteractionMode", description: "Initial interaction mode for follow-up runs.  - `\"agent\"` (default): full tool access. - `\"plan\"`: read-only analysis, no file mutations.  The user can toggle between modes with Ctrl+T during the session. This prop sets the initial value; subsequent toggles are managed as local state." },

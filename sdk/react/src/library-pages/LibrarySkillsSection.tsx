@@ -24,6 +24,7 @@ import { toast } from "../feedback/toast.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
 import {
   LibraryRow,
+  libraryNameLink,
   LibraryRowActions,
   LibrarySectionFrame,
   SEARCH_RESULT_COLUMNS,
@@ -127,7 +128,7 @@ export function LibrarySkillsSection({ onOpen, renderLink, createHref = LIBRARY_
         renderRow={(item) => (
           <LibraryRow
             icon={<Sparkles />}
-            name={item.name || item.slug}
+            name={libraryNameLink({ kind: "skills", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}
@@ -137,7 +138,7 @@ export function LibrarySkillsSection({ onOpen, renderLink, createHref = LIBRARY_
           <LibraryRowActions
             resource={{ kind: "skill", id: item.id }}
             name={item.name || item.slug}
-            onCopyId={() => copyReference(slugForOrg(item.org), item.slug, "skill")}
+            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "skill")}
             onDelete={() => void handleDeleteItem(item)}
           />
         )}

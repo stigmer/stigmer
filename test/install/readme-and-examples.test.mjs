@@ -7,7 +7,7 @@
 //   - the README's quick start is the quickstart's commands in its order, plus
 //     only the install and key lines the harness performs and one `curl` per
 //     file the quickstart has the reader write, each fetching that file from
-//     examples/variance-report;
+//     examples/variance-report after folder setup and before either file is used;
 //   - those example files are byte-equal to the quickstart's;
 //   - the commands examples/README.md shows are the quickstart's, in its order;
 //   - "Make it yours" (make-it-yours.mdx) writes the ready-made skill byte for
@@ -58,7 +58,7 @@ test("the README's quick start is the quickstart's commands, in its order", () =
   assert.deepEqual(commands, quickstartCommands);
 });
 
-test("the README fetches each file the quickstart writes from the examples folder, before it is used", () => {
+test("the README fetches both quickstart files after folder setup and before either is used", () => {
   const lines = readmeQuickStart().flatMap((step) => (step.kind === "command" ? [step.line] : []));
   const fetched = lines.filter(isFetch).map((line) => {
     const match = /^curl -fsSLO (\S+)$/.exec(line);
@@ -67,8 +67,10 @@ test("the README fetches each file the quickstart writes from the examples folde
     return match[1].slice(EXAMPLE_URL.length);
   });
   assert.deepEqual(fetched, quickstartFiles.map((step) => step.path));
-  const firstUse = lines.findIndex((line) => !isFetch(line) && line !== "stigmer up");
-  assert.ok(lines.findLastIndex(isFetch) < firstUse, "every file is fetched before the first command that uses it");
+  const setup = lines.indexOf("mkdir -p stigmer-quickstart && cd ./stigmer-quickstart");
+  assert.ok(setup >= 0 && setup < lines.findIndex(isFetch), "sets up the folder before either download");
+  const firstUse = lines.findIndex((line, index) => index !== setup && line !== "stigmer up" && !isFetch(line));
+  assert.ok(lines.findLastIndex(isFetch) < firstUse, "fetches both files before the first command that uses either");
 });
 
 test("the example files are the quickstart's, byte for byte", () => {

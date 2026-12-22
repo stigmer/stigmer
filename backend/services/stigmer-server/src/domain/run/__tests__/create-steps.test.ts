@@ -6,10 +6,8 @@
  *
  * CreateSessionIfNeeded forwards the caller's session_spec (its agent_ref
  * included), points the turn at the created session through the target
- * oneof and re-takes the turn's agent stamp from that session's pin, and
- * names it uniquely, since a session's slug is a claimed name and two runs
- * can start in one millisecond. The
- * compose steps write their snapshots to status, over anything a caller
+ * oneof and re-takes the turn's agent stamp from that session's pin.
+ * The compose steps write their snapshots to status, over anything a caller
  * left there. StartWorkflow feeds the workflow input its agent from the
  * stamp, never from the request.
  *
@@ -101,7 +99,6 @@ import {
   EVAL_RUN_CASE_NOT_COMPOSED_MESSAGE,
   RECONCILE_FILE_REVIEW_NOT_COMPOSED_MESSAGE,
   VISITOR_APPENDED_PROMPT_MESSAGE,
-  autoCreatedSessionName,
   newComposeRecalledMemoriesStep,
   newCreateSessionIfNeededStep,
   newSetInitialPhaseStep,
@@ -1723,15 +1720,5 @@ describe("newKeepExcludedPluginsStep", () => {
     const cleared = update(["plg_1"], []);
     await step.execute(cleared);
     expect(cleared.newState.spec?.excludedPluginIds).toEqual(["plg_1"]);
-  });
-});
-
-describe("autoCreatedSessionName", () => {
-  it("keeps the millisecond stamp and never repeats within one millisecond", () => {
-    const names = Array.from({ length: 1000 }, () => autoCreatedSessionName());
-    for (const name of names) {
-      expect(name).toMatch(/^session-\d+-[0-9a-f]{8}$/);
-    }
-    expect(new Set(names).size, "a session's slug is a claimed name").toBe(names.length);
   });
 });

@@ -15,6 +15,8 @@
 //     plugin, with the session's own token getter, in the edition the server
 //     said;
 //   - choosing another server covers the app without unmounting it;
+//   - toasts come from the kit's toaster, which follows the colour mode, in
+//     the bottom-right corner;
 //   - a running embedded runner is handed each new access token once.
 // ---------------------------------------------------------------------------
 
@@ -105,9 +107,10 @@ vi.mock("../routes", () => ({ router: {}, startOnAnotherServer: vi.fn() }));
 vi.mock("react-router-dom", () => ({
   RouterProvider: () => <p>the routes</p>,
 }));
-vi.mock("sonner", () => ({ Toaster: () => null }));
-
 const providerProps = vi.hoisted(() => ({
+  calls: [] as Record<string, unknown>[],
+}));
+const toasterProps = vi.hoisted(() => ({
   calls: [] as Record<string, unknown>[],
 }));
 vi.mock("@stigmer/react-sdk", () => ({
@@ -116,6 +119,10 @@ vi.mock("@stigmer/react-sdk", () => ({
   ) => {
     providerProps.calls.push(props);
     return <div data-chain="stigmer">{props.children}</div>;
+  },
+  StigmerToaster: (props: Record<string, unknown>) => {
+    toasterProps.calls.push(props);
+    return null;
   },
   FetchCacheProvider: marker("fetch-cache"),
   OrgProvider: marker("org"),
@@ -173,7 +180,14 @@ describe("App", () => {
     runner.updateRunnerToken.mockReset();
     runner.updateRunnerToken.mockResolvedValue(undefined);
     providerProps.calls = [];
+    toasterProps.calls = [];
     sdk.configs = [];
+  });
+
+  it("mounts the kit's toaster, which follows the colour mode, in the bottom-right corner", () => {
+    render(<App />);
+
+    expect(toasterProps.calls.at(-1)).toEqual({ position: "bottom-right" });
   });
 
   it("DSK-07 shows why the server cannot be used, instead of the app, while it cannot", () => {

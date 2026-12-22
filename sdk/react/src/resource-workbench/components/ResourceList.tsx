@@ -78,6 +78,7 @@ export function ResourceList<TData>({
                     if (
                       target.closest("button") ||
                       target.closest("input") ||
+                      target.closest("a[href]") ||
                       target.closest("[role='menu']")
                     ) {
                       return;

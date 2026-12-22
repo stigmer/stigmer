@@ -4,8 +4,8 @@
  * Getting Started, run from the pages themselves: the quickstart
  * (docs/getting-started/quickstart.mdx), the same job from code
  * (call-from-your-app.mdx) and making the Agent yours (make-it-yours.mdx),
- * every file written and every command run as the page shows it, in one
- * fresh folder, on the "On your machine" tab, in that order. The pages are
+ * every file written and every command run as the page shows it, starting
+ * in a fresh folder, on the "On your machine" tab, in that order. The pages are
  * read by test/install/lib/doc-steps.mjs; there is no copy of them here to
  * keep in step, so a page edit that breaks a step breaks this smoke.
  *
@@ -132,6 +132,7 @@ const ACCOUNTS = ["Revenue", "Cost of goods sold", "Salaries", "Marketing", "Sof
 
 /** The pages, in the order a reader takes them, in one folder. */
 const PAGES = ["quickstart", "call-from-your-app", "make-it-yours"];
+const QUICKSTART_DIRECTORY = "stigmer-quickstart";
 
 function log(step) {
   console.log(`smoke-getting-started: ${step}`);
@@ -297,9 +298,10 @@ try {
     await waitForRegistry([SDK_PACKAGE], args.version, { gapOf: (name, version) => installGap(name, version, { registry }), log });
   }
 
-  const run = async (line, cwd = work) => {
+  let cwd = work;
+  const run = async (line, directory = cwd) => {
     log(`$ ${line}`);
-    const result = await spawnCommand(["bash", "-c", 'cd "$0" || exit 1; eval "$1"'], [cwd, line], shell, COMMAND_TIMEOUT_MS).done;
+    const result = await spawnCommand(["bash", "-c", 'cd "$0" || exit 1; eval "$1"'], [directory, line], shell, COMMAND_TIMEOUT_MS).done;
     if (result.error !== undefined || result.status !== 0) {
       throw new Error(
         `the page's command failed: ${line} (${result.error?.message ?? `exit ${result.status}`})\n` +
@@ -314,7 +316,7 @@ try {
     "model-key": async () => log("model key: the fake model's key and address are in the shell"),
     sdk: async (line) => {
       await run(`npm install ${[...sdkTargets, ...registryPackagesOf(line)].map(shellQuote).join(" ")}`);
-      assertOneCopy(work, "@bufbuild/protobuf");
+      assertOneCopy(cwd, "@bufbuild/protobuf");
     },
   };
 
@@ -324,11 +326,12 @@ try {
   let skillPushed = false;
   for (const page of pages) {
     log(`page ${page.name}: ${page.steps.length} steps`);
-    rmSync(join(work, "out"), { recursive: true, force: true });
+    outputs.delete(`cat ${REPORT_PATH}`);
+    rmSync(join(cwd, "out"), { recursive: true, force: true });
     for (const step of page.steps) {
       if (step.kind === "file") {
         log(`write ${step.path}`);
-        const path = join(work, step.path);
+        const path = join(cwd, step.path);
         mkdirSync(dirname(path), { recursive: true });
         writeFileSync(path, step.content);
         if (step.path.endsWith(".ts")) typeScriptFiles.push(path);
@@ -338,17 +341,19 @@ try {
         if (step.line.startsWith("npx tsx ")) await typecheck(typeScriptFiles, run);
         if (fake !== undefined && startsJob(step.line)) scriptTheJob(fake, { csv: skillPushed });
         outputs.set(step.line, (await run(livePinned(step.line))).stdout);
+        // Each command has its own shell, so carry the reader's cd forward.
+        if (page.name === "quickstart" && step.line === `mkdir -p ${QUICKSTART_DIRECTORY} && cd ./${QUICKSTART_DIRECTORY}`) {
+          cwd = join(work, QUICKSTART_DIRECTORY);
+        }
         if (step.line.startsWith(`stigmer push skill `)) skillPushed = true;
       }
     }
-    assertReport(page.name);
+    assertReport(page.name, cwd);
+    if (page.name === "quickstart" || page.name === "make-it-yours") assertPrintedReport();
+    if (page.name === "quickstart") assertQuickstart();
     if (page.name === "make-it-yours") await assertMadeYours(page);
   }
   await runOnTerminal(pages[0]);
-  const shown = outputs.get(`cat ${REPORT_PATH}`) ?? "";
-  if (!(args.live ? shown.toLowerCase().includes(ACCOUNTS[0].toLowerCase()) : shown.includes(REPORT.split("\n")[0]))) {
-    throw new Error(`\`cat ${REPORT_PATH}\` did not print the report`);
-  }
   // What the program prints is the page's "Run it" fence, which names this
   // smoke as what holds it (site/src/lib/__tests__/docs-output.test.ts).
   const said = firstFence(pages.find((page) => page.name === "call-from-your-app").source, "Run it", "text").trimEnd();
@@ -361,6 +366,23 @@ try {
   // the cheapest model (the line is the page's; only the model is the smoke's).
   function livePinned(line) {
     return args.live && line.startsWith("stigmer run ") ? `${line} --model ${LIVE_MODEL}` : line;
+  }
+
+  function assertQuickstart() {
+    for (const file of ["variance-reporter.yaml", "ledger.csv"]) {
+      if (!existsSync(join(cwd, file))) throw new Error(`quickstart: the reader's project has no ${file}`);
+    }
+    const entries = readdirSync(work);
+    if (entries.length !== 1 || entries[0] !== QUICKSTART_DIRECTORY) {
+      throw new Error(`quickstart: expected only ${QUICKSTART_DIRECTORY} in the reader's starting folder, found ${entries.join(", ")}`);
+    }
+  }
+
+  function assertPrintedReport() {
+    const shown = outputs.get(`cat ${REPORT_PATH}`) ?? "";
+    if (!(args.live ? shown.toLowerCase().includes(ACCOUNTS[0].toLowerCase()) : shown.includes(REPORT.split("\n")[0]))) {
+      throw new Error(`\`cat ${REPORT_PATH}\` did not print the report`);
+    }
   }
 
   // Make it yours, past its report: the changed Agent is a second version,
@@ -387,7 +409,7 @@ try {
     }
     log(`${page.name}: run ${runId} loaded ${SKILL}`);
 
-    const csvPath = join(work, CSV_PATH);
+    const csvPath = join(cwd, CSV_PATH);
     if (!existsSync(csvPath)) throw new Error(`${page.name}: the run after the Skill left no ${CSV_PATH}`);
     const csv = readFileSync(csvPath, "utf8");
     if (args.live) {
@@ -407,7 +429,7 @@ try {
   async function runOnTerminal(page) {
     const line = page.steps.find((step) => step.kind === "command" && step.line.startsWith("stigmer run "))?.line;
     if (line === undefined) throw new Error(`${page.name}: no \`stigmer run\` line to run on a terminal`);
-    rmSync(join(work, "out"), { recursive: true, force: true });
+    rmSync(join(cwd, "out"), { recursive: true, force: true });
     if (fake !== undefined) scriptTheJob(fake, { csv: false });
     const env = { ...shell, TERM: "xterm-256color" };
     delete env.CI;
@@ -415,14 +437,14 @@ try {
     log(`$ ${line}   (on a terminal)`);
     const result = await spawnCommand(
       ["python3", PTY_RUN, "--timeout", "240", "--cols", "100", "--"],
-      ["bash", "-c", 'cd "$0" || exit 1; eval "$1"', work, livePinned(line)],
+      ["bash", "-c", 'cd "$0" || exit 1; eval "$1"', cwd, livePinned(line)],
       env,
       COMMAND_TIMEOUT_MS,
     ).done;
     if (result.status !== 0) {
       throw new Error(`${page.name}: on a terminal, \`${line}\` exited ${result.status ?? result.error?.message}:\n${result.stdout.slice(-4000)}\n${result.stderr}`);
     }
-    assertReport(`${page.name} on a terminal`);
+    assertReport(`${page.name} on a terminal`, cwd);
     log(`${page.name}: on a terminal the run line returned by itself, exit 0`);
   }
 
@@ -467,8 +489,8 @@ try {
 }
 process.exit(failed ? 1 : 0);
 
-function assertReport(page) {
-  const path = join(work, REPORT_PATH);
+function assertReport(page, cwd) {
+  const path = join(cwd, REPORT_PATH);
   if (!existsSync(path)) throw new Error(`${page}: the page's steps left no ${REPORT_PATH}`);
   const saved = readFileSync(path, "utf8");
   if (args.live) {

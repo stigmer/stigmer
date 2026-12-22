@@ -15,9 +15,18 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createServer as createHttp2Server, type ServerHttp2Session } from "node:http2";
 import { createServer, type AddressInfo, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { create } from "@bufbuild/protobuf";
+import type { ConnectRouter } from "@connectrpc/connect";
+import { connectNodeAdapter } from "@connectrpc/connect-node";
+import {
+  GetServerInfoOutputSchema,
+  PlatformQueryController,
+  ServerEdition,
+} from "@stigmer/apis/ai/stigmer/platform/v1/server_info_pb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CliExitError } from "../../../errors/cli-exit-error.js";
 import { classify } from "../../../errors/classify.js";
@@ -30,7 +39,7 @@ import { isProcessAlive } from "../../state/proc.js";
 import { log } from "../../../logger.js";
 import { loadStartupConfig } from "../../state/startup-config.js";
 import { DaemonEnvVar } from "../env.js";
-import { type UpReport, down, isRunning, startupFailure, upForeground, waitForStack } from "../launch.js";
+import { type UpReport, down, isRunning, refuseRunningStack, startupFailure, upForeground, waitForStack } from "../launch.js";
 import type { InternalDaemonDeps } from "../process.js";
 
 function tempDir(prefix: string): string {
@@ -537,6 +546,91 @@ describe("upForeground (a stack already on record)", () => {
 
     expect(code).toBe(0);
     expect(serverAliveAtStart).toBe(false);
+  });
+});
+
+describe("refuseRunningStack — the running server's version (stigmer#3919)", () => {
+  it("names both versions and the restart command when they differ", async () => {
+    const daemon = await leftover("exit-after-a-moment");
+    const { data } = homeWithRecords({ daemon });
+
+    await expect(
+      refuseRunningStack(data, { probeServerVersion: async () => "0.4.4", cliVersion: "0.4.5" }),
+    ).rejects.toMatchObject({
+      message:
+        `the local Stigmer stack is already running (daemon pid ${daemon}). ` +
+        "The local Stigmer server is 0.4.4 and this CLI is 0.4.5. Restart it to upgrade: stigmer down && stigmer up",
+      exitCode: 1,
+    });
+  });
+
+  it("names both versions through the default probe against a server that answers", async () => {
+    const daemon = await leftover("exit-after-a-moment");
+    const { data } = homeWithRecords({ daemon });
+    const sessions = new Set<ServerHttp2Session>();
+    const routes = (router: ConnectRouter) => {
+      router.service(PlatformQueryController, {
+        getServerInfo: () =>
+          create(GetServerInfoOutputSchema, { edition: ServerEdition.oss, version: "0.4.4" }),
+      });
+    };
+    const backend = createHttp2Server(connectNodeAdapter({ routes }));
+    backend.on("session", (session) => {
+      sessions.add(session);
+      session.on("close", () => sessions.delete(session));
+    });
+    await new Promise<void>((resolve) => backend.listen(0, "127.0.0.1", resolve));
+    const serverPort = (backend.address() as AddressInfo).port;
+    try {
+      await expect(refuseRunningStack(data, { serverPort, cliVersion: "0.4.5" })).rejects.toMatchObject({
+        message:
+          `the local Stigmer stack is already running (daemon pid ${daemon}). ` +
+          "The local Stigmer server is 0.4.4 and this CLI is 0.4.5. Restart it to upgrade: stigmer down && stigmer up",
+        exitCode: 1,
+      });
+    } finally {
+      for (const session of sessions) session.destroy();
+      await new Promise<void>((resolve) => backend.close(() => resolve()));
+    }
+  });
+
+  it.each([
+    ["the same version", async () => "0.4.5", "0.4.5"],
+    ["a development CLI build", async () => "0.4.4", "0.0.0-dev"],
+    ["a server reporting bare dev", async () => "dev", "0.4.5"],
+    ["an empty server version", async () => "", "0.4.5"],
+    ["a server that does not answer", async () => null, "0.4.5"],
+    [
+      "a probe that fails",
+      async () => {
+        throw new Error("connection refused");
+      },
+      "0.4.5",
+    ],
+  ])("keeps today's refusal word for word for %s", async (_name, probeServerVersion, cliVersion) => {
+    const daemon = await leftover("exit-after-a-moment");
+    const { data } = homeWithRecords({ daemon });
+
+    await expect(refuseRunningStack(data, { probeServerVersion, cliVersion })).rejects.toMatchObject({
+      message: `the local Stigmer stack is already running (daemon pid ${daemon})`,
+      hints: ["Stop it with: stigmer down"],
+      exitCode: 1,
+    });
+  });
+
+  it("does not probe at all when no daemon is on record", async () => {
+    const { data } = homeWithRecords({ daemon: await deadPid() });
+    let probed = false;
+
+    await refuseRunningStack(data, {
+      probeServerVersion: async () => {
+        probed = true;
+        return "0.4.4";
+      },
+      cliVersion: "0.4.5",
+    });
+
+    expect(probed).toBe(false);
   });
 });
 

@@ -7,7 +7,7 @@
 // rows, the same set every list page shows; a count that fails says so, and
 // its row still opens.
 
-import { Fragment, type MouseEvent, type ReactNode, useCallback, useReducer, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useReducer, useState } from "react";
 import { AlertCircle, Blocks, Bot, Box, CalendarClock, ChevronDown, ChevronRight, Files, Plus, Server, Sparkles, Upload } from "lucide-react";
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@stigmer/design-tokens";
@@ -30,7 +30,7 @@ import { useEnvironmentCount } from "../environment/useEnvironmentCount.js";
 import { useCanCreateEnvironment } from "../environment/useCanCreateEnvironment.js";
 import { useFileCount } from "../file/useFileCount.js";
 import { useCanCreateFile } from "../file/useCanCreateFile.js";
-import { LIBRARY_HREFS } from "./navigation.js";
+import { isPlainClick, LIBRARY_HREFS } from "./navigation.js";
 
 /** Props for {@link LibraryOverview}. */
 export interface LibraryOverviewProps {
@@ -41,10 +41,6 @@ export interface LibraryOverviewProps {
    * tab); a hash-routed host prefixes `#`. @default the path itself
    */
   readonly toHref?: (path: string) => string;
-}
-
-function isPlainClick(e: MouseEvent): boolean {
-  return !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
 }
 
 const identity = (path: string) => path;

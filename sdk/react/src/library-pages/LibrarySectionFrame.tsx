@@ -3,11 +3,13 @@
 // What every Library list section shares: the page header (the kind's name,
 // what it is for, its acts) above the section's list; the row a kind you open
 // draws (its icon, name, tags, one line and when it last changed); the row's
-// acts, each offered only when the server allows it (Copy ID always, Delete
+// acts, each offered only when the server allows it (Copy slug always, Delete
 // only on the server's yes for that row); and the three columns a kind listed
 // through search shows in a table. Each section is then its own kind's words
 // and acts, not a copy of this.
 
+import { anchorLink, type RenderLink } from "../button/LinkButton.js";
+import { isPlainClick, type LibraryResourceRef } from "./navigation.js";
 import { useCallback, useReducer, type ReactNode } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
@@ -45,12 +47,49 @@ export function LibrarySectionFrame({ title, description, actions, children }: L
   );
 }
 
+/** Open in place like the rest of the row, keeping the host's link for a new tab. */
+export function libraryNameLink(
+  { kind, org, slug }: LibraryResourceRef,
+  children: ReactNode,
+  open: () => void,
+  renderLink: RenderLink = anchorLink,
+) {
+  if (!org || !slug) return children;
+  // Capture before the host router handles the link. The console's overlay
+  // keeps the list mounted so Back restores the search and scroll position.
+  return (
+    <span
+      onClickCapture={(e) => {
+        if (e.defaultPrevented || !isPlainClick(e)) return;
+        e.preventDefault();
+        open();
+      }}
+    >
+      {renderLink({
+        href: `/library/${kind}/${encodeURIComponent(org)}/${encodeURIComponent(slug)}`,
+        className: "stg:hover:underline stg:focus-visible:underline",
+        children,
+      })}
+    </span>
+  );
+}
+
+/** Both the table and ColumnsAsRow read the name from this cell. */
+export function withNameControl<T>(
+  columns: WorkbenchColumnDef<T>[],
+  control: (item: T, name: ReactNode) => ReactNode,
+): WorkbenchColumnDef<T>[] {
+  return columns.map((column) => column.id === "name"
+    ? { ...column, cell: (item: T) => control(item, column.cell(item)) }
+    : column);
+}
+
 /** Props for {@link LibraryRow}. */
 export interface LibraryRowProps {
   /** The kind's icon, drawn in a 32px square before the name. */
   readonly icon: ReactNode;
   /** What the thing is called. */
-  readonly name: string;
+  readonly name: ReactNode;
   /** Tags beside the name: who can see it when that is not the whole organization, its network. */
   readonly tags?: readonly string[];
   /** One line on what it is. */
@@ -95,7 +134,7 @@ export interface LibraryRowActionsProps {
   /** The row's name, for the menu's accessible name ("Actions for linear"). */
   readonly name: string;
   /** Copies the row's reference. */
-  readonly onCopyId: () => void;
+  readonly onCopySlug: () => void;
   /** Deletes the row after its confirmation; offered only on the server's yes for `can_delete`. */
   readonly onDelete?: () => void;
   /** The destructive act's word. @default "Delete" */
@@ -103,13 +142,13 @@ export interface LibraryRowActionsProps {
 }
 
 /**
- * A Library row's acts behind one icon button: Copy ID always, and Delete
+ * A Library row's acts behind one icon button: Copy slug always, and Delete
  * only when the server answered yes for this row (asked once per row, fail
  * closed), so a person is never offered an act the server refuses.
  */
-export function LibraryRowActions({ resource, name, onCopyId, onDelete, deleteLabel = "Delete" }: LibraryRowActionsProps) {
+export function LibraryRowActions({ resource, name, onCopySlug, onDelete, deleteLabel = "Delete" }: LibraryRowActionsProps) {
   const actions: DetailAction[] = [
-    { id: "copy-id", label: "Copy ID", icon: <Copy className="stg:size-4" />, group: "row", onAction: onCopyId },
+    { id: "copy-slug", label: "Copy slug", icon: <Copy className="stg:size-4" />, group: "row", onAction: onCopySlug },
   ];
   if (onDelete) {
     actions.push({
@@ -201,7 +240,7 @@ export function useRefetchToken(): readonly [number, () => void] {
 /** Copies a row's `<org slug>/<slug>` reference, the one a person types elsewhere, and says so. */
 export function copyReference(orgSlug: string, slug: string, noun: string): void {
   void navigator.clipboard.writeText(`${orgSlug}/${slug}`);
-  toast.success(`Copied ${noun} ID`);
+  toast.success(`Copied ${noun} slug`);
 }
 
 /** The columns of a kind listed through search: its name, its organization (by slug), and its description. */

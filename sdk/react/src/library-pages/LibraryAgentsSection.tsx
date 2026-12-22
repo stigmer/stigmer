@@ -30,6 +30,7 @@ import { toast } from "../feedback/toast.js";
 import { LIBRARY_HREFS, type LibrarySectionNavigation } from "./navigation.js";
 import {
   LibraryRow,
+  libraryNameLink,
   LibraryRowActions,
   LibrarySectionFrame,
   SEARCH_RESULT_COLUMNS,
@@ -156,7 +157,7 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
         renderRow={(item) => (
           <LibraryRow
             icon={<Bot />}
-            name={item.name || item.slug}
+            name={libraryNameLink({ kind: "agents", org: slugForOrg(item.org), slug: item.slug }, item.name || item.slug, () => open(item), renderLink)}
             tags={visibilityTag(item.visibility)}
             description={item.description}
             changedAt={item.updatedAt}
@@ -166,7 +167,7 @@ export function LibraryAgentsSection({ onOpen, renderLink, createHref = LIBRARY_
           <LibraryRowActions
             resource={{ kind: "agent", id: item.id }}
             name={item.name || item.slug}
-            onCopyId={() => copyReference(slugForOrg(item.org), item.slug, "agent")}
+            onCopySlug={() => copyReference(slugForOrg(item.org), item.slug, "agent")}
             onDelete={() => void handleDeleteItem(item)}
           />
         )}
