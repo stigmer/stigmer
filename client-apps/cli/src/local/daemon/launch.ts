@@ -47,6 +47,8 @@ import { ensureRunner } from "../runtime/runner.js";
 import { ensureServer } from "../runtime/server.js";
 import { TemporalManager } from "../temporal/manager.js";
 import type { ProviderReach } from "../provider-reach.js";
+import { probeLocalServerVersion, versionMismatchLine } from "../version-warning.js";
+import { VERSION } from "../../version.js";
 import { localRunnerReach, RUNNER_GATE_TIMEOUT_MS } from "./components.js";
 import { buildDaemonEnv, type DaemonEnvInputs, readDaemonConfig } from "./env.js";
 import { NodeProcessHost, type OutputMirror } from "./host.js";
@@ -264,7 +266,7 @@ async function prepareLaunch(options: UpOptions, home: string, serverPort: numbe
   const data = dataDir(home);
   const logs = logDir(home);
 
-  refuseRunningStack(data);
+  await refuseRunningStack(data, { serverPort });
   await cleanupOrphans(data);
   await refuseHeldPort(serverPort);
 
@@ -371,18 +373,46 @@ async function stigmerPortHolder(port: number): Promise<number | null> {
   return null;
 }
 
+/** Seams of {@link refuseRunningStack}, injectable for tests. */
+export interface RefuseRunningStackDeps {
+  /**
+   * The running server's version, or null when it cannot be read
+   * (default: ask the local stack, waiting at most a second).
+   */
+  probeServerVersion?: () => Promise<string | null>;
+  /** CLI version override; defaults to this build's version. Tests name a release. */
+  cliVersion?: string;
+  /** The port the running stack's server listens on (default SERVER_PORT). */
+  serverPort?: number;
+}
+
 // Refuse to start beside a stack that is running, still starting or still
 // stopping: the daemon on record is alive. `stigmer up` also calls it before
 // asking for a model key on a terminal, so it never asks, then refuses. Nothing is touched; `down` is the
 // one way to stop it. A recorded PID that is dead, our own, or names another
 // program now is a leftover, never a stack: its record is dropped here, so the
 // sweep after (cleanupOrphans) neither re-reads nor re-reports it.
-export function refuseRunningStack(data: string): void {
+//
+// A running stack whose server reports a different release version than
+// this CLI (the CLI was upgraded under it, stigmer#3919) is refused in
+// words naming both versions and the restart command, still as the same
+// error. When the version cannot be read, nothing changes: the refusal
+// below is word for word what it was, and asking adds at most a second.
+export async function refuseRunningStack(data: string, deps: RefuseRunningStackDeps = {}): Promise<void> {
   const pidPath = join(data, DAEMON_PID_FILE);
   const pid = recordedLiveProcess(pidPath);
   if (pid === null) {
     removePidFile(pidPath);
     return;
+  }
+  const probe = deps.probeServerVersion ?? (() => probeLocalServerVersion(undefined, deps.serverPort));
+  const serverVersion = await probe().catch(() => null);
+  const line = versionMismatchLine(serverVersion, deps.cliVersion ?? VERSION);
+  if (line !== null) {
+    throw new CliExitError(
+      `the local Stigmer stack is already running (daemon pid ${pid}). ${line}`,
+      ExitCode.General,
+    );
   }
   throw new CliExitError(`the local Stigmer stack is already running (daemon pid ${pid})`, ExitCode.General, [
     "Stop it with: stigmer down",
