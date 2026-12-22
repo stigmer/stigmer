@@ -38,6 +38,7 @@ interface ServerBehavior {
   code?: Code;
   message?: string;
   withErrorInfo?: boolean;
+  metadata?: Record<string, string>;
   succeed?: boolean;
 }
 
@@ -57,7 +58,7 @@ function makeError(behavior: ServerBehavior): ConnectError {
   return new ConnectError(
     behavior.message ?? "",
     behavior.code,
-    undefined,
+    behavior.metadata,
     details,
   );
 }
@@ -168,11 +169,12 @@ describe("no-credential hint", () => {
     ],
   ] as const) {
     describe(label, () => {
-      it("adds hint and preserves code and ErrorInfo on unary and streaming refusals with no credential", async () => {
+      it("adds hint and preserves code, ErrorInfo, and metadata on unary and streaming refusals with no credential", async () => {
         const behavior: ServerBehavior = {
           code: Code.Unauthenticated,
           message: SERVER_MSG,
           withErrorInfo: true,
+          metadata: { "x-request-id": "req-123" },
         };
         const srv = await startServer(() => behavior);
         closers.push(srv.close);
@@ -187,6 +189,10 @@ describe("no-credential hint", () => {
           domain: "stigmer.ai",
           metadata: { header: "authorization" },
         });
+        expect(unaryErr.cause).toBeInstanceOf(ConnectError);
+        expect(
+          (unaryErr.cause as ConnectError).metadata.get("x-request-id"),
+        ).toBe("req-123");
 
         const streamErr = await catchError(() =>
           drainStream(client.session.streamEvents({ sessionId: "sess-1" })),
