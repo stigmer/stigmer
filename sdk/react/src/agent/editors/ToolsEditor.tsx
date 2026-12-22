@@ -44,7 +44,7 @@ import {
 } from "./tools-model.js";
 
 /** One MCP server the agent can use, and where its actions are asked. */
-interface ServerSource {
+export interface ServerSource {
   readonly segment: string;
   readonly name: string;
   /** The plugin that brings it; absent for one of the agent's own. */
@@ -74,7 +74,7 @@ export interface ToolsEditorProps {
 }
 
 /** The servers the agent can use: its own, then each read plugin's. */
-function serverSources(agent: Agent, parts: AgentParts): ServerSource[] {
+export function serverSources(agent: Agent, parts: AgentParts): ServerSource[] {
   const agentId = agent.metadata?.id ?? "";
   const own = (agent.spec?.mcpServers ?? []).map(
     (server): ServerSource => ({ segment: server.name, name: server.name, ask: { kind: "agent", agentId } }),

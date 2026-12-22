@@ -2,7 +2,7 @@
  * AgentDetailView's Hooks and Plugins parts. The Hooks part shows each rule
  * written in the agent in plain words, with the command it runs and its
  * event and tool as Claude Code names them; an agent with none says, to an
- * editor, what a rule is for. The Plugins part lists the plugins the agent
+ * editor, what a rule is for, with Add a rule. The Plugins part lists the plugins the agent
  * uses, each a link through `onPluginClick`. Its editor is the
  * organization's plugins, each with Add or "On this agent" and Remove, and
  * each pick saves `spec.plugins` at once: removing one keeps the rest and
@@ -108,7 +108,7 @@ describe("AgentDetailView hooks", () => {
     expect(within(rules).getByText("PreToolUse · Bash")).toBeTruthy();
   });
 
-  it("tells an editor what a rule is for when the agent has none, and offers no editor yet", async () => {
+  it("tells an editor what a rule is for when the agent has none, and offers Add a rule", async () => {
     renderView(agentWith({ instructions: "Answer tickets." }), { editable: true });
 
     expect(
@@ -117,7 +117,7 @@ describe("AgentDetailView hooks", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Hooks written in this agent" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Add a rule" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Add a rule" })).toBeTruthy();
   });
 
   it("tells a reader that no rules watch it, in its group's line", async () => {

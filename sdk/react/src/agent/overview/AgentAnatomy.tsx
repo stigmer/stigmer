@@ -21,7 +21,7 @@
 // The words are `anatomy-words.ts`'s. Pinned by
 // `__tests__/AgentAnatomy.test.tsx` and the agent page's tests.
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Plus, Puzzle, TriangleAlert, Zap } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -67,7 +67,16 @@ import { AgentSubagentsSection } from "../AgentSubagentsSection.js";
 import { agentHasComputer } from "../computer.js";
 import type { SaveTrouble } from "../editors/EditorFoot.js";
 import { PluginsEditor, SkillsEditor, SubagentsEditor } from "../editors/PartEditors.js";
-import { ToolsEditor } from "../editors/ToolsEditor.js";
+import { serverSources, ToolsEditor } from "../editors/ToolsEditor.js";
+import { HookRuleForm, HooksList } from "../editors/HooksEditor.js";
+import {
+  groupOf,
+  NEW_RULE,
+  storedRules,
+  withRule,
+  type RuleDraft,
+} from "../editors/hook-model.js";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { agentHarnessOf } from "../run-defaults.js";
 import {
   ANATOMY_GROUPS,
@@ -497,12 +506,7 @@ function Part(props: PartProps) {
     case "vars":
       return <VariablesPart {...props} />;
     case "hooks":
-      return (
-        <AgentHooksSection
-          hooks={agent.spec?.hooks ?? []}
-          pluginHooks={props.pluginHooks}
-        />
-      );
+      return <HooksPart {...props} />;
     case "servers":
       return (
         <AgentMcpServersSection
@@ -1271,6 +1275,108 @@ function ToolsPart(props: PartProps) {
         </>
       )}
     </Section>
+  );
+}
+
+/** What the Hooks editor shows: the list behind the pencil, or the rule form. */
+type HooksOpen =
+  | { readonly kind: "list" }
+  | {
+      readonly kind: "form";
+      readonly at: { readonly source: number; readonly group: number } | null;
+      readonly initial: RuleDraft;
+    };
+
+function HooksPart(props: PartProps) {
+  const { agent, editable, parts } = props;
+  const hooks = agent.spec?.hooks ?? [];
+  const org = agent.metadata?.org ?? "";
+  const computer = agentHasComputer(agent.spec);
+  const newRule: HooksOpen = { kind: "form", at: null, initial: NEW_RULE };
+  const [open, setOpen] = useState<HooksOpen | null>(
+    props.startOpen ? newRule : null,
+  );
+  // Tools' Add a rule opens the form on a part that already has rules.
+  useEffect(() => {
+    if (props.startOpen) setOpen({ kind: "form", at: null, initial: NEW_RULE });
+  }, [props.startOpen]);
+  const hasRules = storedRules(hooks).length > 0 || props.pluginHooks.length > 0;
+  const close = () => {
+    setOpen(null);
+    props.onClose();
+  };
+  const back = () => (hasRules ? setOpen({ kind: "list" }) : close());
+  const save = (next: ReturnType<typeof withRule>) =>
+    props.saveField("hooks", next.length > 0 ? next : undefined);
+  const servers = serverSources(agent, parts);
+  const fromPlugins = readPlugins(agent, parts)
+    .filter(({ plugin }) => hookCount(plugin) > 0)
+    .map(({ name, plugin }) => ({
+      plugin: name,
+      slug: plugin.metadata?.slug ?? name,
+      org: plugin.metadata?.org ?? org,
+    }));
+  const trouble = troubleFor(props, "hooks") ?? troubleFor(props, "computer");
+
+  const editor =
+    open === null ? undefined : open.kind === "list" ? (
+      <HooksList
+        hooks={hooks}
+        pluginHooks={fromPlugins}
+        onEdit={(rule) =>
+          rule.draft &&
+          setOpen({
+            kind: "form",
+            at: { source: rule.source, group: rule.group },
+            initial: rule.draft,
+          })
+        }
+        onRemove={(rule) =>
+          void save(
+            withRule(hooks, { source: rule.source, group: rule.group }, null),
+          )
+        }
+        onAdd={() => setOpen(newRule)}
+        onDone={close}
+        onPluginClick={props.onPluginClick}
+        busy={props.isSaving}
+        trouble={trouble}
+      />
+    ) : (
+      <HookRuleForm
+        key={open.at === null ? "new" : `${open.at.source}:${open.at.group}`}
+        initial={open.initial}
+        submitLabel={open.at === null ? "Add rule" : "Save rule"}
+        onSubmit={async (draft) => {
+          if (await save(withRule(hooks, open.at, groupOf(draft))))
+            setOpen({ kind: "list" });
+        }}
+        onCancel={back}
+        org={org}
+        servers={servers}
+        computer={computer}
+        onGiveComputer={() =>
+          void props.saveField("computer", Computer.REQUIRED)
+        }
+        busy={props.isSaving}
+        trouble={trouble}
+      />
+    );
+
+  return (
+    <AgentHooksSection
+      hooks={hooks}
+      pluginHooks={props.pluginHooks}
+      onEdit={
+        editable
+          ? () => {
+              props.clearSaveError();
+              setOpen({ kind: "list" });
+            }
+          : undefined
+      }
+      editor={editor}
+    />
   );
 }
 
