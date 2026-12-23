@@ -83,16 +83,22 @@ export function usePinWords(
 
 const NO_ANSWERS: ReadonlyMap<string, boolean> = new Map();
 
+/** Return value of {@link useRunnableAgents}. */
+export interface RunnableAgents {
+  /** `false` only for a clear no; an id whose check failed isn't in the map. */
+  readonly runnable: ReadonlyMap<string, boolean>;
+  /** The checks for the ids now asked haven't all answered. */
+  readonly isLoading: boolean;
+}
+
 /**
- * Which of the agents `ids` the viewer may run: `false` only for a clear
- * no; an id still being asked, or whose check failed, isn't in the map.
+ * Which of the agents `ids` the viewer may run, and whether the checks
+ * for those ids are still out.
  */
-export function useRunnableAgents(
-  ids: readonly string[],
-): ReadonlyMap<string, boolean> {
+export function useRunnableAgents(ids: readonly string[]): RunnableAgents {
   const stigmer = useStigmer();
   const asked = [...new Set(ids.filter((id) => id !== ""))].sort();
-  const { data } = useFetch(
+  const { data, isLoading, isRefetching } = useFetch(
     asked.length > 0
       ? async (): Promise<ReadonlyMap<string, boolean>> => {
           const answers = await Promise.all(
@@ -119,5 +125,6 @@ export function useRunnableAgents(
     [asked.join("\n"), stigmer],
     NO_ANSWERS,
   );
-  return data;
+  // A read again for other ids still shows the last ids' answers.
+  return { runnable: data, isLoading: isLoading || isRefetching };
 }

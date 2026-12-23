@@ -158,8 +158,12 @@ describe("the subagent reads", () => {
         wrapper: wrapperOf({ grant: { checkMyPermission } }),
       },
     );
-    await waitFor(() => expect(result.current.get("agt_helper")).toBe(false));
-    expect(result.current.has("agt_other")).toBe(false);
+    expect(result.current.isLoading).toBe(true);
+    await waitFor(() =>
+      expect(result.current.runnable.get("agt_helper")).toBe(false),
+    );
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.runnable.has("agt_other")).toBe(false);
     expect(checkMyPermission).toHaveBeenCalledTimes(2);
   });
 });

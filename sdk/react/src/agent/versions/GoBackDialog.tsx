@@ -146,7 +146,9 @@ export function GoBackDialog({
   const moved = target.subagents.filter(
     (ref) => !isDeletedReference(ref) && held.get(ref.id) !== pinOf(ref),
   );
-  const runnable = useRunnableAgents(moved.map((ref) => ref.id));
+  const { runnable, isLoading: checkingRunnable } = useRunnableAgents(
+    moved.map((ref) => ref.id),
+  );
   const notRunnable = moved.filter((ref) => runnable.get(ref.id) === false);
 
   const notes: Partial<Record<AnatomyPart, ReactNode>> = {};
@@ -339,7 +341,12 @@ export function GoBackDialog({
           </Button>
           <Button
             onClick={save}
-            disabled={why.length > 0 || isUpdating || admin.isLoading}
+            disabled={
+              why.length > 0 ||
+              isUpdating ||
+              admin.isLoading ||
+              checkingRunnable
+            }
           >
             {isUpdating ? (older ? "Going back…" : "Making it current…") : act}
           </Button>

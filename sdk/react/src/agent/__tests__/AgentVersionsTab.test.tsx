@@ -18,7 +18,8 @@
  * - Tag it: the tag call, a tag that moves, and a refusal;
  * - Go back: one save of the version's definition by the `spec` path with
  *   the etag read; refused before it is pressed for a non-admin bringing
- *   back an MCP server and for a subagent the viewer may not run; a
+ *   back an MCP server and for a subagent the viewer may not run (and
+ *   not offered while that run check is out); a
  *   deleted skill offered as "Save version 1 without it"; a teammate's
  *   save while it was open reads the agent again and says whose; a member
  *   may go back past MCP servers the agent already has; a failed save says
@@ -103,7 +104,7 @@ interface Setup {
   readonly current?: string;
   readonly editable?: boolean;
   readonly admin?: boolean;
-  readonly runnable?: boolean;
+  readonly runnable?: boolean | "pending";
   readonly org?: string;
   readonly listVersions?: (req: { pageToken?: string; pageSize?: number }) => Promise<unknown>;
   readonly update?: (...args: unknown[]) => Promise<unknown>;
@@ -143,7 +144,9 @@ function renderTab(setup: Setup = {}) {
   );
   const update = vi.fn(setup.update ?? (async () => agent));
   const tagVersion = vi.fn(setup.tagVersion ?? (async () => agent));
-  const checkMyPermission = vi.fn(async (input: { relation: string }) => ({
+  const checkMyPermission = vi.fn(async (input: { relation: string }) => {
+    if (input.relation === "can_execute" && setup.runnable === "pending") return new Promise<never>(() => undefined);
+    return {
     isAuthorized:
       input.relation === "can_edit"
         ? setup.editable !== false
@@ -152,7 +155,8 @@ function renderTab(setup: Setup = {}) {
           : input.relation === "can_execute"
             ? setup.runnable !== false
             : false,
-  }));
+    };
+  });
   const report = create(AgentQualityReportSchema, {
     versions: [
       { agentVersionHash: V3, summary: { runs: 12, flaggedRuns: 3 } },
@@ -436,6 +440,24 @@ describe("AgentDetailView — the Versions tab", () => {
     expect(await within(dialog).findByText("You can't run helper any more.")).toBeTruthy();
     expect(dialog.textContent).toContain("Ask its owner to share it, or to go back from their own account.");
     expect((within(dialog).getByRole("button", { name: "Go back to version 2" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("waits for the run checks of a subagent pin it moves before it offers Go back", async () => {
+    const helper = { id: "agt_helper", slug: "helper", org: "acme", version: V1 };
+    const entries = [
+      entry(V3, 3, { ...S3, subagents: [{ ...helper, version: V2 }] }, { isCurrent: true }),
+      entry(V2, 2, { ...S3, subagents: [helper] }),
+      entry(V1, 1, S1),
+    ];
+    renderTab({ entries, runnable: "pending", spec: { ...S3, subagents: [{ ...helper, version: V2 }] } });
+    await openTab();
+    const heading = await openVersion(2);
+    fireEvent.click(
+      within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Go back to this version" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByRole("button", { name: "Go back to version 2" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).queryByText(/You can't run/)).toBeNull();
   });
 
   it("goes back past a skill deleted since by saving the version without it", async () => {
