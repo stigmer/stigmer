@@ -47,7 +47,14 @@ type AgentVersionEntry struct {
 	// The agent spec exactly as this version stored it: the instructions,
 	// subagent pins, skill and plugin references, declared keys and vaults a
 	// turn on this version runs with.
-	SpecSnapshot  *AgentSpec `protobuf:"bytes,7,opt,name=spec_snapshot,json=specSnapshot,proto3" json:"spec_snapshot,omitempty"`
+	SpecSnapshot *AgentSpec `protobuf:"bytes,7,opt,name=spec_snapshot,json=specSnapshot,proto3" json:"spec_snapshot,omitempty"`
+	// This version's place in the agent's history, the oldest being 1: the
+	// number a person calls the version by.
+	//
+	// The newest version's number is how many versions the agent has, since
+	// a version is never removed while the agent exists. 0 for an agent saved
+	// before versions were kept, until its next save.
+	Number        uint32 `protobuf:"varint,8,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -131,6 +138,13 @@ func (x *AgentVersionEntry) GetSpecSnapshot() *AgentSpec {
 	return nil
 }
 
+func (x *AgentVersionEntry) GetNumber() uint32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
 // ListAgentVersionsInput requests the version history for an agent.
 //
 // Returns every version, newest first. Used by the console, SDK and CLI to
@@ -212,7 +226,8 @@ func (x *ListAgentVersionsInput) GetPageSize() int32 {
 // ListAgentVersionsResponse contains a page of agent version history.
 type ListAgentVersionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Ordered list of versions (newest first).
+	// Ordered list of versions (newest first). The first page's first entry
+	// is the newest version, and its number is how many versions there are.
 	Entries []*AgentVersionEntry `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
 	// Set when more entries may follow: pass it as page_token to continue.
 	// A page may be short, even empty, and still carry a token.
@@ -395,7 +410,7 @@ var File_ai_stigmer_agentic_agent_v1_version_proto protoreflect.FileDescriptor
 
 const file_ai_stigmer_agentic_agent_v1_version_proto_rawDesc = "" +
 	"\n" +
-	")ai/stigmer/agentic/agent/v1/version.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a&ai/stigmer/agentic/agent/v1/spec.proto\x1a+ai/stigmer/commons/apiresource/status.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdf\x02\n" +
+	")ai/stigmer/agentic/agent/v1/version.proto\x12\x1bai.stigmer.agentic.agent.v1\x1a&ai/stigmer/agentic/agent/v1/spec.proto\x1a+ai/stigmer/commons/apiresource/status.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf7\x02\n" +
 	"\x11AgentVersionEntry\x12!\n" +
 	"\fversion_hash\x18\x01 \x01(\tR\vversionHash\x129\n" +
 	"\n" +
@@ -406,7 +421,8 @@ const file_ai_stigmer_agentic_agent_v1_version_proto_rawDesc = "" +
 	"\n" +
 	"is_current\x18\x05 \x01(\bR\tisCurrent\x12\x18\n" +
 	"\amessage\x18\x06 \x01(\tR\amessage\x12K\n" +
-	"\rspec_snapshot\x18\a \x01(\v2&.ai.stigmer.agentic.agent.v1.AgentSpecR\fspecSnapshot\"\x9d\x01\n" +
+	"\rspec_snapshot\x18\a \x01(\v2&.ai.stigmer.agentic.agent.v1.AgentSpecR\fspecSnapshot\x12\x16\n" +
+	"\x06number\x18\b \x01(\rR\x06number\"\x9d\x01\n" +
 	"\x16ListAgentVersionsInput\x12\x18\n" +
 	"\x03org\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03org\x12\x1a\n" +
 	"\x04slug\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04slug\x12'\n" +

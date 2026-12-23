@@ -14,6 +14,10 @@
  * the same runs (AgreementCounts), which is how people's feedback shows
  * which rubric needs work, still in counts and names only.
  *
+ * Each summary also counts the runs with any problem (flagged_runs): a
+ * run holds several grades, so failed grades can't be added up into runs.
+ * It is isFlagged's rule, the flagged list's, counted once per run.
+ *
  * The report counts every run of the agent in the organization, the
  * conversations the caller cannot open included, because runs are private
  * to their conversation's viewers and an owner would otherwise see only
@@ -230,6 +234,8 @@ const FIELD_OF_CRITERION_RESULT: Readonly<
 
 class SummaryCounts {
   private readonly runs = new Set<string>();
+  /** Runs with any flagged grade, each once however many it has. */
+  private readonly flaggedRuns = new Set<string>();
   private readonly metrics = new Map<string, MetricCounts>();
 
   add(score: Score, instant: string): void {
@@ -238,6 +244,9 @@ class SummaryCounts {
       return;
     }
     this.runs.add(spec.runId);
+    if (isFlagged(score)) {
+      this.flaggedRuns.add(spec.runId);
+    }
     const key = `${spec.metric}\u0000${spec.evaluatorVersion}`;
     let counts = this.metrics.get(key);
     if (counts === undefined) {
@@ -295,6 +304,7 @@ class SummaryCounts {
     );
     return create(QualitySummarySchema, {
       runs: this.runs.size,
+      flaggedRuns: this.flaggedRuns.size,
       metrics: metrics.map((m) =>
         create(MetricTallySchema, {
           metric: m.metric,

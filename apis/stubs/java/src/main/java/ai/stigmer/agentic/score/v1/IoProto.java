@@ -170,49 +170,50 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
       "n\022(\n\020failed_thumbs_up\030\003 \001(\005R\016failedThumb" +
       "sUp\022,\n\022passed_thumbs_down\030\004 \001(\005R\020passedT" +
       "humbsDown\022(\n\020passed_thumbs_up\030\005 \001(\005R\016pas" +
-      "sedThumbsUp\"h\n\016QualitySummary\022\022\n\004runs\030\001 " +
-      "\001(\005R\004runs\022B\n\007metrics\030\002 \003(\0132(.ai.stigmer." +
-      "agentic.score.v1.MetricTallyR\007metrics\"\204\002" +
-      "\n\013MetricTally\022\026\n\006metric\030\001 \001(\tR\006metric\022+\n" +
-      "\021evaluator_version\030\002 \001(\tR\020evaluatorVersi" +
-      "on\022\026\n\006passed\030\003 \001(\005R\006passed\022\026\n\006failed\030\004 \001" +
-      "(\005R\006failed\022\035\n\nnot_graded\030\005 \001(\005R\tnotGrade" +
-      "d\022\030\n\007pending\030\006 \001(\005R\007pending\022G\n\010criteria\030" +
-      "\007 \003(\0132+.ai.stigmer.agentic.score.v1.Crit" +
-      "erionTallyR\010criteria\"{\n\016CriterionTally\022\022" +
-      "\n\004name\030\001 \001(\tR\004name\022\026\n\006passed\030\002 \001(\005R\006pass" +
-      "ed\022\026\n\006failed\030\003 \001(\005R\006failed\022%\n\016not_applic" +
-      "able\030\004 \001(\005R\rnotApplicable\"g\n\nQualityDay\022" +
-      "\022\n\004date\030\001 \001(\tR\004date\022E\n\007summary\030\002 \001(\0132+.a" +
-      "i.stigmer.agentic.score.v1.QualitySummar" +
-      "yR\007summary\"\301\001\n\016QualityVersion\022,\n\022agent_v" +
-      "ersion_hash\030\001 \001(\tR\020agentVersionHash\022\035\n\nf" +
-      "irst_date\030\002 \001(\tR\tfirstDate\022\033\n\tlast_date\030" +
-      "\003 \001(\tR\010lastDate\022E\n\007summary\030\004 \001(\0132+.ai.st" +
+      "sedThumbsUp\"\213\001\n\016QualitySummary\022\022\n\004runs\030\001" +
+      " \001(\005R\004runs\022B\n\007metrics\030\002 \003(\0132(.ai.stigmer" +
+      ".agentic.score.v1.MetricTallyR\007metrics\022!" +
+      "\n\014flagged_runs\030\003 \001(\005R\013flaggedRuns\"\204\002\n\013Me" +
+      "tricTally\022\026\n\006metric\030\001 \001(\tR\006metric\022+\n\021eva" +
+      "luator_version\030\002 \001(\tR\020evaluatorVersion\022\026" +
+      "\n\006passed\030\003 \001(\005R\006passed\022\026\n\006failed\030\004 \001(\005R\006" +
+      "failed\022\035\n\nnot_graded\030\005 \001(\005R\tnotGraded\022\030\n" +
+      "\007pending\030\006 \001(\005R\007pending\022G\n\010criteria\030\007 \003(" +
+      "\0132+.ai.stigmer.agentic.score.v1.Criterio" +
+      "nTallyR\010criteria\"{\n\016CriterionTally\022\022\n\004na" +
+      "me\030\001 \001(\tR\004name\022\026\n\006passed\030\002 \001(\005R\006passed\022\026" +
+      "\n\006failed\030\003 \001(\005R\006failed\022%\n\016not_applicable" +
+      "\030\004 \001(\005R\rnotApplicable\"g\n\nQualityDay\022\022\n\004d" +
+      "ate\030\001 \001(\tR\004date\022E\n\007summary\030\002 \001(\0132+.ai.st" +
       "igmer.agentic.score.v1.QualitySummaryR\007s" +
-      "ummary\"\353\002\n\037ListFlaggedScoresByAgentReque" +
-      "st\022\031\n\003org\030\001 \001(\tB\007\272H\004r\002\020\001R\003org\022\"\n\010agent_i" +
-      "d\030\002 \001(\tB\007\272H\004r\002\020\001R\007agentId\022\035\n\004days\030\003 \001(\005B" +
-      "\t\272H\006\032\004\030Z(\000R\004days\022$\n\tpage_size\030\004 \001(\005B\007\272H\004" +
-      "\032\002(\000R\010pageSize\022\'\n\npage_token\030\005 \001(\tB\010\272H\005r" +
-      "\003\030\200\010R\tpageToken\022`\n\006labels\030\006 \003(\0132H.ai.sti" +
-      "gmer.agentic.score.v1.ListFlaggedScoresB" +
-      "yAgentRequest.LabelsEntryR\006labels\0329\n\013Lab" +
-      "elsEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(" +
-      "\tR\005value:\0028\001\"\337\002\n\020UpdateScoreInput\022F\n\010res" +
-      "ource\030\001 \001(\0132\".ai.stigmer.agentic.score.v" +
-      "1.ScoreB\006\272H\003\330\001\003R\010resource\022C\n\013update_mask" +
-      "\030\002 \001(\0132\032.google.protobuf.FieldMaskB\006\272H\003\310" +
-      "\001\001R\nupdateMask:\275\001\272H\271\001\032\266\001\n\027update_names_i" +
-      "ts_target\022Eresource.metadata.id is requi" +
-      "red: an update names the score by its id" +
-      "\032Thas(this.resource) && has(this.resourc" +
-      "e.metadata) && this.resource.metadata.id" +
-      " != \'\'B\232\001B\007IoProtoP\001\242\002\004ASAS\252\002\033Ai.Stigmer" +
-      ".Agentic.Score.V1\312\002\033Ai\\Stigmer\\Agentic\\S" +
-      "core\\V1\342\002\'Ai\\Stigmer\\Agentic\\Score\\V1\\GP" +
-      "BMetadata\352\002\037Ai::Stigmer::Agentic::Score:" +
-      ":V1b\006proto3"
+      "ummary\"\301\001\n\016QualityVersion\022,\n\022agent_versi" +
+      "on_hash\030\001 \001(\tR\020agentVersionHash\022\035\n\nfirst" +
+      "_date\030\002 \001(\tR\tfirstDate\022\033\n\tlast_date\030\003 \001(" +
+      "\tR\010lastDate\022E\n\007summary\030\004 \001(\0132+.ai.stigme" +
+      "r.agentic.score.v1.QualitySummaryR\007summa" +
+      "ry\"\353\002\n\037ListFlaggedScoresByAgentRequest\022\031" +
+      "\n\003org\030\001 \001(\tB\007\272H\004r\002\020\001R\003org\022\"\n\010agent_id\030\002 " +
+      "\001(\tB\007\272H\004r\002\020\001R\007agentId\022\035\n\004days\030\003 \001(\005B\t\272H\006" +
+      "\032\004\030Z(\000R\004days\022$\n\tpage_size\030\004 \001(\005B\007\272H\004\032\002(\000" +
+      "R\010pageSize\022\'\n\npage_token\030\005 \001(\tB\010\272H\005r\003\030\200\010" +
+      "R\tpageToken\022`\n\006labels\030\006 \003(\0132H.ai.stigmer" +
+      ".agentic.score.v1.ListFlaggedScoresByAge" +
+      "ntRequest.LabelsEntryR\006labels\0329\n\013LabelsE" +
+      "ntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005v" +
+      "alue:\0028\001\"\337\002\n\020UpdateScoreInput\022F\n\010resourc" +
+      "e\030\001 \001(\0132\".ai.stigmer.agentic.score.v1.Sc" +
+      "oreB\006\272H\003\330\001\003R\010resource\022C\n\013update_mask\030\002 \001" +
+      "(\0132\032.google.protobuf.FieldMaskB\006\272H\003\310\001\001R\n" +
+      "updateMask:\275\001\272H\271\001\032\266\001\n\027update_names_its_t" +
+      "arget\022Eresource.metadata.id is required:" +
+      " an update names the score by its id\032Tha" +
+      "s(this.resource) && has(this.resource.me" +
+      "tadata) && this.resource.metadata.id != " +
+      "\'\'B\232\001B\007IoProtoP\001\242\002\004ASAS\252\002\033Ai.Stigmer.Age" +
+      "ntic.Score.V1\312\002\033Ai\\Stigmer\\Agentic\\Score" +
+      "\\V1\342\002\'Ai\\Stigmer\\Agentic\\Score\\V1\\GPBMet" +
+      "adata\352\002\037Ai::Stigmer::Agentic::Score::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -286,7 +287,7 @@ public final class IoProto extends com.google.protobuf.GeneratedFile {
     internal_static_ai_stigmer_agentic_score_v1_QualitySummary_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_ai_stigmer_agentic_score_v1_QualitySummary_descriptor,
-        new java.lang.String[] { "Runs", "Metrics", });
+        new java.lang.String[] { "Runs", "Metrics", "FlaggedRuns", });
     internal_static_ai_stigmer_agentic_score_v1_MetricTally_descriptor =
       getDescriptor().getMessageType(9);
     internal_static_ai_stigmer_agentic_score_v1_MetricTally_fieldAccessorTable = new

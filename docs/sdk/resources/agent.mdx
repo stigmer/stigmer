@@ -1185,6 +1185,7 @@ AgentVersionEntry is one historical version of an agent.
     isCurrent: { type: "boolean", description: "Whether this is the agent's current version." },
     message: { type: "string", description: "Human-readable message describing what changed in this version, from metadata.version.message at apply time." },
     specSnapshot: { type: "AgentSpecInput", description: "The agent spec exactly as this version stored it: the instructions, subagent pins, skill and plugin references, declared keys and vaults a turn on this version runs with." },
+    number: { type: "number", description: "This version's place in the agent's history, the oldest being 1: the number a person calls the version by." },
   }}
 />
 

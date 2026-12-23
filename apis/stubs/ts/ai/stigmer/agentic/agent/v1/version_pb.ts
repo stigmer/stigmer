@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ai/stigmer/agentic/agent/v1/version.proto.
  */
 export const file_ai_stigmer_agentic_agent_v1_version: GenFile = /*@__PURE__*/
-  fileDesc("CilhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvdmVyc2lvbi5wcm90bxIbYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxIpUCChFBZ2VudFZlcnNpb25FbnRyeRIUCgx2ZXJzaW9uX2hhc2gYASABKAkSLgoKYXBwbGllZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASSQoKYXBwbGllZF9ieRgDIAEoCzI1LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZUF1ZGl0QWN0b3ISCwoDdGFnGAQgASgJEhIKCmlzX2N1cnJlbnQYBSABKAgSDwoHbWVzc2FnZRgGIAEoCRI9Cg1zcGVjX3NuYXBzaG90GAcgASgLMiYuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50U3BlYyJ9ChZMaXN0QWdlbnRWZXJzaW9uc0lucHV0EhMKA29yZxgBIAEoCUIGukgDyAEBEhQKBHNsdWcYAiABKAlCBrpIA8gBARIcCgpwYWdlX3Rva2VuGAMgASgJQgi6SAVyAxiACBIaCglwYWdlX3NpemUYBCABKAVCB7pIBBoCKAAidQoZTGlzdEFnZW50VmVyc2lvbnNSZXNwb25zZRI/CgdlbnRyaWVzGAEgAygLMi4uYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50VmVyc2lvbkVudHJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJdChRHZXRBZ2VudFZlcnNpb25JbnB1dBIYCghhZ2VudF9pZBgBIAEoCUIGukgDyAEBEisKDHZlcnNpb25faGFzaBgCIAEoCUIVukgSchAyDl5bYS1mMC05XXs2NH0kIoYBChRUYWdBZ2VudFZlcnNpb25JbnB1dBIYCghhZ2VudF9pZBgBIAEoCUIGukgDyAEBEisKDHZlcnNpb25faGFzaBgCIAEoCUIVukgSchAyDl5bYS1mMC05XXs2NH0kEicKA3RhZxgDIAEoCUIaukgXchUQATIRXlthLXpBLVowLTkuXy1dKyRiBnByb3RvMw", [file_ai_stigmer_agentic_agent_v1_spec, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("CilhaS9zdGlnbWVyL2FnZW50aWMvYWdlbnQvdjEvdmVyc2lvbi5wcm90bxIbYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxIqUCChFBZ2VudFZlcnNpb25FbnRyeRIUCgx2ZXJzaW9uX2hhc2gYASABKAkSLgoKYXBwbGllZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASSQoKYXBwbGllZF9ieRgDIAEoCzI1LmFpLnN0aWdtZXIuY29tbW9ucy5hcGlyZXNvdXJjZS5BcGlSZXNvdXJjZUF1ZGl0QWN0b3ISCwoDdGFnGAQgASgJEhIKCmlzX2N1cnJlbnQYBSABKAgSDwoHbWVzc2FnZRgGIAEoCRI9Cg1zcGVjX3NuYXBzaG90GAcgASgLMiYuYWkuc3RpZ21lci5hZ2VudGljLmFnZW50LnYxLkFnZW50U3BlYxIOCgZudW1iZXIYCCABKA0ifQoWTGlzdEFnZW50VmVyc2lvbnNJbnB1dBITCgNvcmcYASABKAlCBrpIA8gBARIUCgRzbHVnGAIgASgJQga6SAPIAQESHAoKcGFnZV90b2tlbhgDIAEoCUIIukgFcgMYgAgSGgoJcGFnZV9zaXplGAQgASgFQge6SAQaAigAInUKGUxpc3RBZ2VudFZlcnNpb25zUmVzcG9uc2USPwoHZW50cmllcxgBIAMoCzIuLmFpLnN0aWdtZXIuYWdlbnRpYy5hZ2VudC52MS5BZ2VudFZlcnNpb25FbnRyeRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiXQoUR2V0QWdlbnRWZXJzaW9uSW5wdXQSGAoIYWdlbnRfaWQYASABKAlCBrpIA8gBARIrCgx2ZXJzaW9uX2hhc2gYAiABKAlCFbpIEnIQMg5eW2EtZjAtOV17NjR9JCKGAQoUVGFnQWdlbnRWZXJzaW9uSW5wdXQSGAoIYWdlbnRfaWQYASABKAlCBrpIA8gBARIrCgx2ZXJzaW9uX2hhc2gYAiABKAlCFbpIEnIQMg5eW2EtZjAtOV17NjR9JBInCgN0YWcYAyABKAlCGrpIF3IVEAEyEV5bYS16QS1aMC05Ll8tXSskYgZwcm90bzM", [file_ai_stigmer_agentic_agent_v1_spec, file_ai_stigmer_commons_apiresource_status, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * AgentVersionEntry is one historical version of an agent.
@@ -80,6 +80,18 @@ export type AgentVersionEntry = Message<"ai.stigmer.agentic.agent.v1.AgentVersio
    * @generated from field: ai.stigmer.agentic.agent.v1.AgentSpec spec_snapshot = 7;
    */
   specSnapshot?: AgentSpec;
+
+  /**
+   * This version's place in the agent's history, the oldest being 1: the
+   * number a person calls the version by.
+   *
+   * The newest version's number is how many versions the agent has, since
+   * a version is never removed while the agent exists. 0 for an agent saved
+   * before versions were kept, until its next save.
+   *
+   * @generated from field: uint32 number = 8;
+   */
+  number: number;
 };
 
 /**
@@ -143,7 +155,8 @@ export const ListAgentVersionsInputSchema: GenMessage<ListAgentVersionsInput> = 
  */
 export type ListAgentVersionsResponse = Message<"ai.stigmer.agentic.agent.v1.ListAgentVersionsResponse"> & {
   /**
-   * Ordered list of versions (newest first).
+   * Ordered list of versions (newest first). The first page's first entry
+   * is the newest version, and its number is how many versions there are.
    *
    * @generated from field: repeated ai.stigmer.agentic.agent.v1.AgentVersionEntry entries = 1;
    */

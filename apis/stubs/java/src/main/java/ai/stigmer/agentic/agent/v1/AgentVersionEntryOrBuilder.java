@@ -176,4 +176,19 @@ public interface AgentVersionEntryOrBuilder extends
    * <code>.ai.stigmer.agentic.agent.v1.AgentSpec spec_snapshot = 7 [json_name = "specSnapshot"];</code>
    */
   ai.stigmer.agentic.agent.v1.AgentSpecOrBuilder getSpecSnapshotOrBuilder();
+
+  /**
+   * <pre>
+   * This version's place in the agent's history, the oldest being 1: the
+   * number a person calls the version by.
+   *
+   * The newest version's number is how many versions the agent has, since
+   * a version is never removed while the agent exists. 0 for an agent saved
+   * before versions were kept, until its next save.
+   * </pre>
+   *
+   * <code>uint32 number = 8 [json_name = "number"];</code>
+   * @return The number.
+   */
+  int getNumber();
 }

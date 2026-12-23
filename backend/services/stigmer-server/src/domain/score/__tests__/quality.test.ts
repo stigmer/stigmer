@@ -403,6 +403,46 @@ describe("the tally", () => {
     ]);
   });
 
+  it("counts each run with any problem once, per version, per day and overall", () => {
+    const tally = new QualityTally(qualityWindowOf(7, NOW));
+    const at = "2026-10-12T10:00:00Z";
+    // r1: a failed check and a thumbs down, counted once.
+    tally.add(scoreOf({ runId: "r1", agentVersionHash: "v2", passed: false, at }));
+    tally.add(
+      scoreOf({ runId: "r1", agentVersionHash: "v2", metric: "feedback", passed: false, at }),
+    );
+    // r2: a failed judge verdict on the older version, the day before.
+    tally.add(
+      scoreOf({
+        runId: "r2",
+        agentVersionHash: "v1",
+        metric: "judge",
+        passed: false,
+        at: "2026-10-11T10:00:00Z",
+      }),
+    );
+    // r3: passed; r4: not graded; r5: an eval try's failure.
+    tally.add(scoreOf({ runId: "r3", agentVersionHash: "v2", at }));
+    tally.add(
+      scoreOf({ runId: "r4", agentVersionHash: "v2", state: ScoreState.not_graded, at }),
+    );
+    tally.add(
+      scoreOf({ runId: "r5", agentVersionHash: "v2", metric: "eval", passed: false, at }),
+    );
+    const report = tally.build();
+    expect([report.total?.runs, report.total?.flaggedRuns]).toEqual([4, 2]);
+    expect(
+      report.versions.map((v) => [v.agentVersionHash, v.summary?.runs, v.summary?.flaggedRuns]),
+    ).toEqual([
+      ["v2", 3, 1],
+      ["v1", 1, 1],
+    ]);
+    expect(report.days.map((d) => [d.date, d.summary?.flaggedRuns])).toEqual([
+      ["2026-10-11", 1],
+      ["2026-10-12", 1],
+    ]);
+  });
+
   it("buckets by the UTC day a grade was given, oldest first", () => {
     const tally = new QualityTally(qualityWindowOf(7, NOW));
     tally.add(scoreOf({ at: "2026-10-11T23:59:59.999Z" }));

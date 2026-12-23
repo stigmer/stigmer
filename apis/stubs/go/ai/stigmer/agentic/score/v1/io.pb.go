@@ -610,7 +610,10 @@ type QualitySummary struct {
 	Runs int32 `protobuf:"varint,1,opt,name=runs,proto3" json:"runs,omitempty"`
 	// One tally per metric and evaluator version. Two versions of the same
 	// checks or rubrics are never added together.
-	Metrics       []*MetricTally `protobuf:"bytes,2,rep,name=metrics,proto3" json:"metrics,omitempty"`
+	Metrics []*MetricTally `protobuf:"bytes,2,rep,name=metrics,proto3" json:"metrics,omitempty"`
+	// Distinct runs with any problem: a failed check, a failed judge verdict
+	// or a person's thumbs down. A run with several is counted once.
+	FlaggedRuns   int32 `protobuf:"varint,3,opt,name=flagged_runs,json=flaggedRuns,proto3" json:"flagged_runs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -657,6 +660,13 @@ func (x *QualitySummary) GetMetrics() []*MetricTally {
 		return x.Metrics
 	}
 	return nil
+}
+
+func (x *QualitySummary) GetFlaggedRuns() int32 {
+	if x != nil {
+		return x.FlaggedRuns
+	}
+	return 0
 }
 
 // MetricTally counts the grades of one metric at one evaluator version.
@@ -1173,10 +1183,11 @@ const file_ai_stigmer_agentic_score_v1_io_proto_rawDesc = "" +
 	"\x12failed_thumbs_down\x18\x02 \x01(\x05R\x10failedThumbsDown\x12(\n" +
 	"\x10failed_thumbs_up\x18\x03 \x01(\x05R\x0efailedThumbsUp\x12,\n" +
 	"\x12passed_thumbs_down\x18\x04 \x01(\x05R\x10passedThumbsDown\x12(\n" +
-	"\x10passed_thumbs_up\x18\x05 \x01(\x05R\x0epassedThumbsUp\"h\n" +
+	"\x10passed_thumbs_up\x18\x05 \x01(\x05R\x0epassedThumbsUp\"\x8b\x01\n" +
 	"\x0eQualitySummary\x12\x12\n" +
 	"\x04runs\x18\x01 \x01(\x05R\x04runs\x12B\n" +
-	"\ametrics\x18\x02 \x03(\v2(.ai.stigmer.agentic.score.v1.MetricTallyR\ametrics\"\x84\x02\n" +
+	"\ametrics\x18\x02 \x03(\v2(.ai.stigmer.agentic.score.v1.MetricTallyR\ametrics\x12!\n" +
+	"\fflagged_runs\x18\x03 \x01(\x05R\vflaggedRuns\"\x84\x02\n" +
 	"\vMetricTally\x12\x16\n" +
 	"\x06metric\x18\x01 \x01(\tR\x06metric\x12+\n" +
 	"\x11evaluator_version\x18\x02 \x01(\tR\x10evaluatorVersion\x12\x16\n" +

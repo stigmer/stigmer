@@ -1696,6 +1696,23 @@ export class PostgresStore implements Store {
     return (result.rows as PostgresAuditRow[]).map(auditRecordOf);
   }
 
+  async countAuditRecordsThrough(
+    kind: ApiResourceKind,
+    resourceId: string,
+    through: string,
+  ): Promise<number> {
+    // The same row-value comparison as the page's bound, inclusive; a
+    // cursor naming no row compares to NULL and counts nothing.
+    const result = await this.open().query(
+      `SELECT count(*)::int AS n FROM resource_audit
+       WHERE kind = $1 AND resource_id = $2 AND (archived_at, id) <= (
+         SELECT archived_at, id FROM resource_audit
+         WHERE kind = $1 AND resource_id = $2 AND id = $3::bigint)`,
+      [apiResourceKindName(kind), resourceId, through],
+    );
+    return (result.rows as { n: number }[])[0]?.n ?? 0;
+  }
+
   async getAuditRecordByHash(
     kind: ApiResourceKind,
     resourceId: string,

@@ -68,4 +68,15 @@ public interface QualitySummaryOrBuilder extends
    */
   ai.stigmer.agentic.score.v1.MetricTallyOrBuilder getMetricsOrBuilder(
       int index);
+
+  /**
+   * <pre>
+   * Distinct runs with any problem: a failed check, a failed judge verdict
+   * or a person's thumbs down. A run with several is counted once.
+   * </pre>
+   *
+   * <code>int32 flagged_runs = 3 [json_name = "flaggedRuns"];</code>
+   * @return The flaggedRuns.
+   */
+  int getFlaggedRuns();
 }

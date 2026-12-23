@@ -114,12 +114,14 @@ class RuleAgreement(_message.Message):
     def __init__(self, name: _Optional[str] = ..., failed_thumbs_down: _Optional[int] = ..., failed_thumbs_up: _Optional[int] = ..., passed_thumbs_down: _Optional[int] = ..., passed_thumbs_up: _Optional[int] = ...) -> None: ...
 
 class QualitySummary(_message.Message):
-    __slots__ = ("runs", "metrics")
+    __slots__ = ("runs", "metrics", "flagged_runs")
     RUNS_FIELD_NUMBER: _ClassVar[int]
     METRICS_FIELD_NUMBER: _ClassVar[int]
+    FLAGGED_RUNS_FIELD_NUMBER: _ClassVar[int]
     runs: int
     metrics: _containers.RepeatedCompositeFieldContainer[MetricTally]
-    def __init__(self, runs: _Optional[int] = ..., metrics: _Optional[_Iterable[_Union[MetricTally, _Mapping]]] = ...) -> None: ...
+    flagged_runs: int
+    def __init__(self, runs: _Optional[int] = ..., metrics: _Optional[_Iterable[_Union[MetricTally, _Mapping]]] = ..., flagged_runs: _Optional[int] = ...) -> None: ...
 
 class MetricTally(_message.Message):
     __slots__ = ("metric", "evaluator_version", "passed", "failed", "not_graded", "pending", "criteria")

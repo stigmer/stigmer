@@ -12,6 +12,9 @@
  *     column;
  *   - an entry carries the version's full spec (spec_snapshot), which is
  *     what a turn recorded on that version runs.
+ *   - an entry carries its number, its place in the history counted at
+ *     read (the store's countAuditRecordsThrough), which a person calls
+ *     the version by; the newest's is how many versions there are.
  * The archive runs after Persist on create and update (the snapshot
  * carries the persisted row), so a revert or a reconciled tag reaches the
  * stored row through a narrow write of its own.
@@ -95,6 +98,9 @@ export const agentVersionBinding: VersionHistoryBinding<
   mapEntry: mapAgentToVersionEntry,
   response: (entries, nextPageToken) =>
     create(ListAgentVersionsResponseSchema, { entries, nextPageToken }),
+  numberEntry: (entry, number) => {
+    entry.number = number;
+  },
 };
 
 const agentTagBinding: VersionTagBinding<AgentDesc, TagVersionDesc> = {

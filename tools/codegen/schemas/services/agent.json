@@ -626,7 +626,7 @@
               "messageType": "AgentVersionEntry"
             }
           },
-          "description": "Ordered list of versions (newest first).",
+          "description": "Ordered list of versions (newest first). The first page's first entry\n is the newest version, and its number is how many versions there are.",
           "required": false
         },
         {
@@ -751,6 +751,16 @@
             "messageType": "AgentSpec"
           },
           "description": "The agent spec exactly as this version stored it: the instructions,\n subagent pins, skill and plugin references, declared keys and vaults a\n turn on this version runs with.",
+          "required": false
+        },
+        {
+          "name": "Number",
+          "jsonName": "number",
+          "protoField": "number",
+          "type": {
+            "kind": "uint32"
+          },
+          "description": "This version's place in the agent's history, the oldest being 1: the\n number a person calls the version by.\n\n The newest version's number is how many versions the agent has, since\n a version is never removed while the agent exists. 0 for an agent saved\n before versions were kept, until its next save.",
           "required": false
         }
       ]
