@@ -142,7 +142,8 @@ app: the route's `currentUser` becomes their own session read, returning only
 a user the backend has verified, never an ID from a cookie or token it hasn't
 checked. When nothing in the app checks (a demo sign-in), use its session read
 as it is and say so. The chat goes on the page where their users would use the
-agent, and
+agent, in the space their layout leaves for the page, in a box with a height;
+under a top bar that is not the whole window's height. Then
 `stigmer embedding set --create-accounts-on-sign-in on --sign-in-role member`
 makes a user's Stigmer account the first time the app signs them in. The
 first chat in a new project is the stigmer-setup skill's step 4; this is the

@@ -245,7 +245,7 @@ This means you can mount `<StigmerProvider>` inside a sidebar, modal, or any sec
 
 ### Sizing
 
-The scoping container ships with no layout styling — it sizes to its content, so document-flow embeddings need nothing. For fixed-height embeddings (docked panes, split layouts), height-filling components like `SessionViewer` need a percentage-height chain to reach them; opt the container into that chain from host CSS:
+A provider that holds only an `AgentChat`, as a page or an open panel, fills the box you put it in: give that box a height, and a long answer scrolls inside it. Every other provider sizes to its content, so document-flow embeddings need nothing. For fixed-height screens you compose yourself (docked panes, split layouts), height-filling components like `SessionViewer` need a percentage-height chain to reach them; opt the container into that chain from host CSS:
 
 ```css
 .stgm[data-stgm-root] {
@@ -254,7 +254,7 @@ The scoping container ships with no layout styling — it sizes to its content, 
 }
 ```
 
-This is opt-in rather than an SDK default because `height: 100%` is not safe in arbitrary layouts (under a `flex-1` parent it resolves against the flexed size and balloons) — only the host knows its layout.
+This is opt-in rather than the default for every provider because `height: 100%` is not safe in arbitrary layouts (under a `flex-1` parent it resolves against the flexed size and balloons) — only the host knows its layout.
 
 Two marker attributes are stable public selectors: `data-stgm-root` on the in-tree container, `data-stgm-portal` on the portal container appended to `document.body`. A popup opened inside an SDK modal dialog renders inside that dialog instead, so it is not under `[data-stgm-portal]`. See the [theming guide](../../docs/sdk/theme/index.mdx) for the full sizing and embedding reference.
 

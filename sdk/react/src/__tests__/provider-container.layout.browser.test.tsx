@@ -5,7 +5,9 @@
 //
 // The contract has two halves, and both need guarding:
 //
-// 1. The SDK ships NO sizing for the container. A default `height: 100%`
+// 1. The SDK ships NO sizing for a container that holds anything but one
+//    chat filling its box (that one exception is
+//    agent-chat-fills-its-box.layout.browser.test.tsx's). A default `height: 100%`
 //    looks benign but balloons under flex-item parents (flexbox treats a
 //    flexed size as definite for percentage resolution — a `flex-1` prose
 //    column made the container jump from ~320px to ~4800px on our own

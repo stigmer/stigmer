@@ -272,19 +272,34 @@
   accent-color: var(--stgm-primary);
 }
 
-/* The provider's in-tree container ([data-stgm-root]) ships with NO
-   layout styling — deliberately (#260). A default
-   `height: 100%` looks benign ("resolves to auto under auto-height
-   parents") but is not: when the container's parent is a flex item
-   (e.g. a `flex-1` prose column), flexbox treats the item's flexed
-   size as definite for percentage resolution, and the container
-   balloons to it even in a fully content-sized page. Fixed-height
-   embedders instead opt in from host CSS, where the layout is known:
+/* The provider's in-tree container ([data-stgm-root]) sizes to its content,
+   with one exception: when all it holds is a chat that fills its box
+   ([data-stgm-fills], which AgentChat sets on its page frame and its open
+   panel), it fills that box too (#3610). Without it the chat's own 100% has
+   nothing to measure: a long answer grows the chat past the page and takes
+   the message box with it.
+
+   Why no wider: a default `height: 100%` on every provider looks benign
+   ("resolves to auto under auto-height parents") but is not (#260). When the
+   container's parent is a flex item (e.g. a `flex-1` prose column), flexbox
+   treats the item's flexed size as definite for percentage resolution, and
+   the container balloons to it even in a fully content-sized page. So a
+   provider that also holds the host's content, or a view the host composes
+   itself, stays as it was, and its host opts in where the layout is known:
 
      .stgm[data-stgm-root] { height: 100%; min-height: 0; }
 
-   `data-stgm-root` is the stable public selector for exactly this.
-   Do not add sizing rules for it here. */
+   `data-stgm-root` is the stable public selector for exactly this;
+   `data-stgm-fills` is the kit's own mark, not for hosts. `:where()` in
+   `base` makes this the weakest rule there is, so any rule of the host's
+   wins. `min-height: 0` lets the container shrink to its space in a flex
+   column under a top bar. */
+@layer base {
+  :where(.stgm[data-stgm-root]:has(> [data-stgm-fills]:only-child)) {
+    height: 100%;
+    min-height: 0;
+  }
+}
 
 @keyframes stgm-fade-in-up {
   from {

@@ -374,6 +374,15 @@ describe("the guide", () => {
     expect(step4).toContain("when the app has a dark\n   theme");
   });
 
+  // The page the handover writes is as tall as the window: under an app's own
+  // top bar, its message box would end below the screen (stigmer#3610).
+  it("has the chat go in the space the app's layout leaves, not the whole window's height, in both guides", () => {
+    const where = "in the space their layout leaves for the page, in a box with a height; under a top bar that is not the whole window's height.";
+    for (const folder of ["stigmer-setup", "stigmer-integrate"]) {
+      expect(oneLine(files.get(`skills/${folder}/SKILL.md`) ?? ""), folder).toContain(`on the page where their users would use the agent, ${where}`);
+    }
+  });
+
   // A token route that trusts an unchecked cookie or token lets anyone act as
   // anyone, and the coding agent is the one who writes that line (stigmer#4009).
   it("has the token route return only a user the backend has verified, and says what to do when the route can't check or nothing checks", () => {
