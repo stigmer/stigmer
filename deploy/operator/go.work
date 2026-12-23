@@ -4,6 +4,6 @@
 // protobuf versions would be unified with sdk/go's, and the SDK would be
 // tested against versions its users never get. Alone here, each module keeps
 // the versions its own go.mod names.
-go 1.25.6
+go 1.26.0
 
 use .
