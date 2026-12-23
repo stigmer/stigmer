@@ -7,7 +7,7 @@
 // answers, and no cases, which are the agent's organization's.
 //
 // Pure, so the rows, the opened view and their tests read the same words.
-// Pinned by `__tests__/version-results.test.ts`.
+// Pinned by `__tests__/version-words.test.ts`.
 
 import { plural } from "../overview/anatomy-words.js";
 

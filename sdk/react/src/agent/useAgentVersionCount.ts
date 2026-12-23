@@ -8,7 +8,7 @@
 // rather than guess. It stays in the kit beside the badge it serves; the
 // history itself and how a version reads are `@stigmer/react-core`'s
 // `useAgentVersions` and `agentVersionLabel`.
-// Pinned by `__tests__/useAgentVersionCount.test.tsx`.
+// Pinned by `__tests__/AgentVersionsTab.test.tsx` (the badge).
 
 import { create } from "@bufbuild/protobuf";
 import { ListAgentVersionsInputSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/version_pb";

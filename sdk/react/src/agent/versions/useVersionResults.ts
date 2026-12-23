@@ -6,7 +6,7 @@
 // agent's own organization, the agent's cases and each shown version's
 // latest finished eval run (the kit's per-version case read, the Quality
 // tab's own). The words are `version-results.ts`'s.
-// Pinned by `__tests__/useVersionResults.test.tsx`.
+// Pinned by `__tests__/AgentVersionsTab.test.tsx`.
 
 import { useMemo } from "react";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
