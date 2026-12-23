@@ -374,7 +374,7 @@ describe("AgentDetailView — the Versions tab", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("Only an admin can bring back jira.")).toBeTruthy();
-    expect(within(dialog).getByText(/^ask an admin: it brings back an MCP server\./)).toBeTruthy();
+    expect(within(dialog).getByText(/^Ask an admin: it brings back an MCP server\./)).toBeTruthy();
     const go = within(dialog).getByRole("button", { name: "Go back to version 2" }) as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     expect(update).not.toHaveBeenCalled();
@@ -394,7 +394,8 @@ describe("AgentDetailView — the Versions tab", () => {
       within(heading.closest("[data-version]") as HTMLElement).getByRole("button", { name: "Go back to this version" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("You can't run helper:")).toBeTruthy();
+    expect(await within(dialog).findByText("You can't run helper any more.")).toBeTruthy();
+    expect(dialog.textContent).toContain("Ask its owner to share it, or to go back from their own account.");
     expect((within(dialog).getByRole("button", { name: "Go back to version 2" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -492,7 +493,7 @@ describe("AgentDetailView — the Versions tab", () => {
     renderTab({ listVersions });
     await openTab();
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Couldn't read this agent's versions: unavailable.");
+    expect(alert.textContent).toContain("Couldn't read this agent's versions. Stigmer didn't answer.");
     expect(alert.textContent).toContain("Nothing was lost: only this read failed. The agent itself is unchanged.");
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "3 versions" })).toBeTruthy();

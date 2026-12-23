@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getUserMessage } from "@stigmer/client";
 import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { useAgentVersions, useWhoAmI, type VersionEntry } from "@stigmer/react-core";
 import { ArrowLeftRight, RotateCcw } from "lucide-react";
 import { Button } from "../button/Button.js";
+import { errorReasonSentence } from "../error/ErrorMessage.js";
 import { Notice } from "../internal/surface/Notice.js";
 import { useIsNarrowerThan } from "../internal/useIsNarrowerThan.js";
 import { VersionTimeline } from "../version-history/VersionTimeline.js";
@@ -195,7 +195,7 @@ export function AgentVersionsTab({
       {/* The words take the row until they would wrap narrower than a phrase; then Compare goes under them. */}
       <div className="stg:min-w-0 stg:grow stg:basis-64">
         <h3 className="stg:text-base stg:font-semibold">{title}</h3>
-        <p className="stg:text-sm stg:text-muted-foreground">{sub}</p>
+        {sub !== "" && <p className="stg:text-sm stg:text-muted-foreground">{sub}</p>}
       </div>
       {compare && (
         <Button
@@ -211,14 +211,18 @@ export function AgentVersionsTab({
   );
 
   if (error !== null && !isLoading && versions.length === 0) {
-    const reason = getUserMessage(error).replace(/\.+$/, "");
     return (
       <div ref={rootRef} className={cn("stg:flex stg:min-h-[24rem] stg:flex-col stg:gap-3", className)}>
-        {head("Versions", "Newest first, by when each was first saved.", false)}
+        {head("Versions", "", false)}
         <Notice
           tone="failed"
           role="alert"
-          headline={`Couldn't read this agent's versions: ${reason}.`}
+          headline={
+            <>
+              {"Couldn't read this agent's versions. "}
+              <span className="stg:font-normal">{errorReasonSentence(error)}</span>
+            </>
+          }
           act={{ label: "Try again", onClick: refetch }}
         >
           Nothing was lost: only this read failed. The agent itself is unchanged.
@@ -236,11 +240,16 @@ export function AgentVersionsTab({
           tone="failed"
           role="alert"
           className="stg:rounded-none stg:border-0"
-          headline={`Couldn't load the next ${next}.`}
+          headline={
+            <>
+              {`Couldn't load the next ${next}. `}
+              <span className="stg:font-normal">
+                {`${errorReasonSentence(pages.loadMoreError)} The ${versions.length} above are still here.`}
+              </span>
+            </>
+          }
           act={{ label: "Try again", onClick: pages.loadMore }}
-        >
-          {`${getUserMessage(pages.loadMoreError).replace(/\.+$/, "")}. The ${versions.length} above are still here.`}
-        </Notice>
+        />
       </div>
     ) : (
       <button
@@ -286,6 +295,12 @@ export function AgentVersionsTab({
         footer={footer}
         emptyMessage="No versions yet. This agent was made before Stigmer kept versions. Its next save records its first one, and every save after adds another."
       />
+      {/* Why a version's date and the agent's last save can differ: each is read from its own record. */}
+      {!listNarrow && !narrow && !isLoading && count > 1 && (
+        <p className="stg:text-xs stg:text-muted-foreground">
+          Who saved each version, and when, is the save's own record. The agent's last save is read from the agent itself.
+        </p>
+      )}
     </div>
   );
 

@@ -10,7 +10,7 @@
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { versionAuthorName, type VersionEntry } from "@stigmer/react-core";
-import { formatDay } from "../../internal/format-date.js";
+import { formatDate, formatDay } from "../../internal/format-date.js";
 
 /** Under this, a save reads "just now". */
 const JUST_NOW_MS = 60_000;
@@ -36,6 +36,11 @@ export function whenWords(at: Date, now: Date = new Date()): string {
   return now.getTime() - at.getTime() < JUST_NOW_MS
     ? "just now"
     : formatDay(at, { now });
+}
+
+/** When an opened version was saved, with its year: "just now", or "Jul 16, 2026". */
+export function savedOnWords(at: Date, now: Date = new Date()): string {
+  return now.getTime() - at.getTime() < JUST_NOW_MS ? "just now" : formatDate(at);
 }
 
 /** The agent's last save, read from the agent itself; absent when it carries none. */

@@ -216,8 +216,9 @@ describe("compareAgentSpecs", () => {
         r.version === HASH ? "version 2" : "version 3",
     };
     expect(compareAgentSpecs(pinned, moved, words)[0]).toMatchObject({
-      short: "Subagent receipt-matcher: version 2 → version 3",
-      lines: [{ mark: "chg", detail: "runs version 2 → version 3" }],
+      // The subagent's own numbers, never this agent's: "its version 2".
+      short: "Subagent receipt-matcher: its version 2 → its version 3",
+      lines: [{ mark: "chg", detail: "runs its version 2 → its version 3" }],
     });
     expect(
       compareAgentSpecs(
@@ -326,6 +327,17 @@ describe("compareAgentSpecs", () => {
       { mark: "add", text: "Cost cap", detail: "$2.00 a message" },
       { mark: "add", text: "Tool rounds", detail: "At most 20 per message" },
     ]);
+    // A cap that moves says "a message" once, by the label: "$2.00 → $0.50".
+    expect(
+      compareAgentSpecs(
+        capped,
+        run({
+          modelName: "claude-sonnet-4.6",
+          maxCostUsd: 0.5,
+          maxToolRounds: 20,
+        }),
+      )[0]?.short,
+    ).toBe("Cost cap: $2.00 → $0.50");
     expect(compareAgentSpecs(capped, spec())[0]).toMatchObject({
       short: "Run defaults: 6 set or changed",
       lines: expect.arrayContaining([

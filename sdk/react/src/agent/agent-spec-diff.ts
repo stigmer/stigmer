@@ -142,9 +142,7 @@ export function instructionsDiff(
 }
 
 /** The parts a definition names whose target was deleted since, and how many of each. */
-export function deletedParts(
-  spec: AgentSpec | undefined,
-): readonly {
+export function deletedParts(spec: AgentSpec | undefined): readonly {
   readonly part: "skills" | "plugins" | "subagents";
   readonly count: number;
 }[] {
@@ -332,9 +330,19 @@ function serversChange(
   return { part: "servers", short, lines };
 }
 
-/** A subagent's pin in words: the caller's, else its tag or short code, "latest" when it names none. */
-function pinOf(ref: ApiResourceReference, words: CompareWords): string {
-  if (words.pin !== undefined) return words.pin(ref);
+/**
+ * A subagent's pin in words: "its version 2" (the subagent's own number,
+ * never this agent's) when the caller knows it, else its tag or short code,
+ * "latest" when it names none.
+ */
+export function subagentPinWords(
+  ref: ApiResourceReference,
+  words: CompareWords,
+): string {
+  if (words.pin !== undefined) {
+    const said = words.pin(ref);
+    return /^version \d+$/.test(said) ? `its ${said}` : said;
+  }
   const version = ref.version.trim();
   if (version === "" || version === "latest") return "latest";
   return /^[a-f0-9]{64}$/.test(version) ? version.slice(0, 12) : version;
@@ -359,7 +367,7 @@ function subagentsChange(
       (ref): ChangeLine => ({
         mark: "add",
         text: nameOf(ref, "agent"),
-        detail: `runs ${pinOf(ref, words)}`,
+        detail: `runs ${subagentPinWords(ref, words)}`,
       }),
     ),
     ...removed.map(
@@ -369,7 +377,7 @@ function subagentsChange(
       (ref): ChangeLine => ({
         mark: "chg",
         text: nameOf(ref, "agent"),
-        detail: `runs ${pinOf(was.get(keyOf(ref))!, words)} → ${pinOf(ref, words)}`,
+        detail: `runs ${subagentPinWords(was.get(keyOf(ref))!, words)} → ${subagentPinWords(ref, words)}`,
       }),
     ),
   ];
@@ -382,7 +390,7 @@ function subagentsChange(
           removed.map((ref) => nameOf(ref, "agent")),
         )
       : lines.length === 1
-        ? `Subagent ${nameOf(moved[0]!, "agent")}: ${pinOf(was.get(keyOf(moved[0]!))!, words)} → ${pinOf(moved[0]!, words)}`
+        ? `Subagent ${nameOf(moved[0]!, "agent")}: ${subagentPinWords(was.get(keyOf(moved[0]!))!, words)} → ${subagentPinWords(moved[0]!, words)}`
         : `Subagents: ${plural(lines.length, "change")}`;
   return { part: "subagents", short, lines };
 }
@@ -526,9 +534,12 @@ function runChange(
   const value = (key: string): string => {
     const a = was.get(key);
     const b = now.get(key);
-    return a !== undefined && b !== undefined
-      ? `${a} → ${b}`
-      : (b ?? `${a!}, unset`);
+    if (a === undefined || b === undefined) return b ?? `${a!}, unset`;
+    // Both are "a message": the change reads "$2.00 → $0.50".
+    const unit = " a message";
+    return a.endsWith(unit) && b.endsWith(unit)
+      ? `${a.slice(0, -unit.length)} → ${b.slice(0, -unit.length)}`
+      : `${a} → ${b}`;
   };
   const short =
     keys.length === 1

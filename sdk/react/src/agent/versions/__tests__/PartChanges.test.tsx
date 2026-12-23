@@ -63,6 +63,21 @@ describe("PartChanges", () => {
     expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
   });
 
+  it("reads a change's name and its detail as two words", () => {
+    const before = create(AgentSpecSchema, { runConfig: { modelName: "m" } });
+    const after = create(AgentSpecSchema, {
+      runConfig: { modelName: "m", maxCostUsd: 2 },
+    });
+    const { container } = render(
+      <PartChanges
+        before={before}
+        after={after}
+        changes={compareAgentSpecs(before, after)}
+      />,
+    );
+    expect(container.textContent).toContain("Cost cap $2.00 a message");
+  });
+
   it("draws a part that didn't change for its note", () => {
     const spec = create(AgentSpecSchema, { instructions: "Same." });
     render(

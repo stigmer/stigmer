@@ -71,7 +71,17 @@ export function VersionTimelineEntry({
       >
         <span className="stg:flex stg:min-w-0 stg:flex-wrap stg:items-center stg:gap-2">
           {numbered ? (
-            <span className="stg:text-sm stg:font-semibold stg:text-foreground">{`Version ${entry.number}`}</span>
+            // The name and its tags read as one label, as the drawing writes them.
+            <span className="stg:min-w-0 stg:text-sm stg:font-semibold stg:text-foreground">
+              {`Version ${entry.number}`}
+              {isCompareSource && <Tag className="stg:ml-2">A</Tag>}
+              {entry.isCurrent && <Tag className="stg:ml-2">{currentLabel}</Tag>}
+              {entry.tag && (
+                <Tag mono className="stg:ml-2">
+                  {entry.tag}
+                </Tag>
+              )}
+            </span>
           ) : (
             <Tooltip>
               <TooltipTrigger
@@ -84,9 +94,9 @@ export function VersionTimelineEntry({
               </TooltipContent>
             </Tooltip>
           )}
-          {isCompareSource && <Tag>A</Tag>}
-          {entry.isCurrent && <Tag>{currentLabel}</Tag>}
-          {entry.tag && <Tag mono>{entry.tag}</Tag>}
+          {!numbered && isCompareSource && <Tag>A</Tag>}
+          {!numbered && entry.isCurrent && <Tag>{currentLabel}</Tag>}
+          {!numbered && entry.tag && <Tag mono>{entry.tag}</Tag>}
           <span className="stg:grow" aria-hidden="true" />
           {trailing}
           <span className="stg:text-xs stg:text-muted-foreground">

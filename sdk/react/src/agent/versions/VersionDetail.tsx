@@ -36,7 +36,7 @@ import {
   lastSaveWords,
   savedByWords,
   versionName,
-  whenWords,
+  savedOnWords,
   type LastSave,
 } from "./version-words.js";
 
@@ -154,14 +154,20 @@ export function VersionDetail({
           <h3
             ref={headingRef}
             tabIndex={-1}
-            className="stg:flex stg:flex-wrap stg:items-center stg:gap-1.5 stg:text-base stg:font-semibold stg:outline-none"
+            className="stg:text-base stg:font-semibold stg:outline-none"
           >
             {name}
-            {version.isCurrent === true && <Tag>{currentLabel}</Tag>}
-            {version.tag !== undefined && <Tag mono>{version.tag}</Tag>}
+            {version.isCurrent === true && (
+              <Tag className="stg:ml-2 stg:align-middle">{currentLabel}</Tag>
+            )}
+            {version.tag !== undefined && (
+              <Tag mono className="stg:ml-2 stg:align-middle">
+                {version.tag}
+              </Tag>
+            )}
           </h3>
           <p className="stg:text-xs stg:text-muted-foreground">
-            {`Saved ${whenWords(version.timestamp)} by ${savedByWords(version, undefined)} · `}
+            {`Saved ${savedOnWords(version.timestamp)} by ${savedByWords(version, undefined)} · `}
             <span className="stg:font-mono">{version.id.slice(0, 12)}</span>
           </p>
         </div>

@@ -82,6 +82,18 @@ function reasonLine(category: ErrorCategory, message: string): string {
   return message === "" ? `${reason}.` : `${reason}: ${message}`;
 }
 
+/**
+ * Why a read failed, as one sentence in the category's words ("Stigmer
+ * didn't answer."), for a notice that names what failed in its own words
+ * and says why after it. An error the kit can't place keeps its own sentence.
+ */
+export function errorReasonSentence(error: unknown): string {
+  const category = classifyError(error);
+  if (category !== "unknown") return CATEGORY_HEADLINES[category];
+  const message = getUserMessage(error).replace(/\.+$/, "");
+  return message === "" ? CATEGORY_HEADLINES.unknown : `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
+}
+
 /** The categories where trying again can help. */
 const RETRYABLE: ReadonlySet<ErrorCategory> = new Set(["server", "unavailable", "cancelled", "unknown"]);
 

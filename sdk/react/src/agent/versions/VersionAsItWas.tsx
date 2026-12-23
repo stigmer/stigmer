@@ -53,11 +53,16 @@ export function VersionAsItWas({
           tone="plain"
           role="note"
           icon={<Eye aria-hidden="true" />}
-          headline={`${versionName(version)}, as it was saved ${whenWords(version.timestamp) === "just now" ? "just now" : `on ${whenWords(version.timestamp)}`}.`}
+          headline={
+            <>
+              {`${versionName(version)}, as it was saved ${whenWords(version.timestamp) === "just now" ? "just now" : `on ${whenWords(version.timestamp)}`}. `}
+              <span className="stg:font-normal stg:text-muted-foreground">
+                {`Read-only. ${version.isCurrent === true ? "This is the current version." : "A conversation that ran on it was told this."}`}
+              </span>
+            </>
+          }
           act={{ label: "Back to versions", onClick: onBack }}
-        >
-          {`Read-only. ${version.isCurrent === true ? "This is the current version." : "A conversation that ran on it was told this."}`}
-        </Notice>
+        />
       </div>
       <AnatomyIndex
         agent={asItWas}

@@ -37,6 +37,7 @@ import {
   compareAgentSpecs,
   deletedParts,
   withoutDeleted,
+  subagentPinWords,
   type CompareWords,
 } from "../agent-spec-diff.js";
 import { plural, type AnatomyPart } from "../overview/anatomy-words.js";
@@ -162,11 +163,14 @@ export function GoBackDialog({
   }
   if (notRunnable.length > 0) {
     const names = notRunnable.map((ref) => ref.slug || ref.id).join(", ");
+    const one = notRunnable.length === 1 ? notRunnable[0] : undefined;
     notes.subagents = (
       <p className="stg:text-xs">
-        <span className="stg:font-medium stg:text-destructive">{`You can't run ${names}:`}</span>{" "}
+        <span className="stg:font-medium stg:text-destructive">{`You can't run ${names} any more.`}</span>{" "}
         <span className="stg:text-muted-foreground">
-          {`going back would pin ${notRunnable.length === 1 ? "it" : "them"}, and only someone who may run an agent can set that. Ask its owner to share it, or ask someone who may run it to go back.`}
+          {one !== undefined
+            ? `Going back would pin it to ${subagentPinWords(one, words ?? {})}, and only someone who may run it can set that. Ask its owner to share it, or to go back from their own account.`
+            : "Going back would pin them, and only someone who may run each can set that. Ask their owners to share them, or to go back from their own accounts."}
         </span>
       </p>
     );
@@ -190,10 +194,10 @@ export function GoBackDialog({
   }
 
   const why = [
-    ...(serversRefused ? ["ask an admin: it brings back an MCP server"] : []),
+    ...(serversRefused ? ["Ask an admin: it brings back an MCP server"] : []),
     ...(notRunnable.length > 0
       ? [
-          `you can't run ${notRunnable.map((ref) => ref.slug || ref.id).join(", ")}`,
+          `You can't run ${notRunnable.map((ref) => ref.slug || ref.id).join(", ")}`,
         ]
       : []),
   ];

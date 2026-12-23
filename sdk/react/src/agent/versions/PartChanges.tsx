@@ -142,10 +142,12 @@ function ChangedPart({
                 >
                   {line.text}
                 </span>
+                {/* A space, not only a margin, so the name and its detail read as two words. */}
+                {line.detail !== undefined && " "}
                 {line.detail !== undefined && (
                   <span
                     className={cn(
-                      "stg:ml-1.5 stg:text-xs stg:text-muted-foreground",
+                      "stg:ml-0.5 stg:text-xs stg:text-muted-foreground",
                       line.code && "stg:font-mono stg:break-all",
                     )}
                   >
