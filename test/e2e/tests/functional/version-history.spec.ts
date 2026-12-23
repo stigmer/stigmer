@@ -11,7 +11,7 @@ import { createTestAgent, createTestSkill } from "../../fixtures/seed-helpers";
  * re-pushes and unchanged updates), for agents and skills.
  */
 test.describe("Version history timeline", () => {
-  test("agent: a changed update shows two entries, the tab counts them, and an older one diffs its instructions", async ({
+  test("agent: a changed update shows two numbered entries, the tab counts them, and the newest says what it changed", async ({
     page,
     stigmerClient,
   }) => {
@@ -38,9 +38,13 @@ test.describe("Version history timeline", () => {
       const entries = timeline.getByRole("listitem");
       await expect(entries).toHaveCount(2);
 
-      await entries.nth(1).getByRole("button").first().click();
-      await expect(page.getByText(/Comparing/)).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole("cell", { name: "Always flag missing tests." })).toBeVisible();
+      await expect(entries.nth(0)).toContainText("Version 2");
+      await expect(entries.nth(1)).toContainText("Version 1");
+
+      // The newest opens with what it changed against the one before, line by line.
+      await entries.nth(0).getByRole("button").first().click();
+      await expect(page.getByText("What it changed, against version 1")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText("Always flag missing tests.").first()).toBeVisible();
     } finally {
       await agent.cleanup();
     }
