@@ -8,8 +8,8 @@ import type { Turn } from "@stigmer/client";
 
 /** What a watcher hears from a SessionView below it. */
 export interface TurnWatch {
-  /** The conversation's turns, each time they change. */
-  readonly onTurns: (turns: readonly Turn[]) => void;
+  /** The conversation's turns, each time they change, and whether more are still loading. */
+  readonly onTurns: (turns: readonly Turn[], isLoading: boolean) => void;
   /** The session could not be loaded. */
   readonly onLoadError: (error: Error) => void;
 }

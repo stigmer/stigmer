@@ -4,7 +4,7 @@
 // streams, signal and options passed through; a turn that could not start
 // keeps its TerminalRunError's code without a second message, and any other
 // failure is written once; watching a session off a terminal returns when
-// its newest turn ended, with that turn's code (or the load failure's), and
+// the session has loaded and its newest turn ended, with that turn's code (or the load failure's), and
 // settles no ask (they belong to whoever answers that session); a stopped
 // watch exits 130; and a watch closed on a live terminal leaves every file the
 // turn changed on the screen.
@@ -12,6 +12,8 @@ import React from "react";
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { create } from "@bufbuild/protobuf";
+import { RunSchema, type Run } from "@stigmer/apis/ai/stigmer/agentic/run/v1/api_pb";
 import type { FileReviewSet, Stigmer, Turn } from "@stigmer/client";
 import type { UseSessionConversationReturn, UseSessionUsageReturn } from "@stigmer/react-core";
 import { samples } from "@stigmer/react-sdk/test";
@@ -21,6 +23,10 @@ import { FakeStdin, FakeStdout, screenOf, settle } from "./fake-terminal.js";
 import { reviewSet } from "./session-events.js";
 
 let turns: readonly Turn[] = [];
+let isLoading = false;
+let runs: readonly Run[] = [];
+let streamError: Error | null = null;
+let redraw: (() => void) | undefined;
 let loadError: Error | null = null;
 let asks: readonly unknown[] = [];
 let fileReviewSets: readonly FileReviewSet[] = [];
@@ -29,11 +35,13 @@ const answered: unknown[][] = [];
 
 vi.mock("@stigmer/react-core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@stigmer/react-core")>();
-  const { useEffect, useState } = await import("react");
+  const { useEffect, useReducer, useState } = await import("react");
   return {
     ...actual,
-    useSessionConversation: () =>
-      ({ isLoading: false, loadError, turns, runs: [], asks, answerToolUse: async (...args: unknown[]) => void answered.push(args), fileReviewSets, fileChangeCaptures: new Map(), answeringToolUseIds: new Set(), submittingFileDecisionKeys: new Set(), fileDecisionErrors: new Map(), queued: [], activePhase: null, canSendFollowUp: false }) as unknown as UseSessionConversationReturn,
+    useSessionConversation: () => {
+      redraw = useReducer((count: number) => count + 1, 0)[1];
+      return ({ isLoading, loadError, streamError, turns, runs, asks, answerToolUse: async (...args: unknown[]) => void answered.push(args), fileReviewSets, fileChangeCaptures: new Map(), answeringToolUseIds: new Set(), submittingFileDecisionKeys: new Set(), fileDecisionErrors: new Map(), queued: [], activePhase: null, canSendFollowUp: false }) as unknown as UseSessionConversationReturn;
+    },
     useSessionUsage: () => {
       const [usage, setUsage] = useState({ hasUsage: false } as UseSessionUsageReturn);
       useEffect(() => {
@@ -128,6 +136,71 @@ describe("runCli", () => {
     const proc = io();
     expect(await runCli(["--session", "ses_1", "--org", "acme"], proc, { createClient: () => client, run: vi.fn() })).toBe(0);
     expect(proc.out.text.join("")).toContain(samples.turn({ runId: "run_a", phase: "completed" }).answer.slice(0, 20));
+  });
+
+  it.each([
+    ["its newest turn's code", () => { turns = [samples.turn({ runId: "run_a", phase: "failed" })]; }, 1],
+    ["0 when it has no turns", () => {}, 0],
+    ["the load failure's code", () => { loadError = new ConnectError("no such session", Code.NotFound); }, 5],
+  ] as const)("waits for a session still loading off a terminal, then exits with %s", async (_name, load, exitCode) => {
+    turns = [];
+    isLoading = true;
+    redraw = undefined;
+    const proc = io();
+    try {
+      const watching = runCli(["--session", "ses_1", "--org", "acme"], proc, { createClient: () => client, run: vi.fn() });
+      await vi.waitFor(() => expect(redraw).toBeDefined());
+      await settle();
+      load();
+      isLoading = false;
+      redraw!();
+      expect(await watching).toBe(exitCode);
+      expect(proc.out.text.join("")).not.toContain("Loading session");
+    } finally {
+      isLoading = false;
+      loadError = null;
+    }
+  });
+
+  it.each([
+    ["its newest turn's code once that turn arrives", () => { turns = [...turns, samples.turn({ runId: "run_b", phase: "failed" })]; }, 1],
+    ["what it has when the stream breaks first", () => { streamError = new ConnectError("not allowed", Code.PermissionDenied); }, 0],
+  ] as const)("waits off a terminal while the turns of a long session still arrive, then exits with %s", async (_name, arrive, exitCode) => {
+    turns = [samples.turn({ runId: "run_a", phase: "completed", reply: "First." })];
+    runs = ["run_a", "run_b"].map((id) => create(RunSchema, { metadata: { id } }));
+    redraw = undefined;
+    const proc = io();
+    try {
+      const watching = runCli(["--session", "ses_1", "--org", "acme"], proc, { createClient: () => client, run: vi.fn() });
+      await vi.waitFor(() => expect(redraw).toBeDefined());
+      await settle();
+      arrive();
+      redraw!();
+      expect(await watching).toBe(exitCode);
+      expect(proc.out.text.join("")).toContain("First.");
+      expect(proc.out.text.join("").includes("not allowed")).toBe(exitCode === 0);
+    } finally {
+      runs = [];
+      streamError = null;
+    }
+  });
+
+  it("exits 130 for a watch stopped mid-turn, though the session fails to load while the last frame is written", async () => {
+    turns = [samples.turn({ runId: "run_a", phase: "running" })];
+    const controller = new AbortController();
+    const watching = runCli(
+      ["--session", "ses_1", "--org", "acme"],
+      { ...io(controller.signal), stdin: new FakeStdin() as unknown as NodeJS.ReadStream, stdout: new FakeStdout(100, 40) as unknown as NodeJS.WriteStream },
+      { createClient: () => client, run: vi.fn() },
+    );
+    await settle();
+    controller.abort();
+    loadError = new ConnectError("no such session", Code.NotFound);
+    try {
+      expect(await watching).toBe(130);
+    } finally {
+      loadError = null;
+    }
   });
 
   it("exits 130 when a watch is stopped", async () => {
