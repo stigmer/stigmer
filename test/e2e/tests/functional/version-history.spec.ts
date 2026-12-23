@@ -50,6 +50,48 @@ test.describe("Version history timeline", () => {
     }
   });
 
+  test("agent: going back to version 1 makes it current again and writes no new version", async ({
+    page,
+    stigmerClient,
+  }) => {
+    const agent = await createTestAgent(stigmerClient, {
+      instructions: "Review pull requests and keep every comment short.",
+    });
+
+    try {
+      const fetched = await stigmerClient.agent.get(agent.id);
+      fetched.spec!.instructions = "Review pull requests and keep every comment short.\nAlways flag missing tests.";
+      await stigmerClient.agent.update(fetched, ["spec.instructions"]);
+
+      await page.goto(`/library/agents/${agent.org}/${agent.slug}`);
+      await page.waitForLoadState("networkidle");
+      const tab = page.getByRole("tab", { name: /Versions/ });
+      await expect(tab).toContainText("2", { timeout: 15_000 });
+      await tab.click();
+
+      const timeline = page.getByRole("list", { name: "Version history" });
+      await expect(timeline).toBeVisible({ timeout: 15_000 });
+      await timeline.getByRole("listitem").nth(1).getByRole("button").first().click();
+      await page.getByRole("button", { name: "Go back to this version" }).click();
+      const dialog = page.getByRole("dialog", { name: "Go back to version 1?" });
+      await expect(dialog).toBeVisible({ timeout: 15_000 });
+      await dialog.getByRole("button", { name: "Go back to version 1" }).click();
+
+      await expect(timeline.getByRole("listitem").nth(1)).toContainText("Current again", { timeout: 15_000 });
+      // The server points the agent back at the version it already holds:
+      // the history still has two versions, and the oldest is current.
+      const history = await stigmerClient.agent.listVersions({ org: agent.org, slug: agent.slug });
+      expect(history.entries.map((entry) => [entry.number, entry.isCurrent])).toEqual([
+        [2, false],
+        [1, true],
+      ]);
+      expect((await stigmerClient.agent.get(agent.id)).spec!.instructions).toBe("Review pull requests and keep every comment short.");
+      await expect(tab).toContainText("2");
+    } finally {
+      await agent.cleanup();
+    }
+  });
+
   test("skill: a changed push shows two entries and opens the diff dialog", async ({
     page,
     stigmerClient,
