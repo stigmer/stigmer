@@ -8,7 +8,7 @@
 // whether its model can run, from the same readiness answer the launcher
 // reads.
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { saveErrorMessage } from "@stigmer/react-core/internal";
 import { ErrorMessage } from "../../error/ErrorMessage.js";
@@ -55,7 +55,13 @@ export function ModelDefaults({ readinessOf, className }: ModelDefaultsProps) {
   const [savingHarness, setSavingHarness] = useState<HarnessOption | null>(null);
   // The choice being saved shows at once; the account's answer replaces it.
   const [pending, setPending] = useState<Partial<Record<HarnessOption, string>>>({});
-  useEffect(() => setPending({}), [account]);
+  // The tag the next save must carry: the last save's answer knows it before
+  // the refetched account does. Each account read replaces it.
+  const etag = useRef("");
+  useEffect(() => {
+    setPending({});
+    etag.current = account?.metadata?.etag ?? "";
+  }, [account]);
 
   const save = useCallback(
     async (harness: HarnessOption, modelId: string) => {
@@ -64,13 +70,14 @@ export function ModelDefaults({ readinessOf, className }: ModelDefaultsProps) {
       setSavingHarness(harness);
       setPending((current) => ({ ...current, [harness]: modelId }));
       try {
-        await update(
+        const saved = await update(
           {
-            metadata: { id: account.metadata?.id ?? "", etag: account.metadata?.etag ?? "" },
+            metadata: { id: account.metadata?.id ?? "", etag: etag.current },
             spec: { preferences: { [preference]: modelId } },
           },
           [path],
         );
+        etag.current = saved.metadata?.etag ?? etag.current;
         refetch();
       } catch {
         // The hook holds the error; the section shows it, and the row goes
