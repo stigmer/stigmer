@@ -12,6 +12,7 @@
  * needs one, holds its save, and gives the agent one on its act. A save
  * that met someone else's change lands on the rule where it is now, and
  * one whose rule was changed or removed meanwhile saves nothing and says so.
+ * Cancel goes back to the list, or closes the form on an agent with no rules.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -176,6 +177,28 @@ function sentGroups(
 }
 
 describe("HooksEditor", () => {
+  it("goes back on Cancel: to the list when the agent has rules, else closed, saving nothing", async () => {
+    const empty = renderView(agentWith({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Add rule" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add a rule" })).toBeTruthy();
+    expect(empty.update).not.toHaveBeenCalled();
+    cleanup();
+
+    const { update } = renderView(agentWith({ hooks: [STOP_PUSH] }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit hooks" }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Rules" })).getByRole("button", {
+        name: "Edit Before it runs a command: stops it",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Save rule" })).toBeNull();
+    expect(screen.getByRole("list", { name: "Rules" })).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("saves an edited rule where it is now after someone else removed the one before it", async () => {
     const { update, getByReference } = renderView(
       agentWith({ hooks: hooksOf(RULE_COMMAND, RULE_WRITE, RULE_WEB) }),

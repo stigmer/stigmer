@@ -239,10 +239,9 @@ function RunDefaultsEditor({
   // selector does; it survives a switch between models that offer it.
   const chooseModel = (next: string) => {
     setModelName(next);
-    const model = next !== "" ? getModel(next) : undefined;
-    if (model === undefined) return;
-    if (!model.serviceTiers.includes(FAST_SERVICE_TIER)) setServiceTier("standard");
-    if (!thinkingSelectable(model)) setThinkingMode("disabled");
+    const model = getModel(next);
+    if (model && !model.serviceTiers.includes(FAST_SERVICE_TIER)) setServiceTier("standard");
+    if (model && !thinkingSelectable(model)) setThinkingMode("disabled");
   };
   // A model belongs to one engine: another engine starts with none.
   const changeEngine = (next: HarnessOption | undefined) => {
