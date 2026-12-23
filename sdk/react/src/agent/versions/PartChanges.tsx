@@ -129,7 +129,7 @@ function ChangedPart({
         ) : (
           change.lines.map((line, index) => (
             <p key={index} className="stg:flex stg:gap-2 stg:text-sm">
-              <span className="stg:w-16 stg:shrink-0 stg:text-xs stg:leading-5 stg:text-muted-foreground">
+              <span className="stg:w-16 stg:shrink-0 stg:pt-0.5 stg:text-xs stg:text-muted-foreground">
                 {MARK_WORDS[line.mark]}
               </span>
               <span className="stg:min-w-0 stg:grow stg:break-words">
@@ -197,12 +197,12 @@ function InstructionLines({
       });
   const hidden = changed - Math.min(changed, LINES_SHOWN);
   return (
-    <div className="stg:overflow-hidden stg:rounded-md stg:border stg:border-border stg:font-mono stg:text-xs">
+    <div className="stg:overflow-hidden stg:rounded-md stg:border stg:border-border stg:py-2 stg:font-mono stg:text-xs">
       {shown.map((row, index) => (
         <div
           key={index}
           className={cn(
-            "stg:flex stg:gap-2 stg:px-2 stg:py-0.5",
+            "stg:flex stg:gap-2 stg:px-3 stg:py-0.5",
             row.kind === "added" && "stg:bg-diff-added-bg",
             row.kind === "removed" && "stg:bg-diff-removed-bg",
             (row.kind === "context" || row.kind === "gap") &&
@@ -227,7 +227,7 @@ function InstructionLines({
         </div>
       ))}
       {!all && hidden > 0 && (
-        <p className="stg:px-2 stg:py-1 stg:font-sans stg:text-xs stg:text-muted-foreground">
+        <p className="stg:px-3 stg:pt-1 stg:font-sans stg:text-xs stg:text-muted-foreground">
           {`And ${plural(hidden, "more changed line")}. `}
           <button
             type="button"

@@ -217,7 +217,7 @@ export function VersionDetail({
           {`How it did${context.guestOrg !== undefined ? ` in ${context.guestOrg}` : ""}, the last ${VERSION_RESULT_DAYS} days`}
         </p>
         <dl className="stg:grid stg:grid-cols-[auto_1fr] stg:gap-x-4 stg:gap-y-1 stg:text-sm">
-          <dt className="stg:text-xs stg:leading-5 stg:text-muted-foreground">
+          <dt className="stg:pt-0.5 stg:text-xs stg:text-muted-foreground">
             Real answers
           </dt>
           <dd className={result.answers > 0 ? "" : "stg:text-muted-foreground"}>
@@ -230,7 +230,7 @@ export function VersionDetail({
               }
             />
           </dd>
-          <dt className="stg:text-xs stg:leading-5 stg:text-muted-foreground">
+          <dt className="stg:pt-0.5 stg:text-xs stg:text-muted-foreground">
             Cases
           </dt>
           <dd

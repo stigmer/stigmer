@@ -327,8 +327,9 @@ function StartReporter({ onReady }: { onReady: () => void }) {
 
 ### useAgentVersionCount
 
-How many versions an agent has, for a count (a tab badge): the length of
-the history's first page, and whether more follow. `0` while loading,
+How many versions an agent has, for a count (a tab badge): the newest
+version's number, or, from a server that doesn't number versions, the
+length of the history's first page and whether more follow. `0` while loading,
 for an agent with no version yet, and when `org` or `slug` is `null`.
 `currentVersion` (the agent's `status.versionHash`, as the caller holds
 it) reads the count again when it changes, so a save that made a new
@@ -933,11 +934,13 @@ All visual properties flow through `--stgm-*` tokens.
 
 Tab content for the "Versions" panel in the agent detail page.
 
-Every apply that changes an agent records a version; every conversation
-turn records the version it ran. The timeline lists them newest first,
-with the current one marked and each version's tag and message; selecting
-an older version shows how its instructions differ from the current
-version's, so a reader can see what a past turn's agent was told.
+Every save that changes what an agent is adds a version, numbered from
+the oldest. The list shows them newest first: each version's number, who
+saved it and when, its note, what it changed against the one before it,
+and how it did in the last 90 days. Opening one shows it whole, with
+Compare with…, See it as it was, and for an editor Tag it and Go back to
+this version. Going back saves that version's definition as the agent's:
+nothing is deleted, and the list then says it is current again.
 
 All visual properties flow through `--stgm-*` design tokens.
 Zero Console dependencies — safe for platform builder embedding.
@@ -948,6 +951,11 @@ Zero Console dependencies — safe for platform builder embedding.
   type={{
     agent: { type: "Agent", description: "The current agent resource.", required: true, typeDescriptionLink: "/docs/sdk/resources/agent" },
     className: { type: "string", description: "Additional CSS classes for the root container." },
+    editable: { type: "boolean", description: "The viewer may edit the agent: Tag it and Go back to this version are offered. The server judges each act again." },
+    onOpenAnswers: { type: "(versionHash: string) => void", description: "Opens the agent's answers on a version (Quality); the count reads as plain words without it." },
+    onOpenCases: { type: "(versionHash: string) => void", description: "Opens a version's cases; the count reads as plain words without it." },
+    onSaved: { type: "(agent: Agent) => void", description: "Called with the agent as saved by Go back or tagged by Tag it." },
+    onStale: { type: "() => void", description: "Called when Go back was refused because the agent changed: read it again." },
   }}
 />
 
@@ -955,7 +963,7 @@ Zero Console dependencies — safe for platform builder embedding.
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 
 function History({ agent }: { agent: Agent }) {
-  return <AgentVersionsTab agent={agent} />;
+  return <AgentVersionsTab agent={agent} editable onSaved={() => {}} />;
 }
 ```
 
@@ -1139,8 +1147,9 @@ How many versions an agent has, as far as a count of them reaches.
 
 <TypeTable
   type={{
-    count: { type: "number", description: "The versions on the history's first page; `0` while loading.", required: true },
-    isLowerBound: { type: "boolean", description: "`true` when more versions follow the first page: the history carries no total, so a badge reads \"50+\" rather than a number it cannot know.", required: true },
+    count: { type: "number", description: "How many versions the agent has; `0` while loading and before its first.", required: true },
+    isLowerBound: { type: "boolean", description: "`true` only when the server doesn't number versions and more follow the first page: a badge then reads \"50+\" rather than a number it cannot know.", required: true },
+    newest: { type: "string", description: "The newest version's hash; empty while loading and before the first. A caller compares it with a hash it holds: the agent's current version (is the current one the newest?) or a save's answer (does the count already hold that save?).", required: true },
   }}
 />
 

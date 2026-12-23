@@ -53,20 +53,24 @@ export function VersionTimelineEntry({
     <div
       role="listitem"
       aria-current={entry.isCurrent ? "true" : undefined}
-      className="stg:border-b stg:border-border stg:last:border-b-0"
+      // The row's fill is the list item's, not its button's, so the row
+      // meets the hairline above it as the next part of the list.
+      className={cn(
+        "stg:border-b stg:border-border stg:transition-colors stg:last:border-b-0",
+        isCompareSource
+          ? "stg:bg-primary-subtle"
+          : isSelected
+            ? "stg:bg-accent-hover"
+            : "stg:hover:bg-accent-hover",
+      )}
     >
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={isSelected}
         className={cn(
-          "stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-1 stg:px-4 stg:py-3 stg:text-left stg:transition-colors",
+          "stg:flex stg:w-full stg:min-w-0 stg:flex-col stg:gap-1 stg:px-4 stg:py-3 stg:text-left",
           "stg:focus-visible:outline-none stg:focus-visible:ring-2 stg:focus-visible:ring-inset stg:focus-visible:ring-ring",
-          isCompareSource
-            ? "stg:bg-primary-subtle"
-            : isSelected
-              ? "stg:bg-accent-hover"
-              : "stg:hover:bg-accent-hover",
         )}
       >
         <span className="stg:flex stg:min-w-0 stg:flex-wrap stg:items-center stg:gap-2">
