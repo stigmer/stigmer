@@ -22,8 +22,11 @@ import type { NextHost } from "./embed-tutorial";
 /** The page of the app the chat goes on, inside the layout with the top bar. */
 export const EXISTING_APP_PAGE = "/assistant";
 
-/** The one person with an account in the app. */
+/** The person whose conversation the journey follows. */
 export const EXISTING_APP_PERSON = { id: "usr_17", email: "lee@orders.example", name: "Lee", password: "lee-signs-in" } as const;
+
+/** The person who signs in after them, on the same browser tab. */
+export const EXISTING_APP_NEXT_PERSON = { id: "usr_18", email: "noor@orders.example", name: "Noor", password: "noor-signs-in" } as const;
 
 /** The session cookie the app sets. */
 export const EXISTING_APP_COOKIE = "orders_session";
@@ -85,7 +88,7 @@ export async function getSession(): Promise<SignedInUser | null> {
 `,
     "lib/users.ts": `import type { SignedInUser } from "./session";
 
-const PEOPLE = [${JSON.stringify(EXISTING_APP_PERSON)}];
+const PEOPLE = ${JSON.stringify([EXISTING_APP_PERSON, EXISTING_APP_NEXT_PERSON])};
 
 export function userWithPassword(email: string, password: string): SignedInUser | null {
   const person = PEOPLE.find((each) => each.email === email && each.password === password);

@@ -6,7 +6,8 @@
  * and selects the same way, and a hovered row is the one Enter picks; that
  * the trigger carries the same mark for the selection, beside the model's
  * whole name; and that a model the server reports unknown, or a picker
- * given no readiness, is never marked. The
+ * given no readiness, is never marked; and that a host whose people cannot
+ * add a key gives the mark its own words, which name none. The
  * suite's title holds CON-03 on the UX bar (test/ux-bar.json).
  */
 import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
@@ -55,10 +56,11 @@ function renderSelector(
   value = "claude-sonnet-4.6",
   onValueChange = vi.fn(),
   registry: ModelRegistryState = REGISTRY,
+  notReadyLabel?: string,
 ) {
   render(
     <ModelRegistryContext.Provider value={registry}>
-      <ModelSelector value={value} onValueChange={onValueChange} harness="stigmer" readinessOf={readinessOf} />
+      <ModelSelector value={value} onValueChange={onValueChange} harness="stigmer" readinessOf={readinessOf} notReadyLabel={notReadyLabel} />
     </ModelRegistryContext.Provider>,
   );
   return { onValueChange };
@@ -80,6 +82,16 @@ function rowOf(name: string): HTMLElement {
 }
 
 describe("CON-03 the model picker shows which models are ready", () => {
+  it("marks it in the host's words, on the trigger and in the list, where the person cannot add a key", async () => {
+    renderSelector(lookup(MISSING, SERVED), undefined, undefined, undefined, "Not available here");
+    expect(screen.getAllByRole("button")[0]!.textContent).toContain("Not available here");
+    await openPicker();
+
+    expect(rowOf("Claude Sonnet 4.6").textContent).toContain("Not available here");
+    expect(rowOf("GPT-5").textContent).not.toContain("Not available here");
+    expect(document.body.textContent).not.toMatch(/Needs an? /);
+  });
+
   it("marks a model whose provider is missing with what it needs, in words", async () => {
     renderSelector(lookup(MISSING, SERVED));
     await openPicker();

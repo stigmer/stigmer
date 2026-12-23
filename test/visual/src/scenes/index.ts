@@ -7,7 +7,9 @@ import { PRESETS, THREAD_STATES, type Preset, type SceneId, type ThreadState } f
 import { VARIANCE_REPORTER } from "../docs-fixtures.ts";
 import { inheritedOpenAiKey, newAnthropicKey, NOTHING_CONNECTED, NOTHING_ON_THE_RUNNER, ownAnthropicKey, ownGoogleKey } from "../fixtures.ts";
 import {
+  agentChatCustomerPageScene,
   agentChatCustomerScene,
+  agentChatMissingModelScene,
   agentChatHandoverScene,
   agentChatScene,
   agentChatSetupFailedScene,
@@ -510,6 +512,9 @@ export const DRAWINGS: Readonly<Record<SceneId, () => Drawing>> = {
   "agent-chat-handover": () => agentChatHandoverScene(),
   "agent-chat-customer": () => agentChatCustomerScene("finished"),
   "agent-chat-customer-busy": () => agentChatCustomerScene("busy"),
+  "agent-chat-customer-page": () => agentChatCustomerPageScene("finished"),
+  "agent-chat-missing-model": () => agentChatMissingModelScene(false),
+  "agent-chat-missing-model-picker": () => agentChatMissingModelScene(true),
   "provider-key-notice-audiences": () => providerKeyNoticeAudiencesScene(),
   "from-hooks": fromHooksScene,
   "from-hooks-busy": fromHooksBusyScene,

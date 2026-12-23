@@ -10,7 +10,7 @@
  *     the session will be here when it is done; a stream that timed out
  *     says that instead;
  *   - a session that did not open says so and reloads the page on Try
- *     again; a stream that broke under an open conversation offers
+ *     again, under the host's own header actions; a stream that broke under an open conversation offers
  *     Reconnect, which reconnects it;
  *   - every reader without a composer (an observer, and anyone reading a
  *     channel conversation) gets the footer saying they are reading it and
@@ -200,6 +200,13 @@ describe("SessionViewer — what a reader is told around the conversation", () =
     } finally {
       Object.defineProperty(window, "location", { value: location, configurable: true });
     }
+  });
+
+  it("keeps the host's header actions over a session that did not open, so there is a way to another one", () => {
+    conversation({ loadError: new Error("session not found") });
+    render(<SessionViewer sessionId="ses_1" org="demo" headerActions={<button type="button">New conversation</button>} />);
+    expect(screen.getByRole("heading", { name: "This session didn’t open" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New conversation" })).toBeTruthy();
   });
 
   it("says the server didn't answer, and that the session is safe, when it was never reached", () => {

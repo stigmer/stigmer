@@ -87,7 +87,7 @@ import { AgentChat, StigmerProvider } from "@stigmer/react-sdk/chat";
 | `"panel"` | Fills a column you dock beside your page, under a header naming the agent |
 | `"popup"` | A button in the corner that opens the chat beside it; closed, the button says what the agent is doing |
 
-The popup never traps focus or takes a key from your page: Escape closes it while focus is inside, and closing returns focus to its button. The chat writes no storage; keep the id `onSessionChange` hands you and pass it back as `defaultSessionId` to reopen a conversation after a reload. The default audience is `"endUser"`, a person signed in to your product.
+The popup never traps focus or takes a key from your page: Escape closes it while focus is inside, and closing returns focus to its button. The chat stores nothing unless you pass `rememberSession`, which shows the same conversation after a reload, in that browser tab; to keep the id yourself, take it from `onSessionChange` and pass it back as `defaultSessionId`. Every frame offers New conversation; `showNewConversation={false}` hides it. The default audience is `"endUser"`, a person signed in to your product.
 
 ## Provider
 

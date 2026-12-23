@@ -4,7 +4,9 @@
  * "org/slug" and its organization by default; the first message's refusal
  * shown under its box, except one the launcher draws in place (a missing
  * model key, the month's agent hours), which reads once; the conversation's
- * summary, download and "How it got there" switches; the app's own tools declared on the first message's
+ * summary, download and "How it got there" switches; New conversation, on the
+ * page once there is one to leave and in the other frames' header, unless the
+ * host hides it or would not hear of it; the app's own tools declared on the first message's
  * view and heard on the conversation's; a controlled conversation; the panel's header, new
  * conversation and host-owned close; and the popup's corner button, which
  * opens a non-modal chat, takes focus into it, closes on Escape only from
@@ -60,7 +62,12 @@ vi.mock("../../session/SessionViewer", async () => {
     SessionViewer: (props: CapturedProps) => {
       sessionViewerProps.push(props);
       reporter.current = useContext(ChatActivityReporterContext);
-      return <div data-testid="session-probe">{String(props.sessionId)}</div>;
+      return (
+        <>
+          {props.headerActions as never}
+          <div data-testid="session-probe">{String(props.sessionId)}</div>
+        </>
+      );
     },
   };
 });
@@ -249,6 +256,38 @@ describe("AgentChat, the page", () => {
     startConversation();
     await screen.findByTestId("session-probe");
     expect(sessionViewerProps.at(-1)!.inspector).toBe(inspector);
+  });
+});
+
+describe("AgentChat's New conversation", () => {
+  const button = () => screen.queryByRole("button", { name: "New conversation" });
+
+  it("is on the page once there is a conversation, and leads back to a new one", async () => {
+    const onSessionChange = vi.fn();
+    render(<AgentChat agent="acme/billing-agent" onSessionChange={onSessionChange} />);
+    expect(button()).toBeNull();
+    startConversation();
+    await screen.findByTestId("session-probe");
+    fireEvent.click(button()!);
+    expect(screen.getByTestId("new-session-probe")).toBeTruthy();
+    expect(button()).toBeNull();
+    expect(onSessionChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it.each(["page", "panel", "popup"] as const)("is hidden in the %s when the host has its own", async (variant) => {
+    render(<AgentChat agent="acme/billing-agent" variant={variant} defaultOpen defaultSessionId="ses_1" showNewConversation={false} />);
+    await screen.findByTestId("session-probe");
+    expect(button()).toBeNull();
+  });
+
+  it("never does nothing: where the host holds the conversation and would not hear of a new one, the page leaves it out and the panel disables it", async () => {
+    const { rerender } = render(<AgentChat agent="acme/billing-agent" sessionId="ses_1" />);
+    await screen.findByTestId("session-probe");
+    expect(button()).toBeNull();
+    rerender(<AgentChat agent="acme/billing-agent" sessionId="ses_1" onSessionChange={vi.fn()} />);
+    expect(button()).not.toBeNull();
+    rerender(<AgentChat agent="acme/billing-agent" variant="panel" sessionId="ses_1" />);
+    expect(button()).toHaveProperty("disabled", true);
   });
 });
 

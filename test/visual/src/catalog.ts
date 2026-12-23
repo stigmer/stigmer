@@ -242,6 +242,9 @@ export type SceneId =
   | "agent-chat-handover"
   | "agent-chat-customer"
   | "agent-chat-customer-busy"
+  | "agent-chat-customer-page"
+  | "agent-chat-missing-model"
+  | "agent-chat-missing-model-picker"
   | "provider-key-notice-audiences"
   | "from-hooks"
   | "from-hooks-busy"
@@ -2512,6 +2515,21 @@ const LISTED: readonly Scene[] = [
     id: "agent-chat-customer-busy",
     title: "AgentChat as the handover writes it, on a turn at work beside the app's page: the thread itself says the agent is working",
     widths: ["desktop"],
+  },
+  {
+    id: "agent-chat-customer-page",
+    title: "AgentChat as the handover writes it, as a page on a finished conversation: New conversation in a row above it",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-chat-missing-model",
+    title: "AgentChat for an app's customer whose agent's model has no key: the assistant can't answer yet, said once above the box",
+    widths: ["desktop", "narrow"],
+  },
+  {
+    id: "agent-chat-missing-model-picker",
+    title: "AgentChat for an app's customer whose agent's model has no key, where the app offers the picker: pick another one, the model marked Not available here",
+    widths: ["desktop", "narrow"],
   },
   {
     id: "provider-key-notice-audiences",

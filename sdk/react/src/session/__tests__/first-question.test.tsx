@@ -21,6 +21,9 @@
  */
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { create } from "@bufbuild/protobuf";
+import { AgentSchema } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
+import { Harness } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { StigmerError, type AgentInput, type ResourceRef } from "@stigmer/client";
 import { EXAMPLES } from "@stigmer/examples";
 import { ProviderKeyCheck } from "@stigmer/apis/ai/stigmer/billing/providerkey/v1/api_pb";
@@ -376,6 +379,18 @@ describe("CON-06 a new person's first screen asks what their agent should do for
       expect(within(composer).getByText("files: ledger.csv")).toBeTruthy();
       expect(within(composer).getByText(`message: ${VARIANCE.message}`)).toBeTruthy();
       expect(within(composer).getByRole("button", { name: "Send message" })).toHaveProperty("disabled", false);
+    });
+
+    it("asks for the key the chosen agent's own model needs (stigmer/stigmer#4064)", async () => {
+      const { client, agent } = setup({ readiness: NOTHING_CONNECTED });
+      agent.getByReference.mockImplementation(
+        async () => create(AgentSchema, { metadata: { org: ORG_ID }, spec: { harness: Harness.STIGMER, runConfig: { modelName: "gpt-5" } } }) as never,
+      );
+      launch(client);
+      fireEvent.click(await screen.findByRole("button", { name: VARIANCE.name }));
+
+      expect(await screen.findByRole("article", { name: "OpenAI" })).toBeTruthy();
+      expect(screen.queryByRole("article", { name: "Anthropic" })).toBeNull();
     });
 
     it("says why under the chosen bar instead of a second line about the model", async () => {

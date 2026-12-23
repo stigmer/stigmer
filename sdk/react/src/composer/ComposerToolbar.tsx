@@ -72,6 +72,8 @@ export interface ComposerToolbarProps {
   readonly onModelChange: (id: string) => void;
   /** Each model's readiness here, for the picker's "Needs an Anthropic key" marks. */
   readonly modelReadinessOf?: ModelReadinessLookup;
+  /** The picker's mark on a model that cannot run, in place of the key it needs. */
+  readonly modelNotReadyLabel?: string;
   /** Current service tier for the selected model (#357). */
   readonly serviceTier?: ServiceTierOption;
   /** Enables the fast-tier switch inside the model selector's options area. */
@@ -166,6 +168,7 @@ export function ComposerToolbar({
   onInheritedModelSelect,
   onModelChange,
   modelReadinessOf,
+  modelNotReadyLabel,
   serviceTier,
   onServiceTierChange,
   thinkingMode,
@@ -191,6 +194,7 @@ export function ComposerToolbar({
             thinkingMode={thinkingMode}
             onThinkingModeChange={onThinkingModeChange}
             readinessOf={modelReadinessOf}
+            notReadyLabel={modelNotReadyLabel}
             disabled={disabled}
             // Narrow, the model reads as plain words beside Send.
             className={narrow ? NARROW_MODEL_CLASS : undefined}

@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getUserMessage, type CustomToolInput, type ResourceRef } from "@stigmer/client";
-import { accountDefaultModel, type AccountExecutionDefaults } from "../identity-account/useAccountExecutionDefaults.js";
+import type { AccountExecutionDefaults } from "../identity-account/useAccountExecutionDefaults.js";
 import type { AgentResolution } from "../agent/index.js";
 import { useModelRegistry } from "../models/index.js";
 import { parseModelKey } from "@stigmer/react-core";
 import { DEFAULT_HARNESS, type HarnessOption } from "@stigmer/react-core";
 import { isHarnessOption } from "@stigmer/react-core/internal";
 import { modelStorageKey } from "./usePersistedModel.js";
+import { engineModelOf } from "./engine-model.js";
 import { useWorkspaceEntries, type UseWorkspaceEntriesReturn } from "../workspace/index.js";
 
 import type { SessionComposerSubmitContext } from "../composer/index.js";
@@ -595,25 +596,17 @@ export function useNewSessionFlow(
     }
   }
 
-  // The account's model for the active harness, registry-validated the same
-  // way as the stored choice (a stale/removed preference silently falls
-  // through to the harness default — self-healing). Derived, never written
+  // Layered precedence: explicit device pick > account default, each only
+  // while the registry lists it (`engineModelOf`). Derived, never written
   // into `modelId` state: the persist effect below stores only explicit
-  // choices, and a derived seed cannot leak into localStorage.
-  const accountModelForHarness = accountDefaultModel(accountDefaults, harness);
-  const accountModelId =
-    accountModelForHarness && getModel(accountModelForHarness)
-      ? accountModelForHarness
-      : undefined;
-
-  // Layered precedence: explicit device pick > account default. The result
+  // choices, and a derived seed cannot leak into localStorage. The result
   // feeds the composer's model pill AND the submit path, so the pill always
   // shows what an untouched send will run (#663). Where the agent names a
   // model for this engine, the pill shows the agent's default and an
   // untouched send asks for nothing: only a pick made here is sent.
   const effectiveModelId = agentRunDefaults
     ? (pickedModelId && getModel(pickedModelId) ? pickedModelId : undefined)
-    : (validModelId ?? accountModelId);
+    : engineModelOf({ harness, remembered: modelId, accountDefaults, getModel });
 
   const setHarness = useCallback(
     (h: HarnessOption) => {

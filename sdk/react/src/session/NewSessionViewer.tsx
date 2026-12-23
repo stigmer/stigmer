@@ -16,7 +16,8 @@ import { useOrgIdForRef } from "../organization/useOrgRefs.js";
 import { useSessionPanel } from "./useSessionPanel.js";
 import { SessionPanelChip } from "./SessionPanelChip.js";
 import { AutoApproveIndicator } from "./AutoApproveIndicator.js";
-import { composerControls, includesMyVaultByDefault, type SessionAudience } from "./audience.js";
+import { asksForProviderKey, composerControls, includesMyVaultByDefault, type SessionAudience } from "./audience.js";
+import { CANNOT_ANSWER_YET, keyHolderOf, NOT_AVAILABLE_HERE, PICK_ANOTHER_MODEL } from "./missing-key.js";
 import type { SessionRunConfig } from "./run-config.js";
 import { agentHoursUsedUp, DEFAULT_MODELS_HUB_HREF, providerKeyRequired } from "../billing/refusals.js";
 import {
@@ -46,6 +47,7 @@ const ChosenBar = lazy(() => import("./first-question/FirstQuestion.js").then((m
 // The refusal notices load only when a refusal arrives: the launcher's first
 // draw carries the check, not the notice.
 const ProviderKeyNotice = lazy(() => import("../billing/ProviderKeyNotice.js").then((m) => ({ default: m.ProviderKeyNotice })));
+const MissingKeyNotice = lazy(() => import("../billing/ProviderKeyNotice.js").then((m) => ({ default: m.MissingKeyNotice })));
 const AgentHoursNotice = lazy(() => import("../billing/AgentHoursNotice.js").then((m) => ({ default: m.AgentHoursNotice })));
 const JourneyLauncherLine = lazy(() => import("../journey/JourneyNextLine.js").then((m) => ({ default: m.JourneyLauncherLine })));
 
@@ -514,6 +516,7 @@ export function NewSessionViewer({
         provider: connectProvider,
         modelId: shownModelId,
         pinnedModelId: runConfig?.modelName,
+        accountDefaults,
         agentRef: flow.agentRef == null ? (choice?.agentRef ?? activeLaunch?.agentRef ?? initialAgentRef ?? null) : null,
         modelsHubHref,
         onKeySaved: (provider) => setKeySaved({ org: hub.org, provider }),
@@ -542,13 +545,6 @@ export function NewSessionViewer({
   // (stigmer#3481): a held Send says why, a refusal after the click only
   // tells the person to try again.
   const agentLoads = !isGuest && flow.agentRef != null && flow.isAgentLoading === true;
-  const sendBlockedReason = setupFailure !== null
-    ? setupFailure.endUserMessage
-    : agentLoads
-      ? AGENT_LOADING
-      : !showConnectPanel && shownMissing
-      ? connectReason(shownReadiness.provider, shownModelName)
-      : undefined;
   // What the composer offers beside its box and Send: the audience's
   // preset, from which the host's switches can only take away (the same
   // rule as SessionViewer).
@@ -562,9 +558,28 @@ export function NewSessionViewer({
   // A pinned model makes the picker a dead control (the pin wins over any
   // choice it could offer), so the pin forces it hidden.
   const modelSelectorVisible = controls.modelSelector && runConfig?.modelName === undefined;
+  // Who cannot add a key never reads about one: the line above the box and
+  // the held Send say the assistant can't answer, or, where they can pick
+  // a model, to pick another. The box stays, so nothing is swapped away
+  // under someone's typing (stigmer#2699).
+  const asksForKey = asksForProviderKey(audience);
+  const sendBlockedReason = setupFailure !== null
+    ? setupFailure.endUserMessage
+    : agentLoads
+      ? AGENT_LOADING
+      : !showConnectPanel && shownMissing
+      ? asksForKey
+        ? connectReason(shownReadiness.provider, shownModelName)
+        : modelSelectorVisible
+          ? PICK_ANOTHER_MODEL
+          : CANNOT_ANSWER_YET
+      : undefined;
   // Both curated audiences (endUser, guest) lock the agent and hide the
   // integrator pickers; guest adds its own restrictions below.
   const isCurated = audience !== "integrator";
+  // Said once the agent is read: before that the shown model is the
+  // engine's default, whose provider would be a guess.
+  const saysModelMissing = shownMissing && !hub.isLoading && !asksForKey && !pinUnresolved && !agentLoads;
   // Host opt-out or audience restriction — the same single flag
   // SessionViewer derives, gating the chip and the region together.
   const panelEnabled = inspector !== undefined && !isGuest;
@@ -686,7 +701,9 @@ export function NewSessionViewer({
   const composerProps: SessionComposerProps = {
       extraSettings: runSettings,
       sendBlockedReason,
+      sendBlockedReasonShown: saysModelMissing,
       modelReadinessOf: isGuest ? undefined : hub.readinessOf,
+      modelNotReadyLabel: asksForKey ? undefined : NOT_AVAILABLE_HERE,
       onSubmit: submitKeepingMessage,
       isSubmitting: flow.isSubmitting,
       org,
@@ -853,7 +870,16 @@ export function NewSessionViewer({
             </Suspense>
           )}
           {keyUncheckedNote}
-          {shownMissing && !hub.isLoading && (
+          {saysModelMissing && (
+            <Suspense fallback={null}>
+              <MissingKeyNotice
+                holder={keyHolderOf(hub, shownReadiness.provider)}
+                provider={shownReadiness.provider}
+                canPickAnother={modelSelectorVisible}
+              />
+            </Suspense>
+          )}
+          {shownMissing && !hub.isLoading && asksForKey && (
             <ModelNeedsProvider
               hub={hub}
               provider={shownReadiness.provider}
@@ -897,7 +923,7 @@ export function NewSessionViewer({
         )}
         {flow.submitFailure !== null && agentHoursUsedUp(flow.submitFailure) !== null && (
           <Suspense fallback={null}>
-            <AgentHoursNotice error={flow.submitFailure} />
+            <AgentHoursNotice error={flow.submitFailure} audience={audience} />
           </Suspense>
         )}
 
