@@ -10,6 +10,14 @@
  * format requires it), while a sub-agent file without frontmatter is a
  * prompt named after its file (the Claude Code posture).
  *
+ * One thing strict YAML refuses is read anyway: a line such as
+ * `description: Run the full pass: score, then report`, whose value holds a
+ * colon and a space without quotes. YAML takes `pass: score` for a second
+ * mapping and refuses the whole block, but Claude Code and Cursor read the
+ * line as plain text, and vendors publish plugins written that way. So when
+ * the YAML read fails, those lines alone are read as the text they hold; if
+ * the block still can't be read, it is refused with the first error.
+ *
  * `SKILL_NAME_PATTERN` is the server's rule for a skill name (kebab-case,
  * optionally dot-scoped), a strict superset of the Agent Skills rule
  * (lowercase alphanumerics and hyphens), so no skill valid under the open
@@ -52,17 +60,40 @@ export type FrontmatterParse =
   | { readonly ok: false; readonly detail: string };
 
 /**
+ * A `key: value` line at the left edge whose value holds `: ` and starts like
+ * plain text, not like a quoted string, a list, a map, a block, an anchor, an
+ * alias, a tag or a comment.
+ */
+const PLAIN_LINE_WITH_COLON = /^([A-Za-z_][\w.-]*):[ \t]+(?=[^\s"'[{|>&*!#])(.*: .*)$/;
+
+/** The block with each such line's value quoted; the block itself when it has none. */
+function quotePlainColons(yaml: string): string {
+  return yaml
+    .split("\n")
+    .map((line) => {
+      const match = PLAIN_LINE_WITH_COLON.exec(line);
+      return match === null ? line : `${match[1]}: ${JSON.stringify(match[2]!.trim())}`;
+    })
+    .join("\n");
+}
+
+/**
  * Parse frontmatter YAML into a field map. An empty block is an empty map
  * (the caller decides whether required fields are missing); a scalar or a
  * list where a map was expected is a parse failure with its own detail.
- * `yaml`'s defaults are the safe ones: no custom tags, aliases capped.
+ * `yaml`'s defaults are the safe ones: no custom tags, aliases capped. A block
+ * that fails is read once more with its plain colons as text (module header).
  */
 export function parseFrontmatter(yaml: string): FrontmatterParse {
   let value: unknown;
   try {
     value = parseYaml(yaml);
   } catch (error) {
-    return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    try {
+      value = parseYaml(quotePlainColons(yaml));
+    } catch {
+      return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    }
   }
   if (value === null || value === undefined) return { ok: true, fields: {} };
   if (!isJsonObject(value)) return { ok: false, detail: "the frontmatter is not a mapping" };
