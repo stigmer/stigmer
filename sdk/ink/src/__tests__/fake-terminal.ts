@@ -53,6 +53,7 @@ export class FakeStdin extends EventEmitter {
     this.data = null;
     return data;
   };
+  unshift(): void {}
   setEncoding(): void {}
   setRawMode(): void {}
   resume(): void {}
@@ -63,6 +64,27 @@ export class FakeStdin extends EventEmitter {
 
 /** What clears a terminal and its scrollback (ansi-escapes' clearTerminal), which Ink writes when a frame outgrows the screen. */
 export const CLEAR_TERMINAL = /\u001b\[2J|\u001b\[3J/;
+
+export function screenOf(output: string): string {
+  const lines = [""];
+  let row = 0;
+  let column = 0;
+  for (const [token, count, move] of output.matchAll(/\u001b\[\??([\d;]*)([A-Za-z])|\n|[^\u001b\n]+/g)) {
+    if (token === "\n") {
+      row += 1;
+      column = 0;
+      lines[row] ??= "";
+    } else if (move === undefined) {
+      lines[row] = lines[row]!.slice(0, column).padEnd(column) + token + lines[row]!.slice(column + token.length);
+      column += token.length;
+    } else if (move === "A") row -= Number(count || 1);
+    else if (move === "B") row = Math.min(row + Number(count || 1), lines.length - 1);
+    else if (move === "G") column = Number(count || 1) - 1;
+    else if (move === "K") lines[row] = "";
+    else if (!"mhlu".includes(move)) throw new Error(`screenOf does not know ${JSON.stringify(token)}`);
+  }
+  return lines.map((line) => line.trimEnd()).join("\n");
+}
 
 /** Renders `node` on a fake terminal of `columns` × `rows`, or a pipe when `isTTY` is false. */
 export function renderOnTerminal(node: ReactElement, columns = 80, rows = 24, isTTY = true): { instance: Instance; stdout: FakeStdout; stdin: FakeStdin } {

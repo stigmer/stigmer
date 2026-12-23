@@ -6,13 +6,12 @@
 // Proven by __tests__/cli-main.test.tsx and __tests__/cli-args.test.ts.
 
 import React from "react";
-import { render, useApp } from "ink";
 import type { Stigmer, Turn } from "@stigmer/client";
 import { createNodeClient, exitCodeOf, ExitCode, type NodeClientConfig } from "@stigmer/client/node";
 import { InkStigmerProvider } from "../provider.js";
 import { SessionView } from "../app/SessionView.js";
 import { TurnWatchContext, type TurnWatch } from "../app/turn-watch.js";
-import { runInTerminal, TerminalRunError } from "../run/run-in-terminal.js";
+import { runInTerminal, showUntilClosed, TerminalRunError, type OpenView } from "../run/run-in-terminal.js";
 import { terminalMode } from "../terminal-mode.js";
 import { failureExitCode } from "../errors.js";
 import { parseCliArgs, USAGE } from "./args.js";
@@ -43,23 +42,23 @@ interface Watched {
 /**
  * Watching a session someone else answers: it settles no ask (a pending
  * approval stays theirs), and off a terminal it returns once the newest turn
- * ended. It records what it saw for the exit code.
+ * ended. It records the turns it saw until it closed, for the exit code.
  */
-function Watch({ sessionId, org, live, canAnswer, seen }: { sessionId: string; org: string; live: boolean; canAnswer: boolean; seen: Watched }) {
-  const { exit } = useApp();
+function Watch({ sessionId, org, live, canAnswer, seen, view }: { sessionId: string; org: string; live: boolean; canAnswer: boolean; seen: Watched; view: OpenView }) {
   const watch = React.useMemo<TurnWatch>(
     () => ({
       onTurns: (turns: readonly Turn[]) => {
+        if (view.isClosing()) return;
         seen.newest = turns.at(-1);
         const ended = seen.newest === undefined || (seen.newest.status !== undefined && seen.newest.ended);
-        if (!canAnswer && ended) exit();
+        if (!canAnswer && ended) view.close();
       },
       onLoadError: (error) => {
         seen.loadError = error;
-        exit();
+        view.close();
       },
     }),
-    [canAnswer, exit, seen],
+    [canAnswer, seen, view],
   );
   return (
     <TurnWatchContext.Provider value={watch}>
@@ -70,6 +69,8 @@ function Watch({ sessionId, org, live, canAnswer, seen }: { sessionId: string; o
         canAnswer={canAnswer}
         approveDefault="leave"
         leaveHint={comeBack(sessionId, org)}
+        finalizing={view.finalizing}
+        onLeave={view.close}
       />
     </TurnWatchContext.Provider>
   );
@@ -107,14 +108,14 @@ export async function runCli(argv: readonly string[], io: CliIo, deps: CliDeps =
   if (request.message === undefined) {
     const { live, canAnswer } = terminalMode({ stdin: io.stdin, stdout: io.stdout, env: io.env });
     const seen: Watched = {};
-    const instance = render(
-      <InkStigmerProvider client={client}>
-        <Watch sessionId={request.sessionId ?? ""} org={request.org} live={live} canAnswer={canAnswer} seen={seen} />
-      </InkStigmerProvider>,
-      { stdin: io.stdin, stdout: io.stdout, stderr: io.stderr, interactive: live, exitOnCtrlC: false, patchConsole: false, kittyKeyboard: { mode: "auto" } },
+    await showUntilClosed(
+      (view) => (
+        <InkStigmerProvider client={client}>
+          <Watch sessionId={request.sessionId ?? ""} org={request.org} live={live} canAnswer={canAnswer} seen={seen} view={view} />
+        </InkStigmerProvider>
+      ),
+      { stdin: io.stdin, stdout: io.stdout, stderr: io.stderr, live, signal: io.signal },
     );
-    io.signal.addEventListener("abort", () => instance.unmount(), { once: true });
-    await instance.waitUntilExit();
     return watchExitCode(seen, io.signal.aborted);
   }
 
