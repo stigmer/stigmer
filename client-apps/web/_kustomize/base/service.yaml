@@ -30,7 +30,6 @@ spec:
         # nginx listens on 3000 (nginx.conf); servicePort 80 so the route's backend is spelled without a port.
         - name: app
           appProtocol: http
-          networkProtocol: TCP
           servicePort: 80
           containerPort: 3000
       env:
