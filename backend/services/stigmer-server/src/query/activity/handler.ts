@@ -63,12 +63,16 @@ export const UNTITLED_SESSION_SUBJECT = "Untitled session";
 /**
  * Marks a session as runtime-originated. Recents shows personal sessions
  * only: every channel's conversations (a chat link's guests and a Slack or
- * WhatsApp channel's alike carry the channel id), guest sessions,
- * schedule-triggered sessions and an eval run's tries and votes are
- * excluded for every caller — each runtime surface owns its own list (an
- * eval's tries are read through the eval). Guests are cloud-only today but
- * excluded identically so a future OSS guest surface cannot silently
- * regress the recents policy.
+ * WhatsApp channel's alike carry the channel id), guest sessions and an
+ * eval run's tries and votes are excluded for every caller — each runtime
+ * surface owns its own list (an eval's tries are read through the eval).
+ * Guests are cloud-only today but excluded identically so a future OSS
+ * guest surface cannot silently regress the recents policy.
+ *
+ * A routine's conversations are the exception to the label rule: the
+ * routine puts `stigmer.ai/routine-id` on the *run* it starts, not on the
+ * conversation the run creates. Those are recognised by
+ * `status.routine_id`, which only the server writes (see `isRoutineSession`).
  */
 export const RUNTIME_ORIGIN_LABELS: readonly string[] = [
   "stigmer.ai/channel-id",
@@ -140,7 +144,10 @@ export class ActivityHandler {
         this.logger.warn("Skipping undecodable session row in recent activity");
         continue;
       }
-      if (!hasRuntimeOriginLabel(session.metadata)) {
+      if (
+        !hasRuntimeOriginLabel(session.metadata) &&
+        !isRoutineSession(session)
+      ) {
         personal.push(session);
       }
     }
@@ -186,6 +193,15 @@ function hasRuntimeOriginLabel(
   // Object.hasOwn, not `in`: own keys only (the least-privilege filter's
   // precedent).
   return RUNTIME_ORIGIN_LABELS.some((key) => Object.hasOwn(labels, key));
+}
+
+/**
+ * A conversation a routine started: the server stamps the routine's id on
+ * the session it creates (`domain/session/routine-link.ts`), and nothing a
+ * client sends reaches that field.
+ */
+function isRoutineSession(session: Session): boolean {
+  return (session.status?.routineId ?? "") !== "";
 }
 
 /**
