@@ -13,7 +13,7 @@ vi.mock("../CodeMirrorBriefEditor.js", () => {
   throw new Error("the editor's chunk did not download");
 });
 
-import { BriefEditor } from "../BriefEditor";
+import { BriefEditor, lineStart } from "../BriefEditor";
 
 afterEach(cleanup);
 
@@ -40,5 +40,27 @@ describe("BriefEditor — CodeMirror can't load", () => {
     await settle();
     expect(second.container.querySelector("textarea")).not.toBeNull();
     expect(tries.count).toBeGreaterThan(triedBefore);
+  });
+
+  it("puts the cursor at the start of a revealed line in the plain box", async () => {
+    const text = "Intro\n## Rules\nRound.";
+    const view = render(
+      <BriefEditor
+        value={text}
+        onChange={() => undefined}
+        reveal={{ line: 1, turn: 1 }}
+      />,
+    );
+    await settle();
+    const box = view.container.querySelector("textarea")!;
+    view.rerender(
+      <BriefEditor
+        value={text}
+        onChange={() => undefined}
+        reveal={{ line: 1, turn: 2 }}
+      />,
+    );
+    expect(box.selectionStart).toBe(text.indexOf("## Rules"));
+    expect(lineStart(text, 9)).toBe(text.length);
   });
 });

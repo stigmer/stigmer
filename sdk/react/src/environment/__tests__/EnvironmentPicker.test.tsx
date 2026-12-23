@@ -5,7 +5,9 @@
  * - the rows below it are the Environments the caller can view, by name,
  *   and choosing one names it by its organization and slug;
  * - a stored choice the caller cannot view stays listed by its slug, so the
- *   select shows the value it holds.
+ *   select shows the value it holds;
+ * - a list that can't be read says so under the select, with Try again
+ *   reading it again, and the first row stays choosable.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -29,14 +31,12 @@ const BASE_TOOLS = create(EnvironmentSchema, {
   metadata: { id: "env_bt", org: ORG, slug: "base-tools", name: "" },
 });
 
-function clientListing() {
+function clientListing(list: () => ReturnType<typeof create<typeof EnvironmentListSchema>> = () => create(EnvironmentListSchema, { entries: [DATA_SCIENCE, BASE_TOOLS], nextPageToken: "" })) {
   return new Stigmer({
     baseUrl: "/",
     getAccessToken: () => "t",
     customTransport: createRouterTransport(({ service }) => {
-      service(EnvironmentQueryController, {
-        list: () => create(EnvironmentListSchema, { entries: [DATA_SCIENCE, BASE_TOOLS], nextPageToken: "" }),
-      });
+      service(EnvironmentQueryController, { list });
     }),
   });
 }
@@ -88,5 +88,26 @@ describe("EnvironmentPicker", () => {
     await waitFor(() => expect(screen.getByRole("option", { name: "Data science" })).toBeTruthy());
     expect(screen.getByRole("option", { name: "private-box" })).toBeTruthy();
     expect((screen.getByRole("combobox", { name: "Environment" }) as HTMLSelectElement).value).toBe("private-box");
+  });
+
+  it("says the list can't be read, and Try again reads it again", async () => {
+    let calls = 0;
+    const client = clientListing(() => {
+      calls += 1;
+      if (calls === 1) throw new Error("unavailable");
+      return create(EnvironmentListSchema, { entries: [DATA_SCIENCE], nextPageToken: "" });
+    });
+    render(
+      <FetchCacheContext.Provider value={null}>
+        <StigmerContext.Provider value={client}>
+          <EnvironmentPicker org={ORG} value={undefined} onChange={() => {}} />
+        </StigmerContext.Provider>
+      </FetchCacheContext.Provider>,
+    );
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Couldn't read your organization's environments\./);
+    expect(screen.getByRole("option", { name: "Default: none" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByRole("option", { name: "Data science" })).toBeTruthy());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

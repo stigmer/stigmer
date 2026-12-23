@@ -11,7 +11,6 @@ import {
   type ResourceRef,
 } from "@stigmer/client";
 import { keptReference } from "../../internal/kept-reference.js";
-import type { ResourceRefRow } from "../../inline-edit/types.js";
 
 /**
  * A reference as a row reads it: its slug, prefixed by its organization's
@@ -36,21 +35,6 @@ export function isFromOtherOrg(
   agentOrg: string,
 ): boolean {
   return ref.org !== "" && ref.org !== agentOrg;
-}
-
-/** The rows today's list editor edits, each named as its row reads. */
-export function referenceRows(
-  kind: ApiResourceKind.plugin | ApiResourceKind.skill,
-  refs: readonly ApiResourceReference[],
-  agentOrg: string,
-  slugForOrg: (org: string) => string,
-): ResourceRefRow[] {
-  return refs.map((ref) => ({
-    org: ref.org || agentOrg,
-    slug: ref.slug,
-    ...(ref.id ? { id: ref.id } : {}),
-    label: referenceLabel(kind, ref, agentOrg, slugForOrg),
-  }));
 }
 
 /** How many of `refs` a count says: each one listed, a deleted one aside (it is listed, said gone, never counted). */

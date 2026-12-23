@@ -231,4 +231,26 @@ describe("CodeMirrorBriefEditor", () => {
       expect(onChange).not.toHaveBeenCalled();
     });
   });
+
+  it("puts the cursor at the start of a revealed line, each time it is picked", () => {
+    const { container, rerender } = render(
+      <CodeMirrorBriefEditor
+        value={BRIEF}
+        onChange={() => undefined}
+        reveal={{ line: 2, turn: 1 }}
+      />,
+    );
+    const view = viewOf(container);
+    expect(view.state.selection.main.head).toBe(BRIEF.indexOf("## Rules"));
+
+    act(() => view.dispatch({ selection: { anchor: 0 } }));
+    rerender(
+      <CodeMirrorBriefEditor
+        value={BRIEF}
+        onChange={() => undefined}
+        reveal={{ line: 2, turn: 2 }}
+      />,
+    );
+    expect(view.state.selection.main.head).toBe(BRIEF.indexOf("## Rules"));
+  });
 });

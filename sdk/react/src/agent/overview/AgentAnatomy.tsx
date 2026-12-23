@@ -19,9 +19,9 @@
 // Instructions and Skills parts carry its hints.
 //
 // The words are `anatomy-words.ts`'s. Pinned by
-// `__tests__/AgentAnatomy.test.tsx` and the agent page's tests.
+// `__tests__/part-rows.test.tsx` and the agent page's tests.
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus, Puzzle, TriangleAlert, Zap } from "lucide-react";
 import { cn } from "@stigmer/design-tokens";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
@@ -31,15 +31,12 @@ import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apir
 import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/apiresourcekind/api_resource_kind_pb";
 import { isDeletedReference, type AgentInput } from "@stigmer/client";
 import { Button } from "../../button/Button.js";
-import { InlineEditKeyValue } from "../../inline-edit/InlineEditKeyValue.js";
-import { InlineEditResourceList } from "../../inline-edit/InlineEditResourceList.js";
-import { InlineEditTextarea } from "../../inline-edit/InlineEditTextarea.js";
-import type { KeyValueRow, ResourceRefRow } from "../../inline-edit/types.js";
+import type { RenderLink } from "../../button/LinkButton.js";
+import type { SaveRefusal } from "@stigmer/react-core/internal";
 import { cardClasses } from "../../internal/surface/Card.js";
 import { BoundedContent } from "../../internal/BoundedContent.js";
 import { useCanCreatePlugin } from "../../plugin/useCanCreatePlugin.js";
 import { UNSTYLED_LIST } from "../../internal/element-resets.js";
-import { keptReference } from "../../internal/kept-reference.js";
 import { useOrganization } from "../../organization/useOrganization.js";
 import { useOrgSlugForId } from "../../organization/useOrgRefs.js";
 import { PluginIcon } from "../../plugin/PluginIcon.js";
@@ -65,6 +62,34 @@ import {
 } from "../AgentRunDefaultsSection.js";
 import { AgentSubagentsSection } from "../AgentSubagentsSection.js";
 import { agentHasComputer } from "../computer.js";
+import type { SaveTrouble } from "../editors/EditorFoot.js";
+import {
+  PluginsEditor,
+  SkillsEditor,
+  SubagentsEditor,
+} from "../editors/PartEditors.js";
+import { serverSources, ToolsEditor } from "../editors/ToolsEditor.js";
+import { InstructionsEditor } from "../editors/InstructionsEditor.js";
+import {
+  envWith,
+  NEW_VARIABLE,
+  VariableActs,
+  variableDraftOf,
+  VariableForm,
+  VariableListTrouble,
+  type VariableDraft,
+} from "../editors/VariablesEditor.js";
+import { HookRuleForm, HooksList } from "../editors/HooksEditor.js";
+import {
+  groupOf,
+  locateRule,
+  NEW_RULE,
+  storedRules,
+  withRule,
+  type RuleDraft,
+} from "../editors/hook-model.js";
+import type { HookGroup } from "@stigmer/apis/ai/stigmer/agentic/plugin/v1/hooks_pb";
+import { Computer } from "@stigmer/apis/ai/stigmer/agentic/session/v1/enum_pb";
 import { agentHarnessOf } from "../run-defaults.js";
 import {
   ANATOMY_GROUPS,
@@ -80,7 +105,6 @@ import {
   countedReferences,
   isFromOtherOrg,
   referenceLabel,
-  referenceRows,
   withoutReference,
 } from "./references.js";
 import type { AgentParts } from "./useAgentParts.js";
@@ -106,15 +130,26 @@ export interface AgentAnatomyProps {
   readonly isSaving: boolean;
   readonly saveField: SaveAgentField;
   readonly saveRunDefaults: (save: AgentRunDefaultsSave) => Promise<boolean>;
+  /** Saves several fields as one edit; a failure is attributed to `field`. */
+  readonly saveFields: (
+    field: keyof AgentInput,
+    patch: Partial<AgentInput>,
+  ) => Promise<boolean>;
   /** The page's last failed save, attributed to its field: shown under that part only. */
   readonly saveError: {
     readonly field: string;
+    /** Stale (changed since the page read it), a conflict, or another refusal. */
+    readonly kind: SaveRefusal;
     readonly message: string;
   } | null;
   readonly clearSaveError: () => void;
   readonly onSkillClick?: (ref: { org: string; slug: string }) => void;
   readonly onPluginClick?: (ref: { org: string; slug: string }) => void;
   readonly onAgentClick?: (ref: { org: string; slug: string }) => void;
+  /** Where the host's Marketplace is, for the Plugins editor; no Marketplace without it. */
+  readonly marketplaceHref?: string;
+  /** Draws the editors' links (the Marketplace); a plain `<a>` when omitted. */
+  readonly renderLink?: RenderLink;
   /** The journey's strip, drawn above the groups for the owner of an agent the journey made. */
   readonly strip?: ReactNode;
   /** For the owner of a journey agent: the change made on this visit, and its setter. */
@@ -300,6 +335,10 @@ export function AgentAnatomy(props: AgentAnatomyProps) {
                     );
                   }}
                   onClose={done}
+                  onOpen={(target) => {
+                    props.clearSaveError();
+                    setAdding(target);
+                  }}
                 />
               );
             })}
@@ -374,9 +413,11 @@ const ADDABLE: ReadonlySet<EmptiablePart> = new Set([
   "plugins",
   "servers",
   "subagents",
+  "tools",
   "environment",
   "run",
   "vars",
+  "hooks",
 ]);
 
 interface PartProps extends AgentAnatomyProps {
@@ -389,6 +430,8 @@ interface PartProps extends AgentAnatomyProps {
   readonly startOpen: boolean;
   readonly onAdd: () => void;
   readonly onClose: () => void;
+  /** Opens another part's editor (Tools' Add a rule opens Hooks'). */
+  readonly onOpen: (part: EmptiablePart) => void;
 }
 
 /**
@@ -413,10 +456,7 @@ function EmptyPart({
   );
   const serversRefused =
     part === "servers" && !admin.isLoading && !admin.allowed;
-  const canAdd =
-    ADDABLE.has(part) &&
-    !(part === "environment" && !computer) &&
-    (part !== "servers" || admin.allowed);
+  const canAdd = ADDABLE.has(part) && (part !== "servers" || admin.allowed);
   return (
     <Section
       title={PART_LABELS[part]}
@@ -479,12 +519,7 @@ function Part(props: PartProps) {
     case "vars":
       return <VariablesPart {...props} />;
     case "hooks":
-      return (
-        <AgentHooksSection
-          hooks={agent.spec?.hooks ?? []}
-          pluginHooks={props.pluginHooks}
-        />
-      );
+      return <HooksPart {...props} />;
     case "servers":
       return (
         <AgentMcpServersSection
@@ -542,6 +577,13 @@ function Part(props: PartProps) {
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "environmentRef")}
+          trouble={
+            troubleFor(props, "environmentRef") ?? troubleFor(props, "computer")
+          }
+          agentName={agent.metadata?.name ?? ""}
+          onGiveComputer={() =>
+            void props.saveField("computer", Computer.REQUIRED)
+          }
           onSave={(environmentRef) =>
             props.saveField("environmentRef", environmentRef)
           }
@@ -557,6 +599,7 @@ function Part(props: PartProps) {
           editable={editable}
           isSaving={props.isSaving}
           error={errorFor(props, "runConfig")}
+          trouble={troubleFor(props, "runConfig")}
           onSave={props.saveRunDefaults}
           onEditStart={props.clearSaveError}
           startOpen={props.startOpen}
@@ -572,6 +615,17 @@ function errorFor(
   field: keyof AgentInput,
 ): string | undefined {
   return props.saveError?.field === field ? props.saveError.message : undefined;
+}
+
+/** The page's last failed save, with its kind, when it was this field's. */
+function troubleFor(
+  props: AgentAnatomyProps,
+  field: keyof AgentInput,
+): SaveTrouble | null {
+  const error = props.saveError;
+  return error?.field === field
+    ? { kind: error.kind, message: error.message }
+    : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -627,13 +681,19 @@ function InstructionsPart(props: PartProps) {
   // version is named by number only once the count has grown past it, so
   // the hint never names the version before it while the count re-reads.
   const [countBefore, setCountBefore] = useState<number | undefined>(undefined);
+  // The note the last save on this visit carried, said beside "Saved as".
+  const [savedNote, setSavedNote] = useState("");
 
   const save = useCallback(
-    async (value: string) => {
+    async (value: string, note: string) => {
       const before = journey?.versionCount;
-      const ok = await props.saveField("instructions", value || undefined);
+      const ok = await props.saveFields("instructions", {
+        instructions: value || undefined,
+        ...(note !== "" && { versionMessage: note }),
+      });
       if (ok) {
         setCountBefore(before);
+        setSavedNote(note);
         journey?.onChange("instructions");
       }
       return ok;
@@ -641,6 +701,8 @@ function InstructionsPart(props: PartProps) {
     [props, journey],
   );
 
+  const updatedBy = agent.status?.audit?.specAudit?.updatedBy;
+  const savedBy = updatedBy?.displayName || updatedBy?.email || "";
   const count = journey?.versionCount;
   const versionWords =
     count !== undefined && countBefore !== undefined && count > countBefore
@@ -678,22 +740,23 @@ function InstructionsPart(props: PartProps) {
             {versionWords}
           </span>{" "}
           <span className="stg:text-muted-foreground">
-            Every save is kept under Versions.
+            {savedNote !== ""
+              ? savedNote
+              : "Every save is kept under Versions."}
           </span>
         </p>
       )}
-      {editing ? (
-        <InlineEditTextarea
-          value={text}
-          onSave={save}
-          isSaving={props.isSaving}
-          error={errorFor(props, "instructions")}
-          placeholder="Add instructions for the agent"
-          minRows={8}
-          startOpen
-          onClose={() => setEditing(false)}
-        />
-      ) : text === "" ? (
+      <InstructionsEditor
+        open={editing}
+        agentName={agent.metadata?.name ?? ""}
+        stored={text}
+        savedBy={savedBy}
+        busy={props.isSaving}
+        trouble={troubleFor(props, "instructions")}
+        onSave={save}
+        onClose={() => setEditing(false)}
+      />
+      {text === "" ? (
         <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
           No instructions yet.
         </p>
@@ -790,23 +853,17 @@ function SkillsPart(props: PartProps) {
       onEdit={editable && !editing ? () => editingChange(true) : undefined}
     >
       {editing ? (
-        <InlineEditResourceList
-          value={referenceRows(
-            ApiResourceKind.skill,
-            refs,
-            agentOrg,
-            slugForOrg,
+        <SkillsEditor
+          org={agentOrg}
+          agentName={agent.metadata?.name ?? ""}
+          refs={refs}
+          save={(next) => props.saveField("skillRefs", next)}
+          busy={props.isSaving}
+          trouble={troubleFor(props, "skillRefs")}
+          onDone={() => editingChange(false)}
+          pluginsBringSkills={readPlugins(agent, parts).some(
+            ({ plugin }) => (plugin.status?.skills.length ?? 0) > 0,
           )}
-          onSave={(rows: ResourceRefRow[]) =>
-            props.saveField("skillRefs", rows.map(keptReference))
-          }
-          isSaving={props.isSaving}
-          error={errorFor(props, "skillRefs")}
-          editing
-          onEditingChange={editingChange}
-          itemIcon={<Zap className="stg:size-4" />}
-          resourceLabel="skill"
-          defaultOrg={agentOrg}
         />
       ) : (
         <>
@@ -1054,23 +1111,16 @@ function PluginsPart(props: PartProps) {
       onEdit={editable && !editing ? () => editingChange(true) : undefined}
     >
       {editing ? (
-        <InlineEditResourceList
-          value={referenceRows(
-            ApiResourceKind.plugin,
-            refs,
-            agentOrg,
-            slugForOrg,
-          )}
-          onSave={(rows: ResourceRefRow[]) =>
-            props.saveField("plugins", rows.map(keptReference))
-          }
-          isSaving={props.isSaving}
-          error={errorFor(props, "plugins")}
-          editing
-          onEditingChange={editingChange}
-          itemIcon={<PluginIcon className="stg:size-4" />}
-          resourceLabel="plugin"
-          defaultOrg={agentOrg}
+        <PluginsEditor
+          org={agentOrg}
+          agentName={agent.metadata?.name ?? ""}
+          refs={refs}
+          save={(next) => props.saveField("plugins", next)}
+          busy={props.isSaving}
+          trouble={troubleFor(props, "plugins")}
+          onDone={() => editingChange(false)}
+          marketplaceHref={props.marketplaceHref}
+          renderLink={props.renderLink}
         />
       ) : (
         <>
@@ -1194,35 +1244,200 @@ function ToolPill({ entry }: { readonly entry: string }) {
   );
 }
 
-function ToolsPart({ agent }: PartProps) {
+function ToolsPart(props: PartProps) {
+  const { agent, editable } = props;
   const only = agent.spec?.tools ?? [];
   const never = agent.spec?.disallowedTools ?? [];
+  const [editing, setEditing] = useState(props.startOpen);
+  const editingChange = (next: boolean) => {
+    if (next) props.clearSaveError();
+    else props.onClose();
+    setEditing(next);
+  };
   return (
-    <Section title="Tools">
-      {only.length > 0 ? (
-        <Pills label="Only these">
-          {only.map((entry) => (
-            <ToolPill key={entry} entry={entry} />
-          ))}
-        </Pills>
+    <Section
+      title="Tools"
+      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+    >
+      {editing ? (
+        <ToolsEditor
+          agent={agent}
+          parts={props.parts}
+          busy={props.isSaving}
+          trouble={troubleFor(props, "tools")}
+          onSave={async ({ tools, disallowedTools }) => {
+            const ok = await props.saveFields("tools", {
+              tools: [...tools],
+              disallowedTools: [...disallowedTools],
+            });
+            if (ok) editingChange(false);
+            return ok;
+          }}
+          onCancel={() => editingChange(false)}
+          onAddRule={() => {
+            editingChange(false);
+            props.onOpen("hooks");
+          }}
+        />
       ) : (
-        <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
-          Every other tool it has is allowed.
-        </p>
-      )}
-      {never.length > 0 && (
-        <Pills label="Never these">
-          {never.map((entry) => (
-            <ToolPill key={entry} entry={entry} />
-          ))}
-        </Pills>
-      )}
-      {only.length > 0 && (
-        <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-          A new tool stays off until someone turns it on.
-        </p>
+        <>
+          {only.length > 0 ? (
+            <Pills label="Only these">
+              {only.map((entry) => (
+                <ToolPill key={entry} entry={entry} />
+              ))}
+            </Pills>
+          ) : (
+            <p className="stg:m-0 stg:text-sm stg:text-muted-foreground">
+              Every other tool it has is allowed.
+            </p>
+          )}
+          {never.length > 0 && (
+            <Pills label="Never these">
+              {never.map((entry) => (
+                <ToolPill key={entry} entry={entry} />
+              ))}
+            </Pills>
+          )}
+          {only.length > 0 && (
+            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+              A new tool stays off until someone turns it on.
+            </p>
+          )}
+        </>
       )}
     </Section>
+  );
+}
+
+/** What the Hooks editor shows: the list behind the pencil, or the rule form. */
+type HooksOpen =
+  | { readonly kind: "list" }
+  | {
+      readonly kind: "form";
+      /** The rule opened, where it was and what it held; `null` for a new one. */
+      readonly at: {
+        readonly source: number;
+        readonly group: number;
+        readonly stored: HookGroup;
+      } | null;
+      readonly initial: RuleDraft;
+    };
+
+function HooksPart(props: PartProps) {
+  const { agent, editable, parts } = props;
+  const hooks = agent.spec?.hooks ?? [];
+  const org = agent.metadata?.org ?? "";
+  const computer = agentHasComputer(agent.spec);
+  const newRule: HooksOpen = { kind: "form", at: null, initial: NEW_RULE };
+  const [open, setOpen] = useState<HooksOpen | null>(
+    props.startOpen ? newRule : null,
+  );
+  // Tools' Add a rule opens the form on a part that already has rules.
+  useEffect(() => {
+    if (props.startOpen) setOpen({ kind: "form", at: null, initial: NEW_RULE });
+  }, [props.startOpen]);
+  const hasRules =
+    storedRules(hooks).length > 0 || props.pluginHooks.length > 0;
+  // The rule the form opened no longer holds what it did: someone else
+  // changed or removed it, so it is not saved anywhere.
+  const [lost, setLost] = useState(false);
+  const close = () => {
+    setLost(false);
+    setOpen(null);
+    props.onClose();
+  };
+  const back = () => {
+    setLost(false);
+    if (hasRules) setOpen({ kind: "list" });
+    else close();
+  };
+  const save = (next: ReturnType<typeof withRule>) =>
+    props.saveField("hooks", next.length > 0 ? next : undefined);
+  const servers = serverSources(agent, parts);
+  const fromPlugins = readPlugins(agent, parts)
+    .filter(({ plugin }) => hookCount(plugin) > 0)
+    .map(({ name, plugin }) => ({
+      plugin: name,
+      slug: plugin.metadata?.slug ?? name,
+      org: plugin.metadata?.org ?? org,
+    }));
+  const trouble = troubleFor(props, "hooks") ?? troubleFor(props, "computer");
+
+  const editor =
+    open === null ? undefined : open.kind === "list" ? (
+      <HooksList
+        hooks={hooks}
+        pluginHooks={fromPlugins}
+        onEdit={(rule) =>
+          rule.draft &&
+          setOpen({
+            kind: "form",
+            at: {
+              source: rule.source,
+              group: rule.group,
+              stored: rule.stored,
+            },
+            initial: rule.draft,
+          })
+        }
+        onRemove={(rule) =>
+          void save(
+            withRule(hooks, { source: rule.source, group: rule.group }, null),
+          )
+        }
+        onAdd={() => setOpen(newRule)}
+        onDone={close}
+        onPluginClick={props.onPluginClick}
+        busy={props.isSaving}
+        trouble={trouble}
+      />
+    ) : (
+      <HookRuleForm
+        key={open.at === null ? "new" : `${open.at.source}:${open.at.group}`}
+        initial={open.initial}
+        submitLabel={open.at === null ? "Add rule" : "Save rule"}
+        onSubmit={async (draft) => {
+          // Saved where the rule is now: a save that met someone else's
+          // has read the hooks again, and the rules may have moved.
+          const at =
+            open.at === null
+              ? null
+              : locateRule(hooks, open.at.stored, open.at);
+          if (open.at !== null && at === null) {
+            setLost(true);
+            return;
+          }
+          setLost(false);
+          if (await save(withRule(hooks, at, groupOf(draft))))
+            setOpen({ kind: "list" });
+        }}
+        onCancel={back}
+        org={org}
+        servers={servers}
+        computer={computer}
+        onGiveComputer={() =>
+          void props.saveField("computer", Computer.REQUIRED)
+        }
+        busy={props.isSaving}
+        trouble={lost ? { kind: "stale", message: "" } : trouble}
+      />
+    );
+
+  return (
+    <AgentHooksSection
+      hooks={hooks}
+      pluginHooks={props.pluginHooks}
+      onEdit={
+        editable
+          ? () => {
+              props.clearSaveError();
+              setOpen({ kind: "list" });
+            }
+          : undefined
+      }
+      editor={editor}
+    />
   );
 }
 
@@ -1232,108 +1447,118 @@ function ToolsPart({ agent }: PartProps) {
 
 function VariablesPart(props: PartProps) {
   const { agent, editable, variables } = props;
-  const [editing, setEditing] = useState(props.startOpen);
-  const editingChange = (next: boolean) => {
-    if (next) props.clearSaveError();
-    else props.onClose();
-    setEditing(next);
+  const env = agent.spec?.env ?? {};
+  const own = Object.keys(env);
+  const adding = { was: null, initial: NEW_VARIABLE };
+  const [open, setOpen] = useState<{
+    readonly was: string | null;
+    readonly initial: VariableDraft;
+  } | null>(props.startOpen ? adding : null);
+  const close = () => {
+    setOpen(null);
+    props.onClose();
   };
-  const rows: KeyValueRow[] = useMemo(
-    () =>
-      Object.entries(agent.spec?.env ?? {})
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, declaration]) => ({
-          key,
-          value: "",
-          isSecret: declaration.isSecret,
-          description: declaration.description,
-          optional: declaration.optional,
-        })),
-    [agent.spec?.env],
-  );
-  const save = useCallback(
-    async (next: KeyValueRow[]) => {
-      const env: Record<
-        string,
-        { isSecret?: boolean; description?: string; optional?: boolean }
-      > = {};
-      for (const row of next) {
-        if (row.key.trim())
-          env[row.key.trim()] = {
-            isSecret: row.isSecret || undefined,
-            description: row.description || undefined,
-            optional: row.optional || undefined,
-          };
-      }
-      return props.saveField(
-        "env",
-        Object.keys(env).length > 0 ? env : undefined,
-      );
-    },
-    [props],
-  );
+  // A refusal shows once, beside the act it answers: a Remove's above the
+  // form, the form's own save in its foot.
+  const [removing, setRemoving] = useState(false);
+  const save = (was: string | null, draft: VariableDraft | null) => {
+    setRemoving(draft === null);
+    return props.saveField("env", envWith(env, was, draft));
+  };
   const secrets = variables.some((variable) => variable.declaration.isSecret);
+  const trouble = troubleFor(props, "env");
 
   return (
     <Section
       title="Variables"
       count={variables.length}
-      onEdit={editable && !editing ? () => editingChange(true) : undefined}
+      onEdit={
+        editable && open === null
+          ? () => {
+              props.clearSaveError();
+              setOpen(adding);
+            }
+          : undefined
+      }
     >
-      {editing ? (
-        <InlineEditKeyValue
-          value={rows}
-          onSave={save}
-          isSaving={props.isSaving}
-          error={errorFor(props, "env")}
-          editing
-          onEditingChange={editingChange}
-          showSecretToggle
-          showOptionalToggle
-          showDescription
-          keyLabel="Variable name"
-        />
-      ) : (
-        <>
-          <ul
-            className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")}
-            aria-label="Variables"
-          >
-            {variables.map(({ key, declaration, from }) => (
-              <li
-                key={key}
-                className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
-              >
-                <div className="stg:flex stg:items-start stg:gap-2">
-                  <VariableIcon secret={declaration.isSecret} />
-                  <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
-                    <code className="stg:break-all stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">
-                      {key}
-                    </code>
-                    <span className="stg:text-xs stg:text-muted-foreground">
-                      {declaration.isSecret
-                        ? "Secret, from a vault"
-                        : `Setting${declaration.value !== "" ? ` · ${declaration.value}` : ""}`}
-                      {declaration.optional ? " · optional" : ""}
-                      {from !== undefined ? ` · from ${from}` : ""}
-                    </span>
-                  </div>
+      {variables.length > 0 && (
+        <ul
+          className={cn(UNSTYLED_LIST, "stg:flex stg:flex-col")}
+          aria-label="Variables"
+        >
+          {variables.map(({ key, declaration, from }) => (
+            <li
+              key={key}
+              className="stg:grid stg:grid-cols-1 stg:gap-x-4 stg:gap-y-1 stg:border-t stg:border-border stg:py-2 stg:first:border-t-0 stg:first:pt-0 stg:sm:grid-cols-[minmax(0,13.75rem)_minmax(0,1fr)]"
+            >
+              <div className="stg:flex stg:items-start stg:gap-2">
+                <VariableIcon secret={declaration.isSecret} />
+                <div className="stg:flex stg:min-w-0 stg:flex-col stg:gap-0.5">
+                  <code className="stg:break-all stg:font-mono stg:text-sm stg:font-medium stg:text-foreground">
+                    {key}
+                  </code>
+                  <span className="stg:text-xs stg:text-muted-foreground">
+                    {declaration.isSecret
+                      ? "Secret, from a vault"
+                      : `Setting${declaration.value !== "" ? ` · ${declaration.value}` : ""}`}
+                    {declaration.optional ? " · optional" : ""}
+                    {from !== undefined ? ` · from ${from}` : ""}
+                  </span>
                 </div>
-                {declaration.description !== "" && (
+              </div>
+              <div className="stg:flex stg:items-start stg:justify-between stg:gap-3">
+                {declaration.description !== "" ? (
                   <span className="stg:text-sm stg:text-muted-foreground">
                     {declaration.description}
                   </span>
+                ) : (
+                  <span />
                 )}
-              </li>
-            ))}
-          </ul>
-          {secrets && (
-            <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
-              Whether each secret is in your vault is checked when a run starts;
-              this page shows what it asks for.
-            </p>
-          )}
+                {open !== null && from === undefined && (
+                  <VariableActs
+                    name={key}
+                    busy={props.isSaving}
+                    onEdit={() =>
+                      setOpen({
+                        was: key,
+                        initial: variableDraftOf(key, declaration),
+                      })
+                    }
+                    onRemove={() => void save(key, null)}
+                  />
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open !== null ? (
+        <>
+          {removing && trouble && <VariableListTrouble trouble={trouble} />}
+          <VariableForm
+            key={open.was ?? "new"}
+            org={agent.metadata?.org ?? ""}
+            initial={open.initial}
+            editing={open.was}
+            taken={own.filter((name) => name !== open.was)}
+            others={own.length}
+            busy={props.isSaving}
+            trouble={removing ? null : trouble}
+            onSave={async (draft) => {
+              const ok = await save(open.was, draft);
+              if (ok) close();
+              return ok;
+            }}
+            onCancel={close}
+          />
         </>
+      ) : (
+        secrets && (
+          <p className="stg:m-0 stg:text-xs stg:text-muted-foreground">
+            Whether each secret is in your vault is checked when a run starts;
+            this page shows what it asks for.
+          </p>
+        )
       )}
     </Section>
   );

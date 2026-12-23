@@ -6,12 +6,13 @@
  * a version (the server pins its latest), an update sends only that one
  * reference without its version and every other reference with its pin, and
  * a removal keeps the others' pins. Dropping a pin on any of these saves would
- * silently move a subagent to whatever its latest version is. The picker
- * never offers the agent itself or an agent already listed, both of which the
- * server refuses. The search hook is stubbed; each listed agent is read by
- * its slug from the stubbed client.
- * Closing the picker with Cancel saves nothing, and a section given no save
- * handler adds nothing when an agent is picked.
+ * silently move a subagent to whatever its latest version is. The editor's
+ * list never offers the agent itself, which the server refuses, and marks an
+ * agent already listed "On this agent", with Remove; another organization's
+ * agent, which the list doesn't hold, leads it, named as the page names it,
+ * On this agent with Remove. The search hook is
+ * stubbed; each listed agent is read by its slug from the stubbed client.
+ * Done closes the list, and a section given no save handler offers no editor.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
@@ -38,14 +39,22 @@ vi.mock("@stigmer/react-core", async (importOriginal) => ({
   useAgentSearch: () => ({
     results: SEARCH_RESULTS,
     isLoading: false,
+    isRefetching: false,
     error: null,
     query: "",
     setQuery: () => {},
+    refetch: () => {},
   }),
 }));
 
 import { AgentDetailView } from "../AgentDetailView";
 import { AgentSubagentsSection } from "../AgentSubagentsSection";
+
+/** The organization's skills, as the Skills editor's list reads them. */
+const ORG_SKILLS = [
+  samples.skill({ name: "triage-guide", org: ACME_ID, id: "skl_1" }),
+  samples.skill({ name: "style-guide", org: ACME_ID, id: "skl_2" }),
+];
 
 const PIN_NOTES = "a".repeat(64);
 const HEAD_NOTES = "b".repeat(64);
@@ -78,7 +87,7 @@ function parentWith(spec: MessageInitShape<typeof AgentSpecSchema>): Agent {
 function renderView(
   parent: Agent,
   others: readonly Agent[],
-  props: { editable?: boolean; defaultTab?: string } = {},
+  props: { editable?: boolean; defaultTab?: string; mayCreateSkill?: boolean } = {},
 ) {
   const update = vi.fn(async (resource: Agent, paths: string[]) => {
     void resource;
@@ -105,8 +114,13 @@ function renderView(
       wrapper: orgWrapper(
         {
           agent: { getByReference, update },
+          skill: { list: vi.fn(async () => ({ entries: ORG_SKILLS, nextPageToken: "" })) },
           platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
-          grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
+          grant: {
+            checkMyPermission: vi.fn(async (input: { relation: string }) => ({
+              isAuthorized: input.relation === "can_edit" || (props.mayCreateSkill === true && input.relation === "can_create_skill"),
+            })),
+          },
         },
         undefined,
         true,
@@ -166,7 +180,7 @@ describe("AgentDetailView subagents", () => {
     expect(sentUpdate<Agent>(update).paths).toEqual(["spec.subagents"]);
   });
 
-  it("adds a picked agent without a version, keeps the listed pins, and never offers itself or a listed agent", async () => {
+  it("adds a picked agent without a version, keeps the listed pins, and never offers itself", async () => {
     const { update } = renderView(
       parentWith({ subagents: [{ org: ACME_ID, slug: "release-notes", version: PIN_NOTES }] }),
       [listed("release-notes", PIN_NOTES), listed("triager", "e".repeat(64))],
@@ -174,17 +188,17 @@ describe("AgentDetailView subagents", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add subagent" }));
 
-    const picker = screen.getByRole("listbox", { name: "Agents" });
-    expect(within(picker).queryByRole("option", { name: /PR Bot/ })).toBeNull();
-    expect(within(picker).queryByRole("option", { name: /Release Notes/ })).toBeNull();
-    fireEvent.click(within(picker).getByRole("option", { name: /Triager/ }));
+    const list = screen.getByRole("list", { name: "Your organization's agents" });
+    expect(within(list).queryByText("PR Bot")).toBeNull();
+    expect(within(list).getByRole("button", { name: "Remove Release Notes" })).toBeTruthy();
+    expect(screen.getByText("It hands a task to one of these and reads the answer back. Up to 20.")).toBeTruthy();
+    fireEvent.click(within(list).getByRole("button", { name: "Add Triager" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.subagents)).toEqual([
       { org: ACME_ID, slug: "release-notes", version: PIN_NOTES },
-      { org: ACME_ID, slug: "triager" },
+      { org: ACME_ID, slug: "", id: "agt_triage" },
     ]);
   });
 
@@ -201,11 +215,35 @@ describe("AgentDetailView subagents", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove release-notes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Release Notes" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.subagents)).toEqual([
       { org: ACME_ID, slug: "changelog", version: PIN_CHANGELOG },
+    ]);
+  });
+
+  it("leads the list with another organization's subagent, which it can remove", async () => {
+    const { update } = renderView(
+      parentWith({
+        subagents: [
+          { org: GLOBEX_ID, slug: "changelog", version: PIN_CHANGELOG },
+          { org: ACME_ID, slug: "release-notes", version: PIN_NOTES },
+        ],
+      }),
+      [listed("changelog", PIN_CHANGELOG, GLOBEX_ID), listed("release-notes", PIN_NOTES)],
+      { editable: true },
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
+    const rows = within(screen.getByRole("list", { name: "Your organization's agents" })).getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("globex/changelog");
+    expect(within(rows[0]!).getByText("On this agent")).toBeTruthy();
+    fireEvent.click(within(rows[0]!).getByRole("button", { name: "Remove globex/changelog" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.subagents)).toEqual([
+      { org: ACME_ID, slug: "release-notes", version: PIN_NOTES },
     ]);
   });
 
@@ -217,7 +255,7 @@ describe("AgentDetailView subagents", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add style-guide" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentUpdate<Agent>(update).paths).toEqual(["spec.skill_refs"]);
@@ -253,7 +291,7 @@ describe("AgentDetailView subagents", () => {
     expect(onAgentClick).toHaveBeenCalledWith({ org: ACME_ID, slug: "release-notes" });
   });
 
-  it("closes the picker on Cancel and saves nothing", async () => {
+  it("closes the list with Done and saves nothing", async () => {
     const { update } = renderView(
       parentWith({ subagents: [{ org: ACME_ID, slug: "release-notes", version: PIN_NOTES }] }),
       [listed("release-notes", PIN_NOTES)],
@@ -261,39 +299,23 @@ describe("AgentDetailView subagents", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add subagent" }));
-    expect(screen.getByRole("listbox", { name: "Agents" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Your organization's agents" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-    expect(screen.queryByRole("listbox", { name: "Agents" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Add subagent" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Your organization's agents" })).toBeNull();
+    expect(await screen.findByRole("list", { name: "Subagents" })).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("closes the editor from the part's pencil", async () => {
-    renderView(parentWith({ subagents: [{ org: ACME_ID, slug: "release-notes", version: PIN_NOTES }] }), [listed("release-notes", PIN_NOTES)], { editable: true });
-
-    fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
-    expect(screen.getByRole("button", { name: "Add subagent" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Edit subagents" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Add subagent" })).toBeNull());
-  });
-
-  it("adds nothing when an agent is picked and the section has no save handler", async () => {
+  it("offers no editor when the section has no save handler", async () => {
     render(
       <AgentSubagentsSection refs={[]} reads={[]} agentOrg={ACME_ID} self={null} editable />,
       { wrapper: orgWrapper({}, undefined, true) },
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add subagent" }));
-    fireEvent.click(within(screen.getByRole("listbox", { name: "Agents" })).getByRole("option", { name: /Triager/ }));
-
-    // With nothing to save to, the pick changes nothing: the picker stays open
-    // and the list stays empty.
-    expect(screen.getByRole("listbox", { name: "Agents" })).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Subagents" })).toBeNull();
+    expect(await screen.findByText("No subagents. An agent hands work to the saved agents listed here.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit subagents" })).toBeNull();
   });
 });
 
@@ -311,7 +333,7 @@ describe("AgentDetailView sends stored references back by id (stigmer#2172)", ()
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit subagents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove release-notes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Release Notes" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.subagents)).toEqual([
@@ -327,10 +349,31 @@ describe("AgentDetailView sends stored references back by id (stigmer#2172)", ()
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit skills" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("button", { name: "Remove triage-guide" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add style-guide" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
-    expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.skillRefs)).toEqual([{ org: ACME_ID, slug: "", id: "skl_1" }]);
+    expect(sentRefs(sentUpdate<Agent>(update).resource.spec?.skillRefs)).toEqual([
+      { org: ACME_ID, slug: "", id: "skl_1" },
+      { org: ACME_ID, slug: "", id: "skl_2" },
+    ]);
+  });
+});
+
+describe("AgentDetailView skills upload", () => {
+  it("offers Upload a skill to whoever may make one, in a pop-up naming where it goes", async () => {
+    renderView(parentWith({}), [], { editable: true, mayCreateSkill: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Upload a skill" }));
+    const dialog = await screen.findByRole("dialog", { name: "Upload a skill" });
+    expect(within(dialog).getByText(/then is added to PR Bot\.$/)).toBeTruthy();
+  });
+
+  it("offers no Upload to whoever may not make a skill", async () => {
+    renderView(parentWith({}), [], { editable: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
+    expect(await screen.findByRole("button", { name: "Add style-guide" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Upload a skill" })).toBeNull();
   });
 });
 

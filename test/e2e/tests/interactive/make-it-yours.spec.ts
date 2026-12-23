@@ -125,13 +125,19 @@ test.describe("CON-08 after the first job, the console says what comes next and 
     const change = page.getByRole("group", { name: "Instructions" });
     await expect(change).toContainText("Change what it does.");
     await change.getByRole("button", { name: "Edit instructions" }).click();
-    const instructions = change.locator("textarea");
-    const before = await instructions.inputValue();
+    // The instructions open in a pop-up: change one line, review it, save it with a note.
+    const editor = page.getByRole("dialog");
+    const before = (await stigmerClient.agent.getByReference({ org: freshOrg.id, slug: SLUG })).spec?.instructions ?? "";
     expect(before).toContain("more than 10% over");
-    await instructions.fill(before.replace("more than 10% over", "more than 5% over"));
-    await change.getByRole("button", { name: "Save" }).click();
+    await editor.getByRole("textbox", { name: "Instructions draft" }).fill(before.replace("more than 10% over", "more than 5% over"));
+    await editor.getByRole("button", { name: "Review change" }).click();
+    await expect(editor.getByText("1 line added, 1 line removed.", { exact: false })).toBeVisible();
+    await editor.getByLabel("What did you change?").fill("Flags at 5%.");
+    await editor.getByRole("button", { name: "Save as a new version" }).click();
+    await expect(editor).toBeHidden({ timeout: 15_000 });
     await expect(strip.getByRole("status")).toHaveText("Your change is saved as a new version.", { timeout: 15_000 });
     await expect(change.getByText("Saved as version 2.")).toBeVisible({ timeout: 15_000 });
+    await expect(change.getByText("Flags at 5%.")).toBeVisible();
     await expect(page.getByRole("tab", { name: /Versions/ })).toContainText("2", { timeout: 15_000 });
     const agent = await stigmerClient.agent.getByReference({ org: freshOrg.id, slug: SLUG });
     expect(agent.spec?.instructions).toContain("more than 5% over");

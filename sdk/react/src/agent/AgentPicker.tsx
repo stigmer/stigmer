@@ -18,6 +18,7 @@ import { ScrollFade } from "../internal/ScrollFade.js";
 import { OrgSlugText } from "../organization/OrgSlugText.js";
 import { useOrgIdForRef } from "../organization/useOrgRefs.js";
 import { TextInput } from "../internal/form/index.js";
+import { serverSentence } from "../internal/server-words.js";
 
 /** Props for {@link AgentPicker}. */
 export interface AgentPickerProps {
@@ -218,7 +219,7 @@ export function AgentPicker({
         autoFocus
       />
 
-      {error && <p className="stg:text-xs stg:text-destructive">{error.message}</p>}
+      {error && <p className="stg:text-xs stg:text-destructive" role="alert">{`Couldn't read your organization's agents. ${serverSentence(error)}`}</p>}
 
       {/* Scrollable results list */}
       <div className="stg:relative">

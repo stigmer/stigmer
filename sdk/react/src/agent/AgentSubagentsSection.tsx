@@ -10,30 +10,29 @@
 // that sends the whole list back: the other references keep their versions,
 // so their pins hold; the updated one goes without a version, which the
 // server pins to the listed agent's latest; an added one goes without a
-// version too. The picker never offers the agent itself or an agent the list
-// already holds, both of which the server refuses. Pinned by
+// version too. The editor is the organization's agents, each with Add or
+// "On this agent" and Remove, every pick saved at once; it never offers the
+// agent itself, which the server refuses. Pinned by
 // `__tests__/AgentDetailView.subagents.test.tsx`.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { cn } from "@stigmer/design-tokens";
 import type { ApiResourceReference } from "@stigmer/apis/ai/stigmer/commons/apiresource/io_pb";
 import { isDeletedReference, type ResourceRef } from "@stigmer/client";
 import { Tag } from "../internal/surface/Tag.js";
 import { Section } from "../resource-detail/Section.js";
 import { useOrgSlugForId } from "../organization/useOrgRefs.js";
-import { AgentPicker } from "./AgentPicker.js";
+import { SubagentsEditor } from "./editors/PartEditors.js";
+import type { SaveTrouble } from "./editors/EditorFoot.js";
 import type { Agent } from "@stigmer/apis/ai/stigmer/agentic/agent/v1/api_pb";
 import type { ApiResourceVisibility } from "@stigmer/apis/ai/stigmer/commons/apiresource/enum_pb";
 import type { PartRead } from "./overview/useAgentParts.js";
 import { PartStandingRow, readOf, standingOf } from "./overview/part-rows.js";
 import { keptReference } from "../internal/kept-reference.js";
 import { Button } from "../button/Button.js";
-import { IconButton } from "../button/IconButton.js";
-import { PlusGlyph } from "../internal/thread-card/glyphs.js";
 import { countedReferences } from "./overview/references.js";
 
-/** The most agents one agent may list; the server refuses more. */
-export const MAX_SUBAGENTS = 20;
+export { MAX_SUBAGENTS } from "./subagent-limit.js";
 
 /** Characters of a version hash a row shows, as the Versions tab does. */
 const SHORT_HASH = 8;
@@ -52,6 +51,10 @@ export interface AgentSubagentsSectionProps {
   readonly isSaving?: boolean;
   /** The last failed save's message, when it was this list's. */
   readonly error?: string;
+  /** The last failed save, with its kind, for the editor's list. */
+  readonly trouble?: SaveTrouble | null;
+  /** The agent's name, for the editor. */
+  readonly agentName?: string;
   /** Saves the whole list. Resolves to whether the save succeeded. */
   readonly onSave?: (refs: ResourceRef[]) => Promise<boolean>;
   /** Called when the list is opened for editing, to discard a stale error. */
@@ -84,6 +87,8 @@ export function AgentSubagentsSection({
   editable,
   isSaving,
   error,
+  trouble,
+  agentName = "",
   onSave,
   onEditStart,
   onAgentClick,
@@ -93,31 +98,12 @@ export function AgentSubagentsSection({
   onClose,
 }: AgentSubagentsSectionProps) {
   const [isEditing, setIsEditing] = useState(startOpen);
-  const [isPicking, setIsPicking] = useState(startOpen);
 
   const toggleEditing = useCallback(() => {
     if (isEditing) onClose?.();
     else onEditStart?.();
     setIsEditing(!isEditing);
-    setIsPicking(false);
   }, [isEditing, onEditStart, onClose]);
-
-  const exclude = useMemo<ResourceRef[]>(
-    () => [
-      ...(self ? [{ org: self.org, slug: self.slug }] : []),
-      ...refs.map((r) => ({ org: r.org || agentOrg, slug: r.slug })),
-    ],
-    [self, refs, agentOrg],
-  );
-
-  const handleAdd = useCallback(
-    async (picked: ResourceRef | null) => {
-      if (!picked || !onSave) return;
-      const ok = await onSave([...refs.map(keptRef), { org: picked.org, slug: picked.slug }]);
-      if (ok) setIsPicking(false);
-    },
-    [refs, onSave],
-  );
 
   const handleRemove = useCallback(
     async (index: number) => {
@@ -137,10 +123,22 @@ export function AgentSubagentsSection({
     [refs, onSave],
   );
 
-  const canAdd = refs.length < MAX_SUBAGENTS;
-
   return (
-    <Section title="Subagents" count={countedReferences(refs)} onEdit={editable ? toggleEditing : undefined} flush>
+    <Section title="Subagents" count={countedReferences(refs)} onEdit={editable && onSave && !isEditing ? toggleEditing : undefined} flush>
+      {editable && isEditing && onSave ? (
+        <div className="stg:px-3 stg:py-3">
+          <SubagentsEditor
+            org={agentOrg}
+            agentName={agentName}
+            refs={refs}
+            save={onSave}
+            busy={!!isSaving}
+            trouble={trouble}
+            onDone={toggleEditing}
+            self={self ?? { org: "", slug: "" }}
+          />
+        </div>
+      ) : (
       <div className="stg:flex stg:flex-col">
         {refs.length > 0 ? (
           <ul className="stg:m-0 stg:flex stg:list-none stg:flex-col stg:gap-2 stg:p-0" aria-label="Subagents">
@@ -153,7 +151,6 @@ export function AgentSubagentsSection({
                 editor={!!editable}
                 agentOrg={agentOrg}
                 canUpdate={!!editable && !!onSave}
-                canRemove={!!editable && isEditing}
                 isSaving={isSaving}
                 onUpdate={() => handleUpdate(index)}
                 onRemove={() => handleRemove(index)}
@@ -167,47 +164,13 @@ export function AgentSubagentsSection({
           </p>
         )}
 
-        {editable && isEditing && (
-          <div className="stg:border-t stg:border-border stg:px-3 stg:py-2">
-            {!canAdd ? (
-              <p className="stg:text-xs stg:text-muted-foreground">
-                An agent lists at most {MAX_SUBAGENTS} subagents.
-              </p>
-            ) : isPicking ? (
-              <div className="stg:flex stg:flex-col stg:gap-2">
-                <AgentPicker
-                  org={agentOrg}
-                  value={null}
-                  onChange={(picked) => void handleAdd(picked)}
-                  exclude={exclude}
-                  disabled={isSaving}
-                />
-                <div>
-                  <Button variant="outline" size="xs" onClick={() => setIsPicking(false)}>
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => setIsPicking(true)}
-                icon={<PlusGlyph size={12} />}
-                className="stg:border-dashed"
-              >
-                Add subagent
-              </Button>
-            )}
-          </div>
-        )}
-
         {error && (
           <p className="stg:border-t stg:border-border stg:px-3 stg:py-2 stg:text-xs stg:text-destructive" role="alert">
             {error}
           </p>
         )}
       </div>
+      )}
     </Section>
   );
 }
@@ -223,7 +186,6 @@ function SubagentRow({
   editor,
   agentOrg,
   canUpdate,
-  canRemove,
   isSaving,
   onUpdate,
   onRemove,
@@ -235,7 +197,6 @@ function SubagentRow({
   readonly editor: boolean;
   readonly agentOrg: string;
   readonly canUpdate: boolean;
-  readonly canRemove: boolean;
   readonly isSaving?: boolean;
   readonly onUpdate: () => void;
   readonly onRemove: () => void;
@@ -319,16 +280,6 @@ function SubagentRow({
               )}
             </>
           )}
-          {canRemove && (
-            <IconButton
-              label={`Remove ${label}`}
-              size="xs"
-              onClick={onRemove}
-              disabled={isSaving}
-              icon={<XIcon className="stg:size-3.5" />}
-              className="stg:hover:bg-destructive-subtle stg:hover:text-destructive"
-            />
-          )}
         </span>
       </div>
       {agent?.spec?.description && (
@@ -357,14 +308,6 @@ function AgentIcon({ className = "stg:size-4" }: { readonly className?: string }
       <rect x="3" y="5" width="10" height="8" rx="1.5" />
       <path d="M6 9h.01M10 9h.01" strokeWidth="2" />
       <path d="M8 2v3" />
-    </svg>
-  );
-}
-
-function XIcon({ className }: { readonly className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m4 4 8 8M12 4l-8 8" />
     </svg>
   );
 }

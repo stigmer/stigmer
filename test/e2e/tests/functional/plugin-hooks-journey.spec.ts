@@ -115,8 +115,8 @@ test.describe("Plugin hooks journey", () => {
     // Take it off on the agent's page; the removal then goes through.
     await page.goto(agentUrl);
     await page.getByRole("button", { name: "Edit plugins" }).click();
+    // Remove saves at once; the emptied part offers Add a plugin.
     await page.getByRole("button", { name: `Remove ${PLUGIN}` }).click();
-    await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByRole("button", { name: "Add a plugin" })).toBeVisible({ timeout: 15_000 });
 
     await page.goto(pluginUrl);
