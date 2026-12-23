@@ -558,7 +558,7 @@ export function ModelSelector({
             role="dialog"
             aria-label="Model selector"
             className={cn(
-              "stg:z-popover stg:w-72 stg:rounded-lg stg:border stg:border-border stg:bg-popover stg:shadow-md",
+              "stg:z-popover stg:w-72 stg:pb-2 stg:rounded-lg stg:border stg:border-border stg:bg-popover stg:shadow-md",
               "stg:text-popover-foreground",
             )}
           >
@@ -699,7 +699,7 @@ export function ModelSelector({
             {/* Model list: the options in the listbox, the "Show all models"
                 button after it in the same scroll, since a listbox holds
                 options only. */}
-            <div ref={listRef} className="stg:max-h-72 stg:overflow-y-auto stg:p-1">
+            <div ref={listRef} className="stg:max-h-72 stg:overflow-y-auto stg:px-1 stg:pt-1">
               <div role="listbox" aria-label="Available models">
                 {visibleModels.length === 0 && isLoading && (
                   <div className="stg:flex stg:items-center stg:justify-center stg:gap-2 stg:px-2 stg:py-3">
