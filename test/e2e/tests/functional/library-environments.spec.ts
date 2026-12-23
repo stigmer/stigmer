@@ -145,9 +145,10 @@ test.describe("An Environment's page", () => {
       const choose = page.getByRole("group", { name: "Environment", exact: true }).getByRole("button", { name: "Choose one" });
       await expect(choose).toBeVisible({ timeout: 15_000 });
       await choose.click();
-      await page.getByRole("combobox", { name: "Environment", exact: true }).selectOption(environment.slug);
+      const environments = page.getByRole("radiogroup", { name: "Environment", exact: true });
+      await environments.getByRole("radio", { name: new RegExp(environment.slug) }).click();
       await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("combobox", { name: "Environment", exact: true })).toBeHidden({ timeout: 15_000 });
+      await expect(environments).toBeHidden({ timeout: 15_000 });
 
       const saved = await stigmerClient.agent.get(agent.id);
       expect(saved.spec?.environmentRef?.id).toBe(environment.id);

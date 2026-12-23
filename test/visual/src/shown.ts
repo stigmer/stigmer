@@ -278,11 +278,11 @@ export const SHOWN: readonly Shown[] = [
     name: "agent-environment",
     scene: "environment-agent",
     title: "The data team's Agent's Where it works: its computer, its Environment Data science with its edit button, and its run defaults",
-    // Tall enough to hold the group: it ends at y 1287.
-    viewport: { width: 1280, height: 1320 },
-    // Where it works, measured from the drawn screen: x 216 to 1064, y 999
-    // to 1287.
-    clip: { x: 200, y: 983, width: 880, height: 320 },
+    // Tall enough to hold the group: it ends at y 1321.
+    viewport: { width: 1280, height: 1360 },
+    // Where it works, measured from the drawn screen: x 216 to 1064, y 1033
+    // to 1321 (Tools above it offers Choose tools).
+    clip: { x: 200, y: 1017, width: 880, height: 320 },
   },
   {
     name: "run-settings",

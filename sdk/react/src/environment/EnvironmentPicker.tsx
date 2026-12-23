@@ -15,13 +15,16 @@
  * Environments the caller can view; the server asks again, at save, whether
  * the writer may view the one named. A stored choice the caller cannot view
  * stays listed by its name, so the select never shows a value it does not
- * hold.
+ * hold. When the list can't be read, a line under the select says so with
+ * Try again, and the first row stays choosable.
  */
 import { useId, useMemo } from "react";
 import { cn } from "@stigmer/design-tokens";
 import type { ResourceRef } from "@stigmer/client";
 import { environmentName, useEnvironmentList } from "./useEnvironmentList.js";
 import { Select } from "../internal/form/index.js";
+import { Button } from "../button/Button.js";
+import { serverSentence } from "../internal/server-words.js";
 
 /** Props for {@link EnvironmentPicker}. */
 export interface EnvironmentPickerProps {
@@ -73,7 +76,7 @@ export function EnvironmentPicker({
   disabled = false,
   className,
 }: EnvironmentPickerProps) {
-  const { environments, isLoading } = useEnvironmentList(org);
+  const { environments, isLoading, error, refetch } = useEnvironmentList(org);
   const selectId = useId();
 
   const rows = useMemo(() => {
@@ -115,10 +118,20 @@ export function EnvironmentPicker({
         ))}
         {isLoading && rows.length === 0 && (
           <option value="" disabled>
-            Loading environments...
+            Loading environments…
           </option>
         )}
       </Select>
+      {error !== null && (
+        <div className="stg:flex stg:flex-wrap stg:items-center stg:gap-2" role="alert">
+          <p className="stg:m-0 stg:text-xs stg:text-destructive">
+            {`Couldn't read your organization's environments. ${serverSentence(error)}`}
+          </p>
+          <Button variant="outline" size="xs" onClick={refetch}>
+            Try again
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

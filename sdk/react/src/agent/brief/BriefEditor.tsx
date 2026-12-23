@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState, type ComponentType } from "react";
+import { memo, useEffect, useRef, useState, type ComponentType } from "react";
 import { cn } from "@stigmer/design-tokens";
 import { TextArea } from "../../internal/form/controls.js";
 
@@ -24,6 +24,23 @@ export interface BriefEditorProps {
   readonly readOnly?: boolean;
   /** Classes for the box (its height). */
   readonly className?: string;
+  /**
+   * A line to bring into view and put the cursor at (0 is the first line):
+   * a section picked in an outline. `turn` changes on every pick, so the
+   * same line can be picked twice.
+   */
+  readonly reveal?: { readonly line: number; readonly turn: number };
+}
+
+/** Where line `line` (0 is the first) starts in `text`. */
+export function lineStart(text: string, line: number): number {
+  let at = 0;
+  for (let i = 0; i < line; i++) {
+    const next = text.indexOf("\n", at);
+    if (next === -1) return text.length;
+    at = next + 1;
+  }
+  return at;
 }
 
 type EditorComponent = ComponentType<BriefEditorProps>;
@@ -78,8 +95,24 @@ export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
     const Editor = editor;
     return <Editor {...props} />;
   }
+  return <FallbackBox {...props} />;
+});
+
+/** The plain text box drawn until CodeMirror loads, or when it can't. */
+function FallbackBox(props: BriefEditorProps) {
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const turn = props.reveal?.turn;
+  useEffect(() => {
+    const box = boxRef.current;
+    if (turn === undefined || !box || props.reveal === undefined) return;
+    const at = lineStart(box.value, props.reveal.line);
+    box.focus();
+    box.setSelectionRange(at, at);
+    // A pick starts it (`turn`), never a change of text.
+  }, [turn]);
   return (
     <TextArea
+      ref={boxRef}
       id={props.id}
       value={props.value}
       onChange={(event) => props.onChange(event.target.value)}
@@ -91,4 +124,4 @@ export const BriefEditor = memo(function BriefEditor(props: BriefEditorProps) {
       className={cn("stg:resize-none stg:p-4", props.className)}
     />
   );
-});
+}

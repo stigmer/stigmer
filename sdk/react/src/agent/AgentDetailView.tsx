@@ -6,7 +6,7 @@ import { ApiResourceKind } from "@stigmer/apis/ai/stigmer/commons/apiresource/ap
 import { useAgent } from "./useAgent.js";
 import { useUpdateAgent } from "./useUpdateAgent.js";
 import { buildAgentProto } from "@stigmer/client";
-import { maskedEdit, saveErrorMessage } from "@stigmer/react-core/internal";
+import { maskedEdit, saveErrorMessage, saveRefusalOf, type SaveRefusal } from "@stigmer/react-core/internal";
 import { VisibilityBadge } from "../library/VisibilitySelector.js";
 import { useManageAccess } from "../access/useManageAccess.js";
 import { useCheckPermission } from "../grant/useCheckPermission.js";
@@ -212,6 +212,12 @@ export interface AgentDetailViewProps {
    */
   readonly channelAppsHref?: string;
   /**
+   * The Marketplace's address in the host's routing (e.g. `/marketplace`):
+   * the Plugins editor links there for someone who may add plugins to the
+   * organization. No link when omitted.
+   */
+  readonly marketplaceHref?: string;
+  /**
    * Maps a session id to the host's session route, for the Channels tab's
    * Sessions dialog. Absent, its rows render without links.
    */
@@ -337,6 +343,7 @@ export function AgentDetailView({
   onRenamed,
   buildChatLinkUrl,
   channelAppsHref,
+  marketplaceHref,
   listHref,
   renderLink,
   sessionHref,
@@ -371,6 +378,7 @@ export function AgentDetailView({
   // messages.
   const [saveError, setSaveError] = useState<{
     field: string;
+    kind: SaveRefusal;
     message: string;
   } | null>(null);
 
@@ -387,7 +395,11 @@ export function AgentDetailView({
         refetch();
         return true;
       } catch (err) {
-        setSaveError({ field, message: saveErrorMessage(err, "agent") });
+        const kind = saveRefusalOf(err);
+        setSaveError({ field, kind, message: saveErrorMessage(err, "agent") });
+        // Changed since the page read it: read it again, so the editor
+        // that asked offers the new version to pick from.
+        if (kind === "stale") refetch();
         return false;
       }
     },
@@ -703,6 +715,9 @@ export function AgentDetailView({
         isSaving={isUpdating}
         saveField={saveField}
         saveRunDefaults={saveRunDefaults}
+        saveFields={saveFields}
+        marketplaceHref={marketplaceHref}
+        renderLink={renderLink}
         saveError={saveError}
         clearSaveError={clearSaveError}
         onSkillClick={onSkillClick}

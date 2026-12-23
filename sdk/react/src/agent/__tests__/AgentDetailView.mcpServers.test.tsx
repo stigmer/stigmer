@@ -89,6 +89,7 @@ function renderView(agent: Agent, viewer: Viewer) {
     wrapper: orgWrapper(
       {
         agent: { getByReference: vi.fn(async () => agent), update, listServerTools },
+        skill: { list: vi.fn(async () => ({ entries: [samples.skill({ name: "triage-guide", org: ACME_ID, id: "skl_1" })], nextPageToken: "" })) },
         platform: { getServerInfo: vi.fn(async () => ({ singleOrg: false })) },
         grant: { checkMyPermission },
         vault: { getMine: vi.fn(async () => ({ metadata: { org: ACME_ID, slug: "mine" }, spec: { connections: {} } })) },
@@ -336,7 +337,7 @@ describe("AgentDetailView MCP servers", () => {
     const { update } = renderView(agentWith({ mcpServers: [ZENDESK] }), { admin: true, editable: true });
 
     fireEvent.click(await screen.findByRole("button", { name: "Add a skill" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add triage-guide" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(sentUpdate<Agent>(update).paths).toEqual(["spec.skill_refs"]);

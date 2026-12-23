@@ -314,6 +314,7 @@ and the form says so under Name with a link to the Environment that has it
   type={{
     className: { type: "string", description: "Additional CSS class names for the root form element." },
     environmentHref: { type: "(ref: ResourceRef) => string", description: "The address of an Environment of this organization, in the host's routing: when the name is already taken, \"Open it\" links there. `ref.org` is `org` as given. No link when omitted." },
+    heading: { type: "boolean", description: "Draws the page's heading and what an Environment is. `false` inside a pop-up whose own title says it (the agent page's New environment). Default `true`." },
     onCancel: { type: "() => void", description: "Fired when the person cancels." },
     onCreated: { type: "(environment: Environment) => void", description: "Fired with the created Environment after a successful submit." },
     org: { type: "string", description: "Organization id the Environment is created in (a slug is also accepted).", required: true },

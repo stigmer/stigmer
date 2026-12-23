@@ -30,6 +30,12 @@ import { ACME_ID, orgWrapper } from "../../organization/__tests__/org-fixture";
 const downloads = vi.hoisted(() => [] as Array<{ name: string; content: string }>);
 
 // CodeMirror stays out of the test environment; a textarea shows the text the editor holds.
+// The instructions pop-up's writing surface, as a plain box (CodeMirror is the brief editor's own tests').
+vi.mock("../brief/BriefEditor.js", () => ({
+  BriefEditor: (props: { value: string; onChange: (value: string) => void }) => (
+    <textarea aria-label="Instructions draft" value={props.value} onChange={(event) => props.onChange(event.target.value)} />
+  ),
+}));
 vi.mock("../../manifest/YamlEditor", () => ({
   YamlEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
     <textarea aria-label="YAML" value={value} onChange={(e) => onChange(e.target.value)} />
@@ -170,8 +176,9 @@ async function instructions(): Promise<HTMLElement> {
 async function saveInstructions(from: string, to: string): Promise<void> {
   expect(await within(await instructions()).findByText(from)).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: "Edit instructions" }));
-  fireEvent.change(await screen.findByPlaceholderText("Add instructions for the agent"), { target: { value: to } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.change(await screen.findByRole("textbox", { name: "Instructions draft" }), { target: { value: to } });
+  fireEvent.click(screen.getByRole("button", { name: "Review change" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
   await within(await instructions()).findByText(to);
 }
 

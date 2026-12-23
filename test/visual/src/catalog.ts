@@ -116,6 +116,37 @@ export type SceneId =
   | "agent-page-failed"
   | "agent-page-not-found"
   | "agent-page-reread"
+  | "agent-edit-instructions"
+  | "agent-edit-instructions-review"
+  | "agent-edit-skills"
+  | "agent-edit-skills-upload"
+  | "agent-edit-plugins"
+  | "agent-edit-plugins-upload"
+  | "agent-edit-subagents"
+  | "agent-edit-tools"
+  | "agent-edit-environment"
+  | "agent-edit-environment-new"
+  | "agent-edit-run"
+  | "agent-edit-variables"
+  | "agent-edit-hooks"
+  | "agent-edit-hooks-command"
+  | "agent-edit-hooks-after"
+  | "agent-edit-hooks-tools"
+  | "agent-edit-hooks-list"
+  | "agent-edit-skills-failed"
+  | "agent-edit-plugins-failed"
+  | "agent-edit-subagents-failed"
+  | "agent-edit-environment-failed"
+  | "agent-bare-edit-tools"
+  | "agent-bare-edit-environment"
+  | "agent-bare-edit-hooks"
+  | "agent-trouble-saving"
+  | "agent-bare-trouble-saving"
+  | "agent-trouble-stale"
+  | "agent-bare-trouble-stale"
+  | "agent-trouble-conflict"
+  | "agent-bare-trouble-conflict"
+  | "agent-make-it-yours-changed"
   | "plugin-detail"
   | "plugin-detail-tools"
   | "plugin-detail-linear"
@@ -309,7 +340,10 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
  * - `{ press, role }` presses the control of that role and name: a tab, a
  *   radio, a menu item, a picker's option or a link. A picker is a press on
  *   it, then a press on its option.
- * - `{ fill, with }` types `with` into the field labelled `fill`.
+ * - `{ fill, with }` types `with` into the field labelled `fill`. `whole`
+ *   first selects all of it with the keyboard, for a code editor that keeps
+ *   only the lines in view in the page (the instructions editor): a plain
+ *   fill would replace just those lines and leave the rest.
  * - `first` presses the first of several controls that share the name: a
  *   page's create act, which its empty list repeats under the header's.
  * - `{ see }` waits until these words show: a state the page reaches after
@@ -331,7 +365,7 @@ export type AriaRole = Parameters<Page["getByRole"]>[0];
 export type Act =
   | string
   | { readonly press: string; readonly role: AriaRole; readonly exact?: boolean; readonly first?: boolean }
-  | { readonly fill: string; readonly with: string; readonly exact?: boolean }
+  | { readonly fill: string; readonly with: string; readonly exact?: boolean; readonly whole?: boolean }
   | { readonly see: string }
   | { readonly hover: string; readonly role: AriaRole };
 
@@ -2010,6 +2044,192 @@ const LISTED: readonly Scene[] = [
     title: "Agent page: an edit saved, then the read after it failing; the page keeps the agent and says so under its header",
     widths: ["desktop"],
     opens: [{ press: "Give this agent a computer", role: "switch" }, { see: "Couldn't show the latest version" }],
+  },
+  {
+    id: "agent-edit-instructions",
+    title: "Agent page: Edit instructions, the pop-up nearly the page's width: the instructions with their headings drawn, the sections beside them, Cancel and Review change",
+    widths: ["desktop", "narrow"],
+    opens: [{press:  "Edit instructions", role:  "button"}],
+  },
+  {
+    id: "agent-edit-instructions-review",
+    title: "Agent page: Review the change, the instructions against the draft line by line, before Save as a new version",
+    widths: ["desktop"],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "## Your job\nYou review Acme's ledger at month end. Read every entry for the month, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account.\n\n## How you work\n1. List the month's entries with the ledger tools.\n2. For each expense, find its account in the chart of accounts.\n3. If the account does not fit the vendor or the description, look the vendor up in the ERP.\n4. Write each proposed adjustment: the entry, the account it is in, the account it belongs in, and one line on why.\n\n## Rules\n- Never post an adjustment yourself. Propose it and ask first.\n- Adjustments under MATERIALITY_USD are listed, not proposed.\n- Use the fiscal year that starts on FISCAL_YEAR_START.\n- Do not change entries from a closed month.\n- Round every amount to the cent.\n\n## When to ask first\n- The vendor is new, or the ERP has no record of it.\n- One adjustment would move more than 2% of an account's month.\n- Two accounts would fit equally well.\n\n## What you hand back\nA file named adjustments.md: a two-sentence summary, then one table of every proposed adjustment, largest first.", exact: true, whole: true }, { press: "Review change", role: "button" }],
+  },
+  {
+    id: "agent-edit-skills",
+    title: "Agent page: the Skills editor, the organization's skills to search, each On this agent with Remove or with Add, and Upload a skill",
+    widths: ["desktop", "narrow"],
+    opens: [{press:  "Edit skills", role:  "button"}],
+  },
+  {
+    id: "agent-edit-skills-upload",
+    title: "Agent page: Upload a skill, in a pop-up over the Skills editor, saying where the skill goes",
+    widths: ["desktop"],
+    opens: [{press:  "Edit skills", role:  "button"}, {press:  "Upload a skill", role:  "button"}],
+  },
+  {
+    id: "agent-edit-plugins",
+    title: "Agent page: the Plugins editor, the organization's plugins to search, and Upload a plugin for an admin",
+    widths: ["desktop"],
+    opens: [{press:  "Edit plugins", role:  "button"}],
+  },
+  {
+    id: "agent-edit-plugins-upload",
+    title: "Agent page: Upload a plugin, in a pop-up over the Plugins editor",
+    widths: ["desktop"],
+    opens: [{press:  "Edit plugins", role:  "button"}, {press:  "Upload a plugin", role:  "button"}],
+  },
+  {
+    id: "agent-edit-subagents",
+    title: "Agent page: the Subagents editor, the organization's agents but this one, up to 20",
+    widths: ["desktop"],
+    opens: [{press:  "Edit subagents", role:  "button"}],
+  },
+  {
+    id: "agent-edit-tools",
+    title: "Agent page: the Tools editor, each tool On or Off in plain words, its MCP servers' actions as they list them, and what a new tool does",
+    widths: ["desktop", "narrow"],
+    opens: [{press:  "Edit tools", role:  "button"}],
+  },
+  {
+    id: "agent-edit-environment",
+    title: "Agent page: the Environment editor, the standard sandbox first, then the organization's environments with their lines, and New environment",
+    widths: ["desktop"],
+    opens: [{press:  "Edit environment", role:  "button"}],
+  },
+  {
+    id: "agent-edit-environment-new",
+    title: "Agent page: New environment, the Environments page's form in a pop-up, picked once made",
+    widths: ["desktop"],
+    opens: [{press:  "Edit environment", role:  "button"}, {press:  "New environment", role:  "button"}],
+  },
+  {
+    id: "agent-edit-run",
+    title: "Agent page: Run defaults, what a new conversation starts with: engine and model, speed and thinking, the cost cap",
+    widths: ["desktop"],
+    opens: [{press:  "Edit run defaults", role:  "button"}],
+  },
+  {
+    id: "agent-edit-variables",
+    title: "Agent page: the Add variable form under the variables, each of the agent's own with Edit and Remove",
+    widths: ["desktop"],
+    opens: [{press:  "Edit variables", role:  "button"}],
+  },
+  {
+    id: "agent-edit-hooks",
+    title: "Agent page: Add a rule, before it runs a command, ask a person first",
+    widths: ["desktop", "narrow"],
+    opens: [{press:  "Edit hooks", role:  "button"}, {press:  "Add a rule", role:  "button"}],
+  },
+  {
+    id: "agent-edit-hooks-command",
+    title: "Agent page: Add a rule that runs your own command before a tool, and how your command answers",
+    widths: ["desktop"],
+    opens: [{press:  "Edit hooks", role:  "button"}, {press:  "Add a rule", role:  "button"}, {press:  "Run my own command", role:  "radio"}],
+  },
+  {
+    id: "agent-edit-hooks-after",
+    title: "Agent page: Add a rule that runs your own command after a tool",
+    widths: ["desktop"],
+    opens: [{press:  "Edit hooks", role:  "button"}, {press:  "Add a rule", role:  "button"}, {press:  "After it uses a tool", role:  "radio"}],
+  },
+  {
+    id: "agent-edit-hooks-tools",
+    title: "Agent page: Add a rule, Which tool open: one, several or any, and each MCP server",
+    widths: ["desktop"],
+    opens: [{press:  "Edit hooks", role:  "button"}, {press:  "Add a rule", role:  "button"}, {press:  "After it uses a tool", role:  "radio"}, {press:  "Runs a command", role:  "button"}],
+  },
+  {
+    id: "agent-edit-hooks-list",
+    title: "Agent page: the rules behind the Hooks pencil, each with Edit and Remove, a plugin's pointing to its plugin",
+    widths: ["desktop"],
+    opens: [{press:  "Edit hooks", role:  "button"}],
+  },
+  {
+    id: "agent-edit-skills-failed",
+    title: "Agent page: the Skills editor when the organization's skills can't be read, Try again and Upload still there",
+    widths: ["desktop"],
+    opens: [{press:  "Edit skills", role:  "button"}],
+  },
+  {
+    id: "agent-edit-plugins-failed",
+    title: "Agent page: the Plugins editor when the organization's plugins can't be read",
+    widths: ["desktop"],
+    opens: [{press:  "Edit plugins", role:  "button"}],
+  },
+  {
+    id: "agent-edit-subagents-failed",
+    title: "Agent page: the Subagents editor when the organization's agents can't be read",
+    widths: ["desktop"],
+    opens: [{press:  "Edit subagents", role:  "button"}],
+  },
+  {
+    id: "agent-edit-environment-failed",
+    title: "Agent page: the Environment editor when the organization's environments can't be read, New environment still there",
+    widths: ["desktop"],
+    opens: [{press:  "Edit environment", role:  "button"}],
+  },
+  {
+    id: "agent-bare-edit-tools",
+    title: "Agent page: Choose tools on a bare agent, Run commands waiting for a computer",
+    widths: ["desktop"],
+    opens: [{press:  "Choose tools", role:  "button"}],
+  },
+  {
+    id: "agent-bare-edit-environment",
+    title: "Agent page: Choose one on an agent with no computer, saying an environment needs one, with Give it a computer",
+    widths: ["desktop", "narrow"],
+    opens: [{press:  "Choose one", role:  "button"}],
+  },
+  {
+    id: "agent-bare-edit-hooks",
+    title: "Agent page: Add a rule on an agent with no computer, saying a rule needs one, with Give it a computer",
+    widths: ["desktop"],
+    opens: [{press:  "Add a rule", role:  "button"}],
+  },
+  {
+    id: "agent-trouble-saving",
+    title: "Agent page: Run defaults being saved, the rest of the page usable",
+    widths: ["desktop"],
+    opens: [{press:  "Edit run defaults", role:  "button"}, {press:  "Save", role:  "button"}],
+  },
+  {
+    id: "agent-bare-trouble-saving",
+    title: "Agent page: a bare agent's instructions being saved",
+    widths: ["desktop"],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+  },
+  {
+    id: "agent-trouble-stale",
+    title: "Agent page: Grace Hopper saved a new version while the instructions were edited; the draft kept and reviewed against hers",
+    widths: ["desktop", "narrow"],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "## Your job\nYou review Acme's ledger at month end. Read every entry for the month, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account.\n\n## How you work\n1. List the month's entries with the ledger tools.\n2. For each expense, find its account in the chart of accounts.\n3. If the account does not fit the vendor or the description, look the vendor up in the ERP.\n4. Write each proposed adjustment: the entry, the account it is in, the account it belongs in, and one line on why.\n\n## Rules\n- Never post an adjustment yourself. Propose it and ask first.\n- Adjustments under MATERIALITY_USD are listed, not proposed.\n- Use the fiscal year that starts on FISCAL_YEAR_START.\n- Do not change entries from a closed month.\n- Round every amount to the cent.\n\n## When to ask first\n- The vendor is new, or the ERP has no record of it.\n- One adjustment would move more than 2% of an account's month.\n- Two accounts would fit equally well.\n\n## What you hand back\nA file named adjustments.md: a two-sentence summary, then one table of every proposed adjustment, largest first.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+  },
+  {
+    id: "agent-bare-trouble-stale",
+    title: "Agent page: a bare agent's instructions saved by a teammate meanwhile, the draft kept",
+    widths: ["desktop"],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+  },
+  {
+    id: "agent-trouble-conflict",
+    title: "Agent page: Run defaults kept meeting other saves, the form filled and Try again",
+    widths: ["desktop"],
+    opens: [{press:  "Edit run defaults", role:  "button"}, {press:  "Save", role:  "button"}],
+  },
+  {
+    id: "agent-bare-trouble-conflict",
+    title: "Agent page: a bare agent's instructions kept meeting other saves, Try again",
+    widths: ["desktop"],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review the organization's ledger. Read the month's entries, check each expense against the chart of accounts, and propose an adjustment for anything coded to the wrong account. Never post an adjustment without asking first. Round every amount to the cent.", exact: true, whole: true }, { press: "Review change", role: "button" }, { press: "Save as a new version", role: "button" }],
+  },
+  {
+    id: "agent-make-it-yours-changed",
+    title: "Agent page: the example agent after its owner saved new instructions, the strip saying what the change did and offering a run",
+    widths: ["desktop"],
+    opens: [{ press: "Edit instructions", role: "button" }, { fill: "Instructions draft", with: "You review a customer's quarterly ledger. Each row has an account,\nits budget and its actual amount.\n\nFor every account, work out the variance (actual minus budget), in\nmoney and as a percentage of the budget. Flag each account that is\nmore than 5% over or under budget, and say in one line what could\nexplain it.\n\nHand back the report as a file named variance-report.md: a\ntwo-sentence summary, then one table of every account, flagged\naccounts first.\n", exact: true, whole: true }, { press: "Review change", role: "button" }, { fill: "What did you change?", with: "It now flags accounts more than 5% over or under budget." }, { press: "Save as a new version", role: "button" }, { see: "Saved as version 2." }],
   },
   {
     id: "plugin-detail",

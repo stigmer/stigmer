@@ -57,6 +57,12 @@ export interface EnvironmentFormProps {
   readonly renderLink?: RenderLink;
   /** Additional CSS class names for the root form element. */
   readonly className?: string;
+  /**
+   * Draws the page's heading and what an Environment is. `false` inside a
+   * pop-up whose own title says it (the agent page's New environment).
+   * Default `true`.
+   */
+  readonly heading?: boolean;
 }
 
 /** The network a new Environment starts with on a server that can do `availability`. */
@@ -102,6 +108,7 @@ function EnvironmentFormBody({
   environmentHref,
   renderLink,
   className,
+  heading = true,
   availability,
 }: EnvironmentFormProps & { readonly availability: EnvironmentAvailability | undefined }) {
   const baseId = useId();
@@ -141,11 +148,13 @@ function EnvironmentFormBody({
 
   return (
     <form onSubmit={handleSubmit} className={cn("stg:max-w-2xl stg:flex stg:flex-col stg:gap-5", className)} aria-label="New environment">
-      <PageHeader
-        title="New environment"
-        description="The packages and network access the sandboxes of the agents, routines and conversations that use it get."
-        headingLevel={1}
-      />
+      {heading && (
+        <PageHeader
+          title="New environment"
+          description="The packages and network access the sandboxes of the agents, routines and conversations that use it get."
+          headingLevel={1}
+        />
+      )}
 
       <EnvironmentsNotOnServerNotice />
 

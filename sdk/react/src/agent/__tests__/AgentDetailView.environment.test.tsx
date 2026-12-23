@@ -5,10 +5,16 @@
  *   the organization's default applies ("None · uses the organization's
  *   default, <name>"); with neither, an editor reads what an Environment is
  *   for and Choose one opens the editor;
- * - the editor's first row is the organization's default, and a save
- *   writes `spec.environment_ref` alone, with the picked Environment, or
- *   with none when the inherited row is chosen;
- * - a server refusal shows under the section;
+ * - the editor's first row is the standard sandbox (the organization's
+ *   default), then the organization's Environments with their lines; a
+ *   save writes `spec.environment_ref` alone, with the picked Environment,
+ *   or with none when the standard sandbox is chosen;
+ * - a server refusal shows under the section; a list that can't be read
+ *   says so with Try again, and New environment still works;
+ * - New environment is a pop-up titled once; the one it makes is chosen
+ *   and listed before the list is read again; Cancel makes nothing;
+ * - on an agent with no computer the editor says an Environment needs one,
+ *   holds its save, and gives the agent one;
  * - on a server whose conversations run in no sandbox it starts, the
  *   section says so.
  */
@@ -50,6 +56,7 @@ function renderAgent(
     organizationDefault?: string;
     applies?: boolean;
     editable?: boolean;
+    listFails?: boolean;
   } = {},
 ) {
   render(<AgentDetailView org="acme" slug="analyst" editable={opts.editable ?? true} />, {
@@ -64,7 +71,16 @@ function renderAgent(
           })),
         },
         grant: { checkMyPermission: vi.fn(async (input: { relation: string }) => ({ isAuthorized: input.relation === "can_edit" })) },
-        environment: { list: vi.fn(async () => ENVIRONMENTS) },
+        environment: {
+          create: vi.fn(async (input: { name: string }) => ({
+            metadata: { org: ACME_ID, slug: input.name, name: input.name },
+            spec: { description: "" },
+          })),
+          list: vi.fn(async () => {
+            if (opts.listFails) throw new Error("unavailable");
+            return ENVIRONMENTS;
+          }),
+        },
         organization: {
           get: vi.fn(async () => ({
             metadata: { id: ACME_ID },
@@ -119,10 +135,10 @@ describe("AgentDetailView environment", () => {
     renderAgent(agent, { update, organizationDefault: "base-tools" });
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit environment" }));
-    const select = await screen.findByRole("combobox", { name: "Environment" });
-    await screen.findByRole("option", { name: "Default: Base tools (the organization's default)" });
-    await screen.findByRole("option", { name: "Data science" });
-    fireEvent.change(select, { target: { value: "data-science" } });
+    const list = await screen.findByRole("radiogroup", { name: "Environment" });
+    expect(await within(list).findByText("What every agent gets when none is chosen: the organization's default, Base tools.")).toBeTruthy();
+    expect(within(list).getByText("Python with pandas")).toBeTruthy();
+    fireEvent.click(await within(list).findByRole("radio", { name: /Data science/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
@@ -137,10 +153,10 @@ describe("AgentDetailView environment", () => {
     renderAgent(agent, { update });
 
     fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
-    await screen.findByRole("combobox", { name: "Environment" });
+    await screen.findByRole("radiogroup", { name: "Environment" });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(screen.queryByRole("combobox", { name: "Environment" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Environment" })).toBeNull();
     expect(await screen.findByRole("button", { name: "Choose one" })).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
   });
@@ -155,9 +171,9 @@ describe("AgentDetailView environment", () => {
     renderAgent(agent, { update });
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit environment" }));
-    const select = await screen.findByRole("combobox", { name: "Environment" });
-    await screen.findByRole("option", { name: "Data science" });
-    fireEvent.change(select, { target: { value: "" } });
+    const list = await screen.findByRole("radiogroup", { name: "Environment" });
+    expect((await within(list).findByRole("radio", { name: /Data science/ })).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(list).getByRole("radio", { name: /Standard sandbox/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
@@ -175,12 +191,80 @@ describe("AgentDetailView environment", () => {
     renderAgent(agentWith({}), { update });
 
     fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
-    const select = await screen.findByRole("combobox", { name: "Environment" });
-    await screen.findByRole("option", { name: "Data science" });
-    fireEvent.change(select, { target: { value: "data-science" } });
+    const list = await screen.findByRole("radiogroup", { name: "Environment" });
+    fireEvent.click(await within(list).findByRole("radio", { name: /Data science/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/not found: 'data-science'/);
+  });
+
+  it("says the organization's list can't be read, with Try again, while the standard sandbox and New environment still work", async () => {
+    renderAgent(agentWith({}), { listFails: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    expect(await screen.findByText("Couldn't read your organization's environments.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByText("Making one still works while the list is down.")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Standard sandbox/ })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "New environment" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("makes a new one in a pop-up titled once, saying the agent gets it", async () => {
+    renderAgent(agentWith({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByText("New environment", { selector: "h1, h2, h3" })).toHaveLength(1);
+    expect(within(dialog).getByText(/Once created, it is chosen for/)).toBeTruthy();
+    expect(await within(dialog).findByRole("textbox", { name: "Name" })).toBeTruthy();
+  });
+
+  it("chooses the one it made, listed before the list is read again, and saves it", async () => {
+    const agent = agentWith({});
+    const update = vi.fn(async (resource: Agent, paths: string[]) => {
+      void paths;
+      return resource;
+    });
+    renderAgent(agent, { update });
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(await within(dialog).findByRole("textbox", { name: "Name" }), { target: { value: "month-end" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create environment" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("radio", { name: /month-end/ }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(sentUpdate<Agent>(update).resource.spec?.environmentRef).toMatchObject({ slug: "month-end" });
+  });
+
+  it("closes New environment on Cancel, making nothing", async () => {
+    renderAgent(agentWith({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("radio", { name: /month-end/ })).toBeNull();
+  });
+
+  it("on an agent with no computer, says an Environment needs one, holds the save, and gives it one", async () => {
+    const agent = agentWith({ computer: Computer.NONE });
+    const update = vi.fn(async (resource: Agent, paths: string[]) => {
+      void resource;
+      void paths;
+      return agent;
+    });
+    renderAgent(agent, { update });
+    fireEvent.click(await screen.findByRole("button", { name: "Choose one" }));
+    expect(await screen.findByText("An environment needs a computer, and this agent has none.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Give it a computer" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const sent = sentUpdate<Agent>(update);
+    expect(sent.paths).toEqual(["spec.computer"]);
+    expect(sent.resource.spec?.computer).toBe(Computer.REQUIRED);
   });
 
   it("says Environments don't apply on a server whose conversations run in no sandbox it starts", async () => {
