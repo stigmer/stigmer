@@ -11,8 +11,10 @@
 //   - it moves a subagent's pin, or brings one back, that the viewer may
 //     not run.
 // A version that names a skill, plugin or agent deleted since is saved
-// without it ("Save version 5 without it"): the server refuses a save that
-// names one. A teammate's save while it was open is refused by the etag;
+// without it ("Save version 2 without it"): the server refuses a save that
+// names one. That definition is new, so the save writes the next version
+// (version 5) rather than making the old one current again, and the
+// pop-up's words say so. A teammate's save while it was open is refused by the etag;
 // the page reads the agent again and the pop-up redraws against it.
 // Pinned by `__tests__/AgentVersionsTab.test.tsx`.
 
@@ -211,6 +213,19 @@ export function GoBackDialog({
   const verb = older
     ? `Go back to ${label.toLowerCase()}`
     : `Make ${label.toLowerCase()} current`;
+  // Saved without a deleted part, the definition is new: the server writes
+  // the next version. Its number is one past the newest loaded (the first
+  // page always holds the newest); unknown from a server that doesn't number.
+  const savesNew = deleted.length > 0;
+  const newest = versions.reduce<number | undefined>(
+    (max, entry) =>
+      entry.number !== undefined && (max === undefined || entry.number > max)
+        ? entry.number
+        : max,
+    undefined,
+  );
+  const newName =
+    newest !== undefined ? `version ${newest + 1}` : "a new version";
   const act =
     deleted.length > 0
       ? `Save ${label.toLowerCase()} without ${deleted.reduce((n, d) => n + d.count, 0) === 1 ? "it" : "them"}`
@@ -248,7 +263,11 @@ export function GoBackDialog({
       <div className="stg:flex stg:max-h-[85vh] stg:flex-col">
         <DialogHeader
           title={`${verb}?`}
-          description="It becomes the current version. Nothing is deleted."
+          description={
+            savesNew
+              ? `It saves ${label.toLowerCase()} without what was deleted since, as ${newName}. Nothing is deleted.`
+              : "It becomes the current version. Nothing is deleted."
+          }
         />
         {/* Focusable and named, so a keyboard can scroll it too. */}
         <div
@@ -290,7 +309,7 @@ export function GoBackDialog({
               notes={notes}
             />
             <div className="stg:flex stg:flex-col stg:gap-1 stg:rounded-lg stg:border stg:border-border stg:p-3">
-              <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">{`Moves to ${label.toLowerCase()} at once`}</p>
+              <p className="stg:text-xs stg:font-medium stg:text-muted-foreground">{`Moves to ${savesNew ? newName : label.toLowerCase()} at once`}</p>
               <p className="stg:text-sm">
                 New conversations, and code that asks for the current version.
               </p>
@@ -315,7 +334,7 @@ export function GoBackDialog({
                 .
               </p>
               <p className="stg:text-sm stg:text-muted-foreground">
-                {`Every version stays in this list. ${label} keeps its number and its date${version.sublabel !== undefined ? ", and its note" : ""}.`}
+                {`Every version stays in this list. ${label} keeps its number and its date${version.sublabel !== undefined ? ", and its note" : ""}.${savesNew && newest !== undefined ? ` The new one is ${newName}.` : ""}`}
               </p>
             </div>
             {why.length > 0 ? (

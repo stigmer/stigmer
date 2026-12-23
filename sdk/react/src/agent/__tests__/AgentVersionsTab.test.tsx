@@ -22,7 +22,8 @@
  *   the etag read; refused before it is pressed for a non-admin bringing
  *   back an MCP server and for a subagent the viewer may not run (and
  *   not offered while that run check is out); a
- *   deleted skill offered as "Save version 1 without it"; a teammate's
+ *   deleted skill offered as "Save version 2 without it", saying it
+ *   writes version 4; a teammate's
  *   save while it was open reads the agent again and says whose; a member
  *   may go back past MCP servers the agent already has; a failed save says
  *   why; a save that moves the current version reads the list again;
@@ -523,6 +524,15 @@ describe("AgentDetailView — the Versions tab", () => {
     fireEvent.click(within(detail).getByRole("button", { name: "Go back to this version" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Going back saves version 2 without it.")).toBeTruthy();
+    // The definition is new, so the save writes version 4: the words say so.
+    expect(
+      within(dialog).getByText("It saves version 2 without what was deleted since, as version 4. Nothing is deleted."),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText("It becomes the current version. Nothing is deleted.")).toBeNull();
+    expect(within(dialog).getByText("Moves to version 4 at once")).toBeTruthy();
+    expect(
+      within(dialog).getByText(/^Every version stays in this list\. Version 2 keeps its number and its date.*\. The new one is version 4\.$/),
+    ).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save version 2 without it" }));
     await waitFor(() => expect(update).toHaveBeenCalled());
     const [resource] = update.mock.calls[0] as [{ spec: AgentSpec }];
